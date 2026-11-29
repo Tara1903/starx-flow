@@ -45,7 +45,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: access.error }, { status: access.status || 403 });
     }
 
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400 });
+    }
     const { role, content, isInternal = false, attachments, agentName } = body;
 
     if (!content || !String(content).trim()) {
@@ -74,7 +77,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       success: true,
       message: result.message,
       isInternal: result.isInternal,
-      deliveredToCustomer: !result.isInternal,
+      deliveredToCustomer: !result.isInternal && Boolean(result.delivery?.success),
+      delivery: result.delivery ?? null,
       deduplicated,
     });
   } catch (err: unknown) {

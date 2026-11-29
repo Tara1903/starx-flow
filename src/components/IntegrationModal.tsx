@@ -1,10 +1,11 @@
 "use client";
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Key, Save, Loader2, CheckCircle2, ShieldCheck, Shield, Copy } from 'lucide-react';
+import { X, Key, Save, Loader2, CheckCircle2, ShieldCheck, Shield, Copy, Activity } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { supabase } from '../lib/supabase';
 import { syncAccessTokenCookie } from '../lib/auth/clientCookie';
+import { crmFetch } from '../lib/crm/crmApi';
 import { cn } from '../lib/utils';
 
 import { Facebook } from 'lucide-react';
@@ -22,6 +23,14 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [healthResult, setHealthResult] = useState<{
+    healthy: boolean;
+    vaultEncrypted: boolean;
+    webhookSecretConfigured: boolean;
+    webhookUrl: string;
+    graphReachable: boolean | null;
+  } | null>(null);
+  const [checkingHealth, setCheckingHealth] = useState(false);
 
   // Form State
   const [formData, setFormData] = useState<Record<string, string>>({});
@@ -53,6 +62,7 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
     if (isOpen && channelKey) {
       setSuccess(false);
       setError(null);
+      setHealthResult(null);
       
       // Pre-fill existing credentials if they exist
       const existing = connectedChannels.find(c => c.channelKey === channelKey);
@@ -80,6 +90,13 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
     setLoading(true);
     setError(null);
 
+    if (channelKey && ['SMS', 'Reviews', 'Web'].includes(channelKey)) {
+      await crmFetch('/api/integrations/channels/connect', {
+        method: 'POST',
+        body: JSON.stringify({ channelKey, credentials: formData }),
+      });
+    }
+
     const { error: submitError } = await updateChannelConnection(channelKey, true, formData);
     
     setLoading(false);
@@ -94,6 +111,24 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
     }
   };
 
+  const handleVerifyHealth = async () => {
+    if (!channelKey || checkingHealth) return;
+    setCheckingHealth(true);
+    const res = await crmFetch<any>(
+      `/api/integrations/channels/verify?channel=${encodeURIComponent(channelKey)}`
+    );
+    if (res.ok && res.data) {
+      setHealthResult({
+        healthy: Boolean(res.data.healthy),
+        vaultEncrypted: Boolean(res.data.vaultEncrypted),
+        webhookSecretConfigured: Boolean(res.data.webhookSecretConfigured),
+        webhookUrl: res.data.webhookUrl || '',
+        graphReachable: res.data.graphReachable ?? null,
+      });
+    }
+    setCheckingHealth(false);
+  };
+
   const handleDisconnect = async () => {
     if (!window.confirm(`Are you sure you want to disconnect ${channelKey}?`)) {
       return;
@@ -101,6 +136,13 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
 
     setLoading(true);
     setError(null);
+
+    if (channelKey && ['SMS', 'Reviews', 'Web', 'WhatsApp'].includes(channelKey)) {
+      await crmFetch('/api/integrations/channels/connect', {
+        method: 'POST',
+        body: JSON.stringify({ channelKey, credentials: {}, disconnect: true }),
+      });
+    }
 
     const { error: disconnectError } = await updateChannelConnection(channelKey, false, {});
 
@@ -357,17 +399,48 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
             )}
 
             {!success && (
-              <div className="pt-2">
+              <div className="space-y-2.5 pt-2">
+                {healthResult && (
+                  <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10 text-[11px] space-y-1 text-left">
+                    <div className="flex items-center justify-between">
+                      <span className="text-zinc-400">AES-256 Vault</span>
+                      <span className={healthResult.vaultEncrypted ? 'text-emerald-400' : 'text-amber-300'}>
+                        {healthResult.vaultEncrypted ? 'Encrypted' : 'Standard'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-zinc-400">Webhook Signature</span>
+                      <span className={healthResult.webhookSecretConfigured ? 'text-emerald-400' : 'text-amber-300'}>
+                        {healthResult.webhookSecretConfigured ? 'Configured' : 'Secret missing'}
+                      </span>
+                    </div>
+                    {healthResult.webhookUrl && (
+                      <p className="text-[10px] text-zinc-500 font-mono truncate pt-0.5">{healthResult.webhookUrl}</p>
+                    )}
+                  </div>
+                )}
+
                 {isConnected ? (
-                  <button
-                    type="button"
-                    onClick={handleDisconnect}
-                    disabled={loading}
-                    className="w-full bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 font-semibold text-sm py-3 rounded-xl transition-all flex items-center justify-center gap-2"
-                  >
-                    {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}
-                    {loading ? 'Disconnecting...' : `Disconnect ${channelKey}`}
-                  </button>
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={handleVerifyHealth}
+                      disabled={checkingHealth}
+                      className="w-full bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 border border-white/10 font-medium text-xs py-2.5 rounded-xl transition-all flex items-center justify-center gap-2"
+                    >
+                      {checkingHealth ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Activity className="w-3.5 h-3.5 text-emerald-400" />}
+                      Verify Webhook & Vault Health
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDisconnect}
+                      disabled={loading}
+                      className="w-full bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 font-semibold text-sm py-3 rounded-xl transition-all flex items-center justify-center gap-2"
+                    >
+                      {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}
+                      {loading ? 'Disconnecting...' : `Disconnect ${channelKey}`}
+                    </button>
+                  </div>
                 ) : (channelKey !== 'WhatsApp' && channelKey !== 'Instagram') ? (
                   <button
                     type="submit"

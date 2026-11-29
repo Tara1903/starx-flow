@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { BusinessProfileService } from '@/lib/ai/businessProfileService';
+import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
+import { isValidUuid, lookupExistingOrganizationId } from '@/lib/crm/organizationHelper';
 
 export async function GET(req: NextRequest) {
   try {
@@ -8,6 +10,19 @@ export async function GET(req: NextRequest) {
 
     const profile = await BusinessProfileService.getProfile(organizationId);
     const hoursStatus = BusinessProfileService.isWithinBusinessHours(profile);
+
+    let customGreeting: string | null = null;
+    if (isSupabaseAdminConfigured && isValidUuid(organizationId)) {
+      const orgId = (await lookupExistingOrganizationId(organizationId, organizationId)) || organizationId;
+      const { data: orgRow } = await supabaseAdmin
+        .from('organizations')
+        .select('settings')
+        .eq('id', orgId)
+        .maybeSingle();
+      if ((orgRow as any)?.settings?.widgetGreeting) {
+        customGreeting = String((orgRow as any).settings.widgetGreeting);
+      }
+    }
 
     // Return sanitized public widget configuration without secrets
     const publicConfig = {
@@ -28,7 +43,9 @@ export async function GET(req: NextRequest) {
       })),
       supportedLanguages: profile.supportedLanguages,
       isConfigured: profile.isConfigured ?? false,
-      greetingMessage: `Hello! Welcome to ${profile.businessName}. How can our 24/7 AI Receptionist assist you today?`,
+      voiceChatComingSoon: true,
+      greetingMessage:
+        customGreeting || `Hello! Welcome to ${profile.businessName}. How can our 24/7 AI Receptionist assist you today?`,
     };
 
     return NextResponse.json(publicConfig, {

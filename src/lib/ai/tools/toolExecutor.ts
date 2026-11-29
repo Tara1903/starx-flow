@@ -19,10 +19,12 @@ import {
   GetOrderStatusInput,
   EscalateToHumanInput,
   SaveCustomerPreferenceInput,
+  CreateBookingPaymentLinkInput,
 } from './schemas';
 import { IdentityResolver } from '../../crm/identityResolver';
 import { CrmService } from '../../crm/crmService';
 import { CalendarSyncService } from '../../integrations/calendar/calendarSyncService';
+import { BookingPaymentService } from '../../booking/bookingPaymentService';
 import { isValidUuid, newUuid, resolveValidOrganizationId } from '../../crm/organizationHelper';
 
 export interface ToolExecutionContext {
@@ -112,6 +114,8 @@ export class ToolExecutor {
           return await this.escalateToHuman(params as EscalateToHumanInput, context);
         case 'saveCustomerPreference':
           return await this.saveCustomerPreference(params as SaveCustomerPreferenceInput, context);
+        case 'createBookingPaymentLink':
+          return await this.createBookingPaymentLink(params as CreateBookingPaymentLinkInput, context);
         default:
           return {
             success: false,
@@ -944,6 +948,45 @@ export class ToolExecutor {
         leadId: targetLeadKey,
         key: normalizedKey,
         value: cleanedValue,
+      },
+    };
+  }
+
+  private static async createBookingPaymentLink(
+    input: CreateBookingPaymentLinkInput,
+    context: ToolExecutionContext
+  ): Promise<ToolExecutionResponse> {
+    const link = await BookingPaymentService.createPaymentLink({
+      userId: context.userId,
+      organizationId: context.organizationId,
+      appointmentId: input.appointmentId || null,
+      leadId: context.leadId || null,
+      customerName: input.customerName,
+      customerEmail: input.customerEmail || context.customerEmail || null,
+      customerPhone: input.customerPhone || context.customerPhone || null,
+      serviceName: input.serviceName,
+      amountEur: input.amountEur,
+    });
+
+    await this.recordAuditLog({
+      organization_id: context.organizationId || context.userId,
+      actor_id: context.agentRole ? `agent:${context.agentRole}` : 'ai-workforce',
+      actor_type: 'ai_agent',
+      action: 'ai_tool.create_payment_link',
+      target_type: 'payment_link',
+      target_id: link.id,
+      changes: { serviceName: input.serviceName, amountEur: input.amountEur, payUrl: link.payUrl },
+    });
+
+    return {
+      success: true,
+      tool: 'createBookingPaymentLink',
+      data: {
+        paymentLinkId: link.id,
+        token: link.token,
+        payUrl: link.payUrl,
+        amountEur: link.amountEur,
+        message: `Generated verified EUR ${link.amountEur} checkout link for ${input.serviceName}: ${link.payUrl}`,
       },
     };
   }

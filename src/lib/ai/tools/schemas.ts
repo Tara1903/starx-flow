@@ -61,6 +61,15 @@ export const saveCustomerPreferenceSchema = z.object({
   value: z.string().trim().min(1).max(300),
 });
 
+export const createBookingPaymentLinkSchema = z.object({
+  customerName: z.string().trim().min(1).max(120),
+  customerEmail: z.string().email().optional().nullable(),
+  customerPhone: z.string().max(40).optional().nullable(),
+  serviceName: z.string().trim().min(1).max(160),
+  amountEur: z.number().min(1).max(10000),
+  appointmentId: z.string().optional().nullable(),
+});
+
 export type CheckCalendarAvailabilityInput = z.infer<typeof checkCalendarAvailabilitySchema>;
 export type BookAppointmentInput = z.infer<typeof bookAppointmentSchema>;
 export type ModifyAppointmentInput = z.infer<typeof modifyAppointmentSchema>;
@@ -70,6 +79,7 @@ export type UpdateCustomerProfileInput = z.infer<typeof updateCustomerProfileSch
 export type GetOrderStatusInput = z.infer<typeof getOrderStatusSchema>;
 export type EscalateToHumanInput = z.infer<typeof escalateToHumanSchema>;
 export type SaveCustomerPreferenceInput = z.infer<typeof saveCustomerPreferenceSchema>;
+export type CreateBookingPaymentLinkInput = z.infer<typeof createBookingPaymentLinkSchema>;
 
 export type ToolName =
   | 'checkCalendarAvailability'
@@ -80,7 +90,8 @@ export type ToolName =
   | 'updateCustomerProfile'
   | 'getOrderStatus'
   | 'escalateToHuman'
-  | 'saveCustomerPreference';
+  | 'saveCustomerPreference'
+  | 'createBookingPaymentLink';
 
 export const TOOL_SCHEMAS: Record<ToolName, z.ZodTypeAny> = {
   checkCalendarAvailability: checkCalendarAvailabilitySchema,
@@ -92,6 +103,7 @@ export const TOOL_SCHEMAS: Record<ToolName, z.ZodTypeAny> = {
   getOrderStatus: getOrderStatusSchema,
   escalateToHuman: escalateToHumanSchema,
   saveCustomerPreference: saveCustomerPreferenceSchema,
+  createBookingPaymentLink: createBookingPaymentLinkSchema,
 };
 
 /**
@@ -215,6 +227,22 @@ export const GEMINI_TOOL_DECLARATIONS = [
         value: { type: 'STRING', description: 'Concise preference value shared by the customer' },
       },
       required: ['key', 'value'],
+    },
+  },
+  {
+    name: 'createBookingPaymentLink',
+    description: 'Generate an instant online deposit or checkout URL for a verified service or booked appointment so the customer can pay directly in chat.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        customerName: { type: 'STRING', description: 'Customer full name' },
+        customerEmail: { type: 'STRING', description: 'Optional customer email' },
+        customerPhone: { type: 'STRING', description: 'Optional customer phone' },
+        serviceName: { type: 'STRING', description: 'Verified service name' },
+        amountEur: { type: 'NUMBER', description: 'Verified deposit or service price in EUR' },
+        appointmentId: { type: 'STRING', description: 'Optional confirmed appointment ID' },
+      },
+      required: ['customerName', 'serviceName', 'amountEur'],
     },
   },
 ];

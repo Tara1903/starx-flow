@@ -227,11 +227,24 @@ export class InboxService {
    * Posts a new message or private internal note to a conversation.
    * Internal notes are NEVER dispatched to external channels (WhatsApp, Email, etc.).
    */
-  static async postMessage(options: PostMessageOptions): Promise<{ message: Message; isInternal: boolean }> {
+  static async postMessage(options: PostMessageOptions): Promise<{
+    message: Message;
+    isInternal: boolean;
+    delivery?: {
+      attempted: boolean;
+      success: boolean;
+      channel?: string;
+      externalMessageId?: string;
+      error?: string;
+    };
+  }> {
     const { conversationId, userId, role, content, isInternal = false, attachments } = options;
     const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
     const timestamp = new Date().toISOString();
     const msgId = newUuid();
+    let delivery:
+      | { attempted: boolean; success: boolean; channel?: string; externalMessageId?: string; error?: string }
+      | undefined;
 
     const messageRecord: Message = {
       id: msgId,
@@ -335,7 +348,7 @@ export class InboxService {
         }
 
         if (recipient) {
-          await OutboundDispatcher.dispatch({
+          const dispatchRes = await OutboundDispatcher.dispatch({
             conversationId,
             organizationId: options.organizationId || userId,
             channel: cached.channel as any,
@@ -343,6 +356,20 @@ export class InboxService {
             text: content,
             messageId: msgId,
           });
+          delivery = {
+            attempted: true,
+            success: dispatchRes.success,
+            channel: dispatchRes.channel,
+            externalMessageId: dispatchRes.externalMessageId,
+            error: dispatchRes.error,
+          };
+        } else {
+          delivery = {
+            attempted: false,
+            success: false,
+            channel: cached.channel,
+            error: 'No verified external recipient identifier on thread',
+          };
         }
       }
     } catch {
@@ -352,6 +379,7 @@ export class InboxService {
     return {
       message: messageRecord,
       isInternal,
+      delivery,
     };
   }
 

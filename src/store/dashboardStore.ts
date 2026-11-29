@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { useAuthStore } from './authStore';
+import { crmFetch } from '../lib/crm/crmApi';
+import { createIdempotencyKey } from '../lib/idempotency';
 
 // Tracks in-flight message sends to prevent duplicate DB inserts on accidental double-submits/retries
 const inFlightMessageSends = new Set<string>();
@@ -21,6 +23,14 @@ export function restoreDashboardSection() {
   useDashboardStore.setState({ activeSection: section });
 }
 
+export interface MessageDeliveryInfo {
+  attempted: boolean;
+  success: boolean;
+  channel?: string;
+  externalMessageId?: string;
+  error?: string;
+}
+
 export interface Message {
   id: string;
   sender: 'user' | 'ai' | 'human';
@@ -31,6 +41,7 @@ export interface Message {
   direction?: 'inbound' | 'outbound';
   status?: 'sent' | 'delivered' | 'read' | 'failed';
   is_internal?: boolean;
+  delivery?: MessageDeliveryInfo | null;
 }
 
 export interface ConversationThread {
@@ -38,12 +49,14 @@ export interface ConversationThread {
   customerName: string;
   channel: 'WhatsApp' | 'Instagram' | 'SMS' | 'Email' | 'Web' | string;
   status: 'active' | 'resolved' | 'needs_attention' | string;
+  control_mode?: 'ai' | 'human';
   lastMessage: string;
   lastMessageAt: string;
   unread: boolean;
   messages: Message[];
   db_id?: string;
   lead_id?: string;
+  organization_id?: string | null;
   lead?: any; // To store full lead info for CustomerProfile
   assigned_to?: string | null;
   priority?: 'low' | 'medium' | 'high' | 'urgent';
@@ -87,7 +100,13 @@ interface DashboardState {
   setCollisionWarning: (warning: { isCollision: boolean; activeViewers: string[] } | null) => void;
   setConversationPriority: (threadId: string, priority: 'low' | 'medium' | 'high' | 'urgent') => Promise<void>;
   setConversationAssignee: (threadId: string, assignedTo: string | null) => Promise<void>;
-  sendMessageToThread: (threadId: string, text: string, sender: 'user' | 'ai' | 'human', isInternal?: boolean) => Promise<void>;
+  toggleThreadControlMode: (threadId: string, controlMode: 'ai' | 'human', status?: string) => Promise<void>;
+  sendMessageToThread: (
+    threadId: string,
+    text: string,
+    sender: 'user' | 'ai' | 'human',
+    isInternal?: boolean
+  ) => Promise<{ deliveredToCustomer?: boolean; delivery?: MessageDeliveryInfo | null } | void>;
   toggleThreadStatus: (threadId: string, status: string) => void;
   markThreadRead: (threadId: string) => void;
   addActivityEntry: (entry: Omit<ActivityFeedEntry, 'id' | 'timestamp' | 'timeAgo'>) => void;
@@ -179,7 +198,13 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
         c.id === threadId ? { ...c, priority } : c
       )
     }));
-    await supabase.from('conversations').update({ metadata: { priority } }).eq('id', threadId);
+    const res = await crmFetch(`/api/conversations/${threadId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ priority }),
+    });
+    if (!res.ok) {
+      await supabase.from('conversations').update({ metadata: { priority } }).eq('id', threadId);
+    }
   },
 
   setConversationAssignee: async (threadId, assignedTo) => {
@@ -188,7 +213,31 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
         c.id === threadId ? { ...c, assigned_to: assignedTo } : c
       )
     }));
-    await supabase.from('conversations').update({ assigned_to: assignedTo }).eq('id', threadId);
+    const res = await crmFetch(`/api/conversations/${threadId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ assignedTo }),
+    });
+    if (!res.ok) {
+      await supabase.from('conversations').update({ assigned_to: assignedTo }).eq('id', threadId);
+    }
+  },
+
+  toggleThreadControlMode: async (threadId, controlMode, status) => {
+    set((state) => ({
+      conversations: state.conversations.map((c) =>
+        c.id === threadId ? { ...c, control_mode: controlMode, ...(status ? { status } : {}) } : c
+      )
+    }));
+    const res = await crmFetch(`/api/conversations/${threadId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ controlMode, ...(status ? { status } : {}) }),
+    });
+    if (!res.ok) {
+      await supabase
+        .from('conversations')
+        .update({ control_mode: controlMode, ...(status ? { status } : {}) })
+        .eq('id', threadId);
+    }
   },
 
   sendMessageToThread: async (threadId, text, sender, isInternal = false) => {
@@ -202,44 +251,73 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     inFlightMessageSends.add(dedupKey);
 
     try {
-      const timestamp = new Date().toISOString();
+      const apiRes = await crmFetch<{
+        success: boolean;
+        message?: any;
+        deliveredToCustomer?: boolean;
+        delivery?: MessageDeliveryInfo | null;
+      }>(`/api/conversations/${threadId}/messages`, {
+        method: 'POST',
+        idempotencyKey: createIdempotencyKey('inbox-msg'),
+        body: JSON.stringify({
+          role: sender,
+          content: trimmed,
+          isInternal,
+          agentName: user.name || user.email || 'Operator',
+        }),
+      });
 
-      // Insert into DB
-      const { data: insertedMsg } = await supabase.from('messages').insert({
-        conversation_id: threadId,
-        direction: sender === 'user' ? 'inbound' : 'outbound',
-        role: sender,
-        content: trimmed,
-        status: 'sent',
-        is_internal: isInternal,
-        created_at: timestamp
-      }).select().single();
+      let newMessage: Message | null = null;
+      let deliveryInfo: MessageDeliveryInfo | null = null;
+      let deliveredToCustomer = false;
 
-      let newMessage: Message;
-      if (insertedMsg) {
+      if (apiRes.ok && apiRes.data?.message) {
+        const srv = apiRes.data.message;
+        deliveryInfo = apiRes.data.delivery || null;
+        deliveredToCustomer = Boolean(apiRes.data.deliveredToCustomer);
         newMessage = {
-          id: insertedMsg.id,
-          db_id: insertedMsg.id,
-          sender: insertedMsg.role as any,
-          text: insertedMsg.content,
-          timestamp: formatTime(insertedMsg.created_at),
-          is_internal: isInternal,
+          id: srv.id,
+          db_id: srv.id,
+          sender: srv.role as any,
+          text: srv.content,
+          timestamp: formatTime(srv.created_at),
+          is_internal: Boolean(srv.is_internal ?? isInternal),
+          delivery: deliveryInfo,
         };
       } else {
-        newMessage = {
-          id: `msg-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-          sender: sender,
-          text: trimmed,
-          timestamp: 'Just now',
+        const timestamp = new Date().toISOString();
+        const { data: insertedMsg } = await supabase.from('messages').insert({
+          conversation_id: threadId,
+          direction: sender === 'user' ? 'inbound' : 'outbound',
+          role: sender,
+          content: trimmed,
+          status: 'sent',
           is_internal: isInternal,
-        };
+          created_at: timestamp
+        }).select().single();
+
+        newMessage = insertedMsg
+          ? {
+              id: insertedMsg.id,
+              db_id: insertedMsg.id,
+              sender: insertedMsg.role as any,
+              text: insertedMsg.content,
+              timestamp: formatTime(insertedMsg.created_at),
+              is_internal: isInternal,
+            }
+          : {
+              id: `msg-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+              sender,
+              text: trimmed,
+              timestamp: 'Just now',
+              is_internal: isInternal,
+            };
       }
 
       set((state) => {
         const updatedConversations = state.conversations.map((c) => {
-          if (c.id === threadId) {
-            // Avoid duplicates if realtime fired first
-            if (c.messages.some(m => m.id === newMessage.id)) return c;
+          if (c.id === threadId && newMessage) {
+            if (c.messages.some(m => m.id === newMessage!.id)) return c;
             return {
               ...c,
               messages: [...c.messages, newMessage],
@@ -252,6 +330,8 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
         });
         return { conversations: updatedConversations };
       });
+
+      return { deliveredToCustomer, delivery: deliveryInfo };
     } finally {
       inFlightMessageSends.delete(dedupKey);
     }
@@ -261,15 +341,19 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     const user = useAuthStore.getState().user;
     if (!user) return;
 
-    // Optimistic update
     set((state) => ({
       conversations: state.conversations.map((c) =>
         c.id === threadId ? { ...c, status } : c
       )
     }));
 
-    // DB update
-    await supabase.from('conversations').update({ status }).eq('id', threadId);
+    const res = await crmFetch(`/api/conversations/${threadId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    });
+    if (!res.ok) {
+      await supabase.from('conversations').update({ status }).eq('id', threadId);
+    }
   },
 
   markThreadRead: async (threadId) => {
@@ -312,39 +396,46 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     set({ isLoading: true });
     
     try {
-      const { data, error } = await supabase
-        .from('conversations')
-        .select(`
-          *,
-          leads (*),
-          messages (*)
-        `)
-        .eq('user_id', user.id)
-        .order('updated_at', { ascending: false });
+      let data: any[] | null = null;
+      const apiRes = await crmFetch<{ conversations?: any[] }>('/api/conversations?limit=50');
+      if (apiRes.ok && Array.isArray(apiRes.data?.conversations) && apiRes.data.conversations.length > 0) {
+        data = apiRes.data.conversations;
+      } else {
+        const clientRes = await supabase
+          .from('conversations')
+          .select(`
+            *,
+            leads (*),
+            messages (*)
+          `)
+          .eq('user_id', user.id)
+          .order('updated_at', { ascending: false });
 
-      if (error) throw error;
+        if (clientRes.error) throw clientRes.error;
+        data = clientRes.data;
+      }
 
       if (data && data.length > 0) {
         const mappedConvos: ConversationThread[] = data.map((dbConv: any) => {
-          // Sort messages chronologically
           const sortedMsgs = (dbConv.messages || []).sort(
             (a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
           );
-          
           const lastMsg = sortedMsgs[sortedMsgs.length - 1];
 
           return {
             id: dbConv.id,
             db_id: dbConv.id,
             lead_id: dbConv.lead_id,
+            organization_id: dbConv.organization_id || null,
             lead: dbConv.leads,
             customerName: dbConv.leads?.name || dbConv.customer_name || 'Unknown',
             channel: dbConv.channel as any,
             status: dbConv.status,
+            control_mode: dbConv.control_mode === 'human' ? 'human' : 'ai',
             unread: dbConv.unread_count > 0,
             assigned_to: dbConv.assigned_to || null,
             priority: (dbConv.metadata?.priority || 'medium') as any,
-            lastMessage: lastMsg?.content || 'No messages yet',
+            lastMessage: lastMsg?.content || dbConv.last_message || 'No messages yet',
             lastMessageAt: lastMsg ? formatTime(lastMsg.created_at) : '',
             messages: sortedMsgs.map((m: any) => ({
               id: m.id,

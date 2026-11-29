@@ -722,4 +722,55 @@ OPERATIONAL & SAFETY RULES:
       toolExecutions: toolExecutions.length > 0 ? toolExecutions : undefined,
     };
   }
+
+  /**
+   * Transcribes short inbound customer audio/voice notes (e.g. WhatsApp audio/ogg) via Gemini inlineData.
+   */
+  static async transcribeAudio(base64Data: string, mimeType = 'audio/ogg'): Promise<string | null> {
+    const geminiKey = getGeminiApiKey();
+    if (!geminiKey || geminiKey.includes('your-') || !base64Data) {
+      return null;
+    }
+
+    try {
+      const model = getGeminiModel();
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(10000),
+          body: JSON.stringify({
+            contents: [
+              {
+                role: 'user',
+                parts: [
+                  {
+                    text: 'Transcribe this customer voice message verbatim in its original language. Output only the spoken transcript.',
+                  },
+                  {
+                    inlineData: {
+                      mimeType,
+                      data: base64Data,
+                    },
+                  },
+                ],
+              },
+            ],
+            generationConfig: { temperature: 0.1, maxOutputTokens: 300 },
+          }),
+        }
+      );
+
+      if (!res.ok) return null;
+      const data = await res.json();
+      const text = (data?.candidates?.[0]?.content?.parts || [])
+        .map((p: any) => p.text || '')
+        .join(' ')
+        .trim();
+      return text || null;
+    } catch {
+      return null;
+    }
+  }
 }

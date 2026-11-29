@@ -130,7 +130,7 @@ export class DocumentParser {
   /**
    * Validates URL protocol, hostname, and DNS resolution against private/reserved IP ranges.
    */
-  private static async assertSafePublicUrl(targetUrl: string): Promise<URL> {
+  public static async assertSafePublicUrl(targetUrl: string): Promise<URL> {
     const parsedUrl = new URL(targetUrl);
     if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
       throw new Error('Invalid URL protocol. Only HTTP and HTTPS are supported.');

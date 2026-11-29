@@ -12,9 +12,14 @@ import {
   Lock,
   AlertTriangle,
   ArrowLeft,
+  Sparkles,
+  CalendarPlus,
+  Loader2,
+  CheckCircle2,
 } from "lucide-react";
 import { useDashboardStore, type ConversationThread } from "../../store/dashboardStore";
 import { useAuthStore } from "../../store/authStore";
+import { crmFetch } from "../../lib/crm/crmApi";
 import {
   CONSOLE_INPUT,
   CONSOLE_BTN_PRIMARY,
@@ -40,6 +45,7 @@ export function ConversationThread() {
   const conversations = useDashboardStore((s) => s.conversations);
   const sendMessageToThread = useDashboardStore((s) => s.sendMessageToThread);
   const toggleThreadStatus = useDashboardStore((s) => s.toggleThreadStatus);
+  const toggleThreadControlMode = useDashboardStore((s) => s.toggleThreadControlMode);
   const setConversationPriority = useDashboardStore((s) => s.setConversationPriority);
   const isInternalMode = useDashboardStore((s) => s.isInternalMode);
   const setIsInternalMode = useDashboardStore((s) => s.setIsInternalMode);
@@ -51,6 +57,10 @@ export function ConversationThread() {
   const activeThread = conversations.find((c) => c.id === selectedId);
   const [input, setInput] = useState("");
   const [isHumanControl, setIsHumanControl] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [isDrafting, setIsDrafting] = useState(false);
+  const [draftSources, setDraftSources] = useState<string[]>([]);
+  const [deliveryFeedback, setDeliveryFeedback] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -58,9 +68,11 @@ export function ConversationThread() {
   }, [activeThread?.messages.length]);
 
   useEffect(() => {
-    setIsHumanControl(false);
+    setIsHumanControl(activeThread?.control_mode === "human");
     setIsInternalMode(false);
-  }, [selectedId, setIsInternalMode]);
+    setDraftSources([]);
+    setDeliveryFeedback(null);
+  }, [selectedId, activeThread?.control_mode, setIsInternalMode]);
 
   useEffect(() => {
     if (!selectedId || !currentUser) return;
@@ -98,37 +110,80 @@ export function ConversationThread() {
 
   if (!activeThread) return null;
 
-  const handleSend = () => {
-    if (!input.trim()) return;
+  const handleSend = async () => {
+    const trimmed = input.trim();
+    if (!trimmed || isSending) return;
+    setIsSending(true);
+    setDeliveryFeedback(null);
 
-    if (isInternalMode) {
-      sendMessageToThread(activeThread.id, input.trim(), "human", true);
-      addActivityEntry({
-        channel: (activeThread.channel as any) || "WhatsApp",
-        type: "info",
-        message: `Staff note added to ${activeThread.customerName} thread`,
-      });
-    } else {
-      sendMessageToThread(activeThread.id, input.trim(), isHumanControl ? "human" : "ai", false);
-      addActivityEntry({
-        channel: (activeThread.channel as any) || "WhatsApp",
-        type: "success",
-        message: `${isHumanControl ? "Operator" : "AI receptionist"} replied to ${activeThread.customerName}`,
-      });
+    try {
+      const outcome = await sendMessageToThread(
+        activeThread.id,
+        trimmed,
+        isInternalMode ? "human" : "human",
+        isInternalMode
+      );
 
-      if (!isHumanControl) {
-        setTimeout(() => {
-          sendMessageToThread(
-            activeThread.id,
-            "Thanks for clarifying, that answers my question.",
-            "user",
-            false
+      if (isInternalMode) {
+        addActivityEntry({
+          channel: (activeThread.channel as any) || "WhatsApp",
+          type: "info",
+          message: `Staff note added to ${activeThread.customerName} thread`,
+        });
+        setDeliveryFeedback("Internal team note saved (hidden from customer).");
+      } else {
+        addActivityEntry({
+          channel: (activeThread.channel as any) || "WhatsApp",
+          type: outcome?.deliveredToCustomer === false ? "warning" : "success",
+          message: `Operator replied to ${activeThread.customerName} via ${activeThread.channel}`,
+        });
+
+        if (outcome?.delivery?.attempted) {
+          setDeliveryFeedback(
+            outcome.delivery.success
+              ? `Delivered via ${outcome.delivery.channel || activeThread.channel}`
+              : `Saved in inbox · external dispatch note: ${outcome.delivery.error || "queued for retry"}`
           );
-        }, 2500);
+        } else {
+          setDeliveryFeedback(`Reply saved to ${activeThread.channel} thread.`);
+        }
       }
-    }
 
-    setInput("");
+      setInput("");
+      setDraftSources([]);
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const handleSuggestDraft = async () => {
+    if (isDrafting) return;
+    setIsDrafting(true);
+    setDeliveryFeedback(null);
+    const res = await crmFetch<{
+      success: boolean;
+      draft?: string;
+      sources?: string[];
+      provider?: string;
+    }>(`/api/conversations/${activeThread.id}/suggest`, {
+      method: "POST",
+      body: JSON.stringify({ role: "receptionist" }),
+    });
+    if (res.ok && res.data?.draft) {
+      setInput(res.data.draft);
+      setDraftSources(res.data.sources || []);
+      setDeliveryFeedback(`AI Copilot draft generated via ${res.data.provider || "gemini"}. Review before sending.`);
+    } else {
+      setDeliveryFeedback(res.error || "Unable to draft reply right now.");
+    }
+    setIsDrafting(false);
+  };
+
+  const handleInsertBookingLink = () => {
+    const targetOrg = activeThread.organization_id || currentUser?.id || "default-org";
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://starx-flow.runs-on.dev";
+    const url = `${origin}/book/${encodeURIComponent(targetOrg)}`;
+    setInput((prev) => (prev.trim() ? `${prev.trim()} Book directly here: ${url}` : `You can pick your preferred slot directly here: ${url}`));
   };
 
   const handleStatusChange = (status: ConversationThread["status"]) => {
@@ -156,36 +211,36 @@ export function ConversationThread() {
     <div className="flex-1 flex h-full min-w-0 bg-[#121715]">
       <div className="flex-1 flex flex-col h-full relative select-none min-w-0">
         {/* Thread Header */}
-        <div className="px-5 py-3.5 border-b border-[#edf0ee]/[0.08] flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="px-4 py-3 border-b border-[#edf0ee]/[0.08] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => selectConversation(null)}
               aria-label="Back to thread list"
-              className="md:hidden text-[#a1aaa4] hover:text-[#edf0ee] p-1 rounded hover:bg-[#19201d] transition-colors cursor-pointer"
+              className="md:hidden text-[#a1aaa4] hover:text-[#edf0ee] p-1 rounded hover:bg-[#19201d] transition-colors cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
 
-            <div className="w-9 h-9 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4]">
+            <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] shrink-0">
               <User className="w-4 h-4" strokeWidth={1.65} />
             </div>
 
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-sm font-medium text-[#edf0ee] truncate">
                   {activeThread.customerName}
                 </h2>
                 <span className={CONSOLE_BADGE_MUTED}>
                   {icon}
-                  <span className="hidden xs:inline">{channelKey}</span>
+                  <span className="hidden sm:inline">{channelKey}</span>
                 </span>
               </div>
 
               <p className="text-xs text-[#727c75] mt-0.5 flex items-center gap-1.5">
                 <span
                   className={cn(
-                    "w-1.5 h-1.5 rounded-full",
+                    "w-1.5 h-1.5 rounded-full shrink-0",
                     isHumanControl ? "bg-amber-400" : "bg-[#4cc38a]"
                   )}
                 />
@@ -194,7 +249,7 @@ export function ConversationThread() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <select
               value={activeThread.priority || "medium"}
               onChange={(e) => handlePriorityChange(e.target.value as any)}
@@ -219,8 +274,13 @@ export function ConversationThread() {
             <button
               type="button"
               onClick={() => {
-                setIsHumanControl(!isHumanControl);
-                handleStatusChange(isHumanControl ? "active" : "needs_attention");
+                const nextHuman = !isHumanControl;
+                setIsHumanControl(nextHuman);
+                toggleThreadControlMode(
+                  activeThread.id,
+                  nextHuman ? "human" : "ai",
+                  nextHuman ? "needs_attention" : "active"
+                );
               }}
               className={cn(
                 CONSOLE_BTN_SECONDARY,
@@ -271,7 +331,7 @@ export function ConversationThread() {
               type="button"
               onClick={() => {
                 setIsHumanControl(false);
-                handleStatusChange("active");
+                toggleThreadControlMode(activeThread.id, "ai", "active");
               }}
               className="underline hover:opacity-80 cursor-pointer"
             >
@@ -341,33 +401,76 @@ export function ConversationThread() {
         </div>
 
         {/* Composer */}
-        <div className="p-4 border-t border-[#edf0ee]/[0.08] bg-[#0d1210]">
-          <div className="flex items-center gap-2 mb-2.5">
-            <button
-              type="button"
-              onClick={() => setIsInternalMode(false)}
-              className={cn(
-                "text-xs font-medium px-2.5 py-1 rounded-md transition-colors cursor-pointer border",
-                !isInternalMode
-                  ? "bg-[#19201d] text-[#edf0ee] border-[#34d399]/35"
-                  : "border-transparent text-[#727c75] hover:text-[#edf0ee]"
+        <div className="p-4 border-t border-[#edf0ee]/[0.08] bg-[#0d1210] space-y-2.5">
+          {deliveryFeedback && (
+            <div className="flex items-center justify-between gap-2 text-[11px] text-[#4cc38a] bg-[#4cc38a]/10 border border-[#4cc38a]/25 px-3 py-1.5 rounded-lg">
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                {deliveryFeedback}
+              </span>
+              {draftSources.length > 0 && (
+                <span className="text-[#a1aaa4] font-mono">
+                  Sources: {draftSources.slice(0, 2).join(", ")}
+                </span>
               )}
-            >
-              Customer reply
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsInternalMode(true)}
-              className={cn(
-                "text-xs font-medium px-2.5 py-1 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer border",
-                isInternalMode
-                  ? "bg-amber-400/10 text-amber-300 border-amber-400/25"
-                  : "border-transparent text-[#727c75] hover:text-[#edf0ee]"
-              )}
-            >
-              <Lock className="w-3 h-3" />
-              <span>Internal note</span>
-            </button>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsInternalMode(false)}
+                className={cn(
+                  "text-xs font-medium px-2.5 py-1 rounded-md transition-colors cursor-pointer border",
+                  !isInternalMode
+                    ? "bg-[#19201d] text-[#edf0ee] border-[#34d399]/35"
+                    : "border-transparent text-[#727c75] hover:text-[#edf0ee]"
+                )}
+              >
+                Customer reply
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsInternalMode(true)}
+                className={cn(
+                  "text-xs font-medium px-2.5 py-1 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer border",
+                  isInternalMode
+                    ? "bg-amber-400/10 text-amber-300 border-amber-400/25"
+                    : "border-transparent text-[#727c75] hover:text-[#edf0ee]"
+                )}
+              >
+                <Lock className="w-3 h-3" />
+                <span>Internal note</span>
+              </button>
+            </div>
+
+            {!isInternalMode && (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleInsertBookingLink}
+                  className={cn(CONSOLE_BTN_SECONDARY, "h-7 px-2.5 text-[11px]")}
+                  title="Insert self-service booking link"
+                >
+                  <CalendarPlus className="w-3 h-3 text-[#4cc38a]" />
+                  <span>Booking link</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSuggestDraft}
+                  disabled={isDrafting}
+                  className={cn(CONSOLE_BTN_SECONDARY, "h-7 px-2.5 text-[11px]")}
+                >
+                  {isDrafting ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3 h-3 text-[#34d399]" />
+                  )}
+                  <span>{isDrafting ? "Drafting..." : "AI Draft"}</span>
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="flex gap-2">
@@ -382,18 +485,24 @@ export function ConversationThread() {
                   ? "Add internal staff note"
                   : isHumanControl
                     ? "Send manual customer reply"
-                    : "Send customer message or prompt test"
+                    : "Send customer reply via channel"
               }
               className={cn(CONSOLE_INPUT, "flex-1 h-9 px-3.5 text-xs")}
             />
             <button
               type="button"
               onClick={handleSend}
-              disabled={!input.trim()}
+              disabled={!input.trim() || isSending}
               className={cn(CONSOLE_BTN_PRIMARY, "h-9 px-4")}
               aria-label={isInternalMode ? "Save internal note" : "Send message"}
             >
-              {isInternalMode ? <Lock className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />}
+              {isSending ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : isInternalMode ? (
+                <Lock className="w-3.5 h-3.5" />
+              ) : (
+                <Send className="w-3.5 h-3.5" />
+              )}
             </button>
           </div>
         </div>

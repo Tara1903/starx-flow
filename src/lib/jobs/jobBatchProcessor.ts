@@ -83,7 +83,15 @@ export async function processDueJobBatch(options?: {
         job,
         workerId,
         async (channel: string, recipient: string, payload: any) => {
-          if (['appointment_reminder', 'lead_followup', 'delivery_retry'].includes(job.jobType)) {
+          if (
+            [
+              'appointment_reminder',
+              'lead_followup',
+              'delivery_retry',
+              'review_request',
+              'winback_followup',
+            ].includes(job.jobType)
+          ) {
             const text =
               payload.messageText || payload.text || payload.content || 'Update from receptionist';
             const channelMapped = (channel.charAt(0).toUpperCase() +

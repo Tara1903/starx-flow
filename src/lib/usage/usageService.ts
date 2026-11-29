@@ -11,8 +11,9 @@ import {
   EntitlementCheckResult,
   MonthlyUsageSummary,
 } from './types';
-import { supabaseAdmin } from '../supabaseAdmin';
+import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { CANONICAL_PLANS, normalizePlanId } from '../plans';
+import { isValidUuid } from '../crm/organizationHelper';
 
 export const CONFIGURABLE_PLANS: Record<string, PlanConfig> = {
   free: {
@@ -169,16 +170,25 @@ export class UsageService {
 
     // 2. Persist to database (failure-safe: DB downtime will not crash customer requests)
     try {
-      await supabaseAdmin.from('usage_records').insert({
-        user_id: userId,
-        metric_type: metricType,
-        quantity,
-      });
+      if (isSupabaseAdminConfigured && (isValidUuid(userId) || isValidUuid(organizationId))) {
+        const insertPayload: Record<string, any> = {
+          metric_type: metricType,
+          quantity,
+        };
+        if (isValidUuid(userId)) insertPayload.user_id = userId;
+        if (isValidUuid(organizationId)) insertPayload.organization_id = organizationId;
+
+        const { error: insertErr } = await supabaseAdmin.from('usage_records').insert(insertPayload);
+        if (insertErr && insertPayload.organization_id) {
+          // Graceful fallback if an environment hasn't applied organization_id column yet
+          delete insertPayload.organization_id;
+          await supabaseAdmin.from('usage_records').insert(insertPayload);
+        }
+      }
 
       // Update organization usage counter if organizationId is passed
-      if (organizationId && (metricType === 'ai_requests' || metricType === 'voice_minutes')) {
+      if (organizationId && isValidUuid(organizationId) && (metricType === 'ai_requests' || metricType === 'voice_minutes')) {
         const col = metricType === 'ai_requests' ? 'monthly_ai_messages_used' : 'monthly_voice_minutes_used';
-        // Non-blocking counter update
         Promise.resolve(
           supabaseAdmin.rpc('increment_org_usage', { org_id: organizationId, col_name: col, delta: quantity })
         ).catch(() => {});
@@ -241,6 +251,47 @@ export class UsageService {
     }
   }
 
+  private static async getPersistedPeriodTotals(
+    userId: string,
+    organizationId?: string | null
+  ): Promise<Partial<Record<UsageMetricType, number>>> {
+    if (!isSupabaseAdminConfigured || (!isValidUuid(userId) && !isValidUuid(organizationId))) {
+      return {};
+    }
+
+    try {
+      const monthStart = new Date();
+      monthStart.setUTCDate(1);
+      monthStart.setUTCHours(0, 0, 0, 0);
+
+      let query = supabaseAdmin
+        .from('usage_records')
+        .select('metric_type, quantity')
+        .gte('recorded_at', monthStart.toISOString())
+        .limit(5000);
+
+      if (isValidUuid(organizationId) && isValidUuid(userId) && organizationId !== userId) {
+        query = query.or(`organization_id.eq.${organizationId},user_id.eq.${userId}`);
+      } else if (isValidUuid(organizationId)) {
+        query = query.eq('user_id', organizationId);
+      } else {
+        query = query.eq('user_id', userId);
+      }
+
+      const { data, error } = await query;
+      if (error || !data) return {};
+
+      const totals: Partial<Record<UsageMetricType, number>> = {};
+      for (const row of data as Array<{ metric_type: UsageMetricType; quantity: number }>) {
+        const m = row.metric_type;
+        totals[m] = (totals[m] || 0) + (Number(row.quantity) || 0);
+      }
+      return totals;
+    } catch {
+      return {};
+    }
+  }
+
   /**
    * Checks whether the user is entitled to perform an operation according to their plan limits.
    */
@@ -271,7 +322,10 @@ export class UsageService {
 
     const period = this.getCurrentPeriod();
     const aggKey = this.getAggregateKey(userId, metricType, period);
-    const currentUsage = this.inMemoryTotals.get(aggKey) || 0;
+    const memUsage = this.inMemoryTotals.get(aggKey) || 0;
+    const dbTotals = await this.getPersistedPeriodTotals(userId, organizationId);
+    const dbUsage = dbTotals[metricType] || 0;
+    const currentUsage = Math.max(memUsage, dbUsage);
 
     const remaining = Math.max(0, limit - currentUsage);
     const quotaExceeded = currentUsage + requiredQuantity > limit;
@@ -297,7 +351,10 @@ export class UsageService {
    * Returns a complete monthly usage breakdown across all metrics for a tenant.
    */
   static async getMonthlySummary(userId: string, organizationId?: string | null): Promise<MonthlyUsageSummary> {
-    const plan = await this.resolveUserPlan(userId, organizationId);
+    const [plan, dbTotals] = await Promise.all([
+      this.resolveUserPlan(userId, organizationId),
+      this.getPersistedPeriodTotals(userId, organizationId),
+    ]);
     const period = this.getCurrentPeriod();
 
     const metricsList: UsageMetricType[] = [
@@ -318,7 +375,8 @@ export class UsageService {
 
     for (const m of metricsList) {
       const aggKey = this.getAggregateKey(userId, m, period);
-      const currentUsage = this.inMemoryTotals.get(aggKey) || 0;
+      const memUsage = this.inMemoryTotals.get(aggKey) || 0;
+      const currentUsage = Math.max(memUsage, dbTotals[m] || 0);
       const limit = plan.limits[m] ?? -1;
       const percentUsed = limit === -1 ? 0 : Math.min(100, Math.round((currentUsage / limit) * 100));
 

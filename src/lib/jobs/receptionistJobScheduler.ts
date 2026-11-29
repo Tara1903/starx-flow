@@ -15,7 +15,9 @@ export type ReceptionistJobType =
   | 'appointment_reminder' 
   | 'lead_followup' 
   | 'delivery_retry' 
-  | 'delayed_notification';
+  | 'delayed_notification'
+  | 'review_request'
+  | 'winback_followup';
 
 export type ReceptionistChannel = 
   | 'whatsapp' 

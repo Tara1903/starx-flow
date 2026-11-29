@@ -23,11 +23,44 @@ export function extractIdempotencyKey(req: Request, body?: Record<string, unknow
 interface CacheEntry<T> {
   value: T;
   expiresAt: number;
+  requestDigest?: string;
+}
+
+interface InFlightEntry<T> {
+  promise: Promise<T>;
+  requestDigest?: string;
+}
+
+export class IdempotencyConflictError extends Error {
+  readonly code = 'IDEMPOTENCY_KEY_REUSED';
+  constructor(message = 'Idempotency key reused with a different payload') {
+    super(message);
+    this.name = 'IdempotencyConflictError';
+  }
+}
+
+/**
+ * Deterministic canonical JSON digest (client- and server-safe) to detect
+ * reused Idempotency-Key headers with mismatched payloads.
+ */
+export function canonicalPayloadDigest(payload: unknown): string {
+  const sortValue = (val: unknown): unknown => {
+    if (Array.isArray(val)) return val.map(sortValue);
+    if (val && typeof val === 'object') {
+      const sorted: Record<string, unknown> = {};
+      for (const k of Object.keys(val as Record<string, unknown>).sort()) {
+        sorted[k] = sortValue((val as Record<string, unknown>)[k]);
+      }
+      return sorted;
+    }
+    return val;
+  };
+  return JSON.stringify(sortValue(payload)) ?? '';
 }
 
 const MEMORY_TTL_MS = 10 * 60 * 1000;
 const serverIdempotencyStore = new Map<string, CacheEntry<unknown>>();
-const inFlightRequests = new Map<string, Promise<unknown>>();
+const inFlightRequests = new Map<string, InFlightEntry<unknown>>();
 
 function pruneExpired() {
   const now = Date.now();
@@ -41,24 +74,34 @@ function pruneExpired() {
 /**
  * Ensures concurrent or retried calls with the same scoped key execute `work`
  * at most once within the retention window and return the exact same result.
+ * Rejects mismatched payloads when `requestDigest` is provided.
  */
 export async function runWithIdempotency<T>(
   scopedKey: string | null,
-  work: () => Promise<T>
+  work: () => Promise<T>,
+  options?: { requestDigest?: string | null }
 ): Promise<{ result: T; deduplicated: boolean }> {
   if (!scopedKey) {
     return { result: await work(), deduplicated: false };
   }
 
+  const digest = options?.requestDigest || undefined;
+
   pruneExpired();
   const cached = serverIdempotencyStore.get(scopedKey);
   if (cached && cached.expiresAt > Date.now()) {
+    if (digest && cached.requestDigest && cached.requestDigest !== digest) {
+      throw new IdempotencyConflictError();
+    }
     return { result: cached.value as T, deduplicated: true };
   }
 
   const active = inFlightRequests.get(scopedKey);
   if (active) {
-    const result = (await active) as T;
+    if (digest && active.requestDigest && active.requestDigest !== digest) {
+      throw new IdempotencyConflictError();
+    }
+    const result = (await active.promise) as T;
     return { result, deduplicated: true };
   }
 
@@ -67,6 +110,7 @@ export async function runWithIdempotency<T>(
       serverIdempotencyStore.set(scopedKey, {
         value: res,
         expiresAt: Date.now() + MEMORY_TTL_MS,
+        requestDigest: digest,
       });
       return res;
     })
@@ -74,6 +118,6 @@ export async function runWithIdempotency<T>(
       inFlightRequests.delete(scopedKey);
     });
 
-  inFlightRequests.set(scopedKey, promise);
+  inFlightRequests.set(scopedKey, { promise, requestDigest: digest });
   return { result: await promise, deduplicated: false };
 }

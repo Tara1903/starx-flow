@@ -39,6 +39,11 @@ export function SettingsSection() {
   const [name, setName] = useState(user?.name || "");
   const [businessName, setBusinessName] = useState(user?.businessName || "");
   const [businessType, setBusinessType] = useState(user?.businessType || "Salon");
+  const [googleReviewUrl, setGoogleReviewUrl] = useState("");
+  const [allowedOriginsText, setAllowedOriginsText] = useState("");
+  const [usageMetrics, setUsageMetrics] = useState<
+    Record<string, { currentUsage: number; limit: number; percentUsed: number }>
+  >({});
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -144,13 +149,33 @@ export function SettingsSection() {
       }
 
       try {
-        const profRes = await crmFetch<{
-          profile?: { name?: string; businessName?: string; businessType?: string };
-        }>("/api/settings/profile");
+        const [profRes, usageRes] = await Promise.all([
+          crmFetch<{
+            profile?: {
+              name?: string;
+              businessName?: string;
+              businessType?: string;
+              googleReviewUrl?: string;
+              allowedWidgetOrigins?: string[];
+            };
+          }>("/api/settings/profile"),
+          crmFetch<{
+            success: boolean;
+            summary?: { metrics?: Record<string, { currentUsage: number; limit: number; percentUsed: number }> };
+          }>("/api/usage/summary"),
+        ]);
         if (profRes.ok && profRes.data?.profile) {
-          if (profRes.data.profile.name) setName(profRes.data.profile.name);
-          if (profRes.data.profile.businessName) setBusinessName(profRes.data.profile.businessName);
-          if (profRes.data.profile.businessType) setBusinessType(profRes.data.profile.businessType);
+          const p = profRes.data.profile;
+          if (p.name) setName(p.name);
+          if (p.businessName) setBusinessName(p.businessName);
+          if (p.businessType) setBusinessType(p.businessType);
+          if (p.googleReviewUrl !== undefined) setGoogleReviewUrl(p.googleReviewUrl || "");
+          if (Array.isArray(p.allowedWidgetOrigins)) {
+            setAllowedOriginsText(p.allowedWidgetOrigins.join(", "));
+          }
+        }
+        if (usageRes.ok && usageRes.data?.summary?.metrics) {
+          setUsageMetrics(usageRes.data.summary.metrics);
         }
       } catch {
         // Keep current store state if unavailable
@@ -278,12 +303,19 @@ export function SettingsSection() {
     setSaving(true);
     setSaved(false);
 
+    const parsedOrigins = allowedOriginsText
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
     const res = await crmFetch<{ success: boolean }>("/api/settings/profile", {
       method: "PUT",
       body: JSON.stringify({
         name: name.trim(),
         businessName: businessName.trim(),
         businessType,
+        googleReviewUrl: googleReviewUrl.trim(),
+        allowedWidgetOrigins: parsedOrigins,
       }),
     });
 
@@ -465,6 +497,29 @@ export function SettingsSection() {
                   <option value="Consulting">Professional Consulting</option>
                   <option value="Retail">Retail & Booking Services</option>
                 </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">Google Review URL</label>
+                  <input
+                    type="url"
+                    value={googleReviewUrl}
+                    onChange={(e) => setGoogleReviewUrl(e.target.value)}
+                    placeholder="https://g.page/r/your-business/review"
+                    className={cn(CONSOLE_INPUT, "w-full text-xs px-3 py-2.5")}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">Widget Allowed Domains</label>
+                  <input
+                    type="text"
+                    value={allowedOriginsText}
+                    onChange={(e) => setAllowedOriginsText(e.target.value)}
+                    placeholder="example.com, app.example.com"
+                    className={cn(CONSOLE_INPUT, "w-full text-xs px-3 py-2.5 font-mono")}
+                  />
+                </div>
               </div>
             </div>
 
@@ -700,6 +755,48 @@ export function SettingsSection() {
                 </ul>
               </div>
             </div>
+
+            {Object.keys(usageMetrics).length > 0 && (
+              <div className={cn(CONSOLE_SUBCARD, "p-3.5 space-y-2.5 tabular-nums")}>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[#a1aaa4] font-medium">Live monthly usage</span>
+                  <span className="text-[11px] text-[#727c75]">Database-enforced quotas</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {[
+                    ["ai_requests", "AI turns"],
+                    ["whatsapp_messages", "WhatsApp"],
+                    ["web_chat_messages", "Web chat"],
+                    ["instagram_messages", "Instagram"],
+                    ["email_messages", "Email"],
+                    ["workflow_executions", "Workflow runs"],
+                  ].map(([key, label]) => {
+                    const m = usageMetrics[key];
+                    if (!m) return null;
+                    const unlimited = m.limit === -1;
+                    return (
+                      <div key={key} className="space-y-1">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="text-[#a1aaa4]">{label}</span>
+                          <span className="font-mono text-[#edf0ee]">
+                            {m.currentUsage}/{unlimited ? "∞" : m.limit}
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-[#0c100e] overflow-hidden">
+                          <div
+                            className={cn(
+                              "h-full rounded-full transition-all",
+                              m.percentUsed >= 85 ? "bg-amber-400" : "bg-[#34d399]"
+                            )}
+                            style={{ width: `${unlimited ? 10 : Math.min(100, m.percentUsed)}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <PermissionGate
               allowed={isBillingAdmin}

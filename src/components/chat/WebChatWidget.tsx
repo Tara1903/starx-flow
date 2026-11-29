@@ -281,8 +281,8 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
                 </button>
               </form>
               <div className="flex justify-between items-center text-[10px] text-zinc-500 px-1 pt-1.5">
-                <span>Protected by StarX AI</span>
-                <span>GDPR Compliant</span>
+                <span>Protected by StarX AI · GDPR Compliant</span>
+                <span className="text-emerald-400/80">Voice chat: Coming Soon</span>
               </div>
             </div>
           </motion.div>

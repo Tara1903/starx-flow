@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Plus, Mail, Trash2, X, Loader2 } from "lucide-react";
+import { Plus, Mail, Trash2, X, Loader2, Copy, Check } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/authStore";
+import { crmFetch } from "../../lib/crm/crmApi";
 import {
   CONSOLE_PANEL,
   CONSOLE_INPUT,
@@ -14,6 +15,7 @@ import {
   CONSOLE_BADGE_INFO,
   CONSOLE_BADGE_MUTED,
   CONSOLE_BADGE_WARN,
+  CONSOLE_BADGE_DANGER,
 } from "../../lib/consoleSurface";
 import { cn } from "../../lib/utils";
 
@@ -23,6 +25,7 @@ interface TeamMember {
   email: string;
   role: "owner" | "admin" | "member";
   status: "active" | "invited";
+  inviteUrl?: string;
   created_at: string;
 }
 
@@ -34,6 +37,8 @@ export function TeamSection() {
   const [inviteName, setInviteName] = useState("");
   const [inviteRole, setInviteRole] = useState<"admin" | "member">("member");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [teamFeedback, setTeamFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     loadMembers();
@@ -42,6 +47,22 @@ export function TeamSection() {
   const loadMembers = async () => {
     if (!user) return;
     try {
+      const apiRes = await crmFetch<{ success: boolean; members: any[] }>("/api/team");
+      if (apiRes.ok && Array.isArray(apiRes.data?.members) && apiRes.data.members.length > 0) {
+        setMembers(
+          apiRes.data.members.map((m) => ({
+            id: m.id,
+            name: m.name || "Workspace Member",
+            email: m.email || "",
+            role: m.role || "member",
+            status: m.status === "invited" ? "invited" : "active",
+            inviteUrl: m.inviteUrl,
+            created_at: m.createdAt || new Date().toISOString(),
+          }))
+        );
+        return;
+      }
+
       const { data } = await supabase
         .from("organization_members")
         .select("id, role, created_at, user_id");
@@ -50,8 +71,8 @@ export function TeamSection() {
         setMembers(
           data.map((m: any) => ({
             id: m.id,
-            name: m.user_id === user.id ? user.name : "Team Member",
-            email: m.user_id === user.id ? user.email : "team@starxflow.com",
+            name: m.user_id === user.id ? user.name : "Workspace Operator",
+            email: m.user_id === user.id ? user.email : "Operator seat",
             role: m.role || "member",
             status: "active",
             created_at: m.created_at,
@@ -62,7 +83,7 @@ export function TeamSection() {
           {
             id: "owner-1",
             name: user.name || "Business Owner",
-            email: user.email || "admin@starxflow.com",
+            email: user.email || "",
             role: "owner",
             status: "active",
             created_at: new Date().toISOString(),
@@ -79,26 +100,79 @@ export function TeamSection() {
     if (!inviteEmail.trim() || isSubmitting) return;
 
     setIsSubmitting(true);
-    const newMember: TeamMember = {
-      id: `mem-${Date.now()}`,
-      name: inviteName.trim() || inviteEmail.split("@")[0],
-      email: inviteEmail.trim(),
-      role: inviteRole,
-      status: "invited",
-      created_at: new Date().toISOString(),
-    };
+    setTeamFeedback(null);
+    const res = await crmFetch<{ success: boolean; member?: any; emailDispatched?: boolean }>("/api/team", {
+      method: "POST",
+      body: JSON.stringify({
+        email: inviteEmail.trim(),
+        fullName: inviteName.trim() || undefined,
+        role: inviteRole,
+      }),
+    });
 
-    setMembers((prev) => [...prev, newMember]);
+    if (res.ok && res.data?.member) {
+      const srv = res.data.member;
+      setMembers((prev) => [
+        ...prev,
+        {
+          id: srv.id,
+          name: srv.name || inviteName.trim() || inviteEmail.split("@")[0],
+          email: srv.email,
+          role: srv.role,
+          status: "invited",
+          inviteUrl: srv.inviteUrl,
+          created_at: srv.createdAt || new Date().toISOString(),
+        },
+      ]);
+      setTeamFeedback({
+        type: "ok",
+        text: res.data.emailDispatched
+          ? `Invitation email dispatched to ${srv.email}.`
+          : `Invitation link generated for ${srv.email}.`,
+      });
+      setIsInviteModalOpen(false);
+      setInviteEmail("");
+      setInviteName("");
+    } else if (!res.ok && res.status !== 0 && res.status < 500) {
+      setTeamFeedback({ type: "err", text: res.error || "Unable to invite member." });
+    } else {
+      // Offline / fixture fallback
+      const newMember: TeamMember = {
+        id: `mem-${Date.now()}`,
+        name: inviteName.trim() || inviteEmail.split("@")[0],
+        email: inviteEmail.trim(),
+        role: inviteRole,
+        status: "invited",
+        created_at: new Date().toISOString(),
+      };
+      setMembers((prev) => [...prev, newMember]);
+      setIsInviteModalOpen(false);
+      setInviteEmail("");
+      setInviteName("");
+    }
+
     setIsSubmitting(false);
-    setIsInviteModalOpen(false);
-    setInviteEmail("");
-    setInviteName("");
   };
 
-  const handleRemoveMember = (id: string) => {
-    if (confirm("Revoke workspace access for this team member?")) {
-      setMembers((prev) => prev.filter((m) => m.id !== id));
+  const handleRemoveMember = async (member: TeamMember) => {
+    if (!confirm("Revoke workspace access for this team member?")) return;
+    const kind = member.status === "invited" ? "invite" : "member";
+    const res = await crmFetch(`/api/team?id=${encodeURIComponent(member.id)}&kind=${kind}`, {
+      method: "DELETE",
+    });
+    if (res.ok || res.status === 0 || res.status >= 500) {
+      setMembers((prev) => prev.filter((m) => m.id !== member.id));
+      setTeamFeedback({ type: "ok", text: `Removed ${member.email} from workspace.` });
+    } else {
+      setTeamFeedback({ type: "err", text: res.error || "Unable to remove member." });
     }
+  };
+
+  const handleCopyInvite = async (member: TeamMember) => {
+    if (!member.inviteUrl) return;
+    await navigator.clipboard.writeText(member.inviteUrl).catch(() => {});
+    setCopiedId(member.id);
+    setTimeout(() => setCopiedId(null), 2000);
   };
 
   return (
@@ -119,6 +193,15 @@ export function TeamSection() {
           <span>Invite Member</span>
         </button>
       </div>
+
+      {teamFeedback && (
+        <div className={cn(teamFeedback.type === "err" ? CONSOLE_BADGE_DANGER : CONSOLE_BADGE_LIVE, "w-full justify-between px-4 py-2.5 rounded-xl")}>
+          <span>{teamFeedback.text}</span>
+          <button type="button" onClick={() => setTeamFeedback(null)} className="underline text-[11px] cursor-pointer">
+            Dismiss
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {members.map((m) => (
@@ -153,7 +236,7 @@ export function TeamSection() {
               </div>
             </div>
 
-            <div className="pt-3 border-t border-[#edf0ee]/[0.06] flex items-center justify-between text-xs">
+            <div className="pt-3 border-t border-[#edf0ee]/[0.06] flex items-center justify-between text-xs gap-2">
               {m.status === "active" ? (
                 <span className="text-[#4cc38a] flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]" />
@@ -163,17 +246,30 @@ export function TeamSection() {
                 <span className={CONSOLE_BADGE_WARN}>Invitation pending</span>
               )}
 
-              {m.role !== "owner" && (
-                <button
-                  type="button"
-                  onClick={() => handleRemoveMember(m.id)}
-                  className="p-1.5 rounded-md text-[#727c75] hover:text-[#f28b8e] hover:bg-[#e5484d]/10 transition-colors cursor-pointer"
-                  title="Remove member"
-                  aria-label="Remove member"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              )}
+              <div className="flex items-center gap-1">
+                {m.inviteUrl && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopyInvite(m)}
+                    className="p-1.5 rounded-md text-[#a1aaa4] hover:text-[#edf0ee] hover:bg-[#19201d] transition-colors cursor-pointer"
+                    title="Copy invite link"
+                    aria-label="Copy invite link"
+                  >
+                    {copiedId === m.id ? <Check className="w-3.5 h-3.5 text-[#34d399]" /> : <Copy className="w-3.5 h-3.5" />}
+                  </button>
+                )}
+                {m.role !== "owner" && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveMember(m)}
+                    className="p-1.5 rounded-md text-[#727c75] hover:text-[#f28b8e] hover:bg-[#e5484d]/10 transition-colors cursor-pointer"
+                    title="Remove member"
+                    aria-label="Remove member"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         ))}

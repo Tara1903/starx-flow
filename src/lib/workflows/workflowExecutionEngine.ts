@@ -1,6 +1,7 @@
 import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { isValidUuid, lookupExistingOrganizationId } from '../crm/organizationHelper';
 import { BusinessProfileService, BusinessReceptionistProfile } from '../ai/businessProfileService';
+import { DocumentParser } from '../rag/documentParser';
 
 export interface WorkflowStepNode {
   id: string;
@@ -243,6 +244,31 @@ export class WorkflowExecutionEngine {
               action: 'update_lead',
               detail: nextStatus,
             });
+          } else if (act.nodeType === 'webhook_post' && props.url) {
+            try {
+              const safeUrl = await DocumentParser.assertSafePublicUrl(String(props.url).trim());
+              await fetch(safeUrl.toString(), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: AbortSignal.timeout(3500),
+                body: JSON.stringify({
+                  workflowId: wf.id,
+                  workflowName: wf.name,
+                  channel: input.channel,
+                  leadId: input.leadId || null,
+                  senderName: input.senderName || null,
+                  messageText: input.messageText.slice(0, 500),
+                  timestamp: new Date().toISOString(),
+                }),
+              });
+              outcome.executedActions.push({
+                workflowId: wf.id,
+                action: 'webhook_post',
+                detail: safeUrl.hostname,
+              });
+            } catch (hookErr: any) {
+              console.warn('[WorkflowExecutionEngine] Blocked/failed webhook_post:', hookErr?.message);
+            }
           }
         }
 

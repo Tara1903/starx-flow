@@ -11,8 +11,14 @@ import {
   AlertTriangle,
   X,
   Loader2,
+  Link2,
+  Check,
+  Star,
+  Euro,
 } from "lucide-react";
 import { useCalendarStore } from "../../store/calendarStore";
+import { useAuthStore } from "../../store/authStore";
+import { crmFetch } from "../../lib/crm/crmApi";
 import { Appointment } from "../../types/database";
 import {
   CONSOLE_PANEL_FLUSH,
@@ -57,6 +63,9 @@ export function CalendarSection() {
   const [conflictError, setConflictError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [viewFilter, setViewFilter] = useState<"all" | "scheduled" | "confirmed" | "completed">("all");
+  const [copiedBooking, setCopiedBooking] = useState(false);
+  const [calendarNotice, setCalendarNotice] = useState<string | null>(null);
+  const user = useAuthStore((s) => s.user);
 
   useEffect(() => {
     fetchAppointments();
@@ -126,6 +135,77 @@ export function CalendarSection() {
     }
   };
 
+  const handleCopyBookingLink = async () => {
+    const orgId = user?.id || "default-org";
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://starx-flow.runs-on.dev";
+    const url = `${origin}/book/${encodeURIComponent(orgId)}`;
+    await navigator.clipboard.writeText(url).catch(() => {});
+    setCopiedBooking(true);
+    setCalendarNotice(`Public booking link copied: ${url}`);
+    setTimeout(() => setCopiedBooking(false), 2000);
+  };
+
+  const handleStatusChange = async (apt: Appointment, nextStatus: Appointment["status"]) => {
+    await updateAppointmentStatus(apt.id, nextStatus);
+    if (nextStatus === "completed") {
+      const res = await crmFetch<{ success: boolean; result?: { action: string } }>("/api/automation/recovery", {
+        method: "POST",
+        body: JSON.stringify({
+          mode: "review_request",
+          appointmentId: apt.id,
+          customerName: apt.customer_name,
+          customerPhone: apt.customer_phone,
+          customerEmail: apt.customer_email,
+          serviceName: apt.service_name,
+        }),
+      });
+      if (res.ok && res.data?.result) {
+        setCalendarNotice(
+          res.data.result.action === "review_scheduled"
+            ? `Scheduled 2h post-visit Google review request for ${apt.customer_name}.`
+            : res.data.result.action === "recovery_task_created"
+              ? `Created private recovery task for ${apt.customer_name} (escalation detected).`
+              : null
+        );
+      }
+    } else if (nextStatus === "no_show") {
+      await crmFetch("/api/automation/recovery", {
+        method: "POST",
+        body: JSON.stringify({
+          mode: "noshow_recovery",
+          appointmentId: apt.id,
+          customerName: apt.customer_name,
+          customerPhone: apt.customer_phone,
+          customerEmail: apt.customer_email,
+          serviceName: apt.service_name,
+        }),
+      });
+      setCalendarNotice(`Queued no-show rebooking outreach for ${apt.customer_name}.`);
+    }
+  };
+
+  const handleGenerateDepositLink = async (apt: Appointment) => {
+    const res = await crmFetch<{ success: boolean; paymentLink?: { payUrl: string; amountEur: number } }>(
+      "/api/automation/recovery",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          mode: "deposit_link",
+          appointmentId: apt.id,
+          customerName: apt.customer_name,
+          customerEmail: apt.customer_email,
+          customerPhone: apt.customer_phone,
+          serviceName: apt.service_name,
+          amountEur: 50,
+        }),
+      }
+    );
+    if (res.ok && res.data?.paymentLink?.payUrl) {
+      await navigator.clipboard.writeText(res.data.paymentLink.payUrl).catch(() => {});
+      setCalendarNotice(`Deposit checkout link copied: ${res.data.paymentLink.payUrl}`);
+    }
+  };
+
   return (
     <div className="h-full flex flex-col max-w-7xl mx-auto space-y-6 select-none tabular-nums">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -135,21 +215,40 @@ export function CalendarSection() {
             <span className={CONSOLE_BADGE_MUTED}>Google & Outlook sync</span>
           </div>
           <p className="text-xs sm:text-sm text-[#727c75] mt-0.5">
-            Appointment queue with double-booking checks
+            Appointment queue with double-booking checks, deposits &amp; review triggers
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setConflictError("");
-            setIsModalOpen(true);
-          }}
-          className={CONSOLE_BTN_PRIMARY}
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>New Appointment</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCopyBookingLink}
+            className={CONSOLE_BTN_SECONDARY}
+          >
+            {copiedBooking ? <Check className="w-3.5 h-3.5 text-[#34d399]" /> : <Link2 className="w-3.5 h-3.5" />}
+            <span>{copiedBooking ? "Copied link" : "Copy booking page"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setConflictError("");
+              setIsModalOpen(true);
+            }}
+            className={CONSOLE_BTN_PRIMARY}
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>New Appointment</span>
+          </button>
+        </div>
       </div>
+
+      {calendarNotice && (
+        <div className={cn(CONSOLE_BADGE_LIVE, "w-full justify-between px-4 py-2.5 rounded-xl")}>
+          <span className="truncate">{calendarNotice}</span>
+          <button type="button" onClick={() => setCalendarNotice(null)} className="underline text-[11px] shrink-0 cursor-pointer">
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Filter Tabs */}
       <div className="flex items-center gap-1.5 border-b border-[#edf0ee]/[0.08] pb-3 overflow-x-auto">
@@ -232,7 +331,7 @@ export function CalendarSection() {
                     <td className="px-5 py-3.5">
                       <select
                         value={apt.status}
-                        onChange={(e) => updateAppointmentStatus(apt.id, e.target.value as any)}
+                        onChange={(e) => handleStatusChange(apt, e.target.value as any)}
                         className={cn(CONSOLE_INPUT, badge, "px-2.5 py-1 cursor-pointer")}
                       >
                         <option value="scheduled" className="bg-[#0c100e] text-[#edf0ee]">Scheduled</option>
@@ -247,10 +346,32 @@ export function CalendarSection() {
                         {apt.status === "scheduled" && (
                           <button
                             type="button"
-                            onClick={() => updateAppointmentStatus(apt.id, "confirmed")}
+                            onClick={() => handleStatusChange(apt, "confirmed")}
                             className="px-2.5 py-1 rounded-md bg-[#4cc38a]/12 hover:bg-[#4cc38a]/20 text-[#4cc38a] font-medium border border-[#4cc38a]/25 text-[11px] cursor-pointer"
                           >
                             Confirm
+                          </button>
+                        )}
+                        {(apt.status === "scheduled" || apt.status === "confirmed") && (
+                          <button
+                            type="button"
+                            onClick={() => handleGenerateDepositLink(apt)}
+                            className="px-2 py-1 rounded-md bg-[#19201d] hover:bg-[#232d28] text-[#edf0ee] border border-[#edf0ee]/10 text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                            title="Generate & copy booking deposit payment link"
+                          >
+                            <Euro className="w-3 h-3 text-[#34d399]" />
+                            <span>Pay link</span>
+                          </button>
+                        )}
+                        {apt.status === "confirmed" && (
+                          <button
+                            type="button"
+                            onClick={() => handleStatusChange(apt, "completed")}
+                            className="px-2 py-1 rounded-md bg-[#34d399]/10 hover:bg-[#34d399]/20 text-[#34d399] border border-[#34d399]/25 text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                            title="Complete visit & queue Google review request"
+                          >
+                            <Star className="w-3 h-3" />
+                            <span>Complete</span>
                           </button>
                         )}
                         <button

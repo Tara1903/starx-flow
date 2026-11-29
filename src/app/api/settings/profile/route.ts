@@ -13,6 +13,34 @@ const SettingsProfileUpdateSchema = z
     autonomyMode: z.enum(['max', 'human']).optional(),
     leadEnrichment: z.boolean().optional(),
     selfTuning: z.boolean().optional(),
+    googleReviewUrl: z
+      .string()
+      .trim()
+      .max(500)
+      .refine(
+        (v) => {
+          if (!v) return true;
+          try {
+            const u = new URL(v);
+            return u.protocol === 'https:' || u.protocol === 'http:';
+          } catch {
+            return false;
+          }
+        },
+        { message: 'googleReviewUrl must be a valid http or https URL' }
+      )
+      .optional(),
+    allowedWidgetOrigins: z
+      .array(
+        z
+          .string()
+          .trim()
+          .max(200)
+          .refine((v) => !/\s/.test(v), { message: 'Widget origins cannot contain spaces' })
+      )
+      .max(25)
+      .optional(),
+    widgetGreeting: z.string().trim().max(300).optional(),
   })
   .strict();
 
@@ -32,6 +60,9 @@ export async function GET(req: NextRequest) {
       autonomyMode: 'max' as 'max' | 'human',
       leadEnrichment: true,
       selfTuning: false,
+      googleReviewUrl: '',
+      allowedWidgetOrigins: [] as string[],
+      widgetGreeting: '',
       email: auth.session.user.email || '',
       organizationId: rawOrg,
     };
@@ -65,6 +96,9 @@ export async function GET(req: NextRequest) {
         autonomyMode: orgSettings.autonomyMode === 'human' ? 'human' : 'max',
         leadEnrichment: orgSettings.leadEnrichment !== false,
         selfTuning: Boolean(orgSettings.selfTuning),
+        googleReviewUrl: String(orgSettings.googleReviewUrl || ''),
+        allowedWidgetOrigins: Array.isArray(orgSettings.allowedWidgetOrigins) ? orgSettings.allowedWidgetOrigins : [],
+        widgetGreeting: String(orgSettings.widgetGreeting || ''),
         email: prof?.email || auth.session.user.email || '',
         organizationId: org?.id || rawOrg,
       },
@@ -128,6 +162,11 @@ export async function PUT(req: NextRequest) {
             ...(data.autonomyMode !== undefined ? { autonomyMode: data.autonomyMode } : {}),
             ...(data.leadEnrichment !== undefined ? { leadEnrichment: data.leadEnrichment } : {}),
             ...(data.selfTuning !== undefined ? { selfTuning: data.selfTuning } : {}),
+            ...(data.googleReviewUrl !== undefined ? { googleReviewUrl: data.googleReviewUrl } : {}),
+            ...(data.allowedWidgetOrigins !== undefined
+              ? { allowedWidgetOrigins: data.allowedWidgetOrigins }
+              : {}),
+            ...(data.widgetGreeting !== undefined ? { widgetGreeting: data.widgetGreeting } : {}),
           };
 
           await supabaseAdmin
@@ -151,6 +190,9 @@ export async function PUT(req: NextRequest) {
         autonomyMode: data.autonomyMode,
         leadEnrichment: data.leadEnrichment,
         selfTuning: data.selfTuning,
+        googleReviewUrl: data.googleReviewUrl,
+        allowedWidgetOrigins: data.allowedWidgetOrigins,
+        widgetGreeting: data.widgetGreeting,
       },
     });
   } catch (err) {

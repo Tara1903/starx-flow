@@ -1,7 +1,8 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { IngestionGateway } from '@/lib/ingestion';
-import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
+import { AIProvider } from '@/lib/ai/provider';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -75,6 +76,61 @@ export async function POST(request: Request) {
     if (!canonicalEvent) {
       // Event may be a delivery receipt or status update, acknowledge with 200 OK
       return new NextResponse('ok', { status: 200, headers: corsHeaders });
+    }
+
+    // Optional zero-telephony-cost WhatsApp voice note transcription before AI orchestration
+    const audioAttachment = canonicalEvent.message.attachments?.find(
+      (att) => att.type === 'audio' && String(att.url || '').startsWith('meta-media://')
+    );
+    if (audioAttachment) {
+      const mediaId = String(audioAttachment.url).replace('meta-media://', '').trim();
+      const mediaPhoneId = canonicalEvent.metadata?.phoneNumberId;
+      let mediaToken = process.env.META_ACCESS_TOKEN;
+
+      if (isSupabaseAdminConfigured && mediaPhoneId) {
+        const { data: chRows } = await supabaseAdmin
+          .from('connected_channels')
+          .select('credentials')
+          .eq('channel_key', 'WhatsApp')
+          .eq('is_connected', true)
+          .eq('credentials->>phone_number_id', mediaPhoneId)
+          .limit(1);
+        if (chRows?.[0]?.credentials?.access_token) {
+          mediaToken = chRows[0].credentials.access_token;
+        }
+      }
+
+      if (mediaId && mediaToken && !mediaToken.includes('your_')) {
+        try {
+          const metaRes = await fetch(`https://graph.facebook.com/v19.0/${encodeURIComponent(mediaId)}`, {
+            headers: { Authorization: `Bearer ${mediaToken}` },
+            signal: AbortSignal.timeout(4000),
+          });
+          if (metaRes.ok) {
+            const metaJson = await metaRes.json();
+            if (metaJson?.url) {
+              const binRes = await fetch(metaJson.url, {
+                headers: { Authorization: `Bearer ${mediaToken}` },
+                signal: AbortSignal.timeout(6000),
+              });
+              if (binRes.ok) {
+                const buf = Buffer.from(await binRes.arrayBuffer());
+                if (buf.length > 0 && buf.length <= 4 * 1024 * 1024) {
+                  const transcript = await AIProvider.transcribeAudio(
+                    buf.toString('base64'),
+                    audioAttachment.mimeType || 'audio/ogg'
+                  );
+                  if (transcript) {
+                    canonicalEvent.message.text = `[Voice Note Transcript]: ${transcript}`;
+                  }
+                }
+              }
+            }
+          }
+        } catch {
+          // Non-blocking fallback to default audio attachment text
+        }
+      }
     }
 
     // Process through central Ingestion Gateway (handles idempotency, CRM resolution, and AI)

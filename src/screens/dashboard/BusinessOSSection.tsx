@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import {
   Cpu, Database, Target, BarChart3, Terminal, Plus, Trash2,
   CheckCircle2, Clock, ShieldCheck, TrendingUp, Activity, Play,
-  Search, Info, X, RefreshCw
+  Search, Info, X, RefreshCw, Sparkles
 } from "lucide-react";
 import { useBusinessStore } from "../../store/businessStore";
 import { crmFetch } from "../../lib/crm/crmApi";
@@ -407,7 +407,7 @@ export function BusinessOSSection() {
           )}
 
           {activeTab === "logs" && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={loadLiveTelemetry}
@@ -415,6 +415,24 @@ export function BusinessOSSection() {
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Refresh</span>
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await crmFetch<{ success: boolean; result?: { queued: number; candidatesChecked: number } }>(
+                    "/api/automation/recovery",
+                    { method: "POST", body: JSON.stringify({ mode: "winback_sweep" }) }
+                  );
+                  if (res.ok && res.data?.result) {
+                    setJobNotice(
+                      `Win-back sweep checked ${res.data.result.candidatesChecked} dormant leads and queued ${res.data.result.queued} reactivation jobs.`
+                    );
+                  }
+                }}
+                className={CONSOLE_BTN_SECONDARY}
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#34d399]" />
+                <span>Win-back sweep</span>
               </button>
               <button
                 type="button"

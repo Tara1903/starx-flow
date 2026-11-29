@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { IngestionGateway } from '@/lib/ingestion';
 import { UsageService } from '@/lib/usage/usageService';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
+import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
+import { isValidUuid, lookupExistingOrganizationId } from '@/lib/crm/organizationHelper';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -42,13 +44,48 @@ function checkRateLimit(key: string): boolean {
   return true;
 }
 
+function isWidgetOriginPermitted(reqOrigin: string, allowedOrigins: string[]): boolean {
+  if (!reqOrigin) return true;
+  let reqHost = '';
+  let reqOriginCanonical = '';
+  try {
+    const parsed = new URL(reqOrigin);
+    reqHost = parsed.hostname.toLowerCase();
+    reqOriginCanonical = parsed.origin.toLowerCase();
+  } catch {
+    return false;
+  }
+
+  for (const rawAllow of allowedOrigins) {
+    const allow = String(rawAllow || '').trim().toLowerCase();
+    if (!allow) continue;
+    if (allow.includes('://')) {
+      try {
+        const parsedAllow = new URL(allow);
+        const allowHost = parsedAllow.hostname.toLowerCase();
+        if (reqOriginCanonical === parsedAllow.origin.toLowerCase() || reqHost === allowHost || reqHost.endsWith(`.${allowHost}`)) {
+          return true;
+        }
+      } catch {
+        continue;
+      }
+    } else if (reqHost === allow || reqHost.endsWith(`.${allow}`)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export async function POST(request: Request) {
   try {
     const clientIp =
       request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
       request.headers.get('x-real-ip') ||
       'anonymous';
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400, headers: corsHeaders });
+    }
     const { message, sessionId, organizationId, businessId } = body;
     const targetOrg = organizationId || businessId || 'default-org';
 
@@ -73,6 +110,36 @@ export async function POST(request: Request) {
         { error: `Message exceeds maximum length of ${MAX_MESSAGE_LENGTH} characters` },
         { status: 400, headers: corsHeaders }
       );
+    }
+
+    // 2. Per-Workspace Origin Allowlist & Monthly Quota Check (when configured)
+    if (isSupabaseAdminConfigured && isValidUuid(targetOrg)) {
+      const resolvedOrg = (await lookupExistingOrganizationId(targetOrg, targetOrg)) || targetOrg;
+      const { data: orgRow } = await supabaseAdmin
+        .from('organizations')
+        .select('settings')
+        .eq('id', resolvedOrg)
+        .maybeSingle();
+
+      const allowedOrigins = (orgRow as any)?.settings?.allowedWidgetOrigins;
+      if (Array.isArray(allowedOrigins) && allowedOrigins.length > 0) {
+        const reqOrigin = request.headers.get('origin') || request.headers.get('referer') || '';
+        const permitted = isWidgetOriginPermitted(reqOrigin, allowedOrigins);
+        if (!permitted) {
+          return NextResponse.json(
+            { error: 'Widget origin not authorized for this workspace.' },
+            { status: 403, headers: corsHeaders }
+          );
+        }
+      }
+
+      const entitlement = await UsageService.checkEntitlement(targetOrg, 'web_chat_messages', 1, resolvedOrg);
+      if (!entitlement.allowed) {
+        return NextResponse.json(
+          { error: 'Workspace monthly web chat allowance reached. Please contact support or upgrade.' },
+          { status: 429, headers: corsHeaders }
+        );
+      }
     }
 
     const adapter = IngestionGateway.getAdapter('web');
