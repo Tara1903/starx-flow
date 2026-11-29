@@ -242,8 +242,12 @@ export function SettingsSection() {
 
   const handleConnectInstagram = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    const pageId = igInputPageId.trim() || "17841400000000001";
-    const token = igInputToken.trim() || `IGAA_simulated_token_${Date.now()}`;
+    const pageId = igInputPageId.trim();
+    const token = igInputToken.trim();
+    if (!pageId || !token) {
+      notify("error", "Both Instagram Page ID and Page Access Token are required.");
+      return;
+    }
 
     setIgConnecting(true);
     try {
@@ -1040,22 +1044,9 @@ export function SettingsSection() {
               type="password"
               value={igInputToken}
               onChange={(e) => setIgInputToken(e.target.value)}
-              placeholder="EAAG... (leave empty for test token)"
+              placeholder="EAAG... (Meta Page Access Token)"
               className={cn(CONSOLE_INPUT, "w-full px-3.5 py-2.5 text-xs font-mono")}
             />
-          </div>
-
-          <div className="flex justify-between items-center pt-1">
-            <button
-              type="button"
-              onClick={() => {
-                setIgInputPageId("17841400000000001");
-                setIgInputToken("IGAA_simulated_sandbox_token");
-              }}
-              className="text-xs text-[#34d399] hover:text-[#4cc38a] underline underline-offset-2 cursor-pointer"
-            >
-              Use sandbox test account
-            </button>
           </div>
 
           <div className="flex justify-end gap-2 pt-4 border-t border-[#edf0ee]/[0.08]">

@@ -41,7 +41,7 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
   
   const chatSnippet = `<script>
   window.STARX_CONFIG = {
-    clientId: "${user?.id || 'demo_id'}",
+    clientId: "${user?.id || 'YOUR_WORKSPACE_ID'}",
     theme: "dark"
   };
 </script>

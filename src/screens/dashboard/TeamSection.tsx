@@ -136,19 +136,10 @@ export function TeamSection() {
     } else if (!res.ok && res.status !== 0 && res.status < 500) {
       setTeamFeedback({ type: "err", text: res.error || "Unable to invite member." });
     } else {
-      // Offline / fixture fallback
-      const newMember: TeamMember = {
-        id: `mem-${Date.now()}`,
-        name: inviteName.trim() || inviteEmail.split("@")[0],
-        email: inviteEmail.trim(),
-        role: inviteRole,
-        status: "invited",
-        created_at: new Date().toISOString(),
-      };
-      setMembers((prev) => [...prev, newMember]);
-      setIsInviteModalOpen(false);
-      setInviteEmail("");
-      setInviteName("");
+      setTeamFeedback({
+        type: "err",
+        text: res.error || "Unable to send invitation right now. Please try again.",
+      });
     }
 
     setIsSubmitting(false);

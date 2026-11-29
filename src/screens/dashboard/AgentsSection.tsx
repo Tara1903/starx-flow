@@ -339,8 +339,6 @@ export function AgentsSection() {
     if (!leadId) return "Workspace general";
     const found = leads.find((l) => l.id === leadId);
     if (found) return found.name || found.email || found.phone || leadId.slice(0, 8);
-    if (leadId === "lead-1") return "Sample Client #1";
-    if (leadId === "lead-2") return "Sample Client #2";
     return leadId.slice(0, 12);
   };
 

@@ -23,13 +23,14 @@ export default function InstagramStep() {
   const isConnected = igChannel?.isConnected || false;
   const igCreds = igChannel?.credentials || {};
 
-  // Initialize Facebook SDK dynamically
+  // Initialize Facebook SDK dynamically when Meta App ID is configured
   useEffect(() => {
-    if (document.getElementById('facebook-jssdk')) return;
-    
+    const appId = process.env.NEXT_PUBLIC_META_APP_ID;
+    if (!appId || document.getElementById('facebook-jssdk')) return;
+
     (window as any).fbAsyncInit = function() {
       (window as any).FB.init({
-        appId            : process.env.NEXT_PUBLIC_META_APP_ID || 'dummy_app_id_for_dev',
+        appId,
         autoLogAppEvents : true,
         xfbml            : true,
         version          : 'v18.0'
@@ -133,7 +134,7 @@ export default function InstagramStep() {
     const FB = (window as any).FB;
 
     // Prefer server-side Meta OAuth route when NEXT_PUBLIC_META_APP_ID isn't exposed or SDK is blocked
-    if (!FB || !clientAppId || clientAppId === 'dummy_app_id_for_dev') {
+    if (!FB || !clientAppId) {
       if (user?.id) {
         await syncAccessTokenCookie();
         window.location.href = '/api/meta/auth?channel=instagram&returnTo=setup';
