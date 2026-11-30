@@ -50,7 +50,7 @@
     "01": "PARTIALLY COMPLETE",
     "02": "NOT STARTED",
     "03": "NOT STARTED",
-    "04": "NOT STARTED",
+    "04": "PARTIALLY COMPLETE",
     "05": "NOT STARTED",
     "06": "NOT STARTED",
     "07": "NOT STARTED",
@@ -63,7 +63,7 @@
   },
   "currentPhase": "01",
   "currentTask": "P0 containment committed locally. Verify provider-attested settlement and staged tenant journey before release.",
-  "nextAction": "Implement provider-authoritative booking settlement using an approved sandbox and service-only transactional reconciliation, then join invite acceptance to signup and verify the complete synthetic-tenant journey. In parallel add mobile auth lifecycle and scoped-queue regression coverage.",
+  "nextAction": "Wire durable invitation acceptance from signup and address fresh-schema onboarding persistence. Implement provider-authoritative deposit settlement once the merchant and compatible sandbox are identified. Add mobile lifecycle regression coverage and run the complete signed-in staging journey.",
   "baselineScore": {
     "workflowImplemented": 12,
     "workflowVerified": 4,
@@ -87,20 +87,25 @@
     "Disable payment token self-settlement",
     "Scope server staff role and job claims",
     "Isolate public chat identity and disable tools",
-    "Replace mobile local auth fallback"
+    "Replace mobile local auth fallback",
+    "Update active Next Gemini defaults and label new knowledge embeddings with their model. Legacy vectors use lexical search."
   ],
   "testResults": {
     "lint": "PASS, TypeScript and 292 design checks",
     "seo": "PASS, 22 assertions",
     "integrity": "PASS, 8 assertions",
     "releaseAuthContainment": "PASS, tenant role binding, guest identity and read-only payment contracts",
-    "webBuild": "PASS, Next 16.4.6 Webpack isolated build generated 143 static units; later public-context tightening typechecked",
+    "webBuild": "PASS after provider changes, Next 16.4.6 Webpack isolated checkout, 143 generated static units",
     "android": "PASS, final offline :composeApp:assembleDebug with Android Studio JBR 21",
     "migrations": "PASS, 22 scripts in PGlite with auth/cron shims and extension substitutions. No hosted DB access.",
     "npmAuditProduction": "0 critical, 1 high source-map-js, 1 moderate baseline-browser-mapping",
-    "secretScan": "PASS, tracked baseline scope and staged changes; Git history issuer verification remains open"
+    "secretScan": "PASS, tracked baseline scope and staged changes; Git history issuer verification remains open",
+    "aiFixtures": "PASS, 7 groups with mocked Gemini and isolated database",
+    "postgresAssertions": "PASS, 61 assertions, including scoped and global worker jobs"
   },
   "gitCommits": [
+    "483250cfea735b6720ecfe026b603628797f7dad fix: migrate active Gemini models and isolate retrieval by workspace",
+    "8b35721d0d94b785c17ee678e35485034ebeb35e docs: checkpoint StarX Flow production readiness programme",
     "838bfc357e0c18aef3e3ebca3768313a37543c90 fix: require a verified server session on mobile",
     "12c9c6be78a1697521f4c3c5c7f2511f8ceac694 fix: contain public payment, guest data and tenant job authorization risks",
     "e19deaf85c4463a38b55f782472486bcb3bd522a chore: establish StarX Flow release checks and patch web dependencies"
@@ -110,7 +115,10 @@
     "Existing paid records require reconciliation",
     "Public chat one-turn containment pending verified continuation",
     "Mobile account-switch and stale in-flight persistence need regression coverage",
-    "Direct DB and provider access boundaries require staging verification"
+    "Direct DB and provider access boundaries require staging verification",
+    "Supported Gemini project access and provider tool behavior have fixture evidence only",
+    "Existing knowledge vectors need reindexing before semantic ranking",
+    "Legacy Edge AI processor still needs deployment inventory and retirement or hardening"
   ],
-  "lastSuccessfulCheckpoint": "Local Android debug, bundle compilation, typecheck, SEO, integrity, scoped contract checks and full PGlite replay. Local commits only."
+  "lastSuccessfulCheckpoint": "Isolated web build after active model changes. PostgreSQL fixture passed 61 assertions. Android debug assemble succeeded. Immutable audit hashes match."
 }
