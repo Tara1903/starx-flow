@@ -1,0 +1,48 @@
+// Uses only the disposable Supabase HTTP fixture and a local Next production build.
+import assert from 'node:assert/strict';
+import { email, password, personalWorkspace, startFixture, tables } from './fixture.mjs';
+
+const origin = 'http://127.0.0.1:3243';
+const fixture = await startFixture();
+try {
+  const login = await fetch('http://127.0.0.1:3242/auth/v1/token?grant_type=password', {
+    method: 'POST', body: JSON.stringify({ email, password }),
+  });
+  assert.equal(login.status, 200);
+  const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await login.json()).access_token };
+  const configuration = await fetch(origin + '/api/receptionist/settings', {
+    method: 'PUT', headers, body: JSON.stringify({ businessName: 'QA Reception', timezone: 'UTC' }),
+  });
+  assert.equal(configuration.status, 200);
+  assert.equal(tables.get('business_receptionist_profiles')?.[0]?.business_name, 'QA Reception');
+
+  const intake = await fetch(origin + '/api/chat', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ organizationId: personalWorkspace.id, message: 'Please let me speak to a human.' }),
+  });
+  assert.equal(intake.status, 200);
+  const conversation = await intake.json();
+  assert.equal(conversation.requiresHandoff, true);
+  assert.ok(tables.get('messages')?.some(row => row.conversation_id === conversation.conversationId && row.direction === 'inbound'));
+  const stored = tables.get('conversations')?.find(row => row.id === conversation.conversationId);
+  assert.equal(stored?.organization_id, personalWorkspace.id);
+  assert.equal(stored?.control_mode, 'human');
+
+  const appointmentDraft = {
+    customer_name: 'QA Visitor', service_name: 'Consultation', timezone: 'UTC',
+    start_time: new Date(Date.now() + 86400000).toISOString(),
+    end_time: new Date(Date.now() + 88200000).toISOString(),
+  };
+  const booking = await fetch(origin + '/api/appointments', {
+    method: 'POST', headers, body: JSON.stringify(appointmentDraft),
+  });
+  assert.equal(booking.status, 201);
+  const appointment = (await booking.json()).appointment;
+  const calendar = await fetch(origin + '/api/appointments', { headers });
+  assert.equal(calendar.status, 200);
+  assert.ok((await calendar.json()).appointments.some(row => row.id === appointment.id && row.organization_id === personalWorkspace.id));
+  console.log('Primary fixture journey passed: receptionist activation, guest handoff, durable booking and calendar readback.');
+} finally {
+  fixture.closeAllConnections();
+  await new Promise(resolve => fixture.close(resolve));
+}
