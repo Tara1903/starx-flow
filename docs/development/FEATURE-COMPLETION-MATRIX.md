@@ -24,7 +24,7 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | lead-finder | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | sequences | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | calendar | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
-| public-booking | PARTIALLY IMPLEMENTED | Public, staff and AI create paths share a durable workspace reservation. Native app create, end-to-end calendar sync and live confirmations remain open. |
+| public-booking | PARTIALLY IMPLEMENTED | Public, staff, AI and Android create paths share a durable workspace reservation. Public slot selection respects workspace hours, time zone and service duration. Local tests cover overlap, tenant scoping, clock changes and retry. Hosted calendar sync and live confirmations remain open. |
 | calendar-google | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | calendar-microsoft | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | orders | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
@@ -50,7 +50,7 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | baileys | NOT IMPLEMENTED | Baseline evidence still applies. |
 | instagram | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | messenger | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
-| email-channel | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
+| email-channel | PARTIALLY IMPLEMENTED | Signed Resend receive events fetch provider content and atomically open a staff conversation for exactly one mapped workspace. The local fixture checked deduplication and retry after rollback. Hosted delivery and staff reply verification remain open. |
 | sms-voice | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | pos | NOT IMPLEMENTED | Baseline evidence still applies. |
 | mobile-session | BROKEN | Baseline evidence still applies. |

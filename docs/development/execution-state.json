@@ -46,24 +46,24 @@
     "docs/audit/test-results.json": "938154177b893a17fe0fde23eaa4eba81b471136275925efd5c9f4c5fd8300bf"
   },
   "phaseStatus": {
+    "10": "NOT STARTED",
+    "11": "PARTIALLY COMPLETE",
+    "12": "PARTIALLY COMPLETE",
+    "13": "PARTIALLY COMPLETE",
     "00": "PARTIALLY COMPLETE",
     "01": "PARTIALLY COMPLETE",
     "02": "PARTIALLY COMPLETE",
     "03": "PARTIALLY COMPLETE",
     "04": "PARTIALLY COMPLETE",
-    "05": "NOT STARTED",
+    "05": "PARTIALLY COMPLETE",
     "06": "PARTIALLY COMPLETE",
     "07": "BLOCKED",
     "08": "PARTIALLY COMPLETE",
-    "09": "PARTIALLY COMPLETE",
-    "10": "NOT STARTED",
-    "11": "PARTIALLY COMPLETE",
-    "12": "PARTIALLY COMPLETE",
-    "13": "PARTIALLY COMPLETE"
+    "09": "PARTIALLY COMPLETE"
   },
-  "currentPhase": "03",
-  "currentTask": "Move from passing local core journey to staged provider and calendar verification, while completing independent channel and time-zone safeguards.",
-  "nextAction": "Harden standard Resend inbound handling before enabling any hosted send, and stabilize public availability against workspace time zone, daylight-saving transitions and configured service duration. Re-run synthetic guest-to-staff and multi-tenant booking tests. Then execute staged provider steps in STAGING-JOURNEY.md with authorized test accounts.",
+  "currentPhase": "10",
+  "currentTask": "Improve delivery queue recovery and record controlled before-and-after evidence.",
+  "nextAction": "Measure what happens to claimed queue jobs when a batch reaches its time budget. Fix durable acknowledgements, retry ownership and unused leases before taking broader measurements. Execute STAGING-JOURNEY.md when authorized services are available.",
   "baselineScore": {
     "workflowImplemented": 12,
     "workflowVerified": 4,
@@ -104,16 +104,18 @@
     "Run primary business path as one local fixture",
     "Use durable appointment API for mobile create and list",
     "Align mobile booking UI with saved state",
-    "Exclude exact private routes from crawling"
+    "Exclude exact private routes from crawling",
+    "Evaluate public booking slots in the workspace time zone and honor opening hours and service duration",
+    "Retrieve standard Resend inbound content and persist a staff conversation through one tenant-scoped transaction"
   ],
   "testResults": {
-    "lint": "PASS, TypeScript and 292 design checks",
+    "lint": "PASS, TypeScript and local design audit",
     "seo": "PASS, 22 assertions including exact private routes",
     "integrity": "PASS, 8 assertions",
     "releaseAuthContainment": "PASS, tenant role binding, guest identity and read-only payment contracts",
-    "webBuild": "PASS after provider changes, Next 16.4.6 Webpack isolated checkout, 143 generated static units",
+    "webBuild": "PASS, isolated Next 16.4.6 Webpack build, 146 generated static units",
     "android": "PASS, offline assembleDebug after mobile dashboard and durable appointment UI/API changes",
-    "migrations": "PASS, 25 local migration scripts with btree_gist and auth/cron substitutes",
+    "migrations": "PASS, 26 local migration scripts with btree_gist and auth/cron substitutes",
     "npmAuditProduction": "PASS, zero known advisories in both full and production npm graphs",
     "secretScan": "PASS, tracked baseline scope and staged changes; Git history issuer verification remains open",
     "aiFixtures": "PASS, 7 groups with mocked Gemini and isolated database",
@@ -123,9 +125,14 @@
     "atomicBooking": "PASS, persistence, tenant conflict, adjacency, idempotency, scoped writes, cancellation and restricted grants",
     "depositContainment": "PASS, no checkout or payment mutation available",
     "cleanInstall": "PASS, fresh npm ci --ignore-scripts with updated lockfile; 108 dependencies installed",
-    "primaryFixtureJourney": "PASS, local production build and loopback-only synthetic configuration -> public web handoff -> scoped booking -> calendar readback. No live AI or channel delivery."
+    "primaryFixtureJourney": "PASS, local production build and loopback-only synthetic configuration -> public web handoff -> scoped booking -> calendar readback. No live AI or channel delivery.",
+    "publicBookingSchedule": "PASS, workspace-local date, closed day, duration, DST, service selection, tenant scoping, overlap and replay after a schedule change",
+    "resendIntake": "PASS, signed event and stubbed provider API backed by a real PostgreSQL transaction, exact mailbox, rollback, retry, deduplication and grants"
   },
   "gitCommits": [
+    "d45ca675f4a5830204e1f4f67a177f70f92b72c6 fix: receive verified Resend mail into the staff inbox",
+    "1f008a54e4c95e5adae1d7cff90e37d141423c43 fix: respect workspace schedules in public booking",
+    "26a24838830411c8bcd6d3d596d8c5eb0c3247e8 docs: checkpoint verified invitation and core workflow progress",
     "80e37743cc0cb3739e81c6891bef5efa5807a679 test: exercise receptionist setup, handoff and booking together",
     "b76a45cb6e36791dd2287d16abe90f85b211e982 fix: exclude exact private and invitation paths from crawling",
     "4c5fb070b5f93be7e76db57baf61267472d9f556 test: verify invitation and appointment browser regressions",
@@ -154,12 +161,10 @@
     "Supported Gemini project access and provider tool behavior have fixture evidence only",
     "Existing knowledge vectors need reindexing before semantic ranking",
     "Legacy Edge AI processor still needs deployment inventory and retirement or hardening",
-    "Invite recipient UI and persistence-facing workspace selection still incomplete",
-    "Onboarding drafts are persisted but operator AI settings still need explicit publication to live receptionist config",
-    "Resend received-event body retrieval and safe sender/thread admission need work",
-    "Public availability uses backend UTC-like slot generation and must honor configured workspace hours, service duration and local time",
     "New hosted signup invite delivery and OAuth require separate Resend/Auth validation",
-    "External calendar writes and reconciliation remain unverified"
+    "External calendar writes and reconciliation remain unverified",
+    "Standard Resend staff intake needs controlled hosted receiving and a staff reply test",
+    "Provider queue retry, ambiguous dispatch and lease recovery need verification"
   ],
-  "lastSuccessfulCheckpoint": "Clean npm install, zero full npm advisories, isolated production build, full browser suite, separate integrated fixture journey, 25 migration replay and final Android debug build."
+  "lastSuccessfulCheckpoint": "Passing full local browser suite, primary and public-booking fixtures, DST checks, signed fixture Resend intake and 26-migration compatibility replay."
 }

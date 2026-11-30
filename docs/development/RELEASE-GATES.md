@@ -8,9 +8,9 @@
 | Complete signed-in tenant journey | Fixture browser checks and direct migration tests, with real channel and hosted account verification open. |
 | Tenant, identity and secret isolation | Scoped roles, workspace preference and database restrictions checked locally. Hosted policy drift and historical revocation remain open. |
 | Durable primary booking and verified settlement | Local atomic booking passed. Deposit settlement requires a compatible sandbox and merchant relationship. |
-| At least one approved live operational channel | Blocked on controlled channel credentials and recipient approval. |
+| At least one approved live operational channel | Signed Resend staff intake passed a provider fixture and local PostgreSQL transaction. Hosted verification needs the dedicated receiving account, recipient and webhook configuration. |
 | Supported AI and job reliability | Fixture evidence for approved source paths. Live model access and queue operations remain open. |
-| Migration reproducibility and recovery | 25 migrations applied in a local compatibility replay with btree_gist. Native Supabase replay and restore remain open. |
+| Migration reproducibility and recovery | 26 migrations applied in a local compatibility replay with btree_gist. Native Supabase replay and restore remain open. |
 | Dependency and security baseline | Both npm graphs clear. Other security controls still require deployed verification. |
 | Supported mobile releases and secure sessions | Android debug build passed. Signed release, real session and iOS testing remain open. |
 | Operational response, accessibility and scale | Baseline coverage plus local checks. Hosted operational and capacity evidence remain open. |
