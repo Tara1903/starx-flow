@@ -42,6 +42,10 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.cancel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -125,19 +129,8 @@ fun App() {
 
         // Remember ViewModels with repository bindings
         val authViewModel = remember { AuthViewModel(authRepo) }
-        val dashboardViewModel = remember { DashboardViewModel(dashboardRepo) }
-        val inboxViewModel = remember { InboxViewModel(inboxRepo) }
-        val crmViewModel = remember { CrmViewModel(crmRepo) }
-        val calendarViewModel = remember { CalendarViewModel(calendarRepo) }
-        val agentViewModel = remember { AgentViewModel(agentRepo) }
-        val workflowViewModel = remember { WorkflowViewModel(workflowRepo) }
-
         val currentUser by authViewModel.currentUser.collectAsState()
-        val inboxState by inboxViewModel.uiState.collectAsState()
-        val unreadTotal = inboxState.conversations.sumOf { it.unreadCount }
-
-        var currentTab by remember { mutableStateOf(NavigationTab.DASHBOARD) }
-        var showMoreSheet by remember { mutableStateOf(false) }
+        LaunchedEffect(authRepo) { authRepo.restoreSession() }
 
         Box(
             modifier = Modifier
@@ -148,6 +141,26 @@ fun App() {
             if (currentUser == null) {
                 AuthScreen(viewModel = authViewModel)
             } else {
+                val dashboardViewModel = remember(currentUser?.id, currentUser?.organizationId) { DashboardViewModel(dashboardRepo) }
+                val inboxViewModel = remember(currentUser?.id, currentUser?.organizationId) { InboxViewModel(inboxRepo) }
+                val crmViewModel = remember(currentUser?.id, currentUser?.organizationId) { CrmViewModel(crmRepo) }
+                val calendarViewModel = remember(currentUser?.id, currentUser?.organizationId) { CalendarViewModel(calendarRepo) }
+                val agentViewModel = remember(currentUser?.id, currentUser?.organizationId) { AgentViewModel(agentRepo) }
+                val workflowViewModel = remember(currentUser?.id, currentUser?.organizationId) { WorkflowViewModel(workflowRepo) }
+
+                DisposableEffect(dashboardViewModel, inboxViewModel, crmViewModel, calendarViewModel, agentViewModel, workflowViewModel) {
+                    onDispose {
+                        listOf(dashboardViewModel, inboxViewModel, crmViewModel, calendarViewModel, agentViewModel, workflowViewModel)
+                            .forEach { it.viewModelScope.cancel() }
+                    }
+                }
+
+                val inboxState by inboxViewModel.uiState.collectAsState()
+                val unreadTotal = inboxState.conversations.sumOf { it.unreadCount }
+
+                var currentTab by remember(currentUser?.id, currentUser?.organizationId) { mutableStateOf(NavigationTab.DASHBOARD) }
+                var showMoreSheet by remember(currentUser?.id, currentUser?.organizationId) { mutableStateOf(false) }
+
                 // Main Authenticated Command Center Shell
                 Column(modifier = Modifier.fillMaxSize()) {
                     // Top App Header
@@ -185,7 +198,7 @@ fun App() {
                                         )
                                         Spacer(modifier = Modifier.width(5.dp))
                                         Text(
-                                            text = "${currentUser?.name ?: "Leader"} • ${currentUser?.role?.uppercase() ?: "OWNER"}",
+                                            text = "${currentUser?.name ?: "Leader"} Ã¢â‚¬Â¢ ${currentUser?.role?.uppercase() ?: "OWNER"}",
                                             color = StarXTextSecondary,
                                             fontSize = 11.sp
                                         )

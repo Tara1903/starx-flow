@@ -2,8 +2,7 @@ package com.starxflow.shared.data.repository
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import com.starxflow.shared.auth.SecureStorage
-import com.starxflow.shared.core.Constants
+import com.starxflow.shared.auth.MobileSessionStore
 import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.database.StarXDatabase
 import com.starxflow.shared.data.network.StarXApiClient
@@ -14,14 +13,14 @@ import com.starxflow.shared.domain.repository.DashboardRepository
 
 class DashboardRepositoryImpl(
     private val apiClient: StarXApiClient,
-    private val secureStorage: SecureStorage,
+    private val sessions: MobileSessionStore,
     private val database: StarXDatabase
 ) : DashboardRepository {
 
     override fun getDashboardSummary(): Flow<StarXResult<DashboardSummary>> = flow {
         emit(StarXResult.Loading)
 
-        val userId = secureStorage.getString(Constants.KEY_USER_ID)
+        val userId = sessions.current()?.scope?.userId
         if (userId == null) {
             emit(StarXResult.Error("Not authenticated", statusCode = 401))
             return@flow
@@ -53,7 +52,7 @@ class DashboardRepositoryImpl(
     }
 
     override suspend fun refreshDashboard(): StarXResult<DashboardSummary> {
-        val userId = secureStorage.getString(Constants.KEY_USER_ID)
+        val userId = sessions.current()?.scope?.userId
             ?: return StarXResult.Error("Not authenticated", statusCode = 401)
 
         // 1. Primary path: Fetch aggregated real backend summary

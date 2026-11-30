@@ -55,6 +55,23 @@ data class SupabaseTokenResponse(
 )
 
 @Serializable
+internal data class WorkspaceProfileResponse(
+    val success: Boolean,
+    val profile: WorkspaceProfileDto? = null
+)
+
+@Serializable
+internal data class WorkspaceProfileDto(
+    val userId: String,
+    val organizationId: String,
+    val role: String,
+    val email: String,
+    val name: String,
+    val businessName: String,
+    val businessType: String
+)
+
+@Serializable
 data class PostMessageRequest(
     val content: String,
     val role: String = "human",

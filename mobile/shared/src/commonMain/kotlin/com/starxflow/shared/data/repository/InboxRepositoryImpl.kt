@@ -2,8 +2,7 @@ package com.starxflow.shared.data.repository
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import com.starxflow.shared.auth.SecureStorage
-import com.starxflow.shared.core.Constants
+import com.starxflow.shared.auth.MobileSessionStore
 import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.database.StarXDatabase
 import com.starxflow.shared.data.network.StarXApiClient
@@ -13,7 +12,7 @@ import com.starxflow.shared.domain.repository.InboxRepository
 
 class InboxRepositoryImpl(
     private val apiClient: StarXApiClient,
-    private val secureStorage: SecureStorage,
+    private val sessions: MobileSessionStore,
     private val database: StarXDatabase
 ) : InboxRepository {
 
@@ -24,8 +23,13 @@ class InboxRepositoryImpl(
     ): Flow<StarXResult<List<Conversation>>> = flow {
         emit(StarXResult.Loading)
 
-        val userId = secureStorage.getString(Constants.KEY_USER_ID)
-        if (userId != null) {
+        val sessionScope = sessions.current()?.scope
+        if (sessionScope == null) {
+            emit(StarXResult.Error("Not authenticated", statusCode = 401))
+            return@flow
+        }
+        val userId = sessionScope.userId
+        run {
             val cached = database.starXDatabaseQueries.selectAllConversations(userId).executeAsList().map { row ->
                 Conversation(
                     id = row.id,
@@ -73,7 +77,7 @@ class InboxRepositoryImpl(
                 }
 
                 // Cache in SQLDelight
-                if (userId != null) {
+                val saved = sessions.inScope(sessionScope) {
                     list.forEach { convo ->
                         database.starXDatabaseQueries.insertOrReplaceConversation(
                             id = convo.id,
@@ -95,7 +99,7 @@ class InboxRepositoryImpl(
                     }
                 }
 
-                emit(StarXResult.Success(list))
+                if (saved != null) emit(StarXResult.Success(list))
             }
             is StarXResult.Error -> emit(StarXResult.Error(result.message, result.throwable, result.statusCode))
             StarXResult.Loading -> Unit
@@ -106,7 +110,12 @@ class InboxRepositoryImpl(
         emit(StarXResult.Loading)
 
         // 1. Emit cached messages first
-        val cached = database.starXDatabaseQueries.selectMessagesForConversation(conversationId).executeAsList().map { row ->
+        val scope = sessions.current()?.scope
+        if (scope == null) {
+            emit(StarXResult.Error("Not authenticated", statusCode = 401))
+            return@flow
+        }
+        val cached = database.starXDatabaseQueries.selectMessagesForConversation(conversationId, scope.organizationId, scope.userId).executeAsList().map { row ->
             Message(
                 id = row.id,
                 conversationId = row.conversationId,
@@ -139,20 +148,22 @@ class InboxRepositoryImpl(
                 }
 
                 // Cache messages
-                list.forEach { msg ->
-                    database.starXDatabaseQueries.insertOrReplaceMessage(
-                        id = msg.id,
-                        conversationId = msg.conversationId,
-                        direction = msg.direction,
-                        role = msg.role,
-                        content = msg.content,
-                        status = msg.status,
-                        isInternal = if (msg.isInternal) 1L else 0L,
-                        createdAt = msg.createdAt
-                    )
+                val saved = sessions.inScope(scope) {
+                    list.forEach { msg ->
+                        database.starXDatabaseQueries.insertOrReplaceMessage(
+                            id = msg.id,
+                            conversationId = msg.conversationId,
+                            direction = msg.direction,
+                            role = msg.role,
+                            content = msg.content,
+                            status = msg.status,
+                            isInternal = if (msg.isInternal) 1L else 0L,
+                            createdAt = msg.createdAt
+                        )
+                    }
                 }
 
-                emit(StarXResult.Success(list))
+                if (saved != null) emit(StarXResult.Success(list))
             }
             is StarXResult.Error -> emit(StarXResult.Error(result.message, result.throwable, result.statusCode))
             StarXResult.Loading -> Unit
@@ -178,7 +189,13 @@ class InboxRepositoryImpl(
         controlMode: String,
         handoffReason: String?
     ): StarXResult<Boolean> {
-        database.starXDatabaseQueries.updateConversationMode(controlMode, handoffReason, conversationId)
-        return apiClient.updateConversation(conversationId, controlMode = controlMode, handoffReason = handoffReason)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val result = apiClient.updateConversation(conversationId, controlMode = controlMode, handoffReason = handoffReason)
+        if (result is StarXResult.Success && result.data) {
+            sessions.inScope(scope) {
+                database.starXDatabaseQueries.updateConversationMode(controlMode, handoffReason, conversationId)
+            }
+        }
+        return result
     }
 }

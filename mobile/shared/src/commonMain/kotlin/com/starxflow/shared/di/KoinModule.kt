@@ -1,6 +1,7 @@
 package com.starxflow.shared.di
 
-import org.koin.core.module.Module
+import com.starxflow.shared.auth.MobileSessionStore
+import com.starxflow.shared.auth.SecureSessionPersistence
 import org.koin.dsl.module
 import com.starxflow.shared.database.DriverFactory
 import com.starxflow.shared.database.StarXDatabase
@@ -27,23 +28,20 @@ val sharedModule = module {
     }
 
     single {
-        StarXApiClient(
-            secureStorage = get()
-        )
+        val database: StarXDatabase = get()
+        MobileSessionStore(SecureSessionPersistence(get())) {
+            database.starXDatabaseQueries.clearOfflineCache()
+        }
     }
 
-    single<AuthRepository> {
-        AuthRepositoryImpl(
-            apiClient = get(),
-            secureStorage = get(),
-            database = get()
-        )
-    }
+    single { StarXApiClient(sessions = get()) }
+
+    single<AuthRepository> { AuthRepositoryImpl(apiClient = get(), sessions = get()) }
 
     single<DashboardRepository> {
         DashboardRepositoryImpl(
             apiClient = get(),
-            secureStorage = get(),
+            sessions = get(),
             database = get()
         )
     }
@@ -51,7 +49,7 @@ val sharedModule = module {
     single<InboxRepository> {
         InboxRepositoryImpl(
             apiClient = get(),
-            secureStorage = get(),
+            sessions = get(),
             database = get()
         )
     }
@@ -59,7 +57,7 @@ val sharedModule = module {
     single<CrmRepository> {
         CrmRepositoryImpl(
             apiClient = get(),
-            secureStorage = get(),
+            sessions = get(),
             database = get()
         )
     }
@@ -67,7 +65,7 @@ val sharedModule = module {
     single<CalendarRepository> {
         CalendarRepositoryImpl(
             apiClient = get(),
-            secureStorage = get(),
+            sessions = get(),
             database = get()
         )
     }
@@ -75,7 +73,7 @@ val sharedModule = module {
     single<AgentRepository> {
         AgentRepositoryImpl(
             apiClient = get(),
-            secureStorage = get(),
+            sessions = get(),
             database = get()
         )
     }
@@ -83,7 +81,7 @@ val sharedModule = module {
     single<WorkflowRepository> {
         WorkflowRepositoryImpl(
             apiClient = get(),
-            secureStorage = get(),
+            sessions = get(),
             database = get()
         )
     }

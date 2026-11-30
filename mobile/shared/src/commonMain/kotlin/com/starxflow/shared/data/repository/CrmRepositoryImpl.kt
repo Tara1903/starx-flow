@@ -2,8 +2,7 @@ package com.starxflow.shared.data.repository
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import com.starxflow.shared.auth.SecureStorage
-import com.starxflow.shared.core.Constants
+import com.starxflow.shared.auth.MobileSessionStore
 import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.database.StarXDatabase
 import com.starxflow.shared.data.network.StarXApiClient
@@ -12,14 +11,14 @@ import com.starxflow.shared.domain.repository.CrmRepository
 
 class CrmRepositoryImpl(
     private val apiClient: StarXApiClient,
-    private val secureStorage: SecureStorage,
+    private val sessions: MobileSessionStore,
     private val database: StarXDatabase
 ) : CrmRepository {
 
     override fun getLeads(): Flow<StarXResult<List<Lead>>> = flow {
         emit(StarXResult.Loading)
 
-        val userId = secureStorage.getString(Constants.KEY_USER_ID)
+        val userId = sessions.current()?.scope?.userId
         if (userId != null) {
             val cached = database.starXDatabaseQueries.selectAllLeads(userId).executeAsList().map { row ->
                 Lead(
@@ -51,7 +50,7 @@ class CrmRepositoryImpl(
     }
 
     override suspend fun refreshLeads(): StarXResult<List<Lead>> {
-        val userId = secureStorage.getString(Constants.KEY_USER_ID)
+        val userId = sessions.current()?.scope?.userId
             ?: return StarXResult.Error("Not authenticated", statusCode = 401)
 
         return when (val result = apiClient.getLeads()) {

@@ -9,9 +9,10 @@ data class User(
     val name: String,
     val businessName: String,
     val businessType: String = "General",
-    val role: String = "owner",
-    val onboardingComplete: Boolean = true,
-    val plan: String = "starter"
+    val role: String,
+    val onboardingComplete: Boolean = false,
+    val plan: String = "starter",
+    val organizationId: String? = null
 )
 
 @Serializable

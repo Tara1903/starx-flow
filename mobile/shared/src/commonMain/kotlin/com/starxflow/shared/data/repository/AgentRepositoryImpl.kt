@@ -2,8 +2,7 @@ package com.starxflow.shared.data.repository
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import com.starxflow.shared.auth.SecureStorage
-import com.starxflow.shared.core.Constants
+import com.starxflow.shared.auth.MobileSessionStore
 import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.database.StarXDatabase
 import com.starxflow.shared.data.network.StarXApiClient
@@ -12,14 +11,14 @@ import com.starxflow.shared.domain.repository.AgentRepository
 
 class AgentRepositoryImpl(
     private val apiClient: StarXApiClient,
-    private val secureStorage: SecureStorage,
+    private val sessions: MobileSessionStore,
     private val database: StarXDatabase
 ) : AgentRepository {
 
     override fun getAgents(): Flow<StarXResult<List<Agent>>> = flow {
         emit(StarXResult.Loading)
 
-        val userId = secureStorage.getString(Constants.KEY_USER_ID)
+        val userId = sessions.current()?.scope?.userId
         if (userId != null) {
             val cached = database.starXDatabaseQueries.selectAllAgents(userId).executeAsList().map { row ->
                 Agent(
@@ -45,7 +44,7 @@ class AgentRepositoryImpl(
     }
 
     override suspend fun refreshAgents(): StarXResult<List<Agent>> {
-        val userId = secureStorage.getString(Constants.KEY_USER_ID)
+        val userId = sessions.current()?.scope?.userId
             ?: return StarXResult.Error("Not authenticated", statusCode = 401)
 
         return when (val result = apiClient.getAgents()) {

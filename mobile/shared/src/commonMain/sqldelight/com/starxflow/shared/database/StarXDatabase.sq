@@ -134,7 +134,12 @@ UPDATE CachedConversation SET controlMode = ?, handoffReason = ? WHERE id = ?;
 
 -- Queries for CachedMessage
 selectMessagesForConversation:
-SELECT * FROM CachedMessage WHERE conversationId = ? ORDER BY createdAt ASC;
+SELECT CachedMessage.* FROM CachedMessage
+INNER JOIN CachedConversation ON CachedConversation.id = CachedMessage.conversationId
+WHERE CachedMessage.conversationId = ?
+  AND (CachedConversation.organizationId = :organizationId
+    OR (CachedConversation.organizationId IS NULL AND CachedConversation.userId = :userId))
+ORDER BY CachedMessage.createdAt ASC;
 
 insertOrReplaceMessage:
 INSERT OR REPLACE INTO CachedMessage (id, conversationId, direction, role, content, status, isInternal, createdAt)
@@ -186,12 +191,14 @@ insertOrReplaceDashboardMetrics:
 INSERT OR REPLACE INTO CachedDashboardMetrics (userId, totalRevenue, activeLeadsCount, upcomingBookingsCount, activeAgentsCount, updatedAt)
 VALUES (?, ?, ?, ?, ?, ?);
 
--- Multi-tenant isolation: Clear all tables on logout or tenant change
-clearAllTenantData:
-DELETE FROM CachedLead WHERE userId = ?;
-DELETE FROM CachedConversation WHERE userId = ?;
-DELETE FROM CachedAppointment WHERE userId = ?;
-DELETE FROM CachedOrder WHERE userId = ?;
-DELETE FROM CachedAgent WHERE userId = ?;
-DELETE FROM CachedWorkflow WHERE userId = ?;
-DELETE FROM CachedDashboardMetrics WHERE userId = ?;
+-- The installed app holds one verified workspace cache at a time.
+clearOfflineCache {
+DELETE FROM CachedMessage;
+DELETE FROM CachedLead;
+DELETE FROM CachedConversation;
+DELETE FROM CachedAppointment;
+DELETE FROM CachedOrder;
+DELETE FROM CachedAgent;
+DELETE FROM CachedWorkflow;
+DELETE FROM CachedDashboardMetrics;
+}

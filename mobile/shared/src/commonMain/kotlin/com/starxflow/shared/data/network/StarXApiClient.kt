@@ -1,13 +1,22 @@
 package com.starxflow.shared.data.network
 
+import com.starxflow.shared.auth.ActiveSession
+import com.starxflow.shared.auth.MobileSessionStore
+import com.starxflow.shared.auth.StoredSession
+import com.starxflow.shared.core.Constants
+import com.starxflow.shared.core.StarXResult
+import com.starxflow.shared.domain.model.User
 import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
 import io.ktor.client.call.body
+import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -15,16 +24,16 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CancellationException
+import kotlinx.datetime.Clock
 import kotlinx.serialization.json.Json
-import com.starxflow.shared.auth.SecureStorage
-import com.starxflow.shared.core.Constants
-import com.starxflow.shared.core.StarXResult
 
 class StarXApiClient(
-    private val secureStorage: SecureStorage,
+    private val sessions: MobileSessionStore,
     private val baseUrl: String = Constants.DEFAULT_API_BASE_URL,
     private val supabaseUrl: String = Constants.SUPABASE_URL,
-    private val supabaseAnonKey: String = Constants.SUPABASE_ANON_KEY
+    private val supabaseAnonKey: String = Constants.SUPABASE_ANON_KEY,
+    engine: HttpClientEngine? = null
 ) {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -32,7 +41,9 @@ class StarXApiClient(
         encodeDefaults = true
     }
 
-    private val httpClient = HttpClient {
+    private val httpClient = engine?.let { HttpClient(it) { configure() } } ?: HttpClient { configure() }
+
+    private fun HttpClientConfig<*>.configure() {
         install(ContentNegotiation) {
             json(json)
         }
@@ -46,11 +57,42 @@ class StarXApiClient(
         }
     }
 
-    private fun getAuthToken(): String? {
-        return secureStorage.getString(Constants.KEY_ACCESS_TOKEN)
+    private suspend fun getAuthToken(): String? {
+        val original = sessions.current() ?: return null
+        val now = Clock.System.now().epochSeconds
+        val active = if (original.credentials.expiresAt <= now + 30) {
+            refreshActiveSession(original)
+                ?: original.takeIf { sessions.current() === original && it.credentials.expiresAt > now }
+                ?: return null
+        } else {
+            original
+        }
+        return active.credentials.accessToken.takeIf { active.scope === original.scope && sessions.current()?.scope === active.scope }
     }
 
-    /* ─── 8-DIGIT OTP AUTHENTICATION ─── */
+    private suspend fun refreshActiveSession(previous: ActiveSession): ActiveSession? = sessions.serialized {
+        val active = sessions.current() ?: return@serialized null
+        if (active.scope !== previous.scope) return@serialized null
+        if (active !== previous) return@serialized active
+
+        when (val renewed = renewSession(active.credentials)) {
+            is StarXResult.Success -> {
+                sessions.activate(renewed.data)
+                sessions.current()
+            }
+            is StarXResult.Error -> {
+                if (renewed.statusCode in setOf(400, 401, 403) ||
+                    active.credentials.expiresAt <= Clock.System.now().epochSeconds
+                ) {
+                    sessions.clear()
+                }
+                null
+            }
+            StarXResult.Loading -> null
+        }
+    }
+
+    /* â”€â”€â”€ 8-DIGIT OTP AUTHENTICATION â”€â”€â”€ */
 
     suspend fun sendOtp(email: String, purpose: String = "login"): StarXResult<SendOtpResponse> {
         return try {
@@ -109,7 +151,7 @@ class StarXApiClient(
         }
     }
 
-    /* ─── UNIFIED INBOX (CONVERSATIONS & MESSAGES) ─── */
+    /* â”€â”€â”€ UNIFIED INBOX (CONVERSATIONS & MESSAGES) â”€â”€â”€ */
 
     suspend fun getConversations(
         channel: String? = null,
@@ -205,7 +247,7 @@ class StarXApiClient(
         }
     }
 
-    /* ─── ORDERS ─── */
+    /* â”€â”€â”€ ORDERS â”€â”€â”€ */
 
     suspend fun getOrders(): StarXResult<List<OrderDto>> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
@@ -242,7 +284,7 @@ class StarXApiClient(
         }
     }
 
-    /* ─── DIRECT SUPABASE POSTGREST READS / WRITES ─── */
+    /* â”€â”€â”€ DIRECT SUPABASE POSTGREST READS / WRITES â”€â”€â”€ */
 
     suspend fun getLeads(): StarXResult<List<LeadDto>> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
@@ -316,11 +358,9 @@ class StarXApiClient(
         }
     }
 
-    /* ─── SESSION REFRESH & TOKEN LIFECYCLE ─── */
+    /* â”€â”€â”€ SESSION REFRESH & TOKEN LIFECYCLE â”€â”€â”€ */
 
-    suspend fun refreshToken(): StarXResult<SupabaseTokenResponse> {
-        val refreshToken = secureStorage.getString(Constants.KEY_REFRESH_TOKEN)
-            ?: return StarXResult.Error("No refresh token stored", statusCode = 401)
+    private suspend fun refreshToken(refreshToken: String): StarXResult<SupabaseTokenResponse> {
         return try {
             val response = httpClient.post("$supabaseUrl/auth/v1/token?grant_type=refresh_token") {
                 contentType(ContentType.Application.Json)
@@ -328,10 +368,7 @@ class StarXApiClient(
                 setBody(mapOf("refresh_token" to refreshToken))
             }
             if (response.status.isSuccess()) {
-                val body: SupabaseTokenResponse = response.body()
-                body.accessToken?.let { secureStorage.putString(Constants.KEY_ACCESS_TOKEN, it) }
-                body.refreshToken?.let { secureStorage.putString(Constants.KEY_REFRESH_TOKEN, it) }
-                StarXResult.Success(body)
+                StarXResult.Success(response.body<SupabaseTokenResponse>())
             } else {
                 StarXResult.Error("Failed to refresh session token", statusCode = response.status.value)
             }
@@ -340,7 +377,74 @@ class StarXApiClient(
         }
     }
 
-    /* ─── AGGREGATED DASHBOARD & ANALYTICS ─── */
+    internal suspend fun renewSession(stored: StoredSession): StarXResult<StoredSession> =
+        when (val tokens = refreshToken(stored.refreshToken)) {
+            is StarXResult.Success -> verifySession(tokens.data, stored.user.id, stored.user.onboardingComplete)
+            is StarXResult.Error -> tokens
+            StarXResult.Loading -> StarXResult.Loading
+        }
+
+    internal suspend fun verifySession(
+        tokens: SupabaseTokenResponse,
+        userId: String,
+        onboardingComplete: Boolean
+    ): StarXResult<StoredSession> {
+        val accessToken = tokens.accessToken?.takeIf { it.isNotBlank() }
+        val refreshToken = tokens.refreshToken?.takeIf { it.isNotBlank() }
+        val lifetime = tokens.expiresIn?.takeIf { it in 1..86400 }
+        if (accessToken == null || refreshToken == null || lifetime == null) {
+            return StarXResult.Error("The verification service returned an incomplete session.", statusCode = 401)
+        }
+        val expiresAt = Clock.System.now().epochSeconds + lifetime
+
+        return try {
+            val response = httpClient.get("$baseUrl/api/settings/profile") {
+                header("Authorization", "Bearer $accessToken")
+            }
+            if (!response.status.isSuccess()) {
+                return StarXResult.Error("Could not verify your workspace session.", statusCode = response.status.value)
+            }
+
+            val body: WorkspaceProfileResponse = response.body()
+            val profile = body.profile
+            if (!body.success || profile == null || profile.userId != userId ||
+                profile.email.isBlank() || profile.organizationId.isBlank() ||
+                profile.role !in setOf("owner", "admin", "agent")
+            ) {
+                return StarXResult.Error("The workspace session could not be confirmed.", statusCode = 401)
+            }
+            val user = User(
+                id = profile.userId,
+                email = profile.email,
+                name = profile.name.ifBlank { profile.email.substringBefore('@') },
+                businessName = profile.businessName.ifBlank { "My Business" },
+                businessType = profile.businessType,
+                role = profile.role,
+                onboardingComplete = onboardingComplete,
+                organizationId = profile.organizationId
+            )
+            StarXResult.Success(StoredSession(accessToken, refreshToken, expiresAt, user))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            StarXResult.Error("Could not verify your workspace session. Please try again.")
+        }
+    }
+
+    internal suspend fun revokeSession(accessToken: String) {
+        try {
+            httpClient.post("$supabaseUrl/auth/v1/logout?scope=local") {
+                header("apikey", supabaseAnonKey)
+                header("Authorization", "Bearer $accessToken")
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Local access has already been removed.
+        }
+    }
+
+    /* â”€â”€â”€ AGGREGATED DASHBOARD & ANALYTICS â”€â”€â”€ */
 
     suspend fun getDashboardSummary(): StarXResult<DashboardSummaryDto> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
@@ -363,7 +467,7 @@ class StarXApiClient(
         }
     }
 
-    /* ─── SERVER MUTATIONS (AGENTS, WORKFLOWS, BOOKINGS, CRM, NOTIFICATIONS) ─── */
+    /* â”€â”€â”€ SERVER MUTATIONS (AGENTS, WORKFLOWS, BOOKINGS, CRM, NOTIFICATIONS) â”€â”€â”€ */
 
     suspend fun updateAgent(agentId: String, isActive: Boolean): StarXResult<Boolean> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
