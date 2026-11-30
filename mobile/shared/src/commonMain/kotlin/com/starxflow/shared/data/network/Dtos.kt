@@ -245,6 +245,19 @@ data class ChannelShareDto(
 )
 
 @Serializable
+data class DashboardConversationDto(
+    val id: String,
+    val userId: String,
+    val customerName: String,
+    val channel: String,
+    val status: String,
+    val controlMode: String = "ai",
+    val unreadCount: Int = 0,
+    val lastMessage: String? = null,
+    val lastMessageAt: String? = null
+)
+
+@Serializable
 data class DashboardSummaryDto(
     val totalRevenue: Double = 0.0,
     val activeLeadsCount: Int = 0,
@@ -254,7 +267,7 @@ data class DashboardSummaryDto(
     val revenueTrend: List<TrendPointDto> = emptyList(),
     val leadTrend: List<TrendPointDto> = emptyList(),
     val channelDistribution: List<ChannelShareDto> = emptyList(),
-    val recentConversations: List<ConversationDto> = emptyList()
+    val recentConversations: List<DashboardConversationDto> = emptyList()
 )
 
 @Serializable

@@ -74,17 +74,11 @@ class DashboardRepositoryImpl(
                         Conversation(
                             id = c.id,
                             userId = c.userId,
-                            organizationId = c.organizationId,
-                            leadId = c.leadId,
                             customerName = c.customerName,
-                            customerPhone = c.customerPhone,
-                            customerEmail = c.customerEmail,
                             channel = c.channel,
                             status = c.status,
                             controlMode = c.controlMode,
-                            handoffReason = c.handoffReason,
                             unreadCount = c.unreadCount,
-                            assignedTo = c.assignedTo,
                             lastMessage = c.lastMessage,
                             lastMessageAt = c.lastMessageAt
                         )

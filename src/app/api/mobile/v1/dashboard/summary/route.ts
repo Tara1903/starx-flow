@@ -13,7 +13,8 @@ export async function GET(req: NextRequest) {
     const userId = auth.session.user.id;
     const orgId = auth.session.organizationId;
     const tenantId = orgId || userId;
-    const orgScope = orgId && orgId !== userId ? `organization_id.eq.${orgId},user_id.eq.${userId}` : null;
+    const organizationScoped = Boolean(auth.session.memberships?.length);
+    const now = new Date();
 
     if (!isSupabaseAdminConfigured) {
       return NextResponse.json({ error: 'Dashboard data is unavailable.' }, { status: 503 });
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest) {
 
     const ordersQuery = supabaseAdmin.from('orders').select('total_amount, payment_status, created_at');
     const leadsQuery = supabaseAdmin.from('leads').select('id, status, created_at');
-    const apptsQuery = supabaseAdmin.from('appointments').select('id, status').in('status', ['scheduled', 'confirmed']);
+    const apptsQuery = supabaseAdmin.from('appointments').select('id, status').in('status', ['scheduled', 'confirmed']).gte('start_time', now.toISOString());
     const convosQuery = supabaseAdmin
       .from('conversations')
       .select('id, customer_name, channel, status, unread_count, last_message, last_message_at, control_mode')
@@ -30,14 +31,14 @@ export async function GET(req: NextRequest) {
 
     // Parallel fetch for optimal mobile latency (org- & user-scoped cleanly)
     const [ordersRes, leadsRes, apptsRes, agentsRes, convosRes] = await Promise.all([
-      orgScope ? ordersQuery.or(orgScope) : ordersQuery.eq('user_id', tenantId),
-      orgScope ? leadsQuery.or(orgScope) : leadsQuery.eq('user_id', tenantId),
-      orgScope ? apptsQuery.or(orgScope) : apptsQuery.eq('user_id', tenantId),
+      organizationScoped ? ordersQuery.eq('organization_id', tenantId) : ordersQuery.eq('user_id', userId).is('organization_id', null),
+      organizationScoped ? leadsQuery.eq('organization_id', tenantId) : leadsQuery.eq('user_id', userId).is('organization_id', null),
+      organizationScoped ? apptsQuery.eq('organization_id', tenantId) : apptsQuery.eq('user_id', userId).is('organization_id', null),
       supabaseAdmin
         .from('agents')
         .select('id, is_active')
         .eq('user_id', userId),
-      orgScope ? convosQuery.or(orgScope) : convosQuery.eq('user_id', tenantId),
+      organizationScoped ? convosQuery.eq('organization_id', tenantId) : convosQuery.eq('user_id', userId).is('organization_id', null),
     ]);
 
     if ([ordersRes, leadsRes, apptsRes, agentsRes, convosRes].some(result => result.error)) {
@@ -55,11 +56,10 @@ export async function GET(req: NextRequest) {
       : 0.0;
 
     const upcomingBookingsCount = (apptsRes.data || []).length;
-    const activeAgentsCount = (agentsRes.data || []).filter((a: any) => a.is_active).length || 4;
+    const activeAgentsCount = (agentsRes.data || []).filter((a: any) => a.is_active).length;
 
     // Calculate real 7-day trend series based on actual database record timestamps
     const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const now = new Date();
     const last7Days: { dateStr: string; label: string; start: number; end: number }[] = [];
 
     for (let i = 6; i >= 0; i--) {
