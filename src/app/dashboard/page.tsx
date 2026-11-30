@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "../../store/authStore";
+import { crmFetch, type WorkspaceSelection } from "@/lib/crm/crmApi";
 import { DashboardLayout } from "../../screens/dashboard/DashboardLayout";
 
 /**
@@ -14,15 +15,62 @@ export default function Dashboard() {
   const router = useRouter();
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
   const isLoading = useAuthStore((s) => s.isLoading);
-  const onboardingComplete = useAuthStore((s) => s.user?.onboardingComplete);
+  const user = useAuthStore((s) => s.user);
+  const [scope, setScope] = useState<WorkspaceSelection | null>(null);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [switching, setSwitching] = useState(false);
+  const userId = user?.id;
+  const activeScope = scope?.userId === userId ? scope : null;
 
+  useEffect(() => {
+    if (isLoading || !isLoggedIn || !userId) return;
+    let current = true;
+    void crmFetch<WorkspaceSelection>('/api/team/workspaces', { cache: 'no-store' }).then(result => {
+      if (!current) return;
+      if (result.ok && result.data?.userId === userId) setScope(result.data);
+      else setError('Could not verify your workspace. Try again.');
+    });
+    return () => { current = false; };
+  }, [attempt, isLoading, isLoggedIn, userId]);
+
+  const needsOnboarding = user?.onboardingComplete === false && activeScope && !activeScope.selectionRequired &&
+    (!activeScope.organizationId || activeScope.role === 'owner');
   useEffect(() => {
     if (isLoading) return;
     if (!isLoggedIn) router.replace("/login?returnUrl=/dashboard");
-    else if (onboardingComplete === false) router.replace("/setup/welcome");
-  }, [isLoading, isLoggedIn, onboardingComplete, router]);
+    else if (needsOnboarding) router.replace("/setup/welcome");
+  }, [isLoading, isLoggedIn, needsOnboarding, router]);
 
-  if (isLoading || !isLoggedIn || onboardingComplete === false) {
+  const switchWorkspace = async (organizationId: string) => {
+    setSwitching(true);
+    const result = await crmFetch('/api/team/workspaces', {
+      method: 'POST', body: JSON.stringify({ organizationId }),
+    });
+    if (result.ok) window.location.reload();
+    else {
+      setError(result.error || 'Could not select your workspace.');
+      setSwitching(false);
+    }
+  };
+  const workspaceSelector = isLoggedIn && activeScope && (activeScope.selectionRequired || activeScope.workspaces.length > 1) ? (
+    <label className="flex items-center justify-end gap-2 bg-[#08120d] p-2 text-sm">
+      Workspace
+      <select disabled={switching} value={activeScope.organizationId ?? ''} onChange={event => switchWorkspace(event.target.value)} className="rounded border border-emerald-800 bg-[#101c17] px-2 py-1">
+        {activeScope.selectionRequired && <option value="" disabled>Choose a workspace</option>}
+        {activeScope.workspaces.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select>
+    </label>
+  ) : null;
+
+  if (isLoggedIn && error) return <section className="mx-auto max-w-md p-8">
+    <p role="alert" className="mb-4">{error}</p>
+    <button type="button" className="rounded border border-emerald-600 px-3 py-2" onClick={() => { setError(''); setAttempt(value => value + 1); }}>Try again</button>
+    {workspaceSelector}
+  </section>;
+
+  if (activeScope?.selectionRequired) return workspaceSelector;
+  if (isLoading || !isLoggedIn || !activeScope || needsOnboarding) {
     return (
       <div className="min-h-screen bg-[#080a09] text-[#edf0ee] flex flex-col items-center justify-center font-sans">
         <div className="w-8 h-8 rounded-full border-2 border-[#edf0ee]/20 border-t-[#34d399] animate-spin mb-3" />
@@ -31,5 +79,5 @@ export default function Dashboard() {
     );
   }
 
-  return <DashboardLayout />;
+  return <>{workspaceSelector}<DashboardLayout /></>;
 }

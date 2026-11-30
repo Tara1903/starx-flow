@@ -25,6 +25,18 @@ interface SignupModalProps {
   isStandalone?: boolean;
   defaultMode?: "login" | "signup";
   returnUrl?: string;
+  invitation?: boolean;
+}
+
+function getLocalReturnUrl(value?: string): string | undefined {
+  if (!value?.startsWith("/")) return undefined;
+  try {
+    const origin = "https://local.invalid";
+    const url = new URL(value, origin);
+    if (url.origin === origin) return url.pathname + url.search + url.hash;
+  } catch {
+    return undefined;
+  }
 }
 
 export function SignupModal({
@@ -32,8 +44,11 @@ export function SignupModal({
   isStandalone = false,
   defaultMode,
   returnUrl,
+  invitation = false,
 }: SignupModalProps) {
   const router = useRouter();
+  const safeReturnUrl = getLocalReturnUrl(returnUrl);
+  const invitationReturn = invitation ? "/signup?invited=1" : undefined;
   const prefersReduced = useReducedMotion();
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -158,7 +173,7 @@ export function SignupModal({
     }
 
     dismissGuest();
-    router.push(returnUrl || "/dashboard");
+    router.push(invitationReturn || safeReturnUrl || "/dashboard");
   };
 
   // Handle Signup Submit
@@ -205,7 +220,10 @@ export function SignupModal({
     }
 
     setIsSubmitting(true);
-    const { error } = await signUpWithPassword(signupEmail.trim(), signupPassword, { owner_name: signupName.trim() });
+    const { error, confirmationRequired } = await signUpWithPassword(
+      signupEmail.trim(), signupPassword, { owner_name: signupName.trim() },
+      invitationReturn ? new URL(invitationReturn, location.origin).href : undefined
+    );
     setIsSubmitting(false);
 
     if (error) {
@@ -213,8 +231,15 @@ export function SignupModal({
       return;
     }
 
+    if (confirmationRequired) {
+      setSubmitError(invitation
+        ? "Check your email to confirm your account, then reopen the workspace invitation."
+        : "Check your email to confirm your account before signing in.");
+      return;
+    }
+
     dismissGuest();
-    router.push(returnUrl && returnUrl.startsWith("/setup") ? returnUrl : "/setup/account");
+    router.push(invitationReturn || (safeReturnUrl?.startsWith("/setup") ? safeReturnUrl : "/setup/account"));
   };
 
   // Resend 8-Digit OTP handler
@@ -263,9 +288,9 @@ export function SignupModal({
     setTimeout(() => {
       dismissGuest();
       if (authMode === "signup" || isNewUser) {
-        router.push(returnUrl && returnUrl.startsWith("/setup") ? returnUrl : "/setup/account");
+        router.push(invitationReturn || (safeReturnUrl?.startsWith("/setup") ? safeReturnUrl : "/setup/account"));
       } else {
-        router.push(returnUrl || "/dashboard");
+        router.push(invitationReturn || safeReturnUrl || "/dashboard");
       }
     }, 1600);
   };
@@ -549,7 +574,7 @@ export function SignupModal({
                   onClick={async () => {
                     setIsSubmitting(true);
                     setSubmitError(null);
-                    const { error } = await signInWithGoogle();
+                    const { error } = await signInWithGoogle(invitationReturn ? new URL(invitationReturn, location.origin).href : undefined);
                     setIsSubmitting(false);
                     if (error) setSubmitError(error);
                   }}
@@ -736,7 +761,7 @@ export function SignupModal({
                   onClick={async () => {
                     setIsSubmitting(true);
                     setSubmitError(null);
-                    const { error } = await signInWithGoogle();
+                    const { error } = await signInWithGoogle(invitationReturn ? new URL(invitationReturn, location.origin).href : undefined);
                     setIsSubmitting(false);
                     if (error) setSubmitError(error);
                   }}
@@ -1073,7 +1098,7 @@ export function SignupModal({
                     onClick={async () => {
                       setIsSubmitting(true);
                       setSubmitError(null);
-                      const { error } = await signInWithGoogle();
+                      const { error } = await signInWithGoogle(invitationReturn ? new URL(invitationReturn, location.origin).href : undefined);
                       setIsSubmitting(false);
                       if (error) setSubmitError(error);
                     }}
@@ -1200,7 +1225,7 @@ export function SignupModal({
                     onClick={async () => {
                       setIsSubmitting(true);
                       setSubmitError(null);
-                      const { error } = await signInWithGoogle();
+                      const { error } = await signInWithGoogle(invitationReturn ? new URL(invitationReturn, location.origin).href : undefined);
                       setIsSubmitting(false);
                       if (error) setSubmitError(error);
                     }}

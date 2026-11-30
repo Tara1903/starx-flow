@@ -148,8 +148,9 @@ interface AuthState {
       owner_name?: string;
       business_type?: string;
       phone?: string;
-    }
-  ) => Promise<{ error: string | null; user?: UserProfile; isNewUser?: boolean }>;
+    },
+    emailRedirectTo?: string
+  ) => Promise<{ error: string | null; user?: UserProfile; isNewUser?: boolean; confirmationRequired?: boolean }>;
   logout: () => Promise<void>;
   initSession: () => Promise<void>;
 
@@ -678,7 +679,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   /* ─── SIGN UP WITH PASSWORD ─── */
-  signUpWithPassword: async (email, password, metadata) => {
+  signUpWithPassword: async (email, password, metadata, emailRedirectTo) => {
     if (!isSupabaseConfigured) {
       return { error: 'Supabase is not configured.' };
     }
@@ -688,6 +689,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         email,
         password,
         options: {
+          ...(emailRedirectTo ? { emailRedirectTo } : {}),
           data: {
             owner_name: metadata?.owner_name || '',
             business_name: metadata?.business_name || '',
@@ -701,7 +703,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         return { error: error.message };
       }
 
-      if (data?.user) {
+      if (data?.user && data.session) {
         const { data: profile } = await supabase
           .from('profiles')
           .select('*')
@@ -725,7 +727,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         return { error: null, user: get().user || undefined, isNewUser: true };
       }
 
-      return { error: null };
+      return { error: null, confirmationRequired: Boolean(data?.user && !data.session) };
     } catch (e: any) {
       return { error: e?.message || 'Network error. Please try again.' };
     }

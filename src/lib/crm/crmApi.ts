@@ -55,38 +55,19 @@ export async function crmFetch<T = any>(
   }
 }
 
-const clientOrgCache = new Map<string, string | null>();
-const clientOrgPending = new Map<string, Promise<string | null>>();
+export interface WorkspaceSelection {
+  userId: string;
+  organizationId: string | null;
+  role: 'owner' | 'admin' | 'agent' | null;
+  selectionRequired: boolean;
+  workspaces: Array<{ id: string; name: string; role: string }>;
+}
 
-/**
- * Resolves and caches the active organization_id for the signed-in browser user.
- */
 export async function resolveClientOrganizationId(userId?: string | null): Promise<string | null> {
   if (!userId || !isSupabaseConfigured || typeof window === 'undefined') return null;
-  if (clientOrgCache.has(userId)) {
-    return clientOrgCache.get(userId) ?? null;
+  const result = await crmFetch<WorkspaceSelection>('/api/team/workspaces', { cache: 'no-store' });
+  if (!result.ok || result.data?.userId !== userId || result.data.selectionRequired) {
+    throw new Error('Could not verify the active workspace.');
   }
-  const existing = clientOrgPending.get(userId);
-  if (existing) return existing;
-
-  const lookup = (async () => {
-    try {
-      const { data } = await supabase
-        .from('organization_members')
-        .select('organization_id')
-        .eq('user_id', userId)
-        .limit(1)
-        .maybeSingle();
-      const orgId = (data?.organization_id as string | undefined) || null;
-      clientOrgCache.set(userId, orgId);
-      return orgId;
-    } catch {
-      return null;
-    } finally {
-      clientOrgPending.delete(userId);
-    }
-  })();
-
-  clientOrgPending.set(userId, lookup);
-  return lookup;
+  return result.data.organizationId;
 }

@@ -5,8 +5,10 @@ export interface AuthenticatedStaffSession {
   user: {
     id: string;
     email?: string;
+    emailConfirmed?: boolean;
   };
   organizationId: string;
+  memberships?: Array<{ organization_id: string; role: 'owner' | 'admin' | 'member' }>;
   role: 'owner' | 'admin' | 'agent';
 }
 
@@ -31,14 +33,19 @@ export async function authenticateStaffRequest(
   options?: {
     requiredRole?: 'owner' | 'admin' | 'agent';
     targetOrganizationId?: string | null;
+    ignoreWorkspaceSelection?: boolean;
   }
 ): Promise<AuthResult> {
   const cookieHeader = req.headers.get('cookie');
-  const workspaceCookie = cookieHeader?.match(/(?:^|;\s*)starx-workspace=([^;]+)/)?.[1]?.trim();
-  const targetOrganizationId =
-    options?.targetOrganizationId ?? req.headers.get('x-organization-id')?.trim() ?? workspaceCookie ?? null;
+  const workspaceCookie = cookieHeader?.match(/(?:^|;\s*)starx-workspace=([^;]+)/)?.[1];
+  const [workspaceUser, selectedWorkspace] = workspaceCookie?.split('.') ?? [];
+  const explicitTarget = options?.targetOrganizationId ??
+    (options?.ignoreWorkspaceSelection ? null : req.headers.get('x-organization-id')?.trim() ?? null);
+  const targetForUser = (id: string) => explicitTarget ??
+    (!options?.ignoreWorkspaceSelection && workspaceUser === id ? selectedWorkspace ?? null : null);
 
   if (process.env.NODE_ENV !== 'production' && testSessionOverride) {
+    const targetOrganizationId = targetForUser(testSessionOverride.user.id);
     if (targetOrganizationId !== null && targetOrganizationId !== testSessionOverride.organizationId) {
       return {
         authenticated: false,
@@ -136,6 +143,7 @@ export async function authenticateStaffRequest(
       return { authenticated: false, status: 403, error: 'Forbidden: Could not verify workspace membership' };
     }
 
+    const targetOrganizationId = targetForUser(user.id);
     const membership = targetOrganizationId === null
       ? memberships[0]
       : memberships.find(row => row.organization_id === targetOrganizationId);
@@ -179,8 +187,10 @@ export async function authenticateStaffRequest(
         user: {
           id: user.id,
           email: user.email,
+          emailConfirmed: Boolean(user.email_confirmed_at),
         },
         organizationId: targetOrg,
+        memberships,
         role: resolvedRole,
       },
     };

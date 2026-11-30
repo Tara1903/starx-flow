@@ -101,7 +101,7 @@ export class TeamService {
           email: inv.email,
           role: inv.role === 'admin' ? 'admin' : 'member',
           status: 'invited',
-          ...(showInviteUrls ? { inviteUrl: `${appUrl}/signup?invite=${inv.token}` } : {}),
+          ...(showInviteUrls ? { inviteUrl: `${appUrl}/signup/invite?token=${inv.token}` } : {}),
           createdAt: inv.created_at,
         });
       }
@@ -130,7 +130,7 @@ export class TeamService {
           email: inv.email,
           role: inv.role,
           status: 'invited',
-          ...(showInviteUrls ? { inviteUrl: `${appUrl}/signup?invite=${inv.token}` } : {}),
+          ...(showInviteUrls ? { inviteUrl: `${appUrl}/signup/invite?token=${inv.token}` } : {}),
           createdAt: inv.created_at,
         });
       }
@@ -155,7 +155,7 @@ export class TeamService {
     const nowIso = new Date().toISOString();
     const cleanEmail = params.email.trim().toLowerCase();
     const appUrl = (process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://starx-flow.runs-on.dev').replace(/\/+$/, '');
-    const inviteUrl = `${appUrl}/signup?invite=${token}`;
+    const inviteUrl = `${appUrl}/signup/invite?token=${token}`;
 
     const memRecord: InMemoryInvite = {
       id,
@@ -184,36 +184,30 @@ export class TeamService {
         .select('id, created_at')
         .single();
 
-      if (!error && inserted) {
-        memRecord.id = inserted.id;
-        memRecord.created_at = inserted.created_at;
-      } else if (error) {
-        const msg = String(error.message || '').toLowerCase();
-        // Only fall back in memory if migration table has not been pushed yet
-        if (msg.includes('relation') || msg.includes('does not exist') || msg.includes('schema cache')) {
-          inMemoryInvites.set(memRecord.id, memRecord);
-        } else {
-          throw new Error(error.message || 'Database rejected team invitation insert');
-        }
-      }
-    } else {
+      if (error || !inserted) throw new Error('Could not save the workspace invitation.');
+      memRecord.id = inserted.id;
+      memRecord.created_at = inserted.created_at;
+    } else if (!isSupabaseAdminConfigured && process.env.NODE_ENV !== 'production') {
       inMemoryInvites.set(memRecord.id, memRecord);
+    } else {
+      throw new Error('A persisted workspace is required to invite team members.');
     }
 
     let emailDispatched = false;
-    try {
-      const adapter = new ResendEmailAdapter();
-      await adapter.sendEmail({
-        organizationId: resolvedOrg || params.organizationId || params.userId,
-        to: cleanEmail,
-        subject: 'You have been invited to join StarX Flow Workspace',
-        text: `Hi ${params.fullName || cleanEmail}, you have been invited as ${params.role}. Accept your invite here: ${inviteUrl}`,
-        html: `<p>Hi ${params.fullName || cleanEmail},</p><p>You have been invited to join a StarX Flow workspace as <strong>${params.role}</strong>.</p><p><a href="${inviteUrl}">Accept workspace invitation</a></p>`,
-        idempotencyKey: `team-invite:${token}`,
-      });
-      emailDispatched = true;
-    } catch {
-      // Non-blocking when Resend key is absent in local/sandbox
+    const emailKey = process.env.RESEND_API_KEY?.trim();
+    if (emailKey && !/^(your-|re_simulated)/i.test(emailKey)) {
+      try {
+        const result = await new ResendEmailAdapter().sendEmail({
+          organizationId: resolvedOrg || params.organizationId || params.userId,
+          to: cleanEmail,
+          subject: 'Join your StarX Flow workspace',
+          text: 'You have been invited to join a StarX Flow workspace. Accept your invitation here: ' + inviteUrl,
+          idempotencyKey: 'team-invite:' + memRecord.id,
+        });
+        emailDispatched = result.success && Boolean(result.providerId && !result.providerId.startsWith('resend-sim-'));
+      } catch {
+        // The saved invitation link is available for an admin to share.
+      }
     }
 
     return {
