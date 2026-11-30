@@ -22,7 +22,7 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | crm-leads | IMPLEMENTED UNVERIFIED | Baseline evidence still applies. |
 | crm-deals | IMPLEMENTED UNVERIFIED | Baseline evidence still applies. |
 | lead-finder | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
-| sequences | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
+| sequences | PARTIALLY IMPLEMENTED | The worker records delivery outcomes under its active lease. A retryable dispatch failure keeps the enrollment active, and a durable terminal failure pauses it. Hosted delivery and sequence advancement remain open. |
 | calendar | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | public-booking | PARTIALLY IMPLEMENTED | Public, staff, AI and Android create paths share a durable workspace reservation. Public slot selection respects workspace hours, time zone and service duration. Local tests cover overlap, tenant scoping, clock changes and retry. Hosted calendar sync and live confirmations remain open. |
 | calendar-google | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
@@ -30,7 +30,7 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | orders | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | booking-payments | BROKEN | Creation and confirmation are withdrawn. Existing links expose status-independent read-only summaries. A compatible tenant merchant and settlement sandbox are required. |
 | subscriptions | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
-| usage-quotas | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
+| usage-quotas | PARTIALLY IMPLEMENTED | Monthly usage aggregates the verified workspace and excludes sibling and legacy personal rows. A usage-read outage fails visibly. Durable metering and atomic quota reservation remain open. |
 | team-invites | PARTIALLY IMPLEMENTED | Receive link into a first-party invite cookie, accept only with confirmed browser identity, persist membership, select and verify workspace on reload. Live provider email, new account confirmation and OAuth are open. |
 | tenant-rbac | BROKEN | Baseline evidence still applies. |
 | admin | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |

@@ -46,7 +46,7 @@
     "docs/audit/test-results.json": "938154177b893a17fe0fde23eaa4eba81b471136275925efd5c9f4c5fd8300bf"
   },
   "phaseStatus": {
-    "10": "NOT STARTED",
+    "10": "PARTIALLY COMPLETE",
     "11": "PARTIALLY COMPLETE",
     "12": "PARTIALLY COMPLETE",
     "13": "PARTIALLY COMPLETE",
@@ -61,9 +61,9 @@
     "08": "PARTIALLY COMPLETE",
     "09": "PARTIALLY COMPLETE"
   },
-  "currentPhase": "10",
-  "currentTask": "Improve delivery queue recovery and record controlled before-and-after evidence.",
-  "nextAction": "Measure what happens to claimed queue jobs when a batch reaches its time budget. Fix durable acknowledgements, retry ownership and unused leases before taking broader measurements. Execute STAGING-JOURNEY.md when authorized services are available.",
+  "currentPhase": "06",
+  "currentTask": "Complete durable usage metering, scoped enforcement and owner-independent operations.",
+  "nextAction": "Finish integrated regression after scoped usage reads, then make metering writes durable across workers and test quota reservation and team seat limits. Continue Phase 06 operational gaps using the original matrix. Hosted checks require the inputs in OWNER-ACTION-REQUIRED.md.",
   "baselineScore": {
     "workflowImplemented": 12,
     "workflowVerified": 4,
@@ -80,7 +80,8 @@
     "Production publication approval",
     "Tenant-merchant provider compatible with service appointment deposits",
     "Resend test sender, hosted Auth redirect allowlist and approved recipient",
-    "Approved cost-bounded AI credential in a dedicated test project"
+    "Approved cost-bounded AI credential in a dedicated test project",
+    "Dedicated Polar sandbox organization, sandbox products and webhook permission for subscription checkout"
   ],
   "completedTasks": [
     "Local recovery branch created from baseline",
@@ -106,16 +107,20 @@
     "Align mobile booking UI with saved state",
     "Exclude exact private routes from crawling",
     "Evaluate public booking slots in the workspace time zone and honor opening hours and service duration",
-    "Retrieve standard Resend inbound content and persist a staff conversation through one tenant-scoped transaction"
+    "Retrieve standard Resend inbound content and persist a staff conversation through one tenant-scoped transaction",
+    "Release unstarted queue claims on time budget, fence worker writes and surface durable storage failures",
+    "Measure and remove cross-site Meta SDK loads outside Instagram setup",
+    "Write exact, attested Polar subscription order invoices through one idempotent provider event transaction",
+    "Aggregate complete, scoped UTC reporting periods for usage"
   ],
   "testResults": {
-    "lint": "PASS, TypeScript and local design audit",
+    "lint": "PASS, TypeScript and 295 design-audited files, zero violations",
     "seo": "PASS, 22 assertions including exact private routes",
     "integrity": "PASS, 8 assertions",
     "releaseAuthContainment": "PASS, tenant role binding, guest identity and read-only payment contracts",
     "webBuild": "PASS, isolated Next 16.4.6 Webpack build, 146 generated static units",
     "android": "PASS, offline assembleDebug after mobile dashboard and durable appointment UI/API changes",
-    "migrations": "PASS, 26 local migration scripts with btree_gist and auth/cron substitutes",
+    "migrations": "PASS, 29 local migration scripts with btree_gist and auth/cron substitutes",
     "npmAuditProduction": "PASS, zero known advisories in both full and production npm graphs",
     "secretScan": "PASS, tracked baseline scope and staged changes; Git history issuer verification remains open",
     "aiFixtures": "PASS, 7 groups with mocked Gemini and isolated database",
@@ -127,9 +132,17 @@
     "cleanInstall": "PASS, fresh npm ci --ignore-scripts with updated lockfile; 108 dependencies installed",
     "primaryFixtureJourney": "PASS, local production build and loopback-only synthetic configuration -> public web handoff -> scoped booking -> calendar readback. No live AI or channel delivery.",
     "publicBookingSchedule": "PASS, workspace-local date, closed day, duration, DST, service selection, tenant scoping, overlap and replay after a schedule change",
-    "resendIntake": "PASS, signed event and stubbed provider API backed by a real PostgreSQL transaction, exact mailbox, rollback, retry, deduplication and grants"
+    "resendIntake": "PASS, signed event and stubbed provider API backed by a real PostgreSQL transaction, exact mailbox, rollback, retry, deduplication and grants",
+    "queueRecovery": "PASS, six-job sample improved from five waiting for expiry and zero on next run to zero waiting and five on next run; direct PostgreSQL lease, storage outage and expiry tests passed",
+    "webPerformance": "PASS, Meta SDK request attempts from one to zero on home, pricing, login and unauthenticated setup entry; transfer and paint observations recorded in Phase 10",
+    "polarPaidOrders": "PASS, signed synthetic webhook, exact order total and buyer, durable idempotent invoice, rollback and retry; no provider checkout",
+    "usageTotals": "PASS, capped 5,000-row response replaced with two complete aggregate rows; tenant, UTC period and grants verified"
   },
   "gitCommits": [
+    "6e20f230d29f30cc1b0d8fd5ad91fa4a978468b6 fix: aggregate complete monthly usage within the verified workspace",
+    "5c1f270d2b47e21a2bee5c221a31e1cc33906d74 fix: persist signed Polar subscription order totals",
+    "d8803f98223c2e3bf421c7811ca94976652e60c6 perf: limit Meta SDK loading to Instagram setup",
+    "bbb03b399d3365a8e201a54f3023b0cf2d1222d9 fix: recover unstarted queue jobs and fence worker writes",
     "d45ca675f4a5830204e1f4f67a177f70f92b72c6 fix: receive verified Resend mail into the staff inbox",
     "1f008a54e4c95e5adae1d7cff90e37d141423c43 fix: respect workspace schedules in public booking",
     "26a24838830411c8bcd6d3d596d8c5eb0c3247e8 docs: checkpoint verified invitation and core workflow progress",
@@ -164,7 +177,9 @@
     "New hosted signup invite delivery and OAuth require separate Resend/Auth validation",
     "External calendar writes and reconciliation remain unverified",
     "Standard Resend staff intake needs controlled hosted receiving and a staff reply test",
-    "Provider queue retry, ambiguous dispatch and lease recovery need verification"
+    "Ambiguous provider send outcomes and hosted worker recovery still need verified delivery receipts",
+    "Polar lifecycle concurrency, refund and out-of-order event handling need verification",
+    "Usage metering writes remain best effort and quota consumption is not yet reserved atomically"
   ],
-  "lastSuccessfulCheckpoint": "Passing full local browser suite, primary and public-booking fixtures, DST checks, signed fixture Resend intake and 26-migration compatibility replay."
+  "lastSuccessfulCheckpoint": "Passing browser regression, Android debug, provider fixtures, durable queue leases, scoped usage totals and full 29-migration compatibility replay. Hosted gates remain open."
 }

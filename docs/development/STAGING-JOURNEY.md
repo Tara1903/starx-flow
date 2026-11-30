@@ -14,4 +14,6 @@ Use dedicated test workspace accounts and provider credentials with a documented
    Exercise a non-UTC workspace and two services with different durations. Verify that public display and persisted UTC times agree. Check live calendar conflict behavior independently.
 7. Use the [merchant gate](BOOKING-DEPOSIT-PROVIDER-GATE.md) for separate deposit settlement tests after a suitable provider is selected.
 
+   For StarX Flow subscriptions, use the separate Polar sandbox organization. Complete a synthetic checkout, verify the signed delivery and provider order total against the invoice, and use the subscription event and provider dashboard to check entitlement changes. Replay the delivery and confirm one invoice. Exercise cancellation and inspect the linked subscription before and after its period ends.
+
 Capture timestamps, release SHA, typed results and test identifiers. Exclude provider tokens, access links and personal information from exported evidence.
