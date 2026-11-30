@@ -23,10 +23,10 @@ async function main() {
     try {
       await fn();
       passed++;
-      console.log(`  ✓ ${name}`);
+      console.log(`  âœ“ ${name}`);
     } catch (err: any) {
       failed++;
-      console.error(`  ✗ ${name}: ${err?.message || err}`);
+      console.error(`  âœ— ${name}: ${err?.message || err}`);
     }
   }
 
@@ -316,7 +316,7 @@ async function main() {
   await check('AIProvider trips circuit breaker after NVIDIA ConnectTimeoutError', async () => {
     AIProvider.resetCircuitBreakers();
     process.env.DEFAULT_AI_PROVIDER = 'nvidia';
-    process.env.NVIDIA_API_KEY = 'nvapi-test-unreachable-key';
+    process.env.NVIDIA_API_KEY = 'test-fixture-nvidia-token';
     delete process.env.GEMINI_API_KEY;
 
     let nvidiaAttempts = 0;
