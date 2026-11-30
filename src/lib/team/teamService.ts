@@ -238,94 +238,52 @@ export class TeamService {
   }): Promise<{
     accepted: boolean;
     organizationId?: string;
-    role?: 'admin' | 'member';
+    role?: 'owner' | 'admin' | 'member';
     error?: string;
     errorCode?: 'NOT_FOUND' | 'ALREADY_USED' | 'EXPIRED' | 'EMAIL_MISMATCH' | 'INTERNAL';
   }> {
     const cleanToken = params.token.trim();
 
-    // Check in-memory first
-    for (const inv of inMemoryInvites.values()) {
-      if (inv.token === cleanToken) {
-        if (inv.status !== 'pending') {
-          return { accepted: false, errorCode: 'ALREADY_USED', error: 'Invitation is no longer active' };
+    if (!isSupabaseAdminConfigured && process.env.NODE_ENV !== 'production') {
+      // Local fixture fallback only when there is no configured database.
+      for (const inv of inMemoryInvites.values()) {
+        if (inv.token === cleanToken) {
+          if (inv.status !== 'pending') {
+            return { accepted: false, errorCode: 'ALREADY_USED', error: 'Invitation is no longer active' };
+          }
+          if (Date.parse(inv.expires_at) < Date.now()) {
+            inv.status = 'revoked';
+            return { accepted: false, errorCode: 'EXPIRED', error: 'Invitation has expired' };
+          }
+          if (!params.userEmail || params.userEmail.toLowerCase() !== inv.email.toLowerCase()) {
+            return { accepted: false, errorCode: 'EMAIL_MISMATCH', error: 'Invitation belongs to a different email address' };
+          }
+          inv.status = 'accepted';
+          return { accepted: true, organizationId: inv.organization_id, role: inv.role };
         }
-        if (Date.parse(inv.expires_at) < Date.now()) {
-          inv.status = 'revoked';
-          return { accepted: false, errorCode: 'EXPIRED', error: 'Invitation has expired' };
-        }
-        if (!params.userEmail || params.userEmail.toLowerCase() !== inv.email.toLowerCase()) {
-          return { accepted: false, errorCode: 'EMAIL_MISMATCH', error: 'Invitation belongs to a different email address' };
-        }
-        inv.status = 'accepted';
-        return { accepted: true, organizationId: inv.organization_id, role: inv.role };
       }
+      return { accepted: false, errorCode: "NOT_FOUND", error: "Invitation not found" };
     }
-
-    if (!isSupabaseAdminConfigured) {
-      return { accepted: false, errorCode: 'NOT_FOUND', error: 'Invitation token not found' };
+    if (!isSupabaseAdminConfigured || !isValidUuid(params.userId)) {
+      return { accepted: false, errorCode: 'INTERNAL', error: 'Workspace invitation service is unavailable' };
     }
-
-    const { data: dbInv } = await supabaseAdmin
-      .from('team_invitations')
-      .select('*')
-      .eq('token', cleanToken)
-      .maybeSingle();
-
-    if (!dbInv) {
-      return { accepted: false, errorCode: 'NOT_FOUND', error: 'Invitation not found' };
+    const { data, error } = await supabaseAdmin.rpc('accept_team_invitation', {
+      p_token: cleanToken,
+      p_user_id: params.userId,
+      p_verified_email: params.userEmail ?? null,
+    }).maybeSingle();
+    const result = data as { result_code: string; workspace_id: string | null; workspace_role: string | null } | null;
+    if (!error && result?.result_code === 'ACCEPTED' && result.workspace_id &&
+        (result.workspace_role === 'owner' || result.workspace_role === 'admin' || result.workspace_role === 'member')) {
+      return { accepted: true, organizationId: result.workspace_id, role: result.workspace_role };
     }
-    if (dbInv.status !== 'pending') {
-      return { accepted: false, errorCode: 'ALREADY_USED', error: 'Invitation has already been used or revoked' };
+    switch (result?.result_code) {
+      case 'NOT_FOUND': return { accepted: false, errorCode: 'NOT_FOUND', error: 'Invitation not found' };
+      case 'EXPIRED': return { accepted: false, errorCode: 'EXPIRED', error: 'Invitation has expired' };
+      case 'ALREADY_USED': return { accepted: false, errorCode: 'ALREADY_USED', error: 'Invitation is no longer active' };
+      case 'EMAIL_MISMATCH': return { accepted: false, errorCode: 'EMAIL_MISMATCH', error: 'Invitation belongs to a different email address' };
+      default: return { accepted: false, errorCode: 'INTERNAL', error: 'Unable to finalize workspace membership' };
     }
-
-    if (Date.parse(dbInv.expires_at) < Date.now()) {
-      await supabaseAdmin.from('team_invitations').update({ status: 'expired' }).eq('id', dbInv.id);
-      return { accepted: false, errorCode: 'EXPIRED', error: 'Invitation has expired' };
-    }
-
-    if (!params.userEmail || params.userEmail.toLowerCase() !== String(dbInv.email).toLowerCase()) {
-      return { accepted: false, errorCode: 'EMAIL_MISMATCH', error: 'Invitation belongs to a different email address' };
-    }
-
-    if (isValidUuid(params.userId) && isValidUuid(dbInv.organization_id)) {
-      const nowIso = new Date().toISOString();
-      // Atomically claim the pending invitation first to prevent concurrent accept races
-      const { data: claimed, error: claimErr } = await supabaseAdmin
-        .from('team_invitations')
-        .update({ status: 'accepted', accepted_at: nowIso, updated_at: nowIso })
-        .eq('id', dbInv.id)
-        .eq('status', 'pending')
-        .select('id')
-        .maybeSingle();
-
-      if (claimErr) {
-        return { accepted: false, errorCode: 'INTERNAL', error: 'Unable to claim invitation' };
-      }
-      if (!claimed) {
-        return { accepted: false, errorCode: 'ALREADY_USED', error: 'Invitation has already been accepted or revoked' };
-      }
-
-      const { error: memberErr } = await supabaseAdmin.from('organization_members').upsert(
-        {
-          organization_id: dbInv.organization_id,
-          user_id: params.userId,
-          role: dbInv.role,
-        },
-        { onConflict: 'organization_id,user_id' }
-      );
-      if (memberErr) {
-        // Restore pending invite state if membership upsert fails
-        await supabaseAdmin
-          .from('team_invitations')
-          .update({ status: 'pending', accepted_at: null, updated_at: new Date().toISOString() })
-          .eq('id', dbInv.id)
-          .eq('status', 'accepted');
-        return { accepted: false, errorCode: 'INTERNAL', error: 'Unable to provision organization membership' };
-      }
-    }
-
-    return { accepted: true, organizationId: dbInv.organization_id, role: dbInv.role };
   }
 
   static async revokeOrRemove(params: {
