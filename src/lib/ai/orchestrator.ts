@@ -28,7 +28,7 @@ export interface InboundMessageEvent {
 function inferPrimaryRole(messageText: string, recentAssistantText: string): AgentRole {
   const lower = messageText.toLowerCase();
   const bookingPattern =
-    /\b(book|appointment|schedule|slot|reschedule|termin|buchen|rdv|rendez-vous|reservar|cita|verfügbar|available)\b/i;
+    /\b(book|appointment|schedule|slot|reschedule|termin|buchen|rdv|rendez-vous|reservar|cita|verfÃ¼gbar|available)\b/i;
   const salesPattern =
     /\b(buy|order|pay|price|pricing|cost|quote|plan|package|preis|kosten|angebot|tarif|acheter|precio)\b/i;
   const supportPattern =
@@ -80,12 +80,14 @@ export class AIOrchestrator {
     const dbOrgId = await resolveValidOrganizationId(userId, event.organizationId || event.metadata?.organizationId);
     const effectiveOrgId = dbOrgId || event.organizationId || event.metadata?.organizationId || null;
 
+    const anonymousWeb = channel === "Web";
+
     // 1. Cross-Channel Customer Identity Resolution
-    let leadId: string | null = event.leadId || null;
+    let leadId: string | null = anonymousWeb ? null : event.leadId || null;
     let resolvedEmail: string | undefined = senderEmail;
     let resolvedPhone: string | undefined = senderPhone;
     let resolvedName: string = senderName;
-    try {
+    if (!anonymousWeb) try {
       const resolution = await IdentityResolver.resolveCustomer({
         userId,
         organizationId: effectiveOrgId,
@@ -104,7 +106,7 @@ export class AIOrchestrator {
       leadId = leadId || newUuid();
     }
 
-    const extractedEmailMatch = messageText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+    const extractedEmailMatch = !anonymousWeb && messageText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
     if (extractedEmailMatch && !resolvedEmail) {
       resolvedEmail = extractedEmailMatch[0].toLowerCase();
       if (isValidUuid(userId) && isValidUuid(leadId)) {
@@ -116,7 +118,7 @@ export class AIOrchestrator {
     let conversationId: string | null = null;
     let activeConvo: any = null;
 
-    if (event.conversationId) {
+    if (event.conversationId && !anonymousWeb) {
       const { data: directConvo } = await supabaseAdmin
         .from('conversations')
         .select('id, status, control_mode, unread_count')
@@ -132,7 +134,7 @@ export class AIOrchestrator {
       }
     }
 
-    if (!activeConvo && !conversationId) {
+    if (!anonymousWeb && !activeConvo && !conversationId) {
       const phoneFilter = senderPhone || '';
       const { data: existingConvo } = await supabaseAdmin
         .from('conversations')
@@ -230,7 +232,7 @@ export class AIOrchestrator {
     }
 
     if (!conversationId) {
-      conversationId = event.conversationId || newUuid();
+      conversationId = (!anonymousWeb && event.conversationId) || newUuid();
     }
 
     // 3. Save Inbound Customer Message
@@ -282,7 +284,7 @@ export class AIOrchestrator {
     const selectedRole: AgentRole = roleOverride || inferPrimaryRole(messageText, recentAssistantText);
 
     // 5b. Execute active matching workflows (conditions + step actions + custom directives)
-    const wfOutcome = await WorkflowExecutionEngine.evaluateInbound({
+    const wfOutcome = anonymousWeb ? { promptDirectives: [] } : await WorkflowExecutionEngine.evaluateInbound({
       userId,
       organizationId: effectiveOrgId || undefined,
       channel,
@@ -317,6 +319,8 @@ export class AIOrchestrator {
           ? event.metadata.simulatedTimestamp
           : undefined,
       includeTrace: true,
+      enableTools: !anonymousWeb,
+      publicContextOnly: anonymousWeb,
     });
 
     // 7. Save Outbound AI Message
@@ -462,7 +466,7 @@ export class AIOrchestrator {
       user_id: userId,
       type: 'ai_reply',
       channel,
-      message: `[Agent: ${selectedRole} · ${aiResult.provider}] Responded to ${senderName}. Handoff: ${aiResult.requiresHumanHandoff}`,
+      message: `[Agent: ${selectedRole} Â· ${aiResult.provider}] Responded to ${senderName}. Handoff: ${aiResult.requiresHumanHandoff}`,
     });
 
     if (

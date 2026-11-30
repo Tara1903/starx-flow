@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 /**
  * StarX-Flow Website Chat Channel Adapter
  * Normalizes live website chat widget payloads and visitor sessions into CanonicalInboundEvent.
@@ -44,10 +45,9 @@ export class WebChatAdapter implements ChannelAdapter<WebChatRawPayload> {
     const messageText = rawPayload.message.trim();
     if (!messageText) return null;
 
-    const sessionId = rawPayload.sessionId || `web-sess-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    const eventId = `web-msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-
-    const identifier = rawPayload.visitorEmail || rawPayload.visitorPhone || sessionId;
+    // Contact details supplied by a guest do not establish customer identity.
+    const sessionId = randomUUID();
+    const eventId = 'web-msg-' + randomUUID();
     const senderName = rawPayload.visitorName || 'Website Visitor';
 
     return {
@@ -57,11 +57,11 @@ export class WebChatAdapter implements ChannelAdapter<WebChatRawPayload> {
       userId: rawPayload.businessId || options?.userId || null,
       sender: {
         name: senderName,
-        identifier,
-        phone: rawPayload.visitorPhone || null,
-        email: rawPayload.visitorEmail || null,
+        identifier: sessionId,
+        phone: null,
+        email: null,
         externalUserId: sessionId,
-        metadata: rawPayload.metadata || {},
+        metadata: {},
       },
       message: {
         messageId: eventId,
@@ -70,7 +70,6 @@ export class WebChatAdapter implements ChannelAdapter<WebChatRawPayload> {
       },
       metadata: {
         sessionId,
-        ...rawPayload.metadata,
       },
       receivedAt: new Date().toISOString(),
     };

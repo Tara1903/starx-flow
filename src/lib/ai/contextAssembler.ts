@@ -2,7 +2,7 @@
  * StarX-Flow Unified AI Context Assembler
  * Parallel, bounded-timeout loader merging 5 real workspace layers:
  * 1. Verified Business Profile (+ org/profile fallback)
- * 2. Scoped Customer 360° CRM Dossier (lead, deals, bookings, orders, tasks, cross-channel thread preview)
+ * 2. Scoped Customer 360Â° CRM Dossier (lead, deals, bookings, orders, tasks, cross-channel thread preview)
  * 3. Workspace Operational Memories (`business_memories`, `agent_memories`, custom `agents`)
  * 4. Active Workflow Automation Directives
  * 5. Hybrid Semantic RAG Knowledge Chunks
@@ -61,6 +61,7 @@ export class AIContextAssembler {
     query: string;
     simulateProfile?: Partial<BusinessReceptionistProfile>;
     referenceTimestamp?: string;
+    publicContextOnly?: boolean;
   }): Promise<AssembledAIContext> {
     const rawOrg = params.organizationId || params.userId;
     let resolvedOrg = rawOrg;
@@ -80,8 +81,8 @@ export class AIContextAssembler {
     const loadCore = async (): Promise<AssembledAIContext> => {
       const [baseProfile, ragMatches, dbContext] = await Promise.all([
         BusinessProfileService.getProfile(resolvedOrg, params.userId),
-        KnowledgeEngine.retrieveRelevantContext(params.userId, params.query, 6, resolvedOrg),
-        isSupabaseAdminConfigured && (validOrgUuid || validUserUuid)
+        params.publicContextOnly ? Promise.resolve([]) : KnowledgeEngine.retrieveRelevantContext(params.userId, params.query, 6, resolvedOrg),
+        !params.publicContextOnly && isSupabaseAdminConfigured && (validOrgUuid || validUserUuid)
           ? this.loadDatabaseIntelligence({
               orgId: validOrgUuid,
               userId: validUserUuid,
@@ -98,9 +99,11 @@ export class AIContextAssembler {
             }),
       ]);
 
-      const businessProfile: BusinessReceptionistProfile = params.simulateProfile
-        ? { ...baseProfile, ...params.simulateProfile }
-        : baseProfile;
+      const businessProfile: BusinessReceptionistProfile = params.publicContextOnly
+        ? { ...baseProfile, customInstructions: undefined, handoffRules: undefined, faqs: [] }
+        : params.simulateProfile
+          ? { ...baseProfile, ...params.simulateProfile }
+          : baseProfile;
       const parsedRef = params.referenceTimestamp ? new Date(params.referenceTimestamp) : null;
       const referenceDate = parsedRef && !Number.isNaN(parsedRef.getTime()) ? parsedRef : new Date();
       const verifiedFactsSection = BusinessProfileService.formatSystemContext(businessProfile, referenceDate);
@@ -136,7 +139,9 @@ export class AIContextAssembler {
     const timeoutFallback = async (): Promise<AssembledAIContext> => {
       await new Promise((r) => setTimeout(r, 2400));
       const baseProfile = await BusinessProfileService.getProfile(resolvedOrg, params.userId);
-      const merged = params.simulateProfile ? { ...baseProfile, ...params.simulateProfile } : baseProfile;
+      const merged = params.publicContextOnly
+        ? { ...baseProfile, customInstructions: undefined, handoffRules: undefined, faqs: [] }
+        : params.simulateProfile ? { ...baseProfile, ...params.simulateProfile } : baseProfile;
       const parsedRef = params.referenceTimestamp ? new Date(params.referenceTimestamp) : null;
       const referenceDate = parsedRef && !Number.isNaN(parsedRef.getTime()) ? parsedRef : new Date();
       return {
@@ -391,13 +396,13 @@ export class AIContextAssembler {
         `Pipeline Stage/Status: ${c.status} (ICP Fit Score: ${c.score}/100${c.dealValue > 0 ? `, Deal Value: ${c.dealValue} ${c.currency}` : ''})`,
       ];
       if (c.industry || c.city) {
-        lines.push(`Segment: ${[c.industry, c.city].filter(Boolean).join(' · ')}`);
+        lines.push(`Segment: ${[c.industry, c.city].filter(Boolean).join(' Â· ')}`);
       }
       if (c.aiSummary) lines.push(`Prior CRM Summary: ${c.aiSummary}`);
       if (c.notes) lines.push(`Staff CRM Notes: ${c.notes}`);
       if (c.deals.length > 0) {
         lines.push(
-          `Active Deals: ${c.deals.map((d) => `"${d.title}" (${d.value}€, ${d.status})`).join('; ')}`
+          `Active Deals: ${c.deals.map((d) => `"${d.title}" (${d.value}â‚¬, ${d.status})`).join('; ')}`
         );
       }
       if (c.upcomingAppointments.length > 0) {
@@ -425,7 +430,7 @@ export class AIContextAssembler {
           `Saved Customer Preferences: ${assembled.customerMemories.map((m) => `${m.key}=${m.value}`).join(' | ')}`
         );
       }
-      sections.push(`\n[CUSTOMER 360 CRM DOSSIER — VERIFIED CURRENT CONTACT]:\n${lines.join('\n')}`);
+      sections.push(`\n[CUSTOMER 360 CRM DOSSIER â€” VERIFIED CURRENT CONTACT]:\n${lines.join('\n')}`);
     } else if (assembled.customerMemories.length > 0) {
       sections.push(
         `\n[CUSTOMER MEMORIES]:\n` +
@@ -435,7 +440,7 @@ export class AIContextAssembler {
 
     if (assembled.ragMatches.length > 0) {
       sections.push(
-        `\n[OFFICIAL BUSINESS KNOWLEDGE BASE — VERIFIED EXCERPTS]:\n` +
+        `\n[OFFICIAL BUSINESS KNOWLEDGE BASE â€” VERIFIED EXCERPTS]:\n` +
           assembled.ragMatches
             .map((c) => `- (${c.documentTitle}, relevance ${Math.round(c.score * 100)}%): ${c.content}`)
             .join('\n')

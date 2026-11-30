@@ -24,4 +24,5 @@ jobs:
       - run: npm run lint
       - run: npm run test:seo
       - run: npm run test:integrity
+      - run: node ./node_modules/tsx/dist/cli.mjs tests/test-release-auth-containment.ts
       - run: npm run build

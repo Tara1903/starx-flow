@@ -210,15 +210,6 @@ export class IngestionGateway {
     }
 
     if (!resolvedUserId) {
-      const { data: defaultProfile } = await supabaseAdmin
-        .from('profiles')
-        .select('id')
-        .limit(1)
-        .maybeSingle();
-      resolvedUserId = defaultProfile?.id || null;
-    }
-
-    if (!resolvedUserId) {
       return { userId: null, organizationId: null };
     }
 

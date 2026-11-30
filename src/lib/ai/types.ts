@@ -61,6 +61,7 @@ export interface AgentExecutionInput {
   simulateProfile?: Partial<BusinessReceptionistProfile>;
   referenceTimestamp?: string;
   enableTools?: boolean;
+  publicContextOnly?: boolean;
   includeTrace?: boolean;
   actorType?: 'ai_agent' | 'staff';
 }

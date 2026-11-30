@@ -35,6 +35,7 @@ export async function processDueJobBatch(options?: {
   batchSize?: number;
   maxDurationMs?: number;
   workerPrefix?: string;
+  organizationId?: string;
 }): Promise<JobBatchResult> {
   const startTime = Date.now();
   const batchSize =
@@ -50,7 +51,8 @@ export async function processDueJobBatch(options?: {
   const claimedJobs = await ReceptionistJobScheduler.claimDueJobs(
     workerId,
     batchSize,
-    DEFAULT_LEASE_SECONDS
+    DEFAULT_LEASE_SECONDS,
+    options?.organizationId
   );
 
   if (!claimedJobs || claimedJobs.length === 0) {

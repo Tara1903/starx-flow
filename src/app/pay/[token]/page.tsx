@@ -22,7 +22,6 @@ export default function PublicPaymentLinkPage() {
 
   const [payment, setPayment] = useState<PublicPaymentDetails | null>(null);
   const [loading, setLoading] = useState(true);
-  const [settling, setSettling] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { choice, resolvedTheme, setChoice } = usePublicSurfaceTheme();
 
@@ -41,25 +40,6 @@ export default function PublicPaymentLinkPage() {
       .finally(() => setLoading(false));
   }, [token]);
 
-  const handleConfirm = async () => {
-    if (!payment || settling) return;
-    setSettling(true);
-    setError(null);
-    try {
-      const res = await fetch(`/api/payments/${encodeURIComponent(token)}`, { method: "POST" });
-      const data = await res.json();
-      if (res.ok && data?.success) {
-        setPayment((prev) => (prev ? { ...prev, status: "paid", paidAt: data.payment?.paidAt || new Date().toISOString() } : prev));
-      } else {
-        setError(data?.error?.message || "Payment settlement failed.");
-      }
-    } catch {
-      setError("Network error confirming payment.");
-    } finally {
-      setSettling(false);
-    }
-  };
-
   return (
     <div
       data-public-surface=""
@@ -74,9 +54,9 @@ export default function PublicPaymentLinkPage() {
         <div className="flex items-center justify-between border-b border-[var(--pub-border)] pb-4">
           <div className="flex items-center gap-2 text-xs text-[var(--pub-accent-text)] font-medium">
             <ShieldCheck className="w-4 h-4" />
-            <span>StarX Flow Booking Checkout</span>
+            <span>StarX Flow Booking Deposit</span>
           </div>
-          <span className="text-[11px] font-mono text-[var(--pub-muted)]">EUR Checkout</span>
+          <span className="text-[11px] font-mono text-[var(--pub-muted)]">EUR</span>
         </div>
 
         {loading ? (
@@ -120,22 +100,18 @@ export default function PublicPaymentLinkPage() {
               >
                 <CheckCircle2 className="w-5 h-5 shrink-0" />
                 <div>
-                  <p className="font-semibold">Booking Deposit Settled</p>
+                  <p className="font-semibold">Payment recorded</p>
                   <p className="text-[var(--pub-secondary)] text-[11px] mt-0.5">
-                    Confirmed and synchronized with your appointment record.
+                    Contact the business if you need a payment receipt.
                   </p>
                 </div>
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={handleConfirm}
-                disabled={settling}
-                className="w-full py-3 px-4 rounded-xl bg-[var(--pub-accent-solid)] hover:bg-[var(--pub-accent-hover)] text-[var(--pub-accent-on-solid)] font-semibold text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
-              >
-                {settling ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                <span>{settling ? "Confirming..." : `Confirm & Pay EUR ${payment.amountEur.toFixed(2)}`}</span>
-              </button>
+              <p role="status" className="rounded-xl border border-[var(--pub-border)] p-4 text-sm text-[var(--pub-secondary)]">
+                {payment.status === "pending"
+                  ? "Online payment is currently unavailable. Contact the business for payment options."
+                  : "This payment link is no longer active."}
+              </p>
             )}
           </div>
         ) : null}

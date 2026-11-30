@@ -65,6 +65,8 @@ export async function GET(req: NextRequest) {
       widgetGreeting: '',
       email: auth.session.user.email || '',
       organizationId: rawOrg,
+      userId,
+      role: auth.session.role,
     };
 
     if (!isSupabaseAdminConfigured || !isValidUuid(userId)) {
@@ -101,6 +103,8 @@ export async function GET(req: NextRequest) {
         widgetGreeting: String(orgSettings.widgetGreeting || ''),
         email: prof?.email || auth.session.user.email || '',
         organizationId: org?.id || rawOrg,
+        userId,
+        role: auth.session.role,
       },
     });
   } catch (err) {

@@ -24,10 +24,10 @@ async function main() {
     try {
       await fn();
       passed++;
-      console.log(`  ✓ ${name}`);
+      console.log(`  âœ“ ${name}`);
     } catch (err: any) {
       failed++;
-      console.error(`  ✗ ${name}: ${err?.message || err}`);
+      console.error(`  âœ— ${name}: ${err?.message || err}`);
     }
   }
 
@@ -380,26 +380,16 @@ async function main() {
     );
     assert.equal(postConflict.status, 409);
 
-    // Payment settlement & idempotent replay preserve paidAt
+    // A public view can see the pending state without a settlement operation.
     const payGet = await paymentRoute.GET(new NextRequest(`http://localhost/api/payments/${booked.paymentLink.token}`), {
       params: Promise.resolve({ token: booked.paymentLink.token }),
     });
     assert.equal(payGet.status, 200);
-
-    const payConfirm = await paymentRoute.POST(new NextRequest(`http://localhost/api/payments/${booked.paymentLink.token}`, { method: 'POST' }), {
-      params: Promise.resolve({ token: booked.paymentLink.token }),
-    });
-    assert.equal(payConfirm.status, 200);
-    const payBody = await payConfirm.json();
-    assert.equal(payBody.payment.status, 'paid');
-
-    const payReplay = await paymentRoute.POST(new NextRequest(`http://localhost/api/payments/${booked.paymentLink.token}`, { method: 'POST' }), {
-      params: Promise.resolve({ token: booked.paymentLink.token }),
-    });
-    assert.equal(payReplay.status, 200);
-    const payReplayBody = await payReplay.json();
-    assert.equal(payReplayBody.alreadyPaid, true);
-    assert.equal(payReplayBody.payment.paidAt, payBody.payment.paidAt);
+    assert.match(payGet.headers.get('cache-control') || '', /no-store/);
+    const payBody = await payGet.json();
+    assert.equal(payBody.payment.status, 'pending');
+    assert.equal(payBody.payment.paidAt, null);
+    assert.equal('POST' in paymentRoute, false);
 
     // Also verify createBookingPaymentLink AI tool executes cleanly
     const toolPay = await ToolExecutor.executeTool(

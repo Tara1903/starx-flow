@@ -86,11 +86,11 @@ export async function POST(request: Request) {
     if (!body || typeof body !== 'object') {
       return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400, headers: corsHeaders });
     }
-    const { message, sessionId, organizationId, businessId } = body;
+    const { message, organizationId, businessId } = body;
     const targetOrg = organizationId || businessId || 'default-org';
 
     // 1. Abuse Protection & Rate Limiting
-    const rateLimitKey = `${clientIp}:${sessionId || 'global'}`;
+    const rateLimitKey = clientIp;
     if (!checkRateLimit(rateLimitKey)) {
       return NextResponse.json(
         { error: 'Too many requests. Please wait a moment before sending another message.' },
@@ -113,13 +113,20 @@ export async function POST(request: Request) {
     }
 
     // 2. Per-Workspace Origin Allowlist & Monthly Quota Check (when configured)
+    if (typeof targetOrg !== 'string' || (isSupabaseAdminConfigured && !isValidUuid(targetOrg))) {
+      return NextResponse.json({ error: 'Workspace unavailable' }, { status: 404, headers: corsHeaders });
+    }
     if (isSupabaseAdminConfigured && isValidUuid(targetOrg)) {
       const resolvedOrg = (await lookupExistingOrganizationId(targetOrg, targetOrg)) || targetOrg;
-      const { data: orgRow } = await supabaseAdmin
+      const { data: orgRow, error: organizationError } = await supabaseAdmin
         .from('organizations')
         .select('settings')
         .eq('id', resolvedOrg)
         .maybeSingle();
+
+      if (organizationError || !orgRow) {
+        return NextResponse.json({ error: 'Workspace unavailable' }, { status: 404, headers: corsHeaders });
+      }
 
       const allowedOrigins = (orgRow as any)?.settings?.allowedWidgetOrigins;
       if (Array.isArray(allowedOrigins) && allowedOrigins.length > 0) {

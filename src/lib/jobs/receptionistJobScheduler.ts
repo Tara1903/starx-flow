@@ -328,22 +328,28 @@ export class ReceptionistJobScheduler {
   /**
    * Atomically claims due background jobs using database lease fencing.
    */
-  static async claimDueJobs(workerId: string, batchSize = 10, leaseSeconds = 60): Promise<ReceptionistJob[]> {
+  static async claimDueJobs(
+    workerId: string,
+    batchSize = 10,
+    leaseSeconds = 60,
+    organizationId?: string,
+  ): Promise<ReceptionistJob[]> {
     if (isSupabaseAdminConfigured) {
-      try {
-        const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-        const { data, error } = await client.rpc('claim_receptionist_jobs', {
-          p_worker_id: workerId,
-          p_batch_size: batchSize,
-          p_lease_seconds: leaseSeconds,
-        });
+      const { data, error } = await supabaseAdmin.rpc('claim_receptionist_jobs', {
+        p_worker_id: workerId,
+        p_batch_size: batchSize,
+        p_lease_seconds: leaseSeconds,
+        ...(organizationId === undefined ? {} : { p_organization_id: organizationId }),
+      });
 
-        if (!error && Array.isArray(data)) {
-          return data.map((row) => this.mapDbRowToJob(row));
-        }
-      } catch {
-        // Fallback to in-memory claiming
+      if (error || !Array.isArray(data)) {
+        throw new Error('Could not claim receptionist jobs');
       }
+      const jobs = data.map((row) => this.mapDbRowToJob(row));
+      if (organizationId !== undefined && jobs.some(job => job.organizationId !== organizationId)) {
+        throw new Error('Job claim returned a different workspace');
+      }
+      return jobs;
     }
 
     // In-memory claiming logic with lease check
@@ -352,6 +358,7 @@ export class ReceptionistJobScheduler {
 
     for (const job of this.inMemoryJobs.values()) {
       if (claimed.length >= batchSize) break;
+      if (organizationId !== undefined && job.organizationId !== organizationId) continue;
 
       const isDue = new Date(job.scheduledFor).getTime() <= now;
       const isExpired = job.status === 'processing' && job.claimExpiresAt && new Date(job.claimExpiresAt).getTime() < now;

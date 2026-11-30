@@ -94,6 +94,7 @@ export class AIProvider {
       query: input.customerMessage,
       simulateProfile: input.simulateProfile,
       referenceTimestamp: input.referenceTimestamp,
+      publicContextOnly: input.publicContextOnly,
     });
 
     const businessProfile = assembled.businessProfile;
@@ -324,6 +325,7 @@ OPERATIONAL & SAFETY RULES:
         return finalText ? { replyText: finalText, toolExecutions: toolExecutions.length ? toolExecutions : undefined } : null;
       }
 
+      if (!enableTools) throw new Error("Provider returned a tool call when tools were disabled");
       // Append model turn containing functionCall parts, then execute and feed functionResponse back
       contents.push({ role: 'model', parts });
       const responseParts: any[] = [];
@@ -434,6 +436,7 @@ OPERATIONAL & SAFETY RULES:
 
         messages.push(choiceMsg);
 
+        if (!enableTools) throw new Error("Provider returned a tool call when tools were disabled");
         for (const tc of toolCalls) {
           const name = tc?.function?.name as ToolName;
           let parsedArgs: Record<string, any> = {};
@@ -498,7 +501,7 @@ OPERATIONAL & SAFETY RULES:
       (t) => t.tool === 'escalateToHuman' && t.result?.success
     );
 
-    // Explicit escalation phrases only — avoid muting AI threads on casual phrasing
+    // Explicit escalation phrases only â€” avoid muting AI threads on casual phrasing
     const customerExplicitEscalation =
       /\b(speak (to|with) (a )?(human|manager|owner|person)|Billing dispute|ruined my|lawsuit)\b/i.test(
         custLower
@@ -538,7 +541,7 @@ OPERATIONAL & SAFETY RULES:
     );
     if (bookedByTool || lower.includes('confirmation:') || lower.includes('scheduled for')) {
       suggestedAction = { type: 'create_appointment' };
-    } else if (lower.includes('order confirmed') || lower.includes('total: €') || lower.includes('invoice')) {
+    } else if (lower.includes('order confirmed') || lower.includes('total: â‚¬') || lower.includes('invoice')) {
       suggestedAction = { type: 'create_order' };
     } else if (requiresHumanHandoff) {
       suggestedAction = { type: 'human_handoff' };
@@ -603,7 +606,7 @@ OPERATIONAL & SAFETY RULES:
         : null;
 
     const orderMatch = input.customerMessage.match(/ORD-[A-Za-z0-9]+/i);
-    if (orderMatch) {
+    if (orderMatch && input.enableTools !== false) {
       const orderRef = orderMatch[0].toUpperCase();
       const orderResult = await ToolExecutor.executeTool(
         'getOrderStatus',
@@ -619,7 +622,7 @@ OPERATIONAL & SAFETY RULES:
 
       if (orderResult.success && orderResult.data) {
         const o = orderResult.data;
-        reply = `I looked up your order ${o.orderNumber}. Status: "${o.status.toUpperCase()}" (Payment: ${o.paymentStatus}). Total amount: €${o.totalAmount}. Let us know if you need anything else!`;
+        reply = `I looked up your order ${o.orderNumber}. Status: "${o.status.toUpperCase()}" (Payment: ${o.paymentStatus}). Total amount: â‚¬${o.totalAmount}. Let us know if you need anything else!`;
       } else {
         reply = `We checked for order ${orderRef}, but could not locate it under your business account. Please double-check your order reference.`;
       }
@@ -660,10 +663,10 @@ OPERATIONAL & SAFETY RULES:
       });
 
       const formatRateLine = (s: typeof services[number]) => {
-        const symbol = s.currency === 'USD' ? '$' : '€';
+        const symbol = s.currency === 'USD' ? '$' : 'â‚¬';
         const amount = s.priceEur ?? s.price ?? 0;
         const duration = s.durationMinutes && s.durationMinutes > 0 ? ` (${s.durationMinutes} min)` : '';
-        return `• ${s.name}: ${symbol}${amount}${duration}`;
+        return `â€¢ ${s.name}: ${symbol}${amount}${duration}`;
       };
 
       if (matched.length > 0) {

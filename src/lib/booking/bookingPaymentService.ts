@@ -1,7 +1,6 @@
 import crypto from 'crypto';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { isValidUuid, resolveValidOrganizationId } from '@/lib/crm/organizationHelper';
-import { CrmService } from '@/lib/crm/crmService';
 
 export interface BookingPaymentLinkRecord {
   id: string;
@@ -23,12 +22,10 @@ export interface BookingPaymentLinkRecord {
 }
 
 const inMemoryPaymentLinks = new Map<string, BookingPaymentLinkRecord>();
-const dbBackedTokens = new Set<string>();
 
 export class BookingPaymentService {
   static clearInMemory(): void {
     inMemoryPaymentLinks.clear();
-    dbBackedTokens.clear();
   }
 
   static buildPayUrl(token: string): string {
@@ -130,13 +127,13 @@ export class BookingPaymentService {
         if (inserted) {
           record.id = inserted.id;
           record.createdAt = inserted.created_at;
-          dbBackedTokens.add(token);
         }
         if (isValidUuid(params.appointmentId)) {
           await supabaseAdmin
             .from('appointments')
             .update({ deposit_amount_eur: safeAmount, payment_status: 'pending', booking_token: token })
-            .eq('id', params.appointmentId);
+            .eq('id', params.appointmentId)
+            .eq('organization_id', effectiveOrg);
         }
       } catch {
         // Fallback preserved in memory
@@ -161,7 +158,6 @@ export class BookingPaymentService {
       .maybeSingle();
 
     if (!data) return null;
-    dbBackedTokens.add(clean);
     return {
       id: data.id,
       organizationId: data.organization_id,
@@ -180,76 +176,5 @@ export class BookingPaymentService {
       paidAt: data.paid_at,
       createdAt: data.created_at,
     };
-  }
-
-  static async confirmPayment(
-    token: string
-  ): Promise<{
-    success: boolean;
-    alreadyPaid?: boolean;
-    link?: BookingPaymentLinkRecord;
-    errorCode?: 'NOT_FOUND' | 'INVALID_STATE';
-    error?: string;
-  }> {
-    const clean = token.trim();
-    const link = await this.getPaymentLink(clean);
-    if (!link) return { success: false, errorCode: 'NOT_FOUND', error: 'Payment link not found' };
-    if (link.status === 'cancelled' || link.status === 'expired') {
-      return { success: false, errorCode: 'INVALID_STATE', error: `Payment link is ${link.status}` };
-    }
-    if (link.status === 'paid') {
-      return { success: true, alreadyPaid: true, link };
-    }
-
-    const paidAt = new Date().toISOString();
-
-    if (isSupabaseAdminConfigured && dbBackedTokens.has(clean) && isValidUuid(link.id)) {
-      const { data: claimed } = await supabaseAdmin
-        .from('booking_payment_links')
-        .update({ status: 'paid', paid_at: paidAt, updated_at: paidAt })
-        .eq('token', clean)
-        .eq('status', 'pending')
-        .select('id')
-        .maybeSingle();
-
-      if (!claimed) {
-        const refreshed = await this.getPaymentLink(clean);
-        if (refreshed?.status === 'paid') {
-          inMemoryPaymentLinks.set(clean, refreshed);
-          return { success: true, alreadyPaid: true, link: refreshed };
-        }
-        return { success: false, errorCode: 'INVALID_STATE', error: 'Payment link could not be settled' };
-      }
-
-      if (isValidUuid(link.orderId)) {
-        await supabaseAdmin
-          .from('orders')
-          .update({ payment_status: 'paid', status: 'completed', updated_at: paidAt })
-          .eq('id', link.orderId);
-      }
-
-      if (isValidUuid(link.appointmentId)) {
-        await supabaseAdmin
-          .from('appointments')
-          .update({ payment_status: 'paid', status: 'confirmed', updated_at: paidAt })
-          .eq('id', link.appointmentId);
-      }
-
-      if (isValidUuid(link.organizationId) && isValidUuid(link.leadId)) {
-        await CrmService.advanceLeadOnEvent({
-          organizationId: link.organizationId,
-          leadId: link.leadId,
-          event: 'order_created',
-          title: `Paid EUR ${link.amountEur} for ${link.serviceName}`,
-          body: `Booking deposit settled online (${clean.slice(0, 8)}).`,
-        }).catch(() => {});
-      }
-    }
-
-    link.status = 'paid';
-    link.paidAt = paidAt;
-    inMemoryPaymentLinks.set(clean, link);
-
-    return { success: true, alreadyPaid: false, link };
   }
 }

@@ -6,7 +6,7 @@ import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { processDueJobBatch } from '@/lib/jobs/jobBatchProcessor';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
-const TriggerJobsSchema = z.object({
+const TriggerJobsSchema = z.strictObject({
   batchSize: z.number().int().min(1).max(50).optional().default(25),
 });
 
@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   try {
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
-      return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
+      return apiErrorResponse(auth.status, auth.status === 403 ? 'FORBIDDEN' : 'UNAUTHORIZED', auth.error);
     }
 
     const orgId = auth.session.organizationId || auth.session.user.id;
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
   try {
     const auth = await authenticateStaffRequest(req, { requiredRole: 'admin' });
     if (!auth.authenticated) {
-      return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
+      return apiErrorResponse(auth.status, auth.status === 403 ? 'FORBIDDEN' : 'UNAUTHORIZED', auth.error);
     }
 
     let rawBody: unknown = {};
@@ -80,6 +80,7 @@ export async function POST(req: NextRequest) {
     const result = await processDueJobBatch({
       batchSize: parsed.data.batchSize,
       workerPrefix: 'manual-admin',
+      organizationId: auth.session.organizationId,
     });
 
     return NextResponse.json(result, { status: 200 });

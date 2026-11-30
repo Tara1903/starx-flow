@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
 import { supabaseAdmin } from '../supabaseAdmin';
 
 export interface AuthenticatedStaffSession {
@@ -33,9 +33,13 @@ export async function authenticateStaffRequest(
     targetOrganizationId?: string | null;
   }
 ): Promise<AuthResult> {
-  // Test mock override takes precedence in test environments
-  if (testSessionOverride) {
-    if (options?.targetOrganizationId && options.targetOrganizationId !== testSessionOverride.organizationId) {
+  const cookieHeader = req.headers.get('cookie');
+  const workspaceCookie = cookieHeader?.match(/(?:^|;\s*)starx-workspace=([^;]+)/)?.[1]?.trim();
+  const targetOrganizationId =
+    options?.targetOrganizationId ?? req.headers.get('x-organization-id')?.trim() ?? workspaceCookie ?? null;
+
+  if (process.env.NODE_ENV !== 'production' && testSessionOverride) {
+    if (targetOrganizationId !== null && targetOrganizationId !== testSessionOverride.organizationId) {
       return {
         authenticated: false,
         status: 403,
@@ -69,11 +73,15 @@ export async function authenticateStaffRequest(
 
   if (!token) {
     // Check cookies if in NextRequest context
-    const cookieHeader = req.headers.get('cookie');
     if (cookieHeader) {
       const match = cookieHeader.match(/sb-access-token=([^;]+)/) || cookieHeader.match(/sb-[^;]+-auth-token=([^;]+)/);
       if (match) {
-        const raw = decodeURIComponent(match[1].trim());
+        let raw: string;
+        try {
+          raw = decodeURIComponent(match[1].trim());
+        } catch {
+          return { authenticated: false, status: 401, error: 'Unauthorized: Invalid authentication token' };
+        }
         if (raw.startsWith('base64-')) {
           try {
             const decoded = Buffer.from(raw.slice(7), 'base64').toString('utf-8');
@@ -117,44 +125,35 @@ export async function authenticateStaffRequest(
     }
 
     // 3. Resolve Organization Membership from Database
-    const { data: memberships } = await supabaseAdmin
+    const { data: memberships, error: membershipError } = await supabaseAdmin
       .from('organization_members')
       .select('organization_id, role')
-      .eq('user_id', user.id);
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: true })
+      .order('organization_id', { ascending: true });
 
-    const validOrgIds = new Set<string>();
-    let resolvedRole: 'owner' | 'admin' | 'agent' = 'agent';
-
-    if (memberships && memberships.length > 0) {
-      for (const m of memberships) {
-        validOrgIds.add(m.organization_id);
-        if (m.role === 'owner') resolvedRole = 'owner';
-        else if (m.role === 'admin' && resolvedRole !== 'owner') resolvedRole = 'admin';
-      }
+    if (membershipError || !memberships) {
+      return { authenticated: false, status: 403, error: 'Forbidden: Could not verify workspace membership' };
     }
 
-    // Fallback: If organization table doesn't have records yet, user ID acts as default organization
-    validOrgIds.add(user.id);
+    const membership = targetOrganizationId === null
+      ? memberships[0]
+      : memberships.find(row => row.organization_id === targetOrganizationId);
+    const isPersonalWorkspace =
+      memberships.length === 0 && (targetOrganizationId === null || targetOrganizationId === user.id);
 
-    // 4. Validate Target Organization Scope
-    let targetOrg = options?.targetOrganizationId;
-    if (targetOrg) {
-      if (!validOrgIds.has(targetOrg)) {
-        return {
-          authenticated: false,
-          status: 403,
-          error: 'Forbidden: You do not have permission to access resources in this organization',
-        };
-      }
-    } else {
-      // Pick first verified organization
-      targetOrg = Array.from(validOrgIds)[0] || user.id;
+    if (!membership && !isPersonalWorkspace) {
+      return {
+        authenticated: false,
+        status: 403,
+        error: 'Forbidden: You do not have permission to access resources in this organization',
+      };
     }
 
-    // When operating on direct personal user account, user is the owner of their workspace
-    if (targetOrg === user.id && resolvedRole === 'agent' && validOrgIds.size === 1) {
-      resolvedRole = 'owner';
-    }
+    const targetOrg = membership?.organization_id ?? user.id;
+    const resolvedRole = isPersonalWorkspace || membership?.role === 'owner'
+      ? 'owner'
+      : membership?.role === 'admin' ? 'admin' : 'agent';
 
     // 5. Role and Permission Enforcement
     if (options?.requiredRole) {
@@ -185,11 +184,11 @@ export async function authenticateStaffRequest(
         role: resolvedRole,
       },
     };
-  } catch (err: any) {
+  } catch {
     return {
       authenticated: false,
       status: 401,
-      error: `Authentication failed: ${err.message}`,
+      error: 'Unauthorized: Could not verify authentication',
     };
   }
 }
