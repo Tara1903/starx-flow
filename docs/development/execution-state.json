@@ -150,14 +150,20 @@
     "usageTotals": "PASS, capped 5,000-row response replaced with two complete aggregate rows; tenant, UTC period and grants verified",
     "usageWrites": "PASS, exact workspace actor, durable keyed replay, distinct personal and sibling history, failure reporting and grants",
     "teamSeatReservations": "PASS, workspace roles, last seat, duplicate member, plan change, expiry and sibling workspace isolation",
-    "latestBrowserSnapshot": "PASS at 0a33b28, isolated Next production build, 236 viewport checks, 105 form cases, 48 browser journeys, zero page errors and two focused fixture journeys. The subsequent Resend intake change passed its dedicated signed fixture.",
+    "latestBrowserSnapshot": "PASS at 606c93b: 236 viewport checks, 105 form cases, 48 journeys, zero page errors and two focused journeys after the isolated Next build.",
     "cleanReleaseCheck": "PASS at ae8f8ba, npm ci, lint, SEO, integrity and production build in a clean archive with a system-only environment",
     "workspaceAnalytics": "PASS, activated workspace scope, exact counts and database failure surfaced",
     "orchestratorUsage": "PASS, loopback route and deterministic assistant record chat, AI requests and AI conversations in the same workspace ledger",
     "evidenceIndex": "PASS, all 18 requested evidence documents present with valid local links",
-    "webChatAdmission": "PASS on local PostgreSQL replay and loopback route fixture. Tests cover last slot, sibling workspaces, changed plan, RPC grant, and scoped metering. No hosted use."
+    "webChatAdmission": "PASS on local PostgreSQL replay and loopback route fixture. Tests cover last slot, sibling workspaces, changed plan, RPC grant, and scoped metering. No hosted use.",
+    "checkoutInput": "PASS, malformed, null, numeric and unknown plan return 400 using synthetic authentication.",
+    "chatStorage": "PASS, production route without database config returns 503 in isolated process."
   },
   "gitCommits": [
+    "54add94aa58192f9b26a2d54bbf608707b368e6a fix: require durable storage for production guest chat",
+    "6c177a8ed16d50757f9f98af22d3429f1a6b221a test: cover malformed checkout inputs",
+    "c82ba9a858bb27bb9ec2b2f01af22871f63351f7 fix: reject malformed checkout requests before provider calls",
+    "c17493ae9755c39cccb334bfc670fa3e43f5d473 docs: checkpoint atomic guest chat quota verification",
     "606c93b61eaf8cad45fb694fdbb6e87262833e37 fix: enforce atomic workspace chat quotas and remove stale billing writes",
     "0641f484431a805b8b7fd255e32309e1bc940263 fix: bound Resend webhook and message payloads",
     "0a33b28483e38782d6a8e233d54fc207b9689c18 fix: attribute AI usage to its verified workspace",
@@ -213,5 +219,5 @@
     "Workspace seat limits use the stored organization plan. Polar subscription changes still need authoritative organization-level reconciliation.",
     "Guest chat counts admitted requests, including downstream failures. Other quota-bearing producers still need atomic enforcement and retry semantics."
   ],
-  "lastSuccessfulCheckpoint": "Atomic web chat quota, canonical workspace usage plan resolution, and provider-only customer billing entry points at 606c93b."
+  "lastSuccessfulCheckpoint": "Browser and migration replay passed at atomic quota checkpoint. Subsequent checkout input and missing production storage paths passed focused checks."
 }
