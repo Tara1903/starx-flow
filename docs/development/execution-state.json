@@ -62,8 +62,8 @@
     "09": "PARTIALLY COMPLETE"
   },
   "currentPhase": "06",
-  "currentTask": "Complete durable usage metering, scoped enforcement and owner-independent operations.",
-  "nextAction": "Finish integrated regression after scoped usage reads, then make metering writes durable across workers and test quota reservation and team seat limits. Continue Phase 06 operational gaps using the original matrix. Hosted checks require the inputs in OWNER-ACTION-REQUIRED.md.",
+  "currentTask": "Close remaining Phase 06 quota, organization entitlement and reporting gaps.",
+  "nextAction": "Verify the immutable local browser snapshot for the invite seat and usage write changes. Design and test atomic quota reservation and align Polar subscription lifecycle with workspace entitlements, then continue operational workflows from the original matrix. Execute hosted gates only with the documented owner inputs.",
   "baselineScore": {
     "workflowImplemented": 12,
     "workflowVerified": 4,
@@ -111,7 +111,10 @@
     "Release unstarted queue claims on time budget, fence worker writes and surface durable storage failures",
     "Measure and remove cross-site Meta SDK loads outside Instagram setup",
     "Write exact, attested Polar subscription order invoices through one idempotent provider event transaction",
-    "Aggregate complete, scoped UTC reporting periods for usage"
+    "Aggregate complete, scoped UTC reporting periods for usage",
+    "Deduplicate keyed usage events durably per workspace and metric",
+    "Atomically reserve team invitation seats under the configured workspace plan",
+    "Copy browser fixtures into the same isolated build for consistent regression results"
   ],
   "testResults": {
     "lint": "PASS, TypeScript and 295 design-audited files, zero violations",
@@ -120,7 +123,7 @@
     "releaseAuthContainment": "PASS, tenant role binding, guest identity and read-only payment contracts",
     "webBuild": "PASS, isolated Next 16.4.6 Webpack build, 146 generated static units",
     "android": "PASS, offline assembleDebug after mobile dashboard and durable appointment UI/API changes",
-    "migrations": "PASS, 29 local migration scripts with btree_gist and auth/cron substitutes",
+    "migrations": "PASS, all 31 migration scripts in local PostgreSQL compatibility replay with btree_gist and auth/cron substitutes",
     "npmAuditProduction": "PASS, zero known advisories in both full and production npm graphs",
     "secretScan": "PASS, tracked baseline scope and staged changes; Git history issuer verification remains open",
     "aiFixtures": "PASS, 7 groups with mocked Gemini and isolated database",
@@ -136,9 +139,14 @@
     "queueRecovery": "PASS, six-job sample improved from five waiting for expiry and zero on next run to zero waiting and five on next run; direct PostgreSQL lease, storage outage and expiry tests passed",
     "webPerformance": "PASS, Meta SDK request attempts from one to zero on home, pricing, login and unauthenticated setup entry; transfer and paint observations recorded in Phase 10",
     "polarPaidOrders": "PASS, signed synthetic webhook, exact order total and buyer, durable idempotent invoice, rollback and retry; no provider checkout",
-    "usageTotals": "PASS, capped 5,000-row response replaced with two complete aggregate rows; tenant, UTC period and grants verified"
+    "usageTotals": "PASS, capped 5,000-row response replaced with two complete aggregate rows; tenant, UTC period and grants verified",
+    "usageWrites": "PASS, exact workspace actor, durable keyed replay, distinct personal and sibling history, failure reporting and grants",
+    "teamSeatReservations": "PASS, workspace roles, last seat, duplicate member, plan change, expiry and sibling workspace isolation",
+    "latestBrowserSnapshot": "Running, isolated production build with the newly added invite-seat and usage-outage cases"
   },
   "gitCommits": [
+    "af66682fe9b23f8c8549a867861126b7e7073985 fix: persist usage events and reserve workspace invite seats",
+    "557dbb8341b62053e0142fb515a86be13a399d7e docs: checkpoint queue, billing, and usage verification",
     "6e20f230d29f30cc1b0d8fd5ad91fa4a978468b6 fix: aggregate complete monthly usage within the verified workspace",
     "5c1f270d2b47e21a2bee5c221a31e1cc33906d74 fix: persist signed Polar subscription order totals",
     "d8803f98223c2e3bf421c7811ca94976652e60c6 perf: limit Meta SDK loading to Instagram setup",
@@ -179,7 +187,8 @@
     "Standard Resend staff intake needs controlled hosted receiving and a staff reply test",
     "Ambiguous provider send outcomes and hosted worker recovery still need verified delivery receipts",
     "Polar lifecycle concurrency, refund and out-of-order event handling need verification",
-    "Usage metering writes remain best effort and quota consumption is not yet reserved atomically"
+    "Atomic quota reservation across parallel operations remains open. Event paths without request keys require a separate producer review.",
+    "Workspace seat limits use the stored organization plan. Polar subscription changes still need authoritative organization-level reconciliation."
   ],
-  "lastSuccessfulCheckpoint": "Passing browser regression, Android debug, provider fixtures, durable queue leases, scoped usage totals and full 29-migration compatibility replay. Hosted gates remain open."
+  "lastSuccessfulCheckpoint": "Full browser regression at the earlier functional checkpoint, scoped database and provider fixtures, durable usage and team seat tests, and 31-migration compatibility replay."
 }

@@ -30,8 +30,8 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | orders | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | booking-payments | BROKEN | Creation and confirmation are withdrawn. Existing links expose status-independent read-only summaries. A compatible tenant merchant and settlement sandbox are required. |
 | subscriptions | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
-| usage-quotas | PARTIALLY IMPLEMENTED | Monthly usage aggregates the verified workspace and excludes sibling and legacy personal rows. A usage-read outage fails visibly. Durable metering and atomic quota reservation remain open. |
-| team-invites | PARTIALLY IMPLEMENTED | Receive link into a first-party invite cookie, accept only with confirmed browser identity, persist membership, select and verify workspace on reload. Live provider email, new account confirmation and OAuth are open. |
+| usage-quotas | PARTIALLY IMPLEMENTED | Monthly reads scope complete totals to the verified workspace. Keyed writes deduplicate in PostgreSQL and report storage failure. Atomic quota consumption across concurrent requests remains open. |
+| team-invites | PARTIALLY IMPLEMENTED | Reserve a seat against the configured workspace plan, receive a link into a first-party invite cookie, accept with confirmed identity and verify workspace selection on reload. Live provider email, new account confirmation and OAuth are open. |
 | tenant-rbac | BROKEN | Baseline evidence still applies. |
 | admin | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | profile | IMPLEMENTED UNVERIFIED | Baseline evidence still applies. |
