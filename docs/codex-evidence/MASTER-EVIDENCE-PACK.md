@@ -12,6 +12,7 @@ The release branch started from the audited prototype at 58cc08a. Codex used par
 - [Workspace usage reporting](../development/phases/PHASE-06-REPORT.md)
 - [Merchant settlement gate](phases/PHASE-07-EVIDENCE.md) and [mobile](phases/PHASE-08-EVIDENCE.md)
 - [Queue recovery and browser performance](phases/PHASE-10-EVIDENCE.md)
+- [Release checks and recovery](../development/phases/PHASE-12-REPORT.md)
 
 The continuation from abe9d12 records provider containment, dependency closure, direct database reservation evidence and workspace selection. Live claims remain subject to the owner actions recorded in the checkpoint.
 
