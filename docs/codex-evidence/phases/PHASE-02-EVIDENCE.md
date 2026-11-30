@@ -1,5 +1,5 @@
 # Phase 02 evidence
 
-CI no longer uses absent outreach projects. A clean isolated build and 24-file shimmed migration replay passed. No actual hosted staging, migration, restore or remote CI run was authorized and verified.
+The continuation added a CI command that replays all 31 SQL files locally. The test confirms the appointment exclusion constraint and the onboarding, email, payment and workspace invitation contracts from the resulting PostgreSQL catalog. Hosted migration and rollback evidence remains open.
 
 [Phase report](../../development/phases/PHASE-02-REPORT.md)

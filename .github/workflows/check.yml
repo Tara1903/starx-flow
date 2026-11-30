@@ -36,4 +36,5 @@ jobs:
       - run: node --import tsx tests/test-scoped-usage-totals.ts
       - run: node --import tsx tests/test-durable-usage-events.ts
       - run: node --import tsx tests/test-team-invitation-seats.ts
+      - run: node tests/test-migration-replay.mjs
       - run: npm run build

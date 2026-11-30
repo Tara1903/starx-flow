@@ -1,5 +1,5 @@
 # Phase 02 · Infrastructure and backend checkpoint
 
-**PARTIALLY COMPLETE.** CI no longer uses absent outreach projects. A clean isolated build and 24-file shimmed migration replay passed. No actual hosted staging, migration, restore or remote CI run was authorized and verified.
+**PARTIALLY COMPLETE.** CI uses the checked-in application. A clean isolated build and a 31-file PostgreSQL compatibility replay passed. The replay is runnable with `node tests/test-migration-replay.mjs` and runs in CI. It uses real btree_gist and substitutes selected managed services and vector types. Hosted Supabase migrations, backup restoration and remote CI remain open.
 
 [Results and commit index](../execution-state.json)
