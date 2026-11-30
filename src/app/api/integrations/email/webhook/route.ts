@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ResendEmailAdapter } from '@/lib/integrations/email/resendEmailAdapter';
+import { receiveResendEmail } from '@/lib/integrations/email/receiveResendEmail';
 
 export async function POST(req: NextRequest) {
   const rawBody = await req.text();
@@ -18,13 +19,17 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const result = await adapter.processInboundWebhook(payload);
-    if (result.status === 'quarantined') {
-      return NextResponse.json(result, { status: 202 });
+    if (payload?.type === 'email.received') {
+      const status = await receiveResendEmail(payload.data, rawBody);
+      return NextResponse.json({ status }, { status: status === 'quarantined' ? 202 : 200 });
     }
-    return NextResponse.json(result, { status: 200 });
-  } catch (err: any) {
-    console.error('[Resend Webhook Error]:', err);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    if (payload?.type === 'email.bounced' || payload?.type === 'email.complained') {
+      const result = await adapter.processInboundWebhook(payload);
+      return NextResponse.json({ status: result.status }, { status: result.status === 'quarantined' ? 202 : 200 });
+    }
+    return NextResponse.json({ status: 'acknowledged' });
+  } catch {
+    console.error('[Resend Webhook] Processing failed.');
+    return NextResponse.json({ error: 'Email webhook processing failed' }, { status: 500 });
   }
 }
