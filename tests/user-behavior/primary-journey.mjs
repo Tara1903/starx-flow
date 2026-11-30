@@ -29,12 +29,12 @@ try {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ organizationId: personalWorkspace.id, message: 'Please let me speak to a human.' }),
   });
-  failures.add('POST rpc/get_usage_period_totals');
+  failures.add('POST rpc/admit_workspace_web_chat');
   try {
     assert.equal((await sendIntake()).status, 503);
     assert.equal(tables.get('conversations')?.length || 0, 0);
   } finally {
-    failures.delete('POST rpc/get_usage_period_totals');
+    failures.delete('POST rpc/admit_workspace_web_chat');
   }
   const intake = await sendIntake();
   assert.equal(intake.status, 200);

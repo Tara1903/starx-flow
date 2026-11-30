@@ -13,7 +13,7 @@ import {
   MonthlyUsageSummary,
 } from './types';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
-import { CANONICAL_PLANS } from '../plans';
+import { CANONICAL_PLANS, normalizePlanId } from '../plans';
 import { isValidUuid } from '../crm/organizationHelper';
 
 export const CONFIGURABLE_PLANS: Record<string, PlanConfig> = {
@@ -215,36 +215,15 @@ export class UsageService {
     organizationId?: string | null,
     planOverride?: string
   ): Promise<PlanConfig> {
-    if (planOverride && CONFIGURABLE_PLANS[planOverride.toLowerCase()]) {
-      return CONFIGURABLE_PLANS[planOverride.toLowerCase()];
+    if (planOverride) {
+      return CONFIGURABLE_PLANS[normalizePlanId(planOverride)];
     }
 
-    try {
-      // Check organization plan first if available
-      if (organizationId) {
-        const { data: org } = await supabaseAdmin
-          .from('organizations')
-          .select('plan')
-          .eq('id', organizationId)
-          .maybeSingle();
-
-        if (org?.plan && CONFIGURABLE_PLANS[org.plan.toLowerCase()]) {
-          return CONFIGURABLE_PLANS[org.plan.toLowerCase()];
-        }
-      }
-
-      // Check user profile plan
-      const { data: profile } = await supabaseAdmin
-        .from('profiles')
-        .select('plan')
-        .eq('id', userId)
-        .maybeSingle();
-
-      const planKey = (profile?.plan || 'pro').toLowerCase();
-      return CONFIGURABLE_PLANS[planKey] || CONFIGURABLE_PLANS.pro;
-    } catch {
-      return CONFIGURABLE_PLANS.pro;
-    }
+    if (!isSupabaseAdminConfigured) return CONFIGURABLE_PLANS.free;
+    const { data, error } = await supabaseAdmin.from(organizationId ? 'organizations' : 'profiles')
+      .select('plan').eq('id', organizationId ?? userId).maybeSingle();
+    if (error || (organizationId && !data)) throw new UsageReadError('Could not load the current plan.');
+    return CONFIGURABLE_PLANS[normalizePlanId(data?.plan)];
   }
 
   private static async getPersistedPeriodTotals(

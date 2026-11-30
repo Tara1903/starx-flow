@@ -60,6 +60,22 @@ try {
   assert.deepEqual(catalog, {
     onboarding: true, booking_constraint: true, email_receipt: true, polar_receipt: true, invitation_seats: true,
   });
+  const owner = '11111111-1111-4111-8111-111111111111';
+  const org = '22222222-2222-4222-8222-222222222222';
+  const sibling = '33333333-3333-4333-8333-333333333333';
+  await db.query('insert into auth.users(id) values ($1)', [owner]);
+  await db.query("insert into organizations(id, name, slug, plan) values ($1,'Quota fixture','quota-fixture','starter'), ($2,'Sibling','quota-sibling','starter')", [org, sibling]);
+  await db.query("insert into organization_members(organization_id,user_id,role) values ($1,$3,'owner'),($2,$3,'owner')", [org, sibling, owner]);
+  const admit = async (workspace, plan = 'starter') => {
+    const { rows: [result] } = await db.query('select admit_workspace_web_chat($1,$2,$3,1) as status', [workspace, owner, plan]);
+    return result.status;
+  };
+  assert.equal(await admit(org, 'growth'), 'workspace_changed');
+  assert.deepEqual((await Promise.all([admit(org), admit(org)])).sort(), ['admitted', 'limit_reached']);
+  assert.equal(await admit(sibling), 'admitted');
+  const { rows: [grants] } = await db.query("select has_function_privilege('authenticated','admit_workspace_web_chat(uuid,uuid,text,integer)','execute') as allowed");
+  assert.equal(grants.allowed, false);
+  console.log('Web chat quota passed: final slot, changed plan, sibling isolation and restricted grants.');
   console.log(`Local PostgreSQL compatibility replay passed: ${files.length} migrations, with btree_gist and Auth/cron shims.`);
 } finally {
   await db.close();

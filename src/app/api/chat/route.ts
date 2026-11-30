@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { IngestionGateway } from '@/lib/ingestion';
-import { UsageReadError, UsageService } from '@/lib/usage/usageService';
+import { UsageService } from '@/lib/usage/usageService';
+import { getPlanById } from '@/lib/plans';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { isValidUuid, lookupExistingOrganizationId } from '@/lib/crm/organizationHelper';
@@ -118,10 +119,11 @@ export async function POST(request: Request) {
     }
     let workspaceId = targetOrg;
     let workspaceOwnerId = targetOrg;
+    let workspacePlan: string | null = null;
     if (isSupabaseAdminConfigured && isValidUuid(targetOrg)) {
       const resolvedOrg = (await lookupExistingOrganizationId(targetOrg, targetOrg)) || targetOrg;
       const [{ data: orgRow, error: organizationError }, { data: owner, error: ownerError }] = await Promise.all([
-        supabaseAdmin.from('organizations').select('settings').eq('id', resolvedOrg).maybeSingle(),
+        supabaseAdmin.from('organizations').select('settings, plan').eq('id', resolvedOrg).maybeSingle(),
         supabaseAdmin.from('organization_members').select('user_id').eq('organization_id', resolvedOrg)
           .eq('role', 'owner').order('created_at').order('user_id').limit(1).maybeSingle(),
       ]);
@@ -132,6 +134,7 @@ export async function POST(request: Request) {
 
       workspaceId = resolvedOrg;
       workspaceOwnerId = owner.user_id;
+      workspacePlan = orgRow.plan ?? null;
       const allowedOrigins = (orgRow as any)?.settings?.allowedWidgetOrigins;
       if (Array.isArray(allowedOrigins) && allowedOrigins.length > 0) {
         const reqOrigin = request.headers.get('origin') || request.headers.get('referer') || '';
@@ -144,13 +147,6 @@ export async function POST(request: Request) {
         }
       }
 
-      const entitlement = await UsageService.checkEntitlement(workspaceOwnerId, 'web_chat_messages', 1, workspaceId);
-      if (!entitlement.allowed) {
-        return NextResponse.json(
-          { error: 'Workspace monthly web chat allowance reached. Please contact support or upgrade.' },
-          { status: 429, headers: corsHeaders }
-        );
-      }
     }
 
     const adapter = IngestionGateway.getAdapter('web');
@@ -173,6 +169,22 @@ export async function POST(request: Request) {
       );
     }
 
+    if (isSupabaseAdminConfigured) {
+      const { data, error } = await supabaseAdmin.rpc('admit_workspace_web_chat', {
+        p_organization_id: workspaceId, p_owner_id: workspaceOwnerId, p_expected_plan: workspacePlan,
+        p_monthly_limit: getPlanById(workspacePlan).limits.web_chat_messages,
+      });
+      if (error || (data !== 'admitted' && data !== 'limit_reached')) {
+        return NextResponse.json({ error: 'Workspace usage is temporarily unavailable.' }, { status: 503, headers: corsHeaders });
+      }
+      if (data === 'limit_reached') {
+        return NextResponse.json(
+          { error: 'Workspace monthly web chat allowance reached. Please contact support or upgrade.' },
+          { status: 429, headers: corsHeaders },
+        );
+      }
+    }
+
     const result = await IngestionGateway.process(canonicalEvent);
 
     if (!result.success) {
@@ -183,10 +195,10 @@ export async function POST(request: Request) {
     }
 
     // Record web chat usage
-    await UsageService.recordUsage({
+    if (!isSupabaseAdminConfigured) await UsageService.recordUsage({
       userId: workspaceOwnerId,
       organizationId: workspaceId,
-      metricType: 'web_chat_messages' as any,
+      metricType: 'web_chat_messages',
       quantity: 1,
     });
 
@@ -206,9 +218,6 @@ export async function POST(request: Request) {
       }
     );
   } catch (err: unknown) {
-    if (err instanceof UsageReadError) {
-      return NextResponse.json({ error: err.message }, { status: 503, headers: corsHeaders });
-    }
     console.error('[API /api/chat error]:', err);
     return NextResponse.json(
       { error: sanitizeClientError(err, 'Internal server error') },
