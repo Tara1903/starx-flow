@@ -283,10 +283,16 @@
 
 /* Respect reduced motion across all custom cursor & spotlight animations */
 @media (prefers-reduced-motion: reduce) {
+  .starx-cursor-layer,
   .starx-cursor-ring,
   .starx-cursor-dot,
   [data-cursor-spotlight="true"]::after,
   [data-cursor-spotlight="button"]::after {
-    transition-duration: 0.01ms !important;
+    transition: none !important;
   }
+}
+
+.starx-cursor-layer[data-reduced-motion="true"] .starx-cursor-ring,
+.starx-cursor-layer[data-reduced-motion="true"] .starx-cursor-dot {
+  transition: none !important;
 }

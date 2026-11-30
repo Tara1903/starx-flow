@@ -565,8 +565,8 @@
     }
 
     @keyframes pulseGlow {
-      0%, 100% { opacity: 0.78; filter: drop-shadow(0 0 5px #4ade80); }
-      50% { opacity: 1; filter: drop-shadow(0 0 12px #86efac); }
+      0%, 100% { opacity: 0.78; }
+      50% { opacity: 1; }
     }
     .animate-pulse-glow {
       animation: pulseGlow 3s infinite ease-in-out;
@@ -615,7 +615,7 @@
         inset 0 0 28px 3px rgba(2, 12, 8, 0.75);
       -webkit-backdrop-filter: blur(5px) brightness(1.05) contrast(1.05) saturate(185%);
       backdrop-filter: blur(5px) brightness(1.05) contrast(1.05) saturate(185%);
-      transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, background-color 0.22s ease;
       position: relative;
     }
     .spatial-glass-card::after {
@@ -764,7 +764,7 @@
       }
     }
 
-    /* Supporting Side Panels (Quiet, elegant secondary hierarchy) */
+    /* Supporting Side Panels (Steady resting geometry, subtle pointer parallax) */
     #hero-ai-card {
       background:
         radial-gradient(ellipse 110% 80% at 50% -20%, rgba(255, 255, 255, 0.15) 0%, transparent 60%),
@@ -777,16 +777,8 @@
       -webkit-backdrop-filter: blur(4px) saturate(175%) contrast(104%);
       backdrop-filter: blur(4px) saturate(175%) contrast(104%);
       z-index: 15;
-      animation: heroFloatAiCard 5.6s -2.1s infinite ease-in-out;
-      will-change: transform;
-    }
-    @keyframes heroFloatAiCard {
-      0%, 100% {
-        transform: translate3d(calc(var(--cam-x, 0) * 8px), calc(var(--cam-y, 0) * 6px + 0px), 0) rotateZ(0deg);
-      }
-      50% {
-        transform: translate3d(calc(var(--cam-x, 0) * 8px - 1.5px), calc(var(--cam-y, 0) * 6px - 4px), 6px) rotateZ(0.5deg);
-      }
+      transform: translate3d(calc(var(--cam-x, 0) * 6px), calc(var(--cam-y, 0) * 4px), 0);
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease;
     }
 
     #hero-customer-card {
@@ -801,59 +793,21 @@
       -webkit-backdrop-filter: blur(4px) saturate(175%) contrast(104%);
       backdrop-filter: blur(4px) saturate(175%) contrast(104%);
       z-index: 15;
-      animation: heroFloatCustomerCard 6.0s -0.7s infinite ease-in-out;
-      will-change: transform;
-    }
-    @keyframes heroFloatCustomerCard {
-      0%, 100% {
-        transform: translate3d(calc(var(--cam-x, 0) * 7px), calc(var(--cam-y, 0) * 5px + 0px), 0) rotateZ(0deg);
-      }
-      50% {
-        transform: translate3d(calc(var(--cam-x, 0) * 7px + 1.5px), calc(var(--cam-y, 0) * 5px - 3.5px), 5px) rotateZ(-0.5deg);
-      }
+      transform: translate3d(calc(var(--cam-x, 0) * 5px), calc(var(--cam-y, 0) * 4px), 0);
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease;
     }
 
     /* 3. Scene 2 — Fragmented Challenge Cards & Central 3D Orb + Orbital Operations */
-    #challenge-card-0 {
-      animation: challengeFloat0 4.5s infinite ease-in-out;
-      will-change: transform;
-    }
-    @keyframes challengeFloat0 {
-      0%, 100% { transform: translate3d(0, 0, 0) rotate(-10deg); }
-      50% { transform: translate3d(2px, -7px, 0) rotate(-8.2deg); }
-    }
+    #challenge-card-0 { transform: rotate(-10deg); }
+    #challenge-card-1 { transform: rotate(9deg); }
+    #challenge-card-2 { transform: rotate(-1deg); }
+    #challenge-card-3 { transform: rotate(2.5deg); }
 
-    #challenge-card-1 {
-      animation: challengeFloat1 4.9s -1.1s infinite ease-in-out;
-      will-change: transform;
-    }
-    @keyframes challengeFloat1 {
-      0%, 100% { transform: translate3d(0, 0, 0) rotate(9deg); }
-      50% { transform: translate3d(-2px, -8px, 0) rotate(10.8deg); }
-    }
-
-    #challenge-card-2 {
-      animation: challengeFloat2 5.2s -2.3s infinite ease-in-out;
-      will-change: transform;
-    }
-    @keyframes challengeFloat2 {
-      0%, 100% { transform: translate3d(0, 0, 0) rotate(-1deg); }
-      50% { transform: translate3d(1.5px, -6.5px, 0) rotate(0.8deg); }
-    }
-
-    #challenge-card-3 {
-      animation: challengeFloat3 4.3s -0.6s infinite ease-in-out;
-      will-change: transform;
-    }
-    @keyframes challengeFloat3 {
-      0%, 100% { transform: translate3d(0, 0, 0) rotate(2.5deg); }
-      50% { transform: translate3d(-2px, -7.5px, 0) rotate(4.2deg); }
-    }
-
-    /* Central 3D Glass Orb organic levitation & illumination */
+    /* Central 3D Glass Orb organic levitation (composited transform + opacity only) */
     #btn-center-orb {
-      animation: centerOrbLevitate 3.8s infinite ease-in-out;
+      animation: centerOrbLevitate 4.2s infinite ease-in-out;
       background: radial-gradient(circle at 50% 50%, rgba(110, 231, 183, 0.22) 0%, rgba(16, 185, 129, 0.05) 48%, transparent 70%);
+      box-shadow: 0 0 calc(28 * var(--u)) rgba(74, 222, 128, 0.42), inset 0 0 calc(14 * var(--u)) rgba(167, 243, 208, 0.32);
       border-radius: 9999px;
       border: 0;
       will-change: transform, opacity;
@@ -861,35 +815,26 @@
     @keyframes centerOrbLevitate {
       0%, 100% {
         transform: translate3d(calc(var(--cam-x, 0) * 6px), 0px, 0) scale(1);
-        box-shadow: 0 0 calc(28 * var(--u)) rgba(74, 222, 128, 0.4), inset 0 0 calc(14 * var(--u)) rgba(167, 243, 208, 0.3);
+        opacity: 0.85;
       }
       50% {
-        transform: translate3d(calc(var(--cam-x, 0) * 6px), -8px, 0) scale(1.07);
-        box-shadow: 0 0 calc(48 * var(--u)) rgba(110, 231, 183, 0.78), inset 0 0 calc(24 * var(--u)) rgba(236, 253, 245, 0.65);
+        transform: translate3d(calc(var(--cam-x, 0) * 6px), -6px, 0) scale(1.05);
+        opacity: 1;
       }
     }
 
-    /* Orbital Nodes continuous depth oscillation */
-    #orbital-node-0 { animation: orbitalPulseNode 3.6s 0s infinite ease-in-out; }
-    #orbital-node-1 { animation: orbitalPulseNode 3.9s -0.6s infinite ease-in-out; }
-    #orbital-node-2 { animation: orbitalPulseNode 4.1s -1.2s infinite ease-in-out; }
-    #orbital-node-3 { animation: orbitalPulseNode 3.7s -1.8s infinite ease-in-out; }
-    #orbital-node-4 { animation: orbitalPulseNode 4.3s -2.4s infinite ease-in-out; }
-    #orbital-node-5 { animation: orbitalPulseNode 3.8s -3.0s infinite ease-in-out; }
-
-    @keyframes orbitalPulseNode {
-      0%, 100% { transform: translateY(0px) scale(1); }
-      50% { transform: translateY(-6px) scale(1.09); }
+    /* Orbital Nodes stay stationary hit targets until hover/active */
+    .orbital-node-btn {
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, background-color 0.22s ease;
+    }
+    .orbital-node-btn:hover,
+    .orbital-node-btn.active {
+      transform: translateY(-4px) scale(1.06);
     }
 
-    /* Animated SVG Connection Paths & Light Pulses */
+    /* Static architectural dashed conduits (pulse on demand only) */
     #orb-beam-0, #orb-beam-1, #orb-beam-2, #orb-beam-3, #orb-beam-4, #orb-beam-5 {
       stroke-dasharray: 10 6;
-      animation: orbitalBeamStream 1.8s linear infinite;
-    }
-    @keyframes orbitalBeamStream {
-      0% { stroke-dashoffset: 32; }
-      100% { stroke-dashoffset: 0; }
     }
 
     /* 4. Scene 3 — Actual 3D Flagship Smartphone Float & Optical Beam Pulse */
@@ -912,7 +857,7 @@
     }
     .sx-action-beam-flow {
       stroke-dasharray: 8 10;
-      animation: sxBeamTravel 1.6s linear infinite;
+      animation: sxBeamTravel 2.2s linear infinite;
     }
     .sx-action-beam-flow.pulsing {
       animation: sxBeamTravel 0.55s linear infinite;
@@ -921,7 +866,7 @@
     }
 
     #phone-3d-screen {
-      animation: phone3dShowcaseFloat 5.2s infinite ease-in-out;
+      animation: phone3dShowcaseFloat 5.6s infinite ease-in-out;
       will-change: transform;
       transform-style: preserve-3d;
     }
@@ -934,63 +879,37 @@
         transform: perspective(1150px) translate3d(calc(var(--cam-x, 0) * 6px), calc(var(--cam-y, 0) * 5px + 0px), 0) rotateY(-5.5deg) rotateX(2deg);
       }
       50% {
-        transform: perspective(1150px) translate3d(calc(var(--cam-x, 0) * 6px), calc(var(--cam-y, 0) * 5px - 6px), 0) rotateY(-3deg) rotateX(1deg);
+        transform: perspective(1150px) translate3d(calc(var(--cam-x, 0) * 6px), calc(var(--cam-y, 0) * 5px - 5px), 0) rotateY(-3deg) rotateX(1deg);
       }
     }
 
     #action-confirmed-card {
-      animation: confirmedCardFloat 4.4s -1.5s infinite ease-in-out;
-      will-change: transform;
-    }
-    @keyframes confirmedCardFloat {
-      0%, 100% {
-        transform: translate3d(calc(var(--cam-x, 0) * 12px), calc(var(--cam-y, 0) * 8px + 0px), 0);
-      }
-      50% {
-        transform: translate3d(calc(var(--cam-x, 0) * 12px - 2px), calc(var(--cam-y, 0) * 8px - 8px), 0) scale(1.02);
-      }
+      transform: translate3d(calc(var(--cam-x, 0) * 8px), calc(var(--cam-y, 0) * 6px), 0);
+      transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    /* 5. Scene 4 — Capability Cards Staggered Pedestal Float & 3D Tilt */
-    #capabilities-section button.glass-shell:nth-of-type(1) { animation: capCardFloat 4.2s 0.0s infinite ease-in-out; }
-    #capabilities-section button.glass-shell:nth-of-type(2) { animation: capCardFloat 4.2s -0.7s infinite ease-in-out; }
-    #capabilities-section button.glass-shell:nth-of-type(3) { animation: capCardFloat 4.2s -1.4s infinite ease-in-out; }
-    #capabilities-section button.glass-shell:nth-of-type(4) { animation: capCardFloat 4.2s -2.1s infinite ease-in-out; }
-    #capabilities-section button.glass-shell:nth-of-type(5) { animation: capCardFloat 4.2s -2.8s infinite ease-in-out; }
-    #capabilities-section button.glass-shell:nth-of-type(6) { animation: capCardFloat 4.2s -3.5s infinite ease-in-out; }
-
-    @keyframes capCardFloat {
-      0%, 100% { transform: translate3d(0, 0px, 0); }
-      50% { transform: translate3d(0, -6px, 0); }
+    /* 5. Scene 4 — Capability Cards: Steady Targets, Crisp Elevation on Hover/Focus */
+    #capabilities-section button.glass-shell {
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, background-color 0.22s ease;
     }
-    #capabilities-section button.glass-shell:hover {
-      animation-play-state: paused;
-      transform: translate3d(0, -9px, 0) scale(1.04) !important;
+    #capabilities-section button.glass-shell:hover,
+    #capabilities-section button.glass-shell:focus-visible {
+      transform: translate3d(0, -6px, 0) scale(1.03);
       border-color: rgba(134, 239, 172, 0.78);
       box-shadow: 0 12px 30px rgba(16, 185, 129, 0.32), inset 0 1px 3px rgba(255, 255, 255, 0.35);
     }
 
-    /* 6. Scene 5 — Pricing Cards Refined Elevation & Glass Reflections */
-    #pricing-card-solo {
-      animation: pricingCardBreath 5.6s 0s infinite ease-in-out;
-      will-change: transform;
-    }
+    /* 6. Scene 5 — Pricing Cards: Steady Elevation Until Hover/Focus */
+    #pricing-card-solo,
     #pricing-card-group {
-      animation: pricingCardBreath 5.6s -2.8s infinite ease-in-out;
-      will-change: transform;
-    }
-    @keyframes pricingCardBreath {
-      0%, 100% {
-        transform: translate3d(calc(var(--cam-x, 0) * 6px), 0px, 0);
-      }
-      50% {
-        transform: translate3d(calc(var(--cam-x, 0) * 6px), -5.5px, 0);
-      }
+      transform: translate3d(calc(var(--cam-x, 0) * 4px), 0px, 0);
+      transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease;
     }
     #pricing-card-solo:hover,
-    #pricing-card-group:hover {
-      animation-play-state: paused;
-      transform: translate3d(0, -8px, 0) scale(1.015) !important;
+    #pricing-card-group:hover,
+    #pricing-card-solo:focus-within,
+    #pricing-card-group:focus-within {
+      transform: translate3d(0, -6px, 0) scale(1.015);
       border-color: rgba(134, 239, 172, 0.72);
       box-shadow: 0 18px 44px rgba(16, 185, 129, 0.28);
     }
@@ -999,87 +918,15 @@
     .scroll-scene-reveal {
       opacity: 1;
       transform: translate3d(0, calc(var(--scene-offset, 0px)), 0);
-      transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.65s ease;
-      will-change: transform, opacity;
+      transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.45s ease;
     }
     .scroll-scene-reveal.scene-entering {
-      opacity: 0.88;
-      transform: translate3d(0, 18px, 0);
+      opacity: 0.9;
+      transform: translate3d(0, 14px, 0);
     }
     .scroll-scene-reveal.scene-active {
       opacity: 1;
       transform: translate3d(0, 0px, 0);
-    }
-
-    /* 8. Approved Two-Element Custom Emerald Cursor */
-    #starx-cursor-layer {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      pointer-events: none;
-      z-index: 9999;
-    }
-
-    /* 8. Approved Two-Element Custom Emerald Cursor (Dot + Delayed Outer Ring) */
-    #starx-cursor-dot {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 8px;
-      height: 8px;
-      margin-left: -4px;
-      margin-top: -4px;
-      border-radius: 999px;
-      background: #bbf7d0;
-      box-shadow: 0 0 12px #4ade80, 0 0 4px #ffffff;
-      pointer-events: none;
-      z-index: 9999;
-      will-change: transform;
-      transition: width 0.18s ease, height 0.18s ease, background-color 0.18s ease;
-    }
-
-    #starx-cursor-ring {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 36px;
-      height: 36px;
-      margin-left: -18px;
-      margin-top: -18px;
-      border-radius: 999px;
-      border: 1.5px solid rgba(110, 231, 183, 0.68);
-      background: radial-gradient(circle, rgba(52, 211, 153, 0.12) 0%, rgba(16, 185, 129, 0.02) 70%);
-      box-shadow: 0 0 18px rgba(52, 211, 153, 0.25);
-      pointer-events: none;
-      z-index: 9998;
-      will-change: transform, width, height;
-      transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1), height 0.22s cubic-bezier(0.16, 1, 0.3, 1), margin 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, background-color 0.2s ease;
-    }
-
-    #starx-cursor-ring.cursor-hover {
-      width: 52px;
-      height: 52px;
-      margin-left: -26px;
-      margin-top: -26px;
-      border-color: #a7f3d0;
-      background: radial-gradient(circle, rgba(74, 222, 128, 0.22) 0%, rgba(16, 185, 129, 0.05) 75%);
-      box-shadow: 0 0 26px rgba(74, 222, 128, 0.45);
-    }
-
-    #starx-cursor-dot.cursor-text-mode,
-    #starx-cursor-ring.cursor-text-mode {
-      opacity: 0 !important;
-    }
-
-    /* Hide desktop custom cursor on touch devices or narrow mobile viewports */
-    @media (pointer: coarse), (max-width: 768px) {
-      #starx-cursor-layer,
-      #starx-cursor-dot,
-      #starx-cursor-ring {
-        display: none !important;
-      }
     }
 
     /* 9. Accessibility & Reduced-Motion Support (Unless user explicitly overrides) */

@@ -292,6 +292,7 @@ export function CustomCursor({ pointerRef }: CustomCursorProps) {
       data-testid="starx-cursor-layer"
       data-visible={isVisible && !isNativeFallback ? 'true' : 'false'}
       data-native={isNativeFallback ? 'true' : 'false'}
+      data-reduced-motion={isReducedMotion ? 'true' : 'false'}
       data-mode={effectiveMode}
       data-has-overrides={Object.keys(playgroundOverrides).length > 0 ? 'true' : 'false'}
     >

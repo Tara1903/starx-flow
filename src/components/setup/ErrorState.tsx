@@ -33,17 +33,20 @@ export function ErrorState({
   return (
     <div
       className={cn(
-        "glass-panel w-full rounded-2xl border border-red-500/20 bg-red-500/[0.02] p-6 relative overflow-hidden animate-[fade-in-up_0.4s_ease-out]",
+        "glass-panel w-full rounded-2xl border border-red-500/20 bg-red-500/[0.02] p-6 relative overflow-hidden animate-[fade-in-up_0.35s_ease-out] motion-reduce:animate-none",
         className
       )}
     >
       {/* Decorative top red light glow */}
-      <div className="absolute -top-12 -right-12 w-24 h-24 bg-red-500/10 rounded-full blur-xl pointer-events-none" />
+      <div
+        aria-hidden="true"
+        className="absolute -top-12 -right-12 w-24 h-24 rounded-full pointer-events-none"
+        style={{ background: 'radial-gradient(circle, rgba(239,68,68,0.16) 0%, transparent 70%)' }}
+      />
 
       <div className="flex items-start gap-4">
-        {/* Error icon with warning pulse */}
-        <div className="flex-shrink-0 h-10 w-10 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 flex items-center justify-center relative">
-          <span className="absolute inset-0 bg-red-500/10 rounded-xl animate-ping opacity-75" />
+        {/* Error badge */}
+        <div className="flex-shrink-0 h-10 w-10 rounded-xl bg-red-500/12 border border-red-500/25 text-red-400 flex items-center justify-center relative">
           <AlertCircle className="w-5 h-5 relative z-10" />
         </div>
 

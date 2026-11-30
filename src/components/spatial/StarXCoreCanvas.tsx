@@ -9,7 +9,7 @@ export function StarXCoreCanvas() {
 
   useEffect(() => {
     const container = mountRef.current;
-    if (!container) return;
+    if (!container || window.innerWidth < 768 || container.clientWidth === 0) return;
 
     // Check WebGL support
     try {
@@ -170,9 +170,14 @@ export function StarXCoreCanvas() {
     let currentX = 0;
     let currentY = 0;
     let isVisible = true;
+    let isDisposed = false;
+    let animationFrameId: number | null = null;
+    const clock = new THREE.Clock();
 
     const handlePointerMove = (e: MouseEvent) => {
+      if (prefersReducedMotion || !isVisible) return;
       const rect = container.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
       const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       const y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
       targetX = x;
@@ -182,7 +187,7 @@ export function StarXCoreCanvas() {
     window.addEventListener("mousemove", handlePointerMove, { passive: true });
 
     const handleResize = () => {
-      if (!container) return;
+      if (!container || isDisposed) return;
       const w = container.clientWidth || 800;
       const h = container.clientHeight || 700;
       camera.aspect = w / h;
@@ -192,61 +197,89 @@ export function StarXCoreCanvas() {
 
     window.addEventListener("resize", handleResize);
 
-    // Pause rendering when scrolled out of view to save battery / GPU
+    const stopLoop = () => {
+      if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+    };
+
+    const animate = () => {
+      animationFrameId = null;
+      if (isDisposed || !isVisible || document.hidden) {
+        return;
+      }
+
+      const elapsedTime = clock.getElapsedTime();
+
+      currentX += (targetX - currentX) * 0.035;
+      currentY += (targetY - currentY) * 0.035;
+
+      pointerLight.position.x = currentX * 8;
+      pointerLight.position.y = currentY * 5 + 1.2;
+
+      if (!prefersReducedMotion) {
+        masterGroup.rotation.y = elapsedTime * 0.02 + currentX * 0.15;
+        masterGroup.rotation.x = Math.sin(elapsedTime * 0.02) * 0.02 - currentY * 0.1;
+        particleSystem.rotation.y = elapsedTime * 0.008;
+      }
+
+      camera.position.x = currentX * 0.8;
+      camera.position.y = currentY * 0.6 + 0.8;
+      camera.lookAt(0, 0, 0);
+
+      renderer.render(scene, camera);
+
+      if (!prefersReducedMotion && isVisible && !document.hidden) {
+        animationFrameId = requestAnimationFrame(animate);
+      }
+    };
+
+    const startLoopIfNeeded = () => {
+      if (isDisposed || !isVisible || document.hidden) return;
+      if (prefersReducedMotion) {
+        renderer.render(scene, camera);
+        return;
+      }
+      if (animationFrameId === null) {
+        animationFrameId = requestAnimationFrame(animate);
+      }
+    };
+
+    // Pause rendering when scrolled out of view or tab hidden to save battery / GPU
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           isVisible = entry.isIntersecting;
+          if (isVisible) {
+            startLoopIfNeeded();
+          } else {
+            stopLoop();
+          }
         });
       },
       { threshold: 0.05 }
     );
     observer.observe(container);
 
-    // ==========================================
-    // ANIMATION RENDER LOOP (Tranquil, calm, stable)
-    // ==========================================
-    let animationFrameId: number;
-    let clock = new THREE.Clock();
-
-    const animate = () => {
-      animationFrameId = requestAnimationFrame(animate);
-
-      if (!isVisible) return;
-
-      const elapsedTime = clock.getElapsedTime();
-
-      // Smooth pointer lerp
-      currentX += (targetX - currentX) * 0.035;
-      currentY += (targetY - currentY) * 0.035;
-
-      // Pointer light tracks cursor in 3D world space
-      pointerLight.position.x = currentX * 8;
-      pointerLight.position.y = currentY * 5 + 1.2;
-
-      if (!prefersReducedMotion) {
-        // Tranquil, subtle ambient rotation that frames the space
-        masterGroup.rotation.y = elapsedTime * 0.02 + currentX * 0.15;
-        masterGroup.rotation.x = Math.sin(elapsedTime * 0.02) * 0.02 - currentY * 0.1;
-
-        // Slow particle drift
-        particleSystem.rotation.y = elapsedTime * 0.008;
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        stopLoop();
+      } else {
+        startLoopIfNeeded();
       }
-
-      // Calm, stable camera
-      camera.position.x = currentX * 0.8;
-      camera.position.y = currentY * 0.6 + 0.8;
-      camera.lookAt(0, 0, 0);
-
-      renderer.render(scene, camera);
     };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
-    animate();
+    // Render initial settled frame cleanly (loop only resumes if motion is enabled & visible)
+    startLoopIfNeeded();
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
+      isDisposed = true;
+      stopLoop();
       window.removeEventListener("mousemove", handlePointerMove);
       window.removeEventListener("resize", handleResize);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       observer.disconnect();
 
       // Dispose Three.js objects

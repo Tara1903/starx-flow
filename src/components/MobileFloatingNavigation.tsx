@@ -340,7 +340,7 @@ export function MobileFloatingNavigation() {
                   >
                     {isActive && (
                       <motion.div
-                        layoutId="ultimateMobileActivePill"
+                        layoutId={prefersReduced ? undefined : "ultimateMobileActivePill"}
                         transition={prefersReduced ? { duration: 0 } : navPillSpring}
                         className="glass-lens-mobile-active-pill"
                       />
@@ -358,19 +358,16 @@ export function MobileFloatingNavigation() {
                       )}
                     </div>
 
-                    <AnimatePresence initial={false}>
-                      {isActive && (
-                        <motion.span
-                          initial={{ opacity: 0, width: 0, x: -4 }}
-                          animate={{ opacity: 1, width: "auto", x: 0 }}
-                          exit={{ opacity: 0, width: 0, x: -4 }}
-                          transition={prefersReduced ? { duration: 0 } : { duration: 0.18, ease: MOTION_EASE.premium }}
-                          className="text-xs font-bold text-white tracking-tight overflow-hidden whitespace-nowrap ml-1.5"
-                        >
-                          {tab.label}
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
+                    {isActive && (
+                      <motion.span
+                        initial={prefersReduced ? false : { opacity: 0, x: -4 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={prefersReduced ? { duration: 0 } : { duration: 0.16, ease: MOTION_EASE.premium }}
+                        className="text-xs font-bold text-white tracking-tight whitespace-nowrap ml-1.5"
+                      >
+                        {tab.label}
+                      </motion.span>
+                    )}
                   </motion.button>
                 );
               })}
@@ -398,7 +395,7 @@ export function MobileFloatingNavigation() {
                   >
                     {isActive && (
                       <motion.div
-                        layoutId="ultimateMobileActivePill"
+                        layoutId={prefersReduced ? undefined : "ultimateMobileActivePill"}
                         transition={prefersReduced ? { duration: 0 } : navPillSpring}
                         className="glass-lens-mobile-active-pill"
                       />
@@ -413,19 +410,16 @@ export function MobileFloatingNavigation() {
                       )}
                     </div>
 
-                    <AnimatePresence initial={false}>
-                      {isActive && (
-                        <motion.span
-                          initial={{ opacity: 0, width: 0, x: -4 }}
-                          animate={{ opacity: 1, width: "auto", x: 0 }}
-                          exit={{ opacity: 0, width: 0, x: -4 }}
-                          transition={prefersReduced ? { duration: 0 } : { duration: 0.18, ease: MOTION_EASE.premium }}
-                          className="text-xs font-bold text-white tracking-tight overflow-hidden whitespace-nowrap ml-1.5"
-                        >
-                          {tab.label}
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
+                    {isActive && (
+                      <motion.span
+                        initial={prefersReduced ? false : { opacity: 0, x: -4 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={prefersReduced ? { duration: 0 } : { duration: 0.16, ease: MOTION_EASE.premium }}
+                        className="text-xs font-bold text-white tracking-tight whitespace-nowrap ml-1.5"
+                      >
+                        {tab.label}
+                      </motion.span>
+                    )}
                   </motion.button>
                 );
               })}
@@ -448,7 +442,7 @@ export function MobileFloatingNavigation() {
                   >
                     {isActive && (
                       <motion.div
-                        layoutId="ultimateMobileActivePill"
+                        layoutId={prefersReduced ? undefined : "ultimateMobileActivePill"}
                         transition={prefersReduced ? { duration: 0 } : navPillSpring}
                         className="glass-lens-mobile-active-pill"
                       />
@@ -458,19 +452,16 @@ export function MobileFloatingNavigation() {
                       <Icon className={cn("w-4 h-4 transition-colors", isActive ? "text-emerald-300" : "text-zinc-400")} />
                     </div>
 
-                    <AnimatePresence initial={false}>
-                      {isActive && (
-                        <motion.span
-                          initial={{ opacity: 0, width: 0, x: -4 }}
-                          animate={{ opacity: 1, width: "auto", x: 0 }}
-                          exit={{ opacity: 0, width: 0, x: -4 }}
-                          transition={prefersReduced ? { duration: 0 } : { duration: 0.18, ease: MOTION_EASE.premium }}
-                          className="text-xs font-bold text-white tracking-tight overflow-hidden whitespace-nowrap ml-1.5"
-                        >
-                          {tab.label}
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
+                    {isActive && (
+                      <motion.span
+                        initial={prefersReduced ? false : { opacity: 0, x: -4 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={prefersReduced ? { duration: 0 } : { duration: 0.16, ease: MOTION_EASE.premium }}
+                        className="text-xs font-bold text-white tracking-tight whitespace-nowrap ml-1.5"
+                      >
+                        {tab.label}
+                      </motion.span>
+                    )}
                   </Link>
                 );
               })}
@@ -484,7 +475,7 @@ export function MobileFloatingNavigation() {
             whileTap={prefersReduced ? undefined : { scale: 0.92 }}
             aria-label="Open ultimate navigation and menu"
             className={cn(
-              "pointer-events-auto w-11 h-11 sm:w-12 sm:h-12 rounded-full glass-lens-circular-button flex items-center justify-center relative cursor-pointer flex-shrink-0 transition-all select-none",
+              "pointer-events-auto w-11 h-11 sm:w-12 sm:h-12 rounded-full glass-lens-circular-button flex items-center justify-center relative cursor-pointer flex-shrink-0 transition-colors select-none",
               isMasterMenuOpen || isSecondaryActive
                 ? "border-emerald-400/60 text-emerald-300 shadow-md"
                 : "text-zinc-300 hover:text-white"
@@ -564,12 +555,12 @@ export function MobileFloatingNavigation() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    {/* Live Equalizer Oscillators */}
+                    {/* Live Equalizer Oscillators (GPU scaleY transform + reduced-motion guard) */}
                     <div className="flex items-end gap-0.5 h-3.5 px-2 py-0.5 bg-black/40 rounded-full border border-white/10">
-                      <span className={cn("w-0.5 bg-emerald-400 rounded-full transition-all duration-300", isPlayingAudio ? "h-3 animate-pulse" : "h-1 opacity-40")} />
-                      <span className={cn("w-0.5 bg-emerald-400 rounded-full transition-all duration-300 delay-75", isPlayingAudio ? "h-2 animate-pulse" : "h-1 opacity-40")} />
-                      <span className={cn("w-0.5 bg-emerald-400 rounded-full transition-all duration-300 delay-150", isPlayingAudio ? "h-3.5 animate-pulse" : "h-1 opacity-40")} />
-                      <span className={cn("w-0.5 bg-emerald-400 rounded-full transition-all duration-300 delay-100", isPlayingAudio ? "h-1.5 animate-pulse" : "h-1 opacity-40")} />
+                      <span className={cn("w-0.5 h-3.5 origin-bottom bg-emerald-400 rounded-full transition-transform duration-200", isPlayingAudio ? "scale-y-90 motion-reduce:animate-none animate-pulse" : "scale-y-[0.3] opacity-40")} />
+                      <span className={cn("w-0.5 h-3.5 origin-bottom bg-emerald-400 rounded-full transition-transform duration-200 delay-75", isPlayingAudio ? "scale-y-60 motion-reduce:animate-none animate-pulse" : "scale-y-[0.3] opacity-40")} />
+                      <span className={cn("w-0.5 h-3.5 origin-bottom bg-emerald-400 rounded-full transition-transform duration-200 delay-150", isPlayingAudio ? "scale-y-100 motion-reduce:animate-none animate-pulse" : "scale-y-[0.3] opacity-40")} />
+                      <span className={cn("w-0.5 h-3.5 origin-bottom bg-emerald-400 rounded-full transition-transform duration-200 delay-100", isPlayingAudio ? "scale-y-45 motion-reduce:animate-none animate-pulse" : "scale-y-[0.3] opacity-40")} />
                     </div>
                     <button
                       type="button"

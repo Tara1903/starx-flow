@@ -128,10 +128,9 @@ export const fadeDown: Variants = {
 };
 
 export const clipRevealUp: Variants = {
-  hidden: { opacity: 0.92, clipPath: "inset(0 0 10% 0 round 16px)", y: 10 },
+  hidden: { opacity: 0.92, y: 10 },
   visible: {
     opacity: 1,
-    clipPath: "inset(0 0 0% 0 round 16px)",
     y: 0,
     transition: { duration: MOTION_DURATION.sectionReveal, ease: MOTION_EASE.premium },
   },
@@ -302,16 +301,16 @@ export const modalEnter: Variants = {
   },
 };
 
-// ── Selected Glow ──
+// ── Selected Highlight (compositor-friendly opacity + crisp border) ──
 export const selectedGlow: Variants = {
   inactive: {
-    boxShadow: "0 0 0 0 rgba(16, 185, 129, 0)",
+    opacity: 0.92,
     borderColor: "rgba(255, 255, 255, 0.08)",
   },
   active: {
-    boxShadow: "0 0 24px -4px rgba(16, 185, 129, 0.3), 0 0 0 1px rgba(16, 185, 129, 0.2)",
+    opacity: 1,
     borderColor: "rgba(16, 185, 129, 0.45)",
-    transition: { duration: 0.28 },
+    transition: { duration: 0.2 },
   },
 };
 

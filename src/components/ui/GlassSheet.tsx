@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { sheetEnter, overlayBackdrop } from '../../lib/motionVariants';
@@ -22,6 +22,7 @@ export function GlassSheet({
   side = 'right',
   className
 }: GlassSheetProps) {
+  const prefersReduced = useReducedMotion();
   
   // Close on Escape
   useEffect(() => {
@@ -55,7 +56,7 @@ export function GlassSheet({
       {open && (
         <div className="fixed inset-0 z-[9999] flex">
           <motion.div
-            variants={overlayBackdrop}
+            variants={prefersReduced ? undefined : overlayBackdrop}
             initial="hidden"
             animate="visible"
             exit="exit"
@@ -64,7 +65,7 @@ export function GlassSheet({
           />
           <motion.div
             custom={side}
-            variants={sheetEnter}
+            variants={prefersReduced ? undefined : sheetEnter}
             initial="hidden"
             animate="visible"
             exit="exit"

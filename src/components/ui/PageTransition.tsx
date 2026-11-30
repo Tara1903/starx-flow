@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { usePathname } from "next/navigation";
+import { motion, useReducedMotion } from "motion/react";
 
 export interface PageTransitionProps {
   children: React.ReactNode;
@@ -9,31 +10,27 @@ export interface PageTransitionProps {
 }
 
 /**
- * StarX Flow Lusion-Style PageTransition wrapper.
- * Smooth route entrance with zero blank flash, preserving immediate SSR visibility.
+ * StarX Flow PageTransition wrapper.
+ * Uses GPU-composited opacity settle without layout shift or timer re-renders,
+ * and eliminates motion immediately when `prefers-reduced-motion` is enabled.
  */
 export function PageTransition({ children, className = "" }: PageTransitionProps) {
   const pathname = usePathname();
-  const [transitioning, setTransitioning] = useState(false);
-
-  useEffect(() => {
-    setTransitioning(true);
-    const timer = setTimeout(() => {
-      setTransitioning(false);
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [pathname]);
+  const prefersReduced = useReducedMotion();
 
   return (
-    <div
+    <motion.div
       key={pathname}
-      className={`transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-        transitioning
-          ? "opacity-90 translate-y-1"
-          : "opacity-100 translate-y-0"
-      } ${className}`}
+      initial={prefersReduced ? false : { opacity: 0.94 }}
+      animate={{ opacity: 1 }}
+      transition={
+        prefersReduced
+          ? { duration: 0 }
+          : { duration: 0.16, ease: [0.16, 1, 0.3, 1] }
+      }
+      className={className}
     >
       {children}
-    </div>
+    </motion.div>
   );
 }

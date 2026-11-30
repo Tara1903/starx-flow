@@ -178,19 +178,19 @@ export function StarXFlowMobileStage({
   return (
     <div className="starx-mobile-stage w-full relative z-10 text-[#f3fbf7] overflow-x-hidden selection:bg-emerald-500/30">
       
-      {/* Dynamic Ambient Background Illumination */}
-      <div 
+      {/* Dynamic Ambient Background Illumination (soft radial gradients without expensive mobile blur passes) */}
+      <div
+        aria-hidden="true"
         className="absolute top-0 left-1/2 -translate-x-1/2 w-[380px] h-[380px] rounded-full pointer-events-none -z-10"
         style={{
-          background: 'radial-gradient(circle, rgba(40, 223, 160, 0.16) 0%, rgba(5, 25, 17, 0.05) 55%, transparent 75%)',
-          filter: 'blur(40px)',
+          background: 'radial-gradient(circle, rgba(40, 223, 160, 0.14) 0%, rgba(5, 25, 17, 0.04) 48%, transparent 72%)',
         }}
       />
-      <div 
+      <div
+        aria-hidden="true"
         className="absolute top-[850px] left-1/2 -translate-x-1/2 w-[340px] h-[340px] rounded-full pointer-events-none -z-10"
         style={{
-          background: 'radial-gradient(circle, rgba(16, 185, 129, 0.12) 0%, transparent 70%)',
-          filter: 'blur(50px)',
+          background: 'radial-gradient(circle, rgba(16, 185, 129, 0.10) 0%, transparent 68%)',
         }}
       />
 

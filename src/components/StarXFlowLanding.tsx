@@ -567,17 +567,53 @@ export function StarXFlowLanding() {
   const initSpatialMotionEngine = useCallback(() => {
     if (typeof window === 'undefined') return () => {};
     const stageInner = document.querySelector('.starx-stage-inner') as HTMLElement | null;
-    const dot = document.getElementById('starx-cursor-dot');
-    const ring = document.getElementById('starx-cursor-ring');
     const spatialMotion = spatialMotionRef.current;
+    const finePointerMq = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+    const tickSpatialFrame = () => {
+      spatialMotion.rafId = null;
+      if (checkReducedMotionPreference() || !finePointerMq.matches || window.innerWidth < 768) {
+        return;
+      }
+
+      spatialMotion.currentX += (spatialMotion.targetX - spatialMotion.currentX) * 0.1;
+      spatialMotion.currentY += (spatialMotion.targetY - spatialMotion.currentY) * 0.1;
+
+      const dx = Math.abs(spatialMotion.targetX - spatialMotion.currentX);
+      const dy = Math.abs(spatialMotion.targetY - spatialMotion.currentY);
+      const settled = dx < 0.002 && dy < 0.002;
+      if (settled) {
+        spatialMotion.currentX = spatialMotion.targetX;
+        spatialMotion.currentY = spatialMotion.targetY;
+      }
+
+      document.documentElement.style.setProperty('--cam-x', spatialMotion.currentX.toFixed(4));
+      document.documentElement.style.setProperty('--cam-y', spatialMotion.currentY.toFixed(4));
+
+      if (!settled) {
+        spatialMotion.rafId = requestAnimationFrame(tickSpatialFrame);
+      }
+    };
+
+    const scheduleCameraFrame = () => {
+      if (
+        spatialMotion.rafId === null &&
+        !checkReducedMotionPreference() &&
+        finePointerMq.matches &&
+        window.innerWidth >= 768
+      ) {
+        spatialMotion.rafId = requestAnimationFrame(tickSpatialFrame);
+      }
+    };
 
     const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || checkReducedMotionPreference() || !finePointerMq.matches || window.innerWidth < 768) {
+        return;
+      }
       const vw = Math.max(window.innerWidth || document.documentElement.clientWidth || 1440, 320);
       const vh = Math.max(window.innerHeight || document.documentElement.clientHeight || 900, 320);
       spatialMotion.targetX = ((e.clientX / vw) - 0.5) * 2;
       spatialMotion.targetY = ((e.clientY / vh) - 0.5) * 2;
-      spatialMotion.cursorX = e.clientX;
-      spatialMotion.cursorY = e.clientY;
 
       if (stageInner) {
         const pctX = Math.round((e.clientX / vw) * 100);
@@ -586,54 +622,17 @@ export function StarXFlowLanding() {
         stageInner.style.setProperty('--pointer-y', pctY + '%');
       }
 
-      if (dot && !checkReducedMotionPreference()) {
-        dot.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
-      }
+      scheduleCameraFrame();
+    };
+
+    const onPointerLeaveWindow = () => {
+      spatialMotion.targetX = 0;
+      spatialMotion.targetY = 0;
+      scheduleCameraFrame();
     };
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
-
-    const interactiveSelectors = 'a, button, input, .glass-shell, .spatial-glass-card';
-    const onMouseOver = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (!target || !ring || !dot) return;
-      if (target.matches && (target.matches('input, textarea') || target.closest('input, textarea'))) {
-        dot.classList.add('cursor-text-mode');
-        ring.classList.add('cursor-text-mode');
-      } else if (target.closest && target.closest(interactiveSelectors)) {
-        dot.classList.remove('cursor-text-mode');
-        ring.classList.remove('cursor-text-mode');
-        ring.classList.add('cursor-hover');
-      } else {
-        dot.classList.remove('cursor-text-mode');
-        ring.classList.remove('cursor-text-mode');
-        ring.classList.remove('cursor-hover');
-      }
-    };
-
-    document.addEventListener('mouseover', onMouseOver, { passive: true });
-
-    const magneticBtns = document.querySelectorAll('.btn-mint-pill, .btn-glass-pill');
-    const magneticCleanups: Array<() => void> = [];
-    magneticBtns.forEach((btnEl) => {
-      const btn = btnEl as HTMLElement;
-      const onMagMove = (e: PointerEvent) => {
-        if (checkReducedMotionPreference()) return;
-        const rect = btn.getBoundingClientRect();
-        const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.18;
-        const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.22;
-        btn.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(1.03)`;
-      };
-      const onMagLeave = () => {
-        btn.style.transform = '';
-      };
-      btn.addEventListener('pointermove', onMagMove as any);
-      btn.addEventListener('pointerleave', onMagLeave);
-      magneticCleanups.push(() => {
-        btn.removeEventListener('pointermove', onMagMove as any);
-        btn.removeEventListener('pointerleave', onMagLeave);
-      });
-    });
+    window.addEventListener('pointerleave', onPointerLeaveWindow);
 
     const storySections = document.querySelectorAll(
       '#scene-legacy-hero-bridge, #scene-revenue-leakage, #scene-onboarding, #scene-operational-excellence, #scene-customer-segments, #scene-guarantees, #scene-pricing-comparison, #scene-faq, #scene-final-cta-footer'
@@ -656,7 +655,7 @@ export function StarXFlowLanding() {
     }
 
     const onScroll = () => {
-      if (checkReducedMotionPreference()) return;
+      if (checkReducedMotionPreference() || window.innerWidth < 768) return;
       const sy = window.scrollY || window.pageYOffset || 0;
       const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
       const progress = Math.min(Math.max(sy / maxScroll, 0), 1);
@@ -680,35 +679,15 @@ export function StarXFlowLanding() {
 
     window.addEventListener('scroll', onScroll, { passive: true });
 
-    function tickSpatialFrame() {
-      const reduced = checkReducedMotionPreference();
-      if (!reduced) {
-        spatialMotion.currentX += (spatialMotion.targetX - spatialMotion.currentX) * 0.09;
-        spatialMotion.currentY += (spatialMotion.targetY - spatialMotion.currentY) * 0.09;
-        spatialMotion.ringX += (spatialMotion.cursorX - spatialMotion.ringX) * 0.16;
-        spatialMotion.ringY += (spatialMotion.cursorY - spatialMotion.ringY) * 0.16;
-
-        document.documentElement.style.setProperty('--cam-x', spatialMotion.currentX.toFixed(4));
-        document.documentElement.style.setProperty('--cam-y', spatialMotion.currentY.toFixed(4));
-
-        if (ring) {
-          ring.style.transform = `translate3d(${spatialMotion.ringX.toFixed(1)}px, ${spatialMotion.ringY.toFixed(1)}px, 0)`;
-        }
-      }
-      spatialMotion.rafId = requestAnimationFrame(tickSpatialFrame);
-    }
-
-    if (dot) dot.style.transform = `translate3d(${spatialMotion.cursorX}px, ${spatialMotion.cursorY}px, 0)`;
-    if (ring) ring.style.transform = `translate3d(${spatialMotion.ringX}px, ${spatialMotion.ringY}px, 0)`;
-    spatialMotion.rafId = requestAnimationFrame(tickSpatialFrame);
-
     return () => {
       window.removeEventListener('pointermove', onPointerMove);
-      document.removeEventListener('mouseover', onMouseOver);
+      window.removeEventListener('pointerleave', onPointerLeaveWindow);
       window.removeEventListener('scroll', onScroll);
-      magneticCleanups.forEach(fn => fn());
       if (io) io.disconnect();
-      if (spatialMotion.rafId) cancelAnimationFrame(spatialMotion.rafId);
+      if (spatialMotion.rafId) {
+        cancelAnimationFrame(spatialMotion.rafId);
+        spatialMotion.rafId = null;
+      }
     };
   }, [checkReducedMotionPreference]);
 
@@ -1612,8 +1591,7 @@ export function StarXFlowLanding() {
               zIndex: 4,
               borderRadius: 'calc(48 * var(--u))',
               background:
-                'linear-gradient(155deg, rgba(4, 21, 14, 0.995) 0%, rgba(5, 24, 16, 0.995) 54%, rgba(4, 20, 13, 0.99) 100%)',
-              filter: 'blur(18px)',
+                'radial-gradient(ellipse 75% 75% at 50% 50%, rgba(4, 21, 14, 0.995) 0%, rgba(5, 24, 16, 0.96) 62%, rgba(4, 20, 13, 0) 100%)',
             } as React.CSSProperties}
           />
           {/* Wide soft atmospheric transition blend around the tilted mist core */}

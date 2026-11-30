@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from 'next/link';
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { 
   ArrowRight, 
   BookOpen, 
@@ -31,6 +31,7 @@ export function ResourcesClient() {
   const [videoTime, setVideoTime] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
   const isVisible = useIsDocumentVisible();
+  const prefersReduced = useReducedMotion();
 
   const articles = [
     {
@@ -275,7 +276,7 @@ export function ResourcesClient() {
                   </h4>
                   <p className="text-sm text-[#b8c9bd] mb-4 font-normal leading-relaxed">{item.desc}</p>
                   <div className="flex items-center gap-2 text-emerald-300 text-sm font-semibold">
-                    <Sparkles size={14} className="animate-pulse" /> Play Interactive Slide Deck
+                    <Sparkles size={14} className="motion-reduce:animate-none" /> Play Interactive Slide Deck
                   </div>
                 </div>
               </Link>
@@ -343,7 +344,7 @@ export function ResourcesClient() {
               {/* Top Modal Info Bar */}
               <div className="flex justify-between items-center pb-3 border-b border-emerald-500/20">
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
                   <span className="text-[10px] font-mono font-bold tracking-widest text-emerald-300 uppercase">LIVE SIMULATED RUNBOOK MASTERCLASS</span>
                 </div>
                 <button 
@@ -365,22 +366,31 @@ export function ResourcesClient() {
                     Intake webhook logic
                   </div>
                   
-                  {/* Floating audio bars */}
+                  {/* Floating audio bars (composited transform scaleY only) */}
                   <div className="flex items-end gap-1 mb-4 h-12">
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map((bar) => (
-                      <motion.div 
-                        key={bar}
-                        animate={{ 
-                          height: videoPlaying ? [12, 40, 16, 32, 12][bar % 5] : 12 
-                        }}
-                        transition={{ 
-                          repeat: Infinity, 
-                          duration: 1 + (bar * 0.1),
-                          ease: "easeInOut"
-                        }}
-                        className="w-1.5 bg-emerald-400 rounded-full"
-                      />
-                    ))}
+                    {[1, 2, 3, 4, 5, 6, 7, 8].map((bar) => {
+                      const activeAnimate = videoPlaying && isVisible && !prefersReduced;
+                      return (
+                        <motion.div
+                          key={bar}
+                          animate={
+                            activeAnimate
+                              ? { scaleY: [0.3, 0.95, 0.45, 0.8, 0.35] }
+                              : { scaleY: 0.35 }
+                          }
+                          transition={
+                            activeAnimate
+                              ? {
+                                  repeat: Infinity,
+                                  duration: 0.9 + bar * 0.12,
+                                  ease: "easeInOut",
+                                }
+                              : { duration: 0.15 }
+                          }
+                          className="w-1.5 h-10 origin-bottom bg-emerald-400 rounded-full"
+                        />
+                      );
+                    })}
                   </div>
 
                   <span className="font-editorial text-sm font-bold text-white mb-1">Speaker: Sarah Jennings</span>

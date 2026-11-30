@@ -1,6 +1,6 @@
 "use client";
 import React from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { Check, Sparkles } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -23,26 +23,39 @@ export function SuccessState({
   onSecondaryAction,
   className
 }: SuccessStateProps) {
+  const prefersReduced = useReducedMotion();
+
   return (
     <div
+      role="status"
+      aria-live="polite"
       className={cn(
-        "glass-card-obsidian flex flex-col items-center text-center p-6 sm:p-8 rounded-2xl border border-emerald-500/25 relative overflow-hidden animate-[fade-in-up_0.4s_ease-out]",
+        "glass-card-obsidian flex flex-col items-center text-center p-6 sm:p-8 rounded-2xl border border-emerald-500/25 relative overflow-hidden",
+        !prefersReduced && "animate-[fade-in-up_0.35s_ease-out]",
         className
       )}
     >
       {/* Glow Effect */}
-      <div className="absolute top-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
+      <div
+        aria-hidden="true"
+        className="absolute top-0 w-40 h-40 rounded-full pointer-events-none"
+        style={{ background: 'radial-gradient(circle, rgba(16,185,129,0.14) 0%, transparent 70%)' }}
+      />
 
-      {/* Reusable Animated Checkmark */}
-      <div className="relative mb-6">
-        <div className="absolute inset-0 bg-emerald-500/20 rounded-full blur-xl animate-pulse" />
-        <div className="relative flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 success-icon-enter">
+      {/* Settled Checkmark Confirmation */}
+      <motion.div
+        initial={prefersReduced ? false : { scale: 0.75, opacity: 0.92 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={prefersReduced ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 26 }}
+        className="relative mb-6"
+      >
+        <div className="relative flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/12 border border-emerald-500/35 text-emerald-400 shadow-[0_0_24px_rgba(16,185,129,0.28)]">
           <Check className="w-8 h-8 stroke-[2.5px]" />
         </div>
-        <div className="absolute -top-1 -right-1 text-emerald-300 animate-bounce">
+        <div className="absolute -top-1 -right-1 text-emerald-300">
           <Sparkles className="w-4 h-4" />
         </div>
-      </div>
+      </motion.div>
 
       <h3 className="text-xl font-extrabold text-white tracking-tight mb-2">
         {title}

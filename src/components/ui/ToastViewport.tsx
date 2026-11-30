@@ -47,17 +47,17 @@ export function ToastViewport() {
           return (
             <motion.div
               key={toast.id}
-              layout
+              layout={!prefersReduced}
               role={toast.tone === "error" ? "alert" : "status"}
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 24, scale: 0.96 }}
-              transition={springTransition}
+              transition={prefersReduced ? { duration: 0.12 } : springTransition}
               className={cn(
-                "pointer-events-auto rounded-2xl bg-[#060f0c]/92 backdrop-blur-2xl border p-3.5 flex items-start gap-3",
+                "pointer-events-auto rounded-2xl bg-[#060f0c]/94 backdrop-blur-xl border p-3.5 flex items-start gap-3",
                 style.border
               )}
-              style={{ WebkitBackdropFilter: "blur(24px)" }}
+              style={{ WebkitBackdropFilter: "blur(12px)", backdropFilter: "blur(12px)" }}
             >
               <div
                 className={cn(

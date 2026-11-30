@@ -129,11 +129,11 @@ export function GlassModal({
             animate="visible"
             exit="exit"
             className={cn(
-              "relative w-full rounded-t-2xl sm:rounded-2xl bg-[#121715] backdrop-blur-xl border border-[#edf0ee]/[0.12] shadow-[0_24px_80px_rgba(0,0,0,0.65)] overflow-y-auto max-h-[90vh] max-h-[90dvh] pb-[env(safe-area-inset-bottom)] sm:my-auto focus:outline-none",
+              "relative w-full rounded-t-2xl sm:rounded-2xl bg-[#121715]/96 backdrop-blur-xl border border-[#edf0ee]/[0.12] shadow-[0_24px_80px_rgba(0,0,0,0.65)] overflow-y-auto max-h-[90vh] max-h-[90dvh] pb-[env(safe-area-inset-bottom)] sm:my-auto focus:outline-none",
               maxWidths[maxWidth],
               className
             )}
-            style={{ WebkitBackdropFilter: "blur(24px)" }}
+            style={{ WebkitBackdropFilter: "blur(12px)", backdropFilter: "blur(12px)" }}
           >
             {(title || !disableClose) && (
               <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-[#edf0ee]/[0.08]">

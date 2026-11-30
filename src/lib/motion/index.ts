@@ -13,5 +13,3 @@ export * from "./MagneticController";
 export * from "./MotionCleanup";
 export * from "./MotionOrchestrator";
 export * from "./MotionProvider";
-export * from "./spatialTokens";
-export * from "./pointer";

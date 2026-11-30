@@ -376,17 +376,39 @@ export function SignupModal({
         )}
         style={{ WebkitBackdropFilter: "blur(10px) saturate(175%)", backdropFilter: "blur(10px) saturate(175%)" }}
       >
-        {/* Subtle Ambient Emerald Accent Spotlights with breathing animations */}
+        {/* Subtle Ambient Emerald Accent Spotlights with soft gradient falloff (no CSS blur(90px) pass) */}
         <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/80 to-transparent z-30" />
         <motion.div
-          animate={{ scale: [1, 1.08, 1], opacity: [0.15, 0.25, 0.15] }}
-          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute -top-32 -left-32 w-72 h-72 rounded-full bg-emerald-500/20 blur-[90px] pointer-events-none"
+          animate={
+            prefersReduced
+              ? { scale: 1, opacity: 0.2 }
+              : { scale: [1, 1.08, 1], opacity: [0.15, 0.25, 0.15] }
+          }
+          transition={
+            prefersReduced
+              ? { duration: 0 }
+              : { duration: 6, repeat: Infinity, ease: "easeInOut" }
+          }
+          className="absolute -top-36 -left-36 w-80 h-80 rounded-full pointer-events-none"
+          style={{
+            background: "radial-gradient(circle, rgba(16, 185, 129, 0.26) 0%, rgba(16, 185, 129, 0.08) 45%, transparent 72%)",
+          }}
         />
         <motion.div
-          animate={{ scale: [1, 1.12, 1], opacity: [0.1, 0.2, 0.1] }}
-          transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-          className="absolute -bottom-32 -right-32 w-72 h-72 rounded-full bg-emerald-500/15 blur-[90px] pointer-events-none"
+          animate={
+            prefersReduced
+              ? { scale: 1, opacity: 0.16 }
+              : { scale: [1, 1.12, 1], opacity: [0.1, 0.2, 0.1] }
+          }
+          transition={
+            prefersReduced
+              ? { duration: 0 }
+              : { duration: 7, repeat: Infinity, ease: "easeInOut", delay: 1 }
+          }
+          className="absolute -bottom-36 -right-36 w-80 h-80 rounded-full pointer-events-none"
+          style={{
+            background: "radial-gradient(circle, rgba(16, 185, 129, 0.2) 0%, rgba(16, 185, 129, 0.06) 45%, transparent 72%)",
+          }}
         />
 
         {/* Top Header Controls: ONLY on overlay modal (!isStandalone). On standalone /login and /signup, the floating top navbar already displays the brand logo and dashboard links */}
@@ -432,7 +454,7 @@ export function SignupModal({
             >
               {authMode === "login" && (
                 <motion.div
-                  layoutId="mobile-auth-tab"
+                  layoutId={prefersReduced ? undefined : "mobile-auth-tab"}
                   className="absolute inset-0 bg-emerald-500/20 border border-emerald-400/40 rounded-xl -z-10 shadow-sm"
                   transition={{ type: "spring", stiffness: 350, damping: 30 }}
                 />
@@ -453,7 +475,7 @@ export function SignupModal({
             >
               {authMode === "signup" && (
                 <motion.div
-                  layoutId="mobile-auth-tab"
+                  layoutId={prefersReduced ? undefined : "mobile-auth-tab"}
                   className="absolute inset-0 bg-emerald-500/20 border border-emerald-400/40 rounded-xl -z-10 shadow-sm"
                   transition={{ type: "spring", stiffness: 350, damping: 30 }}
                 />
@@ -491,18 +513,17 @@ export function SignupModal({
               initial={false}
               animate={{
                 opacity: authMode === "login" ? 1 : 0.08,
-                x: authMode === "login" ? 0 : -20,
-                scale: authMode === "login" ? 1 : 0.97,
-                filter: authMode === "login" ? "blur(0px)" : "blur(2px)",
+                x: authMode === "login" ? 0 : prefersReduced ? 0 : -20,
+                scale: authMode === "login" ? 1 : prefersReduced ? 1 : 0.97,
               }}
               transition={{
-                duration: 0.45,
+                duration: prefersReduced ? 0.12 : 0.36,
                 ease: [0.16, 1, 0.3, 1],
               }}
               aria-hidden={authMode !== "login"}
               inert={authMode !== "login" ? true : undefined}
               className={cn(
-                "absolute top-0 left-0 w-1/2 h-full px-8 lg:px-10 py-8 flex flex-col justify-between transition-all",
+                "absolute top-0 left-0 w-1/2 h-full px-8 lg:px-10 py-8 flex flex-col justify-between",
                 authMode === "login"
                   ? "pointer-events-auto z-10"
                   : "pointer-events-none select-none z-0"
@@ -679,18 +700,17 @@ export function SignupModal({
               initial={false}
               animate={{
                 opacity: authMode === "signup" ? 1 : 0.08,
-                x: authMode === "signup" ? 0 : 20,
-                scale: authMode === "signup" ? 1 : 0.97,
-                filter: authMode === "signup" ? "blur(0px)" : "blur(2px)",
+                x: authMode === "signup" ? 0 : prefersReduced ? 0 : 20,
+                scale: authMode === "signup" ? 1 : prefersReduced ? 1 : 0.97,
               }}
               transition={{
-                duration: 0.45,
+                duration: prefersReduced ? 0.12 : 0.36,
                 ease: [0.16, 1, 0.3, 1],
               }}
               aria-hidden={authMode !== "signup"}
               inert={authMode !== "signup" ? true : undefined}
               className={cn(
-                "absolute top-0 left-1/2 w-1/2 h-full px-8 lg:px-10 py-8 flex flex-col justify-between transition-all",
+                "absolute top-0 left-1/2 w-1/2 h-full px-8 lg:px-10 py-8 flex flex-col justify-between",
                 authMode === "signup"
                   ? "pointer-events-auto z-10"
                   : "pointer-events-none select-none z-0"
@@ -895,10 +915,10 @@ export function SignupModal({
                   {authMode === "signup" ? (
                     <motion.div
                       key="overlay-welcome-back"
-                      initial={{ opacity: 0, x: -18, filter: "blur(4px)" }}
-                      animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-                      exit={{ opacity: 0, x: 18, filter: "blur(4px)" }}
-                      transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+                      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -18 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 18 }}
+                      transition={{ duration: prefersReduced ? 0.12 : 0.32, ease: [0.16, 1, 0.3, 1] }}
                       className="absolute inset-0 flex flex-col justify-between"
                     >
                       <div className="space-y-4">
@@ -938,8 +958,8 @@ export function SignupModal({
 
                       <div className="pt-2">
                         <motion.button
-                          whileHover={{ scale: 1.03, y: -1 }}
-                          whileTap={{ scale: 0.97 }}
+                          whileHover={prefersReduced ? undefined : { scale: 1.03, y: -1 }}
+                          whileTap={prefersReduced ? undefined : { scale: 0.97 }}
                           transition={{ type: "spring", stiffness: 400, damping: 25 }}
                           type="button"
                           data-testid="overlay-signin-btn"
@@ -947,7 +967,7 @@ export function SignupModal({
                             setAuthMode("login");
                             setSubmitError(null);
                           }}
-                          className="px-7 py-2.5 min-h-[42px] rounded-full border border-emerald-400/35 bg-emerald-500/15 hover:bg-emerald-500/25 text-white font-semibold text-xs tracking-wide transition-all shadow-lg flex items-center gap-2 group cursor-pointer"
+                          className="px-7 py-2.5 min-h-[42px] rounded-full border border-emerald-400/35 bg-emerald-500/15 hover:bg-emerald-500/25 text-white font-semibold text-xs tracking-wide transition-colors shadow-lg flex items-center gap-2 group cursor-pointer"
                         >
                           <span>Sign In</span>
                           <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
@@ -957,10 +977,10 @@ export function SignupModal({
                   ) : (
                     <motion.div
                       key="overlay-hello-friend"
-                      initial={{ opacity: 0, x: 18, filter: "blur(4px)" }}
-                      animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-                      exit={{ opacity: 0, x: -18, filter: "blur(4px)" }}
-                      transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+                      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 18 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -18 }}
+                      transition={{ duration: prefersReduced ? 0.12 : 0.32, ease: [0.16, 1, 0.3, 1] }}
                       className="absolute inset-0 flex flex-col justify-between"
                     >
                       <div className="space-y-4">
@@ -1000,8 +1020,8 @@ export function SignupModal({
 
                       <div className="pt-2">
                         <motion.button
-                          whileHover={{ scale: 1.03, y: -1 }}
-                          whileTap={{ scale: 0.97 }}
+                          whileHover={prefersReduced ? undefined : { scale: 1.03, y: -1 }}
+                          whileTap={prefersReduced ? undefined : { scale: 0.97 }}
                           transition={{ type: "spring", stiffness: 400, damping: 25 }}
                           type="button"
                           data-testid="overlay-create-account-btn"
@@ -1009,7 +1029,7 @@ export function SignupModal({
                             setAuthMode("signup");
                             setSubmitError(null);
                           }}
-                          className="px-7 py-2.5 min-h-[42px] rounded-full border border-emerald-400/35 bg-emerald-500/15 hover:bg-emerald-500/25 text-white font-semibold text-xs tracking-wide transition-all shadow-lg flex items-center gap-2 group cursor-pointer"
+                          className="px-7 py-2.5 min-h-[42px] rounded-full border border-emerald-400/35 bg-emerald-500/15 hover:bg-emerald-500/25 text-white font-semibold text-xs tracking-wide transition-colors shadow-lg flex items-center gap-2 group cursor-pointer"
                         >
                           <span>Create Account</span>
                           <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
@@ -1030,10 +1050,10 @@ export function SignupModal({
               {authMode === "signup" ? (
                 <motion.div
                   key="mobile-signup-view"
-                  initial={{ opacity: 0, x: 24, filter: "blur(4px)" }}
-                  animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-                  exit={{ opacity: 0, x: -24, filter: "blur(4px)" }}
-                  transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                  initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 24 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -24 }}
+                  transition={{ duration: prefersReduced ? 0.12 : 0.28, ease: [0.16, 1, 0.3, 1] }}
                   className="space-y-4"
                 >
                   <div>
@@ -1157,10 +1177,10 @@ export function SignupModal({
               ) : (
                 <motion.div
                   key="mobile-login-view"
-                  initial={{ opacity: 0, x: -24, filter: "blur(4px)" }}
-                  animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-                  exit={{ opacity: 0, x: 24, filter: "blur(4px)" }}
-                  transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                  initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -24 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 24 }}
+                  transition={{ duration: prefersReduced ? 0.12 : 0.28, ease: [0.16, 1, 0.3, 1] }}
                   className="space-y-4"
                 >
                   <div>

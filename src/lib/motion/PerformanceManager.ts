@@ -57,23 +57,30 @@ class PerformanceManagerEngine {
 
   public startFPSMonitoring() {
     if (typeof window === "undefined" || this.isMonitoring) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden) {
+      return;
+    }
+
+    const SAMPLE_WINDOW_FRAMES = 45;
     this.isMonitoring = true;
     this.lastFrameTime = performance.now();
     this.frameTimes = [];
 
     const checkFrame = (now: number) => {
-      if (!this.isMonitoring) return;
+      if (!this.isMonitoring || document.hidden) {
+        this.stopFPSMonitoring();
+        return;
+      }
 
       const delta = now - this.lastFrameTime;
       this.lastFrameTime = now;
+      if (delta > 0 && delta < 250) {
+        this.frameTimes.push(delta);
+      }
 
-      // Delta > 22ms means < 45 FPS
-      this.frameTimes.push(delta);
-      if (this.frameTimes.length > 30) {
-        this.frameTimes.shift();
-
-        // Calculate average FPS over last 30 frames
-        const avgDelta = this.frameTimes.reduce((a, b) => a + b, 0) / 30;
+      if (this.frameTimes.length >= SAMPLE_WINDOW_FRAMES) {
+        const avgDelta =
+          this.frameTimes.reduce((a, b) => a + b, 0) / this.frameTimes.length;
         const currentFPS = 1000 / avgDelta;
 
         if (currentFPS < 40 && this.currentTier === "HIGH") {
@@ -81,6 +88,9 @@ class PerformanceManagerEngine {
         } else if (currentFPS < 30 && this.currentTier === "MEDIUM") {
           this.setTier("LOW");
         }
+
+        this.stopFPSMonitoring();
+        return;
       }
 
       this.monitorRafId = requestAnimationFrame(checkFrame);

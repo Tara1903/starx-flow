@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { motion, useReducedMotion } from "motion/react";
 
 interface SpatialScrollSceneProps {
   id?: string;
@@ -18,7 +17,6 @@ export function SpatialScrollScene({
   className = "",
   ambientBeam = "none",
 }: SpatialScrollSceneProps) {
-  const prefersReduced = useReducedMotion();
 
   const beamMap = {
     top: "radial-gradient(circle at 50% 0%, rgba(16,185,129,0.14) 0%, transparent 60%)",

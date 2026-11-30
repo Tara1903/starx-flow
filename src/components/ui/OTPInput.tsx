@@ -231,7 +231,7 @@ export function OTPInput({
                 {/* Active Top Edge Liquid Highlight Accent */}
                 {isFocused && !error && !success && (
                   <motion.div
-                    layoutId="otp-active-glow-top"
+                    layoutId={prefersReduced ? undefined : "otp-active-glow-top"}
                     className="absolute top-0 inset-x-2 h-[2px] bg-gradient-to-r from-transparent via-emerald-300 to-transparent"
                     transition={{ type: "spring", stiffness: 450, damping: 30 }}
                   />
@@ -239,19 +239,19 @@ export function OTPInput({
 
                 {/* Animated Pulsing Beam Cursor (Reference Frame 001/002) */}
                 {isFocused && !isFilled && !disabled && !isVerifying && !success && (
-                  <motion.span
-                    animate={
-                      prefersReduced
-                        ? { opacity: 1 }
-                        : { opacity: [1, 0, 1] }
-                    }
-                    transition={{
-                      repeat: Infinity,
-                      duration: 0.85,
-                      ease: "easeInOut",
-                    }}
-                    className="w-[2px] h-5 sm:h-6 bg-emerald-400 rounded-full pointer-events-none shadow-[0_0_8px_rgba(52,211,153,0.8)]"
-                  />
+                  prefersReduced ? (
+                    <span className="w-[2px] h-5 sm:h-6 bg-emerald-400 rounded-full pointer-events-none shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+                  ) : (
+                    <motion.span
+                      animate={{ opacity: [1, 0, 1] }}
+                      transition={{
+                        repeat: Infinity,
+                        duration: 0.85,
+                        ease: "easeInOut",
+                      }}
+                      className="w-[2px] h-5 sm:h-6 bg-emerald-400 rounded-full pointer-events-none shadow-[0_0_8px_rgba(52,211,153,0.8)]"
+                    />
+                  )
                 )}
 
                 {/* Digit Entry Display with Spring Scale Transition */}
@@ -463,25 +463,29 @@ export function LiquidGlassOTPModalView({
               className="relative flex flex-col items-center justify-center py-6"
             >
               {/* Expanding Radial Ripple Waves */}
-              <motion.div
-                animate={{ scale: [0.8, 2.3], opacity: [0.8, 0] }}
-                transition={{
-                  repeat: Infinity,
-                  duration: 1.8,
-                  ease: "easeOut",
-                }}
-                className="absolute w-24 h-24 rounded-full border border-emerald-400/60 pointer-events-none"
-              />
-              <motion.div
-                animate={{ scale: [0.8, 2.8], opacity: [0.5, 0] }}
-                transition={{
-                  repeat: Infinity,
-                  duration: 1.8,
-                  delay: 0.45,
-                  ease: "easeOut",
-                }}
-                className="absolute w-24 h-24 rounded-full border border-emerald-400/40 pointer-events-none"
-              />
+              {!prefersReduced && (
+                <>
+                  <motion.div
+                    animate={{ scale: [0.8, 2.3], opacity: [0.8, 0] }}
+                    transition={{
+                      repeat: Infinity,
+                      duration: 1.8,
+                      ease: "easeOut",
+                    }}
+                    className="absolute w-24 h-24 rounded-full border border-emerald-400/60 pointer-events-none"
+                  />
+                  <motion.div
+                    animate={{ scale: [0.8, 2.8], opacity: [0.5, 0] }}
+                    transition={{
+                      repeat: Infinity,
+                      duration: 1.8,
+                      delay: 0.45,
+                      ease: "easeOut",
+                    }}
+                    className="absolute w-24 h-24 rounded-full border border-emerald-400/40 pointer-events-none"
+                  />
+                </>
+              )}
 
               {/* Ambient Emerald Glow Backdrop */}
               <div className="absolute w-36 h-36 rounded-full bg-emerald-500/20 blur-2xl pointer-events-none" />
@@ -520,7 +524,7 @@ export function LiquidGlassOTPModalView({
               {/* Dashed Circular Orbit Track */}
               <div className="absolute w-44 h-44 rounded-full border border-dashed border-emerald-500/30 pointer-events-none" />
               <div className="absolute w-28 h-28 rounded-full border border-emerald-500/15 pointer-events-none" />
-              <div className="absolute w-20 h-20 rounded-full bg-emerald-500/15 blur-xl animate-pulse pointer-events-none" />
+              <div className="absolute w-24 h-24 rounded-full bg-emerald-500/15 motion-reduce:animate-none animate-pulse pointer-events-none" />
 
               {/* Sweeping Radar Arc */}
               {!prefersReduced && (
@@ -554,7 +558,7 @@ export function LiquidGlassOTPModalView({
                       style={{
                         transform: `translate(${x}px, ${y}px)`,
                       }}
-                      className="absolute w-10 h-10 rounded-xl bg-[#0a1c15]/95 border border-emerald-400/70 flex items-center justify-center shadow-[0_0_16px_rgba(16,185,129,0.35)] backdrop-blur-md"
+                      className="absolute w-10 h-10 rounded-xl bg-[#0a1c15]/95 border border-emerald-400/70 flex items-center justify-center shadow-[0_0_16px_rgba(16,185,129,0.35)]"
                     >
                       {/* Counter-rotate text so digits stay upright while orbiting */}
                       <motion.span

@@ -787,8 +787,8 @@ h3 {
   right: 0;
   height: 64px;
   background: rgba(5, 5, 5, 0.95);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   display: flex;
   align-items: center;
@@ -930,8 +930,8 @@ h3 {
   left: 0;
   right: 0;
   background: rgba(10, 10, 10, 0.98);
-  backdrop-filter: blur(40px);
-  -webkit-backdrop-filter: blur(40px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 20px 20px 0 0;
   z-index: 60;
@@ -996,6 +996,7 @@ h3 {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
   .glass-tilt:hover {
     transform: none !important;
@@ -1627,16 +1628,21 @@ input[type=range]::-moz-range-thumb {
     transparent 100%
   );
   transform: skewX(-18deg);
+  opacity: 0;
   pointer-events: none;
-  animation: liquid-sheen-glide 9s var(--ease-standard) infinite;
+}
+
+.liquid-glass-sheen:hover::after,
+.liquid-glass-sheen:focus-visible::after {
+  animation: liquid-sheen-glide 1.4s var(--ease-standard) 1;
 }
 
 @keyframes liquid-sheen-glide {
-  0%, 72% {
+  0% {
     transform: translateX(0) skewX(-18deg);
     opacity: 0;
   }
-  78% {
+  25% {
     opacity: 0.85;
   }
   100% {
@@ -1989,11 +1995,16 @@ input[type=range]::-moz-range-thumb {
   .volumetric-glass-card,
   .liquid-glass,
   .glass-premium,
+  .glass-panel,
+  .glass-card,
   .glass-card-obsidian,
   .glass-hero,
   .glass-focus,
   .glass-dock,
   .glass-shell,
+  .spatial-glass-card,
+  .setup-drawer,
+  .mobile-nav,
   .console-surface-topbar {
     background: #121715 !important;
     background-image: none !important;
