@@ -1,6 +1,6 @@
 // Uses only the disposable Supabase HTTP fixture and a local Next production build.
 import assert from 'node:assert/strict';
-import { email, password, personalWorkspace, startFixture, tables } from './fixture.mjs';
+import { email, failures, password, personalWorkspace, startFixture, tables } from './fixture.mjs';
 
 const origin = 'http://127.0.0.1:3243';
 const fixture = await startFixture();
@@ -16,10 +16,18 @@ try {
   assert.equal(configuration.status, 200);
   assert.equal(tables.get('business_receptionist_profiles')?.[0]?.business_name, 'QA Reception');
 
-  const intake = await fetch(origin + '/api/chat', {
+  const sendIntake = () => fetch(origin + '/api/chat', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ organizationId: personalWorkspace.id, message: 'Please let me speak to a human.' }),
   });
+  failures.add('POST rpc/get_usage_period_totals');
+  try {
+    assert.equal((await sendIntake()).status, 503);
+    assert.equal(tables.get('conversations')?.length || 0, 0);
+  } finally {
+    failures.delete('POST rpc/get_usage_period_totals');
+  }
+  const intake = await sendIntake();
   assert.equal(intake.status, 200);
   const conversation = await intake.json();
   assert.equal(conversation.requiresHandoff, true);
@@ -27,6 +35,9 @@ try {
   const stored = tables.get('conversations')?.find(row => row.id === conversation.conversationId);
   assert.equal(stored?.organization_id, personalWorkspace.id);
   assert.equal(stored?.control_mode, 'human');
+  const usage = await fetch(origin + '/api/usage/summary', { headers });
+  assert.equal(usage.status, 200);
+  assert.equal((await usage.json()).summary.metrics.web_chat_messages.currentUsage, 1);
 
   const appointmentDraft = {
     customer_name: 'QA Visitor', service_name: 'Consultation', timezone: 'UTC',

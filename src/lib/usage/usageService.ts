@@ -12,7 +12,7 @@ import {
   MonthlyUsageSummary,
 } from './types';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
-import { CANONICAL_PLANS, normalizePlanId } from '../plans';
+import { CANONICAL_PLANS } from '../plans';
 import { isValidUuid } from '../crm/organizationHelper';
 
 export const CONFIGURABLE_PLANS: Record<string, PlanConfig> = {
@@ -120,8 +120,9 @@ export class UsageService {
   /**
    * Builds an in-memory aggregation key for rapid lookup.
    */
-  private static getAggregateKey(userId: string, metric: UsageMetricType, period: string): string {
-    return `${userId}:${metric}:${period}`;
+  private static getAggregateKey(userId: string, organizationId: string | null | undefined, metric: UsageMetricType, period: string): string {
+    const scope = organizationId ? `workspace:${organizationId}` : `personal:${userId}`;
+    return `${scope}:${metric}:${period}`;
   }
 
   /**
@@ -129,8 +130,8 @@ export class UsageService {
    */
   static getCurrentPeriod(): string {
     const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const y = now.getUTCFullYear();
+    const m = String(now.getUTCMonth() + 1).padStart(2, '0');
     return `${y}-${m}`;
   }
 
@@ -139,12 +140,14 @@ export class UsageService {
    */
   static async recordUsage(event: UsageEvent): Promise<UsageRecordResult> {
     const { userId, organizationId, metricType, quantity, idempotencyKey } = event;
+    const period = this.getCurrentPeriod();
+    const aggKey = this.getAggregateKey(userId, organizationId, metricType, period);
 
     // 1. Idempotency Check: prevent duplicate billing on retried requests
     if (idempotencyKey) {
-      if (this.recordedKeys.has(idempotencyKey)) {
-        const period = this.getCurrentPeriod();
-        const currentTotal = this.inMemoryTotals.get(this.getAggregateKey(userId, metricType, period)) || 0;
+      const scopedKey = `${aggKey}:${idempotencyKey}`;
+      if (this.recordedKeys.has(scopedKey)) {
+        const currentTotal = this.inMemoryTotals.get(aggKey) || 0;
         return {
           success: true,
           recorded: false,
@@ -154,7 +157,7 @@ export class UsageService {
           newMonthlyTotal: currentTotal,
         };
       }
-      this.recordedKeys.set(idempotencyKey, Date.now());
+      this.recordedKeys.set(scopedKey, Date.now());
       // Evict old keys if map exceeds 5000 entries
       if (this.recordedKeys.size > 5000) {
         const oldest = this.recordedKeys.keys().next().value;
@@ -162,8 +165,6 @@ export class UsageService {
       }
     }
 
-    const period = this.getCurrentPeriod();
-    const aggKey = this.getAggregateKey(userId, metricType, period);
     const prev = this.inMemoryTotals.get(aggKey) || 0;
     const newTotal = prev + quantity;
     this.inMemoryTotals.set(aggKey, newTotal);
@@ -253,43 +254,27 @@ export class UsageService {
 
   private static async getPersistedPeriodTotals(
     userId: string,
-    organizationId?: string | null
+    organizationId: string | null | undefined,
+    period: string,
   ): Promise<Partial<Record<UsageMetricType, number>>> {
     if (!isSupabaseAdminConfigured || (!isValidUuid(userId) && !isValidUuid(organizationId))) {
       return {};
     }
 
-    try {
-      const monthStart = new Date();
-      monthStart.setUTCDate(1);
-      monthStart.setUTCHours(0, 0, 0, 0);
-
-      let query = supabaseAdmin
-        .from('usage_records')
-        .select('metric_type, quantity')
-        .gte('recorded_at', monthStart.toISOString())
-        .limit(5000);
-
-      if (isValidUuid(organizationId) && isValidUuid(userId) && organizationId !== userId) {
-        query = query.or(`organization_id.eq.${organizationId},user_id.eq.${userId}`);
-      } else if (isValidUuid(organizationId)) {
-        query = query.eq('user_id', organizationId);
-      } else {
-        query = query.eq('user_id', userId);
-      }
-
-      const { data, error } = await query;
-      if (error || !data) return {};
-
-      const totals: Partial<Record<UsageMetricType, number>> = {};
-      for (const row of data as Array<{ metric_type: UsageMetricType; quantity: number }>) {
-        const m = row.metric_type;
-        totals[m] = (totals[m] || 0) + (Number(row.quantity) || 0);
-      }
-      return totals;
-    } catch {
-      return {};
+    const start = new Date(`${period}-01T00:00:00.000Z`);
+    const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+    const { data, error } = await supabaseAdmin.rpc('get_usage_period_totals', {
+      p_user_id: isValidUuid(userId) ? userId : null,
+      p_organization_id: isValidUuid(organizationId) ? organizationId : null,
+      p_start: start.toISOString(),
+      p_end: end.toISOString(),
+    });
+    if (error || !Array.isArray(data)) throw new UsageReadError('Could not load monthly usage.');
+    const totals: Partial<Record<UsageMetricType, number>> = Object.create(null);
+    for (const row of data as Array<{ metric_type: UsageMetricType; total: number | string }>) {
+      totals[row.metric_type] = Number(row.total);
     }
+    return totals;
   }
 
   /**
@@ -321,9 +306,9 @@ export class UsageService {
     }
 
     const period = this.getCurrentPeriod();
-    const aggKey = this.getAggregateKey(userId, metricType, period);
-    const memUsage = this.inMemoryTotals.get(aggKey) || 0;
-    const dbTotals = await this.getPersistedPeriodTotals(userId, organizationId);
+    const aggKey = this.getAggregateKey(userId, organizationId, metricType, period);
+    const memUsage = isSupabaseAdminConfigured ? 0 : this.inMemoryTotals.get(aggKey) || 0;
+    const dbTotals = await this.getPersistedPeriodTotals(userId, organizationId, period);
     const dbUsage = dbTotals[metricType] || 0;
     const currentUsage = Math.max(memUsage, dbUsage);
 
@@ -351,11 +336,11 @@ export class UsageService {
    * Returns a complete monthly usage breakdown across all metrics for a tenant.
    */
   static async getMonthlySummary(userId: string, organizationId?: string | null): Promise<MonthlyUsageSummary> {
+    const period = this.getCurrentPeriod();
     const [plan, dbTotals] = await Promise.all([
       this.resolveUserPlan(userId, organizationId),
-      this.getPersistedPeriodTotals(userId, organizationId),
+      this.getPersistedPeriodTotals(userId, organizationId, period),
     ]);
-    const period = this.getCurrentPeriod();
 
     const metricsList: UsageMetricType[] = [
       'ai_requests',
@@ -374,8 +359,8 @@ export class UsageService {
     const metricsSummary: Record<UsageMetricType, { currentUsage: number; limit: number; percentUsed: number }> = {} as any;
 
     for (const m of metricsList) {
-      const aggKey = this.getAggregateKey(userId, m, period);
-      const memUsage = this.inMemoryTotals.get(aggKey) || 0;
+      const aggKey = this.getAggregateKey(userId, organizationId, m, period);
+      const memUsage = isSupabaseAdminConfigured ? 0 : this.inMemoryTotals.get(aggKey) || 0;
       const currentUsage = Math.max(memUsage, dbTotals[m] || 0);
       const limit = plan.limits[m] ?? -1;
       const percentUsed = limit === -1 ? 0 : Math.min(100, Math.round((currentUsage / limit) * 100));
@@ -395,3 +380,5 @@ export class UsageService {
     };
   }
 }
+
+export class UsageReadError extends Error {}

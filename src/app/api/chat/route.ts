@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { IngestionGateway } from '@/lib/ingestion';
-import { UsageService } from '@/lib/usage/usageService';
+import { UsageReadError, UsageService } from '@/lib/usage/usageService';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { isValidUuid, lookupExistingOrganizationId } from '@/lib/crm/organizationHelper';
@@ -206,6 +206,9 @@ export async function POST(request: Request) {
       }
     );
   } catch (err: unknown) {
+    if (err instanceof UsageReadError) {
+      return NextResponse.json({ error: err.message }, { status: 503, headers: corsHeaders });
+    }
     console.error('[API /api/chat error]:', err);
     return NextResponse.json(
       { error: sanitizeClientError(err, 'Internal server error') },

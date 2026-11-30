@@ -57,6 +57,17 @@ export async function startFixture() {
     requests.push(operation);
     if (delays.has(operation)) await sleep(delays.get(operation));
     if (failures.has(operation)) return send(400,{message:'Test storage unavailable',code:'QA_REJECTED'});
+    if (table === 'rpc/get_usage_period_totals' && req.method === 'POST') {
+      const totals = new Map();
+      for (const row of tables.get('usage_records') || []) {
+        const scoped = body.p_organization_id ? row.organization_id === body.p_organization_id
+          : row.organization_id == null && row.user_id === body.p_user_id;
+        if (scoped && Date.parse(row.recorded_at) >= Date.parse(body.p_start) && Date.parse(row.recorded_at) < Date.parse(body.p_end)) {
+          totals.set(row.metric_type, (totals.get(row.metric_type) ?? 0) + Number(row.quantity));
+        }
+      }
+      return send(200, [...totals].map(([metric_type, total]) => ({ metric_type, total })));
+    }
     if (table === 'rpc/book_appointment_atomic' && req.method === 'POST') {
       const row = {
         id: randomUUID(), user_id: body.p_user_id, organization_id: body.p_org_id,
@@ -105,7 +116,7 @@ export async function startFixture() {
     }));
     if (req.method === 'HEAD') {res.setHeader('Content-Range','*/'+selected.length);return send(200);}
     let result = selected;
-    if (req.method === 'POST') {result = (Array.isArray(body) ? body : [body]).map(row => ({id:randomUUID(),created_at:new Date().toISOString(),...(table==='workflows'?{edit_version:0}:{}),...row}));rows.push(...result);}
+    if (req.method === 'POST') {result = (Array.isArray(body) ? body : [body]).map(row => ({id:randomUUID(),created_at:new Date().toISOString(),...(table==='workflows'?{edit_version:0}:{}),...(table==='usage_records'?{recorded_at:new Date().toISOString()}:{}),...row}));rows.push(...result);}
     if (req.method === 'PATCH') selected.forEach(row => { Object.assign(row,body); if(table==='workflows') row.edit_version++; });
     if (req.method === 'DELETE') tables.set(table,rows.filter(row => !selected.includes(row)));
     if (req.headers.accept?.includes('vnd.pgrst.object')) return result.length === 1 ? send(200,result[0]) : send(406,{code:'PGRST116',message:'Expected one row'});
