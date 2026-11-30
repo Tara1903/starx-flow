@@ -62,8 +62,8 @@
     "09": "PARTIALLY COMPLETE"
   },
   "currentPhase": "06",
-  "currentTask": "Finish remaining Phase 06 quota and entitlement work, then continue local release validation and authorized staging.",
-  "nextAction": "Design and test a durable web-chat quota reservation under concurrent requests. Tie Polar lifecycle to verified workspace entitlements without changing existing historical records. Continue other eligible workflows using the original matrix and run hosted gates only with the documented owner inputs.",
+  "currentTask": "Reconcile provider subscription lifecycle with verified workspace entitlements.",
+  "nextAction": "Bind checkout and subscription lifecycle to durable workspace ownership, verify out-of-order provider events, then apply plan restrictions to the remaining producers and management surfaces.",
   "baselineScore": {
     "workflowImplemented": 12,
     "workflowVerified": 4,
@@ -120,7 +120,9 @@
     "Scope analytics to the verified workspace and use exact booking and sequence counts",
     "Add the staging migration preflight, recovery procedure and requested evidence files",
     "Attribute AI usage to the verified workspace",
-    "Apply a bound to incoming Resend notification and retrieved message streams"
+    "Apply a bound to incoming Resend notification and retrieved message streams",
+    "Atomically admit and meter hosted-mode guest chat at the current configured workspace limit",
+    "Remove unused direct browser subscription mutations and fail closed on workspace plan read errors"
   ],
   "testResults": {
     "lint": "PASS, TypeScript and 295 design-audited files, zero violations",
@@ -129,7 +131,7 @@
     "releaseAuthContainment": "PASS, tenant role binding, guest identity and read-only payment contracts",
     "webBuild": "PASS, isolated Next 16.4.6 Webpack build, 146 generated static units",
     "android": "PASS, offline assembleDebug after mobile dashboard and durable appointment UI/API changes",
-    "migrations": "PASS, all 31 migration scripts in local PostgreSQL compatibility replay with btree_gist and auth/cron substitutes",
+    "migrations": "PASS, 32 migrations in local PostgreSQL compatibility replay",
     "npmAuditProduction": "PASS, zero known advisories in both full and production npm graphs",
     "secretScan": "PASS, tracked baseline scope and staged changes; Git history issuer verification remains open",
     "aiFixtures": "PASS, 7 groups with mocked Gemini and isolated database",
@@ -152,9 +154,11 @@
     "cleanReleaseCheck": "PASS at ae8f8ba, npm ci, lint, SEO, integrity and production build in a clean archive with a system-only environment",
     "workspaceAnalytics": "PASS, activated workspace scope, exact counts and database failure surfaced",
     "orchestratorUsage": "PASS, loopback route and deterministic assistant record chat, AI requests and AI conversations in the same workspace ledger",
-    "evidenceIndex": "PASS, all 18 requested evidence documents present with valid local links"
+    "evidenceIndex": "PASS, all 18 requested evidence documents present with valid local links",
+    "webChatAdmission": "PASS on local PostgreSQL replay and loopback route fixture. Tests cover last slot, sibling workspaces, changed plan, RPC grant, and scoped metering. No hosted use."
   },
   "gitCommits": [
+    "606c93b61eaf8cad45fb694fdbb6e87262833e37 fix: enforce atomic workspace chat quotas and remove stale billing writes",
     "0641f484431a805b8b7fd255e32309e1bc940263 fix: bound Resend webhook and message payloads",
     "0a33b28483e38782d6a8e233d54fc207b9689c18 fix: attribute AI usage to its verified workspace",
     "ae8f8ba053655dec8b4b3ac470cbf8c045580700 docs: complete the requested Codex evidence index",
@@ -206,8 +210,8 @@
     "Standard Resend staff intake needs controlled hosted receiving and a staff reply test",
     "Ambiguous provider send outcomes and hosted worker recovery still need verified delivery receipts",
     "Polar lifecycle concurrency, refund and out-of-order event handling need verification",
-    "Atomic quota reservation across parallel operations remains open. Event paths without request keys require a separate producer review.",
-    "Workspace seat limits use the stored organization plan. Polar subscription changes still need authoritative organization-level reconciliation."
+    "Workspace seat limits use the stored organization plan. Polar subscription changes still need authoritative organization-level reconciliation.",
+    "Guest chat counts admitted requests, including downstream failures. Other quota-bearing producers still need atomic enforcement and retry semantics."
   ],
-  "lastSuccessfulCheckpoint": "Passing isolated browser suite at 0a33b28, clean CLI release checks at ae8f8ba, Resend size-limit and signed fixture at 0641f48, and full 31-migration replay."
+  "lastSuccessfulCheckpoint": "Atomic web chat quota, canonical workspace usage plan resolution, and provider-only customer billing entry points at 606c93b."
 }

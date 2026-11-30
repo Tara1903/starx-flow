@@ -30,7 +30,7 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | orders | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | booking-payments | BROKEN | Creation and confirmation are withdrawn. Existing links expose status-independent read-only summaries. A compatible tenant merchant and settlement sandbox are required. |
 | subscriptions | PARTIALLY IMPLEMENTED | Signed fixtures verify exact Polar order totals, buyer and catalog matching, idempotent invoices and rollback. Sandbox settlement, lifecycle reconciliation and workspace entitlements remain open. |
-| usage-quotas | PARTIALLY IMPLEMENTED | Monthly reads scope complete totals to the verified workspace. Keyed writes deduplicate in PostgreSQL and report storage failure. Atomic quota consumption across concurrent requests remains open. |
+| usage-quotas | PARTIALLY IMPLEMENTED | Monthly reads scope complete totals to the verified workspace. Keyed writes deduplicate in PostgreSQL and report storage failure. Guest chat admission and metering are atomic at the workspace plan limit. Other producers still need equivalent enforcement. |
 | team-invites | PARTIALLY IMPLEMENTED | Reserve a seat against the configured workspace plan, receive a link into a first-party invite cookie, accept with confirmed identity and verify workspace selection on reload. Live provider email, new account confirmation and OAuth are open. |
 | tenant-rbac | BROKEN | Baseline evidence still applies. |
 | admin | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
