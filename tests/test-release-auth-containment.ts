@@ -5,6 +5,7 @@ import { supabaseAdmin } from '../src/lib/supabaseAdmin';
 import { WebChatAdapter } from '../src/lib/ingestion/adapters/webChatAdapter';
 import { GET as getInvite } from '../src/app/signup/invite/route';
 import * as paymentRoute from '../src/app/api/payments/[token]/route';
+import { POST as checkout } from '../src/app/api/billing/checkout/route';
 
 async function run() {
   const originalGetUser = supabaseAdmin.auth.getUser;
@@ -33,6 +34,12 @@ async function run() {
     assert.equal(owner.authenticated && owner.session.role, 'owner');
     const restricted = await authenticateStaffRequest(request, { targetOrganizationId: 'business-staff', requiredRole: 'admin' });
     assert.equal(!restricted.authenticated && restricted.status, 403);
+    for (const body of ['{', 'null', '{"planId":42}', '{"planId":"unknown"}']) {
+      const invalid = await checkout(new Request('http://localhost/api/billing/checkout', {
+        method: 'POST', headers: { authorization: 'Bearer synthetic-staff-session' }, body,
+      }));
+      assert.equal(invalid.status, 400);
+    }
   } finally {
     supabaseAdmin.auth.getUser = originalGetUser;
     supabaseAdmin.from = originalFrom;
