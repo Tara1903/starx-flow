@@ -13,6 +13,10 @@ const browser = await chromium.launch();
 const rows = [];
 async function worker(queue) {
   const context = await browser.newContext({ reducedMotion: 'reduce', serviceWorkers: 'block' });
+  const metaLoads = [];
+  context.on('request', request => {
+    if (new URL(request.url()).hostname === 'connect.facebook.net') metaLoads.push(request.url());
+  });
   await context.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
   const page = await context.newPage();
   let errors = [];
@@ -48,6 +52,7 @@ async function worker(queue) {
       }
       console.log(path, rows.at(-1).pass);
     }
+    assert.deepEqual(metaLoads, [], 'Public routes should not load the Instagram connection SDK');
   } finally { await context.close(); }
 }
 try {

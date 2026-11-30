@@ -31,9 +31,9 @@ export default function InstagramStep() {
     (window as any).fbAsyncInit = function() {
       (window as any).FB.init({
         appId,
-        autoLogAppEvents : true,
-        xfbml            : true,
-        version          : 'v18.0'
+        autoLogAppEvents: false,
+        xfbml: false,
+        version: 'v19.0'
       });
     };
 
@@ -87,7 +87,7 @@ export default function InstagramStep() {
         console.warn("Graph API fetch failed", apiErr);
       }
 
-      const finalIgAccountId = realIgAccountId || "178414000000000_oauth";
+      if (!realIgAccountId) throw new Error('Meta did not return a connected Instagram Professional account.');
       const user = useAuthStore.getState().user;
       if (!user) throw new Error("You must be logged in.");
 
@@ -99,7 +99,7 @@ export default function InstagramStep() {
           is_connected: true,
           credentials: {
             access_token: realPageToken,
-            ig_account_id: finalIgAccountId,
+            ig_account_id: realIgAccountId,
             page_id: realPageId,
             username: igUsername,
             updated_at: new Date().toISOString()
