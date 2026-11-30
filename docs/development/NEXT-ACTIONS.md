@@ -1,3 +1,3 @@
 # Next actions
 
-Follow the exact checkpoint in the [execution state](execution-state.json). Start staged implementation with provider-authoritative settlement, accepted invite persistence and one supported channel.
+Continue from the [execution state](execution-state.json). Use its exact next action for provider-independent inbox and calendar work. Run the [staged journey](STAGING-JOURNEY.md) when the approved services and accounts are available. Complete deposit settlement through the separate [merchant gate](BOOKING-DEPOSIT-PROVIDER-GATE.md).

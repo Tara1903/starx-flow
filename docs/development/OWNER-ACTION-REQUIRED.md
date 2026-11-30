@@ -1,3 +1,13 @@
 # Owner action required
 
-Confirm historical credentials were revoked or rotated at the issuing vendors. Supply a dedicated staging project and test-provider accounts through secure environment configuration. Provide signing and macOS access for release testing, competition eligibility criteria, and explicit approval for any production actions. Leave secrets out of this repository.
+| Gate | Exact input or authorization |
+|---|---|
+| Historical credentials | Confirm issuer-side revocation or rotation for the identified legacy Supabase service-role candidate and AI/email provider keys. Record vendor, key identifier and rotation date in private evidence. Do not paste key values into this repository. |
+| End-to-end staging | Supply a dedicated Vercel preview/staging hostname and separate Supabase project. Authorize migrations and writes only against that project. Supply two synthetic test workspace identities, an allowlisted sender and an inbox the owner controls. |
+| Invite email and signup | Configure a verified Resend sender and test recipient in staging. Add the staging signup callback URL to the Supabase Auth redirect allowlist, then verify password confirmation, OTP and any enabled Google sign-in. |
+| Staff booking migration | Check existing active appointment overlaps per workspace before applying the new exclusion constraint. Decide how any conflicting records should be reconciled. Rehearse rollback in staging. |
+| Model execution | Enable Gemini or NVIDIA on a dedicated test project, set a small approved budget, and allow a synthetic model probe through the staging workspace. Record provider/model, response eligibility, latency and trace ID. |
+| Booking settlement | Choose a provider that explicitly supports tenant merchants and in-person service deposits. Supply sandbox merchant and refund/dispute scope, then authorize controlled settlement testing. [Provider gate](BOOKING-DEPOSIT-PROVIDER-GATE.md) |
+| Native and submission | Provide macOS/Xcode and signing access for release verification, the official competition eligibility rules, and explicit approval before production changes or publication. |
+
+No staging identity or explicit model-test configuration was available in this workspace. Local environment entries were inspected for names only. Do not use development or production keys as staging credentials.

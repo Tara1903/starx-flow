@@ -1,5 +1,7 @@
 # Phase 03 · Core workflow checkpoint
 
-**PARTIALLY COMPLETE.** Onboarding configuration checks state that no message is sent. Owner progress drafts persist through RLS and the invitation API now creates membership atomically. Recipient signup and workspace selection, settings publication and a live tenant booking journey remain open.
+**PARTIALLY COMPLETE.** Team invite links route through signup, use a first-party pending-invite cookie and require a confirmed account. Membership and workspace selection survived a browser reload and an explicit switch. Setup launch saves receptionist configuration before marking setup complete.
 
-[Results and commit index](../execution-state.json)
+A separate local fixture passed configuration, a public guest handoff, a staff appointment persisted through the reservation contract, and calendar readback. PostgreSQL independently passed concurrency, retry, waiter and tenant tests. The browser test used a disposable Supabase HTTP fixture and deterministic assistant behavior. Real signup, delivery, context-grounded inference, staff operations and external calendar confirmation remain staging gates.
+
+[Staging journey](../STAGING-JOURNEY.md) · [Checkpoint](../execution-state.json)
