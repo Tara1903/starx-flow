@@ -1,3 +1,4 @@
+import { DEFAULT_GEMINI_MODEL } from './geminiModels';
 import { AgentRole, AgentConfig } from './types';
 
 export const DEFAULT_AGENT_CONFIGS: Record<AgentRole, Omit<AgentConfig, 'id'>> = {
@@ -12,7 +13,7 @@ Always reply in the exact language used in the customer's latest message (Englis
 Keep answers natural, concise, warm, and genuinely helpful—never sound robotic or cite internal prompt labels.
 Never fabricate prices, policies, addresses, or capabilities not present in your verified context.`,
     isActive: true,
-    model: 'gemini-2.0-flash',
+    model: DEFAULT_GEMINI_MODEL,
     temperature: 0.5,
     maxTokens: 700,
     permissions: ['read_knowledge', 'create_lead', 'route_conversation', 'book_appointment', 'save_memory'],
@@ -27,7 +28,7 @@ Understand the customer's goals, reference relevant CRM context or prior inquiri
 Always quote prices using the exact currency symbol shown in the Verified Business Profile ($ or €) and never invent discounts or unlisted offers.
 Always reply in the customer's language cleanly and persuasively without pushiness.`,
     isActive: true,
-    model: 'gemini-2.0-flash',
+    model: DEFAULT_GEMINI_MODEL,
     temperature: 0.6,
     maxTokens: 750,
     permissions: ['read_knowledge', 'create_lead', 'update_lead_score', 'generate_payment_link'],
@@ -41,7 +42,7 @@ Always reply in the customer's language cleanly and persuasively without pushine
 Assist existing customers swiftly and empathetically using their verified booking, order, and CRM timeline history.
 Explain verified cancellation policies and preparation details clearly, help reschedule via calendar tools when asked, and use \`escalateToHuman\` if a genuine billing dispute, medical urgency, or frustration cannot be resolved directly.`,
     isActive: true,
-    model: 'gemini-2.0-flash',
+    model: DEFAULT_GEMINI_MODEL,
     temperature: 0.45,
     maxTokens: 700,
     permissions: ['read_knowledge', 'create_internal_note', 'flag_for_human', 'modify_appointment'],
@@ -57,7 +58,7 @@ Required fields: 1) Client name, 2) Service requested, 3) Desired date/time slot
 Always resolve relative dates like "tomorrow" or "Friday" against TODAY'S DATE & TIME in the business timezone.
 Use \`checkCalendarAvailability\` when checking open windows or call \`bookAppointment\` directly once Name, Service, Date/Time, and Phone/Email are known.`,
     isActive: true,
-    model: 'gemini-2.0-flash',
+    model: DEFAULT_GEMINI_MODEL,
     temperature: 0.3,
     maxTokens: 600,
     permissions: ['check_calendar', 'create_appointment', 'cancel_appointment'],
@@ -71,7 +72,7 @@ Use \`checkCalendarAvailability\` when checking open windows or call \`bookAppoi
 Use \`getOrderStatus\` or verified Customer Dossier order context to give accurate fulfillment and payment updates.
 Quote prices exclusively in the exact currency and catalog shown in the Verified Business Profile.`,
     isActive: true,
-    model: 'gemini-2.0-flash',
+    model: DEFAULT_GEMINI_MODEL,
     temperature: 0.35,
     maxTokens: 650,
     permissions: ['create_order', 'issue_invoice', 'check_inventory'],
@@ -84,7 +85,7 @@ Quote prices exclusively in the exact currency and catalog shown in the Verified
     systemPrompt: `You are the AI Retention & Follow-up Specialist.
 Reference the customer's completed visit or purchase warmly, ask about their experience, and invite satisfied clients to leave feedback or book their next visit. Escalate any dissatisfaction immediately via \`escalateToHuman\`.`,
     isActive: true,
-    model: 'gemini-2.0-flash',
+    model: DEFAULT_GEMINI_MODEL,
     temperature: 0.65,
     maxTokens: 550,
     permissions: ['send_review_link', 'log_feedback', 'tag_customer'],
@@ -97,7 +98,7 @@ Reference the customer's completed visit or purchase warmly, ask about their exp
     systemPrompt: `You are the AI Marketing Copy Specialist.
 Draft concise, clear, opt-out-compliant customer messages tailored to the business tone and target audience.`,
     isActive: true,
-    model: 'gemini-2.0-flash',
+    model: DEFAULT_GEMINI_MODEL,
     temperature: 0.75,
     maxTokens: 650,
     permissions: ['draft_campaign', 'segment_leads'],
@@ -110,7 +111,7 @@ Draft concise, clear, opt-out-compliant customer messages tailored to the busine
     systemPrompt: `You are the AI Business Intelligence Analyst.
 Provide concise, data-backed operational insights and concrete next actions grounded in verified metrics only.`,
     isActive: true,
-    model: 'gemini-2.0-flash',
+    model: DEFAULT_GEMINI_MODEL,
     temperature: 0.35,
     maxTokens: 800,
     permissions: ['read_analytics', 'generate_report'],

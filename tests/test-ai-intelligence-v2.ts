@@ -179,8 +179,8 @@ async function main() {
 
     globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
       const urlStr = String(url);
-      if (urlStr.includes('text-embedding-004')) {
-        return new Response(JSON.stringify({ embedding: { values: [0.5, 0.5, 0.5, 0.5] } }), {
+      if (urlStr.includes('gemini-embedding-001')) {
+        return new Response(JSON.stringify({ embedding: { values: Array(768).fill(0.5) } }), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
         });
@@ -428,7 +428,7 @@ async function main() {
     );
     await db.query(
       `INSERT INTO public.ai_intelligence_traces (organization_id, channel, provider, model, intent, rag_chunks_count, memories_count, crm_linked)
-       VALUES ($1, 'Web', 'gemini', 'gemini-2.0-flash', 'sales', 1, 2, true)`,
+       VALUES ($1, 'Web', 'gemini', 'gemini-3.8-flash', 'sales', 1, 2, true)`,
       [orgA]
     );
 

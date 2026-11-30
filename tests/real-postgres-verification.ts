@@ -1026,6 +1026,34 @@ async function runRealPostgresTests() {
     'fail_receptionist_job resets status to pending with backoff and increments attempts'
   );
 
+  const scopedMigration = fs.readFileSync(
+    path.join(process.cwd(), 'supabase/migrations/20261130154449_tenant_scoped_receptionist_jobs.sql'),
+    'utf-8'
+  );
+  await db.exec(scopedMigration);
+  await db.query(
+    "insert into receptionist_jobs (organization_id, target_id, channel, recipient, job_type, scheduled_for, idempotency_key) values ($1, gen_random_uuid(), 'whatsapp', 'synthetic-alpha', 'appointment_reminder', now(), 'scope-test-alpha'), ($2, gen_random_uuid(), 'whatsapp', 'synthetic-beta', 'appointment_reminder', now(), 'scope-test-beta')",
+    [orgAlphaId, orgBetaId]
+  );
+  await db.query('set role service_role');
+  const scopedJobs = await db.query<{ organization_id: string; idempotency_key: string }>(
+    "select organization_id, idempotency_key from claim_receptionist_jobs('scoped-worker', 10, 60, $1::uuid)",
+    [orgAlphaId]
+  );
+  assert(
+    scopedJobs.rows.some(row => row.idempotency_key === 'scope-test-alpha')
+      && scopedJobs.rows.every(row => row.organization_id === orgAlphaId),
+    'a tenant worker claims only eligible jobs for its selected workspace'
+  );
+  const globalJobs = await db.query<{ idempotency_key: string }>(
+    "select idempotency_key from claim_receptionist_jobs('scheduler-worker', 10, 60)"
+  );
+  assert(
+    globalJobs.rows.some(row => row.idempotency_key === 'scope-test-beta'),
+    'the service scheduler can still claim eligible jobs for other workspaces'
+  );
+  await db.query('reset role');
+
   console.log('\n========================================================================');
   console.log(`REAL POSTGRESQL TEST RESULTS: ${passed} PASSED, ${failed} FAILED`);
   console.log('========================================================================\n');

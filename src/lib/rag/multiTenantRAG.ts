@@ -1,7 +1,8 @@
+import { GEMINI_EMBEDDING_MODEL } from '../ai/geminiModels';
 /**
  * StarX-Flow Hybrid Semantic Multi-Tenant RAG Pipeline
  * Tenant-isolated (organization_id + user_id) document ingestion, semantic chunking,
- * Gemini embedding generation (`text-embedding-004`), cosine + lexical hybrid scoring,
+ * Gemini embedding generation (`Gemini Embedding`), cosine + lexical hybrid scoring,
  * and context assembly with grounded citations.
  */
 
@@ -91,7 +92,7 @@ export class MultiTenantRAG {
   }
 
   /**
-   * Generates a dense semantic embedding vector via Gemini text-embedding-004 (bounded timeout).
+   * Generates a dense semantic embedding vector via Gemini Gemini Embedding (bounded timeout).
    * Returns null gracefully when API key is missing or offline.
    */
   static async generateEmbedding(text: string): Promise<number[] | null> {
@@ -102,20 +103,21 @@ export class MultiTenantRAG {
 
     try {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${apiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_EMBEDDING_MODEL}:embedContent`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           signal: AbortSignal.timeout(2500),
           body: JSON.stringify({
             content: { parts: [{ text: text.slice(0, 2048) }] },
+            outputDimensionality: 768,
           }),
         }
       );
       if (!res.ok) return null;
       const data = await res.json();
       const values = data?.embedding?.values;
-      return Array.isArray(values) && values.length > 0 ? values : null;
+      return Array.isArray(values) && values.length === 768 && values.every(Number.isFinite) ? values : null;
     } catch {
       return null;
     }
@@ -231,7 +233,7 @@ export class MultiTenantRAG {
             chunk_index: c.chunkIndex,
             chunk_content: c.content,
             token_count: c.tokenCount,
-            embedding: c.embedding || null,
+            embedding: c.embedding ? { model: GEMINI_EMBEDDING_MODEL, values: c.embedding } : null,
           }));
           await client.from('knowledge_chunks').insert(chunkRows);
         }
@@ -307,13 +309,9 @@ export class MultiTenantRAG {
           `)
           .limit(120);
 
-        if (validOrg && validUser && organizationId !== userId) {
-          dbQuery = dbQuery.or(`organization_id.eq.${organizationId},user_id.eq.${userId}`);
-        } else if (validOrg) {
-          dbQuery = dbQuery.or(`organization_id.eq.${organizationId},user_id.eq.${organizationId}`);
-        } else {
-          dbQuery = dbQuery.eq('user_id', userId);
-        }
+        dbQuery = validOrg
+          ? dbQuery.eq('organization_id', organizationId)
+          : dbQuery.eq('user_id', userId).is('organization_id', null);
 
         const { data: dbChunks, error } = await dbQuery;
         if (!error && dbChunks) {
@@ -324,7 +322,7 @@ export class MultiTenantRAG {
               title: c.knowledge_documents?.title || 'Knowledge Base',
               sourceUrl: c.knowledge_documents?.source_url,
               content: c.chunk_content,
-              embedding: Array.isArray(c.embedding) ? c.embedding : null,
+              embedding: c.embedding?.model === GEMINI_EMBEDDING_MODEL && Array.isArray(c.embedding.values) ? c.embedding.values : null,
             });
           }
         }
@@ -337,7 +335,7 @@ export class MultiTenantRAG {
     for (const doc of this.inMemoryDocs.values()) {
       const matchesUser = Boolean(userId && doc.userId === userId);
       const matchesOrg = Boolean(organizationId && doc.organizationId === organizationId);
-      if (matchesUser || matchesOrg) {
+      if (organizationId ? matchesOrg : matchesUser && !doc.organizationId) {
         for (const c of doc.chunks) {
           const cid = `${doc.id}-chunk-${c.chunkIndex}`;
           if (!chunkMap.has(cid)) {

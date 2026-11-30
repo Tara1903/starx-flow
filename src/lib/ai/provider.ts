@@ -1,3 +1,4 @@
+import { getGeminiModel } from './geminiModels';
 import {
   AgentExecutionInput,
   AgentExecutionResult,
@@ -20,10 +21,6 @@ function getGeminiApiKey(): string {
 
 function getNvidiaApiKey(): string {
   return process.env.NVIDIA_API_KEY || '';
-}
-
-function getGeminiModel(): string {
-  return process.env.GEMINI_MODEL || 'gemini-2.0-flash';
 }
 
 function getNvidiaModel(): string {

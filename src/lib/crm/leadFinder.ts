@@ -1,3 +1,4 @@
+import { getGeminiModel } from '../ai/geminiModels';
 import { z } from 'zod';
 import { DocumentParser } from '../rag/documentParser';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
@@ -131,7 +132,7 @@ Website excerpt: ${params.websiteText.slice(0, 1200)}`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3500);
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(getGeminiModel())}:generateContent?key=${encodeURIComponent(geminiKey)}`,
       {
         method: 'POST',
         signal: controller.signal,
