@@ -148,7 +148,7 @@
     "usageTotals": "PASS, capped 5,000-row response replaced with two complete aggregate rows; tenant, UTC period and grants verified",
     "usageWrites": "PASS, exact workspace actor, durable keyed replay, distinct personal and sibling history, failure reporting and grants",
     "teamSeatReservations": "PASS, workspace roles, last seat, duplicate member, plan change, expiry and sibling workspace isolation",
-    "latestBrowserSnapshot": "PASS, isolated production build and 236 viewport checks, 105 forms, 48 browser journeys and two focused fixture journeys at the team-seat and scoped usage checkpoint. The separate latest browser rerun is in progress.",
+    "latestBrowserSnapshot": "PASS at 0a33b28, isolated Next production build, 236 viewport checks, 105 form cases, 48 browser journeys, zero page errors and two focused fixture journeys. The subsequent Resend intake change passed its dedicated signed fixture.",
     "cleanReleaseCheck": "PASS at ae8f8ba, npm ci, lint, SEO, integrity and production build in a clean archive with a system-only environment",
     "workspaceAnalytics": "PASS, activated workspace scope, exact counts and database failure surfaced",
     "orchestratorUsage": "PASS, loopback route and deterministic assistant record chat, AI requests and AI conversations in the same workspace ledger",
@@ -209,5 +209,5 @@
     "Atomic quota reservation across parallel operations remains open. Event paths without request keys require a separate producer review.",
     "Workspace seat limits use the stored organization plan. Polar subscription changes still need authoritative organization-level reconciliation."
   ],
-  "lastSuccessfulCheckpoint": "Clean release check at ae8f8ba, durable usage and team seats browser regression, 31-migration compatibility replay, and direct analytics, usage and email route checks."
+  "lastSuccessfulCheckpoint": "Passing isolated browser suite at 0a33b28, clean CLI release checks at ae8f8ba, Resend size-limit and signed fixture at 0641f48, and full 31-migration replay."
 }
