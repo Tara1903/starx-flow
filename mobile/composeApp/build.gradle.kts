@@ -27,6 +27,7 @@ kotlin {
     
     sourceSets {
         commonMain.dependencies {
+            implementation(libs.kotlinx.datetime)
             implementation(project(":shared"))
             implementation(compose.runtime)
             implementation(compose.foundation)

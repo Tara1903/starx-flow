@@ -307,16 +307,16 @@ class StarXApiClient(
     suspend fun getAppointments(): StarXResult<List<AppointmentDto>> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         return try {
-            val response = httpClient.get("$supabaseUrl/rest/v1/appointments?select=*&order=start_time.asc") {
-                header("apikey", supabaseAnonKey)
+            val response = httpClient.get("$baseUrl/api/appointments") {
                 header("Authorization", "Bearer $token")
             }
             if (response.status.isSuccess()) {
-                val list: List<AppointmentDto> = response.body()
-                StarXResult.Success(list)
+                StarXResult.Success(response.body<AppointmentsResponse>().appointments)
             } else {
                 StarXResult.Error("Failed to load appointments", statusCode = response.status.value)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             StarXResult.Error(e.message ?: "Network error loading appointments", e)
         }
@@ -512,23 +512,20 @@ class StarXApiClient(
     suspend fun createAppointment(request: CreateAppointmentRequest): StarXResult<AppointmentDto> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         return try {
-            val response = httpClient.post("$supabaseUrl/rest/v1/appointments") {
+            val response = httpClient.post("$baseUrl/api/appointments") {
                 contentType(ContentType.Application.Json)
-                header("apikey", supabaseAnonKey)
                 header("Authorization", "Bearer $token")
-                header("Prefer", "return=representation")
                 setBody(request)
             }
             if (response.status.isSuccess()) {
-                val list: List<AppointmentDto> = response.body()
-                if (list.isNotEmpty()) {
-                    StarXResult.Success(list.first())
-                } else {
-                    StarXResult.Error("Appointment created but empty record returned")
-                }
+                StarXResult.Success(response.body<AppointmentResponse>().appointment)
             } else {
-                StarXResult.Error("Failed to persist appointment to server", statusCode = response.status.value)
+                val message = if (response.status.value == 409) "An appointment already occupies this time."
+                else "Could not save the appointment. Please try again."
+                StarXResult.Error(message, statusCode = response.status.value)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             StarXResult.Error(e.message ?: "Network error creating appointment", e)
         }

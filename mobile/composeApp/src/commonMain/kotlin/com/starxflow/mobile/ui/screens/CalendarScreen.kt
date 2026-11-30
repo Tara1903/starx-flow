@@ -68,6 +68,11 @@ import com.starxflow.mobile.ui.theme.StarXTextMuted
 import com.starxflow.mobile.ui.theme.StarXTextPrimary
 import com.starxflow.mobile.ui.theme.StarXTextSecondary
 import com.starxflow.mobile.ui.viewmodel.CalendarViewModel
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 @Composable
 fun CalendarScreen(
@@ -79,11 +84,33 @@ fun CalendarScreen(
 
     var customerNameInput by remember { mutableStateOf("") }
     var serviceNameInput by remember { mutableStateOf("") }
-    var startTimeInput by remember { mutableStateOf("2026-11-15T10:00:00Z") }
-    var endTimeInput by remember { mutableStateOf("2026-11-15T11:00:00Z") }
+    var startTimeInput by remember { mutableStateOf("") }
+    var endTimeInput by remember { mutableStateOf("") }
 
-    val days = listOf("Today", "Tomorrow", "This Week", "Next Week")
+    val days = listOf("Today", "Tomorrow", "Next 7 Days", "Days 8–14")
     var selectedDayFilter by remember { mutableStateOf("Today") }
+
+    var submitting by remember { mutableStateOf(false) }
+    LaunchedEffect(state.isCreatingBooking, state.bookingError) {
+        if (submitting && !state.isCreatingBooking) {
+            submitting = false
+            if (state.bookingError == null) {
+                showBookingDialog = false
+                customerNameInput = ""
+                serviceNameInput = ""
+            }
+        }
+    }
+    val today = Clock.System.now().toLocalDateTime(TimeZone.UTC).date.toEpochDays()
+    val displayedAppointments = state.appointments.filter { appointment ->
+        val day = runCatching { Instant.parse(appointment.startTime).toLocalDateTime(TimeZone.UTC).date.toEpochDays() }.getOrNull()
+        day != null && when (selectedDayFilter) {
+            "Today" -> day == today
+            "Tomorrow" -> day == today + 1
+            "Next 7 Days" -> day in today until today + 7
+            else -> day in today + 7 until today + 14
+        }
+    }
 
     Column(
         modifier = modifier
@@ -106,7 +133,7 @@ fun CalendarScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Timezone: Europe/Berlin • Synced",
+                    text = "Schedule shown in UTC",
                     color = StarXTextMuted,
                     fontSize = 12.sp
                 )
@@ -188,16 +215,29 @@ fun CalendarScreen(
                     StarXTextField(
                         value = startTimeInput,
                         onValueChange = { startTimeInput = it },
-                        placeholder = "Start time (ISO-8601)",
+                        placeholder = "Start time (UTC, ISO 8601)",
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    Spacer(modifier = Modifier.height(8.dp))
+                    StarXTextField(
+                        value = endTimeInput,
+                        onValueChange = { endTimeInput = it },
+                        placeholder = "End time (UTC, ISO 8601)",
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     Spacer(modifier = Modifier.height(14.dp))
 
+                    state.bookingError?.let { error ->
+                        Text(text = error, color = StarXStatusError, fontSize = 12.sp)
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
                     StarXButton(
-                        text = "Confirm & Dispatch Notification",
+                        text = if (submitting) "Saving appointment…" else "Save appointment",
                         onClick = {
-                            if (customerNameInput.isNotBlank() && serviceNameInput.isNotBlank()) {
+                            if (!submitting && customerNameInput.isNotBlank() && serviceNameInput.isNotBlank() &&
+                                startTimeInput.isNotBlank() && endTimeInput.isNotBlank()) {
+                                submitting = true
                                 viewModel.createBooking(
                                     customerName = customerNameInput,
                                     customerPhone = null,
@@ -205,9 +245,6 @@ fun CalendarScreen(
                                     startTime = startTimeInput,
                                     endTime = endTimeInput
                                 )
-                                showBookingDialog = false
-                                customerNameInput = ""
-                                serviceNameInput = ""
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
@@ -216,10 +253,13 @@ fun CalendarScreen(
             }
         }
 
-        if (state.appointments.isEmpty()) {
+        if (state.error != null) {
+            Text(text = state.error.orEmpty(), color = StarXStatusError, fontSize = 12.sp)
+        }
+        if (displayedAppointments.isEmpty() && state.error == null && !state.isLoading) {
             EmptyState(
                 title = "No Bookings Scheduled",
-                description = "Your calendar has no active appointments for this timeframe. When customers book via WhatsApp AI Receptionist or Google Calendar, slots appear here.",
+                description = "No saved appointments in this date range.",
                 icon = Icons.Default.CalendarToday,
                 actionButtonText = "Schedule Appointment",
                 onActionClick = { showBookingDialog = true }
@@ -229,7 +269,7 @@ fun CalendarScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                items(state.appointments) { appt ->
+                items(displayedAppointments) { appt ->
                     StarXCard(tier = GlassTier.SUBTLE) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -267,7 +307,7 @@ fun CalendarScreen(
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = "${appt.serviceName} • 45 mins",
+                                        text = appt.serviceName,
                                         color = StarXTextSecondary,
                                         fontSize = 12.sp
                                     )

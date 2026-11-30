@@ -278,6 +278,12 @@ data class DashboardSummaryResponse(
 )
 
 @Serializable
+data class AppointmentsResponse(val appointments: List<AppointmentDto>)
+
+@Serializable
+data class AppointmentResponse(val appointment: AppointmentDto)
+
+@Serializable
 data class CreateAppointmentRequest(
     @SerialName("customer_name") val customerName: String,
     @SerialName("service_name") val serviceName: String,

@@ -68,7 +68,8 @@ class CalendarViewModel(
             customerPhone = customerPhone?.trim(),
             serviceName = serviceName.trim(),
             startTime = startTime,
-            endTime = endTime
+            endTime = endTime,
+            timezone = "UTC"
         )
 
         _uiState.value = _uiState.value.copy(isCreatingBooking = true, bookingError = null)

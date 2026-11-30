@@ -100,24 +100,9 @@ class CalendarRepositoryImpl(
     }
 
     override suspend fun createAppointment(appointment: Appointment): StarXResult<Appointment> {
-        val userId = sessions.current()?.scope?.userId
+        val scope = sessions.current()?.scope
             ?: return StarXResult.Error("Not authenticated", statusCode = 401)
 
-        // 1. Conflict detection against active appointments in cache / database
-        val existing = database.starXDatabaseQueries.selectAllAppointments(userId).executeAsList()
-        val hasConflict = existing.any { cached ->
-            if (cached.status == "cancelled") return@any false
-            // ISO-8601 string comparison window check: StartA < EndB && EndA > StartB
-            appointment.startTime < cached.endTime && appointment.endTime > cached.startTime
-        }
-
-        if (hasConflict) {
-            return StarXResult.Error(
-                "Time slot conflict detected. An appointment is already scheduled during this window."
-            )
-        }
-
-        // 2. Persist appointment to Supabase
         val request = com.starxflow.shared.data.network.CreateAppointmentRequest(
             customerName = appointment.customerName,
             serviceName = appointment.serviceName,
@@ -130,30 +115,36 @@ class CalendarRepositoryImpl(
             status = appointment.status
         )
 
-        val serverResult = apiClient.createAppointment(request)
-        val finalAppointment = if (serverResult is StarXResult.Success) {
-            val dto = serverResult.data
-            appointment.copy(id = dto.id)
-        } else {
-            appointment
+        val dto = when (val result = apiClient.createAppointment(request)) {
+            is StarXResult.Success -> result.data
+            is StarXResult.Error -> return result
+            StarXResult.Loading -> return StarXResult.Loading
         }
-
-        // Cache locally
-        database.starXDatabaseQueries.insertOrReplaceAppointment(
-            id = finalAppointment.id,
-            userId = userId,
-            organizationId = finalAppointment.organizationId,
-            leadId = finalAppointment.leadId,
-            customerName = finalAppointment.customerName,
-            customerPhone = finalAppointment.customerPhone,
-            customerEmail = finalAppointment.customerEmail,
-            serviceName = finalAppointment.serviceName,
-            startTime = finalAppointment.startTime,
-            endTime = finalAppointment.endTime,
-            timezone = finalAppointment.timezone,
-            status = finalAppointment.status,
-            notes = finalAppointment.notes
+        val finalAppointment = appointment.copy(
+            id = dto.id, userId = dto.userId, organizationId = dto.organizationId,
+            startTime = dto.startTime, endTime = dto.endTime, status = dto.status
         )
+
+        val saved = sessions.inScope(scope) {
+            // Cache locally
+            database.starXDatabaseQueries.insertOrReplaceAppointment(
+                id = finalAppointment.id,
+                userId = scope.userId,
+                organizationId = finalAppointment.organizationId,
+                leadId = finalAppointment.leadId,
+                customerName = finalAppointment.customerName,
+                customerPhone = finalAppointment.customerPhone,
+                customerEmail = finalAppointment.customerEmail,
+                serviceName = finalAppointment.serviceName,
+                startTime = finalAppointment.startTime,
+                endTime = finalAppointment.endTime,
+                timezone = finalAppointment.timezone,
+                status = finalAppointment.status,
+                notes = finalAppointment.notes
+            )
+
+        }
+        if (saved == null) return StarXResult.Error("Your active session changed.", statusCode = 401)
 
         return StarXResult.Success(finalAppointment)
     }
