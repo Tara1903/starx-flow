@@ -3,6 +3,7 @@
  * Tracks billable usage events, enforces plan quotas, and provides idempotent accounting.
  */
 
+import { createHash } from 'node:crypto';
 import {
   UsageMetricType,
   UsageEvent,
@@ -140,6 +141,24 @@ export class UsageService {
    */
   static async recordUsage(event: UsageEvent): Promise<UsageRecordResult> {
     const { userId, organizationId, metricType, quantity, idempotencyKey } = event;
+    if (isSupabaseAdminConfigured) {
+      if (!isValidUuid(userId) || (organizationId && !isValidUuid(organizationId))) {
+        return { success: false, recorded: false, duplicate: false, metricType, quantity, error: 'Usage scope is invalid.' };
+      }
+      const { data, error } = await supabaseAdmin.rpc('record_usage_event', {
+        p_user_id: userId,
+        p_organization_id: organizationId || null,
+        p_metric_type: metricType,
+        p_quantity: quantity,
+        p_idempotency_key: idempotencyKey ? createHash('sha256').update(idempotencyKey).digest('hex') : null,
+      });
+      if (error || typeof data !== 'boolean') {
+        console.warn('[UsageService] Could not persist usage event.');
+        return { success: false, recorded: false, duplicate: false, metricType, quantity, error: 'Could not persist usage event.' };
+      }
+      return { success: true, recorded: data, duplicate: !data, metricType, quantity };
+    }
+
     const period = this.getCurrentPeriod();
     const aggKey = this.getAggregateKey(userId, organizationId, metricType, period);
 
@@ -168,35 +187,6 @@ export class UsageService {
     const prev = this.inMemoryTotals.get(aggKey) || 0;
     const newTotal = prev + quantity;
     this.inMemoryTotals.set(aggKey, newTotal);
-
-    // 2. Persist to database (failure-safe: DB downtime will not crash customer requests)
-    try {
-      if (isSupabaseAdminConfigured && (isValidUuid(userId) || isValidUuid(organizationId))) {
-        const insertPayload: Record<string, any> = {
-          metric_type: metricType,
-          quantity,
-        };
-        if (isValidUuid(userId)) insertPayload.user_id = userId;
-        if (isValidUuid(organizationId)) insertPayload.organization_id = organizationId;
-
-        const { error: insertErr } = await supabaseAdmin.from('usage_records').insert(insertPayload);
-        if (insertErr && insertPayload.organization_id) {
-          // Graceful fallback if an environment hasn't applied organization_id column yet
-          delete insertPayload.organization_id;
-          await supabaseAdmin.from('usage_records').insert(insertPayload);
-        }
-      }
-
-      // Update organization usage counter if organizationId is passed
-      if (organizationId && isValidUuid(organizationId) && (metricType === 'ai_requests' || metricType === 'voice_minutes')) {
-        const col = metricType === 'ai_requests' ? 'monthly_ai_messages_used' : 'monthly_voice_minutes_used';
-        Promise.resolve(
-          supabaseAdmin.rpc('increment_org_usage', { org_id: organizationId, col_name: col, delta: quantity })
-        ).catch(() => {});
-      }
-    } catch (err: any) {
-      console.warn('[UsageService] Async database record warning (fallback in-memory preserved):', err.message);
-    }
 
     return {
       success: true,

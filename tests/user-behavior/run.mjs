@@ -26,10 +26,11 @@ const linked=[];
 let app;
 try {
   await Promise.all([ensureFree(3242),ensureFree(3243)]);
-  for(const name of ['src','package.json','package-lock.json','next.config.js','tsconfig.json','next-env.d.ts','postcss.config.mjs']) {
+  for(const name of ['src','tests/user-behavior','supabase/migrations','package.json','package-lock.json','next.config.js','tsconfig.json','next-env.d.ts','postcss.config.mjs']) {
     await cp(path.join(root,name),path.join(buildDir,name),{recursive:true});
   }
-  for(const name of ['node_modules','public']) {
+  await mkdir(path.join(root,'test-results'),{recursive:true});
+  for(const name of ['node_modules','public','test-results']) {
     const link=path.join(buildDir,name);
     await symlink(path.join(root,name),link,process.platform==='win32'?'junction':'dir');linked.push(link);
   }
@@ -43,7 +44,7 @@ try {
     await sleep(200);
   }
   if(!ready || app.child.exitCode!==null)throw Error('Isolated app did not start');
-  const suite = name => launch([path.join(root,'tests/user-behavior',name+'.mjs')],root).done;
+  const suite = name => launch([path.join(buildDir,'tests/user-behavior',name+'.mjs')],buildDir).done;
   const results=[];
   for (const name of ['public','forms','interactions','primary-journey','public-booking']) results.push(await suite(name));
   process.exitCode=results.every(code=>code===0)?0:1;

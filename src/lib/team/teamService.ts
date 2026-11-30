@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { isValidUuid, lookupExistingOrganizationId } from '@/lib/crm/organizationHelper';
 import { ResendEmailAdapter } from '@/lib/integrations/email/resendEmailAdapter';
+import { getPlanById } from '@/lib/plans';
 
 export interface TeamSeatMember {
   id: string;
@@ -27,6 +28,12 @@ interface InMemoryInvite {
 }
 
 const inMemoryInvites = new Map<string, InMemoryInvite>();
+
+export class InviteCreationError extends Error {
+  constructor(readonly status: number, readonly code: string, message: string) {
+    super(message);
+  }
+}
 
 export class TeamService {
   static clearInMemory(): void {
@@ -59,6 +66,7 @@ export class TeamService {
           .select('id, email, full_name, role, token, status, created_at')
           .eq('organization_id', resolvedOrg)
           .eq('status', 'pending')
+          .gt('expires_at', new Date().toISOString())
           .order('created_at', { ascending: false }),
       ]);
 
@@ -123,7 +131,7 @@ export class TeamService {
     const memOrg = resolvedOrg || params.organizationId || params.userId;
     const appUrl = (process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://starx-flow.runs-on.dev').replace(/\/+$/, '');
     for (const inv of inMemoryInvites.values()) {
-      if (inv.organization_id === memOrg && inv.status === 'pending' && !results.some((r) => r.id === inv.id)) {
+      if (inv.organization_id === memOrg && inv.status === 'pending' && Date.parse(inv.expires_at) > Date.now() && !results.some((r) => r.id === inv.id)) {
         results.push({
           id: inv.id,
           name: inv.full_name || inv.email.split('@')[0],
@@ -170,24 +178,34 @@ export class TeamService {
     };
 
     if (isSupabaseAdminConfigured && resolvedOrg) {
-      const { data: inserted, error } = await supabaseAdmin
-        .from('team_invitations')
-        .insert({
-          organization_id: resolvedOrg,
-          email: cleanEmail,
-          full_name: memRecord.full_name,
-          role: params.role,
-          token,
-          invited_by: isValidUuid(params.userId) ? params.userId : null,
-          status: 'pending',
-        })
-        .select('id, created_at')
-        .single();
-
-      if (error || !inserted) throw new Error('Could not save the workspace invitation.');
+      const { data: workspace, error: planError } = await supabaseAdmin.from('organizations')
+        .select('plan').eq('id', resolvedOrg).maybeSingle();
+      if (planError || !workspace) throw new InviteCreationError(503, 'TEAM_UNAVAILABLE', 'Could not load the workspace plan.');
+      const { data: inserted, error } = await supabaseAdmin.rpc('reserve_team_invitation_seat', {
+        p_organization_id: resolvedOrg, p_actor_id: params.userId, p_expected_plan: workspace.plan ?? null,
+        p_seat_limit: getPlanById(workspace.plan).limits.team_members, p_email: cleanEmail,
+        p_full_name: memRecord.full_name, p_role: params.role, p_token: token,
+      });
+      if (inserted?.code === 'PLAN_LIMIT_REACHED') {
+        throw new InviteCreationError(402, 'PLAN_LIMIT_REACHED', 'All seats are in use. Remove a pending invitation or free a team seat.');
+      }
+      if (inserted?.code === 'ALREADY_MEMBER') {
+        throw new InviteCreationError(409, 'ALREADY_MEMBER', 'This email already belongs to a workspace member or has an active invitation.');
+      }
+      if (inserted?.code === 'PLAN_CHANGED') {
+        throw new InviteCreationError(409, 'PLAN_CHANGED', 'The workspace plan changed. Try the invitation again.');
+      }
+      if (inserted?.code === 'FORBIDDEN') {
+        throw new InviteCreationError(403, 'FORBIDDEN', 'Workspace administrator role is required.');
+      }
+      if (error || inserted?.code !== 'CREATED') throw new Error('Could not save the workspace invitation.');
       memRecord.id = inserted.id;
       memRecord.created_at = inserted.created_at;
     } else if (!isSupabaseAdminConfigured && process.env.NODE_ENV !== 'production') {
+      const existing = await this.listMembersAndInvites({ userId: params.userId, organizationId: resolvedOrg || params.organizationId });
+      if (existing.some((member) => member.email.toLowerCase() === cleanEmail)) {
+        throw new InviteCreationError(409, 'ALREADY_MEMBER', 'This email already belongs to a workspace member or has an active invitation.');
+      }
       inMemoryInvites.set(memRecord.id, memRecord);
     } else {
       throw new Error('A persisted workspace is required to invite team members.');

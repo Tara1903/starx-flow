@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
-import { TeamService } from '@/lib/team/teamService';
-import { UsageService } from '@/lib/usage/usageService';
+import { InviteCreationError, TeamService } from '@/lib/team/teamService';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import {
   canonicalPayloadDigest,
@@ -88,65 +87,30 @@ export async function POST(req: NextRequest) {
       ? `team-invite:${auth.session.organizationId || auth.session.user.id}:${rawIdemKey}`
       : null;
 
-    const { result, deduplicated } = await runWithIdempotency(
+    const { result: created, deduplicated } = await runWithIdempotency(
       scopedIdemKey,
-      async () => {
-        const seatEntitlement = await UsageService.checkEntitlement(
-          auth.session.user.id,
-          'team_members' as any,
-          1,
-          auth.session.organizationId
-        );
-        if (!seatEntitlement.allowed) {
-          return {
-            errorStatus: 402 as const,
-            errorCode: 'PLAN_LIMIT_REACHED',
-            errorMessage: seatEntitlement.reason || 'Team seat limit reached',
-          };
-        }
-
-        const existing = await TeamService.listMembersAndInvites({
-          userId: auth.session.user.id,
-          organizationId: auth.session.organizationId,
-          userEmail: auth.session.user.email,
-        });
-        const cleanEmail = parsed.data.email.trim().toLowerCase();
-        if (existing.some((m) => m.email.toLowerCase() === cleanEmail)) {
-          return {
-            errorStatus: 409 as const,
-            errorCode: 'ALREADY_MEMBER',
-            errorMessage: 'This user already belongs to or is invited to this workspace.',
-          };
-        }
-
-        const created = await TeamService.createInvite({
-          userId: auth.session.user.id,
-          organizationId: auth.session.organizationId,
-          email: cleanEmail,
-          fullName: parsed.data.fullName,
-          role: parsed.data.role,
-        });
-
-        return { errorStatus: null, created };
-      },
+      () => TeamService.createInvite({
+        userId: auth.session.user.id,
+        organizationId: auth.session.organizationId,
+        email: parsed.data.email,
+        fullName: parsed.data.fullName,
+        role: parsed.data.role,
+      }),
       { requestDigest: scopedIdemKey ? canonicalPayloadDigest(parsed.data) : null }
     );
-
-    if (result.errorStatus) {
-      return apiErrorResponse(result.errorStatus, result.errorCode, result.errorMessage);
-    }
 
     return NextResponse.json(
       {
         success: true,
-        member: result.created.invite,
-        token: result.created.token,
-        emailDispatched: result.created.emailDispatched,
+        member: created.invite,
+        token: created.token,
+        emailDispatched: created.emailDispatched,
         deduplicated,
       },
       { status: deduplicated ? 200 : 201 }
     );
   } catch (err) {
+    if (err instanceof InviteCreationError) return apiErrorResponse(err.status, err.code, err.message);
     if (err instanceof IdempotencyConflictError) {
       return apiErrorResponse(422, err.code, err.message);
     }

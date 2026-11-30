@@ -15,6 +15,15 @@ try {
   });
   assert.equal(configuration.status, 200);
   assert.equal(tables.get('business_receptionist_profiles')?.[0]?.business_name, 'QA Reception');
+  const invite = email => fetch(origin + '/api/team', {
+    method: 'POST', headers, body: JSON.stringify({ email, role: 'member' }),
+  });
+  const newInvite = await invite('colleague@example.test');
+  assert.equal(newInvite.status, 201);
+  assert.equal((await newInvite.json()).emailDispatched, false);
+  assert.equal((await invite('COLLEAGUE@example.test')).status, 409);
+  assert.equal((await invite('another@example.test')).status, 201);
+  assert.equal((await invite('over-limit@example.test')).status, 402);
 
   const sendIntake = () => fetch(origin + '/api/chat', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },

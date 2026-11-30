@@ -35,6 +35,7 @@ try {
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
   await page.goto(`${origin}/book/${workspace}`);
+  await page.getByRole('option', { name: /Full Treatment/ }).waitFor({ state: 'attached' });
   await page.getByLabel('Preferred Date').fill(date);
   await page.getByLabel('Service').selectOption('Full Treatment');
   await page.getByRole('button', { name: '10:30 - 12:00', exact: true }).waitFor();

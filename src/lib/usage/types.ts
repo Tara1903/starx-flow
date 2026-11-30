@@ -32,7 +32,7 @@ export interface UsageRecordResult {
   duplicate: boolean;
   metricType: UsageMetricType;
   quantity: number;
-  newMonthlyTotal: number;
+  newMonthlyTotal?: number;
   error?: string;
 }
 

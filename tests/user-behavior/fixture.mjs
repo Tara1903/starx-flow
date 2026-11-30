@@ -9,7 +9,7 @@ export const email = 'owner@example.test';
 export const password = 'Disposable-Test-136!';
 const owner = { id: 'd2cc7bfe-89dc-445d-aac8-77bc221a5063', email, email_confirmed_at: '2026-01-01T00:00:00Z', aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} };
 export const invitedWorkspace = { id: '309784cf-f262-4ada-8927-c133ce62289c', name: 'Invited QA Workspace' };
-export const personalWorkspace = { id: '6f776991-d656-4627-9b11-c4f17e14eba5', name: 'Original QA Workspace' };
+export const personalWorkspace = { id: '6f776991-d656-4627-9b11-c4f17e14eba5', name: 'Original QA Workspace', plan: 'starter' };
 export const inviteToken = 'a'.repeat(48);
 const profile = { id: owner.id, email, owner_name: 'QA Owner', business_name: 'QA Studio', business_type: 'Beauty & Wellness', role: 'admin', onboarding_complete: true };
 export const tables = new Map([['profiles', [profile]], ['organizations', [personalWorkspace]], ['organization_members', [{organization_id: personalWorkspace.id, user_id: owner.id, role:'owner'}]]]);
@@ -68,6 +68,18 @@ export async function startFixture() {
       }
       return send(200, [...totals].map(([metric_type, total]) => ({ metric_type, total })));
     }
+    if (table === 'rpc/record_usage_event' && req.method === 'POST') {
+      const { p_user_id: user_id, p_organization_id: organization_id, p_metric_type: metric_type,
+        p_quantity: quantity, p_idempotency_key: idempotency_key } = body;
+      const rows = tables.get('usage_records') || [];
+      if (idempotency_key && rows.some(row => row.metric_type === metric_type && row.idempotency_key === idempotency_key &&
+        (organization_id ? row.organization_id === organization_id : row.organization_id == null && row.user_id === user_id))) {
+        return send(200, false);
+      }
+      rows.push({ user_id, organization_id, metric_type, quantity, idempotency_key, recorded_at: new Date().toISOString() });
+      tables.set('usage_records', rows);
+      return send(200, true);
+    }
     if (table === 'rpc/book_appointment_atomic' && req.method === 'POST') {
       const row = {
         id: randomUUID(), user_id: body.p_user_id, organization_id: body.p_org_id,
@@ -95,6 +107,26 @@ export async function startFixture() {
       }
       tables.get('organization_members').push({organization_id:invitedWorkspace.id,user_id:owner.id,role:'member'});
       return send(200, [{result_code:'ACCEPTED',workspace_id:invitedWorkspace.id,workspace_role:'member'}]);
+    }
+    if (table === 'rpc/reserve_team_invitation_seat' && req.method === 'POST') {
+      const workspace = tables.get('organizations').find(row => row.id === body.p_organization_id);
+      const members = tables.get('organization_members').filter(row => row.organization_id === workspace?.id);
+      if (!workspace || !members.some(row => row.user_id === body.p_actor_id && ['owner','admin'].includes(row.role))) {
+        return send(200, { code: 'FORBIDDEN' });
+      }
+      if (workspace.plan !== body.p_expected_plan) return send(200, { code: 'PLAN_CHANGED' });
+      const invites = tables.get('team_invitations') || [];
+      const pending = invites.filter(row => row.organization_id === workspace.id && row.status === 'pending' && Date.parse(row.expires_at) > Date.now());
+      if (pending.some(row => row.email === body.p_email)) return send(200, { code: 'ALREADY_MEMBER' });
+      if (members.length + pending.length >= body.p_seat_limit) return send(200, { code: 'PLAN_LIMIT_REACHED' });
+      const id = randomUUID();
+      const created_at = new Date().toISOString();
+      invites.push({
+        id, created_at, organization_id: workspace.id, email: body.p_email, full_name: body.p_full_name,
+        role: body.p_role, token: body.p_token, status: 'pending', expires_at: new Date(Date.now() + 86400000 * 7).toISOString(),
+      });
+      tables.set('team_invitations', invites);
+      return send(200, { code: 'CREATED', id, created_at });
     }
     if (table === 'mobile_push_devices'  && req.method === 'POST') {
       try {
