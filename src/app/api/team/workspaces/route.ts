@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
-import { selectWorkspace } from '@/lib/auth/workspaceCookie';
+import { browserCookieOptions, selectWorkspace } from '@/lib/auth/workspaceCookie';
 import { apiErrorResponse } from '@/lib/security/apiError';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 
@@ -19,15 +19,17 @@ export async function GET(req: NextRequest) {
     : { data: [], error: null };
   if (error) return apiErrorResponse(503, 'WORKSPACE_UNAVAILABLE', 'Could not load your workspaces.');
   const names = new Map((orgs ?? []).map(org => [org.id, org.name] as const));
-  return NextResponse.json({
+  const response = NextResponse.json({
     userId: auth.session.user.id,
     organizationId: active.authenticated && ids.includes(active.session.organizationId) ? active.session.organizationId : null,
-    role: active.authenticated ? active.session.role : null,
-    selectionRequired: !active.authenticated,
+    role: active.authenticated || !ids.length ? auth.session.role : null,
+    selectionRequired: !active.authenticated && Boolean(ids.length),
     workspaces: memberships.map(row => ({
       id: row.organization_id, name: names.get(row.organization_id) || 'Workspace', role: row.role,
     })),
   }, { headers });
+  if (!active.authenticated && !ids.length) response.cookies.set('starx-workspace', '', browserCookieOptions(req, 0));
+  return response;
 }
 
 export async function POST(req: NextRequest) {

@@ -36,7 +36,9 @@ export async function exerciseModules({run,page,context,base,nav,visit,button}) 
   await run('settings erase confirmation cancels without a request',async()=>{
     await nav('Settings');
     const before=requests.filter(x=>x.startsWith('DELETE')).length;
-    await button('Erase All Data (Art. 17)').click();await button('Cancel').click();
+    await button('Erase All Data (Art. 17)').click();
+    const confirmation = page.getByRole('dialog').filter({hasText:/permanent|delete|erase/i});
+    await confirmation.getByRole('button',{name:'Cancel',exact:true}).click();
     assert.equal(requests.filter(x=>x.startsWith('DELETE')).length,before);
   });
   await run('billing checkout and customer portal recover from provider outage',async()=>{
@@ -151,7 +153,13 @@ export async function exerciseModules({run,page,context,base,nav,visit,button}) 
     try {assert.equal((await register('second-fixture-device','android')).status,503);}
     finally {failures.delete('POST mobile_push_devices');}
     const summary=await fetch(base+'/api/mobile/v1/dashboard/summary',{headers});
-    assert.equal(summary.status,200);assert.equal((await summary.json()).summary.upcomingBookingsCount,2);
+    const appointments = tables.get('appointments') ?? [];
+    assert.equal(appointments.length,2);
+    const upcomingCount = appointments.filter(row => Date.parse(row.start_time) >= Date.now()).length;
+    assert.equal(summary.status,200);
+    const dashboard = (await summary.json()).summary;
+    assert.equal(dashboard.upcomingBookingsCount,upcomingCount);
+    assert.equal(dashboard.activeAgentsCount,0);
     failures.add('GET orders');try {assert.equal((await fetch(base+'/api/mobile/v1/dashboard/summary',{headers})).status,503);}finally {failures.delete('GET orders');}
   });
 }

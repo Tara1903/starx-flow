@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server';
 import { authenticateStaffRequest } from '../src/lib/auth/serverAuth';
 import { supabaseAdmin } from '../src/lib/supabaseAdmin';
 import { WebChatAdapter } from '../src/lib/ingestion/adapters/webChatAdapter';
+import { GET as getInvite } from '../src/app/signup/invite/route';
 import * as paymentRoute from '../src/app/api/payments/[token]/route';
 
 async function run() {
@@ -46,6 +47,11 @@ async function run() {
   assert.equal(first.sender.phone, null);
   assert.notEqual(first.sender.identifier, second.sender.identifier);
   assert.equal('POST' in paymentRoute, false);
+  const invitation = getInvite(new NextRequest('http://localhost/signup/invite?token=' + 'a'.repeat(48)));
+  assert.equal(invitation.status, 303);
+  assert.equal(invitation.headers.get('location'), '/signup?invited=1');
+  assert.match(invitation.headers.get('set-cookie') || '', /HttpOnly/i);
+  assert.equal(invitation.headers.get('referrer-policy'), 'no-referrer');
   console.log('Release auth containment contracts passed.');
 }
 

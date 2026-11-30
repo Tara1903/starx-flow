@@ -7,9 +7,12 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 export const email = 'owner@example.test';
 export const password = 'Disposable-Test-136!';
-const owner = { id: 'd2cc7bfe-89dc-445d-aac8-77bc221a5063', email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} };
+const owner = { id: 'd2cc7bfe-89dc-445d-aac8-77bc221a5063', email, email_confirmed_at: '2026-01-01T00:00:00Z', aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} };
+export const invitedWorkspace = { id: '309784cf-f262-4ada-8927-c133ce62289c', name: 'Invited QA Workspace' };
+export const personalWorkspace = { id: '6f776991-d656-4627-9b11-c4f17e14eba5', name: 'Original QA Workspace' };
+export const inviteToken = 'a'.repeat(48);
 const profile = { id: owner.id, email, owner_name: 'QA Owner', business_name: 'QA Studio', business_type: 'Beauty & Wellness', role: 'admin', onboarding_complete: true };
-export const tables = new Map([['profiles', [profile]]]);
+export const tables = new Map([['profiles', [profile]], ['organizations', [personalWorkspace]], ['organization_members', [{organization_id: personalWorkspace.id, user_id: owner.id, role:'owner'}]]]);
 export const requests = [];
 export const failures = new Set();
 export const delays = new Map();
@@ -50,11 +53,29 @@ export async function startFixture() {
     if (path === '/auth/v1/logout') return send(204);
     if (!path.startsWith('/rest/v1/')) return send(404,{message:'Fixture endpoint unavailable'});
     const table = path.slice('/rest/v1/'.length);
-    const operation = req.method + ' ' + table;
+    const operation = req.method + ' ' + (table === 'rpc/book_appointment_atomic' ? 'appointments' : table);
     requests.push(operation);
     if (delays.has(operation)) await sleep(delays.get(operation));
     if (failures.has(operation)) return send(400,{message:'Test storage unavailable',code:'QA_REJECTED'});
-    if (table === 'mobile_push_devices' && req.method === 'POST') {
+    if (table === 'rpc/book_appointment_atomic' && req.method === 'POST') {
+      const row = {
+        id: randomUUID(), user_id: body.p_user_id, organization_id: body.p_org_id,
+        customer_name:body.p_customer_name, customer_email:body.p_customer_email, customer_phone:body.p_customer_phone,
+        service_name:body.p_service_name, start_time:body.p_start_time, end_time:body.p_end_time,
+        timezone:body.p_timezone, status:body.p_status, notes:body.p_notes,
+      };
+      const appointments = tables.get('appointments') ?? [];
+      appointments.push(row); tables.set('appointments', appointments);
+      return send(200, { success: true, appointment: row });
+    }
+    if (table === 'rpc/accept_team_invitation' && req.method === 'POST') {
+      if (body.p_token !== inviteToken || body.p_user_id !== owner.id || body.p_verified_email !== email) {
+        return send(200, [{result_code:'NOT_FOUND'}]);
+      }
+      tables.get('organization_members').push({organization_id:invitedWorkspace.id,user_id:owner.id,role:'member'});
+      return send(200, [{result_code:'ACCEPTED',workspace_id:invitedWorkspace.id,workspace_role:'member'}]);
+    }
+    if (table === 'mobile_push_devices'  && req.method === 'POST') {
       try {
         await db.query('insert into mobile_push_devices(platform,token,user_id) values($1,$2,$3) on conflict(platform,token) do update set user_id=excluded.user_id,updated_at=now()', [body.platform,body.token,body.user_id]);
         return send(201);
@@ -62,7 +83,13 @@ export async function startFixture() {
     }
     const rows = tables.get(table) ?? [];
     tables.set(table, rows);
-    const selected = rows.filter(row => [...url.searchParams].every(([key,value]) => !value.startsWith('eq.') || String(row[key]) === value.slice(3)));
+    const selected = rows.filter(row => [...url.searchParams].every(([key,value]) => {
+      if (value.startsWith('eq.')) return String(row[key]) === value.slice(3);
+      if (value.startsWith('gte.')) return Date.parse(row[key]) >= Date.parse(value.slice(4));
+      if (value === 'is.null') return row[key] == null;
+      if (value.startsWith('in.(')) return value.slice(4,-1).split(',').includes(String(row[key]));
+      return true;
+    }));
     if (req.method === 'HEAD') {res.setHeader('Content-Range','*/'+selected.length);return send(200);}
     let result = selected;
     if (req.method === 'POST') {result = (Array.isArray(body) ? body : [body]).map(row => ({id:randomUUID(),created_at:new Date().toISOString(),...(table==='workflows'?{edit_version:0}:{}),...row}));rows.push(...result);}

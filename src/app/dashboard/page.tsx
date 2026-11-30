@@ -56,7 +56,7 @@ export default function Dashboard() {
   const workspaceSelector = isLoggedIn && activeScope && (activeScope.selectionRequired || activeScope.workspaces.length > 1) ? (
     <label className="flex items-center justify-end gap-2 bg-[#08120d] p-2 text-sm">
       Workspace
-      <select disabled={switching} value={activeScope.organizationId ?? ''} onChange={event => switchWorkspace(event.target.value)} className="rounded border border-emerald-800 bg-[#101c17] px-2 py-1">
+      <select aria-label="Workspace" disabled={switching} value={activeScope.organizationId ?? ''} onChange={event => switchWorkspace(event.target.value)} className="rounded border border-emerald-800 bg-[#101c17] px-2 py-1">
         {activeScope.selectionRequired && <option value="" disabled>Choose a workspace</option>}
         {activeScope.workspaces.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select>

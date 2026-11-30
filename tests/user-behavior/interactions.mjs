@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { startFixture, email, password, failures, delays, tables, requests } from './fixture.mjs';
+import { startFixture, email, password, failures, delays, tables, requests, inviteToken, invitedWorkspace, personalWorkspace } from './fixture.mjs';
 
 const base = 'http://127.0.0.1:3243';
 const output = 'test-results/user-behavior';
@@ -74,7 +74,7 @@ try {
   await run('demo rejected write retains draft and shows a retry',async()=>{
     failures.add('POST demo_requests');
     try {await visit('/demo');await fillDemo();await submitDemo();
-      await page.getByText(/could not save|couldn.t save|unable to save/i).first().waitFor();
+      await page.getByText(/could not save|couldn.t save|unable to save|could not reserve/i).first().waitFor();
       assert.equal(await page.locator('[name=fullName]').inputValue(),'QA 👩🏽‍💻 Singh');
     } finally { failures.delete('POST demo_requests'); }
   });
@@ -136,7 +136,7 @@ try {
   await run('appointment reject preserves draft and permits retry',async()=>{
     await bookForm(); await page.locator('input[type=time]').last().fill('11:00');
     failures.add('POST appointments');
-    try {await button('Confirm Slot').click();await page.getByText(/could not save|couldn.t save|unable to save/i).first().waitFor();}
+    try {await button('Confirm Slot').click();await page.getByText(/could not save|couldn.t save|unable to save|could not reserve/i).first().waitFor();}
     finally {failures.delete('POST appointments');}
     assert.equal(await page.getByPlaceholder('e.g. Maria Rossi').inputValue(),'QA booking 👩🏽‍💻');
     await button('Confirm Slot').click();await awaitChange(() => tables.get('appointments')?.length===1);
@@ -168,6 +168,38 @@ try {
     const items=page.locator('button[data-nav-item]');const count=await items.count();
     for(let i=0;i<count;i++){await items.nth(i).click();await page.waitForTimeout(150);}
     assert(count>=5);return count+' sections';
+  });
+  await run('emailed invitation accepts, selects and restores the joined workspace',async()=>{
+    const profile=tables.get('profiles')[0];
+    const initialComplete=profile.onboarding_complete;
+    profile.onboarding_complete=false;
+    tables.set('organizations',[personalWorkspace, invitedWorkspace]);
+    tables.set('organization_members',[{organization_id:personalWorkspace.id,user_id:profile.id,role:'owner'}]);
+    try {
+      await visit('/signup/invite?token='+inviteToken);
+      await page.waitForURL('**/signup?invited=1');
+      assert(!page.url().includes(inviteToken));
+      const [acceptResponse] = await Promise.all([
+        page.waitForResponse(response=>response.url().endsWith('/api/team/accept') && response.request().method()==='POST'),
+        button('Accept invitation').click(),
+      ]);
+      assert.equal(acceptResponse.status(),200);
+      await page.waitForURL('**/dashboard');
+      const selector=page.getByRole('combobox',{name:'Workspace',exact:true});
+      await selector.waitFor();
+      assert.equal(await selector.inputValue(),invitedWorkspace.id);
+      await page.reload({waitUntil:'domcontentloaded'});
+      await selector.waitFor();
+      assert.equal(await selector.inputValue(),invitedWorkspace.id);
+      assert.equal(profile.onboarding_complete,false);
+      profile.onboarding_complete=initialComplete;
+      await Promise.all([
+        page.waitForResponse(response=>response.url().endsWith('/api/team/workspaces') && response.request().method()==='POST' && response.ok()),
+        selector.selectOption(personalWorkspace.id),
+      ]);
+      await selector.waitFor();
+      assert.equal(await selector.inputValue(),personalWorkspace.id);
+    } finally {profile.onboarding_complete=initialComplete;}
   });
   await run('five tabs see logout without manual refresh',async()=>{
     const tabs=[page,...await Promise.all(Array.from({length:4},()=>context.newPage()))];
