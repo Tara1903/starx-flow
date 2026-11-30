@@ -23,6 +23,7 @@ export const CONFIGURABLE_PLANS: Record<string, PlanConfig> = {
     priceEur: CANONICAL_PLANS.free.price,
     status: 'active',
     limits: {
+      ai_conversations: CANONICAL_PLANS.free.limits.ai_conversations,
       ai_requests: CANONICAL_PLANS.free.limits.ai_requests,
       ai_tokens: CANONICAL_PLANS.free.limits.ai_tokens,
       whatsapp_messages: CANONICAL_PLANS.free.limits.whatsapp_messages,
@@ -42,6 +43,7 @@ export const CONFIGURABLE_PLANS: Record<string, PlanConfig> = {
     priceEur: CANONICAL_PLANS.starter.price,
     status: 'active',
     limits: {
+      ai_conversations: CANONICAL_PLANS.starter.limits.ai_conversations,
       ai_requests: CANONICAL_PLANS.starter.limits.ai_requests,
       ai_tokens: CANONICAL_PLANS.starter.limits.ai_tokens,
       whatsapp_messages: CANONICAL_PLANS.starter.limits.whatsapp_messages,
@@ -61,6 +63,7 @@ export const CONFIGURABLE_PLANS: Record<string, PlanConfig> = {
     priceEur: CANONICAL_PLANS.growth.price,
     status: 'active',
     limits: {
+      ai_conversations: CANONICAL_PLANS.growth.limits.ai_conversations,
       ai_requests: CANONICAL_PLANS.growth.limits.ai_requests,
       ai_tokens: CANONICAL_PLANS.growth.limits.ai_tokens,
       whatsapp_messages: CANONICAL_PLANS.growth.limits.whatsapp_messages,
@@ -80,6 +83,7 @@ export const CONFIGURABLE_PLANS: Record<string, PlanConfig> = {
     priceEur: CANONICAL_PLANS.pro.price,
     status: 'active',
     limits: {
+      ai_conversations: CANONICAL_PLANS.pro.limits.ai_conversations,
       ai_requests: CANONICAL_PLANS.pro.limits.ai_requests,
       ai_tokens: CANONICAL_PLANS.pro.limits.ai_tokens,
       whatsapp_messages: CANONICAL_PLANS.pro.limits.whatsapp_messages,
@@ -99,6 +103,7 @@ export const CONFIGURABLE_PLANS: Record<string, PlanConfig> = {
     priceEur: CANONICAL_PLANS.pro.price,
     status: 'active',
     limits: {
+      ai_conversations: CANONICAL_PLANS.pro.limits.ai_conversations,
       ai_requests: CANONICAL_PLANS.pro.limits.ai_requests,
       ai_tokens: CANONICAL_PLANS.pro.limits.ai_tokens,
       whatsapp_messages: CANONICAL_PLANS.pro.limits.whatsapp_messages,
@@ -333,6 +338,7 @@ export class UsageService {
     ]);
 
     const metricsList: UsageMetricType[] = [
+      'ai_conversations',
       'ai_requests',
       'ai_tokens',
       'whatsapp_messages',

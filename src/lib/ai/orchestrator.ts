@@ -445,6 +445,7 @@ export class AIOrchestrator {
     const eventId = event.metadata?.eventId;
     await UsageService.recordUsage({
       userId,
+      organizationId: dbOrgId,
       metricType: 'ai_requests',
       quantity: 1,
       idempotencyKey: eventId ? `usage:ai:${eventId}` : undefined,
@@ -458,6 +459,7 @@ export class AIOrchestrator {
     if (channel === 'WhatsApp') {
       await UsageService.recordUsage({
         userId,
+        organizationId: dbOrgId,
         metricType: 'whatsapp_messages',
         quantity: 1,
         idempotencyKey: eventId ? `usage:wa:${eventId}` : undefined,
@@ -488,10 +490,12 @@ export class AIOrchestrator {
       });
     }
 
-    await supabaseAdmin.from('usage_records').insert({
-      user_id: userId,
-      metric_type: 'ai_conversations',
+    await UsageService.recordUsage({
+      userId,
+      organizationId: dbOrgId,
+      metricType: 'ai_conversations',
       quantity: 1,
+      idempotencyKey: eventId ? `usage:conversation:${eventId}` : undefined,
     });
 
     return {

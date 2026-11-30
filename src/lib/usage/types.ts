@@ -4,6 +4,7 @@
  */
 
 export type UsageMetricType =
+  | 'ai_conversations'
   | 'ai_requests'
   | 'ai_tokens'
   | 'whatsapp_messages'
@@ -37,6 +38,7 @@ export interface UsageRecordResult {
 }
 
 export interface PlanQuotaLimits {
+  ai_conversations?: number;
   ai_requests: number; // -1 represents unlimited
   ai_tokens: number;
   whatsapp_messages: number;

@@ -39,4 +39,5 @@ jobs:
       - run: node --import tsx tests/test-team-invitation-seats.ts
       - run: node tests/test-migration-replay.mjs
       - run: node --import tsx tests/test-workspace-analytics.ts
+      - run: node --import tsx tests/test-orchestrator-usage.ts
       - run: npm run build
