@@ -2,16 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { BusinessProfileService } from '@/lib/ai/businessProfileService';
 import { ToolExecutor } from '@/lib/ai/tools/toolExecutor';
-import { BookingPaymentService } from '@/lib/booking/bookingPaymentService';
 import { ReceptionistJobScheduler } from '@/lib/jobs/receptionistJobScheduler';
 import { IdentityResolver } from '@/lib/crm/identityResolver';
-import { isValidUuid, lookupExistingOrganizationId } from '@/lib/crm/organizationHelper';
+import { isValidUuid } from '@/lib/crm/organizationHelper';
+import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import {
   canonicalPayloadDigest,
   extractIdempotencyKey,
-  IdempotencyConflictError,
-  runWithIdempotency,
 } from '@/lib/idempotency';
 
 const PublicBookingSchema = z
@@ -43,11 +41,28 @@ function parseSlotIso(dateStr: string, hourStr: string): string | null {
   return dt.toISOString();
 }
 
+async function resolveBookingWorkspace(id: string): Promise<{ organizationId: string; userId: string } | null> {
+  if (!isSupabaseAdminConfigured || !isValidUuid(id)) return null;
+  const owner = supabaseAdmin.from('organization_members').select('organization_id,user_id').eq('role', 'owner');
+  const { data, error } = await owner.eq('organization_id', id).order('created_at').order('user_id').limit(1).maybeSingle();
+  if (error) throw error;
+  if (data) return { organizationId: data.organization_id, userId: data.user_id };
+
+  // Older public links used the workspace owner's user ID.
+  const { data: legacy, error: legacyError } = await supabaseAdmin.from('organization_members')
+    .select('organization_id,user_id').eq('role', 'owner').eq('user_id', id)
+    .order('created_at').order('organization_id').limit(1).maybeSingle();
+  if (legacyError) throw legacyError;
+  return legacy ? { organizationId: legacy.organization_id, userId: legacy.user_id } : null;
+}
+
 export async function GET(req: NextRequest, { params }: { params: Promise<{ orgId: string }> }) {
   try {
     const { orgId } = await params;
-    const resolvedOrg = (await lookupExistingOrganizationId(orgId, orgId)) || orgId;
-    const profile = await BusinessProfileService.getProfile(resolvedOrg, orgId);
+    const workspace = await resolveBookingWorkspace(orgId);
+    if (!workspace) return apiErrorResponse(404, 'BOOKING_NOT_FOUND', 'This booking calendar is unavailable.');
+    const { organizationId: resolvedOrg, userId } = workspace;
+    const profile = await BusinessProfileService.getProfile(resolvedOrg, userId);
 
     const { searchParams } = new URL(req.url);
     const rawDate = searchParams.get('date');
@@ -60,7 +75,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ orgI
     const avail = await ToolExecutor.executeTool(
       'checkCalendarAvailability',
       { date: dateParam },
-      { userId: orgId, organizationId: resolvedOrg, actorType: 'ai_agent' }
+      { userId, organizationId: resolvedOrg, actorType: 'ai_agent' }
     );
     if (avail.success && Array.isArray(avail.data?.availableSlots)) {
       availableSlots = avail.data.availableSlots;
@@ -93,7 +108,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ orgI
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orgId: string }> }) {
   try {
     const { orgId } = await params;
-    const resolvedOrg = (await lookupExistingOrganizationId(orgId, orgId)) || orgId;
 
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== 'object') {
@@ -105,13 +119,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ org
       return zodValidationError(parsed.error, 'Invalid booking request');
     }
 
-    const { customerName, customerEmail, customerPhone, serviceName, date, startHour, notes, createDepositLink } =
+    const { customerName, customerEmail, customerPhone, serviceName, date, startHour, notes } =
       parsed.data;
     if (!customerEmail && !customerPhone) {
       return apiErrorResponse(422, 'CONTACT_REQUIRED', 'Provide either an email or phone number to confirm booking.');
     }
 
-    const profile = await BusinessProfileService.getProfile(resolvedOrg, orgId);
+    const workspace = await resolveBookingWorkspace(orgId);
+    if (!workspace) return apiErrorResponse(404, 'BOOKING_NOT_FOUND', 'This booking calendar is unavailable.');
+    const { organizationId: resolvedOrg, userId } = workspace;
+    const profile = await BusinessProfileService.getProfile(resolvedOrg, userId);
     const matchedService = (profile.services || []).find(
       (s) => s.name.toLowerCase() === serviceName.toLowerCase()
     );
@@ -124,133 +141,84 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ org
     }
     const endIso = new Date(Date.parse(startIso) + durationMins * 60000).toISOString();
 
-    const rawIdemKey = extractIdempotencyKey(req, body as Record<string, unknown>);
-    const scopedIdemKey = rawIdemKey ? `public-book:${resolvedOrg}:${rawIdemKey}` : null;
-    const digest = scopedIdemKey
-      ? canonicalPayloadDigest({
-          orgId: resolvedOrg,
-          customerName,
-          customerEmail,
-          customerPhone,
-          serviceName,
-          date,
-          startHour,
-          notes,
-          createDepositLink,
-        })
-      : null;
+    const key = extractIdempotencyKey(req, body as Record<string, unknown>);
+    const request = key
+      ? { key: `public:${key}`, digest: canonicalPayloadDigest(parsed.data) }
+      : undefined;
 
-    const { result, deduplicated } = await runWithIdempotency(
-      scopedIdemKey,
-      async () => {
-        let resolvedLeadId: string | null = null;
-        try {
-          const ident = await IdentityResolver.resolveCustomer({
-            userId: orgId,
-            organizationId: isValidUuid(resolvedOrg) ? resolvedOrg : null,
-            channel: 'web',
-            externalUserId: customerPhone || customerEmail || customerName,
-            senderName: customerName,
-            email: customerEmail || undefined,
-            phone: customerPhone || undefined,
-          });
-          resolvedLeadId = ident.leadId;
-        } catch {
-          // Non-blocking CRM linkage
-        }
-
-        const booking = await ToolExecutor.executeTool(
-          'bookAppointment',
-          {
-            customerName,
-            customerEmail: customerEmail || undefined,
-            customerPhone: customerPhone || undefined,
-            serviceName: matchedService?.name || serviceName,
-            startTime: startIso,
-            endTime: endIso,
-            notes: notes || 'Booked via public booking page',
-          },
-          {
-            userId: orgId,
-            organizationId: resolvedOrg,
-            leadId: resolvedLeadId,
-            actorType: 'ai_agent',
-          }
-        );
-
-        if (!booking.success) {
-          return {
-            errorStatus: booking.conflict ? (409 as const) : (422 as const),
-            errorCode: booking.conflict ? 'BOOKING_CONFLICT' : 'BOOKING_UNAVAILABLE',
-            errorMessage: booking.error || 'Unable to reserve slot',
-          };
-        }
-
-        const appointmentId = booking.data?.appointmentId as string;
-
-        if (customerPhone || customerEmail) {
-          await ReceptionistJobScheduler.scheduleAppointmentReminder({
-            organizationId: resolvedOrg,
-            appointmentId,
-            customerName,
-            customerPhone: customerPhone || null,
-            customerEmail: customerEmail || null,
-            serviceName: matchedService?.name || serviceName,
-            startTime: startIso,
-            channel: customerPhone ? 'whatsapp' : 'email',
-            hoursNotice: 24,
-          }).catch(() => {});
-        }
-
-        let paymentLink: { token: string; payUrl: string; amountEur: number } | null = null;
-        if (createDepositLink && verifiedPriceEur > 0) {
-          const link = await BookingPaymentService.createPaymentLink({
-            userId: orgId,
-            organizationId: resolvedOrg,
-            appointmentId,
-            leadId: resolvedLeadId,
-            customerName,
-            customerEmail: customerEmail || null,
-            customerPhone: customerPhone || null,
-            serviceName: matchedService?.name || serviceName,
-            amountEur: verifiedPriceEur,
-          });
-          paymentLink = {
-            token: link.token,
-            payUrl: link.payUrl,
-            amountEur: link.amountEur,
-          };
-        }
-
-        return {
-          errorStatus: null,
-          payload: {
-            success: true,
-            appointmentId,
-            confirmationCode: booking.data?.confirmationCode,
-            startTime: startIso,
-            endTime: endIso,
-            serviceName: matchedService?.name || serviceName,
-            amountEur: verifiedPriceEur,
-            paymentLink,
-          },
-        };
+    const booking = await ToolExecutor.executeTool(
+      'bookAppointment',
+      {
+        customerName,
+        customerEmail: customerEmail || undefined,
+        customerPhone: customerPhone || undefined,
+        serviceName: matchedService?.name || serviceName,
+        startTime: startIso,
+        endTime: endIso,
+        notes: notes || 'Booked via public booking page',
       },
-      { requestDigest: digest }
+      { userId, organizationId: resolvedOrg, actorType: 'ai_agent', bookingRequest: request }
     );
 
-    if (result.errorStatus) {
-      return apiErrorResponse(result.errorStatus, result.errorCode, result.errorMessage);
+    if (!booking.success) {
+      const status = booking.conflict ? 409 : booking.errorCode === 'BOOKING_UNAVAILABLE' ? 503 : 422;
+      return apiErrorResponse(
+        status,
+        booking.conflict ? 'BOOKING_CONFLICT' : booking.errorCode || 'BOOKING_UNAVAILABLE',
+        booking.error || 'Unable to reserve slot'
+      );
     }
 
-    return NextResponse.json(
-      { ...result.payload, deduplicated },
-      { status: deduplicated ? 200 : 201 }
-    );
+    const { appointmentId, confirmationCode, deduplicated, startTime, endTime } = booking.data;
+    if (booking.data.status === 'cancelled') {
+      return apiErrorResponse(409, 'BOOKING_CANCELLED', 'This reservation was cancelled. Select a new slot to book again.');
+    }
+    const confirmedService = booking.data.serviceName as string;
+
+    if (!deduplicated) {
+      try {
+        const identity = await IdentityResolver.resolveCustomer({
+          userId,
+          organizationId: resolvedOrg,
+          channel: 'web',
+          externalUserId: customerPhone || customerEmail || customerName,
+          senderName: customerName,
+          email: customerEmail || undefined,
+          phone: customerPhone || undefined,
+        });
+        if (isValidUuid(identity.leadId)) {
+          await supabaseAdmin.from('appointments').update({ lead_id: identity.leadId })
+            .eq('id', appointmentId).eq('organization_id', resolvedOrg);
+        }
+      } catch {
+        // CRM linkage cannot undo a committed appointment.
+      }
+
+      await ReceptionistJobScheduler.scheduleAppointmentReminder({
+        organizationId: resolvedOrg,
+        appointmentId,
+        customerName,
+        customerPhone: customerPhone || null,
+        customerEmail: customerEmail || null,
+        serviceName: confirmedService,
+        startTime,
+        channel: customerPhone ? 'whatsapp' : 'email',
+        hoursNotice: 24,
+      }).catch(() => {});
+    }
+
+    return NextResponse.json({
+      success: true,
+      appointmentId,
+      confirmationCode,
+      startTime,
+      endTime,
+      serviceName: confirmedService,
+      amountEur: verifiedPriceEur,
+      paymentLink: null,
+      deduplicated,
+    }, { status: deduplicated ? 200 : 201 });
   } catch (err) {
-    if (err instanceof IdempotencyConflictError) {
-      return apiErrorResponse(422, err.code, err.message);
-    }
     return internalErrorResponse(err, 'Failed to confirm public booking');
   }
 }

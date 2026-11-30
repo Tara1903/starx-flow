@@ -19,12 +19,12 @@ import {
   GetOrderStatusInput,
   EscalateToHumanInput,
   SaveCustomerPreferenceInput,
-  CreateBookingPaymentLinkInput,
 } from './schemas';
 import { IdentityResolver } from '../../crm/identityResolver';
 import { CrmService } from '../../crm/crmService';
 import { CalendarSyncService } from '../../integrations/calendar/calendarSyncService';
-import { BookingPaymentService } from '../../booking/bookingPaymentService';
+import { BOOKING_DEPOSIT_UNAVAILABLE_MESSAGE } from '../../booking/bookingPaymentService';
+import { reserveAppointment } from '../../booking/appointmentReservation';
 import { isValidUuid, newUuid, resolveValidOrganizationId } from '../../crm/organizationHelper';
 
 export interface ToolExecutionContext {
@@ -37,6 +37,7 @@ export interface ToolExecutionContext {
   leadId?: string | null;
   actorType?: 'ai_agent' | 'user' | 'system' | 'staff';
   actorId?: string | null;
+  bookingRequest?: { key: string; digest: string };
 }
 
 export interface ToolExecutionResponse {
@@ -45,6 +46,7 @@ export interface ToolExecutionResponse {
   data?: any;
   error?: string;
   conflict?: boolean;
+  errorCode?: string;
 }
 
 export class ToolExecutor {
@@ -115,7 +117,7 @@ export class ToolExecutor {
         case 'saveCustomerPreference':
           return await this.saveCustomerPreference(params as SaveCustomerPreferenceInput, context);
         case 'createBookingPaymentLink':
-          return await this.createBookingPaymentLink(params as CreateBookingPaymentLinkInput, context);
+          return { success: false, tool: toolName, error: BOOKING_DEPOSIT_UNAVAILABLE_MESSAGE };
         default:
           return {
             success: false,
@@ -242,105 +244,38 @@ export class ToolExecutor {
     const { userId, organizationId, agentRole, conversationId } = context;
     const { customerName, customerPhone, customerEmail, serviceName, startTime, endTime, notes } = input;
 
-    const newStart = new Date(startTime).getTime();
-    const newEnd = new Date(endTime).getTime();
-
-    if (isNaN(newStart) || isNaN(newEnd) || newEnd <= newStart) {
-      return {
-        success: false,
-        tool: 'bookAppointment',
-        error: 'Invalid appointment time window: endTime must be after startTime.',
-      };
-    }
-
-    // 1. Conflict Detection: check overlapping active appointments
-    const existing = Array.from(this.inMemoryAppointments.values()).filter(
-      (a) => a.user_id === userId && a.status !== 'cancelled'
-    );
-
-    const hasConflict = existing.some((apt) => {
-      const existingStart = new Date(apt.start_time).getTime();
-      const existingEnd = new Date(apt.end_time).getTime();
-      return newStart < existingEnd && newEnd > existingStart;
-    });
-
-    if (hasConflict) {
-      return {
-        success: false,
-        tool: 'bookAppointment',
-        conflict: true,
-        error: 'Time slot conflict detected. An active appointment is already scheduled during this window.',
-      };
-    }
-
-    // Also check database appointments if connected
-    try {
-      const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-      const { data: dbConflicts } = await client
-        .from('appointments')
-        .select('id, start_time, end_time')
-        .eq('user_id', userId)
-        .neq('status', 'cancelled')
-        .lt('start_time', endTime)
-        .gt('end_time', startTime);
-
-      if (dbConflicts && dbConflicts.length > 0) {
-        return {
-          success: false,
-          tool: 'bookAppointment',
-          conflict: true,
-          error: 'Time slot conflict detected. An active appointment is already scheduled during this window.',
-        };
-      }
-    } catch {
-      // In-memory fallback
-    }
-
-    // 2. Create appointment record
-    const aptId = newUuid();
-    const confirmationCode = `SF-${Math.floor(100000 + Math.random() * 900000)}`;
-    const dbOrgId = await resolveValidOrganizationId(userId, organizationId);
-
-    const newAppointment: Appointment = {
-      id: aptId,
-      user_id: userId,
-      organization_id: dbOrgId || organizationId || userId,
-      customer_name: customerName,
-      customer_phone: customerPhone || null,
-      customer_email: customerEmail || null,
-      service_name: serviceName,
-      start_time: startTime,
-      end_time: endTime,
-      timezone: 'Europe/Berlin',
+    const reservation = await reserveAppointment({
+      userId,
+      organizationId: organizationId || userId,
+      leadId: context.leadId,
+      customerName,
+      customerPhone,
+      customerEmail,
+      serviceName,
+      startTime,
+      endTime,
+      notes,
       status: 'confirmed',
-      notes: notes || null,
-      reminder_sent: false,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-
-    this.inMemoryAppointments.set(aptId, newAppointment);
-
-    // Try DB insert with valid UUID and valid organization FK
-    if (isValidUuid(userId)) {
-      try {
-        const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-        const { error: aptErr } = await client.from('appointments').insert({
-          ...newAppointment,
-          organization_id: dbOrgId,
-          lead_id: isValidUuid(context.leadId) ? context.leadId : null,
-        });
-        if (aptErr) {
-          console.warn('[ToolExecutor] Appointment DB insert failed:', aptErr.message);
-        }
-      } catch {
-        // In-memory fallback
-      }
+      request: context.bookingRequest,
+    });
+    if ('code' in reservation) {
+      return {
+        success: false,
+        tool: 'bookAppointment',
+        conflict: reservation.code === 'SLOT_CONFLICT',
+        error: reservation.error,
+        errorCode: reservation.code,
+      };
     }
+
+    const { appointment, deduplicated } = reservation;
+    const aptId = appointment.id;
+    const confirmationCode = `SF-${aptId.replace(/-/g, '').slice(0, 12).toUpperCase()}`;
+    const dbOrgId = appointment.organization_id || organizationId || userId;
 
     // 3. Emit immutable audit log
-    await this.recordAuditLog({
-      organization_id: dbOrgId || organizationId || userId,
+    if (!deduplicated) await this.recordAuditLog({
+      organization_id: dbOrgId,
       actor_id: agentRole ? `agent:${agentRole}` : 'ai-workforce',
       actor_type: 'ai_agent',
       action: 'ai_tool.book_appointment',
@@ -357,10 +292,10 @@ export class ToolExecutor {
     });
 
     // 4. Advance CRM pipeline & activity log if leadId is linked
-    if (isValidUuid(context.leadId) && (dbOrgId || organizationId)) {
+    if (!deduplicated && isValidUuid(context.leadId)) {
       try {
         await CrmService.advanceLeadOnEvent({
-          organizationId: dbOrgId || organizationId || userId,
+          organizationId: dbOrgId,
           leadId: context.leadId,
           event: 'booking_created',
           title: `Booked "${serviceName}" (${confirmationCode})`,
@@ -371,27 +306,44 @@ export class ToolExecutor {
       }
     }
 
-    // 5. Synchronize to external connected calendar (Google / Outlook)
-    try {
-      await CalendarSyncService.syncAppointmentToExternal(newAppointment, organizationId || userId);
-    } catch {
-      // Non-blocking sync error
-    }
-
     return {
       success: true,
       tool: 'bookAppointment',
       data: {
         appointmentId: aptId,
         confirmationCode,
+        deduplicated,
         customerName,
         serviceName,
-        startTime,
-        endTime,
-        status: 'confirmed',
-        message: `Appointment for ${customerName} successfully confirmed for ${startTime}. Confirmation: ${confirmationCode}.`,
+        startTime: appointment.start_time,
+        endTime: appointment.end_time,
+        status: appointment.status,
+        message: `Appointment for ${customerName} confirmed for ${appointment.start_time}. Confirmation: ${confirmationCode}.`,
       },
     };
+  }
+
+  private static async findAppointment(appointmentId: string, context: ToolExecutionContext): Promise<Appointment | null> {
+    const { userId, organizationId } = context;
+    if (!isSupabaseAdminConfigured || !isValidUuid(appointmentId) || !isValidUuid(organizationId || userId)) {
+      return null;
+    }
+    const lookup = supabaseAdmin.from('appointments').select('*').eq('id', appointmentId);
+    const { data, error } = organizationId
+      ? await lookup.eq('organization_id', organizationId).maybeSingle()
+      : await lookup.eq('user_id', userId).is('organization_id', null).maybeSingle();
+    if (error) throw error;
+    return data;
+  }
+
+  private static async saveAppointment(appointment: Appointment, updates: Partial<Appointment>) {
+    const update = supabaseAdmin.from('appointments')
+      .update({ ...updates, updated_at: new Date().toISOString() })
+      .eq('id', appointment.id).eq('updated_at', appointment.updated_at);
+    const scoped = appointment.organization_id
+      ? update.eq('organization_id', appointment.organization_id)
+      : update.is('organization_id', null).eq('user_id', appointment.user_id);
+    return scoped.select('id,user_id,organization_id,lead_id,customer_name,customer_phone,customer_email,service_name,start_time,end_time,timezone,status,notes,reminder_sent,created_at,updated_at').maybeSingle();
   }
 
   // -------------------------------------------------------------
@@ -404,10 +356,8 @@ export class ToolExecutor {
     const { userId, organizationId, agentRole, customerPhone, customerEmail, leadId, actorType } = context;
     const { appointmentId, startTime, endTime, status, notes } = input;
 
-    const apt = this.inMemoryAppointments.get(appointmentId);
-    const isOrgMatch = apt && (apt.user_id === userId || (organizationId && apt.organization_id === organizationId));
-
-    if (!apt || !isOrgMatch) {
+    const apt = await this.findAppointment(appointmentId, context);
+    if (!apt) {
       return {
         success: false,
         tool: 'modifyAppointment',
@@ -442,34 +392,28 @@ export class ToolExecutor {
       }
     }
 
-    // If rescheduling, check for conflicts
-    if (startTime && endTime) {
-      const newStart = new Date(startTime).getTime();
-      const newEnd = new Date(endTime).getTime();
-
-      const hasConflict = Array.from(this.inMemoryAppointments.values()).some((other) => {
-        if (other.id === appointmentId || other.user_id !== userId || other.status === 'cancelled') return false;
-        const oStart = new Date(other.start_time).getTime();
-        const oEnd = new Date(other.end_time).getTime();
-        return newStart < oEnd && newEnd > oStart;
-      });
-
-      if (hasConflict) {
-        return {
-          success: false,
-          tool: 'modifyAppointment',
-          conflict: true,
-          error: 'Rescheduling conflict: the requested new time slot is already booked.',
-        };
+    const updates: Partial<Appointment> = {};
+    if (startTime !== undefined || endTime !== undefined) {
+      const start = Date.parse(startTime ?? apt.start_time);
+      const end = Date.parse(endTime ?? apt.end_time);
+      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+        return { success: false, tool: 'modifyAppointment', error: 'End time must be after start time.' };
       }
-
-      apt.start_time = startTime;
-      apt.end_time = endTime;
+      if (startTime !== undefined) updates.start_time = new Date(start).toISOString();
+      if (endTime !== undefined) updates.end_time = new Date(end).toISOString();
     }
-
-    if (status) apt.status = status;
-    if (notes !== undefined) apt.notes = notes;
-    apt.updated_at = new Date().toISOString();
+    if (status) updates.status = status;
+    if (notes !== undefined) updates.notes = notes;
+    const { data: updatedAppointment, error } = await this.saveAppointment(apt, updates);
+    if (error || !updatedAppointment) {
+      const conflict = error?.code === '23P01';
+      return {
+        success: false,
+        tool: 'modifyAppointment',
+        conflict,
+        error: conflict ? 'The requested appointment window is occupied.' : 'Could not update the appointment. Reload before trying again.',
+      };
+    }
 
     // Audit log
     await this.recordAuditLog({
@@ -487,7 +431,7 @@ export class ToolExecutor {
       tool: 'modifyAppointment',
       data: {
         appointmentId,
-        updatedAppointment: apt,
+        updatedAppointment,
         message: `Appointment ${appointmentId} updated successfully.`,
       },
     };
@@ -503,10 +447,8 @@ export class ToolExecutor {
     const { userId, organizationId, agentRole, customerPhone, customerEmail, leadId, actorType } = context;
     const { appointmentId, reason } = input;
 
-    const apt = this.inMemoryAppointments.get(appointmentId);
-    const isOrgMatch = apt && (apt.user_id === userId || (organizationId && apt.organization_id === organizationId));
-
-    if (!apt || !isOrgMatch) {
+    const apt = await this.findAppointment(appointmentId, context);
+    if (!apt) {
       return {
         success: false,
         tool: 'cancelAppointment',
@@ -541,8 +483,10 @@ export class ToolExecutor {
       }
     }
 
-    apt.status = 'cancelled';
-    apt.updated_at = new Date().toISOString();
+    const { data: cancelled, error } = await this.saveAppointment(apt, { status: 'cancelled' });
+    if (error || !cancelled) {
+      return { success: false, tool: 'cancelAppointment', error: 'Could not cancel the appointment. Reload before trying again.' };
+    }
 
     // Audit log
     await this.recordAuditLog({
@@ -948,45 +892,6 @@ export class ToolExecutor {
         leadId: targetLeadKey,
         key: normalizedKey,
         value: cleanedValue,
-      },
-    };
-  }
-
-  private static async createBookingPaymentLink(
-    input: CreateBookingPaymentLinkInput,
-    context: ToolExecutionContext
-  ): Promise<ToolExecutionResponse> {
-    const link = await BookingPaymentService.createPaymentLink({
-      userId: context.userId,
-      organizationId: context.organizationId,
-      appointmentId: input.appointmentId || null,
-      leadId: context.leadId || null,
-      customerName: input.customerName,
-      customerEmail: input.customerEmail || context.customerEmail || null,
-      customerPhone: input.customerPhone || context.customerPhone || null,
-      serviceName: input.serviceName,
-      amountEur: input.amountEur,
-    });
-
-    await this.recordAuditLog({
-      organization_id: context.organizationId || context.userId,
-      actor_id: context.agentRole ? `agent:${context.agentRole}` : 'ai-workforce',
-      actor_type: 'ai_agent',
-      action: 'ai_tool.create_payment_link',
-      target_type: 'payment_link',
-      target_id: link.id,
-      changes: { serviceName: input.serviceName, amountEur: input.amountEur, payUrl: link.payUrl },
-    });
-
-    return {
-      success: true,
-      tool: 'createBookingPaymentLink',
-      data: {
-        paymentLinkId: link.id,
-        token: link.token,
-        payUrl: link.payUrl,
-        amountEur: link.amountEur,
-        message: `Generated verified EUR ${link.amountEur} checkout link for ${input.serviceName}: ${link.payUrl}`,
       },
     };
   }

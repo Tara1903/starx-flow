@@ -38,7 +38,6 @@ async function main() {
   const { setTestStaffSession } = await import('../src/lib/auth/serverAuth');
   const { InboxService } = await import('../src/lib/inbox/inboxService');
   const { TeamService } = await import('../src/lib/team/teamService');
-  const { BookingPaymentService } = await import('../src/lib/booking/bookingPaymentService');
   const { ToolExecutor } = await import('../src/lib/ai/tools/toolExecutor');
   const { ReceptionistJobScheduler } = await import('../src/lib/jobs/receptionistJobScheduler');
   const { DocumentParser } = await import('../src/lib/rag/documentParser');
@@ -50,7 +49,6 @@ async function main() {
   const channelConnectRoute = await import('../src/app/api/integrations/channels/connect/route');
   const channelVerifyRoute = await import('../src/app/api/integrations/channels/verify/route');
   const bookingRoute = await import('../src/app/api/booking/[orgId]/route');
-  const paymentRoute = await import('../src/app/api/payments/[token]/route');
   const recoveryRoute = await import('../src/app/api/automation/recovery/route');
   const usageSummaryRoute = await import('../src/app/api/usage/summary/route');
   const settingsRoute = await import('../src/app/api/settings/profile/route');
@@ -260,10 +258,9 @@ async function main() {
     }
   });
 
-  // 4. Public Booking, Double-Booking Guard, Inline Payment Link & Settlement
-  await check('Public booking portal reserves slots, rejects conflicts, creates & settles payment links', async () => {
+  // 4. Public booking, conflict handling and unavailable deposits
+  await check('Public booking reserves slots, rejects conflicts and reports no online checkout', async () => {
     ToolExecutor.clearInMemory();
-    BookingPaymentService.clearInMemory();
     ReceptionistJobScheduler.clearInMemory();
 
     const orgBook = 'org-booking-qa';
@@ -307,7 +304,7 @@ async function main() {
     const booked = await postOk.json();
     assert.ok(booked.confirmationCode.startsWith('SF-'));
     assert.equal(booked.amountEur, 85);
-    assert.ok(booked.paymentLink?.token);
+    assert.equal(booked.paymentLink, null);
 
     // Same Idempotency-Key + same payload returns cached appointment cleanly
     const postReplay = await bookingRoute.POST(
@@ -380,25 +377,13 @@ async function main() {
     );
     assert.equal(postConflict.status, 409);
 
-    // A public view can see the pending state without a settlement operation.
-    const payGet = await paymentRoute.GET(new NextRequest(`http://localhost/api/payments/${booked.paymentLink.token}`), {
-      params: Promise.resolve({ token: booked.paymentLink.token }),
-    });
-    assert.equal(payGet.status, 200);
-    assert.match(payGet.headers.get('cache-control') || '', /no-store/);
-    const payBody = await payGet.json();
-    assert.equal(payBody.payment.status, 'pending');
-    assert.equal(payBody.payment.paidAt, null);
-    assert.equal('POST' in paymentRoute, false);
-
-    // Also verify createBookingPaymentLink AI tool executes cleanly
     const toolPay = await ToolExecutor.executeTool(
       'createBookingPaymentLink',
       { customerName: 'Julia Becker', serviceName: 'Laser Glow', amountEur: 120 },
       { userId: 'owner-book', organizationId: orgBook, actorType: 'ai_agent' }
     );
-    assert.equal(toolPay.success, true);
-    assert.ok(String(toolPay.data?.payUrl).includes('/pay/'));
+    assert.equal(toolPay.success, false);
+    assert.match(toolPay.error || '', /unavailable/i);
   });
 
   // 5. Post-Visit Review Request, No-Show Recovery, SSRF Webhook Check & Usage/Settings

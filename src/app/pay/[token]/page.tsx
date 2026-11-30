@@ -2,18 +2,14 @@
 
 import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { ShieldCheck, CheckCircle2, Loader2, Euro } from "lucide-react";
+import { ShieldCheck, Loader2 } from "lucide-react";
 import { PublicThemeSelector, usePublicSurfaceTheme } from "@/components/shared/PublicThemeSelector";
 
 interface PublicPaymentDetails {
-  id: string;
-  token: string;
   serviceName: string;
-  customerFirstName: string;
   amountEur: number;
   currency: string;
-  status: string;
-  paidAt: string | null;
+  status: "unavailable" | "inactive";
 }
 
 export default function PublicPaymentLinkPage() {
@@ -46,8 +42,7 @@ export default function PublicPaymentLinkPage() {
       data-public-theme={resolvedTheme}
       className="min-h-screen bg-[var(--pub-canvas)] text-[var(--pub-text)] flex flex-col items-center justify-center px-4 pt-28 pb-16 font-sans transition-colors duration-200"
     >
-      <div className="w-full max-w-md mb-3 flex items-center justify-between gap-2">
-        <span className="text-[11px] font-mono text-[var(--pub-muted)]">Ref: {token.slice(0, 8)}</span>
+      <div className="w-full max-w-md mb-3 flex items-center justify-end gap-2">
         <PublicThemeSelector choice={choice} onChange={setChoice} />
       </div>
       <div className="w-full max-w-md rounded-2xl bg-[var(--pub-surface)] border border-[var(--pub-border)] p-6 space-y-5 shadow-lg">
@@ -56,7 +51,6 @@ export default function PublicPaymentLinkPage() {
             <ShieldCheck className="w-4 h-4" />
             <span>StarX Flow Booking Deposit</span>
           </div>
-          <span className="text-[11px] font-mono text-[var(--pub-muted)]">EUR</span>
         </div>
 
         {loading ? (
@@ -78,41 +72,21 @@ export default function PublicPaymentLinkPage() {
         ) : payment ? (
           <div className="space-y-4">
             <div>
-              <p className="text-xs text-[var(--pub-muted)]">Prepared for {payment.customerFirstName}</p>
               <h1 className="text-lg font-semibold text-[var(--pub-text)] mt-1">{payment.serviceName}</h1>
             </div>
 
             <div className="rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] p-4 flex items-center justify-between">
-              <span className="text-xs text-[var(--pub-secondary)]">Amount Due</span>
+              <span className="text-xs text-[var(--pub-secondary)]">Requested deposit</span>
               <span className="text-xl font-semibold text-[var(--pub-accent-text)] font-mono flex items-center gap-1 tabular-nums">
-                <Euro className="w-4 h-4" />
-                {payment.amountEur.toFixed(2)}
+                {payment.currency} {payment.amountEur.toFixed(2)}
               </span>
             </div>
 
-            {payment.status === "paid" ? (
-              <div
-                className={
-                  resolvedTheme === "light"
-                    ? "p-4 rounded-xl bg-emerald-50 border border-emerald-300 flex items-center gap-3 text-xs text-emerald-900"
-                    : "p-4 rounded-xl bg-[#34d399]/10 border border-[#34d399]/30 flex items-center gap-3 text-xs text-[#4cc38a]"
-                }
-              >
-                <CheckCircle2 className="w-5 h-5 shrink-0" />
-                <div>
-                  <p className="font-semibold">Payment recorded</p>
-                  <p className="text-[var(--pub-secondary)] text-[11px] mt-0.5">
-                    Contact the business if you need a payment receipt.
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <p role="status" className="rounded-xl border border-[var(--pub-border)] p-4 text-sm text-[var(--pub-secondary)]">
-                {payment.status === "pending"
-                  ? "Online payment is currently unavailable. Contact the business for payment options."
-                  : "This payment link is no longer active."}
-              </p>
-            )}
+            <p role="status" className="rounded-xl border border-[var(--pub-border)] p-4 text-sm text-[var(--pub-secondary)]">
+              {payment.status === "unavailable"
+                ? "Online booking payments are unavailable. Contact the business for payment options."
+                : "This payment link is no longer active."}
+            </p>
           </div>
         ) : null}
       </div>

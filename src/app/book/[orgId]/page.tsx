@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { Calendar, Clock, MapPin, CheckCircle2, Loader2, ArrowRight, Euro } from "lucide-react";
+import { Calendar, Clock, MapPin, CheckCircle2, Loader2 } from "lucide-react";
 import { PublicThemeSelector, usePublicSurfaceTheme } from "@/components/shared/PublicThemeSelector";
+import { createIdempotencyKey } from "@/lib/idempotency";
 
 interface PublicService {
   id: string;
@@ -26,7 +27,8 @@ export default function PublicBookingPage() {
   const [selectedService, setSelectedService] = useState("");
   const [date, setDate] = useState(() => new Date(Date.now() + 86400000).toISOString().slice(0, 10));
   const [availableSlots, setAvailableSlots] = useState<string[]>([]);
-  const [selectedHour, setSelectedHour] = useState("10:00");
+  const [selectedHour, setSelectedHour] = useState("");
+  const pendingRequest = useRef<{ payload: string; key: string } | null>(null);
 
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
@@ -39,60 +41,69 @@ export default function PublicBookingPage() {
     confirmationCode: string;
     serviceName: string;
     startTime: string;
-    paymentLink?: { payUrl: string; amountEur: number } | null;
   } | null>(null);
 
-  const loadAvailability = async (targetDate: string) => {
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/booking/${encodeURIComponent(orgId)}?date=${encodeURIComponent(targetDate)}`);
-      const data = await res.json();
-      if (data?.success) {
+  useEffect(() => {
+    const controller = new AbortController();
+    const loadAvailability = async () => {
+      setLoading(true);
+      setError(null);
+      setAvailableSlots([]);
+      setSelectedHour("");
+      try {
+        const res = await fetch(`/api/booking/${encodeURIComponent(orgId)}?date=${encodeURIComponent(date)}`, {
+          signal: controller.signal,
+        });
+        const data = await res.json();
+        if (controller.signal.aborted) return;
+        if (!res.ok || !data?.success) {
+          setError(data?.error?.message || "Unable to load booking calendar right now.");
+          return;
+        }
         setBusinessName(data.businessName || "StarX Flow Booking");
         setLocation(data.location || "");
         setTimezone(data.timezone || "Europe/Berlin");
-        setServices(data.services || []);
-        if (!selectedService && data.services?.length) {
-          setSelectedService(data.services[0].name);
-        }
+        const catalog: PublicService[] = Array.isArray(data.services) ? data.services : [];
+        setServices(catalog);
+        setSelectedService((previous) => catalog.some((service) => service.name === previous)
+          ? previous
+          : catalog[0]?.name || "Consultation");
         const slots: string[] = Array.isArray(data.availableSlots) ? data.availableSlots : [];
         setAvailableSlots(slots);
-        if (slots.length > 0) {
-          setSelectedHour(slots[0].slice(0, 5));
-        }
+        if (slots.length > 0) setSelectedHour(slots[0].slice(0, 5));
+      } catch {
+        if (!controller.signal.aborted) setError("Unable to load booking calendar right now.");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
-    } catch {
-      setError("Unable to load booking calendar right now.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadAvailability(date);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    };
+    void loadAvailability();
+    return () => controller.abort();
   }, [orgId, date]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || loading || !selectedHour) return;
     setError(null);
     setSubmitting(true);
 
     try {
+      const payload = JSON.stringify({
+        customerName,
+        customerEmail,
+        customerPhone,
+        serviceName: selectedService || "Consultation",
+        date,
+        startHour: selectedHour,
+        notes,
+      });
+      if (pendingRequest.current?.payload !== payload) {
+        pendingRequest.current = { payload, key: createIdempotencyKey("booking") };
+      }
       const res = await fetch(`/api/booking/${encodeURIComponent(orgId)}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerName,
-          customerEmail,
-          customerPhone,
-          serviceName: selectedService || "Consultation",
-          date,
-          startHour: selectedHour,
-          notes,
-          createDepositLink: true,
-        }),
+        headers: { "Content-Type": "application/json", "Idempotency-Key": pendingRequest.current.key },
+        body: payload,
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
@@ -102,7 +113,6 @@ export default function PublicBookingPage() {
           confirmationCode: json.confirmationCode,
           serviceName: json.serviceName,
           startTime: json.startTime,
-          paymentLink: json.paymentLink || null,
         });
       }
     } catch {
@@ -163,16 +173,6 @@ export default function PublicBookingPage() {
               </div>
             </div>
 
-            {confirmed.paymentLink && (
-              <a
-                href={confirmed.paymentLink.payUrl}
-                className="w-full py-3 px-4 rounded-xl bg-[var(--pub-accent-solid)] hover:bg-[var(--pub-accent-hover)] text-[var(--pub-accent-on-solid)] font-semibold text-xs flex items-center justify-center gap-2 transition-colors"
-              >
-                <Euro className="w-4 h-4" aria-hidden="true" />
-                <span>Settle EUR {confirmed.paymentLink.amountEur} Online Now</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </a>
-            )}
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="rounded-2xl bg-[var(--pub-surface)] border border-[var(--pub-border)] p-6 space-y-5 text-xs shadow-md">
@@ -226,7 +226,8 @@ export default function PublicBookingPage() {
             <div>
               <span className="block text-[var(--pub-secondary)] mb-1.5 font-medium">Open Time Slots {loading && "(checking...)"}</span>
               <div className="flex flex-wrap gap-2" role="group" aria-label="Open Time Slots">
-                {(availableSlots.length > 0 ? availableSlots : ["09:00 - 10:00", "11:00 - 12:00", "14:00 - 15:00", "16:00 - 17:00"]).map((slot) => {
+                {!loading && !error && availableSlots.length === 0 && <p>No available slots for this date.</p>}
+                {availableSlots.map((slot) => {
                   const hhmm = slot.slice(0, 5);
                   const active = selectedHour === hhmm;
                   return (
@@ -300,7 +301,7 @@ export default function PublicBookingPage() {
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || loading || !selectedHour}
               className="w-full py-3 min-h-[42px] px-4 rounded-xl bg-[var(--pub-accent-solid)] hover:bg-[var(--pub-accent-hover)] text-[var(--pub-accent-on-solid)] font-semibold text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
             >
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="w-4 h-4" aria-hidden="true" />}

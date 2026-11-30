@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { supabase } from '../lib/supabase';
+import { crmFetch } from '../lib/crm/crmApi';
 import { Appointment, WorkingHours } from '../types/database';
 import { useAuthStore } from './authStore';
 
@@ -7,6 +8,8 @@ interface CalendarState {
   appointments: Appointment[];
   workingHours: WorkingHours[];
   isLoading: boolean;
+  loadError: string | null;
+  organizationId: string | null;
   selectedDate: Date;
 
   fetchAppointments: () => Promise<void>;
@@ -37,139 +40,72 @@ async function postExternalCalendarAction(payload: Record<string, any>) {
   }
 }
 
-const SAMPLE_APPOINTMENTS: Appointment[] = [];
-
 export const useCalendarStore = create<CalendarState>((set, get) => ({
   appointments: [],
   workingHours: [],
   isLoading: false,
+  loadError: null,
+  organizationId: null,
   selectedDate: new Date(),
 
   fetchAppointments: async () => {
-    const user = useAuthStore.getState().user;
-    if (!user) return;
+    const userId = useAuthStore.getState().user?.id;
+    if (!userId) return;
 
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user.id);
-    if (!isUuid || !isSupabaseConfigured) {
-      set({ appointments: [], isLoading: false });
+    set({ appointments: [], organizationId: null, isLoading: true, loadError: null });
+    const result = await crmFetch<{ appointments: Appointment[]; organizationId: string | null }>('/api/appointments', { cache: 'no-store' });
+    if (useAuthStore.getState().user?.id !== userId) return;
+    if (!result.ok || !Array.isArray(result.data?.appointments)) {
+      set({ isLoading: false, loadError: result.error || 'Could not load appointments.' });
       return;
     }
-
-    if (get().appointments.length === 0) {
-      set({ isLoading: true });
-    }
-    try {
-      const { data, error } = await supabase
-        .from('appointments')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('start_time', { ascending: true });
-
-      if (error) throw error;
-      set({ appointments: (data as Appointment[]) || [] });
-    } catch (err: any) {
-      console.warn('[CalendarStore] fetchAppointments failed:', err.message);
-      set({ appointments: [] });
-    } finally {
-      set({ isLoading: false });
-    }
+    set({ appointments: result.data.appointments, organizationId: result.data.organizationId, isLoading: false });
   },
 
   createAppointment: async (aptData) => {
-    const user = useAuthStore.getState().user;
-    if (!user) return { appointment: null, error: 'User not logged in' };
+    const userId = useAuthStore.getState().user?.id;
+    if (!userId) return { appointment: null, error: 'User not logged in' };
 
-    const newStart = new Date(aptData.start_time).getTime();
-    const newEnd = new Date(aptData.end_time).getTime();
-
-    if (newEnd <= newStart) {
-      return { appointment: null, error: 'End time must be after start time' };
-    }
-
-    // 1. Conflict detection against active appointments
-    const existing = get().appointments;
-    const hasConflict = existing.some((apt) => {
-      if (apt.status === 'cancelled') return false;
-      const aptStart = new Date(apt.start_time).getTime();
-      const aptEnd = new Date(apt.end_time).getTime();
-      // Overlap formula: (StartA < EndB) and (EndA > StartB)
-      return newStart < aptEnd && newEnd > aptStart;
+    const result = await crmFetch<{ appointment: Appointment }>('/api/appointments', {
+      method: 'POST',
+      body: JSON.stringify({
+        customer_name: aptData.customer_name,
+        customer_phone: aptData.customer_phone,
+        customer_email: aptData.customer_email,
+        service_name: aptData.service_name,
+        start_time: aptData.start_time,
+        end_time: aptData.end_time,
+        timezone: aptData.timezone,
+        status: aptData.status,
+        notes: aptData.notes,
+      }),
     });
-
-    if (hasConflict) {
-      return {
-        appointment: null,
-        conflictError: 'Time slot conflict detected. An appointment is already scheduled during this window.',
-        error: 'Conflict detected',
-      };
+    const appointment = result.data?.appointment;
+    if (!result.ok || !appointment?.id) {
+      const error = result.error || 'Could not save this appointment.';
+      return { appointment: null, conflictError: result.status === 409 ? error : undefined, error };
     }
-
-    const fallbackApt: Appointment = {
-      id: `apt-${Date.now()}`,
-      user_id: user.id,
-      customer_name: aptData.customer_name,
-      customer_phone: aptData.customer_phone || null,
-      customer_email: aptData.customer_email || null,
-      service_name: aptData.service_name,
-      start_time: aptData.start_time,
-      end_time: aptData.end_time,
-      timezone: aptData.timezone || 'Europe/Berlin',
-      status: aptData.status || 'scheduled',
-      notes: aptData.notes || null,
-      reminder_sent: aptData.reminder_sent || false,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-
-    set((state) => ({ appointments: [...state.appointments, fallbackApt] }));
-
-    if (!isSupabaseConfigured) {
-      return { appointment: fallbackApt, error: null };
-    }
-
-    // 2. Persist to DB
-    try {
-      const { data, error } = await supabase
-        .from('appointments')
-        .insert({
-          user_id: user.id,
-          customer_name: aptData.customer_name,
-          customer_phone: aptData.customer_phone || null,
-          customer_email: aptData.customer_email || null,
-          service_name: aptData.service_name,
-          start_time: aptData.start_time,
-          end_time: aptData.end_time,
-          timezone: aptData.timezone || 'Europe/Berlin',
-          status: aptData.status || 'scheduled',
-          notes: aptData.notes || null,
-          reminder_sent: false,
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-      const created: Appointment = (data as Appointment) || fallbackApt;
+    if (useAuthStore.getState().user?.id === userId) {
       set((state) => ({
-        appointments: state.appointments.map((a) => (a.id === fallbackApt.id ? created : a)),
+        appointments: [...state.appointments.filter((item) => item.id !== appointment.id), appointment]
+          .sort((left, right) => Date.parse(left.start_time) - Date.parse(right.start_time)),
+        organizationId: appointment.organization_id || state.organizationId,
       }));
-      void postExternalCalendarAction({ action: 'sync_appointment', appointment: created });
-      return { appointment: created, error: null };
-    } catch (err: any) {
-      set((state) => ({
-        appointments: state.appointments.filter((a) => a.id !== fallbackApt.id),
-      }));
-      return { appointment: null, error: err.message };
     }
+    return { appointment, error: null };
   },
 
   updateAppointmentStatus: async (id, status) => {
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('appointments')
         .update({ status, updated_at: new Date().toISOString() })
-        .eq('id', id);
+        .eq('id', id)
+        .select('id')
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) return { error: 'The appointment is no longer available in this workspace.' };
       set((state) => ({
         appointments: state.appointments.map((a) => (a.id === id ? { ...a, status } : a)),
       }));
@@ -184,8 +120,9 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
 
   deleteAppointment: async (id) => {
     try {
-      const { error } = await supabase.from('appointments').delete().eq('id', id);
+      const { data, error } = await supabase.from('appointments').delete().eq('id', id).select('id').maybeSingle();
       if (error) throw error;
+      if (!data) return { error: 'The appointment could not be removed from this workspace.' };
       set((state) => ({
         appointments: state.appointments.filter((a) => a.id !== id),
       }));

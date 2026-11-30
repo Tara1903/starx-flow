@@ -25,16 +25,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ tok
 
     return NextResponse.json({
       success: true,
-      payment: {
-        id: link.id,
-        token: link.token,
-        serviceName: link.serviceName,
-        customerFirstName: link.customerName.split(/\s+/)[0] || 'Client',
-        amountEur: link.amountEur,
-        currency: link.currency,
-        status: link.status,
-        paidAt: link.paidAt || null,
-      },
+      payment: link,
     }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (err) {
     return internalErrorResponse(err, 'Failed to fetch payment link');

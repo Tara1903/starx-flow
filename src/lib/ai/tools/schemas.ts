@@ -229,22 +229,6 @@ export const GEMINI_TOOL_DECLARATIONS = [
       required: ['key', 'value'],
     },
   },
-  {
-    name: 'createBookingPaymentLink',
-    description: 'Generate an instant online deposit or checkout URL for a verified service or booked appointment so the customer can pay directly in chat.',
-    parameters: {
-      type: 'OBJECT',
-      properties: {
-        customerName: { type: 'STRING', description: 'Customer full name' },
-        customerEmail: { type: 'STRING', description: 'Optional customer email' },
-        customerPhone: { type: 'STRING', description: 'Optional customer phone' },
-        serviceName: { type: 'STRING', description: 'Verified service name' },
-        amountEur: { type: 'NUMBER', description: 'Verified deposit or service price in EUR' },
-        appointmentId: { type: 'STRING', description: 'Optional confirmed appointment ID' },
-      },
-      required: ['customerName', 'serviceName', 'amountEur'],
-    },
-  },
 ];
 
 function toLowerSchemaTypes(node: any): any {

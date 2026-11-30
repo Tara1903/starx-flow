@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { ReputationRecoveryService } from '@/lib/automation/reputationRecoveryService';
-import { BookingPaymentService } from '@/lib/booking/bookingPaymentService';
+import { BOOKING_DEPOSIT_UNAVAILABLE_MESSAGE } from '@/lib/booking/bookingPaymentService';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
 const RecoveryActionSchema = z.discriminatedUnion('mode', [
@@ -98,17 +98,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (data.mode === 'deposit_link') {
-      const link = await BookingPaymentService.createPaymentLink({
-        ...baseCtx,
-        appointmentId: data.appointmentId,
-        leadId: data.leadId,
-        customerName: data.customerName,
-        customerEmail: data.customerEmail,
-        customerPhone: data.customerPhone,
-        serviceName: data.serviceName,
-        amountEur: data.amountEur,
-      });
-      return NextResponse.json({ success: true, mode: data.mode, paymentLink: link }, { status: 201 });
+      return apiErrorResponse(503, 'DEPOSIT_CHECKOUT_UNAVAILABLE', BOOKING_DEPOSIT_UNAVAILABLE_MESSAGE);
     }
 
     const sweep = await ReputationRecoveryService.runWinBackSweep({
