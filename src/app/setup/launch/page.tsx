@@ -7,7 +7,8 @@ import { useAuthStore } from '../../../store/authStore';
 import { useOnboardingStore } from '../../../store/onboardingStore';
 import { StepCard } from '../../../components/setup/StepCard';
 import { ConfettiOverlay } from '../../../components/setup/ConfettiOverlay';
-import { PartyPopper, Check, Sparkles, ArrowRight, ShieldCheck, Flame } from 'lucide-react';
+import { crmFetch } from '@/lib/crm/crmApi';
+import { PartyPopper, Check, ArrowRight } from 'lucide-react';
 
 export default function LaunchStep() {
   const router = useRouter();
@@ -15,7 +16,7 @@ export default function LaunchStep() {
   const [saving, setSaving] = React.useState(false);
   const { user } = useAuthStore();
   const { connectedChannels } = useAuthStore();
-  const { completeOnboarding, steps, aiConfig } = useOnboardingStore();
+  const { completeOnboarding, completedSteps, aiConfig } = useOnboardingStore();
 
   // Count active channels
   const activeChannels = connectedChannels.filter(c => c.isConnected);
@@ -26,10 +27,29 @@ export default function LaunchStep() {
     setSaving(true);
     setError("");
     try {
+      if (completedSteps.includes('ai')) {
+        const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+        const hours = aiConfig.businessHours;
+        const openingHours = Object.fromEntries(days.map(day => [
+          day, { closed: !hours.days.includes(day.slice(0, 3).replace(/^./, char => char.toUpperCase())), open: hours.start, close: hours.end },
+        ]));
+        const result = await crmFetch('/api/receptionist/settings', {
+          method: 'PUT',
+          body: JSON.stringify({
+            businessName: aiConfig.businessName.trim() || user?.businessName || undefined,
+            timezone: hours.timezone,
+            openingHours,
+            faqs: aiConfig.faqs,
+            handoffRules: aiConfig.handoffRules,
+            customInstructions: 'Use a ' + aiConfig.tone.toLowerCase() + ' tone and a ' + aiConfig.responseStyle + ' response style.',
+          }),
+        });
+        if (!result.ok) throw new Error(result.error || 'Assistant configuration could not be saved.');
+      }
       await completeOnboarding();
       router.replace('/dashboard');
-    } catch {
-      setError('Could not save setup. Please try again.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save setup. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -54,11 +74,11 @@ export default function LaunchStep() {
         </div>
 
         <h1 className="font-editorial text-3xl sm:text-4xl font-bold tracking-tight text-white mb-2 leading-[1.1]">
-          Your Assistant is <span className="text-gradient-emerald">Ready to Go Live!</span>
+          Review your <span className="text-gradient-emerald">workspace setup</span>
         </h1>
         
         <p className="text-[#b8c9bd] text-xs md:text-sm leading-relaxed mb-8 max-w-md font-normal">
-          Congratulations! You&apos;ve successfully connected your channels, trained your custom AI brain, and tested it for accuracy. You&apos;re fully setup.
+          Save your workspace settings and open the dashboard. Check each channel with a live test before relying on it for customer messages.
         </p>
 
         {/* Milestone Cards Summary */}
@@ -89,11 +109,11 @@ export default function LaunchStep() {
                   <Check className="w-3.5 h-3.5 stroke-[3px]" />
                 </div>
                 <div>
-                  <h5 className="text-xs font-bold text-white">Communications Linked</h5>
+                  <h5 className="text-xs font-bold text-white">Channel configuration</h5>
                   <p className="text-[10px] text-[#b8c9bd] mt-0.5 font-normal">
                     {connectedCount === 0 
-                      ? 'Web Sandbox connection is active.' 
-                      : `${connectedCount} channel(s) connected: ${activeChannels.map(c => c.channelKey).join(', ')}.`}
+                      ? 'No channels marked connected.'
+                      : `${connectedCount} channel(s) marked connected: ${activeChannels.map(c => c.channelKey).join(', ')}.`}
                   </p>
                 </div>
               </div>
@@ -106,8 +126,8 @@ export default function LaunchStep() {
                   <Check className="w-3.5 h-3.5 stroke-[3px]" />
                 </div>
                 <div>
-                  <h5 className="text-xs font-bold text-white">AI Brain Trained & Sandbox Checked</h5>
-                  <p className="text-[10px] text-[#b8c9bd] mt-0.5 font-normal">Auto-responses configured in a {aiConfig.tone} tone with {aiConfig.faqs.length} FAQs.</p>
+                  <h5 className="text-xs font-bold text-white">Assistant configuration</h5>
+                  <p className="text-[10px] text-[#b8c9bd] mt-0.5 font-normal">{completedSteps.includes('ai') ? aiConfig.tone + ' tone with ' + aiConfig.faqs.length + ' FAQ entries.' : 'Assistant configuration skipped.'}</p>
                 </div>
               </div>
             </div>
@@ -125,11 +145,6 @@ export default function LaunchStep() {
           <span>Launch My Command Center Dashboard</span>
           <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
         </button>
-
-        <div className="flex items-center gap-1.5 mt-6 text-[9px] font-mono font-bold text-[#b8c9bd]/70 uppercase tracking-widest">
-          <Flame className="w-3.5 h-3.5 text-emerald-400" />
-          <span>Activation score reached: 100% Ready</span>
-        </div>
 
       </div>
     </StepCard>

@@ -79,18 +79,18 @@ export function IntegrationsClient() {
       authType: "Meta Graph API (Instagram Messaging Webhooks)",
     },
     {
-      name: "Stripe Billing & Checkout",
+      name: "Polar Subscription Billing",
       category: "Payments & Invoicing",
-      status: "LIVE & VERIFIED",
+      status: "AVAILABLE FOR SUBSCRIPTIONS",
       icon: <CreditCard className="w-6 h-6 text-emerald-400" />,
       description:
-        "Stripe hosted checkout integration supporting secure merchant subscription billing and optional upfront appointment deposit collection.",
+        "Polar provides hosted checkout for StarX Flow plans. Online appointment deposits are unavailable.",
       capabilities: [
-        "Generates secure Stripe Checkout sessions with tenant metadata",
+        "Opens hosted checkout for StarX Flow plans",
         "Webhook event processing for subscription activation and renewals",
-        "Zero payment card data stored on StarX Flow servers (PCI-DSS compliant)",
+        "Customers manage subscriptions in the hosted billing portal",
       ],
-      authType: "Stripe API & Webhook Secret Validation",
+      authType: "Polar API and signed webhooks",
     },
     {
       name: "Resend Transactional Email",
@@ -206,7 +206,7 @@ export function IntegrationsClient() {
                 Key Takeaway: Verified Integrations Directory
               </h2>
               <p className="text-sm md:text-base text-[#b8c9bd] leading-relaxed font-normal">
-                StarX Flow natively integrates with <strong>Google Calendar (v3 API)</strong> and <strong>Microsoft Outlook (Graph API)</strong> for real-time two-way appointment scheduling; <strong>Meta WhatsApp Cloud API</strong> and <strong>Instagram Direct</strong> for conversational front-desk automation; <strong>Stripe</strong> for flat-rate merchant billing and deposit processing; and <strong>Resend</strong> for transactional email confirmations. All connections are isolated via tenant-scoped OAuth2 tokens with zero third-party data sharing.
+                StarX Flow natively integrates with <strong>Google Calendar (v3 API)</strong> and <strong>Microsoft Outlook (Graph API)</strong> for real-time two-way appointment scheduling; <strong>Meta WhatsApp Cloud API</strong> and <strong>Instagram Direct</strong> for conversational front-desk automation; <strong>Polar</strong> for StarX Flow subscriptions; and <strong>Resend</strong> for transactional email confirmations. Connection requirements depend on the selected provider.
               </p>
             </div>
           </div>

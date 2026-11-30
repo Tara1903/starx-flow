@@ -116,18 +116,22 @@ export async function POST(request: Request) {
     if (typeof targetOrg !== 'string' || (isSupabaseAdminConfigured && !isValidUuid(targetOrg))) {
       return NextResponse.json({ error: 'Workspace unavailable' }, { status: 404, headers: corsHeaders });
     }
+    let workspaceId = targetOrg;
+    let workspaceOwnerId = targetOrg;
     if (isSupabaseAdminConfigured && isValidUuid(targetOrg)) {
       const resolvedOrg = (await lookupExistingOrganizationId(targetOrg, targetOrg)) || targetOrg;
-      const { data: orgRow, error: organizationError } = await supabaseAdmin
-        .from('organizations')
-        .select('settings')
-        .eq('id', resolvedOrg)
-        .maybeSingle();
+      const [{ data: orgRow, error: organizationError }, { data: owner, error: ownerError }] = await Promise.all([
+        supabaseAdmin.from('organizations').select('settings').eq('id', resolvedOrg).maybeSingle(),
+        supabaseAdmin.from('organization_members').select('user_id').eq('organization_id', resolvedOrg)
+          .eq('role', 'owner').order('created_at').order('user_id').limit(1).maybeSingle(),
+      ]);
 
-      if (organizationError || !orgRow) {
+      if (organizationError || ownerError || !orgRow || !isValidUuid(owner?.user_id)) {
         return NextResponse.json({ error: 'Workspace unavailable' }, { status: 404, headers: corsHeaders });
       }
 
+      workspaceId = resolvedOrg;
+      workspaceOwnerId = owner.user_id;
       const allowedOrigins = (orgRow as any)?.settings?.allowedWidgetOrigins;
       if (Array.isArray(allowedOrigins) && allowedOrigins.length > 0) {
         const reqOrigin = request.headers.get('origin') || request.headers.get('referer') || '';
@@ -140,7 +144,7 @@ export async function POST(request: Request) {
         }
       }
 
-      const entitlement = await UsageService.checkEntitlement(targetOrg, 'web_chat_messages', 1, resolvedOrg);
+      const entitlement = await UsageService.checkEntitlement(workspaceOwnerId, 'web_chat_messages', 1, workspaceId);
       if (!entitlement.allowed) {
         return NextResponse.json(
           { error: 'Workspace monthly web chat allowance reached. Please contact support or upgrade.' },
@@ -153,12 +157,12 @@ export async function POST(request: Request) {
     const canonicalEvent = await adapter?.normalize(
       {
         ...body,
-        organizationId: targetOrg,
-        businessId: targetOrg,
+        organizationId: workspaceId,
+        businessId: workspaceOwnerId,
       },
       {
-        organizationId: targetOrg,
-        userId: targetOrg,
+        organizationId: workspaceId,
+        userId: workspaceOwnerId,
       }
     );
 
@@ -180,8 +184,8 @@ export async function POST(request: Request) {
 
     // Record web chat usage
     await UsageService.recordUsage({
-      userId: targetOrg,
-      organizationId: targetOrg,
+      userId: workspaceOwnerId,
+      organizationId: workspaceId,
       metricType: 'web_chat_messages' as any,
       quantity: 1,
     });

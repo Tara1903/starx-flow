@@ -224,6 +224,7 @@ export class AIOrchestrator {
           .single();
 
         if (convoErr) {
+          if (anonymousWeb) throw new Error('Could not start a conversation. Try again shortly.');
           console.warn('[AIOrchestrator] Failed to insert conversation:', convoErr.message);
         } else if (newConvo) {
           conversationId = newConvo.id;
@@ -245,6 +246,7 @@ export class AIOrchestrator {
         status: 'delivered',
       });
       if (inboundErr) {
+        if (anonymousWeb) throw new Error('Could not save your message. Try again shortly.');
         console.warn('[AIOrchestrator] Failed to insert inbound message:', inboundErr.message);
       }
     }

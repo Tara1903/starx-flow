@@ -92,8 +92,8 @@ export function FeaturesClient() {
     },
     {
       icon: <CreditCard className="text-emerald-400" size={22} />,
-      title: "Secure Retainers & Deposits",
-      desc: "Collect secure slot deposits, session retainers, and package invoices over WhatsApp with zero friction.",
+      title: "Subscription Billing",
+      desc: "Manage your StarX Flow plan through the hosted billing portal. Online booking deposits are currently unavailable.",
     },
     {
       icon: <Sliders className="text-emerald-400" size={22} />,

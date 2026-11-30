@@ -78,11 +78,11 @@ Payload: { "object": "whatsapp_business_account", "entry": [...] }
       title: "Atomic Concurrency Locking & 2-Way Calendar Sync",
       badge: "Double-Booking Defense",
       description:
-        "Once the client confirms their desired time slot, StarX-Flow locks the appointment simultaneously into your connected calendar and your private database.",
+        "StarX Flow first reserves the slot in its database. A configured external calendar can then receive the reservation.",
       details: [
         "PostgreSQL btree_gist exclusion constraint on timestamp ranges blocks slot collisions",
         "Creates confirmed event via Google Calendar v3 API or Microsoft Graph API",
-        "Dispatches instant WhatsApp confirmation and optional Stripe deposit checkout link",
+        "Channel confirmation depends on the configured provider",
       ],
       codeSnippet: `BEGIN TRANSACTION;
 INSERT INTO appointments (org_id, provider_id, time_range) VALUES (...);

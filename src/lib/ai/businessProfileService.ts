@@ -197,7 +197,8 @@ export class BusinessProfileService {
    */
   static async updateProfile(
     organizationId: string,
-    updates: Partial<BusinessReceptionistProfile>
+    updates: Partial<BusinessReceptionistProfile>,
+    options: { requirePersistence?: boolean; userId?: string } = {}
   ): Promise<BusinessReceptionistProfile> {
     const existing = await this.getProfile(organizationId);
     const updated: BusinessReceptionistProfile = {
@@ -208,15 +209,11 @@ export class BusinessProfileService {
       updatedAt: new Date().toISOString(),
     };
 
-    this.inMemoryProfiles.set(organizationId, updated);
-
     if (isSupabaseAdminConfigured && isValidUuid(organizationId)) {
       try {
         const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-        const dbOrgId = (await resolveValidOrganizationId(organizationId, organizationId)) || organizationId;
-        this.inMemoryProfiles.set(dbOrgId, { ...updated, organizationId: dbOrgId });
-
-        await client.from('business_receptionist_profiles').upsert({
+        const dbOrgId = (await resolveValidOrganizationId(options.userId || organizationId, organizationId)) || organizationId;
+        const { error } = await client.from('business_receptionist_profiles').upsert({
           organization_id: dbOrgId,
           business_name: updated.businessName,
           business_type: updated.businessType,
@@ -235,10 +232,19 @@ export class BusinessProfileService {
           is_active: updated.isActive,
           updated_at: updated.updatedAt,
         });
-      } catch {
-        // Handled cleanly
+        if (error) throw error;
+        const profile = { ...updated, organizationId: dbOrgId };
+        this.inMemoryProfiles.set(dbOrgId, profile);
+        if (dbOrgId !== organizationId) this.inMemoryProfiles.delete(organizationId);
+        return profile;
+      } catch (error) {
+        if (options.requirePersistence) throw error;
       }
+    } else if (options.requirePersistence) {
+      throw new Error('Workspace configuration storage is unavailable.');
     }
+
+    this.inMemoryProfiles.set(organizationId, updated);
 
     return updated;
   }

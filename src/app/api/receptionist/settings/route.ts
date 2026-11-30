@@ -127,7 +127,10 @@ export async function PUT(req: NextRequest) {
       ...(greeting && !rest.description ? { description: greeting } : {}),
     };
 
-    const updated = await BusinessProfileService.updateProfile(orgId, updates);
+    const updated = await BusinessProfileService.updateProfile(orgId, updates, {
+      requirePersistence: process.env.NODE_ENV === 'production',
+      userId: auth.session.user.id,
+    });
     return NextResponse.json({
       success: true,
       profile: updated,

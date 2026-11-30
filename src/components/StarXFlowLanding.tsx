@@ -2285,7 +2285,7 @@ export function StarXFlowLanding() {
         <div className="text-center max-w-3xl mx-auto">
           <div className="text-xs font-mono text-emerald-400">Verified Integrations &amp; Security Architecture</div>
           <p className="text-sm text-zinc-400 mt-2">
-            Direct API integrations with Meta WhatsApp Cloud API, Google Calendar, Microsoft Graph Calendar, Instagram Graph API, Stripe, and Supabase.
+            Direct API integrations with Meta WhatsApp Cloud API, Google Calendar, Microsoft Graph Calendar, Instagram Graph API, Polar, and Supabase.
           </p>
         </div>
 
@@ -2295,7 +2295,7 @@ export function StarXFlowLanding() {
           <div className="rounded-xl bg-[#061811] border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Google Calendar</div>
           <div className="rounded-xl bg-[#061811] border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Microsoft Graph</div>
           <div className="rounded-xl bg-[#061811] border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Instagram API</div>
-          <div className="rounded-xl bg-[#061811] border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Stripe Checkout</div>
+          <div className="rounded-xl bg-[#061811] border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Polar Subscriptions</div>
           <div className="rounded-xl bg-[#061811] border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Supabase RLS</div>
         </div>
 
