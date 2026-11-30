@@ -67,8 +67,8 @@ try {
   };
 
   const { POST } = await import('../src/app/api/integrations/email/webhook/route');
-  const send = (type: string, id = randomUUID(), to = [recipient], signed = true) => {
-    const raw = JSON.stringify({ type, data: { email_id: id, to, from: sender, text: 'Webhook metadata only' } });
+  const send = (type: string, id = randomUUID(), to = [recipient], signed = true, text = 'Webhook metadata only') => {
+    const raw = JSON.stringify({ type, data: { email_id: id, to, from: sender, text } });
     const timestamp = String(Math.floor(Date.now() / 1000));
     const eventId = 'local-fixture';
     const signature = createHmac('sha256', key).update(`${eventId}.${timestamp}.${raw}`).digest('base64');
@@ -78,6 +78,7 @@ try {
     }));
   };
   assert.equal((await send('email.received', undefined, [recipient], false)).status, 401);
+  assert.equal((await send('email.received', undefined, [recipient], true, 'x'.repeat(256 * 1024))).status, 413);
   assert.equal((await send('email.sent')).status, 200);
   assert.equal(providerReads, 0);
 

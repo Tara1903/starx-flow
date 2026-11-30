@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { ResendEmailAdapter } from './resendEmailAdapter';
+import { readEmailPayload } from './readEmailPayload';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 
 const IncomingEvent = z.object({
@@ -23,25 +24,6 @@ function mailbox(value: string) {
   return EmailAddress.safeParse(address).data;
 }
 
-async function readReceivedResponse(response: Response): Promise<unknown> {
-  const reader = response.body?.getReader();
-  if (!reader) return null;
-  const limit = 2 * 1024 * 1024;
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    length += value.length;
-    if (length > limit) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
-}
-
 export async function receiveResendEmail(event: unknown, rawBody: string): Promise<string> {
   const notification = IncomingEvent.safeParse(event);
   if (!notification.success) return 'quarantined';
@@ -56,7 +38,9 @@ export async function receiveResendEmail(event: unknown, rawBody: string): Promi
     signal: AbortSignal.timeout(8_000),
   });
   if (!response.ok) throw new Error('Resend email retrieval failed.');
-  const result = ReceivedEmail.safeParse(await readReceivedResponse(response));
+  const receivedBody = await readEmailPayload(response.body, 2 * 1024 * 1024);
+  if (receivedBody === null) return 'quarantined';
+  const result = ReceivedEmail.safeParse(JSON.parse(receivedBody));
   if (!result.success || result.data.id !== id) return 'quarantined';
 
   const sender = mailbox(result.data.from);

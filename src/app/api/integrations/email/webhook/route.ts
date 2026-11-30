@@ -1,9 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ResendEmailAdapter } from '@/lib/integrations/email/resendEmailAdapter';
 import { receiveResendEmail } from '@/lib/integrations/email/receiveResendEmail';
+import { readEmailPayload } from '@/lib/integrations/email/readEmailPayload';
+
+const maxNotificationBytes = 256 * 1024;
 
 export async function POST(req: NextRequest) {
-  const rawBody = await req.text();
+  if (!['svix-id', 'svix-timestamp', 'svix-signature'].every(header => req.headers.get(header))) {
+    return NextResponse.json({ error: 'Invalid Svix webhook signature' }, { status: 401 });
+  }
+  let rawBody: string | null;
+  try {
+    rawBody = await readEmailPayload(req.body, maxNotificationBytes);
+  } catch {
+    return NextResponse.json({ error: 'Unable to read email notification' }, { status: 400 });
+  }
+  if (rawBody === null) return NextResponse.json({ error: 'Email notification is too large' }, { status: 413 });
   const adapter = new ResendEmailAdapter();
 
   const isValidSignature = adapter.verifyWebhookSignature(rawBody, req.headers);
@@ -21,6 +33,7 @@ export async function POST(req: NextRequest) {
   try {
     if (payload?.type === 'email.received') {
       const status = await receiveResendEmail(payload.data, rawBody);
+      if (status === 'quarantined') console.warn('[Resend Webhook] Received email did not pass intake validation.');
       return NextResponse.json({ status }, { status: status === 'quarantined' ? 202 : 200 });
     }
     if (payload?.type === 'email.bounced' || payload?.type === 'email.complained') {
