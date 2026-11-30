@@ -17,3 +17,11 @@ The release branch started from the audited prototype at 58cc08a. Codex used par
 The continuation from abe9d12 records provider containment, dependency closure, direct database reservation evidence and workspace selection. Live claims remain subject to the owner actions recorded in the checkpoint.
 
 Competition eligibility and the timing of prior work against the competition window have not been established. This pack is a development checkpoint. The final release audit and submission package are pending.
+
+## Evidence index
+
+- [Project overview](PROJECT-OVERVIEW.md) · [Problem statement](PROBLEM-STATEMENT.md) · [Product architecture](PRODUCT-ARCHITECTURE.md)
+- [Development lifecycle](DEVELOPMENT-LIFECYCLE.md) · [Codex capabilities](CODEX-CAPABILITIES-USED.md) · [Git commits](GIT-COMMIT-INDEX.md)
+- [Model usage](MODEL-USAGE-LOG.md) · [Reasoning effort](REASONING-EFFORT-LOG.md) · [Engineering decisions](ENGINEERING-DECISIONS.md)
+- [Security](SECURITY-REMEDIATION.md) · [Tests](TESTING-EVIDENCE.md) · [Before and after](BEFORE-AFTER-COMPARISON.md)
+- [Deployment evidence](DEPLOYMENT-EVIDENCE.md) · [Demonstration](DEMONSTRATION-SCRIPT.md) · [Submission checklist](SUBMISSION-CHECKLIST.md) · [Competition readiness](COMPETITION-READINESS.md)
