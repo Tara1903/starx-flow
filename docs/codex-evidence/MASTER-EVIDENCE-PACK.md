@@ -1,0 +1,13 @@
+# StarX Flow Codex evidence pack
+
+## Current programme evidence
+
+The release branch started from the audited prototype at 58cc08a. Codex used parallel source workstreams, direct implementation, Git milestones, a temporary credential-free web checkout, synthetic browser journeys, an in-memory PostgreSQL engine, registry advisories and a Windows Android build. The backend, web and mobile delegated workstreams ended at the available usage limit. The root integrated and validated the resulting changes. Exact served model and reasoning effort remain unavailable.
+
+- [Engineering checkpoint and exact results](../development/execution-state.json)
+- [Architecture and original release gates](../audit/MASTER-AUDIT-REPORT.md)
+- [Security foundation](phases/PHASE-00-EVIDENCE.md) and [containment](phases/PHASE-01-EVIDENCE.md)
+- [Infrastructure](phases/PHASE-02-EVIDENCE.md), [core workflows](phases/PHASE-03-EVIDENCE.md) and [AI](phases/PHASE-04-EVIDENCE.md)
+- [Mobile](phases/PHASE-08-EVIDENCE.md)
+
+Competition eligibility and the timing of prior work against the competition window have not been established. This pack is a development checkpoint. The final release audit and submission package are pending.

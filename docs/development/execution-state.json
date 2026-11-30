@@ -48,22 +48,22 @@
   "phaseStatus": {
     "00": "PARTIALLY COMPLETE",
     "01": "PARTIALLY COMPLETE",
-    "02": "NOT STARTED",
-    "03": "NOT STARTED",
+    "02": "PARTIALLY COMPLETE",
+    "03": "PARTIALLY COMPLETE",
     "04": "PARTIALLY COMPLETE",
     "05": "NOT STARTED",
     "06": "NOT STARTED",
     "07": "NOT STARTED",
-    "08": "NOT STARTED",
+    "08": "PARTIALLY COMPLETE",
     "09": "NOT STARTED",
     "10": "NOT STARTED",
     "11": "NOT STARTED",
     "12": "NOT STARTED",
-    "13": "NOT STARTED"
+    "13": "PARTIALLY COMPLETE"
   },
   "currentPhase": "01",
   "currentTask": "P0 containment committed locally. Verify provider-attested settlement and staged tenant journey before release.",
-  "nextAction": "Wire durable invitation acceptance from signup and address fresh-schema onboarding persistence. Implement provider-authoritative deposit settlement once the merchant and compatible sandbox are identified. Add mobile lifecycle regression coverage and run the complete signed-in staging journey.",
+  "nextAction": "Connect emailed invitation links to explicit signup/login acceptance and select the newly authorized workspace. Align direct client data lookups and browser/API workspace selection, then verify a synthetic new staff account. Next rebuild and replay the full provider-free regression before starting provider sandbox acceptance.",
   "baselineScore": {
     "workflowImplemented": 12,
     "workflowVerified": 4,
@@ -88,7 +88,9 @@
     "Scope server staff role and job claims",
     "Isolate public chat identity and disable tools",
     "Replace mobile local auth fallback",
-    "Update active Next Gemini defaults and label new knowledge embeddings with their model. Legacy vectors use lexical search."
+    "Update active Next Gemini defaults and label new knowledge embeddings with their model. Legacy vectors use lexical search.",
+    "Persist per-owner onboarding drafts through Supabase RLS and upsert",
+    "Accept team invites through one transactional service-only RPC preserving existing membership role"
   ],
   "testResults": {
     "lint": "PASS, TypeScript and 292 design checks",
@@ -97,13 +99,18 @@
     "releaseAuthContainment": "PASS, tenant role binding, guest identity and read-only payment contracts",
     "webBuild": "PASS after provider changes, Next 16.4.6 Webpack isolated checkout, 143 generated static units",
     "android": "PASS, final offline :composeApp:assembleDebug with Android Studio JBR 21",
-    "migrations": "PASS, 22 scripts in PGlite with auth/cron shims and extension substitutions. No hosted DB access.",
+    "migrations": "PASS, 24 scripts with auth/cron shims and extension substitutions, 60 public RLS tables",
     "npmAuditProduction": "0 critical, 1 high source-map-js, 1 moderate baseline-browser-mapping",
     "secretScan": "PASS, tracked baseline scope and staged changes; Git history issuer verification remains open",
     "aiFixtures": "PASS, 7 groups with mocked Gemini and isolated database",
-    "postgresAssertions": "PASS, 61 assertions, including scoped and global worker jobs"
+    "postgresAssertions": "PASS, 63 assertions including tenant queue scoping and owner onboarding isolation",
+    "teamInviteContract": "PASS, invite retry preserves existing workspace role in full PGlite replay",
+    "browserRegression": "PASS, 236 viewport checks, 105 form cases, and 47 journeys ran on the provider-compatibility checkpoint before draft and invite DB changes; zero failures or page errors"
   },
   "gitCommits": [
+    "50301cfa1439ce3b5e19610ed3f72c4b1984b742 fix: make team invite acceptance atomic and idempotent",
+    "c6eea0d941267146f95acf87dc718bab9f490918 fix: persist private onboarding drafts in Supabase",
+    "afa234de4de1e2ac8257fc07e7bddf5177cc12f7 docs: record verified model and queue compatibility checkpoint",
     "483250cfea735b6720ecfe026b603628797f7dad fix: migrate active Gemini models and isolate retrieval by workspace",
     "8b35721d0d94b785c17ee678e35485034ebeb35e docs: checkpoint StarX Flow production readiness programme",
     "838bfc357e0c18aef3e3ebca3768313a37543c90 fix: require a verified server session on mobile",
@@ -118,7 +125,9 @@
     "Direct DB and provider access boundaries require staging verification",
     "Supported Gemini project access and provider tool behavior have fixture evidence only",
     "Existing knowledge vectors need reindexing before semantic ranking",
-    "Legacy Edge AI processor still needs deployment inventory and retirement or hardening"
+    "Legacy Edge AI processor still needs deployment inventory and retirement or hardening",
+    "Invite recipient UI and persistence-facing workspace selection still incomplete",
+    "Onboarding drafts are persisted but operator AI settings still need explicit publication to live receptionist config"
   ],
-  "lastSuccessfulCheckpoint": "Isolated web build after active model changes. PostgreSQL fixture passed 61 assertions. Android debug assemble succeeded. Immutable audit hashes match."
+  "lastSuccessfulCheckpoint": "Web production build, browser fixtures, 24 migration replay, 63 DB assertions, invite retry contract, updated Android debug build and staged secret scan passed at the revisions described in testResults."
 }
