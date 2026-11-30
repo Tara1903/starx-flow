@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { ReceptionistJobScheduler } from './receptionistJobScheduler';
 import { OutboundDispatcher } from '../inbox/outboundDispatcher';
 import { CrmSequenceService } from '../crm/sequenceService';
+import { isSupabaseAdminConfigured } from '../supabaseAdmin';
 
 export const DEFAULT_MAX_DURATION_MS = 25000;
 export const DEFAULT_BATCH_SIZE = 25;
@@ -19,6 +20,7 @@ export interface JobBatchResult {
   success: boolean;
   workerId: string;
   claimed: number;
+  released: number;
   processed: number;
   succeeded: number;
   failed: number;
@@ -60,6 +62,7 @@ export async function processDueJobBatch(options?: {
       success: true,
       workerId,
       claimed: 0,
+      released: 0,
       processed: 0,
       succeeded: 0,
       failed: 0,
@@ -73,10 +76,12 @@ export async function processDueJobBatch(options?: {
   let succeeded = 0;
   let failed = 0;
   let timedOut = false;
+  let released = 0;
 
-  for (const job of claimedJobs) {
+  for (const [index, job] of claimedJobs.entries()) {
     if (Date.now() - startTime >= maxDurationMs) {
       timedOut = true;
+      released = await ReceptionistJobScheduler.releaseUnstartedJobs(workerId, claimedJobs.slice(index).map(({ id }) => id));
       break;
     }
 
@@ -90,6 +95,7 @@ export async function processDueJobBatch(options?: {
               'appointment_reminder',
               'lead_followup',
               'delivery_retry',
+              'delayed_notification',
               'review_request',
               'winback_followup',
             ].includes(job.jobType)
@@ -106,6 +112,10 @@ export async function processDueJobBatch(options?: {
               recipient,
               text,
               subject: payload.subject,
+              inReplyTo: payload.inReplyTo,
+              idempotencyKey: `receptionist-job:${job.id}`,
+              scheduleRetry: false,
+              requireProvider: process.env.NODE_ENV === 'production' || isSupabaseAdminConfigured,
             });
 
             return {
@@ -115,11 +125,12 @@ export async function processDueJobBatch(options?: {
             };
           }
 
-          return { success: true };
+          return { success: false, error: 'Unsupported receptionist job type.' };
         }
       );
 
-      if (job.jobType === 'lead_followup' && job.payload?.enrollmentId) {
+      if (job.jobType === 'lead_followup' && job.payload?.enrollmentId &&
+        (processResult.completed || processResult.terminalFailure)) {
         await CrmSequenceService.onSequenceJobOutcome(
           job,
           Boolean(processResult.success && processResult.completed),
@@ -154,6 +165,7 @@ export async function processDueJobBatch(options?: {
     success: true,
     workerId,
     claimed: claimedJobs.length,
+    released,
     processed: results.length,
     succeeded,
     failed,

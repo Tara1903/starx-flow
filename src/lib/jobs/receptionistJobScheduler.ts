@@ -120,9 +120,11 @@ export class ReceptionistJobScheduler {
     const effectiveKey = idempotencyKey || `${organizationId}:${jobType}:${targetId}:${recipient}`;
 
     // 1. Check in-memory registry for duplicates
-    for (const job of this.inMemoryJobs.values()) {
-      if (job.organizationId === organizationId && job.idempotencyKey === effectiveKey) {
-        return { success: true, job, duplicate: true };
+    if (!isSupabaseAdminConfigured) {
+      for (const job of this.inMemoryJobs.values()) {
+        if (job.organizationId === organizationId && job.idempotencyKey === effectiveKey) {
+          return { success: true, job, duplicate: true };
+        }
       }
     }
 
@@ -180,12 +182,10 @@ export class ReceptionistJobScheduler {
           }
         } else if (data) {
           const persisted = this.mapDbRowToJob(data);
-          this.inMemoryJobs.set(persisted.id, persisted);
           return { success: true, job: persisted, duplicate: false };
         }
-      } catch {
-        // Fall back to memory
-      }
+      } catch { /* report the storage failure below */ }
+      throw new Error('Could not persist the receptionist job');
     }
 
     this.inMemoryJobs.set(jobId, newJob);
@@ -377,6 +377,32 @@ export class ReceptionistJobScheduler {
     return claimed;
   }
 
+  static async releaseUnstartedJobs(workerId: string, jobIds: string[]): Promise<number> {
+    if (!jobIds.length) return 0;
+    if (isSupabaseAdminConfigured) {
+      const { data, error } = await supabaseAdmin.rpc('release_unstarted_receptionist_jobs', {
+        p_worker_id: workerId,
+        p_job_ids: jobIds,
+      });
+      if (error || !Number.isInteger(data)) throw new Error('Could not release unstarted receptionist jobs');
+      return data;
+    }
+
+    let released = 0;
+    for (const id of jobIds) {
+      const job = this.inMemoryJobs.get(id);
+      if (!job || job.status !== 'processing' || job.workerId !== workerId ||
+        !job.claimExpiresAt || Date.parse(job.claimExpiresAt) <= Date.now()) continue;
+      job.status = 'pending';
+      job.workerId = null;
+      job.claimExpiresAt = null;
+      job.attempts = Math.max(0, job.attempts - 1);
+      job.updatedAt = new Date().toISOString();
+      released++;
+    }
+    return released;
+  }
+
   /**
    * Processes a claimed background job, executing external side effects and recording completion.
    */
@@ -384,13 +410,13 @@ export class ReceptionistJobScheduler {
     job: ReceptionistJob,
     workerId: string = job.workerId || 'default-worker',
     dispatcher?: (channel: string, recipient: string, payload: any) => Promise<{ success: boolean; messageId?: string; error?: string }>
-  ): Promise<{ success: boolean; completed: boolean; error?: string }> {
+  ): Promise<{ success: boolean; completed: boolean; terminalFailure?: boolean; error?: string }> {
     // 1. Verify lease ownership prior to dispatch (Lease Fencing)
     const now = Date.now();
     if (job.workerId !== workerId) {
       return { success: false, completed: false, error: 'FENCING VIOLATION: Worker ID mismatch' };
     }
-    if (job.claimExpiresAt && new Date(job.claimExpiresAt).getTime() < now) {
+    if (!job.claimExpiresAt || Date.parse(job.claimExpiresAt) <= now || job.status !== 'processing') {
       return { success: false, completed: false, error: 'FENCING VIOLATION: Lease expired before dispatch' };
     }
 
@@ -403,74 +429,53 @@ export class ReceptionistJobScheduler {
         }
       }
 
-      this.executedJobOutbox.push({
-        jobId: job.id,
-        channel: job.channel,
-        recipient: job.recipient,
-        payload: job.payload,
-        sentAt: new Date().toISOString(),
-      });
-
-      // 3. Mark completed atomically
-      job.status = 'completed';
-      job.completedAt = new Date().toISOString();
-      job.claimExpiresAt = null;
-      job.updatedAt = new Date().toISOString();
-      this.inMemoryJobs.set(job.id, { ...job });
-
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : 'Job execution failed';
+      const terminalFailure = job.attempts >= job.maxAttempts;
+      const delaySeconds = Math.min(3600, 30 * 2 ** Math.max(0, job.attempts - 1));
       if (isSupabaseAdminConfigured) {
-        try {
-          const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-          await client.rpc('complete_receptionist_job', {
-            p_job_id: job.id,
-            p_worker_id: workerId,
-          });
-        } catch {
-          // Handled
+        const { data, error: writeError } = await supabaseAdmin.rpc('fail_receptionist_job', {
+          p_job_id: job.id,
+          p_worker_id: workerId,
+          p_error: errorMsg.slice(0, 1000),
+          p_retry_delay_seconds: delaySeconds,
+        });
+        if (writeError || data !== true) {
+          return { success: false, completed: false, error: 'Job failure could not be recorded under its active claim' };
         }
-      }
-
-      // Record usage
-      await UsageService.recordUsage({
-        userId: job.organizationId,
-        organizationId: job.organizationId,
-        metricType: 'workflow_executions',
-        quantity: 1,
-        idempotencyKey: `usage:job:${job.id}`,
-      });
-
-      return { success: true, completed: true };
-    } catch (err: any) {
-      const errorMsg = err.message || 'Job execution failed';
-      job.lastError = errorMsg;
-      job.claimExpiresAt = null;
-
-      if (job.attempts >= job.maxAttempts) {
-        job.status = 'failed';
       } else {
-        job.status = 'pending';
-        // Exponential backoff: 30s * 2^(attempts-1)
-        const delaySeconds = 30 * Math.pow(2, job.attempts - 1);
-        job.scheduledFor = new Date(Date.now() + delaySeconds * 1000).toISOString();
+        this.inMemoryJobs.set(job.id, {
+          ...job, lastError: errorMsg, claimExpiresAt: null,
+          status: terminalFailure ? 'failed' : 'pending',
+          scheduledFor: terminalFailure ? job.scheduledFor : new Date(Date.now() + delaySeconds * 1000).toISOString(),
+        });
       }
-      this.inMemoryJobs.set(job.id, { ...job });
-
-      if (isSupabaseAdminConfigured) {
-        try {
-          const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-          await client.rpc('fail_receptionist_job', {
-            p_job_id: job.id,
-            p_worker_id: workerId,
-            p_error: errorMsg,
-            p_retry_delay_seconds: 60,
-          });
-        } catch {
-          // Handled
-        }
-      }
-
-      return { success: false, completed: false, error: errorMsg };
+      return { success: false, completed: false, terminalFailure, error: errorMsg };
     }
+
+    // Acknowledgement is independent from dispatch. An unknown write outcome is
+    // recovered under the existing lease and must not be counted as completed.
+    if (isSupabaseAdminConfigured) {
+      const { data, error } = await supabaseAdmin.rpc('complete_receptionist_job', {
+        p_job_id: job.id, p_worker_id: workerId,
+      });
+      if (error || data !== true) {
+        return { success: false, completed: false, error: 'Job dispatch was accepted but its completion could not be recorded' };
+      }
+    } else {
+      const completedAt = new Date().toISOString();
+      this.inMemoryJobs.set(job.id, {
+        ...job, status: 'completed', completedAt, claimExpiresAt: null, updatedAt: completedAt,
+      });
+      this.executedJobOutbox.push({
+        jobId: job.id, channel: job.channel, recipient: job.recipient, payload: job.payload, sentAt: completedAt,
+      });
+    }
+    await UsageService.recordUsage({
+      userId: job.organizationId, organizationId: job.organizationId, metricType: 'workflow_executions',
+      quantity: 1, idempotencyKey: `usage:job:${job.id}`,
+    }).catch(() => console.warn('[ReceptionistJobScheduler] Could not record completed job usage.'));
+    return { success: true, completed: true };
   }
 
   private static mapDbRowToJob(row: any): ReceptionistJob {

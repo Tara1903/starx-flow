@@ -11,6 +11,7 @@ export interface InstagramMessagePayload {
   conversationId?: string;
   leadId?: string;
   isInternal?: boolean; // Must be false; internal notes rejected
+  requireProvider?: boolean;
 }
 
 export interface InstagramSendResult {

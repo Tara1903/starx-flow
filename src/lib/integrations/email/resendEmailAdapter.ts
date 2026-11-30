@@ -102,12 +102,15 @@ export class ResendEmailAdapter {
       leadId,
       isInternal,
       idempotencyKey,
+      requireProvider,
     } = options;
 
     // Strict internal note leakage prevention
     if (isInternal === true) {
       throw new Error('SECURITY VIOLATION: Internal staff notes must never be dispatched to external email recipients.');
     }
+    const simulated = !this.isLiveConfigured || this.apiKey.startsWith('re_simulated');
+    if (simulated && requireProvider) throw new Error('Resend provider is unavailable.');
 
     // Check idempotency registry to prevent duplicate sends across both simulated and live runs
     if (idempotencyKey && ResendEmailAdapter.simulatedIdempotencyRegistry.has(idempotencyKey)) {
@@ -126,7 +129,7 @@ export class ResendEmailAdapter {
     const messageId = `<starx-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@${domain}>`;
 
     // 1. If running in simulated sandbox mode without live credentials
-    if (!this.isLiveConfigured || this.apiKey.startsWith('re_simulated')) {
+    if (simulated) {
       // Check simulated idempotency registry to prevent duplicate sends
       if (idempotencyKey && ResendEmailAdapter.simulatedIdempotencyRegistry.has(idempotencyKey)) {
         return ResendEmailAdapter.simulatedIdempotencyRegistry.get(idempotencyKey)!;
@@ -205,6 +208,7 @@ export class ResendEmailAdapter {
     }
 
     const data = await res.json();
+    if (requireProvider && !data.id) throw new Error('Resend did not return a message receipt.');
     const result: EmailDeliveryResult = {
       success: true,
       messageId,

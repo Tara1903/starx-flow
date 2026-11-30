@@ -16,6 +16,7 @@ export interface MessengerSendOptions {
   recipientPsid: string; // Page-Scoped ID
   text: string;
   isInternal?: boolean;
+  requireProvider?: boolean;
 }
 
 export interface MessengerSendResult {
@@ -246,7 +247,7 @@ export class FacebookMessengerAdapter implements ChannelAdapter {
    * Dispatches an outbound Facebook Messenger message.
    */
   async sendMessage(options: MessengerSendOptions): Promise<MessengerSendResult> {
-    const { organizationId, recipientPsid, text, isInternal } = options;
+    const { organizationId, recipientPsid, text, isInternal, requireProvider } = options;
 
     if (isInternal === true) {
       throw new Error('SECURITY VIOLATION: Internal staff notes must never be dispatched to external Messenger customers.');
@@ -299,6 +300,7 @@ export class FacebookMessengerAdapter implements ChannelAdapter {
 
     // 3. Dispatch (Mock vs Real API)
     if (!this.isLiveConfigured || pageAccessToken.startsWith('fb_simulated') || pageAccessToken.startsWith('EAA_test')) {
+      if (requireProvider) throw new Error('Messenger provider is unavailable.');
       const simulatedResult: MessengerSendResult = {
         success: true,
         messageId: `fb-mid-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -333,6 +335,7 @@ export class FacebookMessengerAdapter implements ChannelAdapter {
     }
 
     const data = await res.json();
+    if (requireProvider && !data.message_id) throw new Error('Messenger did not return a message receipt.');
     const result: MessengerSendResult = {
       success: true,
       messageId: data.message_id || `fb-mid-${Date.now()}`,

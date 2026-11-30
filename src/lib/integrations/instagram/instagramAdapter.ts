@@ -193,7 +193,7 @@ export class InstagramAdapter {
    * STRICT SECURITY RULE: Internal notes (isInternal: true) are rejected immediately.
    */
   async sendMessage(options: InstagramMessagePayload): Promise<InstagramSendResult> {
-    const { organizationId, recipientIgsid, text, messageTag, isInternal } = options;
+    const { organizationId, recipientIgsid, text, messageTag, isInternal, requireProvider } = options;
 
     if (isInternal === true) {
       throw new Error('SECURITY VIOLATION: Internal staff notes must never be dispatched to external Instagram customers.');
@@ -312,6 +312,7 @@ export class InstagramAdapter {
       lowerToken.startsWith('igaa_simulated') ||
       effectiveToken.startsWith('EAA_test_token')
     ) {
+      if (requireProvider) throw new Error('Instagram provider is unavailable.');
       const simulatedResult: InstagramSendResult = {
         success: true,
         messageId: `ig-mid-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -387,6 +388,7 @@ export class InstagramAdapter {
     }
 
     const data = await res.json();
+    if (requireProvider && !data.message_id) throw new Error('Instagram did not return a message receipt.');
     const result: InstagramSendResult = {
       success: true,
       messageId: data.message_id || `ig-mid-${Date.now()}`,

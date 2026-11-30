@@ -22,6 +22,9 @@ export interface OutboundDispatchOptions {
   inReplyTo?: string;
   messageId?: string;
   isInternal?: boolean;
+  idempotencyKey?: string;
+  scheduleRetry?: boolean;
+  requireProvider?: boolean;
 }
 
 export interface OutboundDispatchResult {
@@ -86,7 +89,8 @@ export class OutboundDispatcher {
    * STRICT SECURITY RULE: Internal notes must NEVER be dispatched externally.
    */
   static async dispatch(options: OutboundDispatchOptions): Promise<OutboundDispatchResult> {
-    const { conversationId, organizationId, channel, recipient, text, subject, inReplyTo, messageId, isInternal } = options;
+    const { conversationId, organizationId, channel, recipient, text, subject, inReplyTo, messageId, isInternal,
+      idempotencyKey, scheduleRetry = true, requireProvider = false } = options;
 
     if (isInternal === true) {
       throw new Error('SECURITY VIOLATION: Internal staff notes must never be dispatched to external channels.');
@@ -108,7 +112,7 @@ export class OutboundDispatcher {
         case 'whatsapp': {
           // Outbound WhatsApp via Meta Cloud API or simulation
           const cleanPhone = recipient.replace('+', '');
-          const res = await this.sendWhatsAppMessage(organizationId, cleanPhone, text);
+          const res = await this.sendWhatsAppMessage(organizationId, cleanPhone, text, requireProvider);
           externalId = res.messageId;
           break;
         }
@@ -119,6 +123,7 @@ export class OutboundDispatcher {
             organizationId,
             recipientIgsid: recipient,
             text,
+            requireProvider,
           });
           externalId = res.messageId;
           break;
@@ -130,6 +135,7 @@ export class OutboundDispatcher {
             organizationId,
             recipientPsid: recipient,
             text,
+            requireProvider,
           });
           externalId = res.messageId;
           break;
@@ -143,6 +149,8 @@ export class OutboundDispatcher {
             subject: subject || 'Message from your service provider',
             text,
             inReplyTo,
+            idempotencyKey,
+            requireProvider,
           });
           externalId = res.messageId;
           break;
@@ -178,7 +186,8 @@ export class OutboundDispatcher {
         externalMessageId: externalId,
       };
     } catch (err: any) {
-      console.warn(`[OutboundDispatcher] Delivery failed for ${channel} to ${recipient}:`, err.message);
+      console.warn(`[OutboundDispatcher] Delivery failed for ${channel}.`);
+      if (!scheduleRetry) return { success: false, channel, delivered: false, error: err.message };
 
       // Fault tolerance: schedule a delivery retry in receptionist_jobs
       let queuedForRetry = false;
@@ -211,7 +220,8 @@ export class OutboundDispatcher {
   private static async sendWhatsAppMessage(
     organizationId: string,
     toPhone: string,
-    text: string
+    text: string,
+    requireProvider: boolean,
   ): Promise<{ success: boolean; messageId: string }> {
     // 1. Check for live credentials
     let phoneNumberId = process.env.META_PHONE_NUMBER_ID;
@@ -265,6 +275,7 @@ export class OutboundDispatcher {
     }
 
     if (!accessToken || !phoneNumberId || accessToken.includes('placeholder')) {
+      if (requireProvider) throw new Error('WhatsApp provider is unavailable.');
       // Sandbox mode: simulate successful dispatch
       return {
         success: true,
@@ -310,6 +321,7 @@ export class OutboundDispatcher {
     }
 
     const data = await res.json();
+    if (requireProvider && !data.messages?.[0]?.id) throw new Error('WhatsApp did not return a message receipt.');
     return {
       success: true,
       messageId: data.messages?.[0]?.id || `wa-out-${Date.now()}`,

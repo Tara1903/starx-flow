@@ -17,6 +17,7 @@ export interface OutboundEmailOptions {
   tags?: Array<{ name: string; value: string }>;
   isInternal?: boolean; // Must be false; internal notes rejected
   idempotencyKey?: string; // Stable idempotency key sent to Resend (Idempotency-Key header)
+  requireProvider?: boolean;
 }
 
 export interface EmailDeliveryResult {

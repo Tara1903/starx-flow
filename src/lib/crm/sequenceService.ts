@@ -238,6 +238,7 @@ export class CrmSequenceService {
         .from('crm_sequence_enrollments')
         .select('*, sequence:crm_sequences(*), lead:leads(id, name, email, phone, company_name, city, industry, enrichment_data, status)')
         .eq('id', enrollmentId)
+        .eq('organization_id', job.organizationId)
         .maybeSingle();
 
       if (!enrollment || enrollment.status !== 'active') return;

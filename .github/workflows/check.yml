@@ -28,4 +28,8 @@ jobs:
       - run: node ./node_modules/tsx/dist/cli.mjs tests/real-postgres-verification.ts
       - run: node --import tsx tests/test-atomic-appointment-reservation.ts
       - run: node --import tsx tests/test-booking-deposit-containment.ts
+      - run: node --import tsx tests/test-public-booking-schedule.ts
+      - run: node --import tsx tests/test-resend-staff-intake.ts
+      - run: node --import tsx tests/test-job-batch-recovery.ts
+      - run: node --import tsx tests/test-job-lease-recovery.ts
       - run: npm run build
