@@ -32,4 +32,5 @@ jobs:
       - run: node --import tsx tests/test-resend-staff-intake.ts
       - run: node --import tsx tests/test-job-batch-recovery.ts
       - run: node --import tsx tests/test-job-lease-recovery.ts
+      - run: node --import tsx tests/test-verified-polar-orders.ts
       - run: npm run build

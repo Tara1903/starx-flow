@@ -1,8 +1,46 @@
 import { NextResponse } from 'next/server';
 import { webhooks } from '@polar-sh/sdk/2026-10';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
-import { POLAR_PRODUCT_TO_PLAN } from '@/lib/polar';
-import { normalizePlanId } from '@/lib/plans';
+import { POLAR_PLANS, POLAR_PRODUCT_TO_PLAN } from '@/lib/polar';
+import { isValidUuid } from '@/lib/crm/organizationHelper';
+import { z } from 'zod';
+
+const PaidOrder = z.object({
+  id: z.uuid(),
+  paid: z.literal(true),
+  status: z.literal('paid'),
+  product_id: z.string().nullable(),
+  subscription_id: z.uuid().nullable(),
+  total_amount: z.number().int().min(0),
+  currency: z.string().length(3),
+  customer: z.object({ external_id: z.string().nullish() }),
+  metadata: z.object({ user_id: z.string().nullish() }).optional(),
+});
+async function recordPaidSubscriptionOrder(event: webhooks.WebhookOrderPaidPayload, eventId: string) {
+  const parsed = PaidOrder.safeParse(event.data);
+  if (!parsed.success) {
+    return NextResponse.json({ received: false, error: 'Paid order needs reconciliation' }, { status: 422 });
+  }
+  const order = parsed.data;
+  const userId = order.customer.external_id;
+  if (!Object.values(POLAR_PLANS).some(plan => plan.productId === order.product_id)) {
+    return NextResponse.json({ received: true, note: 'Order is outside the configured subscription catalog' }, { status: 202 });
+  }
+  const paidAt = new Date(event.timestamp);
+  if (!isValidUuid(userId) || !order.subscription_id || (order.metadata?.user_id != null && order.metadata.user_id !== userId) ||
+    order.currency.toUpperCase() !== 'USD' ||
+    !Number.isFinite(paidAt.getTime()) || !eventId || eventId.length > 255) {
+    return NextResponse.json({ received: false, error: 'Paid order needs reconciliation' }, { status: 422 });
+  }
+  const { data, error } = await supabaseAdmin.rpc('record_verified_polar_paid_order', {
+    p_event_id: eventId, p_order_id: order.id, p_user_id: userId, p_subscription_id: order.subscription_id,
+    p_total_minor: order.total_amount, p_currency: 'USD', p_paid_at: paidAt.toISOString(),
+  });
+  if (error || !['recorded', 'duplicate'].includes(data?.status)) {
+    return NextResponse.json({ received: false, error: 'Paid order could not be recorded' }, { status: 500 });
+  }
+  return NextResponse.json({ received: true, duplicate: data.status === 'duplicate' });
+}
 
 export async function processPolarWebhook(request: Request): Promise<Response> {
   const webhookSecret = process.env.POLAR_WEBHOOK_SECRET;
@@ -19,7 +57,7 @@ export async function processPolarWebhook(request: Request): Promise<Response> {
     'webhook-signature': request.headers.get('webhook-signature') ?? '',
   };
 
-  let event: any;
+  let event: Awaited<ReturnType<typeof webhooks.validateEvent>>;
   try {
     event = await webhooks.validateEvent(rawBody, headers, webhookSecret);
   } catch (error: any) {
@@ -55,171 +93,89 @@ export async function processPolarWebhook(request: Request): Promise<Response> {
     return NextResponse.json({ received: false, error: error.message || 'Webhook verification error' }, { status: 403 });
   }
 
-  const eventId = headers['webhook-id'] || event.id || `evt_${Date.now()}`;
+  const eventId = headers['webhook-id'];
   const eventType = event.type;
-
-  // 1. Atomic Idempotency Claim: eliminate SELECT->INSERT TOCTOU race conditions
-  let claimedAtomically = false;
-  try {
-    const { data: claimRows, error: claimRpcErr } = await supabaseAdmin.rpc('claim_polar_webhook_event', {
-      p_event_id: eventId,
-      p_event_type: eventType,
-      p_lease_seconds: 300,
-    });
-
-    if (!claimRpcErr && Array.isArray(claimRows) && claimRows.length > 0) {
-      claimedAtomically = true;
-      if (!claimRows[0].claimed) {
-        return NextResponse.json(
-          { received: true, duplicate: true, status: claimRows[0].claim_status },
-          { status: 200 }
-        );
-      }
-    }
-  } catch (rpcErr: any) {
-    console.warn('[Polar Webhook] claim_polar_webhook_event RPC fallback:', rpcErr?.message);
+  if (event.type === 'order.paid') {
+    return recordPaidSubscriptionOrder(event, eventId);
   }
 
-  if (!claimedAtomically) {
-    // Fallback atomic insert relying on UNIQUE(event_id)
-    const { error: insertErr } = await supabaseAdmin.from('polar_webhook_events').insert({
-      event_id: eventId,
-      event_type: eventType,
-      status: 'processing',
-      received_at: new Date().toISOString(),
-    });
-
-    if (insertErr) {
-      if (insertErr.code === '23505') {
-        return NextResponse.json({ received: true, duplicate: true }, { status: 200 });
-      }
-      console.warn('[Polar Webhook] Idempotency insert warning:', insertErr.message);
-    }
+  if (!eventId || eventId.length > 255) return NextResponse.json({ received: false }, { status: 400 });
+  const { data: claimRows, error: claimError } = await supabaseAdmin.rpc('claim_polar_webhook_event', {
+    p_event_id: eventId,
+    p_event_type: eventType,
+    p_lease_seconds: 300,
+  });
+  if (claimError || !Array.isArray(claimRows) || typeof claimRows[0]?.claimed !== 'boolean') {
+    return NextResponse.json({ received: false, error: 'Could not claim Polar event' }, { status: 503 });
+  }
+  if (!claimRows[0].claimed) {
+    const recorded = claimRows[0].claim_status === 'processed';
+    return NextResponse.json({ received: recorded, duplicate: recorded }, { status: recorded ? 200 : 503 });
   }
 
   try {
-    const dataObj = event.data;
-
-    switch (eventType) {
-      case 'order.paid': {
-        const userId =
-          dataObj.metadata?.user_id ||
-          dataObj.customer?.external_id ||
-          dataObj.external_customer_id;
-
-        const customerEmail = dataObj.customer?.email || dataObj.customer_email;
-        const resolvedUserId = userId || (await resolveUserByEmail(customerEmail));
-
-        const rawPlanId =
-          POLAR_PRODUCT_TO_PLAN[dataObj.product_id] ||
-          dataObj.metadata?.plan_id;
-        const planId = rawPlanId ? normalizePlanId(rawPlanId) : 'starter';
-
-        const customerId = dataObj.customer_id || dataObj.customer?.id;
-        const subscriptionId = dataObj.subscription_id;
-        const amount = dataObj.amount ? dataObj.amount / 100 : 29;
-        const currency = dataObj.currency ? dataObj.currency.toUpperCase() : 'USD';
-
-        if (resolvedUserId) {
-          await supabaseAdmin.from('subscriptions').upsert(
-            {
-              user_id: resolvedUserId,
-              billing_provider: 'polar',
-              polar_customer_id: customerId,
-              polar_subscription_id: subscriptionId || null,
-              polar_product_id: dataObj.product_id,
-              plan_id: planId,
-              status: 'active',
-              billing_cycle: dataObj.billing_cycle || 'monthly',
-              amount,
-              currency,
-              current_period_start: new Date().toISOString(),
-              current_period_end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: 'user_id' }
-          );
-
-          await supabaseAdmin.from('profiles').update({ plan: planId }).eq('id', resolvedUserId);
-
-          const { error: invErr } = await supabaseAdmin.from('invoices').insert({
-            user_id: resolvedUserId,
-            billing_provider: 'polar',
-            polar_order_id: dataObj.id,
-            polar_invoice_id: dataObj.invoice_id || null,
-            amount,
-            currency,
-            status: 'paid',
-            paid_at: new Date().toISOString(),
-            hosted_invoice_url: dataObj.hosted_invoice_url || null,
-          });
-          if (invErr && invErr.code !== '23505') {
-            throw invErr;
-          }
-        }
-        break;
-      }
-
+    switch (event.type) {
       case 'subscription.created':
       case 'subscription.active':
-      case 'subscription.updated': {
-        const userId =
-          dataObj.metadata?.user_id ||
-          dataObj.customer?.external_id ||
-          dataObj.external_customer_id;
-
-        const customerEmail = dataObj.customer?.email;
-        const resolvedUserId = userId || (await resolveUserByEmail(customerEmail));
-
-        const rawPlanId =
-          POLAR_PRODUCT_TO_PLAN[dataObj.product_id] ||
-          dataObj.metadata?.plan_id;
-        const planId = rawPlanId ? normalizePlanId(rawPlanId) : 'starter';
-
-        if (resolvedUserId) {
-          const status = dataObj.status === 'active' ? 'active' : dataObj.status;
-
-          await supabaseAdmin.from('subscriptions').upsert(
+      case 'subscription.updated':
+      case 'subscription.cycled':
+      case 'subscription.past_due':
+      case 'subscription.paused':
+      case 'subscription.resumed':
+      case 'subscription.uncanceled': {
+        const dataObj = event.data;
+        const userId = dataObj.customer?.external_id;
+        const planId = Object.hasOwn(POLAR_PRODUCT_TO_PLAN, dataObj.product_id) && POLAR_PRODUCT_TO_PLAN[dataObj.product_id];
+        if (!planId) break;
+        if (!isValidUuid(userId) || (dataObj.metadata?.user_id != null && dataObj.metadata.user_id !== userId) ||
+          !Number.isSafeInteger(dataObj.amount) || dataObj.amount < 0 || dataObj.currency.toUpperCase() !== 'USD' ||
+          !Number.isFinite(Date.parse(dataObj.current_period_start)) || !Number.isFinite(Date.parse(dataObj.current_period_end))) {
+          throw new Error('Subscription identity or billing details require reconciliation');
+        }
+        const status = dataObj.status === 'canceled' ? 'cancelled' : dataObj.status;
+        const { error: subscriptionError } = await supabaseAdmin.from('subscriptions').upsert(
             {
-              user_id: resolvedUserId,
-              billing_provider: 'polar',
-              polar_customer_id: dataObj.customer_id,
-              polar_subscription_id: dataObj.id,
-              polar_product_id: dataObj.product_id,
-              polar_price_id: dataObj.price_id || null,
-              plan_id: planId,
-              status,
-              amount: dataObj.amount ? dataObj.amount / 100 : 29,
-              currency: dataObj.currency ? dataObj.currency.toUpperCase() : 'USD',
-              current_period_start: dataObj.current_period_start || new Date().toISOString(),
-              current_period_end: dataObj.current_period_end || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-              cancel_at: dataObj.cancel_at_period_end ? dataObj.current_period_end : null,
-              updated_at: new Date().toISOString(),
+            user_id: userId,
+            billing_provider: 'polar',
+            polar_customer_id: dataObj.customer_id,
+            polar_subscription_id: dataObj.id,
+            polar_product_id: dataObj.product_id,
+            plan_id: planId,
+            status,
+            amount: dataObj.amount / 100,
+            currency: 'USD',
+            current_period_start: dataObj.current_period_start,
+            current_period_end: dataObj.current_period_end,
+            cancel_at: dataObj.cancel_at_period_end ? dataObj.current_period_end : null,
+            updated_at: new Date().toISOString(),
             },
             { onConflict: 'user_id' }
-          );
+        );
+        if (subscriptionError) throw subscriptionError;
 
-          if (status === 'active') {
-            await supabaseAdmin.from('profiles').update({ plan: planId }).eq('id', resolvedUserId);
-          }
+        if (status === 'active') {
+          const { error: profileError } = await supabaseAdmin.from('profiles').update({ plan: planId }).eq('id', userId);
+          if (profileError) throw profileError;
         }
         break;
       }
 
       case 'subscription.canceled': {
+        const dataObj = event.data;
         const subscriptionId = dataObj.id;
         const cancelAtPeriodEnd = Boolean(dataObj.cancel_at_period_end);
 
         if (cancelAtPeriodEnd) {
-          await supabaseAdmin
+          const { error: cancellationError } = await supabaseAdmin
             .from('subscriptions')
             .update({
               cancel_at: dataObj.current_period_end || new Date().toISOString(),
               updated_at: new Date().toISOString(),
             })
             .eq('polar_subscription_id', subscriptionId);
+          if (cancellationError) throw cancellationError;
         } else {
-          await supabaseAdmin
+          const { error: cancellationError } = await supabaseAdmin
             .from('subscriptions')
             .update({
               status: 'cancelled',
@@ -227,19 +183,22 @@ export async function processPolarWebhook(request: Request): Promise<Response> {
               updated_at: new Date().toISOString(),
             })
             .eq('polar_subscription_id', subscriptionId);
+          if (cancellationError) throw cancellationError;
         }
         break;
       }
 
       case 'subscription.revoked': {
+        const dataObj = event.data;
         const subscriptionId = dataObj.id;
-        const { data: sub } = await supabaseAdmin
+        const { data: sub, error: lookupError } = await supabaseAdmin
           .from('subscriptions')
           .select('user_id')
           .eq('polar_subscription_id', subscriptionId)
           .maybeSingle();
+        if (lookupError) throw lookupError;
 
-        await supabaseAdmin
+        const { error: revocationError } = await supabaseAdmin
           .from('subscriptions')
           .update({
             status: 'cancelled',
@@ -247,9 +206,11 @@ export async function processPolarWebhook(request: Request): Promise<Response> {
             updated_at: new Date().toISOString(),
           })
           .eq('polar_subscription_id', subscriptionId);
+        if (revocationError) throw revocationError;
 
         if (sub?.user_id) {
-          await supabaseAdmin.from('profiles').update({ plan: 'free' }).eq('id', sub.user_id);
+          const { error: profileError } = await supabaseAdmin.from('profiles').update({ plan: 'free' }).eq('id', sub.user_id);
+          if (profileError) throw profileError;
         }
         break;
       }
@@ -260,28 +221,25 @@ export async function processPolarWebhook(request: Request): Promise<Response> {
     }
 
     // Mark event as processed
-    try {
-      await supabaseAdmin
-        .from('polar_webhook_events')
-        .update({
-          status: 'processed',
-          processed_at: new Date().toISOString(),
-        })
-        .eq('event_id', eventId);
-    } catch {
-      // Ignore non-fatal db update
-    }
+    const { error: completionError } = await supabaseAdmin
+      .from('polar_webhook_events')
+      .update({
+        status: 'processed',
+        processed_at: new Date().toISOString(),
+      })
+      .eq('event_id', eventId);
+    if (completionError) throw completionError;
 
     return NextResponse.json({ received: true });
-  } catch (err: any) {
-    console.error('[Polar Webhook] Processing error:', err);
+  } catch (err: unknown) {
+    console.error('[Polar Webhook] Subscription event processing failed.');
 
     try {
       await supabaseAdmin
         .from('polar_webhook_events')
         .update({
           status: 'failed',
-          error_message: err.message,
+          error_message: err instanceof Error ? err.message : 'Subscription write failed',
         })
         .eq('event_id', eventId);
     } catch {
@@ -289,20 +247,5 @@ export async function processPolarWebhook(request: Request): Promise<Response> {
     }
 
     return NextResponse.json({ error: 'Webhook processing failed' }, { status: 500 });
-  }
-}
-
-async function resolveUserByEmail(email?: string | null): Promise<string | null> {
-  if (!email) return null;
-  try {
-    const { data: profile } = await supabaseAdmin
-      .from('profiles')
-      .select('id')
-      .eq('email', email)
-      .maybeSingle();
-
-    return profile?.id || null;
-  } catch {
-    return null;
   }
 }
