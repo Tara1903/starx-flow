@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { Calendar, Clock, MapPin, CheckCircle2, Loader2, ArrowRight, Euro } from "lucide-react";
+import { PublicThemeSelector, usePublicSurfaceTheme } from "@/components/shared/PublicThemeSelector";
 
 interface PublicService {
   id: string;
@@ -33,6 +34,7 @@ export default function PublicBookingPage() {
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { choice, resolvedTheme, setChoice } = usePublicSurfaceTheme();
   const [confirmed, setConfirmed] = useState<{
     confirmationCode: string;
     serviceName: string;
@@ -111,75 +113,90 @@ export default function PublicBookingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#080a09] text-[#edf0ee] px-4 pt-28 pb-16 font-sans">
+    <div
+      data-public-surface=""
+      data-public-theme={resolvedTheme}
+      className="min-h-screen bg-[var(--pub-canvas)] text-[var(--pub-text)] px-4 pt-28 pb-16 font-sans transition-colors duration-200"
+    >
       <div className="max-w-2xl mx-auto space-y-6">
-        <div className="rounded-2xl bg-[#0c100e] border border-[#edf0ee]/[0.08] p-6 space-y-2">
-          <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-[#34d399] font-medium">
-            <Calendar className="w-3.5 h-3.5" />
-            Instant Online Scheduling
-          </span>
-          <h1 className="text-2xl font-semibold text-[#edf0ee]">{businessName}</h1>
-          <div className="flex flex-wrap gap-4 text-xs text-[#a1aaa4]">
+        <div className="rounded-2xl bg-[var(--pub-surface)] border border-[var(--pub-border)] p-6 space-y-3 shadow-md">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-[var(--pub-accent-text)] font-medium">
+              <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+              Instant Online Scheduling
+            </span>
+            <PublicThemeSelector choice={choice} onChange={setChoice} />
+          </div>
+          <h1 className="text-2xl font-semibold text-[var(--pub-text)]">{businessName}</h1>
+          <div className="flex flex-wrap gap-4 text-xs text-[var(--pub-secondary)]">
             {location && (
               <span className="flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-[#34d399]" />
+                <MapPin className="w-3.5 h-3.5 text-[var(--pub-accent-text)]" aria-hidden="true" />
                 {location}
               </span>
             )}
             <span className="flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-[#34d399]" />
+              <Clock className="w-3.5 h-3.5 text-[var(--pub-accent-text)]" aria-hidden="true" />
               {timezone}
             </span>
           </div>
         </div>
 
         {confirmed ? (
-          <div className="rounded-2xl bg-[#0c100e] border border-[#34d399]/35 p-7 space-y-5">
+          <div className="rounded-2xl bg-[var(--pub-surface)] border border-[var(--pub-accent-solid)] p-7 space-y-5 shadow-md">
             <div className="flex items-center gap-3">
-              <CheckCircle2 className="w-7 h-7 text-[#34d399]" />
+              <CheckCircle2 className="w-7 h-7 text-[var(--pub-accent-text)]" aria-hidden="true" />
               <div>
-                <h2 className="text-lg font-semibold text-[#edf0ee]">Appointment Confirmed</h2>
-                <p className="text-xs text-[#a1aaa4] font-mono">Code: {confirmed.confirmationCode}</p>
+                <h2 className="text-lg font-semibold text-[var(--pub-text)]">Appointment Confirmed</h2>
+                <p className="text-xs text-[var(--pub-secondary)] font-mono">Code: {confirmed.confirmationCode}</p>
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#121715] border border-[#edf0ee]/[0.08] p-4 text-xs space-y-1.5">
-              <div className="flex justify-between">
-                <span className="text-[#727c75]">Service</span>
-                <span className="text-[#edf0ee] font-medium">{confirmed.serviceName}</span>
+            <div className="rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] p-4 text-xs space-y-1.5">
+              <div className="flex justify-between gap-2">
+                <span className="text-[var(--pub-muted)]">Service</span>
+                <span className="text-[var(--pub-text)] font-medium">{confirmed.serviceName}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-[#727c75]">Scheduled Time</span>
-                <span className="text-[#edf0ee] font-mono">{new Date(confirmed.startTime).toLocaleString()}</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-[var(--pub-muted)]">Scheduled Time</span>
+                <span className="text-[var(--pub-text)] font-mono">{new Date(confirmed.startTime).toLocaleString()}</span>
               </div>
             </div>
 
             {confirmed.paymentLink && (
               <a
                 href={confirmed.paymentLink.payUrl}
-                className="w-full py-3 px-4 rounded-xl bg-[#34d399] hover:bg-[#4cc38a] text-[#041f13] font-semibold text-xs flex items-center justify-center gap-2 transition-colors"
+                className="w-full py-3 px-4 rounded-xl bg-[var(--pub-accent-solid)] hover:bg-[var(--pub-accent-hover)] text-[var(--pub-accent-on-solid)] font-semibold text-xs flex items-center justify-center gap-2 transition-colors"
               >
-                <Euro className="w-4 h-4" />
+                <Euro className="w-4 h-4" aria-hidden="true" />
                 <span>Settle EUR {confirmed.paymentLink.amountEur} Online Now</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </a>
             )}
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="rounded-2xl bg-[#0c100e] border border-[#edf0ee]/[0.08] p-6 space-y-5 text-xs">
+          <form onSubmit={handleSubmit} className="rounded-2xl bg-[var(--pub-surface)] border border-[var(--pub-border)] p-6 space-y-5 text-xs shadow-md">
             {error && (
-              <div role="alert" className="p-3 rounded-lg bg-red-500/10 border border-red-500/25 text-red-300">
+              <div
+                role="alert"
+                className={
+                  resolvedTheme === "light"
+                    ? "p-3 rounded-lg bg-red-50 border border-red-300 text-red-800"
+                    : "p-3 rounded-lg bg-red-500/10 border border-red-500/25 text-red-300"
+                }
+              >
                 {error}
               </div>
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[#a1aaa4] mb-1.5">Service *</label>
+                <label htmlFor="book-service" className="block text-[var(--pub-secondary)] mb-1.5 font-medium">Service *</label>
                 <select
+                  id="book-service"
                   value={selectedService}
                   onChange={(e) => setSelectedService(e.target.value)}
-                  className="w-full rounded-xl bg-[#121715] border border-[#edf0ee]/10 px-3 py-2.5 text-[#edf0ee] outline-none focus:border-[#34d399]/50"
+                  className="w-full rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-[var(--pub-text)] outline-none focus:border-[var(--pub-accent-solid)]"
                 >
                   {services.length > 0 ? (
                     services.map((s) => (
@@ -194,20 +211,21 @@ export default function PublicBookingPage() {
               </div>
 
               <div>
-                <label className="block text-[#a1aaa4] mb-1.5">Preferred Date *</label>
+                <label htmlFor="book-date" className="block text-[var(--pub-secondary)] mb-1.5 font-medium">Preferred Date *</label>
                 <input
+                  id="book-date"
                   type="date"
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                   required
-                  className="w-full rounded-xl bg-[#121715] border border-[#edf0ee]/10 px-3 py-2.5 text-[#edf0ee] outline-none focus:border-[#34d399]/50"
+                  className="w-full rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-[var(--pub-text)] outline-none focus:border-[var(--pub-accent-solid)]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[#a1aaa4] mb-1.5">Open Time Slots {loading && "(checking...)"}</label>
-              <div className="flex flex-wrap gap-2">
+              <span className="block text-[var(--pub-secondary)] mb-1.5 font-medium">Open Time Slots {loading && "(checking...)"}</span>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Open Time Slots">
                 {(availableSlots.length > 0 ? availableSlots : ["09:00 - 10:00", "11:00 - 12:00", "14:00 - 15:00", "16:00 - 17:00"]).map((slot) => {
                   const hhmm = slot.slice(0, 5);
                   const active = selectedHour === hhmm;
@@ -215,11 +233,12 @@ export default function PublicBookingPage() {
                     <button
                       key={slot}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => setSelectedHour(hhmm)}
-                      className={`px-3 py-2 rounded-lg border font-mono transition-colors cursor-pointer ${
+                      className={`px-3 py-2 min-h-[36px] rounded-lg border font-mono transition-colors cursor-pointer ${
                         active
-                          ? "bg-[#34d399]/15 border-[#34d399] text-[#34d399]"
-                          : "bg-[#121715] border-[#edf0ee]/10 text-[#a1aaa4] hover:text-[#edf0ee]"
+                          ? "bg-[var(--pub-accent-soft)] border-[var(--pub-accent-solid)] text-[var(--pub-accent-text)] font-semibold"
+                          : "bg-[var(--pub-elevated)] border-[var(--pub-border)] text-[var(--pub-secondary)] hover:text-[var(--pub-text)]"
                       }`}
                     >
                       {slot}
@@ -231,55 +250,60 @@ export default function PublicBookingPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[#a1aaa4] mb-1.5">Full Name *</label>
+                <label htmlFor="book-name" className="block text-[var(--pub-secondary)] mb-1.5 font-medium">Full Name *</label>
                 <input
+                  id="book-name"
                   type="text"
                   required
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="Alex Mercer"
-                  className="w-full rounded-xl bg-[#121715] border border-[#edf0ee]/10 px-3 py-2.5 text-[#edf0ee] outline-none focus:border-[#34d399]/50"
+                  placeholder="Alex Morgan"
+                  className="w-full rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-[var(--pub-text)] placeholder:text-[var(--pub-muted)] outline-none focus:border-[var(--pub-accent-solid)]"
                 />
               </div>
               <div>
-                <label className="block text-[#a1aaa4] mb-1.5">Phone *</label>
+                <label htmlFor="book-phone" className="block text-[var(--pub-secondary)] mb-1.5 font-medium">Phone *</label>
                 <input
+                  id="book-phone"
                   type="tel"
+                  required
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
-                  placeholder="+49 170 000000"
-                  className="w-full rounded-xl bg-[#121715] border border-[#edf0ee]/10 px-3 py-2.5 text-[#edf0ee] outline-none focus:border-[#34d399]/50"
+                  placeholder="+1 (555) 234-5678"
+                  className="w-full rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-[var(--pub-text)] placeholder:text-[var(--pub-muted)] outline-none focus:border-[var(--pub-accent-solid)]"
                 />
               </div>
               <div>
-                <label className="block text-[#a1aaa4] mb-1.5">Email</label>
+                <label htmlFor="book-email" className="block text-[var(--pub-secondary)] mb-1.5 font-medium">Email</label>
                 <input
+                  id="book-email"
                   type="email"
                   value={customerEmail}
                   onChange={(e) => setCustomerEmail(e.target.value)}
                   placeholder="alex@example.com"
-                  className="w-full rounded-xl bg-[#121715] border border-[#edf0ee]/10 px-3 py-2.5 text-[#edf0ee] outline-none focus:border-[#34d399]/50"
+                  className="w-full rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-[var(--pub-text)] placeholder:text-[var(--pub-muted)] outline-none focus:border-[var(--pub-accent-solid)]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[#a1aaa4] mb-1.5">Notes (optional)</label>
+              <label htmlFor="book-notes" className="block text-[var(--pub-secondary)] mb-1.5 font-medium">Notes (optional)</label>
               <textarea
+                id="book-notes"
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Any preferences or questions before your visit..."
-                className="w-full rounded-xl bg-[#121715] border border-[#edf0ee]/10 px-3 py-2.5 text-[#edf0ee] outline-none focus:border-[#34d399]/50"
+                className="w-full rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-[var(--pub-text)] placeholder:text-[var(--pub-muted)] outline-none focus:border-[var(--pub-accent-solid)]"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 px-4 rounded-xl bg-[#34d399] hover:bg-[#4cc38a] text-[#041f13] font-semibold text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+              className="w-full py-3 min-h-[42px] px-4 rounded-xl bg-[var(--pub-accent-solid)] hover:bg-[var(--pub-accent-hover)] text-[var(--pub-accent-on-solid)] font-semibold text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
             >
-              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+              {submitting ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
               <span>{submitting ? "Confirming reservation..." : "Confirm Appointment"}</span>
             </button>
           </form>

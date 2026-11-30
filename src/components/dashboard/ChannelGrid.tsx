@@ -67,7 +67,7 @@ export function ChannelGrid({ onOpenIntegration }: ChannelGridProps) {
       <div className="flex items-center justify-between">
         <div>
           <h2 className={CONSOLE_SECTION_TITLE}>Connected channels</h2>
-          <p className="text-xs text-[#727c75] mt-0.5">
+          <p className="text-xs text-[#8c9890] mt-0.5">
             Manage integration credentials and webhook status
           </p>
         </div>
@@ -118,7 +118,7 @@ export function ChannelGrid({ onOpenIntegration }: ChannelGridProps) {
                 <p className="text-xs text-[#a1aaa4] leading-relaxed">{ch.desc}</p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-[#edf0ee]/[0.06] flex items-center justify-between text-xs text-[#727c75]">
+              <div className="mt-4 pt-3 border-t border-[#edf0ee]/[0.06] flex items-center justify-between text-xs text-[#8c9890]">
                 {isConnected ? (
                   <div className="flex items-center gap-1.5 text-[#4cc38a]">
                     <Shield className="w-3.5 h-3.5" strokeWidth={1.65} />

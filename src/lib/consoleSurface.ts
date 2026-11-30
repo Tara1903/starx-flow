@@ -14,7 +14,7 @@ export const CONSOLE_RAIL =
   "bg-[#0c100e] border border-[#edf0ee]/[0.08] shadow-[0_12px_32px_rgba(0,0,0,0.45)]";
 
 export const CONSOLE_TOPBAR =
-  "sticky top-0 z-30 bg-[#080a09]/92 backdrop-blur-md border-b border-[#edf0ee]/[0.08]";
+  "console-surface-topbar sticky top-0 z-30 bg-[#080a09]/92 backdrop-blur-md border-b border-[#edf0ee]/[0.08]";
 
 export const CONSOLE_PANEL =
   "rounded-2xl bg-[#121715] border border-[#edf0ee]/[0.08] p-5";
@@ -37,7 +37,7 @@ export const CONSOLE_ROW =
 export const CONSOLE_DIVIDER = "border-[#edf0ee]/[0.08]";
 
 export const CONSOLE_INPUT =
-  "rounded-lg bg-[#0d1210] border border-[#edf0ee]/10 focus:border-[#34d399]/50 text-[#edf0ee] placeholder:text-[#727c75] outline-none transition-colors duration-150";
+  "rounded-lg bg-[#0d1210] border border-[#edf0ee]/10 focus:border-[#34d399]/50 text-[#edf0ee] placeholder:text-[#8c9890] outline-none transition-colors duration-150";
 
 export const CONSOLE_BTN_PRIMARY =
   "inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#edf0ee] hover:bg-white text-[#080a09] font-medium text-xs px-3.5 py-2 transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.98]";
@@ -74,4 +74,4 @@ export const CONSOLE_SECTION_TITLE =
 
 export const CONSOLE_META = "text-xs text-[#a1aaa4]";
 
-export const CONSOLE_MUTED = "text-xs text-[#727c75]";
+export const CONSOLE_MUTED = "text-xs text-[#8c9890]";

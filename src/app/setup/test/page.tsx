@@ -106,7 +106,7 @@ export default function TestStep() {
         {/* Left Side Controls */}
         <div className="space-y-4">
           <div className="space-y-2">
-            <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider block">
+            <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">
               Select Channel to Test
             </span>
             <div className="flex flex-col gap-2">
@@ -133,7 +133,7 @@ export default function TestStep() {
                   {opt.connected ? (
                     <span className="text-[10px] uppercase font-bold text-emerald-400">Connected</span>
                   ) : (
-                    <span className="text-[10px] uppercase font-bold text-zinc-600">Not connected</span>
+                    <span className="text-[10px] uppercase font-bold text-zinc-400">Not connected</span>
                   )}
                 </button>
               ))}
@@ -211,7 +211,7 @@ export default function TestStep() {
               {messages.length === 0 && testState === 'idle' && (
                 <div className="h-full flex flex-col items-center justify-center text-center p-4">
                   <MessageSquare className="w-6 h-6 text-zinc-700 mb-2 animate-bounce" />
-                  <p className="text-[9px] text-zinc-500 max-w-[160px] leading-relaxed">
+                  <p className="text-[9px] text-zinc-400 max-w-[160px] leading-relaxed">
                     Click "Trigger Test Message" on the left to start simulator.
                   </p>
                 </div>
@@ -242,10 +242,10 @@ export default function TestStep() {
 
               {testState === 'typing' && (
                 <div className="flex justify-start pl-2 animate-pulse">
-                  <div className="bg-white/[0.02] border border-white/[0.04] text-[9px] text-zinc-500 px-3 py-1.5 rounded-xl rounded-tl-none flex items-center gap-1">
-                    <span className="w-1 h-1 bg-zinc-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                    <span className="w-1 h-1 bg-zinc-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                    <span className="w-1 h-1 bg-zinc-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                  <div className="bg-white/[0.02] border border-white/[0.04] text-[9px] text-zinc-400 px-3 py-1.5 rounded-xl rounded-tl-none flex items-center gap-1">
+                    <span className="w-1 h-1 bg-zinc-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                    <span className="w-1 h-1 bg-zinc-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                    <span className="w-1 h-1 bg-zinc-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
                   </div>
                 </div>
               )}
@@ -253,7 +253,7 @@ export default function TestStep() {
 
             {/* Chat Footer Mock */}
             <div className="bg-[#0c0c0c] border-t border-white/5 p-2 px-3 flex-shrink-0 flex items-center justify-between">
-              <div className="text-[9px] text-zinc-600">Replies automatically in real-time</div>
+              <div className="text-[9px] text-zinc-400">Replies automatically in real-time</div>
             </div>
 
           </div>

@@ -36,7 +36,7 @@ export function AdminStatsCard({
     >
       <div className="flex items-center justify-between mb-3">
         <p className="text-xs font-medium text-[#a1aaa4]">{title}</p>
-        <Icon className="w-4 h-4 text-[#727c75]" strokeWidth={1.65} />
+        <Icon className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
       </div>
 
       <h3 className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] leading-none">
@@ -52,7 +52,7 @@ export function AdminStatsCard({
         >
           {change}
         </span>
-        {subtext && <span className="text-[#727c75] truncate">{subtext}</span>}
+        {subtext && <span className="text-[#8c9890] truncate">{subtext}</span>}
       </div>
     </div>
   );

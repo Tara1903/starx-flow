@@ -42,6 +42,8 @@ export function GlassDropdown({
 }: GlassDropdownProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
   const prefersReduced = useReducedMotion();
 
@@ -52,7 +54,10 @@ export function GlassDropdown({
       }
     };
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape" && open) {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
     document.addEventListener("keydown", handleEsc);
@@ -61,7 +66,40 @@ export function GlassDropdown({
       document.removeEventListener("keydown", handleEsc);
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     };
-  }, []);
+  }, [open]);
+
+  const focusMenuItem = (index: number) => {
+    const els = menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]');
+    if (!els || els.length === 0) return;
+    const bounded = ((index % els.length) + els.length) % els.length;
+    els[bounded]?.focus();
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!open) {
+        setOpen(true);
+        requestAnimationFrame(() => focusMenuItem(0));
+      } else {
+        const els = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+        const currentIdx = els.indexOf(document.activeElement as HTMLElement);
+        focusMenuItem(currentIdx + 1);
+      }
+    } else if (e.key === "ArrowUp" && open) {
+      e.preventDefault();
+      const els = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+      const currentIdx = els.indexOf(document.activeElement as HTMLElement);
+      focusMenuItem(currentIdx <= 0 ? els.length - 1 : currentIdx - 1);
+    } else if (e.key === "Home" && open) {
+      e.preventDefault();
+      focusMenuItem(0);
+    } else if (e.key === "End" && open) {
+      e.preventDefault();
+      const els = menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]');
+      if (els?.length) focusMenuItem(els.length - 1);
+    }
+  };
 
   const openedByHoverRef = useRef(false);
 
@@ -92,8 +130,10 @@ export function GlassDropdown({
       className={cn("relative inline-flex items-center", className)}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
+      onKeyDown={handleKeyDown}
     >
       <button
+        ref={triggerRef}
         type="button"
         aria-expanded={open}
         aria-haspopup="menu"
@@ -106,7 +146,7 @@ export function GlassDropdown({
           setOpen((prev) => !prev);
         }}
         className={cn(
-          "relative inline-flex items-center gap-1 xl:gap-1.5 px-2 xl:px-3 py-1.5 rounded-full text-[11px] xl:text-[13px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 cursor-pointer select-none group",
+          "relative inline-flex items-center gap-1 xl:gap-1.5 px-2.5 xl:px-3 py-2 min-h-[34px] rounded-full text-[12px] xl:text-[13px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 cursor-pointer select-none group",
           isActive
             ? "text-white font-bold"
             : open
@@ -141,6 +181,7 @@ export function GlassDropdown({
       <AnimatePresence>
         {open && (
           <motion.div
+            ref={menuRef}
             role="menu"
             variants={prefersReduced ? undefined : dropdownExpand}
             initial={prefersReduced ? undefined : "hidden"}

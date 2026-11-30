@@ -16,7 +16,7 @@ export function WelcomeHeader() {
     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-1 select-none">
       <div className="min-w-0">
         <h1 className={CONSOLE_HEADING}>{businessName}</h1>
-        <p className="text-xs sm:text-sm text-[#727c75] mt-0.5 truncate">
+        <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5 truncate">
           {businessMeta ? `${businessMeta} · ` : ""}
           Automated customer communications and receptionist activity
         </p>
@@ -27,7 +27,7 @@ export function WelcomeHeader() {
           className={
             activeCount > 0
               ? "w-1.5 h-1.5 rounded-full bg-[#4cc38a]"
-              : "w-1.5 h-1.5 rounded-full bg-[#727c75]"
+              : "w-1.5 h-1.5 rounded-full bg-[#8c9890]"
           }
           aria-hidden="true"
         />

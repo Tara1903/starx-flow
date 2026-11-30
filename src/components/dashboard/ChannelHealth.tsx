@@ -68,7 +68,7 @@ export function ChannelHealth({ onOpenIntegration }: ChannelHealthProps) {
       <div className="flex items-center justify-between pb-3.5 mb-3 border-b border-[#edf0ee]/[0.08]">
         <div>
           <h2 className={CONSOLE_SECTION_TITLE}>Channel connections</h2>
-          <p className="text-xs text-[#727c75] mt-0.5">
+          <p className="text-xs text-[#8c9890] mt-0.5">
             {connectedCount} of {HEALTH_CHANNELS.length} connected
           </p>
         </div>
@@ -95,7 +95,7 @@ export function ChannelHealth({ onOpenIntegration }: ChannelHealthProps) {
 
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-[#edf0ee] truncate">{ch.name}</p>
-                  <p className="text-[11px] text-[#727c75] mt-0.5 truncate">{ch.desc}</p>
+                  <p className="text-[11px] text-[#8c9890] mt-0.5 truncate">{ch.desc}</p>
                 </div>
               </div>
 
@@ -104,14 +104,14 @@ export function ChannelHealth({ onOpenIntegration }: ChannelHealthProps) {
                   <span
                     className={cn(
                       "w-1.5 h-1.5 rounded-full",
-                      isConnected ? "bg-[#4cc38a]" : "bg-[#727c75]"
+                      isConnected ? "bg-[#4cc38a]" : "bg-[#8c9890]"
                     )}
                     aria-hidden="true"
                   />
                   <span
                     className={cn(
                       "text-xs",
-                      isConnected ? "text-[#4cc38a]" : "text-[#727c75]"
+                      isConnected ? "text-[#4cc38a]" : "text-[#8c9890]"
                     )}
                   >
                     {isConnected ? "Live" : "Offline"}

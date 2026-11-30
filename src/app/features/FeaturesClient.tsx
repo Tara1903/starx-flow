@@ -212,7 +212,7 @@ export function FeaturesClient() {
                             }`}
                           >
                             {msg.sender === "ai" && (
-                              <div className="flex items-center gap-1.5 mb-1 text-[10px] text-emerald-400 font-mono uppercase">
+                              <div className="flex items-center gap-1.5 mb-1 text-[11px] text-emerald-400 font-mono uppercase">
                                 <Bot size={12} /> StarX Receptionist
                               </div>
                             )}

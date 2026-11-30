@@ -51,7 +51,7 @@ export function ResponsiveDataTable<T>({
                     key={col.key}
                     scope="col"
                     className={cn(
-                      "px-5 py-3 text-xs font-medium text-[#727c75] whitespace-nowrap",
+                      "px-5 py-3 text-xs font-medium text-[#8c9890] whitespace-nowrap",
                       col.align === "right" && "text-right",
                       col.className
                     )}

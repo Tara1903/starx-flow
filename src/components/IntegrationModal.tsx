@@ -214,7 +214,7 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
             
             <div className="flex items-start gap-2 mt-4">
               <div className="w-1.5 h-1.5 bg-[#1877F2] rounded-full mt-1.5 flex-shrink-0" />
-              <p className="text-[10px] text-zinc-500 leading-relaxed text-left">
+              <p className="text-[11px] text-zinc-400 leading-relaxed text-left">
                 By connecting, you allow StarX to manage messages and access basic profile information for your connected pages.
               </p>
             </div>
@@ -361,7 +361,12 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
                 </p>
               </div>
             </div>
-            <button onClick={onClose} className="text-zinc-500 hover:text-white transition-colors">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close integration modal"
+              className="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+            >
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -390,7 +395,7 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
                 {(!isConnected && channelKey !== 'WhatsApp' && channelKey !== 'Instagram') && (
                   <div className="bg-white/[0.02] border border-white/5 p-3 rounded-lg flex gap-2 items-start mt-2">
                     <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full mt-1.5 flex-shrink-0" />
-                    <p className="text-[10px] text-zinc-500 leading-relaxed">
+                    <p className="text-[11px] text-zinc-400 leading-relaxed">
                       Your credentials are encrypted and stored securely. We will never share these keys with third parties.
                     </p>
                   </div>
@@ -415,7 +420,7 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
                       </span>
                     </div>
                     {healthResult.webhookUrl && (
-                      <p className="text-[10px] text-zinc-500 font-mono truncate pt-0.5">{healthResult.webhookUrl}</p>
+                      <p className="text-[11px] text-zinc-400 font-mono truncate pt-0.5">{healthResult.webhookUrl}</p>
                     )}
                   </div>
                 )}

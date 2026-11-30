@@ -7,7 +7,7 @@ interface ProgressBarProps {
 export function ProgressBar({ progressPercent }: ProgressBarProps) {
   return (
     <div className="w-full flex flex-col gap-1.5">
-      <div className="flex items-center justify-between text-[11px] font-semibold text-zinc-500 tracking-wider uppercase">
+      <div className="flex items-center justify-between text-[11px] font-semibold text-zinc-400 tracking-wider uppercase">
         <span>Setup Progress</span>
         <span>{progressPercent}% Complete</span>
       </div>

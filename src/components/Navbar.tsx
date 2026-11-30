@@ -280,7 +280,7 @@ export function Navbar() {
             <Link
               href="/"
               className={cn(
-                "relative inline-flex items-center gap-1 xl:gap-1.5 px-2 xl:px-3 py-1.5 rounded-full text-[11px] xl:text-[13px] font-medium transition-colors duration-200 select-none group",
+                "relative inline-flex items-center gap-1 xl:gap-1.5 px-2.5 xl:px-3 py-2 min-h-[34px] rounded-full text-[12px] xl:text-[13px] font-medium transition-colors duration-200 select-none group",
                 isHomeActive
                   ? "text-white font-bold"
                   : "text-zinc-300 hover:text-white hover:bg-white/[0.05]"
@@ -331,7 +331,7 @@ export function Navbar() {
             <Link
               href="/pricing"
               className={cn(
-                "relative inline-flex items-center gap-1 xl:gap-1.5 px-2 xl:px-3 py-1.5 rounded-full text-[11px] xl:text-[13px] font-medium transition-colors duration-200 select-none group",
+                "relative inline-flex items-center gap-1 xl:gap-1.5 px-2.5 xl:px-3 py-2 min-h-[34px] rounded-full text-[12px] xl:text-[13px] font-medium transition-colors duration-200 select-none group",
                 isPricingActive
                   ? "text-white font-bold"
                   : "text-zinc-300 hover:text-white hover:bg-white/[0.05]"
@@ -355,7 +355,7 @@ export function Navbar() {
               type="button"
               onClick={openCommandCenter}
               aria-label="Open quick jump command center (Ctrl+K)"
-              className="hidden xl:inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full text-xs text-zinc-400 hover:text-white bg-white/[0.03] border border-white/10 hover:border-emerald-400/35 transition-all cursor-pointer whitespace-nowrap flex-shrink-0"
+              className="hidden xl:inline-flex items-center gap-1.5 px-3 py-2 min-h-[34px] rounded-full text-xs text-zinc-300 hover:text-white bg-white/[0.03] border border-white/10 hover:border-emerald-400/35 transition-all cursor-pointer whitespace-nowrap flex-shrink-0"
             >
               <Search className="w-3.5 h-3.5 text-emerald-400" />
               <span className="hidden 2xl:inline">Quick jump</span>
@@ -390,29 +390,28 @@ export function Navbar() {
                   <ArrowRight className="w-3.5 h-3.5 ml-1" />
                 </GlassButton>
               </>
+            ) : pathname === "/login" || pathname === "/signup" ? (
+              <Link
+                href="/demo"
+                className="px-3.5 py-2 min-h-[34px] inline-flex items-center rounded-full text-xs font-medium text-zinc-200 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-emerald-400/40 transition-all whitespace-nowrap flex-shrink-0"
+              >
+                Book a Demo
+              </Link>
             ) : (
               <>
                 <Link
                   href="/dashboard"
                   data-cursor-invert="secondary"
-                  className="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-medium text-emerald-300 hover:text-white bg-emerald-500/10 hover:bg-emerald-500/20 border border-white/[0.08] transition-all cursor-pointer whitespace-nowrap flex-shrink-0"
+                  className="hidden 2xl:inline-flex items-center gap-1.5 px-3 py-2 min-h-[34px] rounded-full text-xs font-medium text-emerald-300 hover:text-white bg-emerald-500/10 hover:bg-emerald-500/20 border border-white/[0.08] transition-all cursor-pointer whitespace-nowrap flex-shrink-0"
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                   <span>Dashboard</span>
                 </Link>
                 <button
                   type="button"
-                  onClick={() => {
-                    if (pathname === "/login") return;
-                    openLogin();
-                  }}
+                  onClick={() => openLogin()}
                   data-cursor-invert="secondary"
-                  className={cn(
-                    "px-3 xl:px-3.5 py-1.5 rounded-full text-xs xl:text-sm font-medium transition-all cursor-pointer whitespace-nowrap flex-shrink-0",
-                    pathname === "/login"
-                      ? "text-emerald-300 bg-white/[0.08] border border-emerald-400/40"
-                      : "text-zinc-200 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-emerald-400/40 hover:text-white"
-                  )}
+                  className="px-3.5 py-2 min-h-[34px] rounded-full text-xs xl:text-sm font-medium transition-all cursor-pointer whitespace-nowrap flex-shrink-0 text-zinc-200 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-emerald-400/40 hover:text-white"
                 >
                   Log in
                 </button>
@@ -420,11 +419,8 @@ export function Navbar() {
                   size="sm"
                   variant="primary"
                   magneticStrength="low"
-                  onClick={() => {
-                    if (pathname === "/signup") return;
-                    openSignup();
-                  }}
-                  className="px-3.5 xl:px-4 py-1.5 text-xs xl:text-sm font-semibold whitespace-nowrap flex-shrink-0 shadow-md"
+                  onClick={() => openSignup()}
+                  className="px-3.5 xl:px-4 py-2 min-h-[34px] text-xs xl:text-sm font-semibold whitespace-nowrap flex-shrink-0 shadow-md"
                 >
                   Get Started
                   <ArrowRight className="w-3.5 h-3.5 ml-1" />
@@ -446,12 +442,12 @@ export function Navbar() {
               >
                 Dashboard
               </GlassButton>
-            ) : (
+            ) : pathname === "/login" || pathname === "/signup" ? null : (
               <GlassButton
                 size="sm"
                 variant="primary"
                 onClick={openSignup}
-                className="px-3 py-1.5 text-xs min-h-[30px]"
+                className="px-3.5 py-2 text-xs min-h-[34px]"
               >
                 Get Started
               </GlassButton>

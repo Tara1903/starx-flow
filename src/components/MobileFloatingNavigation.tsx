@@ -612,7 +612,7 @@ export function MobileFloatingNavigation() {
                 const groupItems = dashboardMenuItems.filter((i) => i.group === groupName);
                 return (
                   <div key={groupName} className="space-y-1.5">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 px-1">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 px-1">
                       {groupName === "Core" ? "Core Operations (6)" : groupName === "AI Suite" ? "AI Automation Suite (4)" : "Operations & Config (6)"}
                     </span>
                     <div className="grid grid-cols-2 gap-1.5">
@@ -712,7 +712,7 @@ export function MobileFloatingNavigation() {
               ═══════════════════════════════════════════════════════════ */}
           {isAdmin && (
             <div className="space-y-4">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 px-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 px-1">
                 Admin Control Modules (6)
               </span>
               <div className="grid grid-cols-1 gap-2">
@@ -851,7 +851,7 @@ export function MobileFloatingNavigation() {
                               <span className="text-[10px] text-zinc-400 block truncate">{item.desc}</span>
                             </div>
                           </div>
-                          <ChevronRight className="w-3.5 h-3.5 text-zinc-500 flex-shrink-0" />
+                          <ChevronRight className="w-3.5 h-3.5 text-zinc-400 flex-shrink-0" />
                         </Link>
                       );
                     })}
@@ -860,7 +860,7 @@ export function MobileFloatingNavigation() {
               ))}
 
               {/* Legal & Trust Links */}
-              <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-zinc-500">
+              <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between text-xs text-zinc-400">
                 <Link href="/privacy" onClick={() => setIsMasterMenuOpen(false)} className="hover:text-zinc-300 transition-colors">
                   Privacy Policy
                 </Link>

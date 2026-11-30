@@ -126,7 +126,7 @@ export default function AIConfigStep() {
         
         {/* Assistant Personality Section */}
         <div className="space-y-3">
-          <h4 className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
+          <h4 className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
             <Bot className="w-4 h-4 text-emerald-400" />
             <span>Assistant Personality & Tone</span>
           </h4>
@@ -175,7 +175,7 @@ export default function AIConfigStep() {
               >
                 <div className="text-sm mb-0.5">{pack.icon}</div>
                 <div className="text-xs font-semibold text-zinc-200 group-hover:text-emerald-300">{pack.name}</div>
-                <div className="text-[10px] text-zinc-500">{pack.faqs.length} FAQs loaded</div>
+                <div className="text-[10px] text-zinc-400">{pack.faqs.length} FAQs loaded</div>
               </button>
             ))}
           </div>
@@ -183,15 +183,15 @@ export default function AIConfigStep() {
 
         {/* Business FAQs (Core Training Data) */}
         <div className="space-y-3">
-          <h4 className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider flex items-center justify-between">
+          <h4 className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
             <span>Knowledge Base (FAQs)</span>
-            <span className="text-[10px] text-zinc-600 lowercase">{faqs.length} loaded</span>
+            <span className="text-[10px] text-zinc-400 lowercase">{faqs.length} loaded</span>
           </h4>
 
           {/* Active FAQs list */}
           <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
             {faqs.length === 0 ? (
-              <div className="text-center py-6 text-xs text-zinc-500 border border-dashed border-white/[0.06] rounded-xl">
+              <div className="text-center py-6 text-xs text-zinc-400 border border-dashed border-white/[0.06] rounded-xl">
                 No FAQs uploaded yet. Add FAQs below to train the bot.
               </div>
             ) : (
@@ -207,7 +207,7 @@ export default function AIConfigStep() {
                   <button
                     type="button"
                     onClick={() => handleRemoveFAQ(i)}
-                    className="p-1 rounded-md text-zinc-500 hover:text-red-400 hover:bg-red-500/5 transition-colors flex-shrink-0"
+                    className="p-1 rounded-md text-zinc-400 hover:text-red-400 hover:bg-red-500/5 transition-colors flex-shrink-0"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -249,9 +249,9 @@ export default function AIConfigStep() {
 
         {/* Human Handoff Rules */}
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider block flex items-center gap-1.5">
+          <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block flex items-center gap-1.5">
             <span>Handoff to Human Agent Rules</span>
-            <HelpCircle className="w-3.5 h-3.5 text-zinc-600" />
+            <HelpCircle className="w-3.5 h-3.5 text-zinc-400" />
           </label>
           <textarea
             value={handoffRules}

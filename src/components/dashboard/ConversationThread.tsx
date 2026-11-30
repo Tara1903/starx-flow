@@ -237,7 +237,7 @@ export function ConversationThread() {
                 </span>
               </div>
 
-              <p className="text-xs text-[#727c75] mt-0.5 flex items-center gap-1.5">
+              <p className="text-xs text-[#8c9890] mt-0.5 flex items-center gap-1.5">
                 <span
                   className={cn(
                     "w-1.5 h-1.5 rounded-full shrink-0",
@@ -251,6 +251,7 @@ export function ConversationThread() {
 
           <div className="flex flex-wrap items-center gap-1.5">
             <select
+              aria-label="Conversation priority"
               value={activeThread.priority || "medium"}
               onChange={(e) => handlePriorityChange(e.target.value as any)}
               className={cn(CONSOLE_INPUT, "text-xs px-2.5 py-1.5 cursor-pointer")}
@@ -262,6 +263,7 @@ export function ConversationThread() {
             </select>
 
             <select
+              aria-label="Conversation status"
               value={activeThread.status}
               onChange={(e) => handleStatusChange(e.target.value as ConversationThread["status"])}
               className={cn(CONSOLE_INPUT, "text-xs px-2.5 py-1.5 cursor-pointer")}
@@ -273,6 +275,7 @@ export function ConversationThread() {
 
             <button
               type="button"
+              aria-pressed={isHumanControl}
               onClick={() => {
                 const nextHuman = !isHumanControl;
                 setIsHumanControl(nextHuman);
@@ -341,7 +344,7 @@ export function ConversationThread() {
         )}
 
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-3.5 console-scroll select-text">
+        <div className="flex-1 overflow-y-auto p-5 space-y-3.5 console-scroll select-text" aria-live="polite">
           {activeThread.messages.map((msg) => {
             const isInternal = !!msg.is_internal;
             const isAI = msg.sender === "ai";
@@ -374,7 +377,7 @@ export function ConversationThread() {
                   isUser ? "mr-auto items-start" : "ml-auto items-end"
                 )}
               >
-                <span className="text-[11px] text-[#727c75] mb-1 px-1 select-none">
+                <span className="text-[11px] text-[#8c9890] mb-1 px-1 select-none">
                   {isUser ? "Customer" : isAI ? "AI receptionist" : "Operator"}
                 </span>
 
@@ -391,7 +394,7 @@ export function ConversationThread() {
                   <p className="break-words">{msg.text}</p>
                 </div>
 
-                <span className="text-[11px] text-[#727c75] font-mono mt-1 px-1">
+                <span className="text-[11px] text-[#8c9890] font-mono mt-1 px-1">
                   {msg.timestamp}
                 </span>
               </div>
@@ -425,7 +428,7 @@ export function ConversationThread() {
                   "text-xs font-medium px-2.5 py-1 rounded-md transition-colors cursor-pointer border",
                   !isInternalMode
                     ? "bg-[#19201d] text-[#edf0ee] border-[#34d399]/35"
-                    : "border-transparent text-[#727c75] hover:text-[#edf0ee]"
+                    : "border-transparent text-[#8c9890] hover:text-[#edf0ee]"
                 )}
               >
                 Customer reply
@@ -437,7 +440,7 @@ export function ConversationThread() {
                   "text-xs font-medium px-2.5 py-1 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer border",
                   isInternalMode
                     ? "bg-amber-400/10 text-amber-300 border-amber-400/25"
-                    : "border-transparent text-[#727c75] hover:text-[#edf0ee]"
+                    : "border-transparent text-[#8c9890] hover:text-[#edf0ee]"
                 )}
               >
                 <Lock className="w-3 h-3" />
@@ -475,6 +478,13 @@ export function ConversationThread() {
 
           <div className="flex gap-2">
             <input
+              aria-label={
+                isInternalMode
+                  ? "Internal staff note"
+                  : isHumanControl
+                    ? "Manual customer reply"
+                    : "Customer reply via channel"
+              }
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {

@@ -95,7 +95,7 @@ export function TasksSection() {
                 <button
                   type="button"
                   onClick={() => deleteTask(task.id)}
-                  className="text-[#727c75] hover:text-[#f28b8e] p-0.5 rounded transition-colors cursor-pointer"
+                  className="text-[#8c9890] hover:text-[#f28b8e] p-0.5 rounded transition-colors cursor-pointer"
                   title="Delete task"
                   aria-label="Delete task"
                 >
@@ -144,7 +144,7 @@ export function TasksSection() {
         })}
 
         {columnTasks.length === 0 && (
-          <div className="h-32 flex items-center justify-center border border-dashed border-[#edf0ee]/[0.08] rounded-xl text-[#727c75] text-xs">
+          <div className="h-32 flex items-center justify-center border border-dashed border-[#edf0ee]/[0.08] rounded-xl text-[#8c9890] text-xs">
             No tasks in {colTitle.toLowerCase()}
           </div>
         )}
@@ -157,7 +157,7 @@ export function TasksSection() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className={CONSOLE_HEADING}>Tasks</h1>
-          <p className="text-xs sm:text-sm text-[#727c75] mt-0.5">
+          <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
             Track team action items and AI escalations
           </p>
         </div>
@@ -172,7 +172,7 @@ export function TasksSection() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 flex-1 min-h-[480px]">
-        {renderColumn("To do", todoTasks, "todo", "bg-[#727c75]")}
+        {renderColumn("To do", todoTasks, "todo", "bg-[#8c9890]")}
         {renderColumn("In progress", inProgressTasks, "in_progress", "bg-sky-400")}
         {renderColumn("Completed", completedTasks, "completed", "bg-[#4cc38a]")}
       </div>
@@ -189,7 +189,7 @@ export function TasksSection() {
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 aria-label="Close modal"
-                className="text-[#727c75] hover:text-[#edf0ee] cursor-pointer"
+                className="text-[#8c9890] hover:text-[#edf0ee] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

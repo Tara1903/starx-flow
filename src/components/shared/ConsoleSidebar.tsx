@@ -288,7 +288,7 @@ export function ConsoleSidebar<SectionId extends string = string>({
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-[#727c75] truncate">{brandSubtitle}</p>
+                      <p className="text-xs text-[#8c9890] truncate">{brandSubtitle}</p>
                     </div>
                   </div>
                   <button
@@ -304,7 +304,7 @@ export function ConsoleSidebar<SectionId extends string = string>({
                 <nav className="flex-1 overflow-y-auto console-scroll flex flex-col gap-5 py-1">
                   {groups.map((group) => (
                     <div key={group.id} className="flex flex-col gap-2">
-                      <p className="text-xs font-medium text-[#727c75] px-2">{group.title}</p>
+                      <p className="text-xs font-medium text-[#8c9890] px-2">{group.title}</p>
                       <div className="flex flex-col gap-2">
                         {group.items.map((item) =>
                           renderNavOption(item, group.title, { forceExpanded: true })
@@ -386,7 +386,7 @@ export function ConsoleSidebar<SectionId extends string = string>({
                         </span>
                       )}
                     </div>
-                    <span className="text-xs text-[#727c75] truncate max-w-[152px] leading-tight mt-0.5">
+                    <span className="text-xs text-[#8c9890] truncate max-w-[152px] leading-tight mt-0.5">
                       {brandSubtitle}
                     </span>
                   </div>
@@ -460,7 +460,7 @@ export function ConsoleSidebar<SectionId extends string = string>({
                 )}
               >
                 {!isCollapsed && group.title && (
-                  <span className="text-xs font-medium text-[#727c75] px-2 pt-1 whitespace-nowrap">
+                  <span className="text-xs font-medium text-[#8c9890] px-2 pt-1 whitespace-nowrap">
                     {group.title}
                   </span>
                 )}
@@ -485,7 +485,7 @@ export function ConsoleSidebar<SectionId extends string = string>({
                   />
                   <span>{footerLiveBanner.label}</span>
                 </span>
-                <span className="font-mono text-[11px] text-[#727c75]">
+                <span className="font-mono text-[11px] text-[#8c9890]">
                   {footerLiveBanner.statusText}
                 </span>
               </div>
@@ -524,7 +524,7 @@ export function ConsoleSidebar<SectionId extends string = string>({
                     <span className="text-[13px] font-medium text-[#edf0ee] truncate leading-tight">
                       {footerTitle}
                     </span>
-                    <span className="text-[11px] text-[#727c75] truncate leading-tight tabular-nums mt-0.5">
+                    <span className="text-[11px] text-[#8c9890] truncate leading-tight tabular-nums mt-0.5">
                       {footerSubtitle}
                     </span>
                   </div>
@@ -535,7 +535,7 @@ export function ConsoleSidebar<SectionId extends string = string>({
                 <button
                   type="button"
                   onClick={onLogout}
-                  className="flex items-center justify-center text-[#727c75] hover:text-[#f28b8e] p-2 rounded-lg hover:bg-[#e5484d]/12 transition-colors cursor-pointer flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34d399]/70"
+                  className="flex items-center justify-center text-[#8c9890] hover:text-[#f28b8e] p-2 rounded-lg hover:bg-[#e5484d]/12 transition-colors cursor-pointer flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34d399]/70"
                   title="Sign out"
                   aria-label="Sign out"
                 >
@@ -584,7 +584,7 @@ export function ConsoleSidebar<SectionId extends string = string>({
                 className="absolute left-full pl-3 z-50 select-none pointer-events-auto"
               >
                 <div className="p-2 rounded-2xl bg-[#0c100e] border border-[#edf0ee]/[0.1] shadow-[0_16px_40px_rgba(0,0,0,0.75)] min-w-[200px] flex flex-col gap-1.5">
-                  <p className="text-xs font-medium text-[#727c75] px-2.5 py-1">
+                  <p className="text-xs font-medium text-[#8c9890] px-2.5 py-1">
                     {flyoutState.item.label}
                   </p>
                   {flyoutState.item.subItems?.map((sub, sIdx) => (
@@ -598,7 +598,7 @@ export function ConsoleSidebar<SectionId extends string = string>({
                       className="w-full text-left px-3 py-2 rounded-xl bg-[#121715] hover:bg-[#19211d] text-xs font-medium text-[#a1aaa4] hover:text-[#edf0ee] transition-colors flex items-center justify-between gap-2 cursor-pointer"
                     >
                       <span className="truncate">{sub.label}</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#727c75]" />
+                      <ArrowRight className="w-3.5 h-3.5 text-[#8c9890]" />
                     </button>
                   ))}
                 </div>
@@ -625,7 +625,7 @@ export function ConsoleSidebar<SectionId extends string = string>({
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-[#edf0ee] truncate">{footerTitle}</p>
-                      <p className="text-[11px] text-[#727c75] truncate">{footerSubtitle}</p>
+                      <p className="text-[11px] text-[#8c9890] truncate">{footerSubtitle}</p>
                     </div>
                   </div>
                   {onLogout && (

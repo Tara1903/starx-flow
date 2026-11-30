@@ -44,7 +44,7 @@ const STATUS_BADGE: Record<string, string> = {
 const STATUS_DOT: Record<string, string> = {
   Active: "bg-[#4cc38a]",
   Trial: "bg-sky-400",
-  Inactive: "bg-[#727c75]",
+  Inactive: "bg-[#8c9890]",
   Churned: "bg-[#e5484d]",
 };
 
@@ -169,7 +169,7 @@ export function AdminClientsView({
             <h1 className={CONSOLE_HEADING}>Client directory</h1>
             <span className={CONSOLE_BADGE_MUTED}>{clients.length} total</span>
           </div>
-          <p className="text-xs sm:text-sm text-[#727c75] mt-0.5">
+          <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
             Manage authenticated accounts, plan tiers, and workspace execution counts
           </p>
         </div>
@@ -185,7 +185,7 @@ export function AdminClientsView({
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#727c75]"
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8c9890]"
               strokeWidth={1.65}
             />
             <input
@@ -210,7 +210,7 @@ export function AdminClientsView({
             <span>Filters</span>
             <ChevronDown
               className={cn(
-                "w-3.5 h-3.5 text-[#727c75] transition-transform duration-150",
+                "w-3.5 h-3.5 text-[#8c9890] transition-transform duration-150",
                 showFilters && "rotate-180"
               )}
             />
@@ -239,7 +239,7 @@ export function AdminClientsView({
                           "px-2.5 py-1 rounded-md text-xs font-medium transition-colors border cursor-pointer",
                           filterStatus === st
                             ? "bg-[#19201d] text-[#edf0ee] border-[#34d399]/35"
-                            : "bg-[#0d1210] text-[#727c75] border-[#edf0ee]/[0.06] hover:text-[#edf0ee]"
+                            : "bg-[#0d1210] text-[#8c9890] border-[#edf0ee]/[0.06] hover:text-[#edf0ee]"
                         )}
                       >
                         {st}
@@ -260,7 +260,7 @@ export function AdminClientsView({
                           "px-2.5 py-1 rounded-md text-xs font-medium transition-colors border cursor-pointer",
                           filterPlan === pl
                             ? "bg-[#19201d] text-[#edf0ee] border-[#34d399]/35"
-                            : "bg-[#0d1210] text-[#727c75] border-[#edf0ee]/[0.06] hover:text-[#edf0ee]"
+                            : "bg-[#0d1210] text-[#8c9890] border-[#edf0ee]/[0.06] hover:text-[#edf0ee]"
                         )}
                       >
                         {pl}
@@ -276,7 +276,7 @@ export function AdminClientsView({
 
       {/* Clients Table */}
       <div className={cn(CONSOLE_PANEL_FLUSH, "tabular-nums")}>
-        <div className="hidden lg:grid grid-cols-12 gap-4 px-5 py-3 border-b border-[#edf0ee]/[0.08] bg-[#0d1210] text-xs font-medium text-[#727c75]">
+        <div className="hidden lg:grid grid-cols-12 gap-4 px-5 py-3 border-b border-[#edf0ee]/[0.08] bg-[#0d1210] text-xs font-medium text-[#8c9890]">
           <button
             type="button"
             onClick={() => handleSort("businessName")}
@@ -324,16 +324,16 @@ export function AdminClientsView({
         <div className="divide-y divide-[#edf0ee]/[0.06]">
           {filteredClients.length === 0 ? (
             <div className="py-14 text-center">
-              <Users className="w-8 h-8 text-[#727c75] mx-auto mb-2.5" strokeWidth={1.5} />
+              <Users className="w-8 h-8 text-[#8c9890] mx-auto mb-2.5" strokeWidth={1.5} />
               <p className="text-sm font-medium text-[#edf0ee]">No clients found</p>
-              <p className="text-xs text-[#727c75] mt-1 max-w-sm mx-auto">
+              <p className="text-xs text-[#8c9890] mt-1 max-w-sm mx-auto">
                 No registered accounts match your active filters or search term
               </p>
             </div>
           ) : (
             filteredClients.map((client) => {
               const badgeCls = STATUS_BADGE[client.status] || CONSOLE_BADGE_INFO;
-              const dotCls = STATUS_DOT[client.status] || "bg-[#727c75]";
+              const dotCls = STATUS_DOT[client.status] || "bg-[#8c9890]";
 
               return (
                 <div
@@ -349,7 +349,7 @@ export function AdminClientsView({
                       <p className="text-sm font-medium text-[#edf0ee] truncate">
                         {client.businessName}
                       </p>
-                      <p className="text-xs text-[#727c75] truncate">
+                      <p className="text-xs text-[#8c9890] truncate">
                         {client.ownerName} · {client.businessType}
                       </p>
                     </div>
@@ -357,7 +357,7 @@ export function AdminClientsView({
 
                   <div className="lg:col-span-2 min-w-0">
                     <p className="text-xs text-[#a1aaa4] truncate">{client.email || "—"}</p>
-                    <p className="text-[11px] font-mono text-[#727c75] truncate">
+                    <p className="text-[11px] font-mono text-[#8c9890] truncate">
                       {client.id.slice(0, 8)}
                     </p>
                   </div>
@@ -372,14 +372,14 @@ export function AdminClientsView({
 
                   <div className="lg:col-span-1 text-xs font-medium text-[#edf0ee]">
                     {client.totalWorkflows || 0}
-                    <span className="text-[#727c75] lg:hidden ml-1 font-normal">flows</span>
+                    <span className="text-[#8c9890] lg:hidden ml-1 font-normal">flows</span>
                   </div>
 
                   <div className="lg:col-span-1 text-xs font-medium text-[#4cc38a]">
                     {(client.totalExecutions || 0).toLocaleString()}
                   </div>
 
-                  <div className="lg:col-span-1 text-xs text-[#727c75]">
+                  <div className="lg:col-span-1 text-xs text-[#8c9890]">
                     {client.signupDate || "—"}
                   </div>
 
@@ -391,7 +391,7 @@ export function AdminClientsView({
                         setSelectedClient(client);
                       }}
                       aria-label={`Inspect ${client.businessName}`}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-[#727c75] hover:text-[#edf0ee] hover:bg-[#19201d] transition-colors cursor-pointer"
+                      className="w-8 h-8 rounded-lg flex items-center justify-center text-[#8c9890] hover:text-[#edf0ee] hover:bg-[#19201d] transition-colors cursor-pointer"
                     >
                       <Eye className="w-4 h-4" strokeWidth={1.65} />
                     </button>
@@ -408,7 +408,7 @@ export function AdminClientsView({
         <div className={cn(CONSOLE_PANEL, "space-y-4")}>
           <div className="flex items-center justify-between">
             <h2 className={CONSOLE_SECTION_TITLE}>Plan tier breakdown</h2>
-            <span className="text-xs text-[#727c75]">Active share</span>
+            <span className="text-xs text-[#8c9890]">Active share</span>
           </div>
 
           <div className="space-y-3">
@@ -425,7 +425,7 @@ export function AdminClientsView({
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-[#a1aaa4] font-medium">{tier}</span>
                     <span className="text-[#edf0ee] font-medium">
-                      {count} <span className="text-[#727c75] font-normal">({pct}%)</span>
+                      {count} <span className="text-[#8c9890] font-normal">({pct}%)</span>
                     </span>
                   </div>
                   <div className="h-1.5 bg-[#0d1210] rounded-full overflow-hidden border border-[#edf0ee]/[0.06]">
@@ -443,7 +443,7 @@ export function AdminClientsView({
         <div className={cn(CONSOLE_PANEL, "space-y-4")}>
           <div className="flex items-center justify-between">
             <h2 className={CONSOLE_SECTION_TITLE}>Account status summary</h2>
-            <span className="text-xs text-[#727c75]">Current roster</span>
+            <span className="text-xs text-[#8c9890]">Current roster</span>
           </div>
 
           <div className="grid grid-cols-2 gap-3 tabular-nums">
@@ -454,11 +454,11 @@ export function AdminClientsView({
               return (
                 <div key={st} className={cn(CONSOLE_SUBCARD, "p-3.5")}>
                   <div className="flex items-center gap-1.5 mb-1.5">
-                    <span className={cn("w-1.5 h-1.5 rounded-full", STATUS_DOT[st] || "bg-[#727c75]")} />
+                    <span className={cn("w-1.5 h-1.5 rounded-full", STATUS_DOT[st] || "bg-[#8c9890]")} />
                     <span className="text-xs font-medium text-[#a1aaa4]">{st}</span>
                   </div>
                   <p className="text-xl font-semibold text-[#edf0ee]">{count}</p>
-                  <p className="text-[11px] text-[#727c75] mt-0.5">{pct}% of user base</p>
+                  <p className="text-[11px] text-[#8c9890] mt-0.5">{pct}% of user base</p>
                 </div>
               );
             })}
@@ -494,7 +494,7 @@ export function AdminClientsView({
                     <h3 className="text-base font-semibold text-[#edf0ee]">
                       {selectedClient.businessName}
                     </h3>
-                    <p className="text-xs text-[#727c75]">
+                    <p className="text-xs text-[#8c9890]">
                       {selectedClient.ownerName} · {selectedClient.businessType}
                     </p>
                   </div>
@@ -504,7 +504,7 @@ export function AdminClientsView({
                   type="button"
                   onClick={() => setSelectedClient(null)}
                   aria-label="Close modal"
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-[#727c75] hover:text-[#edf0ee] hover:bg-[#19201d] transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-[#8c9890] hover:text-[#edf0ee] hover:bg-[#19201d] transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -514,29 +514,29 @@ export function AdminClientsView({
                 <div className="grid grid-cols-2 gap-4 text-xs text-[#a1aaa4]">
                   <div className="space-y-2.5">
                     <div className="flex items-center gap-2">
-                      <Mail className="w-3.5 h-3.5 text-[#727c75]" />
+                      <Mail className="w-3.5 h-3.5 text-[#8c9890]" />
                       <span className="truncate">{selectedClient.email || "—"}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Calendar className="w-3.5 h-3.5 text-[#727c75]" />
+                      <Calendar className="w-3.5 h-3.5 text-[#8c9890]" />
                       <span>Joined {selectedClient.signupDate}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5 text-[#727c75]" />
+                      <Clock className="w-3.5 h-3.5 text-[#8c9890]" />
                       <span>Last active {selectedClient.lastActive}</span>
                     </div>
                   </div>
 
                   <div className="space-y-2.5">
                     <div className="flex items-center gap-2">
-                      <Shield className="w-3.5 h-3.5 text-[#727c75]" />
+                      <Shield className="w-3.5 h-3.5 text-[#8c9890]" />
                       <span>Role: {selectedClient.role}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <span
                         className={cn(
                           "w-1.5 h-1.5 rounded-full",
-                          STATUS_DOT[selectedClient.status] || "bg-[#727c75]"
+                          STATUS_DOT[selectedClient.status] || "bg-[#8c9890]"
                         )}
                       />
                       <span>Status: {selectedClient.status}</span>
@@ -549,13 +549,13 @@ export function AdminClientsView({
                     <p className="text-xl font-semibold text-[#edf0ee]">
                       {selectedClient.totalWorkflows}
                     </p>
-                    <p className="text-xs text-[#727c75] mt-0.5">Active workflows</p>
+                    <p className="text-xs text-[#8c9890] mt-0.5">Active workflows</p>
                   </div>
                   <div className={cn(CONSOLE_SUBCARD, "p-3.5 text-center")}>
                     <p className="text-xl font-semibold text-[#4cc38a]">
                       {selectedClient.totalExecutions.toLocaleString()}
                     </p>
-                    <p className="text-xs text-[#727c75] mt-0.5">Total executions</p>
+                    <p className="text-xs text-[#8c9890] mt-0.5">Total executions</p>
                   </div>
                 </div>
 
@@ -564,7 +564,7 @@ export function AdminClientsView({
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs text-[#727c75] mb-1.5">Status</label>
+                      <label className="block text-xs text-[#8c9890] mb-1.5">Status</label>
                       <select
                         value={selectedClient.status}
                         onChange={(e) => {
@@ -582,7 +582,7 @@ export function AdminClientsView({
                     </div>
 
                     <div>
-                      <label className="block text-xs text-[#727c75] mb-1.5">Plan tier</label>
+                      <label className="block text-xs text-[#8c9890] mb-1.5">Plan tier</label>
                       <select
                         value={selectedClient.plan}
                         onChange={(e) => {

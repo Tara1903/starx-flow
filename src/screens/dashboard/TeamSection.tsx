@@ -171,7 +171,7 @@ export function TeamSection() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className={CONSOLE_HEADING}>Team management</h1>
-          <p className="text-xs sm:text-sm text-[#727c75] mt-0.5">
+          <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
             Manage operator seats, role permissions, and organization access
           </p>
         </div>
@@ -205,7 +205,7 @@ export function TeamSection() {
                   </div>
                   <div className="min-w-0">
                     <h2 className="text-sm font-medium text-[#edf0ee] truncate">{m.name}</h2>
-                    <div className="flex items-center gap-1.5 text-xs text-[#727c75] mt-0.5 truncate">
+                    <div className="flex items-center gap-1.5 text-xs text-[#8c9890] mt-0.5 truncate">
                       <Mail className="w-3 h-3 flex-shrink-0" strokeWidth={1.65} />
                       <span className="truncate">{m.email}</span>
                     </div>
@@ -253,7 +253,7 @@ export function TeamSection() {
                   <button
                     type="button"
                     onClick={() => handleRemoveMember(m)}
-                    className="p-1.5 rounded-md text-[#727c75] hover:text-[#f28b8e] hover:bg-[#e5484d]/10 transition-colors cursor-pointer"
+                    className="p-1.5 rounded-md text-[#8c9890] hover:text-[#f28b8e] hover:bg-[#e5484d]/10 transition-colors cursor-pointer"
                     title="Remove member"
                     aria-label="Remove member"
                   >
@@ -286,7 +286,7 @@ export function TeamSection() {
                 type="button"
                 onClick={() => setIsInviteModalOpen(false)}
                 aria-label="Close modal"
-                className="text-[#727c75] hover:text-[#edf0ee] cursor-pointer"
+                className="text-[#8c9890] hover:text-[#edf0ee] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

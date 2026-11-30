@@ -49,7 +49,7 @@ function ToggleSwitch({ active, onToggle }: ToggleSwitchProps) {
       <span
         className={cn(
           "w-3.5 h-3.5 rounded-full transition-transform duration-150",
-          active ? "translate-x-5 bg-[#34d399]" : "translate-x-0 bg-[#727c75]"
+          active ? "translate-x-5 bg-[#34d399]" : "translate-x-0 bg-[#8c9890]"
         )}
       />
     </button>
@@ -88,7 +88,7 @@ export function WorkflowCard({ workflow, onToggle, onConfigure }: WorkflowCardPr
                 {isAdvanced ? "Advanced" : "Basic"}
               </span>
             </div>
-            <p className="text-xs text-[#727c75] mt-0.5">
+            <p className="text-xs text-[#8c9890] mt-0.5">
               {workflow.channel} · {workflow.aiTone} tone
             </p>
           </div>
@@ -106,19 +106,19 @@ export function WorkflowCard({ workflow, onToggle, onConfigure }: WorkflowCardPr
           <p className="text-sm font-semibold text-[#edf0ee] leading-none">
             {workflow.executionsCount.toLocaleString()}
           </p>
-          <p className="text-[11px] text-[#727c75] mt-1">Runs</p>
+          <p className="text-[11px] text-[#8c9890] mt-1">Runs</p>
         </div>
         <div className={cn(CONSOLE_SUBCARD, "p-2.5")}>
           <p className="text-sm font-semibold text-[#4cc38a] leading-none">
             {workflow.successRate}%
           </p>
-          <p className="text-[11px] text-[#727c75] mt-1">Success</p>
+          <p className="text-[11px] text-[#8c9890] mt-1">Success</p>
         </div>
         <div className={cn(CONSOLE_SUBCARD, "p-2.5")}>
           <p className="text-sm font-semibold text-[#edf0ee] leading-none">
             {workflow.savedHours}h
           </p>
-          <p className="text-[11px] text-[#727c75] mt-1">Saved</p>
+          <p className="text-[11px] text-[#8c9890] mt-1">Saved</p>
         </div>
       </div>
 

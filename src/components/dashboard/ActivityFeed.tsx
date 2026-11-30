@@ -66,7 +66,7 @@ export function ActivityFeed() {
       {/* Header */}
       <div className="px-5 py-3.5 border-b border-[#edf0ee]/[0.08] flex flex-col xs:flex-row xs:items-center justify-between gap-3 select-none">
         <div className="flex items-center gap-2">
-          <Activity className="w-4 h-4 text-[#727c75]" strokeWidth={1.65} />
+          <Activity className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
           <h2 className={CONSOLE_SECTION_TITLE}>Recent activity</h2>
         </div>
 
@@ -81,7 +81,7 @@ export function ActivityFeed() {
                   "px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer",
                   filter === opt
                     ? "bg-[#19201d] text-[#edf0ee]"
-                    : "text-[#727c75] hover:text-[#edf0ee]"
+                    : "text-[#8c9890] hover:text-[#edf0ee]"
                 )}
               >
                 {opt === "all" ? "All" : opt}
@@ -92,7 +92,7 @@ export function ActivityFeed() {
           <button
             type="button"
             onClick={clearLogs}
-            className="text-[#727c75] hover:text-[#f28b8e] p-1.5 rounded-lg hover:bg-[#e5484d]/10 transition-colors cursor-pointer"
+            className="text-[#8c9890] hover:text-[#f28b8e] p-1.5 rounded-lg hover:bg-[#e5484d]/10 transition-colors cursor-pointer"
             title="Clear activity logs"
             aria-label="Clear activity logs"
           >
@@ -103,7 +103,7 @@ export function ActivityFeed() {
 
       {/* Filter Search */}
       <div className="px-5 py-2.5 border-b border-[#edf0ee]/[0.06] bg-[#0d1210] flex items-center gap-2 select-none">
-        <Search className="w-3.5 h-3.5 text-[#727c75] flex-shrink-0" strokeWidth={1.65} />
+        <Search className="w-3.5 h-3.5 text-[#8c9890] flex-shrink-0" strokeWidth={1.65} />
         <input
           type="text"
           value={search}
@@ -117,9 +117,9 @@ export function ActivityFeed() {
       <div className="flex-1 overflow-y-auto px-5 py-3 space-y-2 console-scroll">
         {filteredLogs.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center py-10 select-none">
-            <Clock className="w-6 h-6 text-[#727c75] mb-2.5" strokeWidth={1.5} />
+            <Clock className="w-6 h-6 text-[#8c9890] mb-2.5" strokeWidth={1.5} />
             <p className="text-xs font-medium text-[#edf0ee]">No events recorded yet</p>
-            <p className="text-xs text-[#727c75] mt-1 max-w-[240px]">
+            <p className="text-xs text-[#8c9890] mt-1 max-w-[240px]">
               Customer automation runs and channel events appear here in real time
             </p>
           </div>
@@ -138,14 +138,14 @@ export function ActivityFeed() {
                 </div>
                 <div className="min-w-0">
                   <p className="font-medium text-[#edf0ee] break-words">{log.message}</p>
-                  <div className="flex items-center gap-2 text-[11px] text-[#727c75] mt-1">
+                  <div className="flex items-center gap-2 text-[11px] text-[#8c9890] mt-1">
                     <span className={getTypeBadge(log.type)}>{log.type.replace("_", " ")}</span>
                     <span>{log.channel}</span>
                   </div>
                 </div>
               </div>
 
-              <span className="text-[11px] text-[#727c75] flex-shrink-0 font-mono tabular-nums mt-0.5">
+              <span className="text-[11px] text-[#8c9890] flex-shrink-0 font-mono tabular-nums mt-0.5">
                 {log.timestamp}
               </span>
             </div>

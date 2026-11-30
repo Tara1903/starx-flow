@@ -112,7 +112,7 @@ export function CommandCenter() {
             className="relative w-full max-w-xl rounded-2xl bg-[#0c100e] overflow-hidden border border-[#edf0ee]/12 shadow-[0_24px_64px_rgba(0,0,0,0.75)]"
           >
             <div className="flex items-center px-4 border-b border-[#edf0ee]/[0.08]">
-              <Search className="w-4 h-4 text-[#727c75] flex-shrink-0" strokeWidth={1.65} />
+              <Search className="w-4 h-4 text-[#8c9890] flex-shrink-0" strokeWidth={1.65} />
               <input
                 ref={inputRef}
                 type="text"
@@ -124,7 +124,7 @@ export function CommandCenter() {
                 onKeyDown={handleInputKeyDown}
                 aria-label="Search commands or routes"
                 placeholder="Search commands or routes"
-                className="w-full bg-transparent text-[#edf0ee] px-3 py-3.5 outline-none text-sm placeholder:text-[#727c75]"
+                className="w-full bg-transparent text-[#edf0ee] px-3 py-3.5 outline-none text-sm placeholder:text-[#8c9890]"
               />
               <button
                 type="button"
@@ -154,9 +154,9 @@ export function CommandCenter() {
                 </button>
               )}
 
-              <div className="px-3 py-2 text-xs font-medium text-[#727c75] flex items-center justify-between">
+              <div className="px-3 py-2 text-xs font-medium text-[#8c9890] flex items-center justify-between">
                 <span>Quick navigation</span>
-                <span className="text-[11px] font-mono text-[#727c75] hidden sm:inline">↑↓ navigate · ↵ open</span>
+                <span className="text-[11px] font-mono text-[#8c9890] hidden sm:inline">↑↓ navigate · ↵ open</span>
               </div>
 
               {filteredActions.map((action, idx) => {
@@ -178,7 +178,7 @@ export function CommandCenter() {
                       <div
                         className={cn(
                           "w-7 h-7 rounded-md flex items-center justify-center transition-colors",
-                          isSelected ? "text-[#34d399]" : "text-[#727c75]"
+                          isSelected ? "text-[#34d399]" : "text-[#8c9890]"
                         )}
                       >
                         <action.icon className="w-4 h-4" strokeWidth={1.65} />
@@ -195,7 +195,7 @@ export function CommandCenter() {
                     <ArrowRight
                       className={cn(
                         "w-3.5 h-3.5 transition-opacity",
-                        isSelected ? "text-[#34d399] opacity-100" : "text-[#727c75] opacity-40"
+                        isSelected ? "text-[#34d399] opacity-100" : "text-[#8c9890] opacity-40"
                       )}
                     />
                   </button>
@@ -203,7 +203,7 @@ export function CommandCenter() {
               })}
 
               {filteredActions.length === 0 && (
-                <div className="px-3 py-8 text-center text-[#727c75] text-sm">
+                <div className="px-3 py-8 text-center text-[#8c9890] text-sm">
                   No commands found for &ldquo;{query}&rdquo;
                 </div>
               )}

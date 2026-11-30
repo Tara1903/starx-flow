@@ -103,7 +103,7 @@ export function AnalyticsSection() {
               <Brain className="w-4 h-4 text-[#34d399]" />
               <span>AI intelligence &amp; revenue attribution</span>
             </h3>
-            <p className="text-xs text-[#727c75] mt-0.5">
+            <p className="text-xs text-[#8c9890] mt-0.5">
               30-day live telemetry from AI context traces, background scheduler queues, and CRM deals
             </p>
           </div>
@@ -120,7 +120,7 @@ export function AnalyticsSection() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className={cn(CONSOLE_SUBCARD, "p-4 space-y-1.5")}>
-            <div className="flex items-center justify-between text-xs text-[#727c75]">
+            <div className="flex items-center justify-between text-xs text-[#8c9890]">
               <span>AI pipeline turns</span>
               <Sparkles className="w-3.5 h-3.5 text-[#34d399]" />
             </div>
@@ -131,7 +131,7 @@ export function AnalyticsSection() {
           </div>
 
           <div className={cn(CONSOLE_SUBCARD, "p-4 space-y-1.5")}>
-            <div className="flex items-center justify-between text-xs text-[#727c75]">
+            <div className="flex items-center justify-between text-xs text-[#8c9890]">
               <span>RAG &amp; CRM grounding</span>
               <Database className="w-3.5 h-3.5 text-[#4cc38a]" />
             </div>
@@ -142,7 +142,7 @@ export function AnalyticsSection() {
           </div>
 
           <div className={cn(CONSOLE_SUBCARD, "p-4 space-y-1.5")}>
-            <div className="flex items-center justify-between text-xs text-[#727c75]">
+            <div className="flex items-center justify-between text-xs text-[#8c9890]">
               <span>Automation &amp; jobs queue</span>
               <Activity className="w-3.5 h-3.5 text-[#a1aaa4]" />
             </div>
@@ -153,7 +153,7 @@ export function AnalyticsSection() {
           </div>
 
           <div className={cn(CONSOLE_SUBCARD, "p-4 space-y-1.5")}>
-            <div className="flex items-center justify-between text-xs text-[#727c75]">
+            <div className="flex items-center justify-between text-xs text-[#8c9890]">
               <span>Open CRM pipeline</span>
               <TrendingUp className="w-3.5 h-3.5 text-[#34d399]" />
             </div>
@@ -169,7 +169,7 @@ export function AnalyticsSection() {
         {/* Top Tools + Recent Traces */}
         {ai?.topTools && ai.topTools.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-[#727c75] flex items-center gap-1">
+            <span className="text-xs text-[#8c9890] flex items-center gap-1">
               <Wrench className="w-3.5 h-3.5" />
               Top AI tools executed:
             </span>
@@ -185,7 +185,7 @@ export function AnalyticsSection() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#edf0ee]/[0.08] text-[#727c75]">
+                <tr className="border-b border-[#edf0ee]/[0.08] text-[#8c9890]">
                   <th className="py-2 font-medium pl-2">Channel</th>
                   <th className="py-2 font-medium">Intent</th>
                   <th className="py-2 font-medium">Provider / Model</th>
@@ -217,7 +217,7 @@ export function AnalyticsSection() {
             </table>
           </div>
         ) : (
-          <div className={cn(CONSOLE_SUBCARD, "p-6 text-center text-xs text-[#727c75]")}>
+          <div className={cn(CONSOLE_SUBCARD, "p-6 text-center text-xs text-[#8c9890]")}>
             No AI intelligence traces recorded yet. Test a query in AI Playground or handle a customer message to inspect real traces here.
           </div>
         )}

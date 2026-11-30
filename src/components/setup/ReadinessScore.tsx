@@ -53,7 +53,7 @@ export function ReadinessScore({
     if (s === 100) return { label: 'Fully Configured', color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' };
     if (s >= 70) return { label: 'Nearly Ready', color: 'text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/20' };
     if (s >= 40) return { label: 'Brain Active', color: 'text-amber-400', bg: 'bg-amber-500/10', border: 'border-amber-500/20' };
-    return { label: 'Incomplete Setup', color: 'text-zinc-500', bg: 'bg-zinc-800/20', border: 'border-zinc-700/20' };
+    return { label: 'Incomplete Setup', color: 'text-zinc-400', bg: 'bg-zinc-800/20', border: 'border-zinc-700/20' };
   };
 
   const status = getStatusText(score);
@@ -92,7 +92,7 @@ export function ReadinessScore({
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center select-none">
               <span className="text-3xl font-black text-white tracking-tight leading-none">{score}%</span>
-              <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest mt-1">Ready</span>
+              <span className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest mt-1">Ready</span>
             </div>
           </div>
 
@@ -124,7 +124,7 @@ export function ReadinessScore({
             {isProfileComplete ? (
               <Check className="w-4 h-4 text-emerald-400 stroke-[2.5]" />
             ) : (
-              <AlertCircle className="w-4 h-4 text-zinc-600" />
+              <AlertCircle className="w-4 h-4 text-zinc-400" />
             )}
           </div>
 
@@ -142,7 +142,7 @@ export function ReadinessScore({
             {isAIConfigured ? (
               <Check className="w-4 h-4 text-emerald-400 stroke-[2.5]" />
             ) : (
-              <AlertCircle className="w-4 h-4 text-zinc-600" />
+              <AlertCircle className="w-4 h-4 text-zinc-400" />
             )}
           </div>
 
@@ -152,7 +152,7 @@ export function ReadinessScore({
             {isTestCompleted ? (
               <Check className="w-4 h-4 text-emerald-400 stroke-[2.5]" />
             ) : (
-              <AlertCircle className="w-4 h-4 text-zinc-600" />
+              <AlertCircle className="w-4 h-4 text-zinc-400" />
             )}
           </div>
         </div>

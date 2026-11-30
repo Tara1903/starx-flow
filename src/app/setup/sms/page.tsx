@@ -98,7 +98,7 @@ export default function SMSStep() {
 
           <div className="space-y-1">
             <h3 className="text-base font-bold text-white">Twilio SMS Connected</h3>
-            <p className="text-zinc-500 text-xs font-mono">Twilio Line: {formData.twilio_phone || '+1 (555) 019-2834'}</p>
+            <p className="text-zinc-400 text-xs font-mono">Twilio Line: {formData.twilio_phone || '+1 (555) 019-2834'}</p>
           </div>
 
           <button
@@ -121,7 +121,7 @@ export default function SMSStep() {
             
             {/* Account SID */}
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider block">
+              <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">
                 Twilio Account SID <span className="text-emerald-400">*</span>
               </label>
               <input
@@ -137,7 +137,7 @@ export default function SMSStep() {
 
             {/* Auth Token */}
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider block">
+              <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">
                 Twilio Auth Token <span className="text-emerald-400">*</span>
               </label>
               <input
@@ -154,7 +154,7 @@ export default function SMSStep() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider block">
+            <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">
               Twilio Phone Number <span className="text-emerald-400">*</span>
             </label>
             <input
@@ -171,7 +171,7 @@ export default function SMSStep() {
           {/* Help details */}
           <div className="p-4 rounded-xl border border-white/[0.04] bg-white/[0.01] space-y-2">
             <div className="flex gap-2 items-start text-xs text-zinc-400">
-              <HelpCircle className="w-4 h-4 text-zinc-500 flex-shrink-0 mt-0.5" />
+              <HelpCircle className="w-4 h-4 text-zinc-400 flex-shrink-0 mt-0.5" />
               <p className="leading-relaxed">
                 Connect your business line using **Twilio SMS credentials**. You can retrieve your Account SID and Auth Token from your Twilio Console. Ensure your number is configured to route webhooks to Starx Flow for automatic incoming response handling.
               </p>
@@ -212,7 +212,7 @@ export default function SMSStep() {
             <button
               type="button"
               onClick={handleSkip}
-              className="w-full sm:w-auto sm:ml-auto text-zinc-500 hover:text-zinc-400 font-semibold text-xs py-3"
+              className="w-full sm:w-auto sm:ml-auto text-zinc-400 hover:text-zinc-400 font-semibold text-xs py-3"
             >
               Skip this step
             </button>

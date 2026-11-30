@@ -34,7 +34,7 @@ export function EmptyState({
       </div>
       <h3 className="text-sm font-medium text-[#edf0ee]">{title}</h3>
       {description && (
-        <p className="text-xs text-[#727c75] max-w-sm mt-1.5 leading-relaxed">
+        <p className="text-xs text-[#8c9890] max-w-sm mt-1.5 leading-relaxed">
           {description}
         </p>
       )}

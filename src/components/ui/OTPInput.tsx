@@ -630,7 +630,7 @@ export function LiquidGlassOTPModalView({
               type="button"
               onClick={onChangeEmail}
               disabled={isVerifying}
-              className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
+              className="text-xs text-zinc-400 hover:text-zinc-200 py-1.5 px-2 rounded-lg transition-colors cursor-pointer"
             >
               Wrong email? Click to change
             </button>

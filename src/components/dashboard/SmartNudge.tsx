@@ -54,7 +54,7 @@ export function SmartNudges() {
                 <button
                   type="button"
                   onClick={() => dismissNudge(nudge.id)}
-                  className="text-[#727c75] hover:text-[#edf0ee] p-1.5 rounded-lg hover:bg-[#19201d] transition-colors cursor-pointer"
+                  className="text-[#8c9890] hover:text-[#edf0ee] p-1.5 rounded-lg hover:bg-[#19201d] transition-colors cursor-pointer"
                   aria-label="Dismiss recommendation"
                 >
                   <X className="w-4 h-4" />

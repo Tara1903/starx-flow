@@ -319,7 +319,7 @@ export function AgentsSection() {
   const getLogBorderColor = (type: SimulationLogEntry["type"]) => {
     switch (type) {
       case "trigger":
-        return "border-l-[#727c75] text-[#a1aaa4]";
+        return "border-l-[#8c9890] text-[#a1aaa4]";
       case "handoff":
         return "border-l-sky-300 text-sky-300";
       case "memory":
@@ -331,7 +331,7 @@ export function AgentsSection() {
       case "success":
         return "border-l-[#34d399] text-[#4cc38a]";
       default:
-        return "border-l-[#727c75] text-[#a1aaa4]";
+        return "border-l-[#8c9890] text-[#a1aaa4]";
     }
   };
 
@@ -347,7 +347,7 @@ export function AgentsSection() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#edf0ee]/[0.08] pb-4">
         <div>
           <h2 className={CONSOLE_HEADING}>AI agents & receptionist brain</h2>
-          <p className="text-xs text-[#727c75] mt-1">
+          <p className="text-xs text-[#8c9890] mt-1">
             Configure specialist agents, verified business catalog & policies, CRM customer memories, and live pipeline traces.
           </p>
         </div>
@@ -360,7 +360,7 @@ export function AgentsSection() {
               "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
               activeTab === "agents"
                 ? "bg-[#19201d] text-[#edf0ee] border border-[#edf0ee]/[0.08]"
-                : "text-[#727c75] hover:text-[#edf0ee]"
+                : "text-[#8c9890] hover:text-[#edf0ee]"
             )}
           >
             <Bot className="w-3.5 h-3.5" />
@@ -373,7 +373,7 @@ export function AgentsSection() {
               "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
               activeTab === "business"
                 ? "bg-[#19201d] text-[#edf0ee] border border-[#edf0ee]/[0.08]"
-                : "text-[#727c75] hover:text-[#edf0ee]"
+                : "text-[#8c9890] hover:text-[#edf0ee]"
             )}
           >
             <Building2 className="w-3.5 h-3.5" />
@@ -386,7 +386,7 @@ export function AgentsSection() {
               "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
               activeTab === "memory"
                 ? "bg-[#19201d] text-[#edf0ee] border border-[#edf0ee]/[0.08]"
-                : "text-[#727c75] hover:text-[#edf0ee]"
+                : "text-[#8c9890] hover:text-[#edf0ee]"
             )}
           >
             <Database className="w-3.5 h-3.5" />
@@ -399,7 +399,7 @@ export function AgentsSection() {
               "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
               activeTab === "sandbox"
                 ? "bg-[#19201d] text-[#edf0ee] border border-[#edf0ee]/[0.08]"
-                : "text-[#727c75] hover:text-[#edf0ee]"
+                : "text-[#8c9890] hover:text-[#edf0ee]"
             )}
           >
             <Terminal className="w-3.5 h-3.5" />
@@ -428,14 +428,14 @@ export function AgentsSection() {
                         "w-9 h-9 rounded-lg flex items-center justify-center border",
                         agent.isActive
                           ? "bg-[#19201d] border-[#edf0ee]/[0.08] text-[#34d399]"
-                          : "bg-[#0d1210] border-[#edf0ee]/[0.06] text-[#727c75]"
+                          : "bg-[#0d1210] border-[#edf0ee]/[0.06] text-[#8c9890]"
                       )}
                     >
                       <Bot className="w-4 h-4" />
                     </div>
                     <div>
                       <h3 className="text-sm font-medium text-[#edf0ee]">{agent.name}</h3>
-                      <span className="text-xs text-[#727c75] capitalize block mt-0.5">
+                      <span className="text-xs text-[#8c9890] capitalize block mt-0.5">
                         {agent.role} specialist
                       </span>
                     </div>
@@ -454,11 +454,11 @@ export function AgentsSection() {
               <div className="border-t border-[#edf0ee]/[0.08] pt-3.5 mt-5 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-4 text-xs text-[#a1aaa4] tabular-nums">
                   <span className="inline-flex items-center gap-1.5">
-                    <Shield className="w-3.5 h-3.5 text-[#727c75]" />
+                    <Shield className="w-3.5 h-3.5 text-[#8c9890]" />
                     <span>{agent.permissions.length} permissions</span>
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <Database className="w-3.5 h-3.5 text-[#727c75]" />
+                    <Database className="w-3.5 h-3.5 text-[#8c9890]" />
                     <span>{memories.length} records</span>
                   </span>
                 </div>
@@ -484,11 +484,11 @@ export function AgentsSection() {
             <div className="flex items-center justify-between border-b border-[#edf0ee]/[0.08] pb-3">
               <div>
                 <h3 className={CONSOLE_SECTION_TITLE}>Business identity & guardrails</h3>
-                <p className="text-xs text-[#727c75] mt-0.5">
+                <p className="text-xs text-[#8c9890] mt-0.5">
                   Source of truth injected into every receptionist & web chat reply
                 </p>
               </div>
-              {profileLoading && <RefreshCw className="w-4 h-4 text-[#727c75] animate-spin" />}
+              {profileLoading && <RefreshCw className="w-4 h-4 text-[#8c9890] animate-spin" />}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -634,7 +634,7 @@ export function AgentsSection() {
               </div>
 
               {bizServices.length === 0 ? (
-                <p className="text-xs text-[#727c75] py-2">
+                <p className="text-xs text-[#8c9890] py-2">
                   No verified services listed yet. Add services above so the AI never guesses pricing.
                 </p>
               ) : (
@@ -646,14 +646,14 @@ export function AgentsSection() {
                     >
                       <div>
                         <span className="font-medium text-[#edf0ee]">{svc.name}</span>
-                        <span className="text-[#727c75] ml-2">
+                        <span className="text-[#8c9890] ml-2">
                           {svc.priceEur !== undefined ? `€${svc.priceEur}` : "Custom"} · {svc.durationMinutes} min
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => setBizServices((prev) => prev.filter((_, i) => i !== idx))}
-                        className="text-[#727c75] hover:text-[#f28b8e] p-1 cursor-pointer"
+                        className="text-[#8c9890] hover:text-[#f28b8e] p-1 cursor-pointer"
                         aria-label="Remove service"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -709,7 +709,7 @@ export function AgentsSection() {
                       <button
                         type="button"
                         onClick={() => setBizFaqs((prev) => prev.filter((_, i) => i !== idx))}
-                        className="text-[#727c75] hover:text-[#f28b8e] p-1 cursor-pointer shrink-0"
+                        className="text-[#8c9890] hover:text-[#f28b8e] p-1 cursor-pointer shrink-0"
                         aria-label="Remove FAQ"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -807,9 +807,9 @@ export function AgentsSection() {
 
             {memories.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
-                <Database className="w-7 h-7 text-[#727c75] mb-3" />
+                <Database className="w-7 h-7 text-[#8c9890] mb-3" />
                 <p className="text-sm font-medium text-[#edf0ee]">No records stored</p>
-                <p className="text-xs text-[#727c75] mt-1 max-w-xs leading-relaxed">
+                <p className="text-xs text-[#8c9890] mt-1 max-w-xs leading-relaxed">
                   Specialist agents save customer preferences automatically during live conversations or manually here.
                 </p>
               </div>
@@ -817,7 +817,7 @@ export function AgentsSection() {
               <div className="overflow-x-auto select-text">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#edf0ee]/[0.08] text-[#727c75] select-none">
+                    <tr className="border-b border-[#edf0ee]/[0.08] text-[#8c9890] select-none">
                       <th className="py-2.5 font-medium pl-2">Customer</th>
                       <th className="py-2.5 font-medium">Key</th>
                       <th className="py-2.5 font-medium">Value</th>
@@ -829,7 +829,7 @@ export function AgentsSection() {
                       <tr key={mem.id} className={CONSOLE_ROW}>
                         <td className="py-3 font-medium text-[#edf0ee] pl-2">
                           <div className="flex items-center gap-2">
-                            <User className="w-3.5 h-3.5 text-[#727c75]" />
+                            <User className="w-3.5 h-3.5 text-[#8c9890]" />
                             <span>{resolveLeadLabel(mem.leadId)}</span>
                           </div>
                         </td>
@@ -860,7 +860,7 @@ export function AgentsSection() {
           <div className={cn(CONSOLE_PANEL, "space-y-4 select-none")}>
             <div>
               <h3 className={CONSOLE_SECTION_TITLE}>Live pipeline trace sandbox</h3>
-              <p className="text-xs text-[#727c75] mt-1 leading-relaxed">
+              <p className="text-xs text-[#8c9890] mt-1 leading-relaxed">
                 Runs your real Context Assembler, CRM 360 Dossier, Hybrid RAG retrieval, and LLM tool calls end-to-end.
               </p>
             </div>
@@ -949,9 +949,9 @@ export function AgentsSection() {
 
             {simulationLogs.length === 0 ? (
               <div className="flex-1 flex flex-col items-center justify-center py-20 text-center">
-                <Play className="w-7 h-7 text-[#727c75] mb-3" />
+                <Play className="w-7 h-7 text-[#8c9890] mb-3" />
                 <p className="text-sm font-medium text-[#edf0ee]">Awaiting execution trace</p>
-                <p className="text-xs text-[#727c75] mt-1 max-w-[260px] leading-relaxed">
+                <p className="text-xs text-[#8c9890] mt-1 max-w-[260px] leading-relaxed">
                   Context sources, RAG hits, tool executions, and LLM latency will stream here from /api/ai/sandbox.
                 </p>
               </div>
@@ -970,7 +970,7 @@ export function AgentsSection() {
                       <span className="font-mono text-[11px] text-[#edf0ee] bg-[#19201d] border border-[#edf0ee]/[0.08] rounded px-1.5 py-0.5">
                         {log.agent}
                       </span>
-                      <span className="text-xs text-[#727c75]">{log.action}</span>
+                      <span className="text-xs text-[#8c9890]">{log.action}</span>
                     </div>
                     <p className="text-xs text-[#a1aaa4] select-text">{log.detail}</p>
                   </div>
@@ -992,7 +992,7 @@ export function AgentsSection() {
                 </div>
                 <div>
                   <h3 className="text-sm font-semibold text-[#edf0ee]">Configure: {editingAgent.name}</h3>
-                  <p className="text-xs text-[#727c75] mt-0.5 font-mono">role:{editingAgent.role}</p>
+                  <p className="text-xs text-[#8c9890] mt-0.5 font-mono">role:{editingAgent.role}</p>
                 </div>
               </div>
 
@@ -1011,14 +1011,14 @@ export function AgentsSection() {
                   <span
                     className={cn(
                       "block w-3.5 h-3.5 rounded-full bg-[#080a09] transition-transform",
-                      editIsActive ? "translate-x-3.5 bg-[#080a09]" : "translate-x-0 bg-[#727c75]"
+                      editIsActive ? "translate-x-3.5 bg-[#080a09]" : "translate-x-0 bg-[#8c9890]"
                     )}
                   />
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditingAgent(null)}
-                  className="p-1 rounded-md text-[#727c75] hover:text-[#edf0ee] hover:bg-[#19201d] cursor-pointer"
+                  className="p-1 rounded-md text-[#8c9890] hover:text-[#edf0ee] hover:bg-[#19201d] cursor-pointer"
                   aria-label="Close modal"
                 >
                   <X className="w-4 h-4" />

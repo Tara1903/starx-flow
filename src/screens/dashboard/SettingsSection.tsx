@@ -412,7 +412,7 @@ export function SettingsSection() {
     <div className="max-w-5xl space-y-6 select-none">
       <div>
         <h2 className={CONSOLE_HEADING}>Workspace settings</h2>
-        <p className="text-xs text-[#727c75] mt-1">
+        <p className="text-xs text-[#8c9890] mt-1">
           Configure business details, connected channels, billing plans, and European privacy controls.
         </p>
       </div>
@@ -450,7 +450,7 @@ export function SettingsSection() {
             <div className="space-y-4 select-text">
               <div>
                 <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">Account email</label>
-                <div className="flex items-center rounded-lg bg-[#0d1210] border border-[#edf0ee]/[0.06] px-3.5 py-2.5 text-[#727c75] cursor-not-allowed">
+                <div className="flex items-center rounded-lg bg-[#0d1210] border border-[#edf0ee]/[0.06] px-3.5 py-2.5 text-[#8c9890] cursor-not-allowed">
                   <Mail className="w-4 h-4 mr-2.5 flex-shrink-0" />
                   <span className="text-xs font-mono">{user?.email || "Not signed in"}</span>
                 </div>
@@ -460,12 +460,12 @@ export function SettingsSection() {
                 <div>
                   <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">Owner or contact name</label>
                   <div className={cn(CONSOLE_INPUT, "flex items-center px-3")}>
-                    <User className="w-4 h-4 text-[#727c75] mr-2 flex-shrink-0" />
+                    <User className="w-4 h-4 text-[#8c9890] mr-2 flex-shrink-0" />
                     <input
                       type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="bg-transparent border-none text-xs text-[#edf0ee] outline-none py-2.5 w-full placeholder-[#727c75]"
+                      className="bg-transparent border-none text-xs text-[#edf0ee] outline-none py-2.5 w-full placeholder-[#8c9890]"
                       placeholder="e.g. Sarah Jenkins"
                       required
                     />
@@ -475,12 +475,12 @@ export function SettingsSection() {
                 <div>
                   <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">Business name</label>
                   <div className={cn(CONSOLE_INPUT, "flex items-center px-3")}>
-                    <Building className="w-4 h-4 text-[#727c75] mr-2 flex-shrink-0" />
+                    <Building className="w-4 h-4 text-[#8c9890] mr-2 flex-shrink-0" />
                     <input
                       type="text"
                       value={businessName}
                       onChange={(e) => setBusinessName(e.target.value)}
-                      className="bg-transparent border-none text-xs text-[#edf0ee] outline-none py-2.5 w-full placeholder-[#727c75]"
+                      className="bg-transparent border-none text-xs text-[#edf0ee] outline-none py-2.5 w-full placeholder-[#8c9890]"
                       placeholder="e.g. Zenith Hair Lounge"
                       required
                     />
@@ -577,7 +577,7 @@ export function SettingsSection() {
                         {hasGoogleCalendar ? "Connected" : "Ready"}
                       </span>
                     </div>
-                    <p className="text-xs text-[#727c75] mt-0.5 truncate">
+                    <p className="text-xs text-[#8c9890] mt-0.5 truncate">
                       Two-way event sync and busy slot reservation
                     </p>
                   </div>
@@ -617,7 +617,7 @@ export function SettingsSection() {
                         {hasMicrosoftCalendar ? "Connected" : "Ready"}
                       </span>
                     </div>
-                    <p className="text-xs text-[#727c75] mt-0.5 truncate">
+                    <p className="text-xs text-[#8c9890] mt-0.5 truncate">
                       Microsoft Graph calendar sync and booking lock
                     </p>
                   </div>
@@ -655,7 +655,7 @@ export function SettingsSection() {
                       <h4 className="text-xs font-medium text-[#edf0ee]">Resend Email System</h4>
                       <span className={CONSOLE_BADGE_LIVE}>Active</span>
                     </div>
-                    <p className="text-xs text-[#727c75] mt-0.5 truncate">
+                    <p className="text-xs text-[#8c9890] mt-0.5 truncate">
                       Sending: notifications@starx-flow.runs-on.dev • Receiving: starx-flow@aisilalune.resend.app
                     </p>
                   </div>
@@ -678,7 +678,7 @@ export function SettingsSection() {
                         {instagramConnected ? "Connected" : "Ready"}
                       </span>
                     </div>
-                    <p className="text-xs text-[#727c75] mt-0.5 truncate">
+                    <p className="text-xs text-[#8c9890] mt-0.5 truncate">
                       {instagramConnected
                         ? `Meta Page @${instagramPageId} — 24h messaging window active`
                         : "Meta Graph API, HMAC signature verification, and 24h window monitor"}
@@ -722,7 +722,7 @@ export function SettingsSection() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className={cn(CONSOLE_SUBCARD, "p-3.5")}>
-                <span className="text-xs text-[#727c75]">Current tier</span>
+                <span className="text-xs text-[#8c9890]">Current tier</span>
                 <div className="text-sm font-semibold text-[#edf0ee] mt-1 flex items-center gap-2 tabular-nums">
                   <span>
                     {user?.plan
@@ -736,11 +736,11 @@ export function SettingsSection() {
                     {subscription?.planId === "pro" ? "($99/mo)" : subscription?.planId === "growth" ? "($59/mo)" : "($29/mo)"}
                   </span>
                 </div>
-                <p className="text-xs text-[#727c75] mt-1">Flat monthly billing with zero booking commissions.</p>
+                <p className="text-xs text-[#8c9890] mt-1">Flat monthly billing with zero booking commissions.</p>
               </div>
 
               <div className={cn(CONSOLE_SUBCARD, "p-3.5")}>
-                <span className="text-xs text-[#727c75]">Plan inclusions</span>
+                <span className="text-xs text-[#8c9890]">Plan inclusions</span>
                 <ul className="text-xs text-[#a1aaa4] mt-1.5 space-y-1.5">
                   <li className="flex items-center gap-1.5 tabular-nums">
                     <CheckCircle2 className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
@@ -764,7 +764,7 @@ export function SettingsSection() {
               <div className={cn(CONSOLE_SUBCARD, "p-3.5 space-y-2.5 tabular-nums")}>
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-[#a1aaa4] font-medium">Live monthly usage</span>
-                  <span className="text-[11px] text-[#727c75]">Database-enforced quotas</span>
+                  <span className="text-[11px] text-[#8c9890]">Database-enforced quotas</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {[
@@ -898,20 +898,24 @@ export function SettingsSection() {
               <Globe className="w-4 h-4 text-[#a1aaa4]" />
               <h3 className={CONSOLE_SECTION_TITLE}>Data localization</h3>
             </div>
-            <p className="text-xs text-[#727c75] leading-relaxed">
+            <p className="text-xs text-[#8c9890] leading-relaxed">
               Your database records, vector indexes, and telemetry reside in European Union infrastructure under ISO 27001 controls.
             </p>
             <div className="space-y-2 text-xs pt-1">
               <div className="flex items-center justify-between border-b border-[#edf0ee]/[0.06] pb-1.5">
-                <span className="text-[#727c75]">Region</span>
+                <span className="text-[#8c9890]">Region</span>
                 <span className="font-mono text-[11px] text-[#edf0ee]">eu-central-1</span>
               </div>
               <div className="flex items-center justify-between border-b border-[#edf0ee]/[0.06] pb-1.5">
-                <span className="text-[#727c75]">Currency</span>
+                <span className="text-[#8c9890]">Subscription billing</span>
+                <span className="font-mono text-[11px] text-[#edf0ee]">USD ($)</span>
+              </div>
+              <div className="flex items-center justify-between border-b border-[#edf0ee]/[0.06] pb-1.5">
+                <span className="text-[#8c9890]">Booking checkout currency</span>
                 <span className="font-mono text-[11px] text-[#4cc38a]">EUR (€)</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[#727c75]">Timezone</span>
+                <span className="text-[#8c9890]">Timezone</span>
                 <span className="font-mono text-[11px] text-[#edf0ee]">Europe/Berlin</span>
               </div>
             </div>
@@ -922,7 +926,7 @@ export function SettingsSection() {
               <Key className="w-4 h-4 text-[#a1aaa4]" />
               <h3 className={CONSOLE_SECTION_TITLE}>Tenant isolation</h3>
             </div>
-            <p className="text-xs text-[#727c75] leading-relaxed">
+            <p className="text-xs text-[#8c9890] leading-relaxed">
               Multi-tenant architecture enforces PostgreSQL Row-Level Security (RLS) across all 14 database tables.
             </p>
             <span className={CONSOLE_BADGE_LIVE}>RLS enforced</span>
@@ -933,7 +937,7 @@ export function SettingsSection() {
               <LogOut className="w-4 h-4 text-[#a1aaa4]" />
               <h3 className={CONSOLE_SECTION_TITLE}>Session</h3>
             </div>
-            <p className="text-xs text-[#727c75] leading-relaxed">
+            <p className="text-xs text-[#8c9890] leading-relaxed">
               Sign out of your active workspace session on this browser.
             </p>
             <button
@@ -1016,7 +1020,7 @@ export function SettingsSection() {
             <span>Continue with Meta / Instagram OAuth</span>
           </button>
 
-          <div className="flex items-center gap-2 text-[11px] text-[#727c75]">
+          <div className="flex items-center gap-2 text-[11px] text-[#8c9890]">
             <div className="h-px flex-1 bg-[#edf0ee]/[0.08]" />
             <span>or enter credentials manually</span>
             <div className="h-px flex-1 bg-[#edf0ee]/[0.08]" />

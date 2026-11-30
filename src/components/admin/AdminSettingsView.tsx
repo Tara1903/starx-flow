@@ -84,7 +84,7 @@ export function AdminSettingsView({
             <h1 className={CONSOLE_HEADING}>System & audit</h1>
             <span className={CONSOLE_BADGE_LIVE}>All services online</span>
           </div>
-          <p className="text-xs sm:text-sm text-[#727c75] mt-0.5">
+          <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
             Database connectivity, access guardrails, and administrative trail
           </p>
         </div>
@@ -104,14 +104,14 @@ export function AdminSettingsView({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between mb-3">
-            <Database className="w-4 h-4 text-[#727c75]" strokeWidth={1.65} />
+            <Database className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
             <span className={CONSOLE_BADGE_LIVE}>Connected</span>
           </div>
           <h2 className="text-sm font-medium text-[#edf0ee]">PostgreSQL cluster</h2>
-          <p className="text-xs text-[#727c75] mt-1">
+          <p className="text-xs text-[#8c9890] mt-1">
             {isSupabaseConfigured ? "Supabase managed instance" : "Local fallback active"}
           </p>
-          <div className="mt-4 pt-3 border-t border-[#edf0ee]/[0.06] flex items-center justify-between text-xs text-[#727c75]">
+          <div className="mt-4 pt-3 border-t border-[#edf0ee]/[0.06] flex items-center justify-between text-xs text-[#8c9890]">
             <span>Engine</span>
             <span className="text-[#edf0ee] font-mono">Postgres 15</span>
           </div>
@@ -119,12 +119,12 @@ export function AdminSettingsView({
 
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between mb-3">
-            <Shield className="w-4 h-4 text-[#727c75]" strokeWidth={1.65} />
+            <Shield className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
             <span className={CONSOLE_BADGE_LIVE}>Enforced</span>
           </div>
           <h2 className="text-sm font-medium text-[#edf0ee]">Row-level security</h2>
-          <p className="text-xs text-[#727c75] mt-1">Admin role guard and tenant scopes</p>
-          <div className="mt-4 pt-3 border-t border-[#edf0ee]/[0.06] flex items-center justify-between text-xs text-[#727c75]">
+          <p className="text-xs text-[#8c9890] mt-1">Admin role guard and tenant scopes</p>
+          <div className="mt-4 pt-3 border-t border-[#edf0ee]/[0.06] flex items-center justify-between text-xs text-[#8c9890]">
             <span>Auth mode</span>
             <span className="text-[#edf0ee] font-mono">JWT Bearer</span>
           </div>
@@ -132,12 +132,12 @@ export function AdminSettingsView({
 
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between mb-3">
-            <Cpu className="w-4 h-4 text-[#727c75]" strokeWidth={1.65} />
+            <Cpu className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
             <span className={CONSOLE_BADGE_MUTED}>Active</span>
           </div>
           <h2 className="text-sm font-medium text-[#edf0ee]">Execution queue</h2>
-          <p className="text-xs text-[#727c75] mt-1">Webhook worker dispatch</p>
-          <div className="mt-4 pt-3 border-t border-[#edf0ee]/[0.06] flex items-center justify-between text-xs text-[#727c75]">
+          <p className="text-xs text-[#8c9890] mt-1">Webhook worker dispatch</p>
+          <div className="mt-4 pt-3 border-t border-[#edf0ee]/[0.06] flex items-center justify-between text-xs text-[#8c9890]">
             <span>Queue mode</span>
             <span className="text-[#edf0ee]">Parallel</span>
           </div>
@@ -145,12 +145,12 @@ export function AdminSettingsView({
 
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between mb-3">
-            <HardDrive className="w-4 h-4 text-[#727c75]" strokeWidth={1.65} />
+            <HardDrive className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
             <span className={CONSOLE_BADGE_MUTED}>Vercel edge</span>
           </div>
           <h2 className="text-sm font-medium text-[#edf0ee]">Edge asset cache</h2>
-          <p className="text-xs text-[#727c75] mt-1">Static and SSR font delivery</p>
-          <div className="mt-4 pt-3 border-t border-[#edf0ee]/[0.06] flex items-center justify-between text-xs text-[#727c75]">
+          <p className="text-xs text-[#8c9890] mt-1">Static and SSR font delivery</p>
+          <div className="mt-4 pt-3 border-t border-[#edf0ee]/[0.06] flex items-center justify-between text-xs text-[#8c9890]">
             <span>Fonts</span>
             <span className="text-[#edf0ee]">Local + Edge</span>
           </div>
@@ -163,10 +163,10 @@ export function AdminSettingsView({
           <div className="flex items-center justify-between border-b border-[#edf0ee]/[0.08] pb-3.5">
             <div>
               <h2 className={cn(CONSOLE_SECTION_TITLE, "flex items-center gap-2")}>
-                <Settings className="w-4 h-4 text-[#727c75]" strokeWidth={1.65} />
+                <Settings className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
                 Platform configuration
               </h2>
-              <p className="text-xs text-[#727c75] mt-0.5">
+              <p className="text-xs text-[#8c9890] mt-0.5">
                 Sync frequency and access logging rules
               </p>
             </div>
@@ -176,7 +176,7 @@ export function AdminSettingsView({
             <div className={cn(CONSOLE_SUBCARD, "flex items-center justify-between p-3.5 gap-3")}>
               <div>
                 <p className="text-xs font-medium text-[#edf0ee]">Sync interval</p>
-                <p className="text-xs text-[#727c75] mt-0.5">
+                <p className="text-xs text-[#8c9890] mt-0.5">
                   Polling interval for workspace metrics
                 </p>
               </div>
@@ -195,7 +195,7 @@ export function AdminSettingsView({
             <div className={cn(CONSOLE_SUBCARD, "flex items-center justify-between p-3.5 gap-3")}>
               <div>
                 <p className="text-xs font-medium text-[#edf0ee]">Audit logging</p>
-                <p className="text-xs text-[#727c75] mt-0.5">
+                <p className="text-xs text-[#8c9890] mt-0.5">
                   Record status updates, tier changes, and sign-ins
                 </p>
               </div>
@@ -215,7 +215,7 @@ export function AdminSettingsView({
                 <div
                   className={cn(
                     "w-4 h-4 rounded-full transition-transform duration-150",
-                    auditLoggingEnabled ? "translate-x-5 bg-[#34d399]" : "translate-x-0 bg-[#727c75]"
+                    auditLoggingEnabled ? "translate-x-5 bg-[#34d399]" : "translate-x-0 bg-[#8c9890]"
                   )}
                 />
               </button>
@@ -226,7 +226,7 @@ export function AdminSettingsView({
                 <span className="text-xs font-medium text-[#edf0ee]">Operator account</span>
                 <span className="text-xs text-[#a1aaa4] font-mono">{adminEmail}</span>
               </div>
-              <p className="text-xs text-[#727c75]">
+              <p className="text-xs text-[#8c9890]">
                 Authenticated through Supabase cookie and role verification
               </p>
             </div>
@@ -238,10 +238,10 @@ export function AdminSettingsView({
             <div className="flex items-center justify-between border-b border-[#edf0ee]/[0.08] pb-3.5 mb-4">
               <div>
                 <h2 className={cn(CONSOLE_SECTION_TITLE, "flex items-center gap-2")}>
-                  <Clock className="w-4 h-4 text-[#727c75]" strokeWidth={1.65} />
+                  <Clock className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
                   Recent security events
                 </h2>
-                <p className="text-xs text-[#727c75] mt-0.5">
+                <p className="text-xs text-[#8c9890] mt-0.5">
                   Chronological administrative session events
                 </p>
               </div>
@@ -256,11 +256,11 @@ export function AdminSettingsView({
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-[#edf0ee] truncate">{evt.action}</p>
-                    <p className="text-xs text-[#727c75] truncate mt-0.5">
+                    <p className="text-xs text-[#8c9890] truncate mt-0.5">
                       {evt.actor} · {evt.ip}
                     </p>
                   </div>
-                  <span className="text-[11px] font-mono text-[#727c75] whitespace-nowrap">
+                  <span className="text-[11px] font-mono text-[#8c9890] whitespace-nowrap">
                     {evt.time}
                   </span>
                 </div>

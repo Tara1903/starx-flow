@@ -24,7 +24,7 @@ export function StepHeader({
         <span className="text-[10px] font-bold tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full uppercase">
           Step {stepNumber} of {totalSteps}
         </span>
-        <div className="flex items-center gap-1.5 text-zinc-500 text-xs font-semibold">
+        <div className="flex items-center gap-1.5 text-zinc-400 text-xs font-semibold">
           <Clock className="w-3.5 h-3.5" />
           <span>{timeEstimate} Setup</span>
         </div>

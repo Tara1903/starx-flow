@@ -156,7 +156,7 @@ export function ProductClient() {
                 </div>
                 <div className="flex items-center justify-between text-xs text-zinc-300 p-2.5 rounded-lg bg-black/40 border border-white/[0.06]">
                   <span>Google Review request sent • Marcus Vance</span>
-                  <span className="font-mono text-zinc-500">4m ago</span>
+                  <span className="font-mono text-zinc-400">4m ago</span>
                 </div>
               </div>
             </div>

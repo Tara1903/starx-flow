@@ -171,7 +171,7 @@ export function CrmPipelineBoard({
     return (
       <div className={cn(CONSOLE_PANEL, 'flex flex-col items-center justify-center py-12 text-center')}>
         <p className="text-sm font-medium text-[#edf0ee]">Pipeline stages are initializing</p>
-        <p className="text-xs text-[#727c75] mt-1">Refresh or add your first customer to populate stages.</p>
+        <p className="text-xs text-[#8c9890] mt-1">Refresh or add your first customer to populate stages.</p>
       </div>
     );
   }
@@ -181,7 +181,7 @@ export function CrmPipelineBoard({
       {/* Compact Forecast Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
         <div className={cn(CONSOLE_PANEL, 'p-4')}>
-          <p className="text-xs text-[#727c75]">Total pipeline</p>
+          <p className="text-xs text-[#8c9890]">Total pipeline</p>
           <p className="text-xl font-semibold text-[#edf0ee] mt-1">
             €{Math.round(analytics?.totalPipelineValue || 0).toLocaleString()}
           </p>
@@ -190,14 +190,14 @@ export function CrmPipelineBoard({
           </p>
         </div>
         <div className={cn(CONSOLE_PANEL, 'p-4')}>
-          <p className="text-xs text-[#727c75]">Weighted forecast</p>
+          <p className="text-xs text-[#8c9890]">Weighted forecast</p>
           <p className="text-xl font-semibold text-[#34d399] mt-1">
             €{Math.round(analytics?.weightedPipelineValue || 0).toLocaleString()}
           </p>
           <p className="text-[11px] text-[#a1aaa4] mt-0.5">Probability-adjusted value</p>
         </div>
         <div className={cn(CONSOLE_PANEL, 'p-4')}>
-          <p className="text-xs text-[#727c75]">Closed won revenue</p>
+          <p className="text-xs text-[#8c9890]">Closed won revenue</p>
           <p className="text-xl font-semibold text-[#edf0ee] mt-1">
             €{Math.round(analytics?.wonRevenue || 0).toLocaleString()}
           </p>
@@ -206,7 +206,7 @@ export function CrmPipelineBoard({
           </p>
         </div>
         <div className={cn(CONSOLE_PANEL, 'p-4')}>
-          <p className="text-xs text-[#727c75]">Conversion & avg score</p>
+          <p className="text-xs text-[#8c9890]">Conversion & avg score</p>
           <p className="text-xl font-semibold text-[#edf0ee] mt-1">
             {analytics?.winRatePercent || 0}%
           </p>
@@ -255,7 +255,7 @@ export function CrmPipelineBoard({
                     <span className="text-xs font-medium text-[#edf0ee] truncate">{stage.name}</span>
                     <span className={CONSOLE_BADGE_MUTED}>{stageCards.length}</span>
                   </div>
-                  <div className="flex items-center gap-2 mt-1 tabular-nums text-[11px] text-[#727c75]">
+                  <div className="flex items-center gap-2 mt-1 tabular-nums text-[11px] text-[#8c9890]">
                     <span>€{Math.round(stageTotal).toLocaleString()}</span>
                     <span>·</span>
                     <span>{stage.probability}% prob</span>
@@ -265,7 +265,7 @@ export function CrmPipelineBoard({
                   type="button"
                   onClick={() => onOpenNewDealModal(stage.id)}
                   title={`Add to ${stage.name}`}
-                  className="p-1.5 rounded-lg text-[#727c75] hover:text-[#edf0ee] hover:bg-[#19201d] transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg text-[#8c9890] hover:text-[#edf0ee] hover:bg-[#19201d] transition-colors cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
@@ -275,7 +275,7 @@ export function CrmPipelineBoard({
               <div className="space-y-2 min-h-[140px]">
                 {stageCards.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-[#edf0ee]/[0.07] py-8 px-3 text-center">
-                    <p className="text-[11px] text-[#727c75]">Drop deal or customer here</p>
+                    <p className="text-[11px] text-[#8c9890]">Drop deal or customer here</p>
                   </div>
                 ) : (
                   stageCards.map((card) => {
@@ -308,12 +308,12 @@ export function CrmPipelineBoard({
                             </p>
                             {card.companyName && (
                               <p className="text-[11px] text-[#a1aaa4] flex items-center gap-1 mt-0.5 truncate">
-                                <Building2 className="w-3 h-3 text-[#727c75] flex-shrink-0" />
+                                <Building2 className="w-3 h-3 text-[#8c9890] flex-shrink-0" />
                                 <span className="truncate">{card.companyName}</span>
                               </p>
                             )}
                           </button>
-                          <GripVertical className="w-3.5 h-3.5 text-[#727c75] flex-shrink-0 cursor-grab" />
+                          <GripVertical className="w-3.5 h-3.5 text-[#8c9890] flex-shrink-0 cursor-grab" />
                         </div>
 
                         <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-[#edf0ee]/[0.06] tabular-nums">
@@ -340,7 +340,7 @@ export function CrmPipelineBoard({
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 mt-2 text-[11px] text-[#727c75]">
+                        <div className="flex items-center justify-between gap-2 mt-2 text-[11px] text-[#8c9890]">
                           <div className="flex items-center gap-2 min-w-0">
                             {card.phone && <Phone className="w-3 h-3 text-[#a1aaa4] flex-shrink-0" />}
                             {card.email && <Mail className="w-3 h-3 text-[#a1aaa4] flex-shrink-0" />}
@@ -374,7 +374,7 @@ export function CrmPipelineBoard({
       </div>
 
       {/* Quick Funnel Hint */}
-      <div className="flex items-center justify-between text-xs text-[#727c75] px-1">
+      <div className="flex items-center justify-between text-xs text-[#8c9890] px-1">
         <span className="flex items-center gap-1.5">
           <TrendingUp className="w-3.5 h-3.5 text-[#34d399]" />
           Drag any card across stages or click a customer name to open their 360° dossier drawer.

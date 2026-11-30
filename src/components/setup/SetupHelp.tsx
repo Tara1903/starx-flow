@@ -47,13 +47,13 @@ export function SetupHelp() {
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-white uppercase tracking-wider">Setup Assistant</h4>
-                  <p className="text-[10px] text-zinc-500">Need help with onboarding?</p>
+                  <p className="text-[10px] text-zinc-400">Need help with onboarding?</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="p-1 rounded-md text-zinc-500 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
+                className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -64,7 +64,7 @@ export function SetupHelp() {
               
               {/* Quick FAQs */}
               <div className="space-y-2">
-                <h5 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider block px-0.5">Frequently Asked Questions</h5>
+                <h5 className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block px-0.5">Frequently Asked Questions</h5>
                 <div className="space-y-1.5">
                   {FAQS.map((faq, idx) => {
                     const isActive = activeFaq === idx;
@@ -80,7 +80,7 @@ export function SetupHelp() {
                         >
                           <span className="text-xs text-zinc-300 font-semibold leading-relaxed pr-4">{faq.q}</span>
                           <ChevronDown
-                            className={`w-3.5 h-3.5 text-zinc-500 flex-shrink-0 transition-transform duration-300 ${isActive ? 'rotate-180 text-emerald-400' : ''}`}
+                            className={`w-3.5 h-3.5 text-zinc-400 flex-shrink-0 transition-transform duration-300 ${isActive ? 'rotate-180 text-emerald-400' : ''}`}
                           />
                         </button>
                         <AnimatePresence initial={false}>
@@ -116,9 +116,9 @@ export function SetupHelp() {
                   <div>
                     <div className="text-[11px] font-bold text-white flex items-center gap-0.5">
                       <span>Docs Portal</span>
-                      <ExternalLink className="w-2.5 h-2.5 text-zinc-500" />
+                      <ExternalLink className="w-2.5 h-2.5 text-zinc-400" />
                     </div>
-                    <span className="text-[9px] text-zinc-500 leading-tight block mt-0.5">Browse setups</span>
+                    <span className="text-[9px] text-zinc-400 leading-tight block mt-0.5">Browse setups</span>
                   </div>
                 </a>
 
@@ -132,7 +132,7 @@ export function SetupHelp() {
                     <div className="text-[11px] font-bold text-white">
                       {supportRequested ? "Support Queued" : "Live Support"}
                     </div>
-                    <span className="text-[9px] text-zinc-500 leading-tight block mt-0.5">
+                    <span className="text-[9px] text-zinc-400 leading-tight block mt-0.5">
                       {supportRequested ? "support@starx-flow.runs-on.dev" : "Get live human chat"}
                     </span>
                   </div>

@@ -52,7 +52,7 @@ export function ChannelDistribution() {
           ? `${visibleTotal.toLocaleString()} runs across active channels`
           : "Filter channels below to inspect traffic share"
       }
-      icon={<Hash className="w-4 h-4 text-[#727c75]" strokeWidth={1.65} />}
+      icon={<Hash className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />}
       isEmpty={groupedChannels.length === 0}
       emptyTitle="No connected channels yet"
       emptyDescription="Connect WhatsApp, SMS, Instagram, or Web Chat to compare traffic share"
@@ -70,7 +70,7 @@ export function ChannelDistribution() {
                   className={cn(
                     "px-2 py-0.5 rounded-md text-[11px] font-medium border transition-colors cursor-pointer",
                     isHidden
-                      ? "opacity-45 border-[#edf0ee]/[0.06] bg-[#0d1210] text-[#727c75]"
+                      ? "opacity-45 border-[#edf0ee]/[0.06] bg-[#0d1210] text-[#8c9890]"
                       : "border-[#edf0ee]/12 bg-[#19201d] text-[#a1aaa4] hover:text-[#edf0ee]"
                   )}
                 >
@@ -105,13 +105,13 @@ export function ChannelDistribution() {
             >
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-2">
-                  <span className="text-[#727c75] flex-shrink-0">
+                  <span className="text-[#8c9890] flex-shrink-0">
                     {CHANNEL_ICON[channel] || <Globe className="w-3.5 h-3.5" />}
                   </span>
                   <span className="text-xs font-medium text-[#edf0ee]">{channel}</span>
                 </div>
                 <div className="flex items-center gap-2 tabular-nums">
-                  <span className="text-xs text-[#727c75]">
+                  <span className="text-xs text-[#8c9890]">
                     {count.toLocaleString()} runs
                   </span>
                   <span
@@ -137,7 +137,7 @@ export function ChannelDistribution() {
                   style={{ originX: 0 }}
                   className={cn(
                     "h-full w-full rounded-full transition-colors",
-                    isLead || isHighlighted ? "bg-[#34d399]" : "bg-[#727c75]/55"
+                    isLead || isHighlighted ? "bg-[#34d399]" : "bg-[#8c9890]/55"
                   )}
                 />
               </div>

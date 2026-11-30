@@ -315,9 +315,9 @@ export function DemoModal({ onClose }: DemoModalProps) {
                 </GlassButton>
               </div>
 
-              <div className="flex items-center justify-center gap-2 text-[10px] text-zinc-500 pt-1">
+              <div className="flex items-center justify-center gap-2 text-[11px] text-zinc-400 pt-1">
                 <ShieldCheck size={12} className="text-emerald-400" />
-                <span>Zero obligation • 14-day evaluation included • GDPR compliant</span>
+                <span>Zero obligation · 14-day evaluation included · GDPR compliant</span>
               </div>
             </form>
           </div>

@@ -141,7 +141,7 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
               {wizStep === 5 ? "Workflow activated" : "Create workflow"}
             </h3>
             {wizStep < 5 && (
-              <p className="text-xs text-[#727c75] mt-0.5 tabular-nums">Step {wizStep} of 4</p>
+              <p className="text-xs text-[#8c9890] mt-0.5 tabular-nums">Step {wizStep} of 4</p>
             )}
           </div>
           <button
@@ -152,7 +152,7 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
               onClose();
               reset();
             }}
-            className="text-[#727c75] hover:text-[#edf0ee] transition-colors p-1.5 rounded-lg hover:bg-[#19201d] cursor-pointer"
+            className="text-[#8c9890] hover:text-[#edf0ee] transition-colors p-1.5 rounded-lg hover:bg-[#19201d] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -219,7 +219,7 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
                 exit={{ opacity: 0, x: -10 }}
                 transition={{ duration: 0.15 }}
               >
-                <p className="text-xs text-[#727c75] mb-3">
+                <p className="text-xs text-[#8c9890] mb-3">
                   Select the trigger event
                 </p>
                 <div className="space-y-2 h-[260px] overflow-y-auto console-scroll pr-1">
@@ -259,7 +259,7 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
                 exit={{ opacity: 0, x: -10 }}
                 transition={{ duration: 0.15 }}
               >
-                <p className="text-xs text-[#727c75] mb-3">
+                <p className="text-xs text-[#8c9890] mb-3">
                   Select the automated response
                 </p>
                 <div className="grid grid-cols-2 gap-3">
@@ -309,7 +309,7 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
                           "text-xs font-medium py-2 rounded-lg border transition-colors cursor-pointer",
                           tone === t
                             ? "bg-[#19201d] border-[#34d399]/35 text-[#edf0ee]"
-                            : "bg-[#121715] border-[#edf0ee]/[0.06] text-[#727c75] hover:text-[#edf0ee]"
+                            : "bg-[#121715] border-[#edf0ee]/[0.06] text-[#8c9890] hover:text-[#edf0ee]"
                         )}
                       >
                         {t}
@@ -346,7 +346,7 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
                 <h4 className="text-base font-semibold text-[#edf0ee] mb-1.5">
                   Workflow Deployed!
                 </h4>
-                <p className="text-xs text-[#727c75] mb-6 max-w-[280px] mx-auto leading-relaxed">
+                <p className="text-xs text-[#8c9890] mb-6 max-w-[280px] mx-auto leading-relaxed">
                   {name || "Untitled workflow"} is now monitoring incoming channel triggers.
                 </p>
                 <button

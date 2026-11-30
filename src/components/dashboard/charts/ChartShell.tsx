@@ -47,7 +47,7 @@ export function ChartShell({
             <span>{title}</span>
           </h2>
           {subtitle && (
-            <p className="text-xs text-[#727c75] mt-0.5">{subtitle}</p>
+            <p className="text-xs text-[#8c9890] mt-0.5">{subtitle}</p>
           )}
         </div>
         {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}

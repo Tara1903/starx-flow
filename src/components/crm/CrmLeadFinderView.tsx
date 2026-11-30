@@ -159,7 +159,7 @@ export function CrmLeadFinderView({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-medium text-[#edf0ee]">Open Lead Finder & Web Enrichment</h2>
-            <p className="text-xs text-[#727c75] mt-0.5">
+            <p className="text-xs text-[#8c9890] mt-0.5">
               Discover verified local businesses and B2B prospects from OpenStreetMap, auto-crawl websites for emails and social handles, and score ICP fit at zero extra API cost.
             </p>
           </div>
@@ -386,7 +386,7 @@ export function CrmLeadFinderView({
                         <p className="text-xs text-[#a1aaa4] mt-1 line-clamp-2">{c.aiSummary}</p>
                       )}
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-[11px] text-[#727c75]">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-[11px] text-[#8c9890]">
                         {c.address && (
                           <span className="inline-flex items-center gap-1">
                             <MapPin className="w-3 h-3" />
@@ -395,7 +395,7 @@ export function CrmLeadFinderView({
                         )}
                         {c.phone && (
                           <span className="inline-flex items-center gap-1 text-[#a1aaa4]">
-                            <Phone className="w-3 h-3 text-[#727c75]" />
+                            <Phone className="w-3 h-3 text-[#8c9890]" />
                             {c.phone}
                           </span>
                         )}
@@ -441,7 +441,7 @@ export function CrmLeadFinderView({
       {!loading && results.length === 0 && !error && (
         <div className={cn(CONSOLE_PANEL, 'py-12 text-center')}>
           <p className="text-sm font-medium text-[#edf0ee]">Search any city and business category</p>
-          <p className="text-xs text-[#727c75] mt-1 max-w-md mx-auto">
+          <p className="text-xs text-[#8c9890] mt-1 max-w-md mx-auto">
             Enter a niche (e.g. Dental Clinic, Beauty Salon, Agency) and a target city above to extract verified prospects and import them directly into your CRM pipeline.
           </p>
         </div>

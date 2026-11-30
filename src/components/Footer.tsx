@@ -4,9 +4,9 @@ import { ShieldCheck } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="relative pt-16 pb-12 mt-16 z-10 overflow-hidden">
+    <footer className="content-defer-fold relative pt-16 pb-12 mt-16 z-10 overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 relative">
-        <div className="p-8 md:p-12 rounded-3xl volumetric-glass-card shadow-2xl relative overflow-hidden">
+        <div className="p-8 md:p-12 rounded-3xl surface-card-emerald shadow-2xl relative overflow-hidden">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-12 mb-12">
             {/* Brand block */}
             <div className="lg:col-span-2 space-y-4">
@@ -19,12 +19,12 @@ export function Footer() {
                 for appointment-driven businesses. Front-desk intelligence, calendar synchronization, and automated client journeys.
               </p>
               <div className="pt-1">
-                <span className="text-xs font-mono text-zinc-500 block mb-1">
+                <span className="text-xs font-mono text-zinc-400 block mb-1">
                   Support &amp; Inquiries:
                 </span>
                 <a
                   href="mailto:support@starx-flow.runs-on.dev"
-                  className="text-sm text-emerald-400 hover:text-emerald-300 transition-colors font-medium"
+                  className="inline-flex items-center py-1.5 min-h-[30px] text-sm text-emerald-400 hover:text-emerald-300 transition-colors font-medium"
                 >
                   support@starx-flow.runs-on.dev
                 </a>
@@ -36,7 +36,7 @@ export function Footer() {
               <h4 className="text-zinc-200 font-medium text-sm mb-4">
                 Industries
               </h4>
-              <ul className="space-y-3 text-sm text-zinc-400 font-normal">
+              <ul className="space-y-1 text-sm text-zinc-400 font-normal">
                 {[
                   { label: "Gyms & Fitness", href: "/industries/gyms-fitness" },
                   { label: "Dental & Clinics", href: "/industries/dental-clinics" },
@@ -47,7 +47,7 @@ export function Footer() {
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className="hover:text-zinc-100 transition-colors"
+                      className="inline-flex items-center py-1.5 min-h-[30px] hover:text-zinc-100 transition-colors"
                     >
                       {item.label}
                     </Link>
@@ -61,7 +61,7 @@ export function Footer() {
               <h4 className="text-zinc-200 font-medium text-sm mb-4">
                 Platform
               </h4>
-              <ul className="space-y-3 text-sm text-zinc-400 font-normal">
+              <ul className="space-y-1 text-sm text-zinc-400 font-normal">
                 {[
                   { label: "How It Works", href: "/how-it-works" },
                   { label: "Security & Privacy", href: "/security" },
@@ -72,7 +72,7 @@ export function Footer() {
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className="hover:text-zinc-100 transition-colors"
+                      className="inline-flex items-center py-1.5 min-h-[30px] hover:text-zinc-100 transition-colors"
                     >
                       {item.label}
                     </Link>
@@ -86,7 +86,7 @@ export function Footer() {
               <h4 className="text-zinc-200 font-medium text-sm mb-4">
                 Company
               </h4>
-              <ul className="space-y-3 text-sm text-zinc-400 font-normal">
+              <ul className="space-y-1 text-sm text-zinc-400 font-normal">
                 {[
                   { label: "About Us", href: "/about" },
                   { label: "Pricing & Plans", href: "/pricing" },
@@ -97,7 +97,7 @@ export function Footer() {
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className="hover:text-zinc-100 transition-colors"
+                      className="inline-flex items-center py-1.5 min-h-[30px] hover:text-zinc-100 transition-colors"
                     >
                       {item.label}
                     </Link>
@@ -112,16 +112,16 @@ export function Footer() {
               &copy; {new Date().getFullYear()} StarX Flow. All rights reserved.
             </span>
             <div className="flex flex-wrap justify-center gap-4 lg:gap-6 items-center">
-              <Link href="/dashboard" className="hover:text-emerald-300 transition-colors font-medium text-emerald-400 flex items-center gap-1.5">
+              <Link href="/dashboard" className="inline-flex items-center gap-1.5 py-1.5 min-h-[30px] hover:text-emerald-300 transition-colors font-medium text-emerald-400">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                 Live Dashboard
               </Link>
               <span className="hidden sm:inline-block w-1 h-1 rounded-full bg-zinc-700" />
-              <Link href="/admin/login" className="hover:text-zinc-200 transition-colors">
+              <Link href="/admin/login" className="inline-flex items-center py-1.5 min-h-[30px] hover:text-zinc-200 transition-colors">
                 Admin Login
               </Link>
               <span className="hidden sm:inline-block w-1 h-1 rounded-full bg-zinc-700" />
-              <span className="font-mono text-zinc-500">starx-flow.runs-on.dev</span>
+              <span className="font-mono text-zinc-400">starx-flow.runs-on.dev</span>
               <span className="hidden sm:inline-block w-1 h-1 rounded-full bg-zinc-700" />
               <span className="flex items-center gap-1.5 text-zinc-400">
                 <ShieldCheck size={14} className="text-emerald-500" />

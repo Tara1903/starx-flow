@@ -194,7 +194,7 @@ export function CrmSequencesView({
       <div className={cn(CONSOLE_PANEL, 'flex flex-col sm:flex-row sm:items-center justify-between gap-3')}>
         <div>
           <h2 className="text-sm font-medium text-[#edf0ee]">Automated Follow-Up Sequences</h2>
-          <p className="text-xs text-[#727c75] mt-0.5">
+          <p className="text-xs text-[#8c9890] mt-0.5">
             Multi-step email, WhatsApp, and Instagram cadences powered by StarX Job Scheduler — auto-pauses when prospects reply or convert.
           </p>
         </div>
@@ -216,7 +216,7 @@ export function CrmSequencesView({
           <p className="text-sm font-medium text-[#edf0ee]">
             {loading ? 'Loading sequences...' : 'No outreach sequences configured yet'}
           </p>
-          <p className="text-xs text-[#727c75] mt-1">
+          <p className="text-xs text-[#8c9890] mt-1">
             Create your first multi-channel cadence with dynamic variables like {'{{first_name}}'} and {'{{company}}'}.
           </p>
           <button
@@ -241,7 +241,7 @@ export function CrmSequencesView({
                       </span>
                     </div>
                     {seq.description && (
-                      <p className="text-xs text-[#727c75] mt-0.5 line-clamp-2">{seq.description}</p>
+                      <p className="text-xs text-[#8c9890] mt-0.5 line-clamp-2">{seq.description}</p>
                     )}
                   </div>
                   {renderChannelBadge(seq.channel)}
@@ -258,10 +258,10 @@ export function CrmSequencesView({
                           <span className="font-medium text-[#edf0ee] tabular-nums">
                             Day {step.dayOffset}
                           </span>
-                          <span className="text-[#727c75]">·</span>
+                          <span className="text-[#8c9890]">·</span>
                           <span className="capitalize text-[#a1aaa4]">{step.channel}</span>
                         </div>
-                        <p className="text-[11px] text-[#727c75] truncate mt-0.5">
+                        <p className="text-[11px] text-[#8c9890] truncate mt-0.5">
                           {step.subject ? `${step.subject} — ` : ''}
                           {step.messageTemplate}
                         </p>
@@ -311,7 +311,7 @@ export function CrmSequencesView({
         <div className={cn(CONSOLE_PANEL, 'p-0 overflow-hidden')}>
           <div className="px-4 py-3 border-b border-[#edf0ee]/[0.08] flex items-center justify-between">
             <h3 className="text-sm font-medium text-[#edf0ee]">Active & Recent Enrollments</h3>
-            <span className="text-xs text-[#727c75] tabular-nums">{enrollments.length} records</span>
+            <span className="text-xs text-[#8c9890] tabular-nums">{enrollments.length} records</span>
           </div>
           <div className="divide-y divide-[#edf0ee]/[0.06]">
             {enrollments.slice(0, 20).map((enr) => (
@@ -319,10 +319,10 @@ export function CrmSequencesView({
                 <div className="min-w-0">
                   <p className="font-medium text-[#edf0ee]">
                     {enr.lead?.name || 'Lead'}{' '}
-                    <span className="text-[#727c75] font-normal">in</span>{' '}
+                    <span className="text-[#8c9890] font-normal">in</span>{' '}
                     {enr.sequence?.name || 'Sequence'}
                   </p>
-                  <p className="text-[11px] text-[#727c75] tabular-nums mt-0.5">
+                  <p className="text-[11px] text-[#8c9890] tabular-nums mt-0.5">
                     Step {enr.current_step + 1} · Status: {enr.status}
                     {enr.last_error ? ` · Note: ${enr.last_error}` : ''}
                   </p>
@@ -448,7 +448,7 @@ export function CrmSequencesView({
                       }}
                       className={cn(CONSOLE_INPUT, 'w-16 px-2 py-1 text-xs tabular-nums')}
                     />
-                    <span className="text-[11px] text-[#727c75]">day offset</span>
+                    <span className="text-[11px] text-[#8c9890]">day offset</span>
                     <select
                       value={step.channel}
                       onChange={(e) => {
@@ -467,7 +467,7 @@ export function CrmSequencesView({
                     <button
                       type="button"
                       onClick={() => setSteps((prev) => prev.filter((_, i) => i !== idx))}
-                      className="text-[#727c75] hover:text-[#f28b8e] cursor-pointer"
+                      className="text-[#8c9890] hover:text-[#f28b8e] cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>

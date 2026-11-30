@@ -150,16 +150,19 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end select-none">
+    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
       {/* Expanded Chat Window */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            role="dialog"
+            aria-label={`${businessName} chat assistant`}
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
             transition={{ duration: 0.2 }}
-            className="w-[360px] sm:w-[400px] h-[520px] max-h-[80vh] bg-[#0c0d0e]/95 backdrop-blur-xl border border-white/10 rounded-3xl shadow-2xl flex flex-col overflow-hidden mb-4"
+            className="w-[360px] sm:w-[400px] h-[520px] max-h-[80vh] bg-[#0d1210]/95 backdrop-blur-xl border border-[#edf0ee]/15 rounded-3xl shadow-2xl flex flex-col overflow-hidden mb-4"
+            style={{ WebkitBackdropFilter: "blur(6px) saturate(185%)", backdropFilter: "blur(6px) saturate(185%)" }}
           >
             {/* Header */}
             <div className="p-4 bg-gradient-to-r from-emerald-500/20 via-white/5 to-transparent border-b border-white/10 flex items-center justify-between">
@@ -178,8 +181,10 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
                 </div>
               </div>
               <button
+                type="button"
+                aria-label="Close chat window"
                 onClick={() => setIsOpen(false)}
-                className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white transition-colors"
+                className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-300 hover:text-white transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -208,7 +213,7 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
             </div>
 
             {/* Message Thread */}
-            <div className="flex-1 p-4 overflow-y-auto space-y-3">
+            <div className="flex-1 p-4 overflow-y-auto space-y-3" aria-live="polite">
               {messages.map((m) => (
                 <div
                   key={m.id}
@@ -241,7 +246,7 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
                         </div>
                       )}
                     </div>
-                    <span className="text-[10px] text-zinc-500 px-1">
+                    <span className="text-[11px] text-zinc-400 px-1">
                       {m.timestamp}
                     </span>
                   </div>
@@ -257,7 +262,7 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
             </div>
 
             {/* Input Bar */}
-            <div className="p-3 bg-[#0a0b0c] border-t border-white/10">
+            <div className="p-3 bg-[#080a09] border-t border-white/10">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -267,22 +272,24 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
               >
                 <input
                   type="text"
+                  aria-label="Type a message"
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
                   placeholder="Type a message..."
-                  className="bg-transparent border-none text-xs text-white placeholder-zinc-500 outline-none flex-1 py-1"
+                  className="bg-transparent border-none text-xs text-white placeholder-zinc-400 outline-none flex-1 py-1.5"
                 />
                 <button
                   type="submit"
+                  aria-label="Send message"
                   disabled={!inputText.trim() || isLoading}
-                  className="w-8 h-8 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:hover:bg-emerald-500 text-black flex items-center justify-center transition-all flex-shrink-0"
+                  className="w-9 h-9 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:hover:bg-emerald-500 text-black flex items-center justify-center transition-all flex-shrink-0 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                 </button>
               </form>
-              <div className="flex justify-between items-center text-[10px] text-zinc-500 px-1 pt-1.5">
-                <span>Protected by StarX AI · GDPR Compliant</span>
-                <span className="text-emerald-400/80">Voice chat: Coming Soon</span>
+              <div className="flex justify-between items-center text-[11px] text-zinc-400 px-1 pt-1.5">
+                <span>AI concierge · StarX Flow</span>
+                <span className="text-emerald-300/90">Replies typically under 5s</span>
               </div>
             </div>
           </motion.div>
@@ -291,10 +298,13 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
 
       {/* Trigger Floating Pill */}
       <motion.button
+        type="button"
+        aria-expanded={isOpen}
+        aria-label={isOpen ? "Close chat assistant" : "Open chat with AI concierge"}
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-3 px-5 py-3.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-black font-bold text-sm rounded-full shadow-lg shadow-emerald-500/20 border border-emerald-400/40 hover:brightness-110 transition-all"
+        className="flex items-center gap-3 px-5 py-3.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-black font-bold text-sm rounded-full shadow-lg shadow-emerald-500/20 border border-emerald-400/40 hover:brightness-110 transition-all cursor-pointer"
       >
         <MessageSquare className="w-5 h-5" />
         <span>Chat with AI Concierge</span>

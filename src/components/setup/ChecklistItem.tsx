@@ -37,7 +37,7 @@ export function ChecklistItem({ step, isActive, onClick }: ChecklistItemProps) {
     );
   } else if (isLocked) {
     Indicator = (
-      <div className="w-5 h-5 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center flex-shrink-0 text-zinc-500">
+      <div className="w-5 h-5 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center flex-shrink-0 text-zinc-400">
         <Lock className="w-2.5 h-2.5" />
       </div>
     );
@@ -55,7 +55,7 @@ export function ChecklistItem({ step, isActive, onClick }: ChecklistItemProps) {
           ? cn("glass-focus", 
                ['whatsapp', 'instagram', 'sms'].includes(step.id) ? "border-emerald-500/30 text-emerald-300" : "border-cyan-500/30 text-cyan-300")
           : isLocked
-          ? "checklist-item-locked border-transparent text-zinc-600 cursor-not-allowed"
+          ? "checklist-item-locked border-transparent text-zinc-400 cursor-not-allowed"
           : "glass-panel text-zinc-400 hover:text-white"
       )}
     >
@@ -65,7 +65,7 @@ export function ChecklistItem({ step, isActive, onClick }: ChecklistItemProps) {
       </div>
 
       <div className="flex items-center gap-1.5">
-        <span className="text-[10px] text-zinc-500 font-semibold px-2 py-0.5 rounded-full bg-white/[0.02] border border-white/[0.04]">
+        <span className="text-[10px] text-zinc-400 font-semibold px-2 py-0.5 rounded-full bg-white/[0.02] border border-white/[0.04]">
           {step.timeEstimate}
         </span>
         {isActive && <Play className="w-2.5 h-2.5 text-blue-400 fill-blue-400" />}

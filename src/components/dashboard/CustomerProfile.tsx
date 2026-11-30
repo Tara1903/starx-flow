@@ -142,29 +142,29 @@ export function CustomerProfile({ thread }: CustomerProfileProps) {
         <h3 className="text-[#edf0ee] font-medium text-sm truncate w-full">
           {thread.customerName}
         </h3>
-        <p className="text-[#727c75] text-xs mt-1 capitalize">
+        <p className="text-[#8c9890] text-xs mt-1 capitalize">
           Source: {lead.source || thread.channel}
         </p>
       </div>
 
       <div className="p-5 space-y-5 overflow-y-auto console-scroll flex-1">
         <div className="space-y-2.5">
-          <h4 className="text-xs font-medium text-[#727c75]">Contact details</h4>
+          <h4 className="text-xs font-medium text-[#8c9890]">Contact details</h4>
 
           <div className="flex items-center gap-2.5 text-xs text-[#a1aaa4]">
-            <Phone className="w-3.5 h-3.5 text-[#727c75] flex-shrink-0" strokeWidth={1.65} />
+            <Phone className="w-3.5 h-3.5 text-[#8c9890] flex-shrink-0" strokeWidth={1.65} />
             <span className="truncate">{lead.phone || "No phone on record"}</span>
           </div>
 
           <div className="flex items-center gap-2.5 text-xs text-[#a1aaa4]">
-            <Mail className="w-3.5 h-3.5 text-[#727c75] flex-shrink-0" strokeWidth={1.65} />
+            <Mail className="w-3.5 h-3.5 text-[#8c9890] flex-shrink-0" strokeWidth={1.65} />
             <span className="truncate">{lead.email || "No email on record"}</span>
           </div>
         </div>
 
         <div className="space-y-2.5 pt-4 border-t border-[#edf0ee]/[0.06]">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-medium text-[#727c75] flex items-center gap-1.5">
+            <h4 className="text-xs font-medium text-[#8c9890] flex items-center gap-1.5">
               <Link2 className="w-3.5 h-3.5" strokeWidth={1.65} />
               <span>Linked identities</span>
             </h4>
@@ -180,13 +180,13 @@ export function CustomerProfile({ thread }: CustomerProfileProps) {
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     {CHANNEL_ICON_MAP[id.channel.toLowerCase()] || (
-                      <Globe className="w-3.5 h-3.5 text-[#727c75]" />
+                      <Globe className="w-3.5 h-3.5 text-[#8c9890]" />
                     )}
                     <div className="min-w-0">
                       <p className="text-[#edf0ee] text-xs font-medium truncate capitalize">
                         {id.channel}
                       </p>
-                      <p className="text-[#727c75] text-[11px] font-mono truncate">
+                      <p className="text-[#8c9890] text-[11px] font-mono truncate">
                         {id.external_user_id}
                       </p>
                     </div>
@@ -197,7 +197,7 @@ export function CustomerProfile({ thread }: CustomerProfileProps) {
             ) : (
               <div className={cn(CONSOLE_SUBCARD, "p-2.5 flex items-center gap-2 text-xs text-[#a1aaa4]")}>
                 {CHANNEL_ICON_MAP[(thread.channel || "").toLowerCase()] || (
-                  <Globe className="w-3.5 h-3.5 text-[#727c75]" />
+                  <Globe className="w-3.5 h-3.5 text-[#8c9890]" />
                 )}
                 <span className="truncate">{thread.channel} (Primary)</span>
               </div>
@@ -243,7 +243,7 @@ export function CustomerProfile({ thread }: CustomerProfileProps) {
         )}
 
         <div className="space-y-2 pt-4 border-t border-[#edf0ee]/[0.06]">
-          <h4 className="text-xs font-medium text-[#727c75]">Lead status</h4>
+          <h4 className="text-xs font-medium text-[#8c9890]">Lead status</h4>
           <select
             value={leadStatus}
             onChange={(e) => handleStatusChange(e.target.value)}
@@ -258,7 +258,7 @@ export function CustomerProfile({ thread }: CustomerProfileProps) {
         </div>
 
         <div className="space-y-2 pt-4 border-t border-[#edf0ee]/[0.06]">
-          <h4 className="text-xs font-medium text-[#727c75]">Thread summary</h4>
+          <h4 className="text-xs font-medium text-[#8c9890]">Thread summary</h4>
           <div className={cn(CONSOLE_SUBCARD, "p-3 flex items-center justify-between text-xs")}>
             <span className="text-[#a1aaa4]">Messages</span>
             <span className="font-medium text-[#edf0ee]">{thread.messages?.length || 0}</span>

@@ -133,7 +133,7 @@ export default function OTPVerifyDemoPage() {
       </motion.div>
 
       {/* Info Label */}
-      <p className="z-10 text-xs text-zinc-500 mt-6 text-center max-w-sm">
+      <p className="z-10 text-xs text-zinc-400 mt-6 text-center max-w-sm">
         Video Reference 05 Implementation &bull; Exactly 8 numeric digits &bull; Liquid Glass orbital verification &amp; emerald success ripple
       </p>
     </div>

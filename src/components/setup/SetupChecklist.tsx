@@ -41,7 +41,7 @@ export function SetupChecklist({ mobile = false }: { mobile?: boolean }) {
           </div>
           <div>
             <h3 className="text-xs font-bold text-white uppercase tracking-wider">Readiness Score</h3>
-            <p className="text-[10px] text-zinc-500 font-medium">Activation Status</p>
+            <p className="text-[10px] text-zinc-400 font-medium">Activation Status</p>
           </div>
         </div>
 
@@ -50,7 +50,7 @@ export function SetupChecklist({ mobile = false }: { mobile?: boolean }) {
           <div className="flex-1">
             <div className="flex items-baseline gap-1">
               <span className="text-4xl font-extrabold text-white tracking-tight">{progressPercent}%</span>
-              <span className="text-xs text-zinc-500">ready</span>
+              <span className="text-xs text-zinc-400">ready</span>
             </div>
             <p className="text-[11px] text-zinc-400 mt-1 leading-relaxed">
               {progressPercent === 100 
@@ -92,7 +92,7 @@ export function SetupChecklist({ mobile = false }: { mobile?: boolean }) {
 
       {/* Steps List */}
       <div className="flex flex-col gap-2.5">
-        <div className="px-1 text-[11px] font-bold text-zinc-500 tracking-wider uppercase flex items-center justify-between">
+        <div className="px-1 text-[11px] font-bold text-zinc-400 tracking-wider uppercase flex items-center justify-between">
           <span>Connection Tasks</span>
           <span>{completed}/{total} Completed</span>
         </div>

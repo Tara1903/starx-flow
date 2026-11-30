@@ -89,7 +89,7 @@ export function DashboardNotifications() {
             <button
               type="button"
               onClick={() => setOnboardingDismissed(true)}
-              className="text-[#727c75] hover:text-[#edf0ee] p-0.5 rounded transition-colors cursor-pointer"
+              className="text-[#8c9890] hover:text-[#edf0ee] p-0.5 rounded transition-colors cursor-pointer"
               aria-label="Dismiss onboarding alert"
             >
               <X className="w-3.5 h-3.5" />
@@ -130,7 +130,7 @@ export function DashboardNotifications() {
             <button
               type="button"
               onClick={() => dismissNudge(instagramNudge.id)}
-              className="text-[#727c75] hover:text-[#edf0ee] p-0.5 rounded transition-colors cursor-pointer"
+              className="text-[#8c9890] hover:text-[#edf0ee] p-0.5 rounded transition-colors cursor-pointer"
               aria-label="Dismiss Instagram notification"
             >
               <X className="w-3.5 h-3.5" />
@@ -142,7 +142,7 @@ export function DashboardNotifications() {
           </p>
 
           <div className="flex items-center justify-between pt-2 border-t border-[#edf0ee]/[0.06] text-xs">
-            <span className="text-[#727c75]">Disconnected</span>
+            <span className="text-[#8c9890]">Disconnected</span>
             <button
               type="button"
               onClick={() => setActiveSection(instagramNudge.ctaSection)}
@@ -166,7 +166,7 @@ export function DashboardNotifications() {
             <button
               type="button"
               onClick={() => dismissNudge(aiNudge.id)}
-              className="text-[#727c75] hover:text-[#edf0ee] p-0.5 rounded transition-colors cursor-pointer"
+              className="text-[#8c9890] hover:text-[#edf0ee] p-0.5 rounded transition-colors cursor-pointer"
               aria-label="Dismiss AI model notification"
             >
               <X className="w-3.5 h-3.5" />

@@ -79,7 +79,7 @@ export function AnimatedStatsCard({
               {delta}
             </span>
           )}
-          {subtitle && <span className="text-zinc-500 truncate">{subtitle}</span>}
+          {subtitle && <span className="text-zinc-400 truncate">{subtitle}</span>}
         </div>
       )}
     </motion.div>

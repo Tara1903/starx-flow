@@ -8,12 +8,12 @@ export function ConversationEmpty() {
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-[#121715] h-full select-none">
-      <div className="w-12 h-12 rounded-xl bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center mb-4 text-[#727c75]">
+      <div className="w-12 h-12 rounded-xl bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center mb-4 text-[#8c9890]">
         <MessageSquare className="w-5 h-5" strokeWidth={1.65} />
       </div>
 
       <h2 className="text-sm font-medium text-[#edf0ee]">No conversation selected</h2>
-      <p className="text-xs text-[#727c75] mt-1.5 max-w-[280px] leading-relaxed">
+      <p className="text-xs text-[#8c9890] mt-1.5 max-w-[280px] leading-relaxed">
         Select a thread from the left list or wait for inbound messages from connected channels.
       </p>
 

@@ -142,7 +142,7 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
             <h1 className={CONSOLE_HEADING}>Subscription plans</h1>
             <span className={CONSOLE_BADGE_MUTED}>{tiers.length} active tiers</span>
           </div>
-          <p className="text-xs sm:text-sm text-[#727c75] mt-0.5">
+          <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
             Synced with Polar billing products and workspace tier limits
           </p>
         </div>
@@ -155,7 +155,7 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
           <p className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
             {clients.length}
           </p>
-          <p className="text-xs text-[#727c75] mt-2">Across all tiers</p>
+          <p className="text-xs text-[#8c9890] mt-2">Across all tiers</p>
         </div>
 
         <div className={CONSOLE_PANEL}>
@@ -163,7 +163,7 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
           <p className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
             ${actualMRR.toLocaleString()}
           </p>
-          <p className="text-xs text-[#727c75] mt-2">${annualARR.toLocaleString()} ARR run-rate</p>
+          <p className="text-xs text-[#8c9890] mt-2">${annualARR.toLocaleString()} ARR run-rate</p>
         </div>
 
         <div className={CONSOLE_PANEL}>
@@ -171,7 +171,7 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
           <p className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
             {activePaidCount}
           </p>
-          <p className="text-xs text-[#727c75] mt-2">{freeTrialCount} in 14-day trials</p>
+          <p className="text-xs text-[#8c9890] mt-2">{freeTrialCount} in 14-day trials</p>
         </div>
 
         <div className={CONSOLE_PANEL}>
@@ -179,7 +179,7 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
           <p className="text-[28px] font-semibold text-[#4cc38a] tracking-[-0.02em] mt-2 leading-none">
             ${arpu}
           </p>
-          <p className="text-xs text-[#727c75] mt-2">Per paid workspace</p>
+          <p className="text-xs text-[#8c9890] mt-2">Per paid workspace</p>
         </div>
       </div>
 
@@ -205,13 +205,13 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
                     {tier.badge}
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-xs text-[#a1aaa4]">
-                    <Users className="w-3.5 h-3.5 text-[#727c75]" strokeWidth={1.65} />
+                    <Users className="w-3.5 h-3.5 text-[#8c9890]" strokeWidth={1.65} />
                     {subscriberCount} client{subscriberCount === 1 ? "" : "s"}
                   </span>
                 </div>
 
                 <h2 className="text-base font-semibold text-[#edf0ee]">{tier.name}</h2>
-                <p className="text-xs text-[#727c75] mt-1 mb-4 leading-relaxed">
+                <p className="text-xs text-[#8c9890] mt-1 mb-4 leading-relaxed">
                   {tier.description}
                 </p>
 
@@ -219,12 +219,12 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
                   <span className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em]">
                     {tier.price}
                   </span>
-                  <span className="text-xs text-[#727c75]">/ {tier.cadence}</span>
+                  <span className="text-xs text-[#8c9890]">/ {tier.cadence}</span>
                 </div>
 
                 <div className="py-4 space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#727c75]">Client share</span>
+                    <span className="text-[#8c9890]">Client share</span>
                     <span className="text-[#edf0ee] font-medium">
                       {percentAllocation}% ({subscriberCount})
                     </span>
@@ -247,7 +247,7 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
                 </ul>
               </div>
 
-              <div className="mt-6 pt-4 border-t border-[#edf0ee]/[0.08] flex items-center justify-between text-xs text-[#727c75]">
+              <div className="mt-6 pt-4 border-t border-[#edf0ee]/[0.08] flex items-center justify-between text-xs text-[#8c9890]">
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.65} />
                   Polar billing synced

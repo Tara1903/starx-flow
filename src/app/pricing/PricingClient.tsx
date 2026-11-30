@@ -252,7 +252,7 @@ export function PricingClient() {
                     <span className="text-zinc-400 font-normal mb-1">/month</span>
                   </div>
                   <p className="text-emerald-400 text-xs font-mono">
-                    Billed monthly • Zero commissions
+                    USD · Billed monthly · Zero commissions
                   </p>
                 </div>
 

@@ -89,7 +89,7 @@ export function AdminToolbar({
 
         <div className="relative w-full flex items-center">
           <Search
-            className="w-4 h-4 absolute left-3 text-[#727c75] pointer-events-none"
+            className="w-4 h-4 absolute left-3 text-[#8c9890] pointer-events-none"
             strokeWidth={1.65}
           />
           <input
@@ -171,14 +171,14 @@ export function AdminToolbar({
                           <Inbox className="w-3.5 h-3.5 text-[#34d399]" strokeWidth={1.65} />
                           Demo requests
                         </span>
-                        <span className="text-[11px] text-[#727c75]">Today</span>
+                        <span className="text-[11px] text-[#8c9890]">Today</span>
                       </div>
                       <p className="text-xs text-[#a1aaa4]">
                         {newLeadsCount} demo request{newLeadsCount === 1 ? "" : "s"} awaiting review
                       </p>
                     </div>
                   ) : (
-                    <p className="text-xs text-[#727c75] py-3 text-center">
+                    <p className="text-xs text-[#8c9890] py-3 text-center">
                       No new alerts
                     </p>
                   )}
@@ -188,7 +188,7 @@ export function AdminToolbar({
                       <CheckCircle2 className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.65} />
                       <span>Database sync verified</span>
                     </div>
-                    <p className="text-[11px] text-[#727c75]">
+                    <p className="text-[11px] text-[#8c9890]">
                       Auth and profile channels active
                     </p>
                   </div>
@@ -214,7 +214,7 @@ export function AdminToolbar({
             </span>
             <ChevronDown
               className={cn(
-                "w-3.5 h-3.5 text-[#727c75] transition-transform duration-150 hidden sm:block",
+                "w-3.5 h-3.5 text-[#8c9890] transition-transform duration-150 hidden sm:block",
                 isProfileOpen && "rotate-180 text-[#edf0ee]"
               )}
               strokeWidth={1.65}
@@ -232,7 +232,7 @@ export function AdminToolbar({
               >
                 <div className="p-2.5 border-b border-[#edf0ee]/[0.08] mb-1">
                   <p className="text-xs font-medium text-[#edf0ee]">Administrator</p>
-                  <p className="text-[11px] text-[#727c75] font-mono truncate mt-0.5">
+                  <p className="text-[11px] text-[#8c9890] font-mono truncate mt-0.5">
                     {adminEmail}
                   </p>
                 </div>

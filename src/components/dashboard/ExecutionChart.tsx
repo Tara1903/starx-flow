@@ -38,7 +38,7 @@ export function ExecutionChart() {
           ? `${totalRuns.toLocaleString()} automation runs over the last 7 days`
           : "Awaiting workflow runs"
       }
-      icon={<BarChart3 className="w-4 h-4 text-[#727c75]" strokeWidth={1.65} />}
+      icon={<BarChart3 className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />}
       isEmpty={chartData.length === 0 || !hasAnyExecutions}
       emptyTitle="No executions recorded yet"
       emptyDescription="Activate or test a workflow to populate daily throughput"
@@ -53,7 +53,7 @@ export function ExecutionChart() {
                 "text-xs font-medium px-2.5 py-1 rounded-md border transition-colors cursor-pointer tabular-nums",
                 showAverageLine
                   ? "bg-[#19201d] border-[#34d399]/35 text-[#edf0ee]"
-                  : "bg-[#0d1210] border-[#edf0ee]/[0.08] text-[#727c75] hover:text-[#edf0ee]"
+                  : "bg-[#0d1210] border-[#edf0ee]/[0.08] text-[#8c9890] hover:text-[#edf0ee]"
               )}
             >
               7d avg {avgValue.toFixed(1)}
@@ -70,12 +70,12 @@ export function ExecutionChart() {
           className="absolute inset-x-2 top-6 bottom-7 pointer-events-none flex flex-col justify-between"
         >
           <div className="border-t border-dashed border-[#edf0ee]/[0.06] w-full flex justify-end">
-            <span className="text-[11px] font-mono text-[#727c75] tabular-nums -mt-4">
+            <span className="text-[11px] font-mono text-[#8c9890] tabular-nums -mt-4">
               {maxValue}
             </span>
           </div>
           <div className="border-t border-dashed border-[#edf0ee]/[0.05] w-full flex justify-end">
-            <span className="text-[11px] font-mono text-[#727c75] tabular-nums -mt-4">
+            <span className="text-[11px] font-mono text-[#8c9890] tabular-nums -mt-4">
               {Math.round(maxValue / 2)}
             </span>
           </div>
@@ -137,7 +137,7 @@ export function ExecutionChart() {
                     style={{ height: `${Math.max(heightPct, val > 0 ? 5 : 2)}%`, originY: 1 }}
                     className={cn(
                       "w-full max-w-[38px] rounded-t-md transition-colors",
-                      isPeak || isActive ? "bg-[#34d399]" : "bg-[#727c75]/45 hover:bg-[#a1aaa4]"
+                      isPeak || isActive ? "bg-[#34d399]" : "bg-[#8c9890]/45 hover:bg-[#a1aaa4]"
                     )}
                   />
                 </div>
@@ -152,7 +152,7 @@ export function ExecutionChart() {
               key={`lbl-${i}`}
               className={cn(
                 "flex-1 text-center text-xs font-mono transition-colors",
-                hoveredIdx === i ? "text-[#edf0ee]" : "text-[#727c75]"
+                hoveredIdx === i ? "text-[#edf0ee]" : "text-[#8c9890]"
               )}
             >
               {d.day}

@@ -214,7 +214,7 @@ export function CalendarSection() {
             <h1 className={CONSOLE_HEADING}>Bookings & schedule</h1>
             <span className={CONSOLE_BADGE_MUTED}>Google & Outlook sync</span>
           </div>
-          <p className="text-xs sm:text-sm text-[#727c75] mt-0.5">
+          <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
             Appointment queue with double-booking checks, deposits &amp; review triggers
           </p>
         </div>
@@ -261,13 +261,13 @@ export function CalendarSection() {
               "px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors cursor-pointer",
               viewFilter === tab
                 ? "bg-[#19201d] text-[#edf0ee] border border-[#edf0ee]/10"
-                : "text-[#727c75] hover:text-[#edf0ee]"
+                : "text-[#8c9890] hover:text-[#edf0ee]"
             )}
           >
             {tab}
           </button>
         ))}
-        <span className="ml-auto text-xs text-[#727c75]">Timezone: Europe/Berlin</span>
+        <span className="ml-auto text-xs text-[#8c9890]">Timezone: Europe/Berlin</span>
       </div>
 
       {/* Appointments Table */}
@@ -276,11 +276,11 @@ export function CalendarSection() {
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-[#edf0ee]/[0.08] bg-[#0d1210]">
-                <th className="px-5 py-3 font-medium text-[#727c75]">Date & time</th>
-                <th className="px-5 py-3 font-medium text-[#727c75]">Customer</th>
-                <th className="px-5 py-3 font-medium text-[#727c75]">Service</th>
-                <th className="px-5 py-3 font-medium text-[#727c75]">Status</th>
-                <th className="px-5 py-3 font-medium text-[#727c75] text-right">Actions</th>
+                <th className="px-5 py-3 font-medium text-[#8c9890]">Date & time</th>
+                <th className="px-5 py-3 font-medium text-[#8c9890]">Customer</th>
+                <th className="px-5 py-3 font-medium text-[#8c9890]">Service</th>
+                <th className="px-5 py-3 font-medium text-[#8c9890]">Status</th>
+                <th className="px-5 py-3 font-medium text-[#8c9890] text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#edf0ee]/[0.06]">
@@ -300,7 +300,7 @@ export function CalendarSection() {
                           year: "numeric",
                         })}
                       </div>
-                      <div className="flex items-center gap-1.5 text-[#727c75] text-[11px] mt-0.5 font-mono">
+                      <div className="flex items-center gap-1.5 text-[#8c9890] text-[11px] mt-0.5 font-mono">
                         <Clock className="w-3 h-3" strokeWidth={1.65} />
                         <span>
                           {startDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} –{" "}
@@ -310,11 +310,11 @@ export function CalendarSection() {
                     </td>
                     <td className="px-5 py-3.5">
                       <div className="font-medium text-[#edf0ee] flex items-center gap-1.5">
-                        <User className="w-3.5 h-3.5 text-[#727c75]" strokeWidth={1.65} />
+                        <User className="w-3.5 h-3.5 text-[#8c9890]" strokeWidth={1.65} />
                         {apt.customer_name}
                       </div>
                       {apt.customer_phone && (
-                        <div className="flex items-center gap-1 text-[#727c75] text-[11px] mt-0.5 font-mono">
+                        <div className="flex items-center gap-1 text-[#8c9890] text-[11px] mt-0.5 font-mono">
                           <Phone className="w-3 h-3" strokeWidth={1.65} />
                           <span>{apt.customer_phone}</span>
                         </div>
@@ -323,7 +323,7 @@ export function CalendarSection() {
                     <td className="px-5 py-3.5">
                       <span className="text-[#a1aaa4]">{apt.service_name}</span>
                       {apt.notes && (
-                        <p className="text-[11px] text-[#727c75] truncate max-w-xs mt-0.5">
+                        <p className="text-[11px] text-[#8c9890] truncate max-w-xs mt-0.5">
                           {apt.notes}
                         </p>
                       )}
@@ -382,7 +382,7 @@ export function CalendarSection() {
                             }
                           }}
                           aria-label={`Remove ${apt.customer_name}`}
-                          className="p-1.5 rounded-md text-[#727c75] hover:text-[#f28b8e] hover:bg-[#e5484d]/10 cursor-pointer"
+                          className="p-1.5 rounded-md text-[#8c9890] hover:text-[#f28b8e] hover:bg-[#e5484d]/10 cursor-pointer"
                         >
                           <XCircle className="w-4 h-4" />
                         </button>
@@ -395,9 +395,9 @@ export function CalendarSection() {
               {filteredAppointments.length === 0 && !isLoading && (
                 <tr>
                   <td colSpan={5} className="px-6 py-16 text-center">
-                    <CalendarIcon className="w-7 h-7 text-[#727c75] mx-auto mb-2.5" strokeWidth={1.5} />
+                    <CalendarIcon className="w-7 h-7 text-[#8c9890] mx-auto mb-2.5" strokeWidth={1.5} />
                     <h3 className="text-[#edf0ee] font-medium text-sm mb-1">No appointments</h3>
-                    <p className="text-[#727c75] text-xs">
+                    <p className="text-[#8c9890] text-xs">
                       Schedule a booking manually or enable WhatsApp scheduling
                     </p>
                   </td>
@@ -425,7 +425,7 @@ export function CalendarSection() {
                 disabled={isSubmitting}
                 onClick={() => setIsModalOpen(false)}
                 aria-label="Close modal"
-                className="text-[#727c75] hover:text-[#edf0ee] cursor-pointer"
+                className="text-[#8c9890] hover:text-[#edf0ee] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

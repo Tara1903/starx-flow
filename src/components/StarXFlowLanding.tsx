@@ -8,6 +8,9 @@ import { useAuthStore } from "@/store/authStore";
 import { StarXCoreCanvas } from "./spatial/StarXCoreCanvas";
 import { useMagneticButton } from "@/lib/motion/MagneticController";
 import { StarXFlowMobileStage } from "./StarXFlowMobileStage";
+import { ActionSmartphone } from "./ActionSmartphoneShowcase";
+import { InteractiveAiPlayground } from "./InteractiveAiPlayground";
+import { HowItWorksFlowSection } from "./HowItWorksFlowSection";
 import { PromoVideoModal } from "./modals/PromoVideoModal";
 import { Footer } from "./Footer";
 import {
@@ -102,9 +105,22 @@ export function StarXFlowLanding() {
   const [selectedDateKey, setSelectedDateKey] = useState('2026-11-25');
   const [selectedSlot, setSelectedSlot] = useState('Wed, 11:00 AM');
   const [activeWorkflowTab, setActiveWorkflowTab] = useState('whatsapp');
+  const [activeProvider, setActiveProvider] = useState('Dr. Elena');
+  const [beamPulsing, setBeamPulsing] = useState(false);
+  const [actionSyncNote, setActionSyncNote] = useState('Google Calendar & WhatsApp Synced');
   const [activeChallengeIdx, setActiveChallengeIdx] = useState(0);
   const [activeOrbitalIdx, setActiveOrbitalIdx] = useState(0);
   const [promoVideoOpen, setPromoVideoOpen] = useState(false);
+
+  const beamPulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const currentWorkflowTabData = workflowTabsData[activeWorkflowTab] || workflowTabsData.whatsapp;
+
+  const triggerActionPulse = useCallback((summary?: string) => {
+    if (summary) setActionSyncNote(summary);
+    setBeamPulsing(true);
+    if (beamPulseTimerRef.current) clearTimeout(beamPulseTimerRef.current);
+    beamPulseTimerRef.current = setTimeout(() => setBeamPulsing(false), 950);
+  }, []);
 
   const appStateRef = useRef({
     selectedDateKey: '2026-11-25',
@@ -266,7 +282,6 @@ export function StarXFlowLanding() {
     setActiveWorkflowTab(tabKey);
     if (!workflowTabsData[tabKey] || typeof document === 'undefined') return;
     appStateRef.current.activeWorkflowTab = tabKey;
-    const data = workflowTabsData[tabKey];
 
     ['whatsapp', 'ai', 'scheduling', 'crm'].forEach((k) => {
       const btn = document.getElementById('tab-btn-' + k);
@@ -276,20 +291,14 @@ export function StarXFlowLanding() {
       }
     });
 
-    const sideTitle = document.getElementById('tab-side-title');
-    const sideDesc = document.getElementById('tab-side-desc');
-    const phoneTitle = document.getElementById('phone-header-title');
-    const phoneStatus = document.getElementById('phone-header-status');
-    const incomingText = document.getElementById('phone-incoming-msg');
-    const confirmedTitle = document.getElementById('phone-confirmed-title');
-
-    if (sideTitle) sideTitle.textContent = data.sideTitle;
-    if (sideDesc) sideDesc.textContent = data.sideDesc;
-    if (phoneTitle) phoneTitle.textContent = data.phoneHeader;
-    if (phoneStatus) phoneStatus.textContent = data.phoneStatus;
-    if (incomingText) incomingText.textContent = data.incomingText;
-    if (confirmedTitle) confirmedTitle.textContent = data.confirmedTitle;
-  }, []);
+    const noteMap: Record<string, string> = {
+      whatsapp: 'Google Calendar & WhatsApp Synced',
+      ai: '24/7 AI Concierge Active',
+      scheduling: `Two-Way Sync • ${activeProvider}`,
+      crm: 'Audit Trail & Waiver Linked',
+    };
+    triggerActionPulse(noteMap[tabKey] || 'Synced');
+  }, [activeProvider, triggerActionPulse]);
 
   const cycleWorkflowTab = useCallback(() => {
     const order = ['whatsapp', 'ai', 'scheduling', 'crm'];
@@ -765,6 +774,7 @@ export function StarXFlowLanding() {
     return () => {
       if (motionCleanup) motionCleanup();
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (beamPulseTimerRef.current) clearTimeout(beamPulseTimerRef.current);
     };
   }, [
     updateRoiCalculator,
@@ -1589,43 +1599,108 @@ export function StarXFlowLanding() {
         {/* ========================================================================= */}
         {/* SECTION 3: SEE IT IN ACTION ("Real workflows. Real business impact.")     */}
         {/* ========================================================================= */}
-        <section id="action-section"  style={{ position: 'relative', zIndex: 15 } as React.CSSProperties}>
+        <section id="action-section" style={{ position: 'relative', zIndex: 15 } as React.CSSProperties}>
+          {/* Seamless Studio Mist Veil masking 100% of the legacy 2D painted tilted phone behind #phone-3d-screen */}
+          <div
+            aria-hidden="true"
+            className="pos pointer-events-none"
+            style={{
+              '--x': 454,
+              '--y': 1328,
+              '--w': 492,
+              '--h': 342,
+              zIndex: 4,
+              borderRadius: 'calc(48 * var(--u))',
+              background:
+                'linear-gradient(155deg, rgba(4, 21, 14, 0.995) 0%, rgba(5, 24, 16, 0.995) 54%, rgba(4, 20, 13, 0.99) 100%)',
+              filter: 'blur(18px)',
+            } as React.CSSProperties}
+          />
+          {/* Wide soft atmospheric transition blend around the tilted mist core */}
+          <div
+            aria-hidden="true"
+            className="pos pointer-events-none"
+            style={{
+              '--x': 430,
+              '--y': 1304,
+              '--w': 560,
+              '--h': 382,
+              zIndex: 4,
+              background:
+                'radial-gradient(ellipse 68% 66% at 50% 49%, rgba(4, 21, 14, 0.96) 0%, rgba(5, 24, 16, 0.85) 64%, rgba(4, 20, 13, 0.35) 84%, transparent 100%)',
+            } as React.CSSProperties}
+          />
+          {/* Subtle grounded emerald studio floor shadow under the upright 3D phone */}
+          <div
+            aria-hidden="true"
+            className="pos pointer-events-none"
+            style={{
+              '--x': 616,
+              '--y': 1712,
+              '--w': 278,
+              '--h': 42,
+              zIndex: 5,
+              background:
+                'radial-gradient(ellipse 50% 50% at 50% 50%, rgba(1, 10, 6, 0.85) 0%, rgba(16, 185, 129, 0.16) 55%, transparent 100%)',
+            } as React.CSSProperties}
+          />
+          {/* Luminous Emerald Studio Backlight Glow behind the New Flagship Smartphone */}
+          <div
+            aria-hidden="true"
+            className="pos pointer-events-none"
+            style={{
+              '--x': 555,
+              '--y': 1384,
+              '--w': 395,
+              '--h': 360,
+              zIndex: 5,
+              background:
+                'radial-gradient(circle at 50% 52%, rgba(52, 211, 153, 0.24) 0%, rgba(16, 185, 129, 0.08) 46%, transparent 72%)',
+            } as React.CSSProperties}
+          />
+
           {/* Left Eyebrow & Heading */}
           <div
             className="pos-auto uppercase"
-            style={{ '--x': 85, '--y': 1305, fontSize: 'calc(12.2 * var(--u))', fontWeight: 600, letterSpacing: 'calc(1.9 * var(--u))', color: '#6ee7a8', whiteSpace: 'nowrap' } as React.CSSProperties}
+            style={{ '--x': 85, '--y': 1305, fontSize: 'calc(12.2 * var(--u))', fontWeight: 600, letterSpacing: 'calc(1.9 * var(--u))', color: '#6ee7a8', whiteSpace: 'nowrap', zIndex: 10 } as React.CSSProperties}
           >
             SEE IT IN ACTION
           </div>
 
           <h2
             className="pos-auto font-editorial m-0"
-            style={{ '--x': 85, '--y': 1326, fontSize: 'calc(48 * var(--u))', fontWeight: 400, lineHeight: '1.03', letterSpacing: 'calc(-0.4 * var(--u))', color: '#f4fbf7', whiteSpace: 'nowrap' } as React.CSSProperties}
+            style={{ '--x': 85, '--y': 1326, fontSize: 'calc(48 * var(--u))', fontWeight: 400, lineHeight: '1.03', letterSpacing: 'calc(-0.4 * var(--u))', color: '#f4fbf7', whiteSpace: 'nowrap', zIndex: 10 } as React.CSSProperties}
           >
             Real workflows.<br/>
             Real business impact.
           </h2>
 
-          {/* Left Dynamic Feature Copy */}
-          <div className="pos-auto" style={{ '--x': 85, '--y': 1484 } as React.CSSProperties}>
+          {/* Left Dynamic Feature Copy (Bound Reactively to Active Workflow Tab) */}
+          <div className="pos-auto" style={{ '--x': 85, '--y': 1484, zIndex: 10 } as React.CSSProperties}>
             <span style={{ fontSize: 'calc(18 * var(--u))', color: 'rgba(110, 231, 183, 0.48)' } as React.CSSProperties}>→</span>
           </div>
 
-          <div className="pos-auto" style={{ '--x': 160, '--y': 1479, width: 'calc(265 * var(--u))' } as React.CSSProperties}>
-            <h3 id="workflow-side-title" className="m-0" style={{ fontSize: 'calc(19.8 * var(--u))', fontWeight: 600, color: '#ffffff', letterSpacing: 'calc(-0.2 * var(--u))' } as React.CSSProperties}>
-              24/7 WhatsApp Bookings
+          <div className="pos-auto" style={{ '--x': 160, '--y': 1479, width: 'calc(280 * var(--u))', zIndex: 10 } as React.CSSProperties}>
+            <div
+              className="uppercase font-mono"
+              style={{ fontSize: 'calc(10.5 * var(--u))', letterSpacing: 'calc(1.4 * var(--u))', color: '#34d399', marginBottom: 'calc(6 * var(--u))', fontWeight: 600 } as React.CSSProperties}
+            >
+              LIVE INTERACTIVE DEVICE • TRY IT
+            </div>
+            <h3 id="workflow-side-title" className="m-0" style={{ fontSize: 'calc(20 * var(--u))', fontWeight: 600, color: '#ffffff', letterSpacing: 'calc(-0.2 * var(--u))' } as React.CSSProperties}>
+              {currentWorkflowTabData.sideTitle}
             </h3>
-            <p id="workflow-side-desc" className="m-0" style={{ marginTop: 'calc(11 * var(--u))', fontSize: 'calc(15.2 * var(--u))', lineHeight: '1.45', color: 'rgba(210, 234, 222, 0.85)' } as React.CSSProperties}>
-              Turn enquiries into confirmed appointments automatically, anytime, day or night.
+            <p id="workflow-side-desc" className="m-0" style={{ marginTop: 'calc(10 * var(--u))', fontSize: 'calc(14.8 * var(--u))', lineHeight: '1.46', color: 'rgba(210, 234, 222, 0.86)' } as React.CSSProperties}>
+              {currentWorkflowTabData.sideDesc}
             </p>
             <button
               id="btn-explore-workflow"
               type="button"
               onClick={cycleWorkflowTab}
               className="inline-flex items-center bg-transparent border-0 p-0 cursor-pointer group"
-              style={{ marginTop: 'calc(22 * var(--u))', fontSize: 'calc(15 * var(--u))', fontWeight: 500, color: '#a7f3d0', borderBottom: 'calc(1.2 * var(--u)) solid rgba(134, 239, 172, 0.48)', paddingBottom: 'calc(3 * var(--u))', gap: 'calc(7 * var(--u))' } as React.CSSProperties}
+              style={{ marginTop: 'calc(20 * var(--u))', fontSize: 'calc(14.5 * var(--u))', fontWeight: 500, color: '#a7f3d0', borderBottom: 'calc(1.2 * var(--u)) solid rgba(134, 239, 172, 0.48)', paddingBottom: 'calc(3 * var(--u))', gap: 'calc(7 * var(--u))' } as React.CSSProperties}
             >
-              <span>Explore the Workflow</span>
+              <span>Next workflow mode</span>
               <span className="group-hover:translate-x-1 transition-transform">→</span>
             </button>
           </div>
@@ -1633,13 +1708,13 @@ export function StarXFlowLanding() {
           {/* Top-Right 4 Workflow Pill Tabs (left: 599, top: 1308, w: 760, h: 55) */}
           <div
             className="pos flex items-center justify-between rounded-full"
-            style={{ '--x': 599, '--y': 1308, '--w': 760, '--h': 55, padding: 'calc(4.5 * var(--u))', background: 'rgba(7, 24, 17, 0.68)', border: 'calc(1.2 * var(--u)) solid rgba(110, 231, 183, 0.26)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' } as React.CSSProperties}
+            style={{ '--x': 599, '--y': 1308, '--w': 760, '--h': 55, zIndex: 18, padding: 'calc(4.5 * var(--u))', background: 'rgba(7, 24, 17, 0.68)', border: 'calc(1.2 * var(--u)) solid rgba(110, 231, 183, 0.26)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' } as React.CSSProperties}
           >
             <button
               type="button"
               id="tab-btn-whatsapp"
               onClick={() => selectWorkflowTab('whatsapp')}
-              className="workflow-tab active flex items-center justify-center rounded-full h-full"
+              className={`workflow-tab ${activeWorkflowTab === 'whatsapp' ? 'active' : ''} flex items-center justify-center rounded-full h-full`}
               style={{ padding: '0 calc(20 * var(--u))', fontSize: 'calc(14.5 * var(--u))', fontWeight: 500, gap: 'calc(8 * var(--u))' } as React.CSSProperties}
             >
               <span style={{ width: 'calc(21 * var(--u))', height: 'calc(21 * var(--u))', borderRadius: '999px', background: '#22c55e', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#042115', flexShrink: 0 } as React.CSSProperties}>
@@ -1654,7 +1729,7 @@ export function StarXFlowLanding() {
               type="button"
               id="tab-btn-ai"
               onClick={() => selectWorkflowTab('ai')}
-              className="workflow-tab flex items-center justify-center rounded-full h-full"
+              className={`workflow-tab ${activeWorkflowTab === 'ai' ? 'active' : ''} flex items-center justify-center rounded-full h-full`}
               style={{ padding: '0 calc(19 * var(--u))', fontSize: 'calc(14.5 * var(--u))', fontWeight: 500, gap: 'calc(8 * var(--u))' } as React.CSSProperties}
             >
               <svg style={{ width: 'calc(18 * var(--u))', height: 'calc(18 * var(--u))', color: '#6ee7b7', flexShrink: 0 } as React.CSSProperties} viewBox="0 0 24 24" fill="currentColor">
@@ -1667,7 +1742,7 @@ export function StarXFlowLanding() {
               type="button"
               id="tab-btn-scheduling"
               onClick={() => selectWorkflowTab('scheduling')}
-              className="workflow-tab flex items-center justify-center rounded-full h-full"
+              className={`workflow-tab ${activeWorkflowTab === 'scheduling' ? 'active' : ''} flex items-center justify-center rounded-full h-full`}
               style={{ padding: '0 calc(19 * var(--u))', fontSize: 'calc(14.5 * var(--u))', fontWeight: 500, gap: 'calc(8 * var(--u))' } as React.CSSProperties}
             >
               <svg style={{ width: 'calc(18 * var(--u))', height: 'calc(18 * var(--u))', color: '#6ee7b7', flexShrink: 0 } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -1680,7 +1755,7 @@ export function StarXFlowLanding() {
               type="button"
               id="tab-btn-crm"
               onClick={() => selectWorkflowTab('crm')}
-              className="workflow-tab flex items-center justify-center rounded-full h-full"
+              className={`workflow-tab ${activeWorkflowTab === 'crm' ? 'active' : ''} flex items-center justify-center rounded-full h-full`}
               style={{ padding: '0 calc(19 * var(--u))', fontSize: 'calc(14.5 * var(--u))', fontWeight: 500, gap: 'calc(8 * var(--u))' } as React.CSSProperties}
             >
               <svg style={{ width: 'calc(18 * var(--u))', height: 'calc(18 * var(--u))', color: '#6ee7b7', flexShrink: 0 } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -1691,114 +1766,128 @@ export function StarXFlowLanding() {
           </div>
 
           {/* ===================================================================== */}
-          {/* CENTER 3D PERSPECTIVE SMARTPHONE SCREEN UI (left: 507, top: 1382)     */}
+          {/* ACTUAL REAL WORKING 3D SMARTPHONE RUNNING STARX FLOW LIVE             */}
           {/* ===================================================================== */}
           <div
             id="phone-3d-screen"
             className="pos"
-            style={{ '--x': 507, '--y': 1382, '--w': 306, '--h': 302, transformOrigin: 'top left', transform: 'skewX(19.2deg) rotate(-1.1deg)', padding: 'calc(9 * var(--u)) calc(16 * var(--u))' } as React.CSSProperties}
+            style={{
+              '--x': 642,
+              '--y': 1368,
+              '--w': 226,
+              '--h': 374,
+              zIndex: 22,
+              transformOrigin: 'center center',
+            } as React.CSSProperties}
           >
-            {/* Phone Status Bar */}
-            <div className="flex items-center justify-between" style={{ fontSize: 'calc(11 * var(--u))', fontWeight: 600, color: 'rgba(215, 240, 228, 0.8)', padding: '0 calc(6 * var(--u))' } as React.CSSProperties}>
-              <span>9:41</span>
-              <div className="flex items-center" style={{ gap: 'calc(6 * var(--u))' } as React.CSSProperties}>
-                <span>•••</span>
-                <span>WiFi</span>
-                <span>100%</span>
-              </div>
-            </div>
-
-            {/* WhatsApp Business Header inside Phone */}
-            <div className="flex items-center" style={{ marginTop: 'calc(8 * var(--u))', gap: 'calc(9 * var(--u))' } as React.CSSProperties}>
-              <span style={{ fontSize: 'calc(15 * var(--u))', color: 'rgba(215, 240, 228, 0.85)' } as React.CSSProperties}>‹</span>
-              <div style={{ width: 'calc(29 * var(--u))', height: 'calc(29 * var(--u))', borderRadius: '999px', background: 'linear-gradient(135deg, #4ade80, #15803d)', border: 'calc(1.2 * var(--u)) solid #a7f3d0', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#042115', fontSize: 'calc(12.5 * var(--u))', fontWeight: 700, flexShrink: 0 } as React.CSSProperties}>
-                ✦
-              </div>
-              <div style={{ whiteSpace: 'nowrap' } as React.CSSProperties}>
-                <div id="phone-header-title" style={{ fontSize: 'calc(14.2 * var(--u))', fontWeight: 600, color: '#ffffff', lineHeight: '1.15' } as React.CSSProperties}>Your Business</div>
-                <div id="phone-header-status" style={{ fontSize: 'calc(11.2 * var(--u))', color: '#6ee7a8', lineHeight: '1.15' } as React.CSSProperties}>Online</div>
-              </div>
-            </div>
-
-            {/* Incoming Consultation Message Bubble */}
-            <div
-              id="phone-incoming-bubble"
-              className="flex items-baseline justify-between"
-              style={{ marginTop: 'calc(13 * var(--u))', marginLeft: 'calc(22 * var(--u))', width: 'calc(248 * var(--u))', background: 'linear-gradient(90deg, rgba(220, 242, 231, 0.95) 0%, rgba(182, 218, 200, 0.93) 100%)', color: '#052316', borderRadius: 'calc(12 * var(--u))', padding: 'calc(8 * var(--u)) calc(12 * var(--u))', boxShadow: '0 calc(5 * var(--u)) calc(16 * var(--u)) rgba(0,0,0,0.38)', whiteSpace: 'nowrap' } as React.CSSProperties}
-            >
-              <span id="phone-incoming-text" style={{ fontSize: 'calc(12.8 * var(--u))', fontWeight: 600 } as React.CSSProperties}>Hi! Can I book a consultation?</span>
-              <span style={{ fontSize: 'calc(9.5 * var(--u))', color: 'rgba(5, 35, 22, 0.7)', marginLeft: 'calc(6 * var(--u))', flexShrink: 0 } as React.CSSProperties}>9:42 AM</span>
-            </div>
-
-            {/* Outgoing Slot Selection Card inside Phone */}
-            <div
-              style={{ marginTop: 'calc(11 * var(--u))', width: 'calc(272 * var(--u))', background: 'rgba(9, 34, 24, 0.84)', border: 'calc(1.2 * var(--u)) solid rgba(110, 231, 183, 0.4)', borderRadius: 'calc(15 * var(--u))', padding: 'calc(10 * var(--u)) calc(14 * var(--u))', boxShadow: '0 0 calc(24 * var(--u)) rgba(52, 211, 153, 0.22)' } as React.CSSProperties}
-            >
-              <div
-                id="phone-bot-prompt"
-                suppressHydrationWarning
-                style={{ fontSize: 'calc(13.2 * var(--u))', fontWeight: 600, color: '#ffffff', marginBottom: 'calc(9 * var(--u))', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as React.CSSProperties}
-              >
-                {activeWorkflowTab === 'whatsapp'
-                  ? heroSchedule.promptText
-                  : workflowTabsData[activeWorkflowTab]?.botPrompt || heroSchedule.promptText}
-              </div>
-
-              <div className="flex flex-col" style={{ gap: 'calc(6.5 * var(--u))' } as React.CSSProperties}>
-                {heroSchedule.slots.map((slot) => {
-                  const isActive = slot.shortLabel === activeSlotLabel;
-                  return (
-                    <button
-                      key={`phone-${slot.id}`}
-                      type="button"
-                      data-slot={slot.shortLabel}
-                      onClick={() => selectTimeSlot(slot.shortLabel)}
-                      className={`wa-slot-pill phone-slot-btn ${isActive ? 'active' : ''} flex items-center justify-center rounded-full`}
-                      style={{ height: 'calc(28 * var(--u))', fontSize: 'calc(12.8 * var(--u))', fontWeight: 500 } as React.CSSProperties}
-                    >
-                      <span suppressHydrationWarning className="tabular-nums">{slot.shortLabel}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <ActionSmartphone
+              variant="desktop"
+              activeWorkflowTab={activeWorkflowTab}
+              tabData={currentWorkflowTabData}
+              slots={heroSchedule.slots}
+              promptText={heroSchedule.promptText}
+              selectedSlot={activeSlotLabel}
+              selectedFullSlot={activeSlotFullLabel}
+              activeProvider={activeProvider}
+              onSelectProvider={setActiveProvider}
+              onSelectSlot={selectTimeSlot}
+              onTriggerPulse={triggerActionPulse}
+              onShowToast={showToast}
+              onSelectTab={selectWorkflowTab}
+            />
           </div>
 
-          {/* Hairline Architectural Connector Guide from Phone to Confirmed Card */}
+          {/* Animated Optical Connector Beam from Working Smartphone -> Booking Confirmed Card */}
           <svg
             className="pos pointer-events-none"
-            style={{ '--x': 862, '--y': 1522, '--w': 172, '--h': 146 } as React.CSSProperties}
-            viewBox="862 1522 172 146"
+            style={{ '--x': 868, '--y': 1516, '--w': 154, '--h': 96, zIndex: 18 } as React.CSSProperties}
+            viewBox="868 1516 154 96"
             fill="none"
           >
-            <path d="M868 1628 C 925 1628, 952 1551, 1024 1551" stroke="#6ee7b7" strokeOpacity="0.28" strokeWidth="1.4" strokeLinecap="round"/>
-            <circle cx="1024" cy="1551" r="3" fill="#6ee7b7" fillOpacity="0.6"/>
+            <path
+              d="M872 1574 C 925 1574, 956 1554, 1016 1554"
+              stroke="#6ee7b7"
+              strokeOpacity="0.24"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M872 1574 C 925 1574, 956 1554, 1016 1554"
+              stroke="#a7f3d0"
+              strokeOpacity="0.72"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              className={`sx-action-beam-flow ${beamPulsing ? 'pulsing' : ''}`}
+            />
+            <circle cx="872" cy="1574" r="3" fill="#6ee7b7" fillOpacity="0.8" />
+            <circle cx="1016" cy="1554" r="3.5" fill="#a7f3d0" fillOpacity={beamPulsing ? '1' : '0.65'} />
           </svg>
 
-          {/* RIGHT FLOATING CARD: BOOKING CONFIRMED (left: 1023, top: 1460, w: 285, h: 182) */}
+          {/* RIGHT FLOATING CARD: LIVE SYNCED BOOKING CONFIRMATION */}
           <div
             id="action-confirmed-card"
             className="pos glass-shell flex flex-col items-center justify-center text-center"
-            style={{ '--x': 1023, '--y': 1460, '--w': 285, '--h': 182, borderRadius: 'calc(22 * var(--u))', padding: 'calc(20 * var(--u))' } as React.CSSProperties}
+            style={{
+              '--x': 1020,
+              '--y': 1452,
+              '--w': 294,
+              '--h': 202,
+              zIndex: 20,
+              borderRadius: 'calc(22 * var(--u))',
+              padding: 'calc(18 * var(--u))',
+            } as React.CSSProperties}
           >
             {/* Glowing Checkmark Circle */}
             <div
-              style={{ width: 'calc(48 * var(--u))', height: 'calc(48 * var(--u))', borderRadius: '999px', background: 'radial-gradient(circle at 35% 30%, rgba(74, 222, 128, 0.45) 0%, rgba(16, 185, 129, 0.2) 100%)', border: 'calc(2 * var(--u)) solid #6ee7b7', boxShadow: '0 0 calc(22 * var(--u)) rgba(74, 222, 128, 0.58)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 'calc(12 * var(--u))' } as React.CSSProperties}
+              style={{
+                width: 'calc(46 * var(--u))',
+                height: 'calc(46 * var(--u))',
+                borderRadius: '999px',
+                background: 'radial-gradient(circle at 35% 30%, rgba(74, 222, 128, 0.48) 0%, rgba(16, 185, 129, 0.22) 100%)',
+                border: 'calc(2 * var(--u)) solid #6ee7b7',
+                boxShadow: beamPulsing
+                  ? '0 0 calc(32 * var(--u)) rgba(74, 222, 128, 0.9)'
+                  : '0 0 calc(22 * var(--u)) rgba(74, 222, 128, 0.58)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: 'calc(10 * var(--u))',
+                transition: 'box-shadow 0.25s ease',
+              } as React.CSSProperties}
             >
-              <svg style={{ width: 'calc(24 * var(--u))', height: 'calc(24 * var(--u))', color: '#a7f3d0' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <svg style={{ width: 'calc(22 * var(--u))', height: 'calc(22 * var(--u))', color: '#a7f3d0' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <polyline points="20 6 9 17 4 12"/>
               </svg>
             </div>
 
-            <div id="confirmed-card-title" style={{ fontSize: 'calc(20 * var(--u))', fontWeight: 600, color: '#ffffff', letterSpacing: 'calc(-0.3 * var(--u))', whiteSpace: 'nowrap' } as React.CSSProperties}>
-              Booking Confirmed
+            <div id="confirmed-card-title" style={{ fontSize: 'calc(19 * var(--u))', fontWeight: 600, color: '#ffffff', letterSpacing: 'calc(-0.3 * var(--u))', whiteSpace: 'nowrap' } as React.CSSProperties}>
+              {currentWorkflowTabData.confirmedTitle}
             </div>
 
-            <div className="flex items-center justify-center" style={{ marginTop: 'calc(8 * var(--u))', gap: 'calc(7 * var(--u))', fontSize: 'calc(14.5 * var(--u))', color: 'rgba(205, 238, 220, 0.9)', whiteSpace: 'nowrap' } as React.CSSProperties}>
-              <svg style={{ width: 'calc(16 * var(--u))', height: 'calc(16 * var(--u))', color: '#6ee7b7' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <div className="flex items-center justify-center" style={{ marginTop: 'calc(7 * var(--u))', gap: 'calc(6 * var(--u))', fontSize: 'calc(13.8 * var(--u))', color: 'rgba(205, 238, 220, 0.92)', whiteSpace: 'nowrap' } as React.CSSProperties}>
+              <svg style={{ width: 'calc(15 * var(--u))', height: 'calc(15 * var(--u))', color: '#6ee7b7' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
               </svg>
               <span id="confirmed-card-slot" suppressHydrationWarning className="tabular-nums">{activeSlotFullLabel}</span>
+            </div>
+
+            <div
+              style={{
+                marginTop: 'calc(10 * var(--u))',
+                padding: 'calc(3.5 * var(--u)) calc(10 * var(--u))',
+                borderRadius: '999px',
+                background: 'rgba(16, 185, 129, 0.14)',
+                border: 'calc(0.9 * var(--u)) solid rgba(110, 231, 183, 0.34)',
+                fontSize: 'calc(10.8 * var(--u))',
+                color: '#a7f3d0',
+                fontWeight: 500,
+                maxWidth: '94%',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              } as React.CSSProperties}
+            >
+              {activeWorkflowTab === 'scheduling' ? `Assigned: ${activeProvider}` : actionSyncNote}
             </div>
           </div>
         </section>
@@ -2075,6 +2164,10 @@ export function StarXFlowLanding() {
       activeWorkflowTab={activeWorkflowTab}
       onSelectWorkflowTab={selectWorkflowTab}
       onCycleWorkflowTab={cycleWorkflowTab}
+      activeProvider={activeProvider}
+      onSelectProvider={setActiveProvider}
+      onTriggerPulse={triggerActionPulse}
+      onShowToast={showToast}
       activeChallengeIdx={activeChallengeIdx}
       onSelectChallenge={highlightChallenge}
       activeOrbitalIdx={activeOrbitalIdx}
@@ -2147,7 +2240,7 @@ export function StarXFlowLanding() {
 
         {/* Right: AI Receptionist Massage Demo Widget */}
         <div className="lg:col-span-6">
-          <div className="rounded-3xl p-6 sm:p-7 relative overflow-hidden volumetric-glass-card shadow-2xl">
+          <div className="rounded-3xl p-6 sm:p-7 relative overflow-hidden surface-card-emerald shadow-2xl">
             <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 font-semibold text-sm">
@@ -2181,9 +2274,10 @@ export function StarXFlowLanding() {
             <form onSubmit={handleSarahDemoReply} className="flex items-center gap-2 mt-3">
               <input
                 id="sarah-demo-input"
+                aria-label="Message AI Receptionist demo"
                 type="text"
                 placeholder="Message AI Receptionist... (e.g. Book 2:00 PM please)"
-                className="flex-1 rounded-full bg-[#030d09] border border-white/[0.1] px-4 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-400 transition-colors"
+                className="flex-1 rounded-full bg-[#030d09] border border-white/[0.1] px-4 py-2.5 text-xs text-white placeholder-zinc-400 focus:outline-none focus:border-emerald-400 transition-colors"
               />
               <button
                 type="submit"
@@ -2209,7 +2303,7 @@ export function StarXFlowLanding() {
       </div>
 
       {/* Scene 01C: Verified Platform Integrations & Security Architecture Bar */}
-      <div id="scene-integrations" className="mt-14 rounded-3xl p-6 sm:p-8 volumetric-glass-card shadow-xl">
+      <div id="scene-integrations" className="mt-14 rounded-3xl p-6 sm:p-8 surface-card-emerald shadow-xl">
         <div className="text-center max-w-3xl mx-auto">
           <div className="text-xs font-mono text-emerald-400">Verified Integrations &amp; Security Architecture</div>
           <p className="text-sm text-zinc-400 mt-2">
@@ -2300,7 +2394,7 @@ export function StarXFlowLanding() {
         {/* Right 5 Cols: $48,590 Monument Card + Interactive ROI Recovery Calculator */}
         <div className="lg:col-span-5 space-y-6">
           {/* $48,590 Verified Statistic Monument */}
-          <div className="rounded-3xl p-7 text-center border border-white/[0.08] bg-[#04120c]/85 backdrop-blur-xl shadow-xl relative overflow-hidden">
+          <div className="rounded-3xl p-7 text-center border border-white/[0.1] surface-card-emerald shadow-xl relative overflow-hidden">
             <div className="text-xs font-mono text-emerald-400">Industry Loss Metric</div>
             <div className="font-editorial text-6xl sm:text-7xl font-light text-white mt-2 tracking-tight tabular-nums">
               $48,590
@@ -2311,7 +2405,7 @@ export function StarXFlowLanding() {
           </div>
 
           {/* Interactive Lead & Time Recovery ROI Calculator (from /pricing) */}
-          <div className="rounded-3xl p-6 space-y-4 border border-white/[0.08] bg-[#04120c]/85 backdrop-blur-xl shadow-xl">
+          <div className="rounded-3xl p-6 space-y-4 border border-white/[0.1] surface-card-emerald shadow-xl">
             <div>
               <div className="text-xs font-mono font-medium text-emerald-400">Lead &amp; Time Recovery Calculator</div>
               <p className="text-xs text-zinc-400 mt-1">
@@ -2334,7 +2428,7 @@ export function StarXFlowLanding() {
                 onInput={updateRoiCalculator} onChange={updateRoiCalculator}
                 className="w-full accent-emerald-400 cursor-pointer"
               />
-              <div className="flex justify-between text-[10px] text-emerald-200/60">
+              <div className="flex justify-between text-xs text-emerald-200/80">
                 <span>$30</span><span>$150</span><span>$300</span>
               </div>
             </div>
@@ -2354,21 +2448,21 @@ export function StarXFlowLanding() {
                 onInput={updateRoiCalculator} onChange={updateRoiCalculator}
                 className="w-full accent-emerald-400 cursor-pointer"
               />
-              <div className="flex justify-between text-[10px] text-emerald-200/60">
+              <div className="flex justify-between text-xs text-emerald-200/80">
                 <span>5 leads</span><span>50 leads</span><span>100 leads</span>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3 pt-2">
               <div className="rounded-2xl bg-[#041710]/90 border border-emerald-400/35 p-3.5">
-                <div className="text-[11px] text-emerald-300">Est. Monthly Recovery</div>
-                <div id="roi-monthly-recovery" className="text-2xl font-bold text-white mt-0.5">$1,200</div>
-                <div className="text-[10px] text-emerald-200/70 mt-1">Conservative 75% capture rate via WhatsApp AI assistant.</div>
+                <div className="text-xs text-emerald-300">Est. Monthly Recovery</div>
+                <div id="roi-monthly-recovery" className="text-2xl font-bold text-white mt-0.5 tabular-nums">$1,200</div>
+                <div className="text-xs text-emerald-200/80 mt-1">Conservative 75% capture rate via WhatsApp AI assistant.</div>
               </div>
               <div className="rounded-2xl bg-[#041710]/90 border border-emerald-400/35 p-3.5">
-                <div className="text-[11px] text-emerald-300">Staff Hours Saved</div>
-                <div id="roi-hours-saved" className="text-2xl font-bold text-white mt-0.5">30 hrs</div>
-                <div className="text-[10px] text-emerald-200/70 mt-1">Saves 1.5 hours of reminders &amp; callbacks per lead.</div>
+                <div className="text-xs text-emerald-300">Staff Hours Saved</div>
+                <div id="roi-hours-saved" className="text-2xl font-bold text-white mt-0.5 tabular-nums">30 hrs</div>
+                <div className="text-xs text-emerald-200/80 mt-1">Saves 1.5 hours of reminders &amp; callbacks per lead.</div>
               </div>
             </div>
           </div>
@@ -2680,6 +2774,20 @@ export function StarXFlowLanding() {
         </div>
       </div>
     </section>
+
+    <div className="spatial-pedestal-line max-w-5xl mx-auto"></div>
+
+    {/* ========================================================================= */}
+    {/* TARGETED ADDITION 1: INTERACTIVE AI PLAYGROUND ("Don't just read it.")    */}
+    {/* ========================================================================= */}
+    <InteractiveAiPlayground />
+
+    <div className="spatial-pedestal-line max-w-5xl mx-auto"></div>
+
+    {/* ========================================================================= */}
+    {/* TARGETED ADDITION 2: HOW IT WORKS FLOW ("Three steps. One smooth flow.")  */}
+    {/* ========================================================================= */}
+    <HowItWorksFlowSection />
 
     <div className="spatial-pedestal-line max-w-5xl mx-auto"></div>
 

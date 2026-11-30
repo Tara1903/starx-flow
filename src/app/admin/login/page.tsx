@@ -113,7 +113,7 @@ export default function AdminLogin() {
             <Shield className="w-5 h-5" strokeWidth={1.65} />
           </div>
           <h1 className="text-xl font-semibold text-[#edf0ee] tracking-[-0.015em]">Admin sign in</h1>
-          <p className="text-xs text-[#727c75] mt-1">Platform control access for authorized operators</p>
+          <p className="text-xs text-[#8c9890] mt-1">Platform control access for authorized operators</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -122,7 +122,7 @@ export default function AdminLogin() {
               Admin email
             </label>
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#727c75]" strokeWidth={1.65} />
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
               <input
                 type="email"
                 value={email}
@@ -143,7 +143,7 @@ export default function AdminLogin() {
               Password
             </label>
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#727c75]" strokeWidth={1.65} />
+              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
               <input
                 type={showPassword ? "text" : "password"}
                 value={password}
@@ -159,7 +159,7 @@ export default function AdminLogin() {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#727c75] hover:text-[#edf0ee] transition-colors cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8c9890] hover:text-[#edf0ee] transition-colors cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -189,7 +189,7 @@ export default function AdminLogin() {
             <span>{loading ? "Verifying credentials..." : "Sign in"}</span>
           </button>
 
-          <p className="pt-2 text-center text-[11px] text-[#727c75] leading-normal">
+          <p className="pt-2 text-center text-[11px] text-[#8c9890] leading-normal">
             Restricted access. Failed attempts ({failedAttempts}) are rate-limited and audited.
           </p>
 

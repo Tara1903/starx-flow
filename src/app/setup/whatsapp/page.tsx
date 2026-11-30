@@ -107,7 +107,7 @@ export default function WhatsAppStep() {
             
             <div className="space-y-1">
               <h3 className="text-base font-bold text-white">WhatsApp Connected!</h3>
-              <p className="text-zinc-500 text-xs font-mono">Status: {currentConnectionType === 'baileys' ? 'Connected via WhatsApp Web' : 'Connected via Official API'}</p>
+              <p className="text-zinc-400 text-xs font-mono">Status: {currentConnectionType === 'baileys' ? 'Connected via WhatsApp Web' : 'Connected via Official API'}</p>
             </div>
 
             <div className="text-xs text-zinc-400 leading-relaxed glass-panel border border-white/[0.04] p-3 rounded-xl w-full">
@@ -140,7 +140,7 @@ export default function WhatsAppStep() {
               <button
                 onClick={() => setConnectionMode('meta')}
                 className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${
-                  connectionMode === 'meta' ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30 shadow-lg' : 'text-zinc-500 hover:text-zinc-300'
+                  connectionMode === 'meta' ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30 shadow-lg' : 'text-zinc-400 hover:text-zinc-300'
                 }`}
               >
                 Meta OAuth (Official API)
@@ -148,7 +148,7 @@ export default function WhatsAppStep() {
               <button
                 onClick={() => setConnectionMode('manual')}
                 className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${
-                  connectionMode === 'manual' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shadow-lg' : 'text-zinc-500 hover:text-zinc-300'
+                  connectionMode === 'manual' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shadow-lg' : 'text-zinc-400 hover:text-zinc-300'
                 }`}
               >
                 Cloud API Token
@@ -230,7 +230,7 @@ export default function WhatsAppStep() {
             <div className="flex gap-4 w-full items-center justify-center pt-2 border-t border-white/5">
               <button
                 onClick={handleSkip}
-                className="text-zinc-500 hover:text-zinc-300 font-medium text-xs transition-colors"
+                className="text-zinc-400 hover:text-zinc-300 font-medium text-xs transition-colors"
               >
                 Skip WhatsApp connection for now
               </button>

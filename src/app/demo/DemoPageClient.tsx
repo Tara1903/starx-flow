@@ -92,10 +92,11 @@ export function DemoPageClient() {
           </label>
           <input
             id="demo-fullName" {...register("fullName")}
-            placeholder="Dr. Sarah Jenkins"
-            className="w-full px-4 py-3 rounded-xl bg-[#010804] border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 focus:ring-1 focus:ring-emerald-400/40 transition-colors"
+            placeholder="Alex Morgan"
+            aria-invalid={!!errors.fullName}
+            className="w-full px-4 py-3 rounded-xl bg-[#0d1210] border border-emerald-500/25 text-white placeholder:text-[#8c9890] text-sm outline-none focus:border-emerald-400/60 focus:ring-1 focus:ring-emerald-400/40 transition-colors"
           />
-          {errors.fullName && <p className="text-[11px] text-red-400 mt-1 font-mono">{errors.fullName.message}</p>}
+          {errors.fullName && <p role="alert" className="text-xs text-red-400 mt-1.5 font-mono">{errors.fullName.message}</p>}
         </div>
 
         {/* Work Email */}
@@ -106,10 +107,11 @@ export function DemoPageClient() {
           <input
             id="demo-workEmail" {...register("workEmail")}
             type="email"
-            placeholder="sarah@cityclinic.co.uk"
-            className="w-full px-4 py-3 rounded-xl bg-[#010804] border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 focus:ring-1 focus:ring-emerald-400/40 transition-colors"
+            placeholder="alex@northsidestudio.com"
+            aria-invalid={!!errors.workEmail}
+            className="w-full px-4 py-3 rounded-xl bg-[#0d1210] border border-emerald-500/25 text-white placeholder:text-[#8c9890] text-sm outline-none focus:border-emerald-400/60 focus:ring-1 focus:ring-emerald-400/40 transition-colors"
           />
-          {errors.workEmail && <p className="text-[11px] text-red-400 mt-1 font-mono">{errors.workEmail.message}</p>}
+          {errors.workEmail && <p role="alert" className="text-xs text-red-400 mt-1.5 font-mono">{errors.workEmail.message}</p>}
         </div>
       </div>
 
@@ -121,10 +123,11 @@ export function DemoPageClient() {
           </label>
           <input
             id="demo-businessName" {...register("businessName")}
-            placeholder="City Aesthetic & Dental"
-            className="w-full px-4 py-3 rounded-xl bg-[#010804] border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 focus:ring-1 focus:ring-emerald-400/40 transition-colors"
+            placeholder="Northside Studio & Co."
+            aria-invalid={!!errors.businessName}
+            className="w-full px-4 py-3 rounded-xl bg-[#0d1210] border border-emerald-500/25 text-white placeholder:text-[#8c9890] text-sm outline-none focus:border-emerald-400/60 focus:ring-1 focus:ring-emerald-400/40 transition-colors"
           />
-          {errors.businessName && <p className="text-[11px] text-red-400 mt-1 font-mono">{errors.businessName.message}</p>}
+          {errors.businessName && <p role="alert" className="text-xs text-red-400 mt-1.5 font-mono">{errors.businessName.message}</p>}
         </div>
 
         {/* Business Type / Industry */}
@@ -134,7 +137,7 @@ export function DemoPageClient() {
           </label>
           <select
             id="demo-businessType" {...register("businessType")}
-            className="w-full px-4 py-3 rounded-xl bg-[#010804] border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 transition-colors"
+            className="w-full px-4 py-3 rounded-xl bg-[#0d1210] border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 transition-colors"
           >
             <option value="Beauty & Salons">Hair Salons &amp; Beauty Studios</option>
             <option value="Medical & Dental">Dental &amp; Aesthetic Clinics</option>
@@ -146,63 +149,66 @@ export function DemoPageClient() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
         {/* Phone */}
         <div>
-          <label htmlFor="demo-phone" className="block text-xs font-mono text-emerald-200/90 mb-1.5 uppercase tracking-wider">
-            Phone / WhatsApp Number
+          <label htmlFor="demo-phone" className="block text-xs font-mono text-emerald-200/90 mb-1.5 uppercase tracking-wider whitespace-nowrap">
+            Phone / WhatsApp
           </label>
           <input
             id="demo-phone" {...register("phone")}
-            placeholder="+44 7700 900077"
-            className="w-full px-4 py-3 rounded-xl bg-[#010804] border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 transition-colors"
+            placeholder="+1 (555) 234-5678"
+            aria-invalid={!!errors.phone}
+            className="w-full px-4 py-3 rounded-xl bg-[#0d1210] border border-emerald-500/25 text-white placeholder:text-[#8c9890] text-sm outline-none focus:border-emerald-400/60 transition-colors"
           />
-          {errors.phone && <p role="alert" className="text-xs text-red-400">{errors.phone.message}</p>}
+          {errors.phone && <p role="alert" className="text-xs text-red-400 mt-1.5 font-mono">{errors.phone.message}</p>}
         </div>
 
         {/* Business Size */}
         <div>
-          <label htmlFor="demo-businessSize" className="block text-xs font-mono text-emerald-200/90 mb-1.5 uppercase tracking-wider">Team Size</label>
+          <label htmlFor="demo-businessSize" className="block text-xs font-mono text-emerald-200/90 mb-1.5 uppercase tracking-wider whitespace-nowrap">Team Size</label>
           <select
             id="demo-businessSize" {...register("businessSize")}
-            className="w-full px-4 py-3 rounded-xl bg-[#010804] border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 transition-colors"
+            className="w-full px-4 py-3 rounded-xl bg-[#0d1210] border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 transition-colors"
           >
-            <option value="Solo (1 staff)">Solo Practitioner (1 staff)</option>
+            <option value="Solo (1 staff)">Solo Operator (1 staff)</option>
             <option value="2–5 staff">Small Team (2–5 staff)</option>
-            <option value="6–15 staff">Growing Practice (6–15 staff)</option>
+            <option value="6–15 staff">Growing Team (6–15 staff)</option>
             <option value="16+ staff">Multi-Location (16+ staff)</option>
           </select>
         </div>
+      </div>
 
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
         {/* Preferred Channel */}
         <div>
-          <label htmlFor="demo-preferredContact" className="block text-xs font-mono text-emerald-200/90 mb-1.5 uppercase tracking-wider">Preferred Contact</label>
+          <label htmlFor="demo-preferredContact" className="block text-xs font-mono text-emerald-200/90 mb-1.5 uppercase tracking-wider whitespace-nowrap">Preferred Contact</label>
           <select
             id="demo-preferredContact" {...register("preferredContact")}
-            className="w-full px-4 py-3 rounded-xl bg-[#010804] border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 transition-colors"
+            className="w-full px-4 py-3 rounded-xl bg-[#0d1210] border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 transition-colors"
           >
             <option value="email">Email</option>
             <option value="whatsapp">WhatsApp</option>
             <option value="phone">Phone Call</option>
           </select>
         </div>
-      </div>
 
-      {/* Primary Automation Goal */}
-      <div>
-        <label htmlFor="demo-primaryNeed" className="block text-xs font-mono text-emerald-200/90 mb-1.5 uppercase tracking-wider">
-          Primary Operational Problem to Solve
-        </label>
-        <select
-          id="demo-primaryNeed" {...register("primaryNeed")}
-          className="w-full px-4 py-3 rounded-xl bg-[#010804] border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 transition-colors"
-        >
-          <option value="WhatsApp AI Booking">Automate after-hours bookings on WhatsApp &amp; Instagram</option>
-          <option value="Missed Calls & Triage">Eliminate phone tag and repetitive FAQ answering</option>
-          <option value="Calendar Double Booking Prevention">Two-way Google / Outlook calendar sync without double-bookings</option>
-          <option value="Reduce No-Shows">Automate intake forms, deposit collection &amp; reminders</option>
-          <option value="Multi-Location Routing">Centralize multi-staff and multi-room scheduling</option>
-        </select>
+        {/* Primary Automation Goal */}
+        <div>
+          <label htmlFor="demo-primaryNeed" className="block text-xs font-mono text-emerald-200/90 mb-1.5 uppercase tracking-wider whitespace-nowrap">
+            Primary Goal
+          </label>
+          <select
+            id="demo-primaryNeed" {...register("primaryNeed")}
+            className="w-full px-4 py-3 rounded-xl bg-[#0d1210] border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 transition-colors"
+          >
+            <option value="WhatsApp AI Booking">Automate WhatsApp bookings</option>
+            <option value="Missed Calls & Triage">Eliminate phone tag &amp; FAQ backlog</option>
+            <option value="Calendar Double Booking Prevention">Sync Google &amp; Outlook calendars</option>
+            <option value="Reduce No-Shows">Automate reminders &amp; deposits</option>
+            <option value="Multi-Location Routing">Unify multi-location lead routing</option>
+          </select>
+        </div>
       </div>
 
       {/* Consent Checkbox */}
@@ -221,7 +227,7 @@ export function DemoPageClient() {
             . We never share your data or send spam.
           </span>
         </label>
-        {errors.consent && <p className="text-[11px] text-red-400 mt-1 font-mono">{errors.consent.message}</p>}
+        {errors.consent && <p role="alert" className="text-xs text-red-400 mt-1.5 font-mono">{errors.consent.message}</p>}
       </div>
 
       {/* Submit Button */}

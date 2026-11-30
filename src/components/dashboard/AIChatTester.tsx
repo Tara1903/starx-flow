@@ -167,6 +167,7 @@ export function AIChatTester() {
                 setChatMessages([]);
                 setErrorBanner(null);
               }}
+              aria-label="Reset conversation"
               className={CONSOLE_BTN_GHOST}
               title="Reset conversation"
             >
@@ -176,12 +177,12 @@ export function AIChatTester() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-3.5 console-scroll">
+      <div className="flex-1 overflow-y-auto p-4 space-y-3.5 console-scroll" aria-live="polite">
         {chatMessages.length === 0 && (
           <div className="h-full flex flex-col items-center justify-center text-center px-6 select-none">
-            <MessageSquare className="w-7 h-7 text-[#727c75] mb-3" />
+            <MessageSquare className="w-7 h-7 text-[#8c9890] mb-3" />
             <p className="text-sm font-medium text-[#edf0ee]">Test multi-turn AI intelligence</p>
-            <p className="text-xs text-[#727c75] mt-1 max-w-sm leading-relaxed">
+            <p className="text-xs text-[#8c9890] mt-1 max-w-sm leading-relaxed">
               Messages run through the live Context Assembler, Business Profile, CRM 360 dossier, Hybrid RAG knowledge retrieval, and Gemini/NVIDIA tool calling.
             </p>
           </div>
@@ -195,7 +196,7 @@ export function AIChatTester() {
               msg.sender === "user" ? "ml-auto items-end" : "mr-auto items-start"
             )}
           >
-            <span className="text-[11px] text-[#727c75] mb-1 px-1 select-none">
+            <span className="text-[11px] text-[#8c9890] mb-1 px-1 select-none">
               {msg.sender === "user" ? "Customer" : "Assistant"}
             </span>
             <div
@@ -209,7 +210,7 @@ export function AIChatTester() {
               <p className="whitespace-pre-wrap">{msg.text}</p>
 
               {msg.sender === "ai" && msg.trace && (
-                <div className="pt-2 border-t border-[#edf0ee]/[0.08] flex flex-wrap items-center gap-1.5 text-[10px]">
+                <div className="pt-2 border-t border-[#edf0ee]/[0.08] flex flex-wrap items-center gap-1.5 text-[11px]">
                   <span className={CONSOLE_BADGE_MUTED}>
                     {msg.provider} · {msg.trace.latencyMs}ms
                   </span>
@@ -224,12 +225,12 @@ export function AIChatTester() {
                   )}
                   {msg.trace.toolNamesUsed.length > 0 && (
                     <span className={CONSOLE_BADGE_LIVE}>
-                      <Wrench className="w-2.5 h-2.5" />
+                      <Wrench className="w-3 h-3" />
                       {msg.trace.toolNamesUsed.join(", ")}
                     </span>
                   )}
                   {msg.requiresHumanHandoff && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[10px] font-medium text-amber-300">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[11px] font-medium text-amber-300">
                       Human handoff
                     </span>
                   )}
@@ -241,7 +242,7 @@ export function AIChatTester() {
                   {msg.sources.slice(0, 4).map((src, sIdx) => (
                     <span
                       key={sIdx}
-                      className="inline-flex items-center gap-1 rounded bg-[#0d1210] border border-[#edf0ee]/10 px-1.5 py-0.5 text-[10px] text-[#a1aaa4]"
+                      className="inline-flex items-center gap-1 rounded bg-[#0d1210] border border-[#edf0ee]/10 px-1.5 py-0.5 text-[11px] text-[#a1aaa4]"
                     >
                       <Sparkles className="w-2.5 h-2.5 text-[#4cc38a]" />
                       {src}
@@ -254,15 +255,27 @@ export function AIChatTester() {
         ))}
 
         {errorBanner && (
-          <div className={cn(CONSOLE_SUBCARD, "p-3 border-[#e5484d]/30 bg-[#e5484d]/10 flex items-center gap-2 text-xs text-[#f28b8e]")}>
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{errorBanner}</span>
+          <div role="alert" className={cn(CONSOLE_SUBCARD, "p-3 border-[#e5484d]/30 bg-[#e5484d]/10 flex items-center justify-between gap-2 text-xs text-[#f28b8e]")}>
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{errorBanner}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setChatMessages([]);
+                setErrorBanner(null);
+              }}
+              className="text-[11px] font-medium text-[#edf0ee] underline hover:opacity-80 cursor-pointer shrink-0"
+            >
+              Reset session
+            </button>
           </div>
         )}
 
         {isAiTyping && (
           <div className="flex flex-col items-start max-w-[85%] select-none">
-            <span className="text-[11px] text-[#727c75] mb-1 px-1">Assembling context & generating reply...</span>
+            <span className="text-[11px] text-[#8c9890] mb-1 px-1">Assembling context & generating reply...</span>
             <div className="bg-[#0d1210] border border-[#edf0ee]/[0.08] rounded-xl px-4 py-3 flex gap-1.5 items-center">
               <span className="w-1.5 h-1.5 bg-[#34d399] rounded-full animate-[typing-dot_1.4s_infinite_0s]" />
               <span className="w-1.5 h-1.5 bg-[#34d399] rounded-full animate-[typing-dot_1.4s_infinite_0.2s]" />
@@ -273,9 +286,10 @@ export function AIChatTester() {
         <div ref={chatEndRef} />
       </div>
 
-      <div className="p-3.5 border-t border-[#edf0ee]/[0.08] bg-[#0d1210]">
+      <div className="p-3.5 border-t border-[#edf0ee]/[0.08] bg-[#0d1210] space-y-2">
         <div className="flex gap-2">
           <input
+            aria-label="Test customer message"
             value={chatInput}
             onChange={(e) => setChatInput(e.target.value)}
             onKeyDown={(e) => {
@@ -294,6 +308,9 @@ export function AIChatTester() {
             <span className="sr-only">Send</span>
           </button>
         </div>
+        <p className="text-[11px] text-[#8c9890]">
+          Sandbox responses use live KB, memory, and tool trace data without messaging external customers.
+        </p>
       </div>
     </div>
   );

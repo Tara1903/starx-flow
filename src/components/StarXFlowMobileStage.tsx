@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { ActionSmartphone } from "./ActionSmartphoneShowcase";
 import type { HeroCalendarCell, HeroScheduleAvailability } from "@/lib/scheduling/heroSchedule";
 
 export interface MobileStageProps {
@@ -21,6 +22,10 @@ export interface MobileStageProps {
   activeWorkflowTab: string;
   onSelectWorkflowTab: (tab: string) => void;
   onCycleWorkflowTab: () => void;
+  activeProvider: string;
+  onSelectProvider: (provider: string) => void;
+  onTriggerPulse: (summary?: string) => void;
+  onShowToast: (msg: string) => void;
   activeChallengeIdx: number;
   onSelectChallenge: (idx: number) => void;
   activeOrbitalIdx: number;
@@ -154,6 +159,10 @@ export function StarXFlowMobileStage({
   activeWorkflowTab,
   onSelectWorkflowTab,
   onCycleWorkflowTab,
+  activeProvider,
+  onSelectProvider,
+  onTriggerPulse,
+  onShowToast,
   activeChallengeIdx,
   onSelectChallenge,
   activeOrbitalIdx,
@@ -631,8 +640,8 @@ export function StarXFlowMobileStage({
           </h2>
         </div>
 
-        {/* Workflow Tabs: Horizontal Touch Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-4">
+        {/* Workflow Tabs: 2x2 Zero-Clip Pill Grid */}
+        <div className="grid grid-cols-2 gap-1.5 mb-4">
           {[
             { id: 'whatsapp', label: 'WhatsApp Bookings' },
             { id: 'ai', label: 'AI Communication' },
@@ -646,7 +655,7 @@ export function StarXFlowMobileStage({
                 type="button"
                 onClick={() => onSelectWorkflowTab(tab.id)}
                 className={cn(
-                  "px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex-shrink-0 flex items-center gap-1.5 border",
+                  "px-2.5 py-2.5 rounded-xl text-[11px] font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center justify-center gap-1.5 border",
                   isTabAct
                     ? "bg-emerald-400 text-[#041f13] border-white/20 shadow-sm font-semibold"
                     : "bg-[#061e14]/75 text-emerald-200/90 hover:text-white border-white/[0.08]"
@@ -673,73 +682,39 @@ export function StarXFlowMobileStage({
             onClick={onCycleWorkflowTab}
             className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 hover:text-white transition-colors cursor-pointer"
           >
-            <span>Next Workflow Preview</span>
+            <span>Next Workflow Mode</span>
             <span>→</span>
           </button>
         </div>
 
-        {/* Realistic Mobile Phone Mockup */}
-        <div className="w-full max-w-[340px] mx-auto rounded-3xl p-3.5 bg-gradient-to-b from-[#082217] via-[#04140d] to-[#010805] border border-emerald-500/40 shadow-[0_16px_40px_rgba(0,0,0,0.8)] relative">
-          
-          {/* Phone Bezel Top Bar */}
-          <div className="flex items-center justify-between px-2 pt-1 pb-2 border-b border-emerald-500/20 text-[10px] text-emerald-200/70 font-mono">
-            <span>9:41</span>
-            <div className="w-16 h-3 rounded-full bg-black/60 border border-emerald-500/20" />
-            <span>100% ⚡</span>
-          </div>
+        {/* Actual Real Working Flagship Smartphone Running StarX Flow Live */}
+        <div className="w-[306px] max-w-full h-[494px] mx-auto relative">
+          <ActionSmartphone
+            variant="mobile"
+            activeWorkflowTab={activeWorkflowTab}
+            tabData={currentTab}
+            slots={heroSchedule.slots}
+            promptText={heroSchedule.promptText}
+            selectedSlot={selectedSlot}
+            selectedFullSlot={selectedFullSlot}
+            activeProvider={activeProvider}
+            onSelectProvider={onSelectProvider}
+            onSelectSlot={onSelectSlot}
+            onTriggerPulse={onTriggerPulse}
+            onShowToast={onShowToast}
+            onSelectTab={onSelectWorkflowTab}
+          />
+        </div>
 
-          {/* App Header Inside Phone */}
-          <div className="flex items-center gap-2 py-2 px-1 text-left">
-            <div className="w-7 h-7 rounded-full bg-emerald-500 flex items-center justify-center text-[#042115] font-bold text-xs flex-shrink-0">
-              SX
-            </div>
-            <div>
-              <div className="text-xs font-semibold text-white leading-tight">{currentTab.phoneHeader}</div>
-              <div className="text-[10px] text-emerald-300 font-medium">{currentTab.phoneStatus}</div>
-            </div>
-          </div>
-
-          {/* Chat Messages */}
-          <div className="mt-2 space-y-2.5 text-left">
-            <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-[#061d13] border border-emerald-500/25 p-2 text-xs text-emerald-50">
-              {currentTab.incomingText}
-            </div>
-
-            <div className="max-w-[90%] ml-auto rounded-2xl rounded-tr-sm bg-[#0a2f1f] border border-emerald-400/40 p-2.5 text-xs text-white">
-              <p className="m-0 mb-2 font-medium">{currentTab.botPrompt}</p>
-              <div className="flex flex-col gap-1.5">
-                {heroSchedule.slots.map((slot) => {
-                  const isAct = selectedSlot === slot.shortLabel;
-                  return (
-                    <button
-                      key={slot.id}
-                      type="button"
-                      onClick={() => onSelectSlot(slot.shortLabel)}
-                      className={cn(
-                        "w-full py-1 px-2.5 rounded-full text-[11px] font-medium flex items-center justify-between cursor-pointer",
-                        isAct
-                          ? "bg-emerald-400 text-black font-semibold shadow-sm"
-                          : "bg-[#06180f] text-emerald-200 border border-emerald-500/30"
-                      )}
-                    >
-                      <span>{slot.shortLabel}</span>
-                      <span>{isAct ? '✓' : 'Book'}</span>
-                    </button>
-                  );
-                })}
-              </div>
+        {/* Floating Live Synced Confirmation Result */}
+        <div className="w-[306px] max-w-full mx-auto mt-4 p-3 rounded-2xl bg-[#062216]/90 border border-emerald-400/45 shadow-[0_10px_28px_rgba(0,0,0,0.65)] flex items-center justify-between text-left">
+          <div>
+            <div className="text-xs font-semibold text-white">{currentTab.confirmedTitle}</div>
+            <div className="text-[11px] text-emerald-200/90 mt-0.5 tabular-nums">
+              {selectedFullSlot} • {activeWorkflowTab === 'scheduling' ? activeProvider : 'Synced'}
             </div>
           </div>
-
-          {/* Floating Confirmation Result */}
-          <div className="mt-3 p-2.5 rounded-xl bg-emerald-950/70 border border-emerald-400/40 flex items-center justify-between text-left">
-            <div>
-              <div className="text-xs font-semibold text-emerald-200">{currentTab.confirmedTitle}</div>
-              <div className="text-[10.5px] text-emerald-300/80">• {selectedFullSlot} verified</div>
-            </div>
-            <span className="w-5 h-5 rounded-full bg-emerald-400 text-[#042115] font-bold text-xs flex items-center justify-center">✓</span>
-          </div>
-
+          <span className="w-6 h-6 rounded-full bg-emerald-400 text-[#042115] font-bold text-xs flex items-center justify-center shrink-0">✓</span>
         </div>
       </section>
 

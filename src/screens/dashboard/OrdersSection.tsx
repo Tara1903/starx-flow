@@ -171,7 +171,7 @@ export function OrdersSection() {
       render: (o) => (
         <div>
           <div className="font-medium text-[#edf0ee]">{o.customer_name}</div>
-          <div className="text-[11px] text-[#727c75]">
+          <div className="text-[11px] text-[#8c9890]">
             {o.customer_phone || o.customer_email || "No contact"}
           </div>
         </div>
@@ -252,7 +252,7 @@ export function OrdersSection() {
       header: "Date",
       align: "right",
       render: (o) => (
-        <span className="text-[#727c75] text-xs tabular-nums">
+        <span className="text-[#8c9890] text-xs tabular-nums">
           {formatEuropeanDate(o.created_at)}
         </span>
       ),
@@ -264,7 +264,7 @@ export function OrdersSection() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className={CONSOLE_HEADING}>Orders & payments</h1>
-          <p className="text-xs sm:text-sm text-[#727c75] mt-0.5">
+          <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
             Track customer purchases, invoices, and fulfillment
           </p>
         </div>
@@ -280,41 +280,41 @@ export function OrdersSection() {
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-[#a1aaa4]">Settled revenue</span>
-            <Euro className="w-4 h-4 text-[#727c75]" strokeWidth={1.65} />
+            <Euro className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
           </div>
           <div className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
             {formatEuro(totalRevenue)}
           </div>
-          <p className="text-xs text-[#727c75] mt-2">From paid workspace orders</p>
+          <p className="text-xs text-[#8c9890] mt-2">From paid workspace orders</p>
         </div>
 
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-[#a1aaa4]">Pending fulfillment</span>
-            <Clock className="w-4 h-4 text-[#727c75]" strokeWidth={1.65} />
+            <Clock className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
           </div>
           <div className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
             {pendingOrders}
           </div>
-          <p className="text-xs text-[#727c75] mt-2">Pending or processing</p>
+          <p className="text-xs text-[#8c9890] mt-2">Pending or processing</p>
         </div>
 
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-[#a1aaa4]">Total orders</span>
-            <ShoppingBag className="w-4 h-4 text-[#727c75]" strokeWidth={1.65} />
+            <ShoppingBag className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
           </div>
           <div className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
             {orders.length}
           </div>
-          <p className="text-xs text-[#727c75] mt-2">AI agent and manual checkout</p>
+          <p className="text-xs text-[#8c9890] mt-2">AI agent and manual checkout</p>
         </div>
       </div>
 
       {/* Controls */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#727c75]" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8c9890]" />
           <input
             type="text"
             value={search}
@@ -366,7 +366,7 @@ export function OrdersSection() {
           tableLabel="Workspace orders"
           emptyState={
             <EmptyState
-              icon={<ShoppingBag className="w-5 h-5 text-[#727c75]" />}
+              icon={<ShoppingBag className="w-5 h-5 text-[#8c9890]" />}
               title={search || statusFilter !== "all" ? "No matching orders" : "No orders recorded"}
               description={
                 search || statusFilter !== "all"
@@ -397,7 +397,7 @@ export function OrdersSection() {
                   {formatEuro(o.total_amount)}
                 </span>
               </div>
-              <p className="text-xs text-[#727c75] line-clamp-2">
+              <p className="text-xs text-[#8c9890] line-clamp-2">
                 {o.items?.map((it) => `${it.quantity}x ${it.name}`).join(", ") || "—"}
               </p>
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#edf0ee]/[0.06]">
@@ -412,7 +412,7 @@ export function OrdersSection() {
                   <option value="completed">Completed</option>
                   <option value="cancelled">Cancelled</option>
                 </select>
-                <span className="text-xs text-[#727c75]">{formatEuropeanDate(o.created_at)}</span>
+                <span className="text-xs text-[#8c9890]">{formatEuropeanDate(o.created_at)}</span>
               </div>
             </div>
           )}
@@ -510,7 +510,7 @@ export function OrdersSection() {
                       type="button"
                       onClick={() => handleRemoveItemRow(idx)}
                       aria-label="Remove item row"
-                      className="text-[#727c75] hover:text-[#f28b8e] p-1.5 cursor-pointer"
+                      className="text-[#8c9890] hover:text-[#f28b8e] p-1.5 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -522,7 +522,7 @@ export function OrdersSection() {
 
           <div className="border-t border-[#edf0ee]/[0.08] pt-4 flex items-center justify-between gap-3">
             <div className="tabular-nums">
-              <span className="text-xs text-[#727c75]">Total:</span>{" "}
+              <span className="text-xs text-[#8c9890]">Total:</span>{" "}
               <span className="text-base font-semibold text-[#4cc38a]">
                 {formatEuro(calculatedTotal)}
               </span>

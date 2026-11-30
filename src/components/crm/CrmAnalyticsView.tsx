@@ -32,7 +32,7 @@ export function CrmAnalyticsView({ analytics }: CrmAnalyticsViewProps) {
       {/* Executive KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className={cn(CONSOLE_PANEL, 'p-4')}>
-          <div className="flex items-center justify-between text-xs text-[#727c75]">
+          <div className="flex items-center justify-between text-xs text-[#8c9890]">
             <span>Weighted forecast</span>
             <DollarSign className="w-3.5 h-3.5 text-[#34d399]" />
           </div>
@@ -45,7 +45,7 @@ export function CrmAnalyticsView({ analytics }: CrmAnalyticsViewProps) {
         </div>
 
         <div className={cn(CONSOLE_PANEL, 'p-4')}>
-          <div className="flex items-center justify-between text-xs text-[#727c75]">
+          <div className="flex items-center justify-between text-xs text-[#8c9890]">
             <span>Closed won revenue</span>
             <Award className="w-3.5 h-3.5 text-[#4cc38a]" />
           </div>
@@ -58,7 +58,7 @@ export function CrmAnalyticsView({ analytics }: CrmAnalyticsViewProps) {
         </div>
 
         <div className={cn(CONSOLE_PANEL, 'p-4')}>
-          <div className="flex items-center justify-between text-xs text-[#727c75]">
+          <div className="flex items-center justify-between text-xs text-[#8c9890]">
             <span>Win conversion rate</span>
             <Target className="w-3.5 h-3.5 text-[#a1aaa4]" />
           </div>
@@ -69,7 +69,7 @@ export function CrmAnalyticsView({ analytics }: CrmAnalyticsViewProps) {
         </div>
 
         <div className={cn(CONSOLE_PANEL, 'p-4')}>
-          <div className="flex items-center justify-between text-xs text-[#727c75]">
+          <div className="flex items-center justify-between text-xs text-[#8c9890]">
             <span>Total contacts</span>
             <Users className="w-3.5 h-3.5 text-[#a1aaa4]" />
           </div>
@@ -132,7 +132,7 @@ export function CrmAnalyticsView({ analytics }: CrmAnalyticsViewProps) {
           </div>
           <div className="space-y-2">
             {analytics.sourceBreakdown.length === 0 ? (
-              <p className="text-xs text-[#727c75] py-4">No lead sources recorded yet.</p>
+              <p className="text-xs text-[#8c9890] py-4">No lead sources recorded yet.</p>
             ) : (
               analytics.sourceBreakdown.map((src) => (
                 <div
@@ -143,7 +143,7 @@ export function CrmAnalyticsView({ analytics }: CrmAnalyticsViewProps) {
                     <p className="font-medium text-[#edf0ee] capitalize">
                       {src.source.replace('_', ' ')}
                     </p>
-                    <p className="text-[11px] text-[#727c75]">
+                    <p className="text-[11px] text-[#8c9890]">
                       {src.count} leads · {src.convertedCount} converted
                     </p>
                   </div>
@@ -163,7 +163,7 @@ export function CrmAnalyticsView({ analytics }: CrmAnalyticsViewProps) {
           </div>
           <div className="space-y-2">
             {analytics.ownerBreakdown.length === 0 ? (
-              <p className="text-xs text-[#727c75] py-4">Assign deals to team members to track quotas.</p>
+              <p className="text-xs text-[#8c9890] py-4">Assign deals to team members to track quotas.</p>
             ) : (
               analytics.ownerBreakdown.map((owner) => (
                 <div
@@ -172,7 +172,7 @@ export function CrmAnalyticsView({ analytics }: CrmAnalyticsViewProps) {
                 >
                   <div>
                     <p className="font-medium text-[#edf0ee]">{owner.ownerName}</p>
-                    <p className="text-[11px] text-[#727c75]">
+                    <p className="text-[11px] text-[#8c9890]">
                       {owner.dealsCount} deals · €{Math.round(owner.pipelineValue).toLocaleString()} active
                     </p>
                   </div>

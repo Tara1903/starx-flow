@@ -31,7 +31,7 @@ export function SetupHeader() {
           </div>
           <div>
             <span className="font-bold text-white tracking-tight text-sm">StarX<span className="text-emerald-400">Flow</span></span>
-            <div className="text-[10px] text-zinc-500 font-medium">Onboarding Hub</div>
+            <div className="text-[10px] text-zinc-400 font-medium">Onboarding Hub</div>
           </div>
         </div>
 

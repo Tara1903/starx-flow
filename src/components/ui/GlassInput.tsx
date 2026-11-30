@@ -50,7 +50,7 @@ export const GlassInput = React.forwardRef<HTMLInputElement, GlassInputProps>(
             ref={ref}
             disabled={disabled}
             className={cn(
-              "w-full bg-transparent px-4 py-2.5 text-sm text-[#f0f5ef] placeholder:text-zinc-500",
+              "w-full bg-transparent px-4 py-2.5 text-sm text-[#f0f5ef] placeholder:text-zinc-400",
               "focus:outline-none focus:ring-0 selection:bg-emerald-500/30 selection:text-emerald-200",
               icon && "pl-2",
               rightElement && "pr-2",
@@ -102,7 +102,7 @@ export const GlassTextarea = React.forwardRef<
           ref={ref}
           disabled={disabled}
           className={cn(
-            "w-full bg-transparent px-3.5 py-2.5 text-sm text-[#f0f5ef] placeholder:text-zinc-500 resize-y min-h-[96px]",
+            "w-full bg-transparent px-3.5 py-2.5 text-sm text-[#f0f5ef] placeholder:text-zinc-400 resize-y min-h-[96px]",
             "focus:outline-none focus:ring-0 selection:bg-emerald-500/30 selection:text-emerald-200",
             className
           )}

@@ -117,7 +117,7 @@ export function KnowledgeSection() {
             <h1 className={CONSOLE_HEADING}>Knowledge base</h1>
             <span className={CONSOLE_BADGE_MUTED}>Tenant-isolated vectors</span>
           </div>
-          <p className="text-xs sm:text-sm text-[#727c75] mt-0.5">
+          <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
             Business policies, service menus, pricing, and FAQs used by AI replies
           </p>
         </div>
@@ -136,34 +136,34 @@ export function KnowledgeSection() {
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-[#a1aaa4]">Documents</span>
-            <FileText className="w-4 h-4 text-[#727c75]" strokeWidth={1.65} />
+            <FileText className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
           </div>
           <div className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
             {documents.length}
           </div>
-          <p className="text-xs text-[#727c75] mt-2">Active reference sources</p>
+          <p className="text-xs text-[#8c9890] mt-2">Active reference sources</p>
         </div>
 
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-[#a1aaa4]">Indexed chunks</span>
-            <Layers className="w-4 h-4 text-[#727c75]" strokeWidth={1.65} />
+            <Layers className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
           </div>
           <div className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
             {totalChunks}
           </div>
-          <p className="text-xs text-[#727c75] mt-2">Sliding-window chunks</p>
+          <p className="text-xs text-[#8c9890] mt-2">Sliding-window chunks</p>
         </div>
 
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-[#a1aaa4]">Vector storage</span>
-            <BookOpen className="w-4 h-4 text-[#727c75]" strokeWidth={1.65} />
+            <BookOpen className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
           </div>
           <div className="text-[28px] font-semibold text-[#4cc38a] tracking-[-0.02em] mt-2 leading-none">
             pgvector
           </div>
-          <p className="text-xs text-[#727c75] mt-2">Cosine retrieval enabled</p>
+          <p className="text-xs text-[#8c9890] mt-2">Cosine retrieval enabled</p>
         </div>
       </div>
 
@@ -171,7 +171,7 @@ export function KnowledgeSection() {
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center gap-2.5">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#727c75]" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8c9890]" />
               <input
                 type="text"
                 value={search}
@@ -192,7 +192,7 @@ export function KnowledgeSection() {
 
           <div className="space-y-3">
             {filteredDocs.length === 0 ? (
-              <div className={cn(CONSOLE_PANEL, "p-10 text-center text-xs text-[#727c75]")}>
+              <div className={cn(CONSOLE_PANEL, "p-10 text-center text-xs text-[#8c9890]")}>
                 No documents indexed yet. Add FAQs or policies to train assistant replies.
               </div>
             ) : (
@@ -215,7 +215,7 @@ export function KnowledgeSection() {
                           href={doc.source_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[#727c75] hover:text-[#edf0ee]"
+                          className="text-[#8c9890] hover:text-[#edf0ee]"
                         >
                           <ExternalLink className="w-3 h-3" />
                         </a>
@@ -224,7 +224,7 @@ export function KnowledgeSection() {
                     <p className="text-xs text-[#a1aaa4] line-clamp-2 leading-relaxed">
                       {doc.content}
                     </p>
-                    <div className="flex items-center gap-3 text-[11px] text-[#727c75] pt-1">
+                    <div className="flex items-center gap-3 text-[11px] text-[#8c9890] pt-1">
                       <span>{doc.chunks_count || 1} chunks</span>
                       <span>·</span>
                       <span>Indexed {formatEuropeanDate(doc.created_at)}</span>
@@ -234,7 +234,7 @@ export function KnowledgeSection() {
                   <button
                     type="button"
                     onClick={() => deleteDocument(doc.id)}
-                    className="text-[#727c75] hover:text-[#f28b8e] p-1.5 rounded hover:bg-[#e5484d]/10 transition-colors cursor-pointer"
+                    className="text-[#8c9890] hover:text-[#f28b8e] p-1.5 rounded hover:bg-[#e5484d]/10 transition-colors cursor-pointer"
                     title="Remove document"
                     aria-label="Remove document"
                   >
@@ -248,7 +248,7 @@ export function KnowledgeSection() {
 
         <div className={cn(CONSOLE_PANEL, "space-y-4 h-fit")}>
           <h2 className={CONSOLE_SECTION_TITLE}>Retrieval check</h2>
-          <p className="text-xs text-[#727c75] leading-relaxed">
+          <p className="text-xs text-[#8c9890] leading-relaxed">
             Test how customer questions match your indexed knowledge chunks
           </p>
 
@@ -283,7 +283,7 @@ export function KnowledgeSection() {
           )}
 
           {hasSearchedRetrieval && !retrievalError && !isSearching && testResults.length === 0 && (
-            <div className="rounded-lg bg-[#0d1210] border border-[#edf0ee]/[0.08] p-3 text-xs text-[#727c75]">
+            <div className="rounded-lg bg-[#0d1210] border border-[#edf0ee]/[0.08] p-3 text-xs text-[#8c9890]">
               No matching knowledge chunks found above the similarity threshold.
             </div>
           )}
@@ -320,7 +320,7 @@ export function KnowledgeSection() {
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 aria-label="Close modal"
-                className="text-[#727c75] hover:text-[#edf0ee] cursor-pointer"
+                className="text-[#8c9890] hover:text-[#edf0ee] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -343,7 +343,7 @@ export function KnowledgeSection() {
                         "py-2 rounded-lg border font-medium text-center transition-colors cursor-pointer",
                         docType === opt.id
                           ? "bg-[#19201d] border-[#34d399]/35 text-[#edf0ee]"
-                          : "bg-[#121715] border-[#edf0ee]/[0.06] text-[#727c75] hover:text-[#edf0ee]"
+                          : "bg-[#121715] border-[#edf0ee]/[0.06] text-[#8c9890] hover:text-[#edf0ee]"
                       )}
                     >
                       {opt.label}
@@ -375,7 +375,7 @@ export function KnowledgeSection() {
                     required
                     className={cn(CONSOLE_INPUT, "w-full px-3.5 py-2 text-xs")}
                   />
-                  <p className="text-[11px] text-[#727c75] mt-1">
+                  <p className="text-[11px] text-[#8c9890] mt-1">
                     Page content is parsed and chunked for semantic search
                   </p>
                 </div>

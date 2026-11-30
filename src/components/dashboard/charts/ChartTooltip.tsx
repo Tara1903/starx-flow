@@ -37,7 +37,7 @@ export function ChartTooltip({
             className
           )}
         >
-          <p className="text-[11px] font-medium text-[#727c75]">{label}</p>
+          <p className="text-[11px] font-medium text-[#8c9890]">{label}</p>
           <p className="text-xs font-semibold text-[#edf0ee] mt-0.5">{value}</p>
           {sublabel && <p className="text-[11px] text-[#4cc38a] mt-0.5">{sublabel}</p>}
           {comparison && (

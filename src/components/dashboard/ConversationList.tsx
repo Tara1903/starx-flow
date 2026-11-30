@@ -40,9 +40,9 @@ export function ConversationList() {
       case "needs_attention":
         return "bg-amber-400";
       case "resolved":
-        return "bg-[#727c75]";
+        return "bg-[#8c9890]";
       default:
-        return "bg-[#727c75]";
+        return "bg-[#8c9890]";
     }
   };
 
@@ -66,7 +66,7 @@ export function ConversationList() {
       <div className="p-3.5 border-b border-[#edf0ee]/[0.08] space-y-2.5">
         <div className="relative flex items-center">
           <Search
-            className="w-3.5 h-3.5 text-[#727c75] absolute left-3 pointer-events-none"
+            className="w-3.5 h-3.5 text-[#8c9890] absolute left-3 pointer-events-none"
             strokeWidth={1.65}
           />
           <input
@@ -88,7 +88,7 @@ export function ConversationList() {
                 "py-1 px-2 rounded-md font-medium transition-colors text-center cursor-pointer truncate",
                 filter === opt
                   ? "bg-[#19201d] text-[#edf0ee]"
-                  : "text-[#727c75] hover:text-[#edf0ee]"
+                  : "text-[#8c9890] hover:text-[#edf0ee]"
               )}
             >
               {opt}
@@ -99,7 +99,7 @@ export function ConversationList() {
 
       <div className="flex-1 overflow-y-auto console-scroll divide-y divide-[#edf0ee]/[0.06]">
         {filteredThreads.length === 0 ? (
-          <div className="p-8 text-center text-xs text-[#727c75]">
+          <div className="p-8 text-center text-xs text-[#8c9890]">
             No conversations match your filter
           </div>
         ) : (
@@ -138,7 +138,7 @@ export function ConversationList() {
                     {getPriorityBadge(thread.priority)}
                   </div>
 
-                  <div className="flex items-center gap-1.5 text-[11px] text-[#727c75] flex-shrink-0">
+                  <div className="flex items-center gap-1.5 text-[11px] text-[#8c9890] flex-shrink-0">
                     <span className="font-mono">{thread.lastMessageAt}</span>
                     <span className={cn(CONSOLE_BADGE_MUTED, "px-1.5 py-0.5")}>{icon}</span>
                   </div>
@@ -147,7 +147,7 @@ export function ConversationList() {
                 <p
                   className={cn(
                     "text-xs truncate pr-4",
-                    thread.unread ? "text-[#edf0ee]" : "text-[#727c75]"
+                    thread.unread ? "text-[#edf0ee]" : "text-[#8c9890]"
                   )}
                 >
                   {thread.lastMessage}

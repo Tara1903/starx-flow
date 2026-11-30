@@ -194,7 +194,7 @@ export default function InstagramStep() {
 
           <div className="space-y-1">
             <h3 className="text-base font-bold text-white">Instagram Connection Live</h3>
-            <p className="text-zinc-500 text-xs font-mono">Status: Connected via OAuth</p>
+            <p className="text-zinc-400 text-xs font-mono">Status: Connected via OAuth</p>
           </div>
 
           <button
@@ -240,7 +240,7 @@ export default function InstagramStep() {
           <div className="flex gap-4 w-full items-center justify-center pt-2 border-t border-white/5">
             <button
               onClick={handleSkip}
-              className="text-zinc-500 hover:text-zinc-300 font-medium text-xs transition-colors"
+              className="text-zinc-400 hover:text-zinc-300 font-medium text-xs transition-colors"
             >
               Skip Instagram connection for now
             </button>

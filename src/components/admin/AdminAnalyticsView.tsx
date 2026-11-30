@@ -83,7 +83,7 @@ export function AdminAnalyticsView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className={CONSOLE_HEADING}>Platform analytics</h1>
-          <p className="text-xs sm:text-sm text-[#727c75] mt-0.5">
+          <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
             Live aggregates across client workspaces and lead conversion
           </p>
         </div>
@@ -99,7 +99,7 @@ export function AdminAnalyticsView({
                   "px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer",
                   timeRange === range
                     ? "bg-[#19201d] text-[#edf0ee] border border-[#edf0ee]/10"
-                    : "text-[#727c75] hover:text-[#edf0ee]"
+                    : "text-[#8c9890] hover:text-[#edf0ee]"
                 )}
               >
                 {range}
@@ -121,7 +121,7 @@ export function AdminAnalyticsView({
           <p className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
             ${realMRR.toLocaleString()}
           </p>
-          <p className="text-xs text-[#727c75] mt-2">
+          <p className="text-xs text-[#8c9890] mt-2">
             From {activeClients} active account{activeClients === 1 ? "" : "s"}
           </p>
         </div>
@@ -131,7 +131,7 @@ export function AdminAnalyticsView({
           <p className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
             {totalExecutions.toLocaleString()}
           </p>
-          <p className="text-xs text-[#727c75] mt-2">
+          <p className="text-xs text-[#8c9890] mt-2">
             {totalClients > 0 ? `${Math.round(totalExecutions / totalClients).toLocaleString()} per client` : "No workspaces yet"}
           </p>
         </div>
@@ -141,7 +141,7 @@ export function AdminAnalyticsView({
           <p className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
             {realWorkflows.toLocaleString()}
           </p>
-          <p className="text-xs text-[#727c75] mt-2">
+          <p className="text-xs text-[#8c9890] mt-2">
             {totalClients > 0 ? `${(realWorkflows / totalClients).toFixed(1)} avg per client` : "Across all workspaces"}
           </p>
         </div>
@@ -151,7 +151,7 @@ export function AdminAnalyticsView({
           <p className="text-[28px] font-semibold text-[#4cc38a] tracking-[-0.02em] mt-2 leading-none">
             {conversionRate}%
           </p>
-          <p className="text-xs text-[#727c75] mt-2">
+          <p className="text-xs text-[#8c9890] mt-2">
             {convertedLeads} converted of {demoLeads.length} leads
           </p>
         </div>
@@ -164,7 +164,7 @@ export function AdminAnalyticsView({
             <div className="flex items-center justify-between pb-4 border-b border-[#edf0ee]/[0.08]">
               <div>
                 <h2 className={CONSOLE_SECTION_TITLE}>Workspace execution volume</h2>
-                <p className="text-xs text-[#727c75] mt-0.5">
+                <p className="text-xs text-[#8c9890] mt-0.5">
                   Top client accounts ranked by automated runs ({timeRange} window)
                 </p>
               </div>
@@ -172,7 +172,7 @@ export function AdminAnalyticsView({
             </div>
 
             {topWorkspaces.length === 0 ? (
-              <div className="py-16 text-center text-xs text-[#727c75]">
+              <div className="py-16 text-center text-xs text-[#8c9890]">
                 No client execution records available yet
               </div>
             ) : (
@@ -188,7 +188,7 @@ export function AdminAnalyticsView({
                           <span className="font-medium text-[#edf0ee] truncate">
                             {client.businessName}
                           </span>
-                          <span className="text-[#727c75] hidden sm:inline">· {client.plan}</span>
+                          <span className="text-[#8c9890] hidden sm:inline">· {client.plan}</span>
                         </div>
                         <span className={cn("font-medium", isLeader ? "text-[#4cc38a]" : "text-[#a1aaa4]")}>
                           {count.toLocaleString()} runs
@@ -199,7 +199,7 @@ export function AdminAnalyticsView({
                           style={{ width: `${pct}%` }}
                           className={cn(
                             "h-full rounded-full",
-                            isLeader ? "bg-[#34d399]" : "bg-[#727c75]/55"
+                            isLeader ? "bg-[#34d399]" : "bg-[#8c9890]/55"
                           )}
                         />
                       </div>
@@ -210,7 +210,7 @@ export function AdminAnalyticsView({
             )}
           </div>
 
-          <div className="flex items-center justify-between pt-3 border-t border-[#edf0ee]/[0.08] text-xs text-[#727c75]">
+          <div className="flex items-center justify-between pt-3 border-t border-[#edf0ee]/[0.08] text-xs text-[#8c9890]">
             <span>Aggregate across {totalClients} accounts</span>
             <span className="font-mono">{totalExecutions.toLocaleString()} total runs</span>
           </div>
@@ -220,7 +220,7 @@ export function AdminAnalyticsView({
         <div className={cn(CONSOLE_PANEL_LG, "lg:col-span-4 space-y-4")}>
           <div className="pb-3 border-b border-[#edf0ee]/[0.08]">
             <h2 className={CONSOLE_SECTION_TITLE}>Pipeline breakdown</h2>
-            <p className="text-xs text-[#727c75] mt-0.5">
+            <p className="text-xs text-[#8c9890] mt-0.5">
               Live status distribution from registered records
             </p>
           </div>
@@ -253,7 +253,7 @@ export function AdminAnalyticsView({
                   <span className="font-medium text-[#edf0ee]">{row.label}</span>
                   <span className={CONSOLE_BADGE_LIVE}>{row.val}</span>
                 </div>
-                <p className="text-xs text-[#727c75]">{row.note}</p>
+                <p className="text-xs text-[#8c9890]">{row.note}</p>
               </div>
             ))}
           </div>

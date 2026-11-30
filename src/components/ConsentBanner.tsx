@@ -61,12 +61,12 @@ export function ConsentBanner() {
           initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 18 }}
-          transition={{ duration: 0.28 }}
-          className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] sm:bottom-4 left-0 right-0 z-[9990] px-3 sm:px-4 pointer-events-none"
+          transition={prefersReduced ? { duration: 0 } : { duration: 0.28 }}
+          className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] sm:bottom-5 left-0 right-0 sm:right-auto sm:left-5 z-[9990] px-3 sm:px-0 sm:max-w-[460px] pointer-events-none"
         >
           <div
-            className="mx-auto max-w-2xl rounded-2xl bg-[#050c09]/95 backdrop-blur-2xl backdrop-saturate-150 border border-emerald-400/30 p-3.5 sm:p-4 shadow-[0_24px_64px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.2)] pointer-events-auto"
-            style={{ WebkitBackdropFilter: "blur(24px) saturate(150%)" }}
+            className="mx-auto sm:mx-0 rounded-2xl bg-[#080a09]/96 backdrop-blur-2xl backdrop-saturate-150 border border-emerald-400/30 p-3.5 sm:p-4 shadow-[0_24px_64px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.2)] pointer-events-auto"
+            style={{ WebkitBackdropFilter: "blur(10px) saturate(150%)", backdropFilter: "blur(10px) saturate(150%)" }}
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex-1 min-w-0">

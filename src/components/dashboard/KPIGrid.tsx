@@ -63,7 +63,7 @@ const KPICard = memo(function KPICard({
     >
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-[#a1aaa4] truncate">{label}</span>
-        <Icon className="w-4 h-4 text-[#727c75] flex-shrink-0" strokeWidth={1.65} />
+        <Icon className="w-4 h-4 text-[#8c9890] flex-shrink-0" strokeWidth={1.65} />
       </div>
 
       <div className="mt-3">
@@ -77,7 +77,7 @@ const KPICard = memo(function KPICard({
           {formatted}
           {suffix && <span className="text-sm font-normal text-[#a1aaa4] ml-0.5">{suffix}</span>}
         </p>
-        <p className="text-xs text-[#727c75] mt-2 truncate">{comparison}</p>
+        <p className="text-xs text-[#8c9890] mt-2 truncate">{comparison}</p>
       </div>
     </div>
   );

@@ -76,7 +76,7 @@ export default function DemoPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#020a07] pt-32 lg:pt-40 pb-24 text-[#f0f5ef] relative overflow-hidden">
+    <div className="min-h-screen bg-[#020a07] pt-32 lg:pt-40 pb-32 text-[#f0f5ef] relative overflow-hidden">
       {/* Background Emerald Ambient Glow */}
       <div
         aria-hidden="true"
@@ -168,7 +168,7 @@ export default function DemoPage() {
                 <div>
                   <h3 className="text-sm font-bold text-white mb-0.5">Seamless Human Handoff</h3>
                   <p className="text-xs text-[#b8c9bd] leading-normal font-normal">
-                    See how staff receive real-time notifications whenever a customer requires human intervention or clinical triage.
+                    See how staff receive real-time notifications whenever a customer requests human assistance or priority triage.
                   </p>
                 </div>
               </div>

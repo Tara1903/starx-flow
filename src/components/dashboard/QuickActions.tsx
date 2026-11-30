@@ -142,12 +142,12 @@ export function QuickActions({ onNewWorkflowClick }: QuickActionsProps) {
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-[#727c75] mt-0.5 truncate">
+                <p className="text-[11px] text-[#8c9890] mt-0.5 truncate">
                   {item.desc}
                 </p>
               </div>
             </div>
-            <ArrowRight className="w-3.5 h-3.5 text-[#727c75] group-hover:text-[#34d399] flex-shrink-0 transition-colors" />
+            <ArrowRight className="w-3.5 h-3.5 text-[#8c9890] group-hover:text-[#34d399] flex-shrink-0 transition-colors" />
           </button>
         );
       })}
@@ -158,7 +158,7 @@ export function QuickActions({ onNewWorkflowClick }: QuickActionsProps) {
     <div className="space-y-4 select-none">
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-medium text-[#727c75]">Revenue CRM & Prospecting</h2>
+          <h2 className="text-xs font-medium text-[#8c9890]">Revenue CRM & Prospecting</h2>
           <button
             type="button"
             onClick={() => {
@@ -175,7 +175,7 @@ export function QuickActions({ onNewWorkflowClick }: QuickActionsProps) {
 
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-medium text-[#727c75]">Quick shortcuts</h2>
+          <h2 className="text-xs font-medium text-[#8c9890]">Quick shortcuts</h2>
         </div>
         {renderGrid(coreActions)}
       </div>

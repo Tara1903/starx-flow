@@ -96,8 +96,9 @@ export function SignupModal({
     if (onClose) onClose();
   };
 
-  // Close on Escape key
+  // Close overlay modal on Escape key
   useEffect(() => {
+    if (isStandalone) return;
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !isSubmitting && !isVerifying) {
         dismissGuest();
@@ -105,7 +106,7 @@ export function SignupModal({
     };
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);
-  }, [isSubmitting, isVerifying]);
+  }, [isStandalone, isSubmitting, isVerifying]);
 
   // Resend cooldown timer
   useEffect(() => {
@@ -307,7 +308,7 @@ export function SignupModal({
                 onClick={dismissGuest}
                 disabled={isVerifying}
                 aria-label="Close verification modal"
-                className="w-8 h-8 flex items-center justify-center rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-30"
+                className="w-9 h-9 flex items-center justify-center rounded-full text-zinc-300 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-30"
               >
                 <X size={18} />
               </button>
@@ -341,18 +342,24 @@ export function SignupModal({
   }
 
   // ─── GLASSY LOGIN FORM V2 (DIRECT MATCH TO REFERENCE VIDEO) ───
+  // Unified Auth Workspace Shell (standalone /login & /signup or modal dialog)
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !isSubmitting) dismissGuest();
+        if (!isStandalone && e.target === e.currentTarget && !isSubmitting) dismissGuest();
       }}
       className={
         isStandalone
-          ? "min-h-screen flex flex-col items-center justify-start pt-28 sm:pt-36 pb-16 px-4 sm:px-6 bg-[#020a07] text-[#f0f5ef] relative z-10 selection:bg-emerald-500/30 selection:text-emerald-200 overflow-y-auto"
+          ? "min-h-screen flex flex-col items-center justify-start pt-24 sm:pt-28 pb-12 px-4 sm:px-6 bg-[#080a09] text-[#edf0ee] relative z-10 selection:bg-emerald-500/30 selection:text-emerald-200 overflow-y-auto"
           : "fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-xl overflow-y-auto"
+      }
+      style={
+        !isStandalone
+          ? { WebkitBackdropFilter: "blur(8px) saturate(160%)", backdropFilter: "blur(8px) saturate(160%)" }
+          : undefined
       }
     >
       <motion.div
@@ -360,13 +367,14 @@ export function SignupModal({
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.98, opacity: 0.92, y: 8 }}
         transition={{ type: "spring", damping: 28, stiffness: 300 }}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="auth-modal-title"
+        role={isStandalone ? undefined : "dialog"}
+        aria-modal={isStandalone ? undefined : true}
+        aria-labelledby={isStandalone ? undefined : "auth-modal-title"}
         className={cn(
-          "relative w-full max-w-[800px] bg-[#0a100d]/92 backdrop-blur-3xl rounded-[28px] overflow-hidden border border-white/[0.14] shadow-[0_32px_100px_rgba(0,0,0,0.92),0_0_60px_rgba(16,185,129,0.10)] flex flex-col",
-          isStandalone ? "mt-4 mb-12" : "my-auto"
+          "relative w-full max-w-[880px] bg-[#0d1210]/96 backdrop-blur-3xl rounded-[28px] overflow-hidden border border-white/[0.14] shadow-[0_32px_100px_rgba(0,0,0,0.92),0_0_60px_rgba(16,185,129,0.10)] flex flex-col",
+          isStandalone ? "mt-2 mb-8" : "my-auto"
         )}
+        style={{ WebkitBackdropFilter: "blur(10px) saturate(175%)", backdropFilter: "blur(10px) saturate(175%)" }}
       >
         {/* Subtle Ambient Emerald Accent Spotlights with breathing animations */}
         <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/80 to-transparent z-30" />
@@ -398,7 +406,7 @@ export function SignupModal({
                 onClick={dismissGuest}
                 disabled={!ready || isSubmitting}
                 aria-label="Close modal"
-                className="w-7 h-7 flex items-center justify-center rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center rounded-full text-zinc-300 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
               >
                 <X size={16} />
               </button>
@@ -406,7 +414,7 @@ export function SignupModal({
           </div>
         )}
 
-        {isStandalone && <div className="h-6 sm:h-8" />}
+        {isStandalone && <div className="h-2 sm:h-3" />}
 
         {/* Mobile Segmented Capsule Switcher (< 768px ONLY - Hidden on Desktop >= 768px) */}
         <div className="md:hidden px-6 pt-2 pb-1">
@@ -458,25 +466,27 @@ export function SignupModal({
         {/* Error Notification */}
         {submitError && (
           <motion.div
+            role="alert"
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
-            className="mx-6 sm:mx-8 mt-2 p-2.5 rounded-xl bg-red-500/15 border border-red-500/30 text-red-300 text-xs font-medium flex items-center justify-between"
+            className="mx-6 sm:mx-8 mt-2 p-3 rounded-xl bg-red-500/15 border border-red-400/35 text-red-200 text-xs font-medium flex items-center justify-between"
           >
             <span>{submitError}</span>
             <button
               type="button"
+              aria-label="Dismiss error message"
               onClick={() => setSubmitError(null)}
-              className="text-red-400 hover:text-red-200 text-sm ml-2 cursor-pointer"
+              className="text-red-300 hover:text-white p-1.5 rounded-md ml-2 cursor-pointer"
             >
               &times;
             </button>
           </motion.div>
         )}
 
-        {/* ─── DUAL-COLUMN SLIDING OVERLAY ARENA (DESKTOP >= 768px) ─── */}
-        <div className="relative min-h-[490px] overflow-hidden rounded-b-[32px]">
-          <div className="hidden md:block relative w-full h-[490px]">
-            {/* ─── LEFT COLUMN: LOGIN FORM (Exact Match to Video Glassy Login Form V2) ─── */}
+        {/* Dual-Column Workspace Auth Container (Desktop >= 768px) */}
+        <div className="relative md:min-h-[540px] overflow-hidden rounded-b-[28px]">
+          <div className="hidden md:block relative w-full h-[540px]">
+            {/* Left Column: Login Form */}
             <motion.div
               initial={false}
               animate={{
@@ -489,19 +499,27 @@ export function SignupModal({
                 duration: 0.45,
                 ease: [0.16, 1, 0.3, 1],
               }}
+              aria-hidden={authMode !== "login"}
+              inert={authMode !== "login" ? true : undefined}
               className={cn(
-                "absolute top-0 left-0 w-1/2 h-full px-8 lg:px-10 py-7 flex flex-col justify-between transition-all",
+                "absolute top-0 left-0 w-1/2 h-full px-8 lg:px-10 py-8 flex flex-col justify-between transition-all",
                 authMode === "login"
                   ? "pointer-events-auto z-10"
                   : "pointer-events-none select-none z-0"
               )}
             >
               <div>
-                <h2 id="auth-modal-title" className="text-2xl font-bold text-white tracking-tight">
-                  Login
-                </h2>
-                <p className="text-xs text-zinc-400 mt-0.5 mb-3">
-                  Sign in to access your dashboard
+                {isStandalone && authMode === "login" ? (
+                  <h1 id="auth-modal-title" className="text-2xl font-bold text-white tracking-tight">
+                    Sign in to StarX Flow
+                  </h1>
+                ) : (
+                  <h2 id={authMode === "login" ? "auth-modal-title" : undefined} className="text-2xl font-bold text-white tracking-tight">
+                    Sign in to StarX Flow
+                  </h2>
+                )}
+                <p className="text-xs text-zinc-400 mt-1 mb-4">
+                  Access your omnichannel inbox, CRM, and AI engine
                 </p>
 
                 {/* Google OAuth Button */}
@@ -515,9 +533,9 @@ export function SignupModal({
                     if (error) setSubmitError(error);
                   }}
                   disabled={!ready || isSubmitting}
-                  className="w-full py-2 px-3 rounded-2xl text-xs font-medium text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mb-2.5"
+                  className="w-full py-2.5 min-h-[40px] px-3 rounded-2xl text-xs font-medium text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mb-3"
                 >
-                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                     <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
                     <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
@@ -535,13 +553,13 @@ export function SignupModal({
                       setSubmitError(null);
                     }}
                     className={cn(
-                      "py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5",
+                      "py-2 min-h-[36px] text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5",
                       loginMethod === "password"
                         ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm"
-                        : "text-zinc-400 hover:text-zinc-200"
+                        : "text-zinc-300 hover:text-white"
                     )}
                   >
-                    <Lock size={12} />
+                    <Lock size={13} />
                     <span>Password</span>
                   </button>
 
@@ -552,49 +570,53 @@ export function SignupModal({
                       setSubmitError(null);
                     }}
                     className={cn(
-                      "py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5",
+                      "py-2 min-h-[36px] text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5",
                       loginMethod === "otp"
                         ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm"
-                        : "text-zinc-400 hover:text-zinc-200"
+                        : "text-zinc-300 hover:text-white"
                     )}
                   >
-                    <KeyRound size={12} />
+                    <KeyRound size={13} />
                     <span>Email Code</span>
                   </button>
                 </div>
 
                 <form method="post" onSubmit={handleLoginSubmit} className="space-y-3">
-                  {/* Glass Box Input 1: Username / Email matching Video */}
+                  {/* Input 1: Email or Username */}
                   <div className="relative flex items-center bg-white/[0.04] border border-white/10 focus-within:border-emerald-400/60 focus-within:bg-white/[0.06] rounded-2xl px-3.5 py-2.5 transition-all duration-300 ease-out group">
                     <User size={16} className="text-zinc-400 group-focus-within:text-emerald-400 transition-colors mr-2.5 shrink-0" />
                     <input
                       type="email"
+                      aria-label="Email or Username"
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
                       placeholder="Email or Username"
                       required
-                      className="w-full bg-transparent text-white placeholder:text-zinc-500 text-xs sm:text-sm outline-none"
+                      className="w-full bg-transparent text-white placeholder:text-zinc-400 text-xs sm:text-sm outline-none"
                     />
                   </div>
 
-                  {/* Glass Box Input 2: Password (or OTP notification) matching Video */}
+                  {/* Input 2: Password */}
                   {loginMethod === "password" ? (
                     <div className="relative flex items-center bg-white/[0.04] border border-white/10 focus-within:border-emerald-400/60 focus-within:bg-white/[0.06] rounded-2xl px-3.5 py-2.5 transition-all duration-300 ease-out group">
                       <Lock size={16} className="text-zinc-400 group-focus-within:text-emerald-400 transition-colors mr-2.5 shrink-0" />
                       <input
                         type={showPassword ? "text" : "password"}
+                        aria-label="Password"
                         value={loginPassword}
                         onChange={(e) => setLoginPassword(e.target.value)}
                         placeholder="Password"
                         required
-                        className="w-full bg-transparent text-white placeholder:text-zinc-500 text-xs sm:text-sm outline-none pr-7"
+                        className="w-full bg-transparent text-white placeholder:text-zinc-400 text-xs sm:text-sm outline-none pr-9"
                       />
                       <button
                         type="button"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-pressed={showPassword}
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                        className="absolute right-1.5 p-2 min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-zinc-300 hover:text-white transition-colors cursor-pointer"
                       >
-                        {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                        {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                       </button>
                     </div>
                   ) : (
@@ -644,7 +666,7 @@ export function SignupModal({
                       setLoginMethod((prev) => (prev === "password" ? "otp" : "password"));
                       setSubmitError(null);
                     }}
-                    className="text-zinc-500 hover:text-zinc-300 text-[11px] transition-colors cursor-pointer"
+                    className="text-zinc-300 hover:text-white text-xs py-1.5 px-2 rounded-lg transition-colors cursor-pointer"
                   >
                     {loginMethod === "password" ? "Prefer Email Verification Code?" : "Use Password Instead"}
                   </button>
@@ -652,7 +674,7 @@ export function SignupModal({
               </div>
             </motion.div>
 
-            {/* ─── RIGHT COLUMN: CREATE ACCOUNT FORM (Exact Match to Video frame_001.png) ─── */}
+            {/* Right Column: Create Account Form */}
             <motion.div
               initial={false}
               animate={{
@@ -665,18 +687,26 @@ export function SignupModal({
                 duration: 0.45,
                 ease: [0.16, 1, 0.3, 1],
               }}
+              aria-hidden={authMode !== "signup"}
+              inert={authMode !== "signup" ? true : undefined}
               className={cn(
-                "absolute top-0 left-1/2 w-1/2 h-full px-8 lg:px-10 py-7 flex flex-col justify-between transition-all",
+                "absolute top-0 left-1/2 w-1/2 h-full px-8 lg:px-10 py-8 flex flex-col justify-between transition-all",
                 authMode === "signup"
                   ? "pointer-events-auto z-10"
                   : "pointer-events-none select-none z-0"
               )}
             >
               <div>
-                <h2 id="auth-modal-title" className="text-2xl font-bold text-white tracking-tight">
-                  Create Account
-                </h2>
-                <p className="text-xs text-zinc-400 mt-0.5 mb-3">
+                {isStandalone && authMode === "signup" ? (
+                  <h1 id="auth-modal-title" className="text-2xl font-bold text-white tracking-tight">
+                    Create your workspace
+                  </h1>
+                ) : (
+                  <h2 id={authMode === "signup" ? "auth-modal-title" : undefined} className="text-2xl font-bold text-white tracking-tight">
+                    Create your workspace
+                  </h2>
+                )}
+                <p className="text-xs text-zinc-400 mt-1 mb-3">
                   Start your 14-day free trial &bull; No card required
                 </p>
 
@@ -691,9 +721,9 @@ export function SignupModal({
                     if (error) setSubmitError(error);
                   }}
                   disabled={!ready || isSubmitting}
-                  className="w-full py-2 px-3 rounded-2xl text-xs font-medium text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mb-3"
+                  className="w-full py-2.5 min-h-[40px] px-3 rounded-2xl text-xs font-medium text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mb-3"
                 >
-                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                     <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
                     <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
@@ -703,51 +733,56 @@ export function SignupModal({
                 </button>
 
                 <form method="post" onSubmit={handleSignupSubmit} className="space-y-3">
-                  {/* Glass Box Input 1: Full Name matching Video */}
+                  {/* Input 1: Full Name */}
                   <div className="relative flex items-center bg-white/[0.04] border border-white/10 focus-within:border-emerald-400/60 focus-within:bg-white/[0.06] rounded-2xl px-3.5 py-2.5 transition-all duration-300 ease-out group">
                     <User size={16} className="text-zinc-400 group-focus-within:text-emerald-400 transition-colors mr-2.5 shrink-0" />
                     <input
                       type="text"
+                      aria-label="Full Name"
                       value={signupName}
                       onChange={(e) => setSignupName(e.target.value)}
                       placeholder="Full Name"
                       required
-                      className="w-full bg-transparent text-white placeholder:text-zinc-500 text-xs sm:text-sm outline-none"
+                      className="w-full bg-transparent text-white placeholder:text-zinc-400 text-xs sm:text-sm outline-none"
                     />
                   </div>
 
-                  {/* Glass Box Input 2: Work Email matching Video */}
+                  {/* Input 2: Work Email */}
                   <div className="relative flex items-center bg-white/[0.04] border border-white/10 focus-within:border-emerald-400/60 focus-within:bg-white/[0.06] rounded-2xl px-3.5 py-2.5 transition-all duration-300 ease-out group">
                     <Mail size={16} className="text-zinc-400 group-focus-within:text-emerald-400 transition-colors mr-2.5 shrink-0" />
                     <input
                       type="email"
+                      aria-label="Work Email"
                       value={signupEmail}
                       onChange={(e) => setSignupEmail(e.target.value)}
                       placeholder="Work Email"
                       required
-                      className="w-full bg-transparent text-white placeholder:text-zinc-500 text-xs sm:text-sm outline-none"
+                      className="w-full bg-transparent text-white placeholder:text-zinc-400 text-xs sm:text-sm outline-none"
                     />
                   </div>
 
-                  {/* Glass Box Input 3: Create Password matching Video */}
+                  {/* Input 3: Create Password */}
                   {signupMethod === "password" ? (
                     <div className="relative flex items-center bg-white/[0.04] border border-white/10 focus-within:border-emerald-400/60 focus-within:bg-white/[0.06] rounded-2xl px-3.5 py-2.5 transition-all duration-300 ease-out group">
                       <Lock size={16} className="text-zinc-400 group-focus-within:text-emerald-400 transition-colors mr-2.5 shrink-0" />
                       <input
                         type={showPassword ? "text" : "password"}
+                        aria-label="Create Password"
                         value={signupPassword}
                         onChange={(e) => setSignupPassword(e.target.value)}
                         placeholder="Create Password"
                         required
                         minLength={6}
-                        className="w-full bg-transparent text-white placeholder:text-zinc-500 text-xs sm:text-sm outline-none pr-7"
+                        className="w-full bg-transparent text-white placeholder:text-zinc-400 text-xs sm:text-sm outline-none pr-9"
                       />
                       <button
                         type="button"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-pressed={showPassword}
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                        className="absolute right-1.5 p-2 min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-zinc-300 hover:text-white transition-colors cursor-pointer"
                       >
-                        {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                        {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                       </button>
                     </div>
                   ) : (
@@ -812,7 +847,7 @@ export function SignupModal({
                       setSignupMethod((prev) => (prev === "password" ? "otp" : "password"));
                       setSubmitError(null);
                     }}
-                    className="text-zinc-500 hover:text-zinc-300 text-[11px] transition-colors cursor-pointer"
+                    className="text-zinc-300 hover:text-white text-xs py-1.5 px-2 rounded-lg transition-colors cursor-pointer"
                   >
                     {signupMethod === "password" ? "Prefer Email Verification Code?" : "Use Password Instead"}
                   </button>
@@ -820,7 +855,7 @@ export function SignupModal({
               </div>
             </motion.div>
 
-            {/* ─── LAYER 3: PHYSICAL SLIDING FROSTED GLASS OVERLAY PANEL (HERO MOTION) ─── */}
+            {/* Layer 3: Bespoke StarX Flow Workspace Sliding Preview Panel */}
             <motion.div
               initial={false}
               animate={{ x: authMode === "login" ? "100%" : "0%" }}
@@ -835,37 +870,29 @@ export function SignupModal({
                     }
               }
               style={{
-                background: "linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(8, 14, 11, 0.55) 50%, rgba(255, 255, 255, 0.04) 100%)",
+                background:
+                  "linear-gradient(155deg, rgba(16, 48, 34, 0.42) 0%, rgba(10, 17, 14, 0.92) 55%, rgba(8, 12, 10, 0.96) 100%)",
+                WebkitBackdropFilter: "blur(12px) saturate(150%)",
+                backdropFilter: "blur(12px) saturate(150%)",
               }}
-              className="hidden md:flex absolute top-0 left-0 w-1/2 h-full z-20 flex-col justify-between p-10 overflow-hidden backdrop-blur-2xl border border-white/20 shadow-[0_20px_50px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.25)]"
+              className="hidden md:flex absolute top-0 left-0 w-1/2 h-full z-20 flex-col justify-between p-9 overflow-hidden border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.2)]"
             >
-              {/* Dynamic Specular Edge Highlights matching Video */}
+              {/* Dynamic Specular Edge Highlights */}
               <motion.div
                 animate={{ opacity: authMode === "signup" ? 1 : 0 }}
                 transition={{ duration: 0.35, ease: "easeInOut" }}
-                className="absolute top-0 bottom-0 right-0 w-[2px] bg-gradient-to-b from-transparent via-white/80 to-transparent pointer-events-none shadow-[0_0_12px_rgba(255,255,255,0.5)]"
+                className="absolute top-0 bottom-0 right-0 w-[2px] bg-gradient-to-b from-transparent via-emerald-300/70 to-transparent pointer-events-none"
               />
               <motion.div
                 animate={{ opacity: authMode === "login" ? 1 : 0 }}
                 transition={{ duration: 0.35, ease: "easeInOut" }}
-                className="absolute top-0 bottom-0 left-0 w-[2px] bg-gradient-to-b from-transparent via-white/80 to-transparent pointer-events-none shadow-[0_0_12px_rgba(255,255,255,0.5)]"
+                className="absolute top-0 bottom-0 left-0 w-[2px] bg-gradient-to-b from-transparent via-emerald-300/70 to-transparent pointer-events-none"
               />
 
-              {/* Subtle Ambient Glass Refraction Flare */}
-              <motion.div
-                animate={{
-                  opacity: [0.3, 0.5, 0.3],
-                  scale: [1, 1.05, 1],
-                }}
-                transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-                className="absolute -top-24 -left-24 w-64 h-64 rounded-full bg-white/[0.04] blur-[50px] pointer-events-none"
-              />
-
-              {/* Dynamic Content inside the Sliding Glass Panel */}
+              {/* Dynamic Content inside the Workspace Preview Panel */}
               <div className="relative z-10 w-full h-full">
                 <AnimatePresence initial={false}>
                   {authMode === "signup" ? (
-                    /* STATE A: WELCOME BACK! (Overlay on Left, revealing Create Account on Right) */
                     <motion.div
                       key="overlay-welcome-back"
                       initial={{ opacity: 0, x: -18, filter: "blur(4px)" }}
@@ -874,19 +901,45 @@ export function SignupModal({
                       transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
                       className="absolute inset-0 flex flex-col justify-between"
                     >
-                      <div className="space-y-3 mt-4">
-                        <h3 className="text-3xl lg:text-[34px] font-extrabold text-white tracking-wider leading-tight uppercase font-sans">
-                          WELCOME BACK!
-                        </h3>
-                        <p className="text-xs lg:text-sm text-zinc-300/90 leading-relaxed max-w-[260px]">
-                          Already a Member? Please Login with your credentials.
-                        </p>
+                      <div className="space-y-4">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-emerald-300 bg-emerald-500/10 border border-emerald-400/25 px-2.5 py-1 rounded-full w-fit">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                          StarX Flow Console
+                        </span>
+                        <div className="space-y-2">
+                          <h2 className="text-2xl lg:text-[26px] font-bold text-white tracking-tight leading-snug">
+                            Already running your desk on StarX Flow?
+                          </h2>
+                          <p className="text-xs lg:text-[13px] text-zinc-300 leading-relaxed">
+                            Pick up right where your AI receptionist and inbox left off across WhatsApp, Instagram, and Messenger.
+                          </p>
+                        </div>
+
+                        <div className="rounded-2xl bg-[#080a09]/85 border border-[#edf0ee]/10 p-4 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#a1aaa4] pb-2 border-b border-[#edf0ee]/[0.06] whitespace-nowrap">
+                            <span>Workspace preview</span>
+                            <span className="text-emerald-300">Omnichannel Ready</span>
+                          </div>
+                          {[
+                            { title: "Unified Inbox & Triage", detail: "WhatsApp, Instagram & Messenger in one queue" },
+                            { title: "CRM & Booking Sync", detail: "Auto-qualified leads and live calendar slots" },
+                            { title: "Instant Human Takeover", detail: "1-click handoff with full conversation context" },
+                          ].map((row) => (
+                            <div key={row.title} className="flex items-start gap-2.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-1.5 shrink-0" />
+                              <div>
+                                <p className="text-xs font-medium text-[#edf0ee] leading-snug">{row.title}</p>
+                                <p className="text-[11px] text-[#8c9890] leading-snug">{row.detail}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       </div>
 
-                      <div className="mb-2">
+                      <div className="pt-2">
                         <motion.button
-                          whileHover={{ scale: 1.04, y: -1 }}
-                          whileTap={{ scale: 0.96 }}
+                          whileHover={{ scale: 1.03, y: -1 }}
+                          whileTap={{ scale: 0.97 }}
                           transition={{ type: "spring", stiffness: 400, damping: 25 }}
                           type="button"
                           data-testid="overlay-signin-btn"
@@ -894,7 +947,7 @@ export function SignupModal({
                             setAuthMode("login");
                             setSubmitError(null);
                           }}
-                          className="px-7 py-2.5 rounded-full border border-white/30 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs tracking-wider transition-all backdrop-blur-md shadow-lg flex items-center gap-2 group cursor-pointer"
+                          className="px-7 py-2.5 min-h-[42px] rounded-full border border-emerald-400/35 bg-emerald-500/15 hover:bg-emerald-500/25 text-white font-semibold text-xs tracking-wide transition-all shadow-lg flex items-center gap-2 group cursor-pointer"
                         >
                           <span>Sign In</span>
                           <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
@@ -902,7 +955,6 @@ export function SignupModal({
                       </div>
                     </motion.div>
                   ) : (
-                    /* STATE B: HELLO, FRIEND! (Overlay on Right, revealing Login on Left) */
                     <motion.div
                       key="overlay-hello-friend"
                       initial={{ opacity: 0, x: 18, filter: "blur(4px)" }}
@@ -911,19 +963,45 @@ export function SignupModal({
                       transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
                       className="absolute inset-0 flex flex-col justify-between"
                     >
-                      <div className="space-y-3 mt-4">
-                        <h3 className="text-3xl lg:text-[34px] font-extrabold text-white tracking-wider leading-tight uppercase font-sans">
-                          HELLO, FRIEND!
-                        </h3>
-                        <p className="text-xs lg:text-sm text-zinc-300/90 leading-relaxed max-w-[260px]">
-                          Enter your personal details and start your journey with us.
-                        </p>
+                      <div className="space-y-4">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-emerald-300 bg-emerald-500/10 border border-emerald-400/25 px-2.5 py-1 rounded-full w-fit">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                          Omnichannel Engagement
+                        </span>
+                        <div className="space-y-2">
+                          <h2 className="text-2xl lg:text-[26px] font-bold text-white tracking-tight leading-snug">
+                            Launch your AI front desk in minutes.
+                          </h2>
+                          <p className="text-xs lg:text-[13px] text-zinc-300 leading-relaxed">
+                            Answer customer inquiries around the clock, qualify leads in CRM, and hand off seamlessly to your team.
+                          </p>
+                        </div>
+
+                        <div className="rounded-2xl bg-[#080a09]/85 border border-[#edf0ee]/10 p-4 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#a1aaa4] pb-2 border-b border-[#edf0ee]/[0.06] whitespace-nowrap">
+                            <span>Workspace preview</span>
+                            <span className="text-emerald-300">WhatsApp · IG · Web</span>
+                          </div>
+                          {[
+                            { title: "AI Engine + Knowledge Base", detail: "Grounded replies from your approved playbooks" },
+                            { title: "Automated Booking & Payments", detail: "Confirm slots and deposits inside chat" },
+                            { title: "Operator Copilot & Handoff", detail: "Switch smoothly between AI and staff anytime" },
+                          ].map((row) => (
+                            <div key={row.title} className="flex items-start gap-2.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-1.5 shrink-0" />
+                              <div>
+                                <p className="text-xs font-medium text-[#edf0ee] leading-snug">{row.title}</p>
+                                <p className="text-[11px] text-[#8c9890] leading-snug">{row.detail}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       </div>
 
-                      <div className="mb-2">
+                      <div className="pt-2">
                         <motion.button
-                          whileHover={{ scale: 1.04, y: -1 }}
-                          whileTap={{ scale: 0.96 }}
+                          whileHover={{ scale: 1.03, y: -1 }}
+                          whileTap={{ scale: 0.97 }}
                           transition={{ type: "spring", stiffness: 400, damping: 25 }}
                           type="button"
                           data-testid="overlay-create-account-btn"
@@ -931,7 +1009,7 @@ export function SignupModal({
                             setAuthMode("signup");
                             setSubmitError(null);
                           }}
-                          className="px-7 py-2.5 rounded-full border border-white/30 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs tracking-wider transition-all backdrop-blur-md shadow-lg flex items-center gap-2 group cursor-pointer"
+                          className="px-7 py-2.5 min-h-[42px] rounded-full border border-emerald-400/35 bg-emerald-500/15 hover:bg-emerald-500/25 text-white font-semibold text-xs tracking-wide transition-all shadow-lg flex items-center gap-2 group cursor-pointer"
                         >
                           <span>Create Account</span>
                           <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
@@ -959,64 +1037,89 @@ export function SignupModal({
                   className="space-y-4"
                 >
                   <div>
-                    <h2 className="text-2xl font-bold text-white tracking-tight">
-                      Create Account
-                    </h2>
+                    {isStandalone ? (
+                      <h1 className="text-2xl font-bold text-white tracking-tight">Create your workspace</h1>
+                    ) : (
+                      <h2 className="text-2xl font-bold text-white tracking-tight">Create your workspace</h2>
+                    )}
                     <p className="text-xs text-zinc-400 mt-0.5">
                       Start your 14-day free trial &bull; No card required
                     </p>
                   </div>
 
-                  <form method="post" onSubmit={handleSignupSubmit} className="space-y-3">
-                    <div className="sr-only">
-                      <button type="button" onClick={() => signInWithGoogle()}>Continue with Google</button>
-                    </div>
+                  {/* Google OAuth Button */}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setIsSubmitting(true);
+                      setSubmitError(null);
+                      const { error } = await signInWithGoogle();
+                      setIsSubmitting(false);
+                      if (error) setSubmitError(error);
+                    }}
+                    disabled={!ready || isSubmitting}
+                    className="w-full py-2.5 min-h-[40px] px-3 rounded-2xl text-xs font-medium text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+                    </svg>
+                    <span>Continue with Google</span>
+                  </button>
 
-                    {/* Glass Box Input 1: Full Name */}
+                  <form method="post" onSubmit={handleSignupSubmit} className="space-y-3">
+                    {/* Input 1: Full Name */}
                     <div className="relative flex items-center bg-white/[0.04] border border-white/10 focus-within:border-emerald-400/60 focus-within:bg-white/[0.06] rounded-2xl px-3.5 py-2.5 transition-all duration-300 ease-out group">
                       <User size={16} className="text-zinc-400 group-focus-within:text-emerald-400 transition-colors mr-2.5 shrink-0" />
                       <input
                         type="text"
+                        aria-label="Full Name"
                         value={signupName}
                         onChange={(e) => setSignupName(e.target.value)}
                         placeholder="Full Name"
                         required
-                        className="w-full bg-transparent text-white placeholder:text-zinc-500 text-sm outline-none"
+                        className="w-full bg-transparent text-white placeholder:text-zinc-400 text-sm outline-none"
                       />
                     </div>
 
-                    {/* Glass Box Input 2: Work Email */}
+                    {/* Input 2: Work Email */}
                     <div className="relative flex items-center bg-white/[0.04] border border-white/10 focus-within:border-emerald-400/60 focus-within:bg-white/[0.06] rounded-2xl px-3.5 py-2.5 transition-all duration-300 ease-out group">
                       <Mail size={16} className="text-zinc-400 group-focus-within:text-emerald-400 transition-colors mr-2.5 shrink-0" />
                       <input
                         type="email"
+                        aria-label="Work Email"
                         value={signupEmail}
                         onChange={(e) => setSignupEmail(e.target.value)}
                         placeholder="Work Email"
                         required
-                        className="w-full bg-transparent text-white placeholder:text-zinc-500 text-sm outline-none"
+                        className="w-full bg-transparent text-white placeholder:text-zinc-400 text-sm outline-none"
                       />
                     </div>
 
-                    {/* Glass Box Input 3: Create Password */}
+                    {/* Input 3: Create Password */}
                     {signupMethod === "password" ? (
                       <div className="relative flex items-center bg-white/[0.04] border border-white/10 focus-within:border-emerald-400/60 focus-within:bg-white/[0.06] rounded-2xl px-3.5 py-2.5 transition-all duration-300 ease-out group">
                         <Lock size={16} className="text-zinc-400 group-focus-within:text-emerald-400 transition-colors mr-2.5 shrink-0" />
                         <input
                           type={showPassword ? "text" : "password"}
+                          aria-label="Create Password"
                           value={signupPassword}
                           onChange={(e) => setSignupPassword(e.target.value)}
                           placeholder="Create Password"
                           required
                           minLength={6}
-                          className="w-full bg-transparent text-white placeholder:text-zinc-500 text-sm outline-none pr-7"
+                          className="w-full bg-transparent text-white placeholder:text-zinc-400 text-sm outline-none pr-9"
                         />
                         <button
                           type="button"
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                          aria-pressed={showPassword}
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                          className="absolute right-1.5 p-2 min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-zinc-300 hover:text-white transition-colors cursor-pointer"
                         >
-                          {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                          {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                         </button>
                       </div>
                     ) : (
@@ -1061,51 +1164,110 @@ export function SignupModal({
                   className="space-y-4"
                 >
                   <div>
-                    <h2 className="text-2xl font-bold text-white tracking-tight">
-                      Login
-                    </h2>
+                    {isStandalone ? (
+                      <h1 className="text-2xl font-bold text-white tracking-tight">Sign in to StarX Flow</h1>
+                    ) : (
+                      <h2 className="text-2xl font-bold text-white tracking-tight">Sign in to StarX Flow</h2>
+                    )}
                     <p className="text-xs text-zinc-400 mt-0.5">
-                      Sign in to access your dashboard
+                      Access your omnichannel inbox, CRM, and AI engine
                     </p>
                   </div>
 
-                  <form method="post" onSubmit={handleLoginSubmit} className="space-y-3">
-                    <div className="sr-only">
-                      <button type="button" onClick={() => setLoginMethod("password")}>Password</button>
-                      <button type="button" onClick={() => setLoginMethod("otp")}>Verification Code</button>
-                    </div>
+                  {/* Google OAuth Button */}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setIsSubmitting(true);
+                      setSubmitError(null);
+                      const { error } = await signInWithGoogle();
+                      setIsSubmitting(false);
+                      if (error) setSubmitError(error);
+                    }}
+                    disabled={!ready || isSubmitting}
+                    className="w-full py-2.5 min-h-[40px] px-3 rounded-2xl text-xs font-medium text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+                    </svg>
+                    <span>Continue with Google</span>
+                  </button>
 
-                    {/* Glass Box Input 1: Email or Username */}
+                  {/* Method Selector Tabs */}
+                  <div className="grid grid-cols-2 p-1 bg-white/[0.04] border border-white/10 rounded-xl">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLoginMethod("password");
+                        setSubmitError(null);
+                      }}
+                      className={cn(
+                        "py-2 min-h-[36px] text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5",
+                        loginMethod === "password"
+                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm"
+                          : "text-zinc-300 hover:text-white"
+                      )}
+                    >
+                      <Lock size={13} />
+                      <span>Password</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLoginMethod("otp");
+                        setSubmitError(null);
+                      }}
+                      className={cn(
+                        "py-2 min-h-[36px] text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5",
+                        loginMethod === "otp"
+                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm"
+                          : "text-zinc-300 hover:text-white"
+                      )}
+                    >
+                      <KeyRound size={13} />
+                      <span>Email Code</span>
+                    </button>
+                  </div>
+
+                  <form method="post" onSubmit={handleLoginSubmit} className="space-y-3">
+                    {/* Input 1: Email or Username */}
                     <div className="relative flex items-center bg-white/[0.04] border border-white/10 focus-within:border-emerald-400/60 focus-within:bg-white/[0.06] rounded-2xl px-3.5 py-2.5 transition-all duration-300 ease-out group">
                       <User size={16} className="text-zinc-400 group-focus-within:text-emerald-400 transition-colors mr-2.5 shrink-0" />
                       <input
                         type="email"
+                        aria-label="Email or Username"
                         value={loginEmail}
                         onChange={(e) => setLoginEmail(e.target.value)}
                         placeholder="Email or Username"
                         required
-                        className="w-full bg-transparent text-white placeholder:text-zinc-500 text-sm outline-none"
+                        className="w-full bg-transparent text-white placeholder:text-zinc-400 text-sm outline-none"
                       />
                     </div>
 
-                    {/* Glass Box Input 2: Password */}
+                    {/* Input 2: Password */}
                     {loginMethod === "password" ? (
                       <div className="relative flex items-center bg-white/[0.04] border border-white/10 focus-within:border-emerald-400/60 focus-within:bg-white/[0.06] rounded-2xl px-3.5 py-2.5 transition-all duration-300 ease-out group">
                         <Lock size={16} className="text-zinc-400 group-focus-within:text-emerald-400 transition-colors mr-2.5 shrink-0" />
                         <input
                           type={showPassword ? "text" : "password"}
+                          aria-label="Password"
                           value={loginPassword}
                           onChange={(e) => setLoginPassword(e.target.value)}
                           placeholder="Password"
                           required
-                          className="w-full bg-transparent text-white placeholder:text-zinc-500 text-sm outline-none pr-7"
+                          className="w-full bg-transparent text-white placeholder:text-zinc-400 text-sm outline-none pr-9"
                         />
                         <button
                           type="button"
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                          aria-pressed={showPassword}
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3 text-zinc-400 hover:text-white cursor-pointer"
+                          className="absolute right-1.5 p-2 min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-zinc-300 hover:text-white cursor-pointer"
                         >
-                          {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                          {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                         </button>
                       </div>
                     ) : (

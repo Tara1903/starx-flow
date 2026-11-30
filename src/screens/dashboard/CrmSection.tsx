@@ -60,7 +60,7 @@ function SourceIcon({ source }: { source: string }) {
   if (source === 'instagram') return <Instagram className="w-3.5 h-3.5 text-amber-300" />;
   if (source === 'sms') return <Phone className="w-3.5 h-3.5 text-[#a1aaa4]" />;
   if (source === 'outbound_finder') return <Sparkles className="w-3.5 h-3.5 text-[#34d399]" />;
-  return <Globe className="w-3.5 h-3.5 text-[#727c75]" />;
+  return <Globe className="w-3.5 h-3.5 text-[#8c9890]" />;
 }
 
 const CRM_TABS: Array<{ id: CrmWorkspaceTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
@@ -316,7 +316,7 @@ export function CrmSection() {
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         <div>
           <h1 className={CONSOLE_HEADING}>Revenue CRM & Customer Hub</h1>
-          <p className="text-xs text-[#727c75] mt-0.5">
+          <p className="text-xs text-[#8c9890] mt-0.5">
             Pipeline forecast, 360° customer intelligence, OpenStreetMap prospecting, and automated outreach sequences.
           </p>
         </div>
@@ -390,7 +390,7 @@ export function CrmSection() {
         {(activeTab === 'pipeline' || activeTab === 'directory') && (
           <div className="flex flex-wrap items-center gap-2 flex-1 lg:justify-end">
             <div className="relative min-w-[200px] flex-1 max-w-xs">
-              <Search className="w-3.5 h-3.5 text-[#727c75] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[#8c9890] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
@@ -480,13 +480,13 @@ export function CrmSection() {
         <div className={CONSOLE_PANEL_FLUSH}>
           <div className="px-4 py-3 border-b border-[#edf0ee]/[0.08] flex items-center justify-between">
             <h2 className="text-sm font-medium text-[#edf0ee]">Customer directory</h2>
-            <span className="text-xs text-[#727c75]">{filteredLeads.length} records</span>
+            <span className="text-xs text-[#8c9890]">{filteredLeads.length} records</span>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#edf0ee]/[0.08] text-[11px] font-medium text-[#727c75]">
+                <tr className="border-b border-[#edf0ee]/[0.08] text-[11px] font-medium text-[#8c9890]">
                   <th className="py-3 px-4">Customer & Company</th>
                   <th className="py-3 px-4">Contact</th>
                   <th className="py-3 px-4">Source</th>
@@ -499,7 +499,7 @@ export function CrmSection() {
               <tbody className="divide-y divide-[#edf0ee]/[0.06] text-xs">
                 {filteredLeads.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 px-4 text-center text-[#727c75]">
+                    <td colSpan={7} className="py-12 px-4 text-center text-[#8c9890]">
                       {loading
                         ? 'Loading customers...'
                         : 'No customers match the current filter. Try Open Lead Finder or Add Customer.'}
@@ -519,7 +519,7 @@ export function CrmSection() {
                             <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                           </p>
                           {(lead.company_name || lead.city) && (
-                            <p className="text-[11px] text-[#727c75] flex items-center gap-1 mt-0.5">
+                            <p className="text-[11px] text-[#8c9890] flex items-center gap-1 mt-0.5">
                               <Building2 className="w-3 h-3" />
                               {[lead.company_name, lead.city].filter(Boolean).join(' · ')}
                             </p>
@@ -529,13 +529,13 @@ export function CrmSection() {
                       <td className="py-3 px-4 text-[#a1aaa4] space-y-0.5">
                         {lead.email && (
                           <div className="flex items-center gap-1.5">
-                            <Mail className="w-3 h-3 text-[#727c75]" />
+                            <Mail className="w-3 h-3 text-[#8c9890]" />
                             <span className="truncate max-w-[190px]">{lead.email}</span>
                           </div>
                         )}
                         {lead.phone && (
                           <div className="flex items-center gap-1.5">
-                            <Phone className="w-3 h-3 text-[#727c75]" />
+                            <Phone className="w-3 h-3 text-[#8c9890]" />
                             <span>{lead.phone}</span>
                           </div>
                         )}
@@ -584,7 +584,7 @@ export function CrmSection() {
                             type="button"
                             onClick={() => void deleteLead(lead.id)}
                             aria-label={`Delete ${lead.name}`}
-                            className="p-1.5 rounded-lg text-[#727c75] hover:text-[#f28b8e] hover:bg-[#19201d] cursor-pointer"
+                            className="p-1.5 rounded-lg text-[#8c9890] hover:text-[#f28b8e] hover:bg-[#19201d] cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

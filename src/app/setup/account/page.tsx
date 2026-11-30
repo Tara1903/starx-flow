@@ -134,11 +134,11 @@ export default function AccountStep() {
           
           {/* Owner/Contact Name */}
           <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider block">
+            <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">
               Your Name <span className="text-emerald-400">*</span>
             </label>
             <div className="relative">
-              <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-600" />
+              <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
               <input
                 type="text"
                 value={formData.ownerName}
@@ -146,18 +146,18 @@ export default function AccountStep() {
                 placeholder="e.g. Alex Johnson"
                 required
                 disabled={isLoading || isSaved}
-                className="glass-input w-full rounded-xl py-3 pl-10 pr-4 text-sm text-white placeholder:text-zinc-500"
+                className="glass-input w-full rounded-xl py-3 pl-10 pr-4 text-sm text-white placeholder:text-zinc-400"
               />
             </div>
           </div>
 
           {/* Business Name */}
           <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider block">
+            <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">
               Business Name <span className="text-emerald-400">*</span>
             </label>
             <div className="relative">
-              <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-600" />
+              <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
               <input
                 type="text"
                 value={formData.businessName}
@@ -165,7 +165,7 @@ export default function AccountStep() {
                 placeholder="e.g. Glow Aesthetics"
                 required
                 disabled={isLoading || isSaved}
-                className="glass-input w-full rounded-xl py-3 pl-10 pr-4 text-sm text-white placeholder:text-zinc-500"
+                className="glass-input w-full rounded-xl py-3 pl-10 pr-4 text-sm text-white placeholder:text-zinc-400"
               />
             </div>
           </div>
@@ -176,11 +176,11 @@ export default function AccountStep() {
           
           {/* Industry/Business Type */}
           <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider block">
+            <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">
               Industry <span className="text-emerald-400">*</span>
             </label>
             <div className="relative">
-              <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-600" />
+              <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
               <select
                 value={formData.businessType}
                 onChange={(e) => setFormData({ ...formData, businessType: e.target.value })}
@@ -198,18 +198,18 @@ export default function AccountStep() {
 
           {/* Business Phone (Optional) */}
           <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider block">
-              Business Phone <span className="text-zinc-600">(Optional)</span>
+            <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">
+              Business Phone <span className="text-zinc-400">(Optional)</span>
             </label>
             <div className="relative">
-              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-600" />
+              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
               <input
                 type="tel"
                 value={formData.businessPhone}
                 onChange={(e) => setFormData({ ...formData, businessPhone: e.target.value })}
                 placeholder="e.g. +1 (555) 019-2834"
                 disabled={isLoading || isSaved}
-                className="glass-input w-full rounded-xl py-3 pl-10 pr-4 text-sm text-white placeholder:text-zinc-500"
+                className="glass-input w-full rounded-xl py-3 pl-10 pr-4 text-sm text-white placeholder:text-zinc-400"
               />
             </div>
           </div>

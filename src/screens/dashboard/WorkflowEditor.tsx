@@ -317,7 +317,7 @@ export function WorkflowEditor() {
       case "update_lead":
         return <UserPlus className="w-4 h-4 text-sky-300" />;
       default:
-        return <HelpCircle className="w-4 h-4 text-[#727c75]" />;
+        return <HelpCircle className="w-4 h-4 text-[#8c9890]" />;
     }
   };
 
@@ -466,7 +466,7 @@ export function WorkflowEditor() {
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
-            <span className="text-xs text-[#727c75]">Workflow engine</span>
+            <span className="text-xs text-[#8c9890]">Workflow engine</span>
             <h2 className={CONSOLE_HEADING}>
               {isEditing ? "Edit workflow" : "Create workflow"}
             </h2>
@@ -475,7 +475,7 @@ export function WorkflowEditor() {
 
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 rounded-lg bg-[#121715] border border-[#edf0ee]/[0.08] px-3 py-1.5">
-            <span className="text-xs text-[#727c75]">Status</span>
+            <span className="text-xs text-[#8c9890]">Status</span>
             <button
               type="button"
               role="switch"
@@ -489,11 +489,11 @@ export function WorkflowEditor() {
               <span
                 className={cn(
                   "block w-3.5 h-3.5 rounded-full transition-transform",
-                  isActive ? "translate-x-3.5 bg-[#080a09]" : "translate-x-0 bg-[#727c75]"
+                  isActive ? "translate-x-3.5 bg-[#080a09]" : "translate-x-0 bg-[#8c9890]"
                 )}
               />
             </button>
-            <span className={cn("text-xs font-medium", isActive ? "text-[#4cc38a]" : "text-[#727c75]")}>
+            <span className={cn("text-xs font-medium", isActive ? "text-[#4cc38a]" : "text-[#8c9890]")}>
               {isActive ? "Active" : "Paused"}
             </span>
           </div>
@@ -585,7 +585,7 @@ export function WorkflowEditor() {
           </div>
 
           <div className="border-t border-[#edf0ee]/[0.08] pt-4 space-y-2">
-            <span className="block text-xs font-medium text-[#727c75] mb-1">Load preset</span>
+            <span className="block text-xs font-medium text-[#8c9890] mb-1">Load preset</span>
             <div className="grid grid-cols-1 gap-2">
               <button
                 type="button"
@@ -594,9 +594,9 @@ export function WorkflowEditor() {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-[#edf0ee] group-hover:text-[#34d399]">Off-hours SMS recovery</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-[#727c75]" />
+                  <ChevronRight className="w-3.5 h-3.5 text-[#8c9890]" />
                 </div>
-                <p className="text-xs text-[#727c75] mt-0.5">Auto-task + SMS reply when closed</p>
+                <p className="text-xs text-[#8c9890] mt-0.5">Auto-task + SMS reply when closed</p>
               </button>
 
               <button
@@ -606,9 +606,9 @@ export function WorkflowEditor() {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-[#edf0ee] group-hover:text-[#34d399]">Review invite trigger</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-[#727c75]" />
+                  <ChevronRight className="w-3.5 h-3.5 text-[#8c9890]" />
                 </div>
-                <p className="text-xs text-[#727c75] mt-0.5">Send Google review link on positive chats</p>
+                <p className="text-xs text-[#8c9890] mt-0.5">Send Google review link on positive chats</p>
               </button>
 
               <button
@@ -618,9 +618,9 @@ export function WorkflowEditor() {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-[#edf0ee] group-hover:text-[#34d399]">Urgent complaint alert</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-[#727c75]" />
+                  <ChevronRight className="w-3.5 h-3.5 text-[#8c9890]" />
                 </div>
-                <p className="text-xs text-[#727c75] mt-0.5">Escalate poor ratings to managers</p>
+                <p className="text-xs text-[#8c9890] mt-0.5">Escalate poor ratings to managers</p>
               </button>
             </div>
           </div>
@@ -632,7 +632,7 @@ export function WorkflowEditor() {
             <div className="w-full flex flex-wrap items-center justify-between gap-3 border-b border-[#edf0ee]/[0.08] pb-4 mb-6">
               <div>
                 <h3 className={CONSOLE_SECTION_TITLE}>Linear flow builder</h3>
-                <p className="text-xs text-[#727c75] mt-0.5">
+                <p className="text-xs text-[#8c9890] mt-0.5">
                   Configure trigger, conditions, and automated actions
                 </p>
               </div>
@@ -666,7 +666,7 @@ export function WorkflowEditor() {
                     {index > 0 && (
                       <div className="flex flex-col items-center py-0.5">
                         <div className="w-px h-5 bg-[#edf0ee]/15" />
-                        <ArrowDown className="w-3 h-3 text-[#727c75] -mt-0.5" />
+                        <ArrowDown className="w-3 h-3 text-[#8c9890] -mt-0.5" />
                       </div>
                     )}
 
@@ -687,7 +687,7 @@ export function WorkflowEditor() {
                             {getNodeIcon(step.nodeType)}
                           </div>
                           <div>
-                            <span className="text-[11px] text-[#727c75] capitalize">{step.type}</span>
+                            <span className="text-[11px] text-[#8c9890] capitalize">{step.type}</span>
                             <h4 className="text-xs font-medium text-[#edf0ee]">
                               {step.properties?.label || step.nodeType}
                             </h4>
@@ -757,7 +757,7 @@ export function WorkflowEditor() {
                       <div className="pl-3 space-y-3 border-t border-[#edf0ee]/[0.06] pt-3">
                         {step.nodeType === "whatsapp_message" && (
                           <div>
-                            <label className="block text-xs text-[#727c75] mb-1">Sample trigger message</label>
+                            <label className="block text-xs text-[#8c9890] mb-1">Sample trigger message</label>
                             <input
                               type="text"
                               value={step.properties?.messageSample || ""}
@@ -770,7 +770,7 @@ export function WorkflowEditor() {
 
                         {step.nodeType === "sms_missed_call" && (
                           <div>
-                            <label className="block text-xs text-[#727c75] mb-1">Simulation phone number</label>
+                            <label className="block text-xs text-[#8c9890] mb-1">Simulation phone number</label>
                             <input
                               type="text"
                               value={step.properties?.phoneSample || ""}
@@ -783,7 +783,7 @@ export function WorkflowEditor() {
 
                         {step.nodeType === "new_review" && (
                           <div>
-                            <label className="block text-xs text-[#727c75] mb-1">Google Reviews rating filter</label>
+                            <label className="block text-xs text-[#8c9890] mb-1">Google Reviews rating filter</label>
                             <select
                               value={step.properties?.stars || "5 stars"}
                               onChange={(e) => updateStepProperty(step.id, "stars", e.target.value)}
@@ -799,7 +799,7 @@ export function WorkflowEditor() {
 
                         {step.nodeType === "insta_comment" && (
                           <div>
-                            <label className="block text-xs text-[#727c75] mb-1">Instagram trigger keyword</label>
+                            <label className="block text-xs text-[#8c9890] mb-1">Instagram trigger keyword</label>
                             <input
                               type="text"
                               value={step.properties?.commentKeyword || ""}
@@ -812,7 +812,7 @@ export function WorkflowEditor() {
 
                         {step.nodeType === "web_chat" && (
                           <div>
-                            <label className="block text-xs text-[#727c75] mb-1">Active page name</label>
+                            <label className="block text-xs text-[#8c9890] mb-1">Active page name</label>
                             <input
                               type="text"
                               value={step.properties?.pageName || ""}
@@ -825,7 +825,7 @@ export function WorkflowEditor() {
 
                         {step.nodeType === "keyword_match" && (
                           <div>
-                            <label className="block text-xs text-[#727c75] mb-1">Keywords (comma separated)</label>
+                            <label className="block text-xs text-[#8c9890] mb-1">Keywords (comma separated)</label>
                             <input
                               type="text"
                               value={step.properties?.keywords || ""}
@@ -839,7 +839,7 @@ export function WorkflowEditor() {
                         {step.nodeType === "outside_hours" && (
                           <div className="grid grid-cols-2 gap-3">
                             <div>
-                              <label className="block text-xs text-[#727c75] mb-1">Business hours</label>
+                              <label className="block text-xs text-[#8c9890] mb-1">Business hours</label>
                               <input
                                 type="text"
                                 value={step.properties?.hours || ""}
@@ -849,7 +849,7 @@ export function WorkflowEditor() {
                               />
                             </div>
                             <div>
-                              <label className="block text-xs text-[#727c75] mb-1">Timezone</label>
+                              <label className="block text-xs text-[#8c9890] mb-1">Timezone</label>
                               <select
                                 value={step.properties?.timezone || "EST"}
                                 onChange={(e) => updateStepProperty(step.id, "timezone", e.target.value)}
@@ -882,7 +882,7 @@ export function WorkflowEditor() {
 
                         {step.nodeType === "sentiment_check" && (
                           <div>
-                            <label className="block text-xs text-[#727c75] mb-1">Target sentiment</label>
+                            <label className="block text-xs text-[#8c9890] mb-1">Target sentiment</label>
                             <select
                               value={step.properties?.sentiment || "Negative"}
                               onChange={(e) => updateStepProperty(step.id, "sentiment", e.target.value)}
@@ -897,7 +897,7 @@ export function WorkflowEditor() {
 
                         {step.nodeType === "send_message" && (
                           <div>
-                            <label className="block text-xs text-[#727c75] mb-1">Auto-response message</label>
+                            <label className="block text-xs text-[#8c9890] mb-1">Auto-response message</label>
                             <textarea
                               value={step.properties?.message || ""}
                               onChange={(e) => updateStepProperty(step.id, "message", e.target.value)}
@@ -911,7 +911,7 @@ export function WorkflowEditor() {
                         {step.nodeType === "create_task" && (
                           <div className="space-y-3">
                             <div>
-                              <label className="block text-xs text-[#727c75] mb-1">Task title</label>
+                              <label className="block text-xs text-[#8c9890] mb-1">Task title</label>
                               <input
                                 type="text"
                                 value={step.properties?.title || ""}
@@ -921,7 +921,7 @@ export function WorkflowEditor() {
                               />
                             </div>
                             <div>
-                              <label className="block text-xs text-[#727c75] mb-1">Task description</label>
+                              <label className="block text-xs text-[#8c9890] mb-1">Task description</label>
                               <textarea
                                 value={step.properties?.description || ""}
                                 onChange={(e) => updateStepProperty(step.id, "description", e.target.value)}
@@ -936,7 +936,7 @@ export function WorkflowEditor() {
                         {step.nodeType === "create_appointment" && (
                           <div className="grid grid-cols-2 gap-3">
                             <div>
-                              <label className="block text-xs text-[#727c75] mb-1">Appointment label</label>
+                              <label className="block text-xs text-[#8c9890] mb-1">Appointment label</label>
                               <input
                                 type="text"
                                 value={step.properties?.title || ""}
@@ -946,7 +946,7 @@ export function WorkflowEditor() {
                               />
                             </div>
                             <div>
-                              <label className="block text-xs text-[#727c75] mb-1">Default duration</label>
+                              <label className="block text-xs text-[#8c9890] mb-1">Default duration</label>
                               <select
                                 value={step.properties?.duration || "30m"}
                                 onChange={(e) => updateStepProperty(step.id, "duration", e.target.value)}
@@ -965,7 +965,7 @@ export function WorkflowEditor() {
                         {step.nodeType === "notify_team" && (
                           <div className="grid grid-cols-2 gap-3">
                             <div>
-                              <label className="block text-xs text-[#727c75] mb-1">Notification channel</label>
+                              <label className="block text-xs text-[#8c9890] mb-1">Notification channel</label>
                               <input
                                 type="text"
                                 value={step.properties?.channel || ""}
@@ -975,7 +975,7 @@ export function WorkflowEditor() {
                               />
                             </div>
                             <div>
-                              <label className="block text-xs text-[#727c75] mb-1">Priority</label>
+                              <label className="block text-xs text-[#8c9890] mb-1">Priority</label>
                               <select
                                 value={step.properties?.priority || "Normal"}
                                 onChange={(e) => updateStepProperty(step.id, "priority", e.target.value)}
@@ -991,7 +991,7 @@ export function WorkflowEditor() {
 
                         {step.nodeType === "update_lead" && (
                           <div>
-                            <label className="block text-xs text-[#727c75] mb-1">Set CRM lead status</label>
+                            <label className="block text-xs text-[#8c9890] mb-1">Set CRM lead status</label>
                             <select
                               value={step.properties?.status || "contacted"}
                               onChange={(e) => updateStepProperty(step.id, "status", e.target.value)}
@@ -1015,7 +1015,7 @@ export function WorkflowEditor() {
             <div className="flex flex-col items-center mt-5">
               <div className="w-px h-5 bg-[#edf0ee]/15" />
               <div className="bg-[#0d1210] border border-[#edf0ee]/[0.08] rounded-full px-4 py-1.5 flex items-center gap-1.5 text-xs text-[#a1aaa4]">
-                <Play className="w-3 h-3 text-[#727c75]" />
+                <Play className="w-3 h-3 text-[#8c9890]" />
                 <span>End of flow</span>
               </div>
             </div>

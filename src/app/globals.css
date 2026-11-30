@@ -805,7 +805,7 @@ h3 {
   padding: 8px 12px;
   border-radius: 10px;
   transition: all 150ms var(--ease-snappy);
-  color: #71717a;
+  color: #8c9890;
 }
 
 .mobile-nav-item.active {
@@ -828,7 +828,7 @@ h3 {
   padding: 9px 12px;
   border-radius: 10px;
   transition: all var(--duration-fast) var(--ease-snappy);
-  color: #71717a;
+  color: #8c9890;
   font-size: 13.5px;
   font-weight: 500;
   position: relative;
@@ -1930,4 +1930,107 @@ input[type=range]::-moz-range-thumb {
 /* Safe area utility for floating bottom nav clearance */
 .pb-mobile-nav {
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Lightweight below-the-fold obsidian-emerald surface (no live backdrop compositor pass) */
+.surface-card-emerald {
+  position: relative;
+  background:
+    radial-gradient(ellipse 110% 80% at 50% -20%, rgba(255, 255, 255, 0.14) 0%, transparent 60%),
+    linear-gradient(155deg, rgba(16, 40, 29, 0.94) 0%, rgba(9, 20, 15, 0.96) 55%, rgba(6, 13, 10, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 20px 52px -10px rgba(0, 0, 0, 0.82),
+    0 0 28px rgba(40, 223, 160, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* Skip off-screen layout/paint cost on long landing sections without changing layout metrics */
+.content-defer-fold {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 760px;
+}
+
+/* Public customer-facing theme tokens (dark default + daylight light mode for /book & /pay) */
+[data-public-surface] {
+  --pub-canvas: #080a09;
+  --pub-surface: #0d1210;
+  --pub-elevated: #121715;
+  --pub-text: #edf0ee;
+  --pub-secondary: #b8c4bc;
+  --pub-muted: #8c9890;
+  --pub-border: rgba(237, 240, 238, 0.12);
+  --pub-accent-text: #34d399;
+  --pub-accent-solid: #34d399;
+  --pub-accent-hover: #4cc38a;
+  --pub-accent-on-solid: #041f13;
+  --pub-accent-soft: rgba(52, 211, 153, 0.14);
+  color-scheme: dark;
+}
+
+[data-public-surface][data-public-theme="light"] {
+  --pub-canvas: #f3f6f4;
+  --pub-surface: #ffffff;
+  --pub-elevated: #eaf0ec;
+  --pub-text: #0f1713;
+  --pub-secondary: #314038;
+  --pub-muted: #495950;
+  --pub-border: rgba(15, 23, 19, 0.14);
+  --pub-accent-text: #046c4e;
+  --pub-accent-solid: #047857;
+  --pub-accent-hover: #065f46;
+  --pub-accent-on-solid: #ffffff;
+  --pub-accent-soft: rgba(4, 120, 87, 0.11);
+  color-scheme: light;
+}
+
+/* Accessibility media adaptations: reduced transparency, increased contrast, forced colors */
+@media (prefers-reduced-transparency: reduce) {
+  .volumetric-glass-card,
+  .liquid-glass,
+  .glass-premium,
+  .glass-card-obsidian,
+  .glass-hero,
+  .glass-focus,
+  .glass-dock,
+  .glass-shell,
+  .console-surface-topbar {
+    background: #121715 !important;
+    background-image: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border-color: rgba(237, 240, 238, 0.2) !important;
+  }
+  .console-surface-topbar {
+    background: #080a09 !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :focus-visible {
+    outline: 3px solid #6ee7b7;
+    outline-offset: 2px;
+  }
+  .volumetric-glass-card,
+  .liquid-glass,
+  .glass-premium,
+  .glass-shell,
+  .console-surface-topbar {
+    border-color: rgba(237, 240, 238, 0.36) !important;
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  .volumetric-glass-card,
+  .liquid-glass,
+  .glass-premium,
+  .glass-shell,
+  .console-surface-topbar {
+    border: 1px solid CanvasText !important;
+    forced-color-adjust: auto;
+  }
 }

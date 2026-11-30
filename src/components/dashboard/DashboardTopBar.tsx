@@ -170,7 +170,7 @@ export function DashboardTopBar({ onNewWorkflowClick }: DashboardTopBarProps) {
             <h1 className="text-[15px] sm:text-base font-semibold text-[#edf0ee] tracking-[-0.01em] truncate">
               {details.title}
             </h1>
-            <p className="hidden md:block text-xs text-[#727c75] truncate">
+            <p className="hidden md:block text-xs text-[#8c9890] truncate">
               {details.subtitle}
             </p>
           </div>
@@ -185,7 +185,7 @@ export function DashboardTopBar({ onNewWorkflowClick }: DashboardTopBarProps) {
           aria-label="Open command center search (Ctrl+K)"
           className="hidden sm:inline-flex items-center gap-2 px-3 h-8 rounded-lg bg-[#121715] hover:bg-[#19201d] border border-[#edf0ee]/10 text-xs font-medium text-[#a1aaa4] hover:text-[#edf0ee] transition-colors duration-150 cursor-pointer"
         >
-          <Search className="w-3.5 h-3.5 text-[#727c75]" strokeWidth={1.65} />
+          <Search className="w-3.5 h-3.5 text-[#8c9890]" strokeWidth={1.65} />
           <span className="hidden xl:inline">Search</span>
           <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-[#19201d] border border-[#edf0ee]/10 text-[#a1aaa4]">
             ⌘K
