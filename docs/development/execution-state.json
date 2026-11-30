@@ -62,8 +62,8 @@
     "09": "PARTIALLY COMPLETE"
   },
   "currentPhase": "06",
-  "currentTask": "Close remaining Phase 06 quota, organization entitlement and reporting gaps.",
-  "nextAction": "Verify the immutable local browser snapshot for the invite seat and usage write changes. Design and test atomic quota reservation and align Polar subscription lifecycle with workspace entitlements, then continue operational workflows from the original matrix. Execute hosted gates only with the documented owner inputs.",
+  "currentTask": "Finish remaining Phase 06 quota and entitlement work, then continue local release validation and authorized staging.",
+  "nextAction": "Design and test a durable web-chat quota reservation under concurrent requests. Tie Polar lifecycle to verified workspace entitlements without changing existing historical records. Continue other eligible workflows using the original matrix and run hosted gates only with the documented owner inputs.",
   "baselineScore": {
     "workflowImplemented": 12,
     "workflowVerified": 4,
@@ -114,7 +114,13 @@
     "Aggregate complete, scoped UTC reporting periods for usage",
     "Deduplicate keyed usage events durably per workspace and metric",
     "Atomically reserve team invitation seats under the configured workspace plan",
-    "Copy browser fixtures into the same isolated build for consistent regression results"
+    "Copy browser fixtures into the same isolated build for consistent regression results",
+    "Check in the full 31-migration compatibility replay",
+    "Reuse read-only CI at the requested release SHA",
+    "Scope analytics to the verified workspace and use exact booking and sequence counts",
+    "Add the staging migration preflight, recovery procedure and requested evidence files",
+    "Attribute AI usage to the verified workspace",
+    "Apply a bound to incoming Resend notification and retrieved message streams"
   ],
   "testResults": {
     "lint": "PASS, TypeScript and 295 design-audited files, zero violations",
@@ -135,22 +141,35 @@
     "cleanInstall": "PASS, fresh npm ci --ignore-scripts with updated lockfile; 108 dependencies installed",
     "primaryFixtureJourney": "PASS, local production build and loopback-only synthetic configuration -> public web handoff -> scoped booking -> calendar readback. No live AI or channel delivery.",
     "publicBookingSchedule": "PASS, workspace-local date, closed day, duration, DST, service selection, tenant scoping, overlap and replay after a schedule change",
-    "resendIntake": "PASS, signed event and stubbed provider API backed by a real PostgreSQL transaction, exact mailbox, rollback, retry, deduplication and grants",
+    "resendIntake": "PASS, signed notification, oversize rejection, provider fixture, transactional staff intake, rollback and deduplication",
     "queueRecovery": "PASS, six-job sample improved from five waiting for expiry and zero on next run to zero waiting and five on next run; direct PostgreSQL lease, storage outage and expiry tests passed",
     "webPerformance": "PASS, Meta SDK request attempts from one to zero on home, pricing, login and unauthenticated setup entry; transfer and paint observations recorded in Phase 10",
     "polarPaidOrders": "PASS, signed synthetic webhook, exact order total and buyer, durable idempotent invoice, rollback and retry; no provider checkout",
     "usageTotals": "PASS, capped 5,000-row response replaced with two complete aggregate rows; tenant, UTC period and grants verified",
     "usageWrites": "PASS, exact workspace actor, durable keyed replay, distinct personal and sibling history, failure reporting and grants",
     "teamSeatReservations": "PASS, workspace roles, last seat, duplicate member, plan change, expiry and sibling workspace isolation",
-    "latestBrowserSnapshot": "Running, isolated production build with the newly added invite-seat and usage-outage cases"
+    "latestBrowserSnapshot": "PASS, isolated production build and 236 viewport checks, 105 forms, 48 browser journeys and two focused fixture journeys at the team-seat and scoped usage checkpoint. The separate latest browser rerun is in progress.",
+    "cleanReleaseCheck": "PASS at ae8f8ba, npm ci, lint, SEO, integrity and production build in a clean archive with a system-only environment",
+    "workspaceAnalytics": "PASS, activated workspace scope, exact counts and database failure surfaced",
+    "orchestratorUsage": "PASS, loopback route and deterministic assistant record chat, AI requests and AI conversations in the same workspace ledger",
+    "evidenceIndex": "PASS, all 18 requested evidence documents present with valid local links"
   },
   "gitCommits": [
+    "0641f484431a805b8b7fd255e32309e1bc940263 fix: bound Resend webhook and message payloads",
+    "0a33b28483e38782d6a8e233d54fc207b9689c18 fix: attribute AI usage to its verified workspace",
+    "ae8f8ba053655dec8b4b3ac470cbf8c045580700 docs: complete the requested Codex evidence index",
+    "658358e5e281e02de1eb4bcd44bda3feefe14e0f docs: record staging preflight and recovery procedure",
+    "fc7c696ca5049d67eac613d8e63e533d2d921a4c fix: bind analytics to the verified workspace",
+    "73de865591d1facbe1a0c77a0411b39ae8c1f1b2 ci: run the full check suite for release candidates",
+    "218362e5e015f6274bcf44b93480771bb21a608f test: replay the full migration history in CI",
+    "7eda09c97822942295253b8033c607a82db7660b docs: checkpoint durable usage and workspace seats",
     "af66682fe9b23f8c8549a867861126b7e7073985 fix: persist usage events and reserve workspace invite seats",
     "557dbb8341b62053e0142fb515a86be13a399d7e docs: checkpoint queue, billing, and usage verification",
     "6e20f230d29f30cc1b0d8fd5ad91fa4a978468b6 fix: aggregate complete monthly usage within the verified workspace",
     "5c1f270d2b47e21a2bee5c221a31e1cc33906d74 fix: persist signed Polar subscription order totals",
     "d8803f98223c2e3bf421c7811ca94976652e60c6 perf: limit Meta SDK loading to Instagram setup",
     "bbb03b399d3365a8e201a54f3023b0cf2d1222d9 fix: recover unstarted queue jobs and fence worker writes",
+    "e72402bcc4891cd6d59e1279dc636806e7cbdbfb docs: record booking schedules and Resend intake evidence",
     "d45ca675f4a5830204e1f4f67a177f70f92b72c6 fix: receive verified Resend mail into the staff inbox",
     "1f008a54e4c95e5adae1d7cff90e37d141423c43 fix: respect workspace schedules in public booking",
     "26a24838830411c8bcd6d3d596d8c5eb0c3247e8 docs: checkpoint verified invitation and core workflow progress",
@@ -190,5 +209,5 @@
     "Atomic quota reservation across parallel operations remains open. Event paths without request keys require a separate producer review.",
     "Workspace seat limits use the stored organization plan. Polar subscription changes still need authoritative organization-level reconciliation."
   ],
-  "lastSuccessfulCheckpoint": "Full browser regression at the earlier functional checkpoint, scoped database and provider fixtures, durable usage and team seat tests, and 31-migration compatibility replay."
+  "lastSuccessfulCheckpoint": "Clean release check at ae8f8ba, durable usage and team seats browser regression, 31-migration compatibility replay, and direct analytics, usage and email route checks."
 }
