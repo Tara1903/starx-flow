@@ -79,6 +79,9 @@ function isWidgetOriginPermitted(reqOrigin: string, allowedOrigins: string[]): b
 
 export async function POST(request: Request) {
   try {
+    if (process.env.NODE_ENV === 'production' && !isSupabaseAdminConfigured) {
+      return NextResponse.json({ error: 'Workspace chat is temporarily unavailable.' }, { status: 503, headers: corsHeaders });
+    }
     const clientIp =
       request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
       request.headers.get('x-real-ip') ||
