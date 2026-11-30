@@ -25,4 +25,5 @@ jobs:
       - run: npm run test:seo
       - run: npm run test:integrity
       - run: node ./node_modules/tsx/dist/cli.mjs tests/test-release-auth-containment.ts
+      - run: node ./node_modules/tsx/dist/cli.mjs tests/real-postgres-verification.ts
       - run: npm run build

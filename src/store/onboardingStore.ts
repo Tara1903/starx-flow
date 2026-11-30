@@ -211,10 +211,10 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
         .from('onboarding_progress')
         .select('*')
         .eq('user_id', user.id)
-        .single();
+        .maybeSingle();
 
       if (error) {
-        console.warn('[StarX Onboarding] DB Table onboarding_progress not ready yet. Using offline/local storage.');
+        console.warn('[StarX Onboarding] Could not load saved setup progress.');
       } else if (data) {
         const completedSteps: string[] = data.completed_steps || [];
         const skippedSteps: string[] = data.skipped_steps || [];
@@ -223,7 +223,7 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
         const steps = computeStepStates(DEFAULT_STEPS, completedSteps, skippedSteps, currentStep);
         
         const newState = {
-          isComplete: data.is_complete || false,
+          isComplete: Boolean(user.onboardingComplete),
           currentStep,
           completedSteps,
           skippedSteps,
@@ -276,12 +276,14 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
       const user = useAuthStore.getState().user;
       if (!user) return;
       saveToLocalStorage({ ...get(), ...newState } as any, user.id);
-      await supabase.from('onboarding_progress').update({
+      const { error } = await supabase.from('onboarding_progress').upsert({
+        user_id: user.id,
         completed_steps: newCompleted,
         current_step: stepId,
         last_active_step: stepId,
         last_active_at: new Date().toISOString(),
-      }).eq('user_id', user.id);
+      }, { onConflict: 'user_id', defaultToNull: false });
+      if (error) throw error;
     } catch (e) {
       console.warn('[StarX Onboarding] completeStep DB sync failed:', e);
     }
@@ -306,12 +308,14 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
       const user = useAuthStore.getState().user;
       if (!user) return;
       saveToLocalStorage({ ...get(), ...newState } as any, user.id);
-      await supabase.from('onboarding_progress').update({
+      const { error } = await supabase.from('onboarding_progress').upsert({
+        user_id: user.id,
         skipped_steps: newSkipped,
         current_step: stepId,
         last_active_step: stepId,
         last_active_at: new Date().toISOString(),
-      }).eq('user_id', user.id);
+      }, { onConflict: 'user_id', defaultToNull: false });
+      if (error) throw error;
     } catch (e) {
       console.warn('[StarX Onboarding] skipStep DB sync failed:', e);
     }
@@ -333,11 +337,13 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
       const user = useAuthStore.getState().user;
       if (!user) return;
       saveToLocalStorage({ ...get(), ...newState } as any, user.id);
-      await supabase.from('onboarding_progress').update({
+      const { error } = await supabase.from('onboarding_progress').upsert({
+        user_id: user.id,
         current_step: stepId,
         last_active_step: stepId,
         last_active_at: new Date().toISOString(),
-      }).eq('user_id', user.id);
+      }, { onConflict: 'user_id', defaultToNull: false });
+      if (error) throw error;
     } catch (e) {
       console.warn('[StarX Onboarding] setCurrentStep DB sync failed:', e);
     }
@@ -346,9 +352,9 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
   updateAIConfig: (config: Partial<AIConfig>) => {
     set(state => {
       const newConfig = { ...state.aiConfig, ...config };
-      // Can't easily get user.id synchronously here without rewriting the store logic.
-      // The DB save action (saveAIConfig) will persist it properly anyway.
-      saveToLocalStorage({ ...state, aiConfig: newConfig } as any);
+      const userId = useAuthStore.getState().user?.id;
+      if (userId) saveToLocalStorage({ ...state, aiConfig: newConfig } as any, userId);
+      else if (!isSupabaseConfigured) saveToLocalStorage({ ...state, aiConfig: newConfig } as any);
       return { aiConfig: newConfig };
     });
   },
@@ -360,14 +366,16 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
       const user = useAuthStore.getState().user;
       if (!user) return;
 
-      await supabase.from('onboarding_progress').update({
+      const { error } = await supabase.from('onboarding_progress').upsert({
+        user_id: user.id,
         ai_business_name: aiConfig.businessName,
         ai_tone: aiConfig.tone,
         ai_faqs: aiConfig.faqs,
         ai_response_style: aiConfig.responseStyle,
         ai_business_hours: aiConfig.businessHours,
         ai_handoff_rules: aiConfig.handoffRules,
-      }).eq('user_id', user.id);
+      }, { onConflict: 'user_id', defaultToNull: false });
+      if (error) throw error;
     } catch (e) {
       console.warn('[StarX Onboarding] saveAIConfig DB sync failed:', e);
     }
@@ -389,9 +397,11 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
       saveToLocalStorage({ ...get(), testResults: newResults } as any, user.id);
 
       const updateField = `test_${channel}_sent`;
-      await supabase.from('onboarding_progress').update({
+      const { error } = await supabase.from('onboarding_progress').upsert({
+        user_id: user.id,
         [updateField]: true
-      }).eq('user_id', user.id);
+      }, { onConflict: 'user_id', defaultToNull: false });
+      if (error) throw error;
     } catch (e) {
       console.warn('[StarX Onboarding] markTestSent DB sync failed:', e);
     }

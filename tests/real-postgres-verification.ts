@@ -1054,6 +1054,24 @@ async function runRealPostgresTests() {
   );
   await db.query('reset role');
 
+  const onboardingMigration = fs.readFileSync(
+    path.join(process.cwd(), 'supabase/migrations/20261130160955_persist_owner_onboarding_progress.sql'),
+    'utf-8'
+  );
+  await db.exec(onboardingMigration);
+  await db.query('select set_config($1, $2, false)', ['request.jwt.claim.sub', ownerId]);
+  await db.query('set role authenticated');
+  await db.query(
+    "insert into onboarding_progress (user_id, completed_steps) values ($1, ARRAY['account']) on conflict (user_id) do update set completed_steps = excluded.completed_steps",
+    [ownerId]
+  );
+  const onboarding = await db.query<{ completed_steps: string[] }>('select completed_steps from onboarding_progress');
+  assert(onboarding.rows[0]?.completed_steps.includes('account'), 'onboarding creates and persists an owner draft');
+  await db.query('select set_config($1, $2, false)', ['request.jwt.claim.sub', '00000000-0000-4000-8000-000000000090']);
+  const otherDrafts = await db.query('select completed_steps from onboarding_progress');
+  assert(otherDrafts.rows.length === 0, 'onboarding draft reads are restricted to the owner');
+  await db.query('reset role');
+
   console.log('\n========================================================================');
   console.log(`REAL POSTGRESQL TEST RESULTS: ${passed} PASSED, ${failed} FAILED`);
   console.log('========================================================================\n');
