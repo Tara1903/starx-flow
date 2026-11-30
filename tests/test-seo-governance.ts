@@ -97,6 +97,9 @@ async function runSeoGovernanceTests() {
   assert(
     disallowList.includes('/admin/') &&
     disallowList.includes('/dashboard/') &&
+    disallowList.includes('/dashboard$') &&
+    disallowList.includes('/dashboard?') &&
+    disallowList.includes('/signup/invite?') &&
     disallowList.includes('/setup/') &&
     disallowList.includes('/api/'),
     'Robots.txt strictly disallows private admin, dashboard, setup, and api paths'

@@ -1,6 +1,9 @@
 import { MetadataRoute } from 'next';
 import { SEO_CONFIG } from '@/lib/seoConfig';
 
+const privateRoutes = ['/dashboard', '/admin', '/setup', '/api', '/cursor-playground', '/pay', '/signup/invite'];
+const privatePaths = privateRoutes.flatMap(route => [route + '$', route + '/', route + '?']);
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
@@ -8,7 +11,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/dashboard/', '/admin/', '/setup/', '/api/', '/cursor-playground/'],
+        disallow: privatePaths,
       },
       // 2. Commercial AI Search Retrieval & Answer Engines (Real-time citation indexers)
       {
@@ -18,7 +21,7 @@ export default function robots(): MetadataRoute.Robots {
           'Claude-SearchBot',
         ],
         allow: ['/', '/llms.txt'],
-        disallow: ['/dashboard/', '/admin/', '/setup/', '/api/', '/cursor-playground/'],
+        disallow: privatePaths,
       },
       // 3. User-Triggered Interactive Fetching (On-demand URL retrieval by end users)
       {
@@ -26,7 +29,7 @@ export default function robots(): MetadataRoute.Robots {
           'ChatGPT-User',
         ],
         allow: ['/', '/llms.txt'],
-        disallow: ['/dashboard/', '/admin/', '/setup/', '/api/', '/cursor-playground/'],
+        disallow: privatePaths,
       },
       // 4. Foundation Model Training & Data Mining (Authorized for StarX-Flow AI discovery)
       {
@@ -37,7 +40,7 @@ export default function robots(): MetadataRoute.Robots {
           'Applebot-Extended',
         ],
         allow: ['/', '/llms.txt'],
-        disallow: ['/dashboard/', '/admin/', '/setup/', '/api/', '/cursor-playground/'],
+        disallow: privatePaths,
       },
       // 5. Aggressive Bulk Scrapers & Low-Attribution Harvesters
       {
