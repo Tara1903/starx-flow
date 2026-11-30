@@ -63,8 +63,18 @@ export async function startFixture() {
         customer_name:body.p_customer_name, customer_email:body.p_customer_email, customer_phone:body.p_customer_phone,
         service_name:body.p_service_name, start_time:body.p_start_time, end_time:body.p_end_time,
         timezone:body.p_timezone, status:body.p_status, notes:body.p_notes,
+        booking_request_key: body.p_request_key, booking_request_hash: body.p_request_hash,
       };
       const appointments = tables.get('appointments') ?? [];
+      const active = appointments.filter(existing => existing.organization_id === row.organization_id);
+      const original = row.booking_request_key && active.find(existing => existing.booking_request_key === row.booking_request_key);
+      if (original) return send(200, original.booking_request_hash === row.booking_request_hash
+        ? { success: true, appointment: original, deduplicated: true }
+        : { success: false, error: 'IDEMPOTENCY_KEY_REUSED' });
+      if (active.some(existing => ['confirmed','scheduled'].includes(existing.status) &&
+        Date.parse(existing.start_time) < Date.parse(row.end_time) && Date.parse(existing.end_time) > Date.parse(row.start_time))) {
+        return send(200, { success: false, error: 'SLOT_CONFLICT' });
+      }
       appointments.push(row); tables.set('appointments', appointments);
       return send(200, { success: true, appointment: row });
     }
@@ -86,6 +96,9 @@ export async function startFixture() {
     const selected = rows.filter(row => [...url.searchParams].every(([key,value]) => {
       if (value.startsWith('eq.')) return String(row[key]) === value.slice(3);
       if (value.startsWith('gte.')) return Date.parse(row[key]) >= Date.parse(value.slice(4));
+      if (value.startsWith('gt.')) return Date.parse(row[key]) > Date.parse(value.slice(3));
+      if (value.startsWith('lt.')) return Date.parse(row[key]) < Date.parse(value.slice(3));
+      if (value.startsWith('neq.')) return String(row[key]) !== value.slice(4);
       if (value === 'is.null') return row[key] == null;
       if (value.startsWith('in.(')) return value.slice(4,-1).split(',').includes(String(row[key]));
       return true;

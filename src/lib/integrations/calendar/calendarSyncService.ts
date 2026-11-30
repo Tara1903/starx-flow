@@ -24,6 +24,7 @@ export interface AvailabilityCheckOptions {
   date: string; // YYYY-MM-DD
   durationMinutes?: number;
   timeZone?: string;
+  requestedSlots?: Array<Pick<CalendarSlot, 'startTime' | 'endTime'>>;
 }
 
 export interface ConnectedCalendarRecord {
@@ -347,7 +348,7 @@ export class CalendarSyncService {
   /**
    * Retrieves active calendar connections for an organization with decrypted tokens.
    */
-  static async getActiveConnections(organizationId: string): Promise<ConnectedCalendarRecord[]> {
+  static async getActiveConnections(organizationId: string, requireComplete = false): Promise<ConnectedCalendarRecord[]> {
     const records: ConnectedCalendarRecord[] = [];
 
     // Query in-memory first
@@ -364,20 +365,28 @@ export class CalendarSyncService {
     if (isSupabaseAdminConfigured) {
       try {
         const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-        const { data: accounts } = await client
+        const { data: accounts, error } = await client
           .from('connected_accounts')
           .select('*, external_calendars(*)')
           .eq('organization_id', organizationId)
           .eq('status', 'connected');
+        if (error && requireComplete) throw error;
 
         if (accounts && accounts.length > 0) {
           for (const acc of accounts) {
+            if (acc.provider !== 'google_calendar' && acc.provider !== 'microsoft_calendar') continue;
             const creds = CredentialEncryption.tryDecrypt<{ accessToken: string; refreshToken?: string }>(
               acc.encrypted_credentials
             );
 
-            const cal = acc.external_calendars?.[0];
-            if (creds && cal && cal.sync_enabled) {
+            const calendars = acc.external_calendars || [];
+            const enabled = requireComplete ? calendars.filter((cal: { sync_enabled: boolean }) => cal.sync_enabled) : calendars.slice(0, 1);
+            for (const cal of enabled) {
+              if (!cal.sync_enabled) continue;
+              if (!creds?.accessToken) {
+                if (requireComplete) throw new Error('Connected calendar credentials are unavailable.');
+                continue;
+              }
               records.push({
                 id: acc.id,
                 organizationId: acc.organization_id,
@@ -394,8 +403,8 @@ export class CalendarSyncService {
             }
           }
         }
-      } catch {
-        // Continue
+      } catch (error) {
+        if (requireComplete) throw error;
       }
     }
 
@@ -411,12 +420,18 @@ export class CalendarSyncService {
     hasConnectedCalendar: boolean;
     activeProvider?: CalendarProvider;
   }> {
-    const { organizationId, date, durationMinutes = 60, timeZone = 'Europe/Berlin' } = options;
+    const { organizationId, date, durationMinutes = 60, requestedSlots } = options;
 
     // Define standard business hour slots: 09:00 - 18:00
     const slotTimes = ['09:00', '10:00', '11:00', '12:00', '14:00', '15:00', '16:00', '17:00'];
-    const dayStart = `${date}T00:00:00.000Z`;
-    const dayEnd = `${date}T23:59:59.999Z`;
+    const candidates = requestedSlots ?? slotTimes.map((time) => {
+      const startTime = `${date}T${time}:00.000Z`;
+      const endTime = new Date(Date.parse(startTime) + durationMinutes * 60_000).toISOString();
+      return { startTime, endTime };
+    });
+    if (!candidates.length) return { date, slots: [], hasConnectedCalendar: false };
+    const dayStart = requestedSlots ? candidates[0].startTime : `${date}T00:00:00.000Z`;
+    const dayEnd = requestedSlots ? candidates[candidates.length - 1].endTime : `${date}T23:59:59.999Z`;
 
     // 1. Fetch internal appointments from Database / Memory
     const busyWindows: Array<{ start: number; end: number; source: string }> = [];
@@ -424,13 +439,15 @@ export class CalendarSyncService {
     if (isSupabaseAdminConfigured) {
       try {
         const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-        const { data: dbApts } = await client
+        let query = client
           .from('appointments')
           .select('start_time, end_time, status')
           .eq('organization_id', organizationId)
-          .neq('status', 'cancelled')
-          .gte('start_time', dayStart)
-          .lte('start_time', dayEnd);
+          .lt('start_time', dayEnd)
+          .gt('end_time', dayStart);
+        query = requestedSlots ? query.in('status', ['scheduled', 'confirmed']) : query.neq('status', 'cancelled');
+        const { data: dbApts, error } = await query;
+        if (error && requestedSlots) throw error;
 
         if (dbApts) {
           for (const apt of dbApts) {
@@ -441,13 +458,13 @@ export class CalendarSyncService {
             });
           }
         }
-      } catch {
-        // Fallback
+      } catch (error) {
+        if (requestedSlots) throw error;
       }
     }
 
     // 2. Query external connected calendars (Google / Microsoft Outlook)
-    const connections = await this.getActiveConnections(organizationId);
+    const connections = await this.getActiveConnections(organizationId, Boolean(requestedSlots));
     let activeProvider: CalendarProvider | undefined;
 
     for (const conn of connections) {
@@ -474,16 +491,15 @@ export class CalendarSyncService {
           }
         }
       } catch (err) {
+        if (requestedSlots) throw err;
         console.warn(`[CalendarSyncService] Error querying ${conn.provider} for ${organizationId}:`, err);
       }
     }
 
     // 3. Compute slot availability against combined busy windows
-    const slots: CalendarSlot[] = slotTimes.map((time) => {
-      const startTime = `${date}T${time}:00.000Z`;
-      const startMs = new Date(startTime).getTime();
-      const endMs = startMs + durationMinutes * 60 * 1000;
-      const endTime = new Date(endMs).toISOString();
+    const slots: CalendarSlot[] = candidates.map(({ startTime, endTime }) => {
+      const startMs = Date.parse(startTime);
+      const endMs = Date.parse(endTime);
 
       const conflict = busyWindows.find((w) => startMs < w.end && endMs > w.start);
 

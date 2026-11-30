@@ -25,7 +25,8 @@ export default function PublicBookingPage() {
   const [timezone, setTimezone] = useState("Europe/Berlin");
   const [services, setServices] = useState<PublicService[]>([]);
   const [selectedService, setSelectedService] = useState("");
-  const [date, setDate] = useState(() => new Date(Date.now() + 86400000).toISOString().slice(0, 10));
+  const [date, setDate] = useState("");
+  const [calendarDate, setCalendarDate] = useState("");
   const [availableSlots, setAvailableSlots] = useState<string[]>([]);
   const [selectedHour, setSelectedHour] = useState("");
   const pendingRequest = useRef<{ payload: string; key: string } | null>(null);
@@ -51,7 +52,10 @@ export default function PublicBookingPage() {
       setAvailableSlots([]);
       setSelectedHour("");
       try {
-        const res = await fetch(`/api/booking/${encodeURIComponent(orgId)}?date=${encodeURIComponent(date)}`, {
+        const query = new URLSearchParams();
+        if (date) query.set("date", date);
+        if (selectedService) query.set("service", selectedService);
+        const res = await fetch(`/api/booking/${encodeURIComponent(orgId)}?${query}`, {
           signal: controller.signal,
         });
         const data = await res.json();
@@ -65,9 +69,7 @@ export default function PublicBookingPage() {
         setTimezone(data.timezone || "Europe/Berlin");
         const catalog: PublicService[] = Array.isArray(data.services) ? data.services : [];
         setServices(catalog);
-        setSelectedService((previous) => catalog.some((service) => service.name === previous)
-          ? previous
-          : catalog[0]?.name || "Consultation");
+        setCalendarDate(data.date);
         const slots: string[] = Array.isArray(data.availableSlots) ? data.availableSlots : [];
         setAvailableSlots(slots);
         if (slots.length > 0) setSelectedHour(slots[0].slice(0, 5));
@@ -79,7 +81,7 @@ export default function PublicBookingPage() {
     };
     void loadAvailability();
     return () => controller.abort();
-  }, [orgId, date]);
+  }, [orgId, date, selectedService]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,8 +94,8 @@ export default function PublicBookingPage() {
         customerName,
         customerEmail,
         customerPhone,
-        serviceName: selectedService || "Consultation",
-        date,
+        serviceName: selectedService || services[0]?.name || "Consultation",
+        date: calendarDate,
         startHour: selectedHour,
         notes,
       });
@@ -169,7 +171,7 @@ export default function PublicBookingPage() {
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-[var(--pub-muted)]">Scheduled Time</span>
-                <span className="text-[var(--pub-text)] font-mono">{new Date(confirmed.startTime).toLocaleString()}</span>
+                <span className="text-[var(--pub-text)] font-mono">{new Date(confirmed.startTime).toLocaleString(undefined, { timeZone: timezone })}</span>
               </div>
             </div>
 
@@ -194,13 +196,16 @@ export default function PublicBookingPage() {
                 <label htmlFor="book-service" className="block text-[var(--pub-secondary)] mb-1.5 font-medium">Service *</label>
                 <select
                   id="book-service"
-                  value={selectedService}
-                  onChange={(e) => setSelectedService(e.target.value)}
+                  value={selectedService || services[0]?.name || "Consultation"}
+                  onChange={(e) => {
+                    setSelectedHour("");
+                    setSelectedService(e.target.value);
+                  }}
                   className="w-full rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-[var(--pub-text)] outline-none focus:border-[var(--pub-accent-solid)]"
                 >
                   {services.length > 0 ? (
                     services.map((s) => (
-                      <option key={s.id} value={s.name}>
+                      <option key={s.id || s.name} value={s.name}>
                         {s.name} — EUR {s.priceEur} ({s.durationMinutes}m)
                       </option>
                     ))
@@ -215,8 +220,12 @@ export default function PublicBookingPage() {
                 <input
                   id="book-date"
                   type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
+                  value={date || calendarDate}
+                  onChange={(e) => {
+                    if (!e.target.value) return;
+                    setSelectedHour("");
+                    setDate(e.target.value);
+                  }}
                   required
                   className="w-full rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-[var(--pub-text)] outline-none focus:border-[var(--pub-accent-solid)]"
                 />

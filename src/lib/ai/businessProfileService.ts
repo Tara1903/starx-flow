@@ -81,14 +81,15 @@ export class BusinessProfileService {
    */
   static async getProfile(
     organizationId: string,
-    fallbackUserId?: string
+    fallbackUserId?: string,
+    verifiedWorkspace = false,
   ): Promise<BusinessReceptionistProfile> {
     if (!organizationId || organizationId === 'default-org') {
       return this.createStarXPlatformProfile(organizationId || 'default-org');
     }
 
     // 1. Check explicit cached profile first
-    if (this.inMemoryProfiles.has(organizationId)) {
+    if (!verifiedWorkspace && this.inMemoryProfiles.has(organizationId)) {
       return this.inMemoryProfiles.get(organizationId)!;
     }
 
@@ -96,11 +97,11 @@ export class BusinessProfileService {
     if (isSupabaseAdminConfigured && (isValidUuid(organizationId) || isValidUuid(fallbackUserId))) {
       try {
         const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-        const dbOrgId =
+        const dbOrgId = verifiedWorkspace ? organizationId :
           (await lookupExistingOrganizationId(fallbackUserId || organizationId, organizationId)) ||
           organizationId;
 
-        if (this.inMemoryProfiles.has(dbOrgId)) {
+        if (!verifiedWorkspace && this.inMemoryProfiles.has(dbOrgId)) {
           return this.inMemoryProfiles.get(dbOrgId)!;
         }
 
@@ -109,6 +110,7 @@ export class BusinessProfileService {
           .select('*')
           .eq('organization_id', dbOrgId)
           .maybeSingle();
+        if (error && verifiedWorkspace) throw error;
 
         if (!error && data) {
           const profile: BusinessReceptionistProfile = {
@@ -179,7 +181,8 @@ export class BusinessProfileService {
             updatedAt: new Date().toISOString(),
           };
         }
-      } catch {
+      } catch (error) {
+        if (verifiedWorkspace) throw error;
         // Fallback below
       }
     }

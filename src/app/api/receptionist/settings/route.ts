@@ -10,12 +10,21 @@ const DayHoursSchema = z.object({
   closed: z.boolean(),
 });
 
+function isCalendarTimezone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const ReceptionistSettingsUpdateSchema = z
   .object({
     businessName: z.string().trim().min(1).max(160).optional(),
     businessType: z.string().trim().max(100).optional(),
     description: z.string().trim().max(1000).optional(),
-    timezone: z.string().trim().min(1).max(80).optional(),
+    timezone: z.string().trim().min(1).max(80).refine(isCalendarTimezone, 'Choose a valid time zone').optional(),
     location: z.string().trim().max(200).optional(),
     contactPhone: z.string().trim().max(60).optional(),
     contactEmail: z.string().trim().max(160).optional(),

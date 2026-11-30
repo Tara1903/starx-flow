@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { invitedWorkspace, personalWorkspace, startFixture, tables } from './fixture.mjs';
+
+const origin = 'http://127.0.0.1:3243';
+const fixture = await startFixture();
+let browser;
+try {
+  const workspace = personalWorkspace.id;
+  const other = invitedWorkspace.id;
+  const endpoint = `${origin}/api/booking/${workspace}`;
+  const date = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+  const weekday = new Intl.DateTimeFormat('en', { timeZone: 'UTC', weekday: 'long' }).format(new Date(date)).toLowerCase();
+  const schedule = { [weekday]: { open: '09:30', close: '12:30', closed: false } };
+  const services = [{ id: 'short', name: 'Trim', durationMinutes: 30 }, { id: 'long', name: 'Full Treatment', durationMinutes: 90 }];
+  const owner = tables.get('organization_members')[0].user_id;
+  tables.get('organizations').push(invitedWorkspace);
+  tables.get('organization_members').push({ organization_id: other, user_id: owner, role: 'owner' });
+  const profiles = [workspace, other].map(organization_id => ({
+    organization_id, business_name: 'Fixture Studio', timezone: 'Asia/Kolkata', opening_hours: schedule, services,
+  }));
+  tables.set('business_receptionist_profiles', profiles);
+  tables.set('appointments', [{
+    id: '1ac5919c-b158-4454-af85-0bb67be34505', organization_id: workspace, status: 'scheduled',
+    start_time: `${date}T03:00:00Z`, end_time: `${date}T04:30:00Z`,
+  }]);
+
+  const own = await fetch(`${endpoint}?date=${date}&service=Full%20Treatment`);
+  assert.equal(own.status, 200);
+  assert.deepEqual((await own.json()).availableSlots, ['10:30 - 12:00']);
+  const neighbor = await fetch(`${origin}/api/booking/${other}?date=${date}&service=Full%20Treatment`);
+  assert.equal(neighbor.status, 200);
+  assert.deepEqual((await neighbor.json()).availableSlots, ['09:30 - 11:00', '10:30 - 12:00']);
+
+  browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage();
+  await page.goto(`${origin}/book/${workspace}`);
+  await page.getByLabel('Preferred Date').fill(date);
+  await page.getByLabel('Service').selectOption('Full Treatment');
+  await page.getByRole('button', { name: '10:30 - 12:00', exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: '11:30 - 12:00', exact: true }).count(), 0);
+
+  const payload = { customerName: 'Fixture Guest', customerEmail: 'guest@example.test', serviceName: 'Full Treatment', date, startHour: '10:30' };
+  const create = (body, key) => fetch(endpoint, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key }, body: JSON.stringify(body),
+  });
+  assert.equal((await create({ ...payload, startHour: '09:30' }, 'overlap-attempt')).status, 409);
+  assert.equal((await create({ ...payload, startHour: '11:30' }, 'outside-hours')).status, 422);
+  assert.equal((await create({ ...payload, serviceName: 'Unlisted' }, 'unknown-service')).status, 422);
+  const response = await create(payload, 'valid-reservation');
+  assert.equal(response.status, 201);
+  const appointment = await response.json();
+  assert.equal(appointment.startTime, `${date}T05:00:00.000Z`);
+  assert.equal(appointment.endTime, `${date}T06:30:00.000Z`);
+  assert.equal(tables.get('appointments').find(row => row.id === appointment.appointmentId).timezone, 'Asia/Kolkata');
+  profiles[0].opening_hours = { [weekday]: { closed: true } };
+  const retry = await create(payload, 'valid-reservation');
+  assert.equal(retry.status, 200);
+  assert.equal((await retry.json()).appointmentId, appointment.appointmentId);
+  assert.equal((await create({ ...payload, customerName: 'Different Guest' }, 'valid-reservation')).status, 422);
+  console.log('Public booking fixture passed: browser service selection, tenant scoping, overlap, duration, UTC persistence and replay.');
+} finally {
+  await browser?.close();
+  fixture.closeAllConnections();
+  await new Promise(resolve => fixture.close(resolve));
+}

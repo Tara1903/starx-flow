@@ -45,7 +45,7 @@ try {
   if(!ready || app.child.exitCode!==null)throw Error('Isolated app did not start');
   const suite = name => launch([path.join(root,'tests/user-behavior',name+'.mjs')],root).done;
   const results=[];
-  for (const name of ['public','forms','interactions','primary-journey']) results.push(await suite(name));
+  for (const name of ['public','forms','interactions','primary-journey','public-booking']) results.push(await suite(name));
   process.exitCode=results.every(code=>code===0)?0:1;
 } finally {
   if(app){app.child.kill();await app.done;}

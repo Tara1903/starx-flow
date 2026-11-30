@@ -28,6 +28,19 @@ function hash(value: string) {
   return createHash('sha256').update(value).digest('hex');
 }
 
+export function appointmentConfirmationCode(id: string): string {
+  return `SF-${id.replace(/-/g, '').slice(0, 12).toUpperCase()}`;
+}
+
+export async function readAppointmentReplay(organizationId: string, request: NonNullable<Reservation['request']>) {
+  const { data, error } = await supabaseAdmin.from('appointments')
+    .select('id,status,start_time,end_time,service_name,booking_request_hash')
+    .eq('organization_id', organizationId).eq('booking_request_key', hash(request.key)).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return data.booking_request_hash === hash(request.digest) ? { appointment: data } : { keyReused: true };
+}
+
 export async function reserveAppointment(input: Reservation): Promise<ReservationResult> {
   const start = Date.parse(input.startTime);
   const end = Date.parse(input.endTime);

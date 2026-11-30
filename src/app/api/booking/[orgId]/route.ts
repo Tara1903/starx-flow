@@ -7,6 +7,9 @@ import { IdentityResolver } from '@/lib/crm/identityResolver';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import { appointmentConfirmationCode, readAppointmentReplay } from '@/lib/booking/appointmentReservation';
+import { isValidCalendarDate, nextWorkspaceDate, publicSchedule, serviceDuration } from '@/lib/booking/publicSchedule';
+import { CalendarSyncService } from '@/lib/integrations/calendar/calendarSyncService';
 import {
   canonicalPayloadDigest,
   extractIdempotencyKey,
@@ -25,21 +28,6 @@ const PublicBookingSchema = z
     idempotencyKey: z.string().max(128).optional(),
   })
   .strict();
-
-function isValidCalendarDate(dateStr: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
-  const dt = new Date(`${dateStr}T00:00:00.000Z`);
-  return !Number.isNaN(dt.getTime()) && dt.toISOString().slice(0, 10) === dateStr;
-}
-
-function parseSlotIso(dateStr: string, hourStr: string): string | null {
-  if (!isValidCalendarDate(dateStr) || !/^\d{2}:\d{2}$/.test(hourStr)) return null;
-  const [hh, mm] = hourStr.split(':').map(Number);
-  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
-  const dt = new Date(`${dateStr}T${hourStr}:00.000Z`);
-  if (Number.isNaN(dt.getTime())) return null;
-  return dt.toISOString();
-}
 
 async function resolveBookingWorkspace(id: string): Promise<{ organizationId: string; userId: string } | null> {
   if (!isSupabaseAdminConfigured || !isValidUuid(id)) return null;
@@ -62,24 +50,24 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ orgI
     const workspace = await resolveBookingWorkspace(orgId);
     if (!workspace) return apiErrorResponse(404, 'BOOKING_NOT_FOUND', 'This booking calendar is unavailable.');
     const { organizationId: resolvedOrg, userId } = workspace;
-    const profile = await BusinessProfileService.getProfile(resolvedOrg, userId);
+    const profile = await BusinessProfileService.getProfile(resolvedOrg, userId, true);
 
     const { searchParams } = new URL(req.url);
     const rawDate = searchParams.get('date');
-    const dateParam = rawDate ?? new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    const dateParam = rawDate ?? nextWorkspaceDate(profile.timezone);
     if (!isValidCalendarDate(dateParam)) {
       return apiErrorResponse(422, 'VALIDATION_ERROR', 'date query parameter must be a valid YYYY-MM-DD date');
     }
 
-    let availableSlots: string[] = [];
-    const avail = await ToolExecutor.executeTool(
-      'checkCalendarAvailability',
-      { date: dateParam },
-      { userId, organizationId: resolvedOrg, actorType: 'ai_agent' }
-    );
-    if (avail.success && Array.isArray(avail.data?.availableSlots)) {
-      availableSlots = avail.data.availableSlots;
+    const catalog = profile.services || [];
+    const serviceName = searchParams.get('service');
+    const selected = serviceName ? catalog.find((service) => service.name === serviceName) : catalog[0];
+    if (serviceName && !selected && (catalog.length > 0 || serviceName !== 'Consultation')) {
+      return apiErrorResponse(422, 'INVALID_SERVICE', 'Choose an available service.');
     }
+    const requestedSlots = publicSchedule(profile, dateParam, serviceDuration(selected?.durationMinutes));
+    const availability = await CalendarSyncService.checkAvailability({ organizationId: resolvedOrg, date: dateParam, requestedSlots });
+    const availableSlots = requestedSlots.filter((_, index) => availability.slots[index].available).map((slot) => slot.label);
 
     return NextResponse.json({
       success: true,
@@ -88,12 +76,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ orgI
       businessType: profile.businessType,
       location: profile.location,
       timezone: profile.timezone,
-      services: (profile.services || []).map((s) => ({
+      services: catalog.map((s) => ({
         id: s.id,
         name: s.name,
         priceEur: s.priceEur ?? s.price ?? 0,
         currency: s.currency || 'EUR',
-        durationMinutes: s.durationMinutes || 45,
+        durationMinutes: serviceDuration(s.durationMinutes),
         description: s.description || '',
       })),
       policies: profile.policies || {},
@@ -128,23 +116,42 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ org
     const workspace = await resolveBookingWorkspace(orgId);
     if (!workspace) return apiErrorResponse(404, 'BOOKING_NOT_FOUND', 'This booking calendar is unavailable.');
     const { organizationId: resolvedOrg, userId } = workspace;
-    const profile = await BusinessProfileService.getProfile(resolvedOrg, userId);
+    const profile = await BusinessProfileService.getProfile(resolvedOrg, userId, true);
     const matchedService = (profile.services || []).find(
       (s) => s.name.toLowerCase() === serviceName.toLowerCase()
     );
-    const durationMins = matchedService?.durationMinutes || 45;
     const verifiedPriceEur = Number(matchedService?.priceEur ?? matchedService?.price ?? 0);
-
-    const startIso = parseSlotIso(date, startHour);
-    if (!startIso) {
-      return apiErrorResponse(422, 'INVALID_DATE_TIME', 'Please select a valid calendar date and HH:MM start time.');
-    }
-    const endIso = new Date(Date.parse(startIso) + durationMins * 60000).toISOString();
 
     const key = extractIdempotencyKey(req, body as Record<string, unknown>);
     const request = key
       ? { key: `public:${key}`, digest: canonicalPayloadDigest(parsed.data) }
       : undefined;
+
+    const replay = request && await readAppointmentReplay(resolvedOrg, request);
+    if (replay) {
+      if (!replay.appointment) return apiErrorResponse(422, 'IDEMPOTENCY_KEY_REUSED', 'This booking request key was already used with different details.');
+      const appointment = replay.appointment;
+      if (appointment.status === 'cancelled') {
+        return apiErrorResponse(409, 'BOOKING_CANCELLED', 'This reservation was cancelled. Select a new slot to book again.');
+      }
+      return NextResponse.json({
+        success: true, appointmentId: appointment.id, confirmationCode: appointmentConfirmationCode(appointment.id),
+        startTime: new Date(appointment.start_time).toISOString(), endTime: new Date(appointment.end_time).toISOString(),
+        serviceName: appointment.service_name,
+        amountEur: verifiedPriceEur, paymentLink: null, deduplicated: true,
+      });
+    }
+    if (!matchedService && (profile.services?.length || serviceName.toLowerCase() !== 'consultation')) {
+      return apiErrorResponse(422, 'INVALID_SERVICE', 'Choose an available service.');
+    }
+    const slot = publicSchedule(profile, date, serviceDuration(matchedService?.durationMinutes))
+      .find((candidate) => candidate.startHour === startHour);
+    if (!slot) return apiErrorResponse(422, 'INVALID_DATE_TIME', 'Please choose a time offered for this service.');
+    const availability = await CalendarSyncService.checkAvailability({ organizationId: resolvedOrg, date, requestedSlots: [slot] });
+    // The database resolves overlaps atomically and returns successful concurrent retries.
+    if (availability.slots[0].conflictReason?.startsWith('Slot occupied (external_')) {
+      return apiErrorResponse(409, 'BOOKING_CONFLICT', 'This time is occupied. Please choose another slot.');
+    }
 
     const booking = await ToolExecutor.executeTool(
       'bookAppointment',
@@ -153,11 +160,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ org
         customerEmail: customerEmail || undefined,
         customerPhone: customerPhone || undefined,
         serviceName: matchedService?.name || serviceName,
-        startTime: startIso,
-        endTime: endIso,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
         notes: notes || 'Booked via public booking page',
       },
-      { userId, organizationId: resolvedOrg, actorType: 'ai_agent', bookingRequest: request }
+      { userId, organizationId: resolvedOrg, actorType: 'ai_agent', bookingRequest: request, bookingTimezone: profile.timezone }
     );
 
     if (!booking.success) {

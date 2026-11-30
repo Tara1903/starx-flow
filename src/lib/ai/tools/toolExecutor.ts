@@ -24,7 +24,7 @@ import { IdentityResolver } from '../../crm/identityResolver';
 import { CrmService } from '../../crm/crmService';
 import { CalendarSyncService } from '../../integrations/calendar/calendarSyncService';
 import { BOOKING_DEPOSIT_UNAVAILABLE_MESSAGE } from '../../booking/bookingPaymentService';
-import { reserveAppointment } from '../../booking/appointmentReservation';
+import { appointmentConfirmationCode, reserveAppointment } from '../../booking/appointmentReservation';
 import { isValidUuid, newUuid, resolveValidOrganizationId } from '../../crm/organizationHelper';
 
 export interface ToolExecutionContext {
@@ -38,6 +38,7 @@ export interface ToolExecutionContext {
   actorType?: 'ai_agent' | 'user' | 'system' | 'staff';
   actorId?: string | null;
   bookingRequest?: { key: string; digest: string };
+  bookingTimezone?: string;
 }
 
 export interface ToolExecutionResponse {
@@ -254,6 +255,7 @@ export class ToolExecutor {
       serviceName,
       startTime,
       endTime,
+      timezone: context.bookingTimezone,
       notes,
       status: 'confirmed',
       request: context.bookingRequest,
@@ -270,7 +272,7 @@ export class ToolExecutor {
 
     const { appointment, deduplicated } = reservation;
     const aptId = appointment.id;
-    const confirmationCode = `SF-${aptId.replace(/-/g, '').slice(0, 12).toUpperCase()}`;
+    const confirmationCode = appointmentConfirmationCode(aptId);
     const dbOrgId = appointment.organization_id || organizationId || userId;
 
     // 3. Emit immutable audit log
