@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { polar, POLAR_PLANS } from '@/lib/polar';
-import { normalizePlanId, CANONICAL_PLANS, isPaidPlan } from '@/lib/plans';
+import { normalizePlanId, isPaidPlan } from '@/lib/plans';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 
@@ -13,10 +13,9 @@ export async function POST(request: Request) {
 
     const { user, organizationId } = auth.session;
 
-    const body = await request.json();
-    const { planId } = body;
-
-    const normalizedPlan = normalizePlanId(planId);
+    const body: unknown = await request.json().catch(() => null);
+    const planId = body && typeof body === 'object' && 'planId' in body ? body.planId : null;
+    const normalizedPlan = normalizePlanId(typeof planId === 'string' ? planId : null);
     if (!isPaidPlan(normalizedPlan) || !(normalizedPlan in POLAR_PLANS)) {
       return NextResponse.json(
         { error: 'Invalid plan selected. Must be one of: starter, growth, pro' },
