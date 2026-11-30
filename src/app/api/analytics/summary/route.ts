@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
-import { isValidUuid, lookupExistingOrganizationId } from '@/lib/crm/organizationHelper';
+import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { apiErrorResponse, internalErrorResponse } from '@/lib/security/apiError';
 
 export async function GET(req: NextRequest) {
@@ -12,7 +12,8 @@ export async function GET(req: NextRequest) {
     }
 
     const userId = auth.session.user.id;
-    const rawOrg = auth.session.organizationId || userId;
+    const resolvedOrg = auth.session.memberships?.length ? auth.session.organizationId : null;
+    const now = new Date();
     const emptyResponse = {
       success: true,
       aiTelemetry: {
@@ -53,19 +54,18 @@ export async function GET(req: NextRequest) {
       }>,
     };
 
-    if (!isSupabaseAdminConfigured || (!isValidUuid(userId) && !isValidUuid(rawOrg))) {
+    if (!isSupabaseAdminConfigured || !isValidUuid(userId)) {
       return NextResponse.json(emptyResponse);
     }
-
-    const resolvedOrg = (await lookupExistingOrganizationId(userId, rawOrg)) || (isValidUuid(rawOrg) ? rawOrg : null);
-    const scopeFilter =
-      resolvedOrg && isValidUuid(userId) && resolvedOrg !== userId
-        ? `organization_id.eq.${resolvedOrg},user_id.eq.${userId}`
-        : resolvedOrg
-          ? `organization_id.eq.${resolvedOrg},user_id.eq.${resolvedOrg}`
-          : `user_id.eq.${userId}`;
-
-    const since30d = new Date(Date.now() - 30 * 86400000).toISOString();
+    const unavailable = () => apiErrorResponse(503, 'ANALYTICS_UNAVAILABLE', 'Could not load workspace analytics.');
+    if (auth.session.memberships?.length && !isValidUuid(resolvedOrg)) return unavailable();
+    const personalOnly = { data: [], error: null };
+    const scope = isValidUuid(resolvedOrg) ? resolvedOrg : null;
+    const leads = supabaseAdmin.from('leads').select('id, status');
+    const orders = supabaseAdmin.from('orders').select('total_amount, payment_status');
+    const appts = supabaseAdmin.from('appointments').select('id', { count: 'exact', head: true })
+      .in('status', ['scheduled', 'confirmed']).gte('start_time', now.toISOString());
+    const since30d = new Date(now.getTime() - 30 * 86400000).toISOString();
 
     const [
       tracesRes,
@@ -79,39 +79,42 @@ export async function GET(req: NextRequest) {
       enrollRes,
       execLogsRes,
     ] = await Promise.all([
-      resolvedOrg
+      scope
         ? supabaseAdmin
             .from('ai_intelligence_traces')
             .select('id, channel, provider, model, intent, rag_chunks_count, memories_count, crm_linked, tool_names_used, requires_handoff, latency_ms, created_at')
-            .eq('organization_id', resolvedOrg)
+            .eq('organization_id', scope)
             .gte('created_at', since30d)
             .order('created_at', { ascending: false })
             .limit(200)
-        : Promise.resolve({ data: [] }),
-      supabaseAdmin.from('workflows').select('id, is_active, executions_count').or(scopeFilter),
-      supabaseAdmin.from('leads').select('id, status').or(scopeFilter),
-      resolvedOrg
-        ? supabaseAdmin.from('crm_deals').select('id, value, status').eq('organization_id', resolvedOrg)
-        : Promise.resolve({ data: [] }),
-      supabaseAdmin.from('orders').select('total_amount, payment_status').or(scopeFilter),
-      supabaseAdmin.from('appointments').select('id, status').or(scopeFilter).in('status', ['scheduled', 'confirmed']),
-      supabaseAdmin.from('tasks').select('id, status').eq('user_id', userId).neq('status', 'completed'),
-      resolvedOrg
-        ? supabaseAdmin.from('receptionist_jobs').select('id, status').eq('organization_id', resolvedOrg).limit(200)
-        : Promise.resolve({ data: [] }),
-      resolvedOrg
-        ? supabaseAdmin.from('crm_sequence_enrollments').select('id, status').eq('organization_id', resolvedOrg).eq('status', 'active')
-        : Promise.resolve({ data: [] }),
-      isValidUuid(userId)
+        : personalOnly,
+      scope ? personalOnly : supabaseAdmin.from('workflows').select('id, is_active, executions_count').eq('user_id', userId),
+      scope ? leads.eq('organization_id', scope) : leads.eq('user_id', userId).is('organization_id', null),
+      scope
+        ? supabaseAdmin.from('crm_deals').select('id, value, status').eq('organization_id', scope)
+        : personalOnly,
+      scope ? orders.eq('organization_id', scope) : orders.eq('user_id', userId).is('organization_id', null),
+      scope ? appts.eq('organization_id', scope) : appts.eq('user_id', userId).is('organization_id', null),
+      scope ? personalOnly : supabaseAdmin.from('tasks').select('id, status').eq('user_id', userId).neq('status', 'completed'),
+      scope
+        ? supabaseAdmin.from('receptionist_jobs').select('id, status').eq('organization_id', scope).limit(200)
+        : personalOnly,
+      scope
+        ? supabaseAdmin.from('crm_sequence_enrollments').select('id', { count: 'exact', head: true })
+            .eq('organization_id', scope).eq('status', 'active')
+        : { ...personalOnly, count: 0 },
+      !scope
         ? supabaseAdmin
             .from('execution_logs')
             .select('id, type, channel, message, timestamp')
             .eq('user_id', userId)
             .order('timestamp', { ascending: false })
             .limit(30)
-        : Promise.resolve({ data: [] }),
+        : personalOnly,
     ]);
 
+    if ([tracesRes, workflowsRes, leadsRes, dealsRes, ordersRes, apptsRes, tasksRes, jobsRes, enrollRes, execLogsRes]
+      .some(result => result.error)) return unavailable();
     const traces = (tracesRes.data || []) as any[];
     const totalRuns = traces.length;
     const avgLatencyMs =
@@ -131,7 +134,7 @@ export async function GET(req: NextRequest) {
         ? Math.round((traces.filter((t) => Boolean(t.crm_linked)).length / totalRuns) * 100)
         : 0;
 
-    const providers: Record<string, number> = {};
+    const providers: Record<string, number> = Object.create(null);
     const toolMap = new Map<string, number>();
     const dailyMap = new Map<string, number>();
     for (let i = 6; i >= 0; i--) {
@@ -157,14 +160,14 @@ export async function GET(req: NextRequest) {
       .slice(0, 6);
 
     const wfs = (workflowsRes.data || []) as any[];
-    const leads = (leadsRes.data || []) as any[];
+    const leadRows = (leadsRes.data || []) as any[];
     const deals = (dealsRes.data || []) as any[];
-    const orders = (ordersRes.data || []) as any[];
+    const orderRows = (ordersRes.data || []) as any[];
     const jobs = (jobsRes.data || []) as any[];
 
     const openDeals = deals.filter((d) => d.status === 'open');
     const wonDeals = deals.filter((d) => d.status === 'won');
-    const paidOrders = orders.filter((o) => o.payment_status === 'paid');
+    const paidOrders = orderRows.filter((o) => o.payment_status === 'paid');
 
     const recentLogs = [
       ...((execLogsRes.data || []) as any[]).map((row) => ({
@@ -209,15 +212,15 @@ export async function GET(req: NextRequest) {
         jobsPending: jobs.filter((j) => j.status === 'pending').length,
         jobsCompleted: jobs.filter((j) => j.status === 'completed').length,
         jobsFailed: jobs.filter((j) => j.status === 'failed').length,
-        activeSequenceEnrollments: (enrollRes.data || []).length,
+        activeSequenceEnrollments: enrollRes.count ?? 0,
       },
       revenueAndCrm: {
-        totalLeads: leads.length,
-        qualifiedLeads: leads.filter((l) => l.status === 'qualified' || l.status === 'converted').length,
+        totalLeads: leadRows.length,
+        qualifiedLeads: leadRows.filter((l) => l.status === 'qualified' || l.status === 'converted').length,
         pipelineValueEur: Math.round(openDeals.reduce((s, d) => s + (Number(d.value) || 0), 0)),
         wonRevenueEur: Math.round(wonDeals.reduce((s, d) => s + (Number(d.value) || 0), 0)),
         ordersRevenueEur: Math.round(paidOrders.reduce((s, o) => s + (Number(o.total_amount) || 0), 0)),
-        upcomingBookings: (apptsRes.data || []).length,
+        upcomingBookings: apptsRes.count ?? 0,
       },
       recentLogs,
     });

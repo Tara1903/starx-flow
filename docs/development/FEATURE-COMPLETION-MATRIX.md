@@ -36,7 +36,7 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | admin | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | profile | IMPLEMENTED UNVERIFIED | Baseline evidence still applies. |
 | gdpr | BROKEN | Baseline evidence still applies. |
-| analytics | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
+| analytics | PARTIALLY IMPLEMENTED | Workspace reports use verified workspace attribution. Upcoming bookings and active sequence counts use exact database counts. Legacy personal workflows, tasks and execution logs stay in personal reporting until they gain workspace ownership. |
 | notifications | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | workflows | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | scheduler | BROKEN | Baseline evidence still applies. |
