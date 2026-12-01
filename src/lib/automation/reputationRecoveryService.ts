@@ -158,34 +158,24 @@ export class ReputationRecoveryService {
     organizationId?: string | null;
     daysInactive?: number;
     limit?: number;
-  }): Promise<{ queued: number; candidatesChecked: number }> {
-    const resolvedOrg =
-      (await lookupExistingOrganizationId(params.userId, params.organizationId)) ||
-      params.organizationId ||
-      params.userId;
-
-    if (!isSupabaseAdminConfigured || (!isValidUuid(resolvedOrg) && !isValidUuid(params.userId))) {
-      return { queued: 0, candidatesChecked: 0 };
+  }): Promise<{ queued: number; candidatesChecked: number; withoutConsent: number }> {
+    const resolvedOrg = params.organizationId;
+    if (!isSupabaseAdminConfigured || !isValidUuid(resolvedOrg)) {
+      throw new Error('A verified workspace is required for the win-back sweep.');
     }
 
     const days = Math.max(14, Math.min(180, params.daysInactive ?? 45));
     const cutoffIso = new Date(Date.now() - days * 86400000).toISOString();
     const monthBucket = new Date().toISOString().slice(0, 7);
 
-    const scopeFilter =
-      isValidUuid(resolvedOrg) && isValidUuid(params.userId) && resolvedOrg !== params.userId
-        ? `organization_id.eq.${resolvedOrg},user_id.eq.${params.userId}`
-        : isValidUuid(resolvedOrg)
-          ? `organization_id.eq.${resolvedOrg},user_id.eq.${resolvedOrg}`
-          : `user_id.eq.${params.userId}`;
-
-    const { data: dormantLeads } = await supabaseAdmin
+    const { data: dormantLeads, error: leadError } = await supabaseAdmin
       .from('leads')
       .select('id, name, phone, email, status, last_contact_at')
-      .or(scopeFilter)
+      .eq('organization_id', resolvedOrg)
       .in('status', ['qualified', 'converted'])
       .lte('last_contact_at', cutoffIso)
       .limit(Math.min(25, params.limit ?? 15));
+    if (leadError) throw new Error('Could not verify dormant leads for this workspace.');
 
     const candidates = (dormantLeads || []) as Array<{
       id: string;
@@ -199,17 +189,36 @@ export class ReputationRecoveryService {
     const bookingLink = `${appUrl}/book/${encodeURIComponent(resolvedOrg)}`;
 
     let queued = 0;
+    let withoutConsent = 0;
     for (const lead of candidates) {
-      const recipient = lead.phone || lead.email;
-      if (!recipient) continue;
-      const channel: ReceptionistChannel = lead.phone ? 'whatsapp' : 'email';
+      const channels: Array<{ channel: ReceptionistChannel; recipient: string }> = [
+        ...(lead.phone ? [{ channel: 'whatsapp' as const, recipient: lead.phone }] : []),
+        ...(lead.email ? [{ channel: 'email' as const, recipient: lead.email }] : []),
+      ];
+      if (channels.length === 0) continue;
+      let approved: { channel: ReceptionistChannel; recipient: string } | undefined;
+      for (const candidate of channels) {
+        const { data: consent, error: consentError } = await supabaseAdmin.from('consent_logs')
+          .select('status').eq('lead_id', lead.id).eq('channel', candidate.channel)
+          .eq('consent_type', 'marketing').order('timestamp', { ascending: false })
+          .limit(1).maybeSingle();
+        if (consentError) throw new Error('Could not verify marketing consent.');
+        if (consent?.status === 'opt_in') {
+          approved = candidate;
+          break;
+        }
+      }
+      if (!approved) {
+        withoutConsent++;
+        continue;
+      }
 
       const scheduled = await ReceptionistJobScheduler.scheduleJob({
         organizationId: resolvedOrg,
         jobType: 'winback_followup',
         targetId: lead.id,
-        channel,
-        recipient,
+        channel: approved.channel,
+        recipient: approved.recipient,
         scheduledFor: new Date(),
         idempotencyKey: `winback:${resolvedOrg}:${lead.id}:${monthBucket}`,
         payload: {
@@ -222,6 +231,6 @@ export class ReputationRecoveryService {
       if (!scheduled.duplicate) queued++;
     }
 
-    return { queued, candidatesChecked: candidates.length };
+    return { queued, candidatesChecked: candidates.length, withoutConsent };
   }
 }

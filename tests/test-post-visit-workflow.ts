@@ -11,6 +11,9 @@ const workspace = randomUUID();
 const owner = randomUUID();
 const appointmentId = randomUUID();
 const leadId = randomUUID();
+const optedLead = randomUUID();
+const optedOutLead = randomUUID();
+const emailFallbackLead = randomUUID();
 let status = 'scheduled';
 const jobs: Array<Record<string, unknown>> = [];
 const originalFetch = globalThis.fetch;
@@ -32,6 +35,28 @@ globalThis.fetch = async (input, init) => {
   if (table === 'conversations') return Response.json(null, { status: 406 });
   if (table === 'business_receptionist_profiles') return Response.json(null, { status: 406 });
   if (table === 'profiles') return Response.json({ business_name: 'Fixture Studio' });
+  if (table === 'leads') {
+    assert.equal(url.searchParams.get('organization_id'), `eq.${workspace}`);
+    return Response.json([
+      { id: optedLead, name: 'Consenting Guest', phone: null, email: 'consent@example.test' },
+      { id: optedOutLead, name: 'Opted Out Guest', phone: '+15550000000', email: 'optout@example.test' },
+      { id: emailFallbackLead, name: 'Email Fallback', phone: '+15550000001', email: 'fallback@example.test' },
+    ]);
+  }
+  if (table === 'consent_logs') {
+    const lead = url.searchParams.get('lead_id');
+    assert.equal(url.searchParams.get('consent_type'), 'eq.marketing');
+    if (lead === `eq.${optedLead}`) {
+      assert.equal(url.searchParams.get('channel'), 'eq.email');
+      return Response.json({ status: 'opt_in' });
+    }
+    if (lead === `eq.${emailFallbackLead}`) {
+      return Response.json({ status: url.searchParams.get('channel') === 'eq.email' ? 'opt_in' : 'opt_out' });
+    }
+    assert.equal(lead, `eq.${optedOutLead}`);
+    assert.ok(['eq.whatsapp', 'eq.email'].includes(url.searchParams.get('channel') || ''));
+    return Response.json({ status: 'opt_out' });
+  }
   if (table === 'receptionist_jobs') {
     const body = JSON.parse(String(init?.body));
     jobs.push(body);
@@ -52,6 +77,9 @@ try {
   const changeStatus = (id: string, next: string) => PATCH(new NextRequest(`http://127.0.0.1/api/appointments/${id}`, {
     method: 'PATCH', body: JSON.stringify({ status: next }),
   }), { params: Promise.resolve({ id }) });
+  const sweep = () => POST(new NextRequest('http://127.0.0.1/api/automation/recovery', {
+    method: 'POST', body: JSON.stringify({ mode: 'winback_sweep' }),
+  }));
   try {
     assert.equal((await request('review_request', randomUUID())).status, 404);
     assert.equal((await request('review_request')).status, 409);
@@ -74,6 +102,15 @@ try {
     assert.equal(noShow.status, 200);
     assert.equal((await noShow.json()).result.scheduled, true);
     assert.equal(jobs[1].recipient, 'real@example.test');
+
+    setTestStaffSession({ user: { id: owner, email: 'agent@example.test' }, organizationId: workspace, role: 'agent' });
+    assert.equal((await sweep()).status, 403);
+    setTestStaffSession({ user: { id: owner, email: 'owner@example.test' }, organizationId: workspace, role: 'owner' });
+    const winBack = await sweep();
+    assert.equal(winBack.status, 200);
+    assert.deepEqual((await winBack.json()).result, { queued: 2, candidatesChecked: 3, withoutConsent: 1 });
+    assert.equal(jobs[2].recipient, 'consent@example.test');
+    assert.equal(jobs[3].recipient, 'fallback@example.test');
   } finally {
     setTestStaffSession(null);
   }

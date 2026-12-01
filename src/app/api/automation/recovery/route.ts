@@ -122,6 +122,10 @@ export async function POST(req: NextRequest) {
       return apiErrorResponse(503, 'DEPOSIT_CHECKOUT_UNAVAILABLE', BOOKING_DEPOSIT_UNAVAILABLE_MESSAGE);
     }
 
+    if (auth.session.role === 'agent') {
+      return apiErrorResponse(403, 'FORBIDDEN', 'An owner or administrator must start a win-back sweep.');
+    }
+
     const sweep = await ReputationRecoveryService.runWinBackSweep({
       ...baseCtx,
       daysInactive: data.daysInactive,

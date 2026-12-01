@@ -419,14 +419,16 @@ export function BusinessOSSection() {
               <button
                 type="button"
                 onClick={async () => {
-                  const res = await crmFetch<{ success: boolean; result?: { queued: number; candidatesChecked: number } }>(
+                  const res = await crmFetch<{ success: boolean; result?: { queued: number; candidatesChecked: number; withoutConsent: number } }>(
                     "/api/automation/recovery",
                     { method: "POST", body: JSON.stringify({ mode: "winback_sweep" }) }
                   );
                   if (res.ok && res.data?.result) {
                     setJobNotice(
-                      `Win-back sweep checked ${res.data.result.candidatesChecked} dormant leads and queued ${res.data.result.queued} reactivation jobs.`
+                      `Win-back sweep checked ${res.data.result.candidatesChecked} dormant leads, skipped ${res.data.result.withoutConsent} without marketing consent, and queued ${res.data.result.queued} reactivation jobs.`
                     );
+                  } else {
+                    setJobNotice(res.error || 'Win-back sweep could not be completed.');
                   }
                 }}
                 className={CONSOLE_BTN_SECONDARY}
