@@ -30,7 +30,13 @@ const PublicBookingSchema = z
   .strict();
 
 async function resolveBookingWorkspace(id: string): Promise<{ organizationId: string; userId: string } | null> {
-  if (!isSupabaseAdminConfigured || !isValidUuid(id)) return null;
+  if (!isSupabaseAdminConfigured) {
+    if (process.env.NODE_ENV !== 'production' && id && BusinessProfileService.hasInMemoryProfile(id)) {
+      return { organizationId: id, userId: id };
+    }
+    return null;
+  }
+  if (!isValidUuid(id)) return null;
   const owner = supabaseAdmin.from('organization_members').select('organization_id,user_id').eq('role', 'owner');
   const { data, error } = await owner.eq('organization_id', id).order('created_at').order('user_id').limit(1).maybeSingle();
   if (error) throw error;

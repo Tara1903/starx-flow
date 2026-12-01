@@ -224,8 +224,16 @@ export class InstagramAdapter {
 
         if (account && account.encrypted_credentials) {
           const creds = CredentialEncryption.decrypt(account.encrypted_credentials);
-          pageAccessToken = creds.pageAccessToken || creds.accessToken;
+          const requestedIgId = options.accountIdentifier?.trim();
+          const secondary =
+            requestedIgId && creds.secondaryAccounts && typeof creds.secondaryAccounts === 'object'
+              ? (creds.secondaryAccounts[requestedIgId] as Record<string, any> | undefined)
+              : undefined;
+          pageAccessToken =
+            secondary?.pageAccessToken || creds.pageAccessToken || creds.accessToken;
           accountIdForSend =
+            (secondary?.pageId as string | undefined) ||
+            (secondary?.igAccountId as string | undefined) ||
             (account.metadata?.pageId as string | undefined) ||
             (account.metadata?.igAccountId as string | undefined) ||
             account.account_identifier ||
@@ -470,8 +478,15 @@ export class InstagramAdapter {
               const matchedAccounts = (accounts || []).filter((acc: any) => {
                 const metaPageId = acc.metadata?.pageId;
                 const metaIgId = acc.metadata?.igAccountId;
+                const secondaryIds = Array.isArray(acc.metadata?.secondaryAccountIds)
+                  ? acc.metadata.secondaryAccountIds.map((id: any) => String(id))
+                  : [];
                 return candidateAccountIds.some(
-                  (cid) => acc.account_identifier === cid || metaPageId === cid || metaIgId === cid
+                  (cid) =>
+                    acc.account_identifier === cid ||
+                    metaPageId === cid ||
+                    metaIgId === cid ||
+                    secondaryIds.includes(cid)
                 );
               });
 

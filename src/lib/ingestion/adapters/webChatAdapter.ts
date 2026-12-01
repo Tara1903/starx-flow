@@ -13,6 +13,7 @@ export interface WebChatRawPayload {
   visitorName?: string;
   visitorEmail?: string;
   visitorPhone?: string;
+  consentToContact?: boolean;
   sessionId?: string;
   metadata?: Record<string, any>;
 }
@@ -49,6 +50,9 @@ export class WebChatAdapter implements ChannelAdapter<WebChatRawPayload> {
     const sessionId = randomUUID();
     const eventId = 'web-msg-' + randomUUID();
     const senderName = rawPayload.visitorName || 'Website Visitor';
+    const hasVoluntaryEmail = typeof rawPayload.visitorEmail === 'string' && rawPayload.visitorEmail.trim().length > 0;
+    const hasVoluntaryPhone = typeof rawPayload.visitorPhone === 'string' && rawPayload.visitorPhone.trim().length > 0;
+    const consentToContact = rawPayload.consentToContact === true;
 
     return {
       eventId,
@@ -70,6 +74,18 @@ export class WebChatAdapter implements ChannelAdapter<WebChatRawPayload> {
       },
       metadata: {
         sessionId,
+        requireExplicitConsent: true,
+        consentToContact,
+        ...(consentToContact && (hasVoluntaryEmail || hasVoluntaryPhone)
+          ? {
+              voluntaryLeadCapture: {
+                consentToContact: true,
+                name: rawPayload.visitorName?.trim() || 'Website Visitor',
+                email: hasVoluntaryEmail ? rawPayload.visitorEmail!.trim() : null,
+                phone: hasVoluntaryPhone ? rawPayload.visitorPhone!.trim() : null,
+              },
+            }
+          : {}),
       },
       receivedAt: new Date().toISOString(),
     };

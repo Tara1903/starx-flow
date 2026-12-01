@@ -4,6 +4,7 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { CredentialEncryption } from '@/lib/security/encryption';
 import { InstagramAdapter } from '@/lib/integrations/instagram/instagramAdapter';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
+import { maskSecretToken } from '@/lib/integrations/whatsapp/whatsappCloudProvider';
 
 /**
  * Returns active Instagram Business connection status for the authenticated organization.
@@ -127,13 +128,16 @@ export async function POST(req: NextRequest) {
     }
 
     if (isValidUuid(userId)) {
+      const tokenMasked = maskSecretToken(pageAccessToken);
       const { error: channelErr } = await supabaseAdmin.from('connected_channels').upsert(
         {
           user_id: userId,
           channel_key: 'Instagram',
           is_connected: true,
           credentials: {
-            access_token: pageAccessToken,
+            ...(tokenMasked ? { token_masked: tokenMasked } : {}),
+            has_access_token: true,
+            encrypted_vault: true,
             ig_account_id: igAccountId || primaryAccountId,
             page_id: pageId || null,
             username: username || null,

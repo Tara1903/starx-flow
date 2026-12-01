@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { InboxService } from '@/lib/inbox/inboxService';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { CredentialEncryption } from '@/lib/security/encryption';
+import { maskSecretToken } from '@/lib/integrations/whatsapp/whatsappCloudProvider';
 
 const ADMIN_SUPPORT_ORG_ID = '215ae89e-80bc-40f8-89e4-5dfd1254ddbe';
 const ADMIN_SUPPORT_OWNER_ID = '230a2984-8c0b-489f-abda-b31fbcddf742';
@@ -103,7 +104,9 @@ export async function GET(request: NextRequest) {
     const waCreds = (waChannel?.credentials || {}) as Record<string, any>;
     const envToken = process.env.META_ACCESS_TOKEN;
     const hasEnvToken = Boolean(envToken && !envToken.includes('placeholder'));
-    const hasDbToken = Boolean(waCreds.access_token && !String(waCreds.access_token).includes('placeholder'));
+    const hasDbToken = Boolean(
+      waCreds.has_access_token || (waCreds.access_token && !String(waCreds.access_token).includes('placeholder'))
+    );
 
     const connection = {
       isConnected: Boolean(waChannel?.is_connected ?? (hasEnvToken && process.env.META_PHONE_NUMBER_ID)),
@@ -135,7 +138,10 @@ export async function GET(request: NextRequest) {
       username: igUsername,
       webhookUrl: `${baseUrl}/api/integrations/instagram/webhook`,
       tokenConfigured: Boolean(
-        (igCreds.access_token && !String(igCreds.access_token).includes('placeholder')) || hasEnvToken
+        igAcc?.status === 'connected' ||
+          igCreds.has_access_token ||
+          (igCreds.access_token && !String(igCreds.access_token).includes('placeholder')) ||
+          hasEnvToken
       ),
       lastSynced: igChannel?.last_synced || igAcc?.updated_at || null,
     };
@@ -237,6 +243,7 @@ export async function POST(request: NextRequest) {
 
       const now = new Date().toISOString();
       const displayName = username ? `@${username}` : `Instagram @${primaryId}`;
+      const tokenMasked = maskSecretToken(tokenToUse);
 
       const { error: chErr } = await supabaseAdmin.from('connected_channels').upsert(
         {
@@ -244,7 +251,9 @@ export async function POST(request: NextRequest) {
           channel_key: 'Instagram',
           is_connected: true,
           credentials: {
-            access_token: tokenToUse,
+            ...(tokenMasked ? { token_masked: tokenMasked } : {}),
+            has_access_token: true,
+            encrypted_vault: true,
             ig_account_id: igAccountId || primaryId,
             page_id: pageId,
             username,
