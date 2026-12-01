@@ -30,7 +30,7 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | orders | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | booking-payments | BROKEN | Creation and confirmation are withdrawn. Existing links expose status-independent read-only summaries. A compatible tenant merchant and settlement sandbox are required. |
 | subscriptions | PARTIALLY IMPLEMENTED | Local signed order fixtures bind receipts to a verified owner workspace, including order-first delivery. A service-only lifecycle transaction binds subscriptions, rejects mismatches and ignores older events. Sandbox settlement, hosted event order and historical purchase reconciliation remain open. |
-| usage-quotas | PARTIALLY IMPLEMENTED | Monthly reads scope complete totals to the verified workspace. Keyed writes deduplicate in PostgreSQL and report storage failure. Guest chat and AI provider turn admissions are atomic at their workspace plan limits. Other producers still need equivalent enforcement. |
+| usage-quotas | PARTIALLY IMPLEMENTED | Monthly reads scope complete totals to the verified workspace. Guest chat, AI turns and outbound email now reserve capacity atomically at their workspace plan limits; email retries reuse a keyed reservation. Other producers still need equivalent enforcement. |
 | team-invites | PARTIALLY IMPLEMENTED | Reserve a seat against the configured workspace plan, receive a link into a first-party invite cookie, accept with confirmed identity and verify workspace selection on reload. Live provider email, new account confirmation and OAuth are open. |
 | tenant-rbac | BROKEN | Baseline evidence still applies. |
 | admin | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
@@ -50,7 +50,7 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | baileys | NOT IMPLEMENTED | Baseline evidence still applies. |
 | instagram | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | messenger | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
-| email-channel | PARTIALLY IMPLEMENTED | Signed Resend receive events atomically open a workspace staff conversation. Local fixture now checks durable staff reply, provider receipt, retry and direct-send workspace guards. Hosted send/receive proof remains open. |
+| email-channel | PARTIALLY IMPLEMENTED | Signed Resend receive events atomically open a workspace staff conversation. Local fixture checks durable staff reply, provider receipt, retry, direct-send workspace guards and atomic outbound quota admission. Hosted send/receive proof remains open. |
 | sms-voice | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | pos | NOT IMPLEMENTED | Baseline evidence still applies. |
 | mobile-session | BROKEN | Android requires a verified session. CRM, calendar, inbox and dashboard requests carry the selected workspace; local Android compilation passed and fabricated dashboard data was removed. Hosted sign-in, switching and release signing still need verification. |
