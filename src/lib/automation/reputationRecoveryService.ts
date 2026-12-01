@@ -29,25 +29,27 @@ export class ReputationRecoveryService {
     let hasNegativeSignal = false;
     if (isSupabaseAdminConfigured && isValidUuid(resolvedOrg) && isValidUuid(params.leadId)) {
       try {
-        const { data: recentConvo } = await supabaseAdmin
+        const { data: recentConvo, error } = await supabaseAdmin
           .from('conversations')
           .select('status, handoff_reason')
+          .eq('organization_id', resolvedOrg)
           .eq('lead_id', params.leadId)
           .order('updated_at', { ascending: false })
           .limit(1)
           .maybeSingle();
+        if (error) throw error;
 
         if (recentConvo && (recentConvo.status === 'needs_attention' || Boolean(recentConvo.handoff_reason))) {
           hasNegativeSignal = true;
         }
       } catch {
-        // Non-blocking check
+        throw new Error('Could not verify the customer escalation state.');
       }
     }
 
     if (hasNegativeSignal) {
       if (isSupabaseAdminConfigured && isValidUuid(params.userId)) {
-        await supabaseAdmin.from('tasks').insert({
+        const { error } = await supabaseAdmin.from('tasks').insert({
           user_id: params.userId,
           ...(isValidUuid(params.leadId) ? { lead_id: params.leadId } : {}),
           title: `Recovery check-in: ${params.customerName} (${params.serviceName})`,
@@ -56,17 +58,17 @@ export class ReputationRecoveryService {
           priority: 'high',
           status: 'todo',
         });
+        if (error) throw new Error('Could not create the private recovery task.');
       }
       return { action: 'recovery_task_created', reason: 'Suppressed review ask due to prior handoff signal' };
     }
 
-    const recipient = params.customerPhone || params.customerEmail;
-    if (!recipient) {
-      return { action: 'skipped', reason: 'Customer has neither phone nor email for review request' };
-    }
-
     const preferredChannel: ReceptionistChannel =
       params.channel || (params.customerPhone ? 'whatsapp' : 'email');
+    const recipient = preferredChannel === 'email' ? params.customerEmail : params.customerPhone;
+    if (!recipient) {
+      return { action: 'skipped', reason: 'Customer has no recipient for the selected channel' };
+    }
 
     let googleReviewUrl = '';
     if (isSupabaseAdminConfigured && isValidUuid(resolvedOrg)) {
@@ -101,17 +103,6 @@ export class ReputationRecoveryService {
         subject: `Thank you for visiting ${profile.businessName}`,
       },
     });
-
-    if (isSupabaseAdminConfigured && isValidUuid(params.appointmentId)) {
-      try {
-        await supabaseAdmin
-          .from('appointments')
-          .update({ review_requested_at: new Date().toISOString() })
-          .eq('id', params.appointmentId);
-      } catch {
-        // Non-blocking review timestamp update
-      }
-    }
 
     return { action: 'review_scheduled' };
   }

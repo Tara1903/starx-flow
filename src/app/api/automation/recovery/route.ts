@@ -4,28 +4,29 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { ReputationRecoveryService } from '@/lib/automation/reputationRecoveryService';
 import { BOOKING_DEPOSIT_UNAVAILABLE_MESSAGE } from '@/lib/booking/bookingPaymentService';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 
 const RecoveryActionSchema = z.discriminatedUnion('mode', [
   z
     .object({
       mode: z.literal('review_request'),
-      appointmentId: z.string().min(1),
-      customerName: z.string().min(1),
+      appointmentId: z.uuid(),
+      customerName: z.string().min(1).optional(),
       customerPhone: z.string().optional().nullable(),
       customerEmail: z.string().email().optional().nullable(),
       leadId: z.string().optional().nullable(),
-      serviceName: z.string().min(1),
+      serviceName: z.string().min(1).optional(),
       delayHours: z.number().min(0).max(72).optional(),
     })
     .strict(),
   z
     .object({
       mode: z.literal('noshow_recovery'),
-      appointmentId: z.string().min(1),
-      customerName: z.string().min(1),
+      appointmentId: z.uuid(),
+      customerName: z.string().min(1).optional(),
       customerPhone: z.string().optional().nullable(),
       customerEmail: z.string().email().optional().nullable(),
-      serviceName: z.string().min(1),
+      serviceName: z.string().min(1).optional(),
     })
     .strict(),
   z
@@ -71,15 +72,35 @@ export async function POST(req: NextRequest) {
       organizationId: auth.session.organizationId,
     };
 
+    let appointment: {
+      id: string; status: string; customer_name: string; customer_phone: string | null;
+      customer_email: string | null; service_name: string; lead_id: string | null;
+    } | null = null;
+    if (data.mode === 'review_request' || data.mode === 'noshow_recovery') {
+      if (!isSupabaseAdminConfigured) {
+        return apiErrorResponse(503, 'AUTOMATION_UNAVAILABLE', 'Appointment verification is unavailable.');
+      }
+      const { data: row, error } = await supabaseAdmin.from('appointments')
+        .select('id,status,customer_name,customer_phone,customer_email,service_name,lead_id')
+        .eq('id', data.appointmentId).eq('organization_id', auth.session.organizationId).maybeSingle();
+      if (error) throw error;
+      if (!row) return apiErrorResponse(404, 'APPOINTMENT_NOT_FOUND', 'Appointment not found in this workspace.');
+      const requiredStatus = data.mode === 'review_request' ? 'completed' : 'no_show';
+      if (row.status !== requiredStatus) {
+        return apiErrorResponse(409, 'INVALID_APPOINTMENT_STATUS', `Appointment must be ${requiredStatus} before outreach.`);
+      }
+      appointment = row;
+    }
+
     if (data.mode === 'review_request') {
       const res = await ReputationRecoveryService.handleAppointmentCompleted({
         ...baseCtx,
-        appointmentId: data.appointmentId,
-        customerName: data.customerName,
-        customerPhone: data.customerPhone,
-        customerEmail: data.customerEmail,
-        leadId: data.leadId,
-        serviceName: data.serviceName,
+        appointmentId: appointment!.id,
+        customerName: appointment!.customer_name,
+        customerPhone: appointment!.customer_phone,
+        customerEmail: appointment!.customer_email,
+        leadId: appointment!.lead_id,
+        serviceName: appointment!.service_name,
         delayHours: data.delayHours,
       });
       return NextResponse.json({ success: true, mode: data.mode, result: res });
@@ -88,11 +109,11 @@ export async function POST(req: NextRequest) {
     if (data.mode === 'noshow_recovery') {
       const res = await ReputationRecoveryService.handleAppointmentNoShow({
         ...baseCtx,
-        appointmentId: data.appointmentId,
-        customerName: data.customerName,
-        customerPhone: data.customerPhone,
-        customerEmail: data.customerEmail,
-        serviceName: data.serviceName,
+        appointmentId: appointment!.id,
+        customerName: appointment!.customer_name,
+        customerPhone: appointment!.customer_phone,
+        customerEmail: appointment!.customer_email,
+        serviceName: appointment!.service_name,
       });
       return NextResponse.json({ success: true, mode: data.mode, result: res });
     }

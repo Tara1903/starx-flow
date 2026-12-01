@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { NextRequest } from 'next/server';
+
+process.env.SUPABASE_URL = 'http://127.0.0.1:9';
+process.env.NEXT_PUBLIC_SUPABASE_URL = 'http://127.0.0.1:9';
+process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'local-disposable-anon';
+process.env.SUPABASE_SERVICE_ROLE_KEY = 'local-disposable-service-role';
+
+const workspace = randomUUID();
+const owner = randomUUID();
+const appointmentId = randomUUID();
+const leadId = randomUUID();
+let status = 'scheduled';
+const jobs: Array<Record<string, unknown>> = [];
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+  const url = new URL(input instanceof Request ? input.url : input);
+  assert.equal(url.origin, 'http://127.0.0.1:9');
+  const table = url.pathname.split('/').at(-1);
+  if (table === 'appointments') {
+    if (url.searchParams.get('id') !== `eq.${appointmentId}` ||
+      url.searchParams.get('organization_id') !== `eq.${workspace}`) return Response.json(null, { status: 406 });
+    return Response.json({ id: appointmentId, status, customer_name: 'Real Customer',
+      customer_phone: null, customer_email: 'real@example.test', service_name: 'Consultation', lead_id: leadId });
+  }
+  if (table === 'organizations') return Response.json({ id: workspace, settings: {} });
+  if (table === 'conversations') return Response.json(null, { status: 406 });
+  if (table === 'business_receptionist_profiles') return Response.json(null, { status: 406 });
+  if (table === 'profiles') return Response.json({ business_name: 'Fixture Studio' });
+  if (table === 'receptionist_jobs') {
+    const body = JSON.parse(String(init?.body));
+    jobs.push(body);
+    return Response.json({ id: randomUUID(), ...body });
+  }
+  throw new Error(`Unexpected fixture request ${init?.method || 'GET'} ${url}`);
+};
+
+try {
+  const { setTestStaffSession } = await import('../src/lib/auth/serverAuth');
+  const { POST } = await import('../src/app/api/automation/recovery/route');
+  setTestStaffSession({ user: { id: owner, email: 'owner@example.test' }, organizationId: workspace, role: 'owner' });
+  const request = (mode: string, id = appointmentId) => POST(new NextRequest('http://127.0.0.1/api/automation/recovery', {
+    method: 'POST', body: JSON.stringify({ mode, appointmentId: id,
+      customerName: 'Forged Customer', customerEmail: 'wrong@example.test', serviceName: 'Forged Service' }),
+  }));
+  try {
+    assert.equal((await request('review_request', randomUUID())).status, 404);
+    assert.equal((await request('review_request')).status, 409);
+    assert.equal(jobs.length, 0);
+    status = 'completed';
+    const review = await request('review_request');
+    assert.equal(review.status, 200);
+    assert.equal((await review.json()).result.action, 'review_scheduled');
+    assert.equal(jobs.length, 1);
+    assert.equal(jobs[0].recipient, 'real@example.test');
+    assert.equal(jobs[0].channel, 'email');
+    assert.match(String((jobs[0].payload as Record<string, unknown>).messageText), /Real Customer/);
+    assert.doesNotMatch(String((jobs[0].payload as Record<string, unknown>).messageText), /Forged Customer/);
+    assert.equal((await request('noshow_recovery')).status, 409);
+    status = 'no_show';
+    const noShow = await request('noshow_recovery');
+    assert.equal(noShow.status, 200);
+    assert.equal((await noShow.json()).result.scheduled, true);
+    assert.equal(jobs[1].recipient, 'real@example.test');
+  } finally {
+    setTestStaffSession(null);
+  }
+  console.log('Post-visit workflow passed: workspace and status binding, trusted recipient, review and no-show jobs.');
+} finally {
+  globalThis.fetch = originalFetch;
+}

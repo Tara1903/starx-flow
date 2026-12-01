@@ -155,7 +155,11 @@ export function CalendarSection() {
   };
 
   const handleStatusChange = async (apt: Appointment, nextStatus: Appointment["status"]) => {
-    await updateAppointmentStatus(apt.id, nextStatus);
+    const updated = await updateAppointmentStatus(apt.id, nextStatus);
+    if (updated.error) {
+      setCalendarNotice(updated.error);
+      return;
+    }
     if (nextStatus === "completed") {
       const res = await crmFetch<{ success: boolean; result?: { action: string } }>("/api/automation/recovery", {
         method: "POST",
@@ -174,11 +178,13 @@ export function CalendarSection() {
             ? `Scheduled 2h post-visit Google review request for ${apt.customer_name}.`
             : res.data.result.action === "recovery_task_created"
               ? `Created private recovery task for ${apt.customer_name} (escalation detected).`
-              : null
+            : `Visit completed; no review outreach was scheduled for ${apt.customer_name}.`
         );
+      } else {
+        setCalendarNotice(res.error || 'Visit completed, but review outreach was not scheduled. Retry from this appointment.');
       }
     } else if (nextStatus === "no_show") {
-      await crmFetch("/api/automation/recovery", {
+      const res = await crmFetch<{ result?: { scheduled: boolean } }>("/api/automation/recovery", {
         method: "POST",
         body: JSON.stringify({
           mode: "noshow_recovery",
@@ -189,7 +195,11 @@ export function CalendarSection() {
           serviceName: apt.service_name,
         }),
       });
-      setCalendarNotice(`Queued no-show rebooking outreach for ${apt.customer_name}.`);
+      setCalendarNotice(res.ok
+        ? res.data?.result?.scheduled
+          ? `Queued no-show rebooking outreach for ${apt.customer_name}.`
+          : `No-show saved; ${apt.customer_name} has no verified contact for rebooking outreach.`
+        : res.error || 'No-show saved, but rebooking outreach was not queued. Retry from this appointment.');
     }
   };
 
