@@ -1,7 +1,7 @@
 {
-  "name": "StarX-Flow",
-  "short_name": "StarX-Flow",
-  "description": "AI Workflow Automation Platform for Local Service Businesses",
+  "name": "StarX Flow",
+  "short_name": "StarX Flow",
+  "description": "StarX Flow is an AI-powered Business Operating System designed for European service businesses.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",

@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import { SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
 import { ComparisonPageClient } from './ComparisonPageClient';
 import { comparisonData } from './comparisonData';
-import Script from 'next/script';
+import { JsonLd, faqPageSchema, productSchema, softwareEntity, webPageSchema } from '@/components/seo/SchemaMarkup';
 
 type Props = {
   params: Promise<{ competitorId: string }>;
@@ -26,28 +26,29 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       .join(' ');
 
     return {
-      title: `StarX-Flow vs ${formatted}`,
-      description: `Compare StarX-Flow with ${formatted}. Discover the AI receptionist and automated WhatsApp front desk for local businesses.`,
+      title: `StarX Flow vs ${formatted}`,
+      description: `Compare StarX Flow with ${formatted}. Discover the AI receptionist and automated WhatsApp front desk for local businesses.`,
       alternates: {
         canonical: getCanonicalUrl(`/compare/${competitorId}`),
       },
       openGraph: {
-        title: `StarX-Flow vs ${formatted} | ${SEO_CONFIG.siteName}`,
-        description: `Compare StarX-Flow with ${formatted}. Discover the AI receptionist and automated WhatsApp front desk for local businesses.`,
+        siteName: SEO_CONFIG.siteName,
+        title: `StarX Flow vs ${formatted} | ${SEO_CONFIG.siteName}`,
+        description: `Compare StarX Flow with ${formatted}. Discover the AI receptionist and automated WhatsApp front desk for local businesses.`,
         url: getCanonicalUrl(`/compare/${competitorId}`),
         images: [
           {
             url: SEO_CONFIG.defaultOgImage,
             width: 1200,
             height: 630,
-            alt: `StarX-Flow vs ${formatted}`,
+            alt: `StarX Flow vs ${formatted}`,
           },
         ],
       },
       twitter: {
         card: 'summary_large_image',
-        title: `StarX-Flow vs ${formatted} | ${SEO_CONFIG.siteName}`,
-        description: `Compare StarX-Flow with ${formatted}. Discover the AI receptionist and automated WhatsApp front desk for local businesses.`,
+        title: `StarX Flow vs ${formatted} | ${SEO_CONFIG.siteName}`,
+        description: `Compare StarX Flow with ${formatted}. Discover the AI receptionist and automated WhatsApp front desk for local businesses.`,
         images: [SEO_CONFIG.defaultOgImage],
       },
     };
@@ -66,6 +67,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       canonical: getCanonicalUrl(`/compare/${competitorId}`),
     },
     openGraph: {
+      siteName: SEO_CONFIG.siteName,
       title: `${cleanTitle} | ${SEO_CONFIG.siteName}`,
       description: data.description,
       url: getCanonicalUrl(`/compare/${competitorId}`),
@@ -94,19 +96,8 @@ export default async function ComparisonPage({ params }: Props) {
   const schemas: Record<string, unknown>[] = [];
 
   if (data) {
-    // 1. WebPage Schema
-    schemas.push({
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      name: data.title,
-      description: data.description,
-      url: getCanonicalUrl(`/compare/${competitorId}`),
-      isPartOf: {
-        "@type": "WebSite",
-        name: SEO_CONFIG.siteName,
-        url: SEO_CONFIG.siteUrl,
-      },
-    });
+    const url = getCanonicalUrl(`/compare/${competitorId}`);
+    schemas.push({ ...webPageSchema(url, data.title, data.description), mainEntity: softwareEntity });
 
     // 2. BreadcrumbList Schema
     schemas.push({
@@ -122,62 +113,24 @@ export default async function ComparisonPage({ params }: Props) {
         {
           "@type": "ListItem",
           position: 2,
-          name: "Comparisons",
-          item: `${SEO_CONFIG.siteUrl}/compare/${competitorId}`,
-        },
-        {
-          "@type": "ListItem",
-          position: 3,
-          name: `StarX-Flow vs ${data.competitor}`,
-          item: getCanonicalUrl(`/compare/${competitorId}`),
+          name: `StarX Flow vs ${data.competitor}`,
+          item: url,
         },
       ],
     });
 
-    // 3. Product Schema for StarX-Flow
-    schemas.push({
-      "@context": "https://schema.org",
-      "@type": "Product",
-      name: "StarX-Flow AI Receptionist & Business Operating System",
-      description: "Autonomous 24/7 AI receptionist for WhatsApp and Instagram that schedules appointments, syncs calendars, and handles client intake without booking commissions.",
-      brand: {
-        "@type": "Brand",
-        name: SEO_CONFIG.siteName,
-      },
-      offers: {
-        "@type": "Offer",
-        price: "29.00",
-        priceCurrency: "USD",
-        url: getCanonicalUrl(`/compare/${competitorId}`),
-      },
-    });
+    schemas.push(productSchema());
 
     // 4. FAQPage Schema (if FAQs exist)
     if (data.faqs && data.faqs.length > 0) {
-      schemas.push({
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        mainEntity: data.faqs.map((faq) => ({
-          "@type": "Question",
-          name: faq.question,
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: faq.answer,
-          },
-        })),
-      });
+      schemas.push(faqPageSchema(data.faqs));
     }
   }
 
   return (
     <>
       {schemas.map((schema, index) => (
-        <Script
-          key={index}
-          id={`compare-schema-${competitorId}-${index}`}
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-        />
+        <JsonLd key={index} data={schema} />
       ))}
       <ComparisonPageClient />
     </>

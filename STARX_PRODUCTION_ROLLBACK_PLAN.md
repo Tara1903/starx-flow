@@ -1,7 +1,6 @@
 # StarX Flow — Production Rollback & Restoration Plan
 **Document ID:** `STARX_PRODUCTION_ROLLBACK_PLAN.md`  
 **Application:** StarX Flow (`https://starx-flow.runs-on.dev` & `https://starx-flow.vercel.app`)  
-**Parent Brand:** StarX Alpha Labs  
 **Repository:** `https://github.com/Tara1903/starx-flow` (`C:\Web Apps\starx-flow`)  
 **Current Active Production Deployment:** `dpl_ENC6j4nR1VNV85cw7XnQKxuRHmPG` (`https://starx-flow-k7sr9ci61-tarasinghsikh1903-9152s-projects.vercel.app`)  
 **Status:** **ACTIVE & VERIFIED**  

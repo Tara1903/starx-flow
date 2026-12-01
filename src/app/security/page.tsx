@@ -13,6 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
       canonical: canonicalUrl,
     },
     openGraph: {
+      siteName: SEO_CONFIG.siteName,
       title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
       description: pageMeta.description,
       url: canonicalUrl,

@@ -41,7 +41,8 @@ All locally actionable 1.0 capabilities pass automated TypeScript, Next.js build
 
 | Area | Required Owner Action |
 |---|---|
-| Digital Waivers & Health Intake | Complete GDPR Art. 9 lawful-basis & DPIA operational review before collecting real patient/client health data in production (synthetic test data works today). |
-| Android Release Build | Supply owner upload keystore, sign release APK/AAB from `mobile/`, and verify physical-device FCM push token registration, sign-out revocation, and offline mutation sync against staging. |
-| Native iOS (Deferred) | Run KMP iOS framework build & Xcode archive on macOS (`mobile/`) if/when iOS distribution is un-deferred. |
-| Web Chat & Production Approval | Update live website embeds to include `data-org-id` + allowed widget origin CORS list; issue final owner release sign-off after staging verification passes. |
+| Digital Waivers & Health Intake | Complete GDPR Art. 9 / health-data lawful-basis & DPIA operational review before collecting real patient/client health data in production (synthetic test data works today). |
+| Android & Mobile Submission | Supply owner upload keystore, sign release APK/AAB from `mobile/`, verify physical-device FCM push & offline sync, and provide macOS/Xcode access for iOS builds. |
+| Booking settlement & Staff Migration | Choose a compliant tenant-merchant deposit provider ([BOOKING-DEPOSIT-PROVIDER-GATE.md](BOOKING-DEPOSIT-PROVIDER-GATE.md)) and run active appointment overlap check before exclusion constraints. |
+| Creem Subscription Billing | Replace Polar with Creem Test Mode first (`CREEM_API_KEY=creem_test_...`, `CREEM_WEBHOOK_SECRET`), complete KYC/KYB merchant verification in Creem Dashboard, and explicitly authorize production Creem switchover. |
+| Historical Workspace Billing | Preserve legacy active founder entitlements without fabricating provider IDs; verify workspace ownership prior to running forward-only database reconciliation. |

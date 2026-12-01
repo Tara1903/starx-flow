@@ -1,6 +1,5 @@
 # STARX FLOW — COMPREHENSIVE CONTENT PARITY & COVERAGE REPORT
 **Project:** StarX Flow  
-**Parent Brand:** StarX Alpha Labs  
 **Reference Document:** STARX_LEGACY_CONTENT_INVENTORY.md  
 **Parity Matrix:** STARX_CONTENT_PARITY_MATRIX.md  
 **Redesigned Component:** `src/components/StarXFlowLanding.tsx`  

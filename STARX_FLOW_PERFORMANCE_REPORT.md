@@ -169,5 +169,5 @@ Baseline profiling (`test-results/perf-zoom-baseline.json`) confirmed that sever
 ## 6. Honest Remaining Limitations & Notes
 
 - **Headless vs. Physical GPU Compositing:** Automated measurements were recorded in Playwright's headless and headed Chromium runners on the target Intel Core i7-1355U machine. On physical integrated graphics (Intel Iris Xe), GPU rasterization executes hardware blurs with hardware assist, but simultaneous multiple stacked frosted panels during full-page zoom steps can momentarily drop compositor framerates from 60 FPS to ~30 FPS during the initial resize frame (`200–266ms` single re-raster event), settling immediately thereafter.
-- **Unmodified StarX Alpha Labs:** `/collections` and the 160 business demos were strictly untouched and excluded from custom cursor and motion tokens.
+- **Unmodified Collections Route:** `/collections` and the 160 business demos were strictly untouched and excluded from custom cursor and motion tokens.
 - **Pre-existing Uncommitted Workspace Work:** Flagship design upgrade edits already present in the working tree were preserved intact.

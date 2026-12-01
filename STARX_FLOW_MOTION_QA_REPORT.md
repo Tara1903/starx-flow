@@ -4,7 +4,7 @@
 - **Environment:** Local Production Build (`npm run build`, `next start -p 3099`)
 - **Repository / Branch:** `C:\Web Apps\starx-flow` (`feat/master-redesign`)
 - **Target URL:** `https://starx-flow.runs-on.dev`
-- **Exclusion Compliance:** StarX Alpha Labs (`/collections` and `src/components/collection/*` — 160 demos) strictly excluded from all motion modifications.
+- **Exclusion Compliance:** The `/collections` route and its 160 demos (`src/components/collection/*`) were excluded from all motion modifications.
 - **Custom Cursor Integrity:** Custom Cursor 2.0 (inner 6px 0ms white dot + translucent emerald outer orb + localized outer-orb button spotlight + button color inversions) fully preserved and operating smoothly alongside the motion system.
 
 ---
@@ -88,7 +88,7 @@ All 66 Custom Cursor 2.0 tests passed cleanly:
 - **Localized Button Spotlight:** Buttons tagged with `[data-cursor-spotlight="button"]` receive localized illumination following the outer orb via `--sx-spot-x` and `--sx-spot-y` properties rather than glowing across the entire surface.
 - **Interactive States:** Orb expands smoothly over interactive elements (`button`, `a`, `input`, `select`) and returns on pointer exit.
 - **Form Input & Touch Safety:** Cursor reverts to the native browser caret over text inputs and 8-character OTP fields; completely disabled on touch and mobile devices.
-- **StarX Alpha Labs Exclusion:** Verified that navigating to `/collections` and rendering demo components completely deactivates the custom cursor, ensuring zero cross-contamination.
+- **Collections Route Exclusion:** Verified that navigating to `/collections` and rendering demo components completely deactivates the custom cursor, ensuring zero cross-contamination.
 
 ---
 

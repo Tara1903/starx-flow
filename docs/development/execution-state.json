@@ -106,7 +106,15 @@
   },
   "currentPhase": "06",
   "currentTask": "All locally actionable 1.0 production scope items completed and verified against PGlite, Node/TS, Next.js build, and Android Gradle unit tests/APK build while preserving immutable audit baseline.",
-  "nextAction": "Provision isolated staging environment (Supabase + Vercel), apply migrations, configure live Meta/Resend/Google/Microsoft/Gemini/Polar sandbox credentials listed in OWNER-ACTION-REQUIRED.md, and execute hosted end-to-end UAT & release signing.",
+  "nextAction": "Verify historical Polar billing ownership and finish the credential cutover. After those blockers are closed, validate a fresh backup and preconditions for project iotuxpcqewdzvqzncpad. Public history replacement and Vercel promotion require separate approval.",
+  "databaseEnvironmentDecision": {
+    "decisionDate": "2026-12-01",
+    "productionProjectRef": "iotuxpcqewdzvqzncpad",
+    "developmentAndVerification": "Local Supabase CLI and Docker only.",
+    "recoveryGate": "Owner approved an isolated local restore of the encrypted production backup as the rehearsal for this gate.",
+    "productionWrites": "Conditional on verified local restore and migrations, fresh backup validation, and closed billing and credential blockers.",
+    "rehearsalResult": "The encrypted production archive restored in a network-disabled local Supabase PostgreSQL container. Six reconciliation batches applied and the billing batch rolled back without changes. A separate synthetic local Supabase CLI stack passed all seven batches, two-user Auth and tenant isolation, and a private Storage object recovery."
+  },
   "baselineScore": {
     "workflowImplemented": 12,
     "workflowVerified": 4,

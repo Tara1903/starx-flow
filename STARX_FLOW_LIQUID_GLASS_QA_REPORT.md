@@ -4,7 +4,7 @@
 **Target Platform:** StarX Flow (`https://starx-flow.runs-on.dev`)  
 **Repository Branch:** `feat/master-redesign`  
 **Execution Mode:** Continuous Master Implementation (Phases 1–9 Complete)  
-**Strict Exclusions:** StarX Alpha Labs (`/collections` & 160 demos) strictly untouched.  
+**Strict Exclusions:** The `/collections` route and its 160 demos were left untouched.
 **Server Status:** Local production server running on port `3099` (HTTP 200 OK).
 
 ---

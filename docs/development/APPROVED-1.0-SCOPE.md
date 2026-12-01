@@ -2,7 +2,7 @@
 
 Owner direction finalized on 1 December 2026 (incorporating final handover decisions superseding earlier `6e4be00` provisional deferrals). This file supersedes conflicting historical recommendations in `docs/product-finalization/` and earlier provisional deferrals of Autonomous AI Agent Fleet and Automated Lead Finder. It does **not** alter the immutable 60-workflow audit (`docs/audit/`) or 12 release gates (`RELEASE-GATES.md`).
 
-StarX Flow is an independent AI-powered business operating system for European service SMBs.
+StarX Flow is an AI-powered Business Operating System designed for European service businesses.
 
 ## Final Scope Classification
 

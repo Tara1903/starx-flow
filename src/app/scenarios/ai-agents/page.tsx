@@ -1,18 +1,19 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
-import Script from 'next/script';
+import { JsonLd, webPageSchema } from '@/components/seo/SchemaMarkup';
 import { SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
 import { Bot, CheckCircle2, ArrowRight } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'AI Agents Scenarios & Use Cases | StarX-Flow',
-  description: 'Explore how AI Agents automate workflows, customer support, and appointment scheduling with StarX-Flow.',
+  title: 'AI Agents Scenarios & Use Cases | StarX Flow',
+  description: 'Explore how AI Agents automate workflows, customer support, and appointment scheduling with StarX Flow.',
   alternates: {
     canonical: getCanonicalUrl('/scenarios/ai-agents'),
   },
   openGraph: {
+    siteName: SEO_CONFIG.siteName,
     title: `AI Agents Scenarios | ${SEO_CONFIG.siteName}`,
-    description: 'Explore how AI Agents automate workflows, customer support, and appointment scheduling with StarX-Flow.',
+    description: 'Explore how AI Agents automate workflows, customer support, and appointment scheduling with StarX Flow.',
     url: getCanonicalUrl('/scenarios/ai-agents'),
     images: [
       {
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: `AI Agents Scenarios | ${SEO_CONFIG.siteName}`,
-    description: 'Explore how AI Agents automate workflows, customer support, and appointment scheduling with StarX-Flow.',
+    description: 'Explore how AI Agents automate workflows, customer support, and appointment scheduling with StarX Flow.',
     images: [SEO_CONFIG.defaultOgImage],
   },
 };
@@ -34,14 +35,7 @@ export const metadata: Metadata = {
 export default function AIAgentsScenario() {
   return (
     <>
-      <Script id="schema-scenario-agents" type="application/ld+json">
-        {JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "WebPage",
-          "name": "AI Agents Scenarios",
-          "description": "Explore how AI Agents automate workflows, customer support, and sales with StarX-Flow."
-        })}
-      </Script>
+      <JsonLd data={webPageSchema(getCanonicalUrl('/scenarios/ai-agents'), "AI Agents Scenarios", "Explore how AI Agents automate workflows, customer support, and sales with StarX Flow.")} />
       <div className="min-h-screen bg-[#020a07] text-[#f0f5ef] flex flex-col font-sans selection:bg-emerald-500/30 pt-32 lg:pt-40 pb-24 relative overflow-hidden">
         {/* Background Emerald Ambient Glow */}
         <div
@@ -86,7 +80,7 @@ export default function AIAgentsScenario() {
                 <span className="text-gradient-emerald">Workflow Automation</span>
               </h1>
               <p className="text-lg md:text-xl text-[#b8c9bd] leading-relaxed font-normal mb-8 max-w-3xl mx-auto">
-                StarX-Flow is an autonomous AI workflow automation platform that lets businesses create, deploy, and manage AI-powered agents and integrations from a single dashboard.
+                StarX Flow is an autonomous AI workflow automation platform that lets businesses create, deploy, and manage AI-powered agents and integrations from a single dashboard.
               </p>
             </div>
 

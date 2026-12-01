@@ -1,8 +1,8 @@
 /**
- * StarX-Flow Email Template Engine
+ * StarX Flow Email Template Engine
  * 
  * Provides responsive, dark-mode-first, high-conversion HTML and text email templates
- * with StarX-Flow signature emerald branding for all system email types:
+ * with StarX Flow signature emerald branding for all system email types:
  * 1. OTP Verification (8-character secure code)
  * 2. Welcome & Onboarding Guide
  * 3. Booking / Appointment Confirmation
@@ -110,12 +110,12 @@ export interface RenderedEmail {
   text: string;
 }
 
-const DEFAULT_BRAND = 'StarX-Flow';
+const DEFAULT_BRAND = 'StarX Flow';
 const DEFAULT_URL = 'https://starx-flow.runs-on.dev';
 const DEFAULT_SUPPORT = 'support@starx-flow.runs-on.dev';
 
 /**
- * Wraps content in the unified StarX-Flow email shell.
+ * Wraps content in the unified StarX Flow email shell.
  * Inline CSS ensures bulletproof rendering across Gmail, Outlook, Apple Mail, and mobile clients.
  */
 function wrapEmailLayout({
@@ -273,7 +273,7 @@ function wrapEmailLayout({
                       <a href="mailto:${supportEmail}" style="color: #a1a1aa; text-decoration: none; margin: 0 8px;">Support</a>
                     </p>
                     <p style="margin: 0 0 8px 0; color: #52525b; font-size: 11px;">
-                      Secured and delivered via StarX-Flow High-Reliability Operations Engine.<br>
+                      Secured and delivered via StarX Flow High-Reliability Operations Engine.<br>
                       Verified domain: <span style="color: #71717a;">starx-flow.runs-on.dev</span>
                     </p>
                     <p style="margin: 0; color: #3f3f46; font-size: 11px;">
@@ -311,12 +311,12 @@ export function renderOtpVerificationEmail(options: OtpEmailOptions): RenderedEm
     ? `${cleanCode.slice(0, 4)} - ${cleanCode.slice(4)}` 
     : cleanCode;
 
-  const title = `Your StarX-Flow Verification Code: ${cleanCode}`;
+  const title = `Your StarX Flow Verification Code: ${cleanCode}`;
   const preheader = `Your 8-character verification code is ${cleanCode}. Valid for ${expiresMinutes} minutes.`;
 
   const purposeText = purpose === 'signup' 
-    ? 'create your new StarX-Flow account' 
-    : 'sign in to your StarX-Flow account';
+    ? 'create your new StarX Flow account'
+    : 'sign in to your StarX Flow account';
 
   const greeting = userName ? `Hello ${escapeHtml(userName)},` : 'Hello,';
 
@@ -372,7 +372,7 @@ export function renderOtpVerificationEmail(options: OtpEmailOptions): RenderedEm
             <tr>
               <td style="vertical-align: top; padding-right: 12px; font-size: 18px;">🔒</td>
               <td style="font-size: 12px; line-height: 18px; color: #71717a;">
-                <strong style="color: #e4e4e7;">Security Notice:</strong> StarX-Flow staff will never contact you asking for your verification code. If you did not request this code, no action is required; your account remains secure.
+                <strong style="color: #e4e4e7;">Security Notice:</strong> StarX Flow staff will never contact you asking for your verification code. If you did not request this code, no action is required; your account remains secure.
               </td>
             </tr>
           </table>
@@ -390,7 +390,7 @@ export function renderOtpVerificationEmail(options: OtpEmailOptions): RenderedEm
     supportEmail: options.supportEmail,
   });
 
-  const text = `STARX-FLOW VERIFICATION CODE: ${cleanCode}
+  const text = `StarX Flow verification code: ${cleanCode}
 
 ${greeting}
 We received a request to ${purposeText} (${recipientEmail}).
@@ -402,10 +402,10 @@ ${cleanCode} (Formatted: ${formattedCode})
 
 This code is valid for ${expiresMinutes} minutes.
 
-Security Notice: Never share this code with anyone. StarX-Flow staff will never ask for your verification code. If you did not make this request, you can safely ignore this email.
+Security Notice: Never share this code with anyone. StarX Flow staff will never ask for your verification code. If you did not make this request, you can safely ignore this email.
 
 --
-StarX-Flow Autonomous Operations
+StarX Flow Autonomous Operations
 https://starx-flow.runs-on.dev`;
 
   return { subject: title, html, text };
@@ -423,7 +423,7 @@ export function renderWelcomeEmail(options: WelcomeEmailOptions): RenderedEmail 
     dashboardUrl = `${DEFAULT_URL}/dashboard`,
   } = options;
 
-  const title = `Welcome to StarX-Flow, ${ownerName}! 🚀`;
+  const title = `Welcome to StarX Flow, ${ownerName}! 🚀`;
   const preheader = `Your 24/7 AI Receptionist is ready to automate bookings and capture leads for ${businessName}.`;
 
   const contentHtml = `
@@ -439,11 +439,11 @@ export function renderWelcomeEmail(options: WelcomeEmailOptions): RenderedEmail 
     </table>
 
     <h1 style="margin: 0 0 12px 0; font-size: 24px; font-weight: 700; color: #ffffff; letter-spacing: -0.5px;">
-      Welcome to StarX-Flow, ${escapeHtml(ownerName)}!
+      Welcome to StarX Flow, ${escapeHtml(ownerName)}!
     </h1>
 
     <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 24px; color: #a1a1aa;">
-      You have successfully set up your workspace for <strong style="color: #f4f4f5;">${escapeHtml(businessName)}</strong> (${escapeHtml(businessType)}). StarX-Flow will now serve as your autonomous AI receptionist—answering customer inquiries, booking appointments, and following up on every lead 24/7.
+      You have successfully set up your workspace for <strong style="color: #f4f4f5;">${escapeHtml(businessName)}</strong> (${escapeHtml(businessType)}). Use StarX Flow to manage customer conversations, bookings, and follow-ups in one workspace.
     </p>
 
     <!-- 3-Step Launch Roadmap -->
@@ -517,7 +517,7 @@ export function renderWelcomeEmail(options: WelcomeEmailOptions): RenderedEmail 
     supportEmail: options.supportEmail,
   });
 
-  const text = `WELCOME TO STARX-FLOW, ${ownerName}!
+  const text = `Welcome to StarX Flow, ${ownerName}!
 
 Your 24/7 AI Receptionist is ready for ${businessName}.
 
@@ -532,7 +532,7 @@ ${setupUrl}
 Dashboard: ${dashboardUrl}
 
 --
-StarX-Flow Autonomous Operations
+StarX Flow Autonomous Operations
 https://starx-flow.runs-on.dev`;
 
   return { subject: title, html, text };
@@ -674,7 +674,7 @@ ${notes ? `\nInstructions: ${notes}\n` : ''}
 ${rescheduleUrl ? `Reschedule: ${rescheduleUrl}\n` : ''}${cancelUrl ? `Cancel: ${cancelUrl}\n` : ''}
 
 --
-${businessName} (via StarX-Flow)
+${businessName} (via StarX Flow)
 https://starx-flow.runs-on.dev`;
 
   return { subject: title, html, text };
@@ -772,7 +772,7 @@ ${staffName ? `With: ${staffName}\n` : ''}${location ? `Location: ${location}\n`
 
 ${rescheduleUrl ? `Need to reschedule? ${rescheduleUrl}\n` : ''}
 --
-${businessName} (via StarX-Flow)`;
+${businessName} (via StarX Flow)`;
 
   return { subject: title, html, text };
 }
@@ -898,7 +898,7 @@ ${notes ? `Notes: ${notes}\n` : ''}
 CRM Link: ${crmUrl}
 
 --
-StarX-Flow Autonomous Operations`;
+StarX Flow Autonomous Operations`;
 
   return { subject: title, html, text };
 }
@@ -942,7 +942,7 @@ export function renderPaymentReceiptEmail(options: PaymentReceiptOptions): Rende
     </h1>
 
     <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 24px; color: #a1a1aa;">
-      Hello ${escapeHtml(customerName)}, thank you for subscribing to StarX-Flow. Your payment has been received and processed via Polar.
+      Hello ${escapeHtml(customerName)}, thank you for subscribing to StarX Flow. Your payment has been received and processed via Polar.
     </p>
 
     <!-- Invoice Details Table -->
@@ -1000,7 +1000,7 @@ export function renderPaymentReceiptEmail(options: PaymentReceiptOptions): Rende
   const text = `PAYMENT RECEIPT: ${planName}
 
 Hello ${customerName},
-Thank you for your payment to StarX-Flow.
+Thank you for your payment to StarX Flow.
 
 Plan: ${planName}
 Billing Cycle: ${billingPeriod}
@@ -1010,7 +1010,7 @@ ${nextBillingDate ? `Next Renewal: ${nextBillingDate}\n` : ''}
 Manage Subscription: ${billingPortalUrl}
 ${invoiceUrl ? `PDF Invoice: ${invoiceUrl}\n` : ''}
 --
-StarX-Flow Billing Operations
+StarX Flow Billing Operations
 https://starx-flow.runs-on.dev`;
 
   return { subject: title, html, text };
@@ -1032,10 +1032,10 @@ export function renderPasswordResetEmail(options: PasswordResetOptions): Rendere
   const cleanCode = resetCode ? resetCode.replace(/[^A-Za-z0-9]/g, '').toUpperCase() : '';
   const formattedCode = cleanCode.length === 8 ? `${cleanCode.slice(0, 4)} - ${cleanCode.slice(4)}` : cleanCode;
 
-  const title = 'StarX-Flow Password Reset Request';
+  const title = 'StarX Flow Password Reset Request';
   const preheader = resetCode 
     ? `Your 8-character password reset code is ${cleanCode}. Valid for ${expiresMinutes} minutes.` 
-    : `Password reset request for your StarX-Flow account. Valid for ${expiresMinutes} minutes.`;
+    : `Password reset request for your StarX Flow account. Valid for ${expiresMinutes} minutes.`;
 
   const contentHtml = `
     <!-- Security Badge -->
@@ -1056,7 +1056,7 @@ export function renderPasswordResetEmail(options: PasswordResetOptions): Rendere
     </h1>
 
     <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 24px; color: #a1a1aa;">
-      ${recipientName ? `Hello ${escapeHtml(recipientName)}, ` : ''}We received a request to reset your StarX-Flow password.
+      ${recipientName ? `Hello ${escapeHtml(recipientName)}, ` : ''}We received a request to reset your StarX Flow password.
     </p>
 
     ${resetCode ? `
@@ -1113,9 +1113,9 @@ export function renderPasswordResetEmail(options: PasswordResetOptions): Rendere
     supportEmail: options.supportEmail,
   });
 
-  const text = `STARX-FLOW PASSWORD RESET
+  const text = `StarX Flow password reset
 
-We received a request to reset your StarX-Flow account password.
+We received a request to reset your StarX Flow account password.
 
 ${resetCode ? `Your 8-character reset code: ${cleanCode} (${formattedCode})\n` : ''}${resetUrl ? `Reset link: ${resetUrl}\n` : ''}
 This request is valid for ${expiresMinutes} minutes.
@@ -1123,7 +1123,7 @@ This request is valid for ${expiresMinutes} minutes.
 If you did not request this, you can safely ignore this email.
 
 --
-StarX-Flow Security Operations
+StarX Flow Security Operations
 https://starx-flow.runs-on.dev`;
 
   return { subject: title, html, text };

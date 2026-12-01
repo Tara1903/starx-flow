@@ -3,6 +3,7 @@
 import React from "react";
 import { ArrowRight, Calendar, ShieldCheck, Zap, Sparkles } from "lucide-react";
 import { useUIStore } from "../../store/uiStore";
+import { SEO_CONFIG } from "@/lib/seoConfig";
 
 export function AboutClient() {
   const openSignup = useUIStore((state) => state.openSignup);
@@ -47,12 +48,10 @@ export function AboutClient() {
                 &ldquo;We believe service business owners should spend their time serving clients, not answering repetitive phone calls.&rdquo;
               </p>
               <p>
-                StarX Flow was founded by local service operators who faced the exact same problem you do: 
-                hours wasted on manual scheduling, missed client inquiries during peak sessions, and the constant stress of managing front desk admin operations.
+                {SEO_CONFIG.defaultDescription}
               </p>
               <p>
-                We built our platform to put your booking capture on autopilot, giving you a 24/7 WhatsApp AI receptionist 
-                that integrates directly with your existing calendars, answers customer FAQs instantly, and helps you win back your day.
+                The platform brings customer messages, appointment booking, calendar sync, CRM, and routine workflows into one workspace for service teams.
               </p>
             </div>
           </div>
@@ -94,7 +93,7 @@ export function AboutClient() {
           </div>
         </div>
 
-        {/* Founding Story Section */}
+        {/* Service Business Operations */}
         <div className="glass-panel rounded-[3rem] p-8 md:p-14 mb-24 border-emerald-500/20">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 md:gap-16 items-center">
             <div className="order-2 lg:order-1 flex gap-4 h-[350px] sm:h-[450px]">
@@ -121,23 +120,20 @@ export function AboutClient() {
             </div>
             <div className="order-1 lg:order-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-emerald-400/30 bg-emerald-500/10 text-xs font-mono tracking-wider text-emerald-300 uppercase mb-6">
-                Our Origin
+                Service Business Operations
               </div>
               <h2 className="font-editorial text-3xl lg:text-5xl font-bold text-white mb-6 md:mb-8 tracking-tight leading-tight">
-                The silent leak in <span className="text-gradient-emerald">hands-on businesses.</span>
+                From the first inquiry <span className="text-gradient-emerald">to the next appointment.</span>
               </h2>
               <div className="space-y-4 md:space-y-6 text-base md:text-lg text-[#b8c9bd] font-normal leading-relaxed">
                 <p>
-                  Five years ago, we opened a small boutique reformer pilates and wellness studio. We loved teaching, working with clients, and helping people feel their best. But behind the scenes, we were drowning in administrative overhead.
+                  When teams are with clients, messages and booking requests can pile up. StarX Flow helps them answer common questions and capture appointment requests through the channels customers already use.
                 </p>
                 <p>
-                  While we were teaching hands-on classes or treating clients in therapy rooms, the phone was ringing off the hook. Unanswered WhatsApp inquiries piled up. By the time we replied 2 hours later, leads had already booked with a competitor.
+                  The AI receptionist checks calendar availability before booking. Teams can connect Google Calendar or Microsoft Outlook and keep track of conversations in a shared inbox.
                 </p>
                 <p>
-                  Existing booking systems required clients to click clunky external links, create logins, and navigate dense calendars. Many drop-offs occurred. We realized that in a world of instant messaging, a business&apos;s response speed is its greatest competitive edge.
-                </p>
-                <p>
-                  So, we built StarX Flow. An AI-powered operating system that turns WhatsApp into a 24/7 smart reservation channel and automatically syncs bookings with Google Calendar or Microsoft Outlook. No logins, no app downloads, zero friction.
+                  Customer records and workflow automation help staff follow up after the appointment and take over conversations that need their attention.
                 </p>
               </div>
             </div>

@@ -5,7 +5,7 @@
 **Date:** November 13, 2026  
 **Target Product:** StarX Flow (`https://starx-flow.runs-on.dev`)  
 **Audit Scope:** Full Application (Public Marketing, Setup/Auth, Dashboard Modules, Internal Admin)  
-**Strict Exclusion:** StarX Alpha Labs & 160 Demos (`/collections`)  
+**Strict Exclusion:** 160 demos on the `/collections` route
 
 ---
 

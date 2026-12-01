@@ -181,7 +181,7 @@ export async function sendEightCharOtp(params: {
     
     await emailAdapter.sendEmail({
       organizationId: 'system',
-      from: `StarX-Flow Security <auth@${domain}>`,
+      from: `StarX Flow Security <auth@${domain}>`,
       to: email,
       subject,
       html,

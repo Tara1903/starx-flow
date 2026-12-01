@@ -48,7 +48,7 @@ StarX Flow Custom Cursor 2.0 implements a two-element physics cursor + coordinat
 - **`danger`**: Translucent ruby surface + `#fca5a5` text → transitions cleanly to accessible high-contrast red inversion (`#ef4444` / `#fff`) while signaling destructive cursor tone.
 
 ## 6. Exclusions & Accessibility Guarantees
-- **StarX Alpha Labs & 160 Business Demos (`/collections`)**: Strictly excluded from custom cursor overrides and code changes.
+- **`/collections` (160 business demos)**: Strictly excluded from custom cursor overrides and code changes.
 - **Touch Devices (`pointer: coarse` / `hover: none`)**: Custom cursor never mounts or renders; native touch behavior untouched.
 - **Reduced Motion (`prefers-reduced-motion: reduce`)**: Magnetic translation disabled; outer follower snaps directly without elastic trail lag; button inversion still communicates state instantaneously via color contrast.
 - **Keyboard Users**: `:focus-visible` mirrors hover color inversion so keyboard navigation receives identical visual clarity.

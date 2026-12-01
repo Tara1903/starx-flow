@@ -11,6 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
       canonical: `${SEO_CONFIG.siteUrl}/pricing`,
     },
     openGraph: {
+      siteName: SEO_CONFIG.siteName,
       title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
       description: pageMeta.description,
       url: `${SEO_CONFIG.siteUrl}/pricing`,

@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
-import Script from 'next/script';
+import { JsonLd, faqPageSchema, softwareApplicationSchema, webPageSchema } from '@/components/seo/SchemaMarkup';
 import { SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
 import { LandingCTAButtons } from '@/components/seo/LandingCTAButtons';
 import { 
@@ -9,12 +9,13 @@ import {
 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Business Workflow Automation Platform | StarX-Flow',
+  title: 'Business Workflow Automation Platform | StarX Flow',
   description: 'Streamline your operations with event-driven business workflow automation. Connect customer communications, calendar schedules, CRM records, and automated tasks in one dashboard.',
   alternates: {
     canonical: getCanonicalUrl('/business-workflow-automation'),
   },
   openGraph: {
+    siteName: SEO_CONFIG.siteName,
     title: `Business Workflow Automation Platform | ${SEO_CONFIG.siteName}`,
     description: 'Streamline operations with event-driven business workflow automation. Connect communications, calendars, and CRM records in one platform.',
     url: getCanonicalUrl('/business-workflow-automation'),
@@ -34,31 +35,27 @@ const faqs = [
     answer: "A business workflow automation platform connects disparate business software, communications, and databases to automatically execute repetitive operational tasks based on pre-set triggers and conditions — eliminating manual busywork."
   },
   {
-    question: "How does StarX-Flow's workflow builder work?",
-    answer: "StarX-Flow features a visual trigger-condition-action workflow engine. You can define triggers (such as 'New WhatsApp Lead Captured' or 'Appointment Booked'), set logic conditions (e.g. 'Customer is VIP'), and execute actions (e.g. 'Send Confirmation SMS', 'Dispatch Google Review Request 2 hours after appointment', 'Alert Manager')."
+    question: "How does StarX Flow's workflow builder work?",
+    answer: "StarX Flow features a visual trigger-condition-action workflow engine. You can define triggers (such as 'New WhatsApp Lead Captured' or 'Appointment Booked'), set logic conditions (e.g. 'Customer is VIP'), and execute actions (e.g. 'Send a WhatsApp confirmation', 'Dispatch Google Review Request 2 hours after appointment', 'Alert Manager')."
   },
   {
-    question: "Can StarX-Flow automate appointment reminders and review collection?",
+    question: "Can StarX Flow automate appointment reminders and review collection?",
     answer: "Yes. Our background job scheduler automatically coordinates automated 24-hour and 1-hour appointment reminders on WhatsApp, and schedules automated Google Review request messages following completed service appointments."
   },
   {
-    question: "How is StarX-Flow different from Zapier or Make?",
-    answer: "Zapier and Make are generic API connectors that require separate subscriptions for your chatbot, calendar, storage, and CRM. StarX-Flow is an integrated, cohesive AI business operating system with native conversational front ends, RAG document search, two-way calendar sync, and CRM built right in."
+    question: "How is StarX Flow different from Zapier or Make?",
+    answer: "Zapier and Make are generic API connectors that require separate subscriptions for your chatbot, calendar, storage, and CRM. StarX Flow is an integrated, cohesive AI business operating system with native conversational front ends, RAG document search, two-way calendar sync, and CRM built right in."
   },
   {
     question: "Can I customize workflows without coding?",
-    answer: "Yes. StarX-Flow's workflow builder is 100% visual and no-code. Drag and drop triggers, define conditions, and set actions with simple dropdown selectors."
+    answer: "Yes. StarX Flow's workflow builder is 100% visual and no-code. Drag and drop triggers, define conditions, and set actions with simple dropdown selectors."
   }
 ];
 
 export default function BusinessWorkflowAutomationPage() {
   const jsonLd = [
     {
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      name: "Business Workflow Automation Platform",
-      description: "Visual, event-driven business workflow automation platform connecting messaging, calendars, and customer data.",
-      url: getCanonicalUrl('/business-workflow-automation'),
+      ...webPageSchema(getCanonicalUrl('/business-workflow-automation'), "Business Workflow Automation Platform", "Visual, event-driven business workflow automation platform connecting messaging, calendars, and customer data."),
       breadcrumb: {
         "@type": "BreadcrumbList",
         itemListElement: [
@@ -67,30 +64,8 @@ export default function BusinessWorkflowAutomationPage() {
         ]
       }
     },
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      name: "StarX-Flow Workflow Automation Engine",
-      applicationCategory: "BusinessApplication",
-      operatingSystem: "Web",
-      description: "Visual workflow automation platform for business process management, scheduling, and notifications.",
-      offers: {
-        "@type": "AggregateOffer",
-        priceCurrency: "EUR",
-        lowPrice: "49",
-        highPrice: "297",
-        offerCount: "3"
-      }
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: faqs.map(f => ({
-        "@type": "Question",
-        name: f.question,
-        acceptedAnswer: { "@type": "Answer", text: f.answer }
-      }))
-    }
+    softwareApplicationSchema(),
+    faqPageSchema(faqs),
   ];
 
   return (
@@ -114,12 +89,7 @@ export default function BusinessWorkflowAutomationPage() {
       />
 
       {jsonLd.map((schema, i) => (
-        <Script
-          key={i}
-          id={`schema-workflow-${i}`}
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-        />
+        <JsonLd key={i} data={schema} />
       ))}
 
       <div className="flex-1">
@@ -157,7 +127,7 @@ export default function BusinessWorkflowAutomationPage() {
                 <span>Direct Answer</span>
               </div>
               <p className="font-normal text-white/90">
-                A business workflow automation platform connects disparate business software tools, customer communications, and databases to execute operational tasks automatically based on defined triggers and conditions. StarX-Flow combines visual trigger-action workflow building with generative conversational AI, allowing businesses to automate lead routing, reminder dispatch, review collection, and appointment operations without complex engineering.
+                A business workflow automation platform connects disparate business software tools, customer communications, and databases to execute operational tasks automatically based on defined triggers and conditions. StarX Flow combines visual trigger-action workflow building with generative conversational AI, allowing businesses to automate lead routing, reminder dispatch, review collection, and appointment operations without complex engineering.
               </p>
             </div>
 
@@ -183,7 +153,7 @@ export default function BusinessWorkflowAutomationPage() {
                 </div>
                 <h3 className="text-xl font-bold mb-3 text-white">Automated Reminder Engine</h3>
                 <p className="text-[#b8c9bd] text-sm leading-relaxed">
-                  Schedule automated WhatsApp and SMS appointment reminders 24h and 1h prior to slash costly customer no-shows.
+                  Schedule automated WhatsApp appointment reminders 24h and 1h prior to slash costly customer no-shows.
                 </p>
               </div>
 
@@ -244,9 +214,9 @@ export default function BusinessWorkflowAutomationPage() {
               Compare Workflow Platforms
             </h3>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <Link href="/compare/starx-flow-vs-zapier" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX-Flow vs Zapier</Link>
-              <Link href="/compare/starx-flow-vs-make" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX-Flow vs Make</Link>
-              <Link href="/compare/starx-flow-vs-n8n" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX-Flow vs n8n</Link>
+              <Link href="/compare/starx-flow-vs-zapier" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX Flow vs Zapier</Link>
+              <Link href="/compare/starx-flow-vs-make" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX Flow vs Make</Link>
+              <Link href="/compare/starx-flow-vs-n8n" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX Flow vs n8n</Link>
               <Link href="/ai-automation" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">AI Automation for Business</Link>
             </div>
           </div>
