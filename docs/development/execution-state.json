@@ -62,8 +62,8 @@
     "09": "PARTIALLY COMPLETE"
   },
   "currentPhase": "06",
-  "currentTask": "Reconcile provider subscription lifecycle with verified workspace entitlements.",
-  "nextAction": "Bind checkout and subscription lifecycle to durable workspace ownership, verify out-of-order provider events, then apply plan restrictions to the remaining producers and management surfaces.",
+  "currentTask": "Complete full workflows through quota enforcement, CRM stage integrity, verified automation and mobile parity.",
+  "nextAction": "Enforce remaining channel and AI producer quotas, close CRM stage consistency, then run one hosted owner-authorized tenant journey when dedicated services are supplied.",
   "baselineScore": {
     "workflowImplemented": 12,
     "workflowVerified": 4,
@@ -122,7 +122,17 @@
     "Attribute AI usage to the verified workspace",
     "Apply a bound to incoming Resend notification and retrieved message streams",
     "Atomically admit and meter hosted-mode guest chat at the current configured workspace limit",
-    "Remove unused direct browser subscription mutations and fail closed on workspace plan read errors"
+    "Remove unused direct browser subscription mutations and fail closed on workspace plan read errors",
+    "Bind signed Polar subscription lifecycle and paid invoices to verified owner workspaces with out-of-order local event tests",
+    "Complete durable provider-backed staff email reply and guard direct email send by selected workspace",
+    "Atomically create CRM leads and deals and enforce contact capacity across all database lead producers",
+    "Route saved appointment status through workspace authorization before post-visit outreach",
+    "Replace fabricated mobile CRM, inbox and calendar data with server-selected workspace paths",
+    "Replace fabricated admin audit events with a role-gated database audit view",
+    "Apply CRM deal stage, linked lead, sequence stop and activity through one transaction",
+    "Require latest channel marketing consent and workspace role for win-back outreach",
+    "Replace fabricated mobile dashboard metrics and ambiguous mixed-currency revenue with scoped data",
+    "Make the CRM live-write test opt-in for an explicitly matched staging project"
   ],
   "testResults": {
     "lint": "PASS, TypeScript and 295 design-audited files, zero violations",
@@ -157,9 +167,37 @@
     "evidenceIndex": "PASS, all 18 requested evidence documents present with valid local links",
     "webChatAdmission": "PASS on local PostgreSQL replay and loopback route fixture. Tests cover last slot, sibling workspaces, changed plan, RPC grant, and scoped metering. No hosted use.",
     "checkoutInput": "PASS, malformed, null, numeric and unknown plan return 400 using synthetic authentication.",
-    "chatStorage": "PASS, production route without database config returns 503 in isolated process."
+    "chatStorage": "PASS, production route without database config returns 503 in isolated process.",
+    "polarWorkspaceLifecycle": "PASS, local PGlite owner binding, mismatch, stale event, cancellation, recovery and unbound historical plan reset; no sandbox checkout.",
+    "polarWorkspaceOrders": "PASS, signed synthetic order with verified workspace, exact amount, rollback, replay and order-before-subscription invoice linkage.",
+    "crmContactCapacity": "PASS, local PGlite single and bulk atomic lead creation, direct-producer trigger cap, rollback and replay; hosted CRUD open.",
+    "emailStaffReply": "PASS, local signed receive fixture, durable reply and provider receipt, queued retry and wrong-workspace direct-send guard; hosted delivery open.",
+    "postVisit": "PASS, local workspace status transition and saved-contact outreach fixture; hosted dispatch open.",
+    "adminAudit": "PASS, local 401/403/200 role-gated bounded audit read fixture; hosted mutation coverage open.",
+    "migrationReplay": "PASS, 37 additive migrations in local PostgreSQL compatibility replay; not a hosted Supabase migration.",
+    "mobileParity": "PASS, offline Android debug build after scoped CRM, calendar, inbox and dashboard changes; hosted session and iOS remain open.",
+    "mobileDashboardRevenue": "PASS, local currency grouping fixture, TypeScript and Android debug build; mixed-currency totals withheld.",
+    "crmDealStage": "PASS, local PGlite transactional deal stage, lead projection, sequence stop and audit assertion; hosted CRUD open.",
+    "winBackConsent": "PASS, local fixture role restriction and latest marketing opt-in with email fallback; hosted dispatch open.",
+    "crmLiveWriteSafety": "PASS, default CRM suite is fixture-only; live writes require an explicitly matched staging URL. A prior unisolated live test returned 500 and was not counted."
   },
   "gitCommits": [
+    "63c41e4 Require consent for workspace win-back outreach",
+    "f728898 Make CRM deal stage updates atomic",
+    "ba56120 Show scoped mobile dashboard data without fabricated metrics",
+    "6e5f6be Read billing usage from verified workspace summary",
+    "e7c5009 feat: enforce atomic CRM contact capacity and creation",
+    "b5d0c56 feat: show role-gated stored admin audit trail",
+    "8118a81 mobile: scope inbox actions and show delivery outcome",
+    "1c60312 Bind paid order receipts to billed workspaces",
+    "85883fb feat: route appointment status through selected workspace",
+    "a0e45d6 fix: bind post-visit outreach to saved appointments",
+    "ca03875 mobile: scope calendar requests and reconcile offline appointments",
+    "1c8b9e0 mobile: bind CRM to workspace API and remove simulated data",
+    "e4bd718 fix: scope direct email delivery to verified workspace",
+    "d1f4373 Bind Polar subscriptions to verified workspaces",
+    "9d54570 feat: deliver durable staff email replies with provider receipt",
+    "c3f6f57 fix: bind CRM lead and deal actions to selected workspace",
     "54add94aa58192f9b26a2d54bbf608707b368e6a fix: require durable storage for production guest chat",
     "6c177a8ed16d50757f9f98af22d3429f1a6b221a test: cover malformed checkout inputs",
     "c82ba9a858bb27bb9ec2b2f01af22871f63351f7 fix: reject malformed checkout requests before provider calls",
@@ -215,9 +253,10 @@
     "External calendar writes and reconciliation remain unverified",
     "Standard Resend staff intake needs controlled hosted receiving and a staff reply test",
     "Ambiguous provider send outcomes and hosted worker recovery still need verified delivery receipts",
-    "Polar lifecycle concurrency, refund and out-of-order event handling need verification",
-    "Workspace seat limits use the stored organization plan. Polar subscription changes still need authoritative organization-level reconciliation.",
-    "Guest chat counts admitted requests, including downstream failures. Other quota-bearing producers still need atomic enforcement and retry semantics."
+    "Polar lifecycle and invoice event ordering passed local fixtures; sandbox checkout, refund and hosted event delivery still need verification",
+    "Historical unbound paid purchases need explicit owner workspace reconciliation before migration rollout",
+    "Guest chat counts admitted requests, including downstream failures. Other quota-bearing producers still need atomic enforcement and retry semantics.",
+    "One unisolated CRM test attempted hosted CRUD using local environment entries and returned 500; its result is excluded from verified evidence. Subsequent CRM tests default to fixture-only."
   ],
-  "lastSuccessfulCheckpoint": "Browser and migration replay passed at atomic quota checkpoint. Subsequent checkout input and missing production storage paths passed focused checks."
+  "lastSuccessfulCheckpoint": "Local billing ownership, email reply, atomic CRM and contact caps, post-visit and consented win-back, mobile parity and admin audit passed focused verification. Thirty-seven migrations replayed. No hosted provider or whole-workflow gate closure claimed."
 }

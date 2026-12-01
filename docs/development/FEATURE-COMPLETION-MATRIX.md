@@ -19,8 +19,8 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | inbox | IMPLEMENTED UNVERIFIED | The local guest handoff produces an inbound message and human-controlled conversation. Signed Resend fixtures use the same staff inbox control state. Live staff reply is open. |
 | inbox-ai | IMPLEMENTED UNVERIFIED | Baseline evidence still applies. |
 | widget | BROKEN | Baseline evidence still applies. |
-| crm-leads | IMPLEMENTED UNVERIFIED | Baseline evidence still applies. |
-| crm-deals | IMPLEMENTED UNVERIFIED | Baseline evidence still applies. |
+| crm-leads | IMPLEMENTED UNVERIFIED | Local fixture covers selected-workspace CRUD, service-only atomic creation and bulk import, database-wide contact caps, rollback and replay. Legacy personal contacts stay personal. Hosted CRUD remains open. |
+| crm-deals | IMPLEMENTED UNVERIFIED | Local fixture covers workspace pipeline, stage and owner validation, atomic lead/deal creation, and transactional stage-to-lead, outreach stop and audit updates. Hosted CRUD remains open. |
 | lead-finder | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | sequences | PARTIALLY IMPLEMENTED | The worker records delivery outcomes under its active lease. A retryable dispatch failure keeps the enrollment active, and a durable terminal failure pauses it. Hosted delivery and sequence advancement remain open. |
 | calendar | PARTIALLY IMPLEMENTED | Local staff booking persists and returns after calendar reload. The database rejects workspace overlaps. Hosted calendar readback and provider sync remain open. |
@@ -29,8 +29,8 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | calendar-microsoft | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | orders | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | booking-payments | BROKEN | Creation and confirmation are withdrawn. Existing links expose status-independent read-only summaries. A compatible tenant merchant and settlement sandbox are required. |
-| subscriptions | PARTIALLY IMPLEMENTED | Signed fixtures verify exact Polar order totals, buyer and catalog matching, idempotent invoices and rollback. Sandbox settlement, lifecycle reconciliation and workspace entitlements remain open. |
-| usage-quotas | PARTIALLY IMPLEMENTED | Monthly reads scope complete totals to the verified workspace. Keyed writes deduplicate in PostgreSQL and report storage failure. Guest chat admission and metering are atomic at the workspace plan limit. Other producers still need equivalent enforcement. |
+| subscriptions | PARTIALLY IMPLEMENTED | Local signed order fixtures bind receipts to a verified owner workspace, including order-first delivery. A service-only lifecycle transaction binds subscriptions, rejects mismatches and ignores older events. Sandbox settlement, hosted event order and historical purchase reconciliation remain open. |
+| usage-quotas | PARTIALLY IMPLEMENTED | Monthly reads scope complete totals to the verified workspace. Keyed writes deduplicate in PostgreSQL and report storage failure. Guest chat admission is atomic; active subscription events project the workspace plan. Other producers still need equivalent enforcement. |
 | team-invites | PARTIALLY IMPLEMENTED | Reserve a seat against the configured workspace plan, receive a link into a first-party invite cookie, accept with confirmed identity and verify workspace selection on reload. Live provider email, new account confirmation and OAuth are open. |
 | tenant-rbac | BROKEN | Baseline evidence still applies. |
 | admin | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
@@ -50,19 +50,19 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | baileys | NOT IMPLEMENTED | Baseline evidence still applies. |
 | instagram | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | messenger | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
-| email-channel | PARTIALLY IMPLEMENTED | Signed Resend receive events fetch provider content and atomically open a staff conversation for exactly one mapped workspace. The local fixture checked deduplication and retry after rollback. Hosted delivery and staff reply verification remain open. |
+| email-channel | PARTIALLY IMPLEMENTED | Signed Resend receive events atomically open a workspace staff conversation. Local fixture now checks durable staff reply, provider receipt, retry and direct-send workspace guards. Hosted send/receive proof remains open. |
 | sms-voice | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | pos | NOT IMPLEMENTED | Baseline evidence still applies. |
-| mobile-session | BROKEN | Android requires a verified session and retains the scoped authenticated dashboard API. Hosted sign-in, switching and release signing still need verification. |
+| mobile-session | BROKEN | Android requires a verified session. CRM, calendar, inbox and dashboard requests carry the selected workspace; local Android compilation passed and fabricated dashboard data was removed. Hosted sign-in, switching and release signing still need verification. |
 | mobile-offline | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | android-release | BLOCKED | The Android debug build passed. Release signing and distribution require owner access. |
 | ios-release | BLOCKED | Baseline evidence still applies. |
 | tasks | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | ai-fleet | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
-| post-visit | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
+| post-visit | PARTIALLY IMPLEMENTED | Local fixture verifies workspace-scoped durable appointment status transition before queued outreach, saved contact details and failure surfacing. Hosted provider delivery and queue processing remain open. |
 | public-intake | NOT IMPLEMENTED | Baseline evidence still applies. |
-| business-os | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
+| business-os | PARTIALLY IMPLEMENTED | Local win-back fixture checks selected workspace, administrator role, latest marketing consent per channel and queued jobs. Unsupported deposit link remains unavailable. Hosted outreach and broader operations remain open. |
 | trial | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
-| admin-audit | UI ONLY | Baseline evidence still applies. |
+| admin-audit | UI ONLY | The audit panel now reads bounded immutable database events through a role-gated API and shows actual empty/error states. Comprehensive admin mutation coverage and hosted verification remain open. |
 
 [Original matrix](../audit/16-FEATURE-COMPLETION-MATRIX.md) · [Execution checkpoint](execution-state.json)
