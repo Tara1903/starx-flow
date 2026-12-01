@@ -1,9 +1,9 @@
 # Staging journey acceptance
 
-Use dedicated test workspace accounts and provider credentials with a documented budget and approved test recipients. Follow the [owner inputs](OWNER-ACTION-REQUIRED.md) before touching hosted infrastructure.
+Use Supabase CLI and Docker locally with synthetic workspace accounts. Use local provider fixtures first, with dedicated sandbox provider credentials and approved recipients for external channel checks. Follow the [owner inputs](OWNER-ACTION-REQUIRED.md).
 
 1. Install from the lockfile and run lint, SEO, integrity and the browser fixture suite.
-2. Apply and verify migrations only in the approved staging Supabase project. Reconcile intersecting active appointments before enabling the exclusion constraint.
+2. Restore and verify the encrypted production backup in an isolated local recovery database. Apply the reviewed reconciliation batches locally. Use a separate local database with synthetic records for application and integration tests. Reconcile intersecting active appointments before enabling the exclusion constraint.
 3. Create a synthetic owner, complete configuration and verify the persisted assistant profile. Sign in as an invited synthetic member, claim the invite, reload and switch workspaces, then verify each dashboard against its own records.
 4. Send a synthetic customer request through the approved communication channel. Capture a verified delivery ID, record the receiving workspace and verify authenticated staff can act on the handoff without exposing another workspace's records.
 

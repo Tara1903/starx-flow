@@ -10,4 +10,6 @@ These forward-only SQL batches reconcile existing schema drift. They live outsid
 - 20261202000006 adds workflow revisions, invitation controls, and workspace data policies.
 - 20261202000007 adds guarded CRM writes and usage accounting. It requires 20261202000002.
 
-Verify the recovery point, catalog prerequisites, data ownership, and hosted evidence before approval. Keep provider binding records in the authorized private change set. Run an approved batch as one transaction with stop-on-error and retain its version, checksum, and execution evidence.
+Verify the recovery point, catalog prerequisites, data ownership, and local rehearsal evidence before execution. Keep provider binding records in the authorized private change set. Run an approved batch as one transaction with stop-on-error and retain its version, checksum, and execution evidence.
+
+The sole production target is `iotuxpcqewdzvqzncpad`. After billing and credential blockers are closed and the fresh encrypted backup is validated, verify the target and rerun preconditions. Execute the seven SQL files listed above in version order through an explicit, verified connection. Stop on any error or unexpected catalog change. These batches leave the historical migration ledger intact. Record the checksums of the files actually executed and verify the catalog, row preservation and production liveness before closing the database change.
