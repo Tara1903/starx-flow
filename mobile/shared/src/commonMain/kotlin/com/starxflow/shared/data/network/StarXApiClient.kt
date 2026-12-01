@@ -309,12 +309,18 @@ class StarXApiClient(
 
     suspend fun getAppointments(): StarXResult<List<AppointmentDto>> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         return try {
             val response = httpClient.get("$baseUrl/api/appointments") {
                 header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
             }
             if (response.status.isSuccess()) {
-                StarXResult.Success(response.body<AppointmentsResponse>().appointments)
+                val appointments = response.body<AppointmentsResponse>().appointments
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else if (appointments.any { it.organizationId != null && it.organizationId != scope.organizationId })
+                    StarXResult.Error("Calendar response did not match the selected workspace.", statusCode = 403)
+                else StarXResult.Success(appointments)
             } else {
                 StarXResult.Error("Failed to load appointments", statusCode = response.status.value)
             }
@@ -522,14 +528,20 @@ class StarXApiClient(
 
     suspend fun createAppointment(request: CreateAppointmentRequest): StarXResult<AppointmentDto> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         return try {
             val response = httpClient.post("$baseUrl/api/appointments") {
                 contentType(ContentType.Application.Json)
                 header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
                 setBody(request)
             }
             if (response.status.isSuccess()) {
-                StarXResult.Success(response.body<AppointmentResponse>().appointment)
+                val appointment = response.body<AppointmentResponse>().appointment
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else if (appointment.organizationId != scope.organizationId)
+                    StarXResult.Error("The appointment was saved outside the selected workspace.", statusCode = 403)
+                else StarXResult.Success(appointment)
             } else {
                 val message = if (response.status.value == 409) "An appointment already occupies this time."
                 else "Could not save the appointment. Please try again."

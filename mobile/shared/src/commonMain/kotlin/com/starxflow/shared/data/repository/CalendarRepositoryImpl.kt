@@ -18,9 +18,9 @@ class CalendarRepositoryImpl(
     override fun getAppointments(): Flow<StarXResult<List<Appointment>>> = flow {
         emit(StarXResult.Loading)
 
-        val userId = sessions.current()?.scope?.userId
-        if (userId != null) {
-            val cached = database.starXDatabaseQueries.selectAllAppointments(userId).executeAsList().map { row ->
+        val scope = sessions.current()?.scope
+        if (scope != null) {
+            val cached = database.starXDatabaseQueries.selectAllAppointments(scope.userId).executeAsList().map { row ->
                 Appointment(
                     id = row.id,
                     userId = row.userId,
@@ -37,7 +37,7 @@ class CalendarRepositoryImpl(
                     notes = row.notes
                 )
             }
-            if (cached.isNotEmpty()) {
+            if (cached.isNotEmpty() && sessions.current()?.scope === scope) {
                 emit(StarXResult.Success(cached))
             }
         }
@@ -50,7 +50,7 @@ class CalendarRepositoryImpl(
     }
 
     override suspend fun refreshAppointments(): StarXResult<List<Appointment>> {
-        val userId = sessions.current()?.scope?.userId
+        val scope = sessions.current()?.scope
             ?: return StarXResult.Error("Not authenticated", statusCode = 401)
 
         return when (val result = apiClient.getAppointments()) {
@@ -73,8 +73,9 @@ class CalendarRepositoryImpl(
                     )
                 }
 
-                // Cache in SQLDelight
-                list.forEach { apt ->
+                val saved = sessions.inScope(scope) {
+                    database.starXDatabaseQueries.deleteAllAppointments(scope.userId)
+                    list.forEach { apt ->
                     database.starXDatabaseQueries.insertOrReplaceAppointment(
                         id = apt.id,
                         userId = apt.userId,
@@ -90,9 +91,10 @@ class CalendarRepositoryImpl(
                         status = apt.status,
                         notes = apt.notes
                     )
+                    }
                 }
-
-                StarXResult.Success(list)
+                if (saved == null) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else StarXResult.Success(list)
             }
             is StarXResult.Error -> StarXResult.Error(result.message, result.throwable, result.statusCode)
             StarXResult.Loading -> StarXResult.Loading

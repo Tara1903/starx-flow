@@ -152,6 +152,9 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?);
 selectAllAppointments:
 SELECT * FROM CachedAppointment WHERE userId = ? ORDER BY startTime ASC;
 
+deleteAllAppointments:
+DELETE FROM CachedAppointment WHERE userId = ?;
+
 insertOrReplaceAppointment:
 INSERT OR REPLACE INTO CachedAppointment (id, userId, organizationId, leadId, customerName, customerPhone, customerEmail, serviceName, startTime, endTime, timezone, status, notes)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
