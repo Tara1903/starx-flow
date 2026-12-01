@@ -52,7 +52,7 @@ All local gates passed against the final code prior to `vercel --prod --yes`:
 
 - `/cursor-playground` in [src/app/cursor-playground/page.tsx](file:///C:/Web%20Apps/starx-flow/src/app/cursor-playground/page.tsx) uses `dynamic = 'force-dynamic'` and restricts public production visitors (`[data-testid="pg-production-restricted"]` lock screen) unless `?qa=verify` is explicitly passed for verification.
 - `/cursor-playground/` is disallowed in [src/app/robots.ts](file:///C:/Web%20Apps/starx-flow/src/app/robots.ts).
-- `/collections` (StarX Alpha Labs — 160 business demos) remains strictly excluded via `CURSOR_EXCLUDED_ROUTE_PREFIXES = ['/collections']` in [src/cursor/cursor.config.ts](file:///C:/Web%20Apps/starx-flow/src/cursor/cursor.config.ts).
+- `/collections` (160 business demos) remains strictly excluded via `CURSOR_EXCLUDED_ROUTE_PREFIXES = ['/collections']` in [src/cursor/cursor.config.ts](file:///C:/Web%20Apps/starx-flow/src/cursor/cursor.config.ts).
 
 ---
 

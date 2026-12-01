@@ -615,7 +615,7 @@ async function runCoreDesktopSuite(browser: Browser, labelPrefix: string, browse
     const colState = await getLayerCenters(page);
     assert(
       !colState.hasEnabledClass && colState.dotCount === 0 && colState.ringCount === 0,
-      `${labelPrefix}: StarX Alpha Labs (/collections) strictly excluded from Custom Cursor 2.0`,
+      `${labelPrefix}: The /collections route is excluded from Custom Cursor 2.0`,
     );
   }
 

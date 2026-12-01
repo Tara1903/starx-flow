@@ -134,7 +134,7 @@ flowchart TD
 ### C. UX, Responsive & Accessibility Verification
 - [ ] **Zero Content Clipping:** 0px horizontal overflow across all responsive breakpoints (320px, 390px, 768px, 1280px, 1440px).
 - [ ] **Reduced Motion Support:** Tested via `prefers-reduced-motion: reduce`; verified that animations collapse cleanly to instant opacity transitions.
-- [ ] **Custom Cursor 2.0:** Verified active on desktop pointer devices; automatically disabled on touch devices and Alpha Labs (`/collections`).
+- [ ] **Custom Cursor 2.0:** Verified active on desktop pointer devices; automatically disabled on touch devices and on the `/collections` route.
 - [ ] **Keyboard Navigability:** Tab focus loops tested across login OTP cells, navigation dropdowns, and modal dialogs.
 - [ ] **Browser Compatibility:** Verified across Google Chrome, Safari (macOS/iOS), Mozilla Firefox, and Microsoft Edge.
 
