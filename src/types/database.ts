@@ -169,6 +169,10 @@ export interface Order {
 export interface Task {
   id: string;
   user_id: string;
+  organization_id?: string | null;
+  assignee_id?: string | null;
+  lead_id?: string | null;
+  deal_id?: string | null;
   title: string;
   description?: string | null;
   status: 'todo' | 'in_progress' | 'completed';

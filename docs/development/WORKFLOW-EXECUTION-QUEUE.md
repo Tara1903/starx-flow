@@ -1,17 +1,17 @@
-# Dependency-aware workflow execution queue
+# Approved product-outcome execution queue
 
-This queue uses the original 60 IDs and keeps the original acceptance criteria. A local component fix does not close a workflow that still needs hosted proof.
+The owner-approved direction is in [APPROVED-1.0-SCOPE](APPROVED-1.0-SCOPE.md). This queue replaces component-first ordering while retaining all 60 original workflow IDs and their unchanged acceptance criteria. Record local, fixture and hosted proof separately; do not award whole-workflow credit for a substep.
 
-| Order | Workflow IDs | Dependency and next closure check |
-|---|---|---|
-| 1 | subscriptions, usage-quotas, team-invites | Bind signed provider events to the selected owner workspace; enforce each producer quota atomically; prove plan, seat and event order behavior. Hosted sandbox settlement remains an owner gate. |
-| 2 | crm-leads, crm-deals, calendar, public-booking | Finish workspace CRUD, atomic related writes and conflict-safe reservations; run one persisted staff and public readback. |
-| 3 | email-channel, inbox, inbox-ai, notifications | Finish durable staff reply and provider receipts, then run a signed inbound through human handoff. Hosted Resend sender and receiving webhook remain an owner gate. |
-| 4 | sequences, workflows, scheduler, tasks, post-visit | Use durable message and booking records for lease-fenced dispatch, retry and completion readback. |
-| 5 | admin, tenant-rbac, admin-audit, analytics, dashboard-home, business-os | Scope every read and write to verified workspace ownership; remove unsupported success states. |
-| 6 | receptionist, provider-inference, rag, ai-actions, ai-playground | Apply AI admission before execution, bound tools and provider failure handling; run an approved cost-bounded live probe when a dedicated credential is supplied. |
-| 7 | whatsapp, whatsapp-voice, instagram, messenger, sms-voice, calendar-google, calendar-microsoft | Finish signed provider exchange and receipts per channel. Hosted provider accounts are external gates. |
-| 8 | mobile-session, mobile-offline, android-release, ios-release | Match verified web workflows on Android; test with wrapper. iOS build and signing require macOS/Xcode. |
-| 9 | remaining original IDs | Close each against the immutable matrix, then run full web gates, 12 release gates and authentic competition evidence at a major milestone. |
+| Order | User-visible outcome | Original workflow IDs | Closure dependency |
+|---|---|---|---|
+| A1 | Owner signs in, configures workspace and services, invites staff; staff selects verified workspace | staff-auth, otp, recovery-auth, workspace-setup, team-invites, tenant-rbac, profile, admin | Isolated Auth/invite host for hosted closure |
+| A2 | Staff works a workspace-owned customer, deal and task through durable readback | crm-leads, crm-deals, tasks, dashboard-home | Workspace role and tenant-safe database writes |
+| A3 | Customer books a service that staff sees and can manage | calendar, public-booking, notifications, post-visit | Service/hours, conflict-safe reservation, confirmation channel |
+| A4 | Web/email inquiry reaches unified inbox; AI or staff hands off and replies | widget, email-channel, inbox, inbox-ai, receptionist | Approved live channel; bounded AI provider for AI branch |
+| B | WhatsApp flagship, then Instagram and Messenger each complete send/receive/receipt | whatsapp, instagram, messenger, provider-inference, rag, ai-actions | Meta approval/assets, authorized model credential |
+| C | Owner sees plan, quota, invoice, workflows, reminders and reports that match durable events | subscriptions, usage-quotas, workflows, scheduler, sequences, analytics, orders, business-os, trial | Polar sandbox; hosted jobs/channel |
+| D | Android staff manages inbox, CRM, calendar and operations securely; iOS stays buildable | mobile-session, mobile-offline, android-release, ios-release | Device, signing and macOS/Xcode for iOS |
+| E | Google/Microsoft calendar writes reconcile with internal bookings | calendar-google, calendar-microsoft | OAuth apps/test tenants, token and webhook lifecycle |
+| F | Platform operator can diagnose and act with audit trail; release gates pass | admin-audit, gdpr, guest-gates, public-site, search-metadata, public-availability and remaining original IDs | Isolated hosted verification and owner release authorization |
 
-Current independent lanes: billing and usage; CRM and scheduling; email communication; Kotlin Multiplatform parity. The authoritative classifications remain in [the feature matrix](FEATURE-COMPLETION-MATRIX.md).
+Defer advanced voice, AI fleet, lead finder, POS, inventory/ERP and unsupported deposit creation per approved scope; keep their original audit rows visible. Run focused tests per development change and comprehensive suites at product milestones. External blockers go to [OWNER-ACTION-REQUIRED](OWNER-ACTION-REQUIRED.md) while independent work continues.

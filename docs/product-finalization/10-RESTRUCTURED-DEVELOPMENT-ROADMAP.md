@@ -1,5 +1,7 @@
 # Proposed product-oriented development roadmap
 
+> Historical proposal. The current owner-approved execution order is [WORKFLOW-EXECUTION-QUEUE](../development/WORKFLOW-EXECUTION-QUEUE.md).
+
 **Sequencing rule:** deliver a measurable user journey before expanding another module. These are proposed milestones, not an authorization to restart development. Preserve the original 60 rows and 12 gates; update evidence only after the corresponding acceptance passes. Use focused local tests per change, clean web checks before release, and comprehensive staged regressions at major gates. [Owner decisions](08-OWNER-DECISIONS.md) set the exact launch channel, AI provider, plan and mobile platforms.
 
 | Phase / milestone | User-visible outcome and included features | Reuse / missing work | Dependency, acceptance and verification | Complexity / decision |

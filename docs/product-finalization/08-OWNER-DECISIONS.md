@@ -1,5 +1,7 @@
 # Owner decisions for product scope
 
+> Decisions were resolved by the owner on 1 December 2026. The authoritative scope is [APPROVED-1.0-SCOPE](../development/APPROVED-1.0-SCOPE.md); the table below is retained as the historical option analysis.
+
 These decisions materially change product identity, launch cost or acceptance. The recommendations are **provisional**; none is adopted by this blueprint. Reply with choices or edits before implementation resumes. Exact account/setup actions, once scope is chosen, are in [OWNER-ACTION-REQUIRED](../development/OWNER-ACTION-REQUIRED.md).
 
 | Decision | Options and tradeoffs | Recommendation and reason | Product, cost and complexity impact |

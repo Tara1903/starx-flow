@@ -2,6 +2,7 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { isValidUuid, lookupExistingOrganizationId } from '@/lib/crm/organizationHelper';
 import { ReceptionistJobScheduler, type ReceptionistChannel } from '@/lib/jobs/receptionistJobScheduler';
 import { BusinessProfileService } from '@/lib/ai/businessProfileService';
+import { resolveTaskWorkspace } from '@/lib/tasks/taskWorkspace';
 
 export class ReputationRecoveryService {
   /**
@@ -21,10 +22,8 @@ export class ReputationRecoveryService {
     channel?: ReceptionistChannel;
     delayHours?: number;
   }): Promise<{ action: 'review_scheduled' | 'recovery_task_created' | 'skipped'; reason?: string }> {
-    const resolvedOrg =
-      (await lookupExistingOrganizationId(params.userId, params.organizationId)) ||
-      params.organizationId ||
-      params.userId;
+    const verifiedOrg = await resolveTaskWorkspace(params.userId, params.organizationId);
+    const resolvedOrg = verifiedOrg || params.organizationId || params.userId;
 
     let hasNegativeSignal = false;
     if (isSupabaseAdminConfigured && isValidUuid(resolvedOrg) && isValidUuid(params.leadId)) {
@@ -51,6 +50,7 @@ export class ReputationRecoveryService {
       if (isSupabaseAdminConfigured && isValidUuid(params.userId)) {
         const { error } = await supabaseAdmin.from('tasks').insert({
           user_id: params.userId,
+          ...(verifiedOrg ? { organization_id: verifiedOrg } : {}),
           ...(isValidUuid(params.leadId) ? { lead_id: params.leadId } : {}),
           title: `Recovery check-in: ${params.customerName} (${params.serviceName})`,
           description:

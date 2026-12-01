@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useTaskStore } from "../../store/taskStore";
 import { Task } from "../../types/database";
+import { crmFetch, type WorkspaceSelection } from "../../lib/crm/crmApi";
 import {
   CONSOLE_PANEL,
   CONSOLE_SUBCARD,
@@ -35,35 +36,71 @@ const PRIORITY_BADGES: Record<Task["priority"], string> = {
 };
 
 export function TasksSection() {
-  const { tasks, fetchTasks, createTask, updateTaskStatus, deleteTask } = useTaskStore();
+  const { tasks, nextPage, isLoading, error, fetchTasks, loadMoreTasks, createTask, updateTaskStatus, deleteTask } = useTaskStore();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<Task["priority"]>("medium");
   const [dueDate, setDueDate] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [assigneeId, setAssigneeId] = useState("");
+  const [canAssign, setCanAssign] = useState(false);
+  const [teamMembers, setTeamMembers] = useState<Array<{ userId: string; name: string }>>([]);
 
   useEffect(() => {
     fetchTasks();
   }, [fetchTasks]);
+
+  useEffect(() => {
+    let current = true;
+    void Promise.all([
+      crmFetch<WorkspaceSelection>('/api/team/workspaces', { cache: 'no-store' }),
+      crmFetch<{ members: Array<{ userId?: string; name: string; status: string }> }>('/api/team', { cache: 'no-store' }),
+    ]).then(([scope, team]) => {
+      if (!current) return;
+      setCanAssign(scope.ok && (scope.data?.role === 'owner' || scope.data?.role === 'admin'));
+      setTeamMembers(team.ok ? (team.data?.members ?? [])
+        .filter(member => member.status === 'active' && member.userId)
+        .map(member => ({ userId: member.userId!, name: member.name })) : []);
+    });
+    return () => { current = false; };
+  }, []);
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || isSubmitting) return;
 
     setIsSubmitting(true);
-    await createTask({
+    setActionError(null);
+    const result = await createTask({
       title: title.trim(),
       description: description.trim() || undefined,
       priority,
       dueDate: dueDate ? new Date(dueDate).toISOString() : undefined,
+      assigneeId: assigneeId || undefined,
     });
 
     setIsSubmitting(false);
+    if (result.error) {
+      setActionError(result.error);
+      return;
+    }
     setIsModalOpen(false);
     setTitle("");
     setDescription("");
     setDueDate("");
+    setAssigneeId("");
+  };
+
+  const changeStatus = async (id: string, status: Task["status"]) => {
+    const result = await updateTaskStatus(id, status);
+    setActionError(result.error);
+  };
+
+  const removeTask = async (id: string) => {
+    const result = await deleteTask(id);
+    setActionError(result.error);
   };
 
   const todoTasks = tasks.filter((t) => t.status === "todo");
@@ -94,7 +131,7 @@ export function TasksSection() {
                 <h3 className="font-medium text-[#edf0ee] leading-snug">{task.title}</h3>
                 <button
                   type="button"
-                  onClick={() => deleteTask(task.id)}
+                  onClick={() => void removeTask(task.id)}
                   className="text-[#8c9890] hover:text-[#f28b8e] p-0.5 rounded transition-colors cursor-pointer"
                   title="Delete task"
                   aria-label="Delete task"
@@ -117,7 +154,7 @@ export function TasksSection() {
                     <button
                       type="button"
                       onClick={() =>
-                        updateTaskStatus(task.id, status === "completed" ? "in_progress" : "todo")
+                        void changeStatus(task.id, status === "completed" ? "in_progress" : "todo")
                       }
                       className="p-1.5 rounded-md bg-[#19201d] border border-[#edf0ee]/[0.08] text-[#a1aaa4] hover:text-[#edf0ee] cursor-pointer"
                       title="Move backward"
@@ -129,7 +166,7 @@ export function TasksSection() {
                     <button
                       type="button"
                       onClick={() =>
-                        updateTaskStatus(task.id, status === "todo" ? "in_progress" : "completed")
+                        void changeStatus(task.id, status === "todo" ? "in_progress" : "completed")
                       }
                       className="p-1.5 rounded-md bg-[#19201d] border border-[#edf0ee]/[0.08] text-[#a1aaa4] hover:text-[#edf0ee] cursor-pointer"
                       title="Move forward"
@@ -176,6 +213,18 @@ export function TasksSection() {
         {renderColumn("In progress", inProgressTasks, "in_progress", "bg-sky-400")}
         {renderColumn("Completed", completedTasks, "completed", "bg-[#4cc38a]")}
       </div>
+
+      {(error || actionError) && (
+        <div role="alert" className="rounded-lg border border-red-500/30 bg-red-950/30 p-3 text-sm text-red-200">
+          {actionError || error}
+        </div>
+      )}
+      {isLoading && <p role="status" className="text-sm text-[#a1aaa4]">Loading tasks…</p>}
+      {nextPage && (
+        <button type="button" disabled={isLoading} onClick={() => void loadMoreTasks()} className={CONSOLE_BTN_SECONDARY}>
+          Load more tasks
+        </button>
+      )}
 
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
@@ -243,6 +292,24 @@ export function TasksSection() {
                   />
                 </div>
               </div>
+
+              {canAssign && teamMembers.length > 0 && (
+                <label className="block text-[#a1aaa4]">
+                  Assign to
+                  <select
+                    value={assigneeId}
+                    onChange={(e) => setAssigneeId(e.target.value)}
+                    className={cn(CONSOLE_INPUT, "mt-1 w-full px-3 py-2 text-xs")}
+                  >
+                    <option value="">Unassigned</option>
+                    {teamMembers.map(member => (
+                      <option key={member.userId} value={member.userId}>{member.name}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              {actionError && <p role="alert" className="text-red-200">{actionError}</p>}
 
               <div className="pt-2 flex justify-end gap-2">
                 <button

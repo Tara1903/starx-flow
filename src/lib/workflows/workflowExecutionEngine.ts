@@ -2,6 +2,7 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { isValidUuid, lookupExistingOrganizationId } from '../crm/organizationHelper';
 import { BusinessProfileService, BusinessReceptionistProfile } from '../ai/businessProfileService';
 import { DocumentParser } from '../rag/documentParser';
+import { resolveTaskWorkspace } from '../tasks/taskWorkspace';
 
 export interface WorkflowStepNode {
   id: string;
@@ -104,8 +105,9 @@ export class WorkflowExecutionEngine {
     }
 
     try {
+      const verifiedOrgId = await resolveTaskWorkspace(input.userId, input.organizationId);
       const orgId =
-        (await lookupExistingOrganizationId(input.userId, input.organizationId)) ||
+        verifiedOrgId ||
         (isValidUuid(input.organizationId) ? input.organizationId : null);
 
       const scopeFilter =
@@ -189,14 +191,16 @@ export class WorkflowExecutionEngine {
             const description = String(
               props.description || `Triggered by ${input.channel} message: "${input.messageText.slice(0, 180)}"`
             );
-            await supabaseAdmin.from('tasks').insert({
+            const { error: taskError } = await supabaseAdmin.from('tasks').insert({
               user_id: input.userId,
+              ...(verifiedOrgId ? { organization_id: verifiedOrgId } : {}),
               ...(isValidUuid(input.leadId) ? { lead_id: input.leadId } : {}),
               title,
               description,
               priority: 'medium',
               status: 'todo',
             });
+            if (taskError) throw taskError;
             outcome.executedActions.push({
               workflowId: wf.id,
               action: 'create_task',
@@ -206,14 +210,16 @@ export class WorkflowExecutionEngine {
             outcome.shouldNotifyHuman = true;
             if (isValidUuid(input.userId)) {
               const title = `Team Alert (${String(props.priority || 'High')}): ${wf.name}`;
-              await supabaseAdmin.from('tasks').insert({
+              const { error: taskError } = await supabaseAdmin.from('tasks').insert({
                 user_id: input.userId,
+                ...(verifiedOrgId ? { organization_id: verifiedOrgId } : {}),
                 ...(isValidUuid(input.leadId) ? { lead_id: input.leadId } : {}),
                 title,
                 description: `${input.senderName || 'Visitor'} on ${input.channel}: ${input.messageText.slice(0, 180)}`,
                 priority: String(props.priority || '').toLowerCase() === 'high' ? 'high' : 'medium',
                 status: 'todo',
               });
+              if (taskError) throw taskError;
             }
             outcome.executedActions.push({
               workflowId: wf.id,

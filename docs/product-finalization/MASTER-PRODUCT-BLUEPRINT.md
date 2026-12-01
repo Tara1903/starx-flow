@@ -1,6 +1,8 @@
 # StarX Flow 1.0: master product blueprint
 
-**Review state:** proposed product scope and development strategy, 1 December 2026. Development is paused at checkpoint `1c541f0`. This document does not approve a release, provider purchase, production migration, feature removal or resumption of autonomous implementation.
+> **Owner decision, 1 December 2026:** [Approved 1.0 direction](../development/APPROVED-1.0-SCOPE.md) supersedes the provisional recommendations below. The autonomous engineering programme has resumed from `6e4be00`. The original audit metrics and release gates are unchanged.
+
+**Historical review state:** this proposal was prepared at checkpoint `1c541f0`. The owner has since approved the broader scope linked above. This proposal does not authorize a release, provider purchase, production migration or feature removal.
 
 ## The product in one sentence
 

@@ -1,5 +1,7 @@
 # Proposed StarX Flow 1.0 scope
 
+> Historical proposal. The owner's [approved 1.0 direction](../development/APPROVED-1.0-SCOPE.md) includes broader CRM, automation, channels, calendars and Android operations.
+
 **Proposal for owner review only.** The [catalogue](02-COMPLETE-FEATURE-CATALOGUE.md) keeps every audited and proposed feature visible. Release inclusion depends on [owner decisions](08-OWNER-DECISIONS.md) and the unchanged [12 gates](../development/RELEASE-GATES.md).
 
 ## Essential to a credible 1.0

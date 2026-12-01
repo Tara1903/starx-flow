@@ -1,6 +1,14 @@
 {
   "baselineCommit": "58cc08a1b3eb2739020fc93890b14347464fd611",
   "branch": "codex/road-to-production",
+  "approvedProductScope": {
+    "decisionDate": "2026-12-01",
+    "identity": "Independent AI-powered operating system for European service SMBs; nonregulated appointment-driven businesses first",
+    "included": "Account, five communication channels, bounded Gemini/NVIDIA AI, full core CRM, internal/Google/Microsoft scheduling, automation, orders/tasks, analytics, existing Polar plans, operational Android and audited administration",
+    "sequence": "Web chat and email, then WhatsApp flagship, Instagram and Messenger; one authorized live AI provider first",
+    "deferred": "Customer deposits until tenant-merchant verification; advanced voice, AI fleet, automated lead discovery, POS, inventory expansion and general ERP",
+    "source": "docs/development/APPROVED-1.0-SCOPE.md"
+  },
   "auditManifest": {
     "docs/audit/00-EXECUTIVE-SUMMARY.md": "b15d4bbd52c2246b9714f334628d4db9526db229c017333f8d713bfeda82ebb3",
     "docs/audit/01-PRODUCT-IDENTITY.md": "6cd8a60236e2e23a13d6a4beb7a3e848e1a68bd0ebcc4a4f225fa92cf3f0c38d",
@@ -62,8 +70,8 @@
     "09": "PARTIALLY COMPLETE"
   },
   "currentPhase": "06",
-  "currentTask": "Complete remaining messaging and workflow producer quotas after local AI and email admission.",
-  "nextAction": "Apply atomic plan admission to WhatsApp, Instagram and Messenger outbound producers, then verify the end-to-end journey against an explicitly authorized synthetic staging tenant when provider services are supplied.",
+  "currentTask": "Complete approved product outcomes across workspace CRM/tasks, customer communication and scheduling without changing original audit scores.",
+  "nextAction": "Continue the owner/staff/customer journey: verify workspace task API against isolated staging, connect linked CRM and automation tasks, then complete web/email and WhatsApp provider paths with authorized test assets.",
   "baselineScore": {
     "workflowImplemented": 12,
     "workflowVerified": 4,
@@ -176,7 +184,8 @@
     "emailStaffReply": "PASS, local signed receive fixture, durable reply and provider receipt, queued retry and wrong-workspace direct-send guard; hosted delivery open.",
     "postVisit": "PASS, local workspace status transition and saved-contact outreach fixture; hosted dispatch open.",
     "adminAudit": "PASS, local 401/403/200 role-gated bounded audit read fixture; hosted mutation coverage open.",
-    "migrationReplay": "PASS, 39 additive migrations in local PostgreSQL compatibility replay; not a hosted Supabase migration.",
+    "migrationReplay": "PASS, 41 local migration files in PostgreSQL compatibility replay, including workspace task RLS; not a hosted Supabase migration.",
+    "workspaceTasks": "PASS, local PostgreSQL member/personal read isolation and server-only write grants; TypeScript and lint pass. Hosted task CRUD and full team journey remain open.",
     "mobileParity": "PASS, offline Android debug build after scoped CRM, calendar, inbox and dashboard changes; hosted session and iOS remain open.",
     "mobileDashboardRevenue": "PASS, local currency grouping fixture, TypeScript and Android debug build; mixed-currency totals withheld.",
     "crmDealStage": "PASS, local PGlite transactional deal stage, lead projection, sequence stop and audit assertion; hosted CRUD open.",

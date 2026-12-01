@@ -76,6 +76,31 @@ try {
   const { rows: [grants] } = await db.query("select has_function_privilege('authenticated','admit_workspace_web_chat(uuid,uuid,text,integer)','execute') as allowed");
   assert.equal(grants.allowed, false);
   console.log('Web chat quota passed: final slot, changed plan, sibling isolation and restricted grants.');
+  const outsider = '44444444-4444-4444-8444-444444444444';
+  await db.query('insert into auth.users(id) values ($1)', [outsider]);
+  await db.query(`insert into public.tasks(user_id, organization_id, title)
+    values ($1,$2,'Org task'),($1,$3,'Sibling task'),($1,null,'Personal task'),($4,null,'Outsider personal')`,
+    [owner, org, sibling, outsider]);
+  await db.exec(`set role authenticated; set request.jwt.claim.sub = '${owner}';`);
+  const { rows: ownerTasks } = await db.query('select title from public.tasks order by title');
+  assert.deepEqual(ownerTasks.map(row => row.title), ['Org task', 'Personal task', 'Sibling task']);
+  await db.exec(`set request.jwt.claim.sub = '${outsider}';`);
+  const { rows: outsiderTasks } = await db.query('select title from public.tasks order by title');
+  assert.deepEqual(outsiderTasks.map(row => row.title), ['Outsider personal']);
+  const { rows: [taskGrants] } = await db.query(
+    `select has_table_privilege('authenticated','public.tasks','insert') as can_insert,
+      has_table_privilege('authenticated','public.tasks','update') as can_update,
+      has_table_privilege('authenticated','public.tasks','delete') as can_delete`
+  );
+  assert.deepEqual(taskGrants, { can_insert: false, can_update: false, can_delete: false });
+  const { rows: [serviceGrants] } = await db.query(
+    `select has_table_privilege('service_role','public.tasks','insert') as can_insert,
+      has_table_privilege('service_role','public.tasks','update') as can_update,
+      has_table_privilege('service_role','public.tasks','delete') as can_delete`
+  );
+  assert.deepEqual(serviceGrants, { can_insert: true, can_update: true, can_delete: true });
+  await db.exec('reset role; reset request.jwt.claim.sub;');
+  console.log('Workspace tasks passed: member read scope, personal isolation and server-only writes.');
   console.log(`Local PostgreSQL compatibility replay passed: ${files.length} migrations, with btree_gist and Auth/cron shims.`);
 } finally {
   await db.close();
