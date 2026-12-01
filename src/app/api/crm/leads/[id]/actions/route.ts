@@ -110,6 +110,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         .from('tasks')
         .insert({
           user_id: user.id,
+          organization_id: lead.organization_id || null,
           lead_id: leadId,
           deal_id: payload.dealId || null,
           title: payload.title,

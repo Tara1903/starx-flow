@@ -57,7 +57,7 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | mobile-offline | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | android-release | BLOCKED | The Android debug build passed. Release signing and distribution require owner access. |
 | ios-release | BLOCKED | Baseline evidence still applies. |
-| tasks | PARTIALLY IMPLEMENTED | Task board now uses selected-workspace server CRUD, team assignment, paged readback and explicit storage errors. Automation-created tasks carry a verified workspace when creator membership exists. Local PostgreSQL replay covers tenant/personal read scope and server-only writes; hosted team/CRM handoff remains open. |
+| tasks | PARTIALLY IMPLEMENTED | Task board now uses selected-workspace server CRUD, paged readback, customer context, manager reassignment and explicit storage errors. CRM follow-up tasks inherit their validated lead workspace; automation-created tasks carry a workspace only with creator membership. Local PostgreSQL replay covers tenant/personal read scope and server-only writes; hosted team/CRM handoff remains open. |
 | ai-fleet | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | post-visit | PARTIALLY IMPLEMENTED | Local fixture verifies workspace-scoped durable appointment status transition before queued outreach, saved contact details and failure surfacing. Hosted provider delivery and queue processing remain open. |
 | public-intake | NOT IMPLEMENTED | Baseline evidence still applies. |

@@ -566,12 +566,12 @@ export class CrmService {
         .order('created_at', { ascending: false }),
     ]);
 
-    // Fetch tasks linked explicitly by lead_id OR matching lead contact
-    const { data: tasksData } = await supabaseAdmin
-      .from('tasks')
-      .select('*')
-      .eq('lead_id', leadId)
+    const taskQuery = supabaseAdmin.from('tasks').select('*').eq('lead_id', leadId);
+    const { data: tasksData, error: taskError } = await (lead.organization_id
+      ? taskQuery.or(`organization_id.eq.${organizationId},and(organization_id.is.null,user_id.eq.${userId})`)
+      : taskQuery.is('organization_id', null).eq('user_id', userId))
       .order('created_at', { ascending: false });
+    if (taskError) throw new Error('Could not load customer tasks.');
 
     return {
       lead: lead as Lead,

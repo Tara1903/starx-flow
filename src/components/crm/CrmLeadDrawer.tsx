@@ -657,7 +657,7 @@ export function CrmLeadDrawer({
                     }}
                     className={cn(CONSOLE_SUBCARD, 'p-3.5 space-y-2.5')}
                   >
-                    <h4 className="text-xs font-medium text-[#edf0ee]">Assign follow-up task</h4>
+                    <h4 className="text-xs font-medium text-[#edf0ee]">Create follow-up task</h4>
                     <input
                       type="text"
                       required

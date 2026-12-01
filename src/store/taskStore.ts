@@ -18,6 +18,7 @@ interface TaskState {
     assigneeId?: string | null;
   }) => Promise<{ task: Task | null; error: string | null }>;
   updateTaskStatus: (id: string, status: Task['status']) => Promise<{ error: string | null }>;
+  updateTaskAssignee: (id: string, assigneeId: string | null) => Promise<{ error: string | null }>;
   deleteTask: (id: string) => Promise<{ error: string | null }>;
 }
 
@@ -81,7 +82,18 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       body: JSON.stringify({ status }),
     });
     if (!result.ok || !result.data?.task) return { error: result.error || 'Could not update task.' };
-    set(state => ({ tasks: state.tasks.map(task => task.id === id ? result.data!.task : task) }));
+    const saved = result.data.task;
+    set(state => ({ tasks: state.tasks.map(task => task.id === id ? { ...task, status: saved.status } : task) }));
+    return { error: null };
+  },
+  updateTaskAssignee: async (id, assigneeId) => {
+    const result = await crmFetch<{ task: Task }>(`/api/tasks/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ assigneeId }),
+    });
+    if (!result.ok || !result.data?.task) return { error: result.error || 'Could not assign task.' };
+    const saved = result.data.task;
+    set(state => ({ tasks: state.tasks.map(task => task.id === id ? { ...task, assignee_id: saved.assignee_id } : task) }));
     return { error: null };
   },
   deleteTask: async (id) => {

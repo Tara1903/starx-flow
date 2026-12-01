@@ -34,8 +34,19 @@ export async function GET(req: NextRequest) {
     .order('created_at', { ascending: false })
     .range((page - 1) * pageSize, page * pageSize - 1);
   if (error) return internalErrorResponse(error, 'Could not load tasks');
+  const leadIds = [...new Set((data ?? []).map(task => task.lead_id).filter((id): id is string => typeof id === 'string'))];
+  let leadNames = new Map<string, string>();
+  if (leadIds.length > 0) {
+    const leadQuery = supabaseAdmin.from('leads').select('id, name').in('id', leadIds);
+    const { data: leads, error: leadError } = await (isWorkspace
+      ? leadQuery.eq('organization_id', organizationId)
+      : leadQuery.is('organization_id', null).eq('user_id', user.id));
+    if (leadError) return internalErrorResponse(leadError, 'Could not load linked task customers');
+    leadNames = new Map((leads ?? []).map(lead => [lead.id, lead.name]));
+  }
   return NextResponse.json({
-    tasks: data ?? [], organizationId, total: count ?? 0,
+    tasks: (data ?? []).map(task => ({ ...task, customer_name: task.lead_id ? leadNames.get(task.lead_id) ?? null : null })),
+    organizationId, total: count ?? 0,
     nextPage: page * pageSize < (count ?? 0) ? page + 1 : null,
   }, { headers: noStore });
 }

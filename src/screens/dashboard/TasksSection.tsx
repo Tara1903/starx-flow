@@ -36,7 +36,7 @@ const PRIORITY_BADGES: Record<Task["priority"], string> = {
 };
 
 export function TasksSection() {
-  const { tasks, nextPage, isLoading, error, fetchTasks, loadMoreTasks, createTask, updateTaskStatus, deleteTask } = useTaskStore();
+  const { tasks, nextPage, isLoading, error, fetchTasks, loadMoreTasks, createTask, updateTaskStatus, updateTaskAssignee, deleteTask } = useTaskStore();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -59,7 +59,8 @@ export function TasksSection() {
       crmFetch<{ members: Array<{ userId?: string; name: string; status: string }> }>('/api/team', { cache: 'no-store' }),
     ]).then(([scope, team]) => {
       if (!current) return;
-      setCanAssign(scope.ok && (scope.data?.role === 'owner' || scope.data?.role === 'admin'));
+      setCanAssign(Boolean(scope.ok && scope.data?.organizationId &&
+        (scope.data.role === 'owner' || scope.data.role === 'admin')));
       setTeamMembers(team.ok ? (team.data?.members ?? [])
         .filter(member => member.status === 'active' && member.userId)
         .map(member => ({ userId: member.userId!, name: member.name })) : []);
@@ -100,6 +101,11 @@ export function TasksSection() {
 
   const removeTask = async (id: string) => {
     const result = await deleteTask(id);
+    setActionError(result.error);
+  };
+
+  const assignTask = async (id: string, assignee: string | null) => {
+    const result = await updateTaskAssignee(id, assignee);
     setActionError(result.error);
   };
 
@@ -145,6 +151,29 @@ export function TasksSection() {
                   {task.description}
                 </p>
               )}
+              {task.customer_name && (
+                <p className="text-[#8c9890] text-xs">Customer: {task.customer_name}</p>
+              )}
+              {canAssign && teamMembers.length > 0 ? (
+                <select
+                  aria-label={`Assignee for ${task.title}`}
+                  value={task.assignee_id || ""}
+                  onChange={(event) => void assignTask(task.id, event.target.value || null)}
+                  className={cn(CONSOLE_INPUT, "w-full px-2 py-1 text-xs")}
+                >
+                  <option value="">Unassigned</option>
+                  {task.assignee_id && !teamMembers.some(member => member.userId === task.assignee_id) && (
+                    <option value={task.assignee_id} disabled>Former member</option>
+                  )}
+                  {teamMembers.map(member => (
+                    <option key={member.userId} value={member.userId}>{member.name}</option>
+                  ))}
+                </select>
+              ) : task.assignee_id ? (
+                <p className="text-[#8c9890] text-xs">
+                  Assigned to {teamMembers.find(member => member.userId === task.assignee_id)?.name || "workspace staff"}
+                </p>
+              ) : null}
 
               <div className="flex items-center justify-between pt-1">
                 <span className={cn(pBadge, "capitalize")}>{task.priority}</span>

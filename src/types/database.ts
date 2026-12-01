@@ -173,6 +173,7 @@ export interface Task {
   assignee_id?: string | null;
   lead_id?: string | null;
   deal_id?: string | null;
+  customer_name?: string | null;
   title: string;
   description?: string | null;
   status: 'todo' | 'in_progress' | 'completed';
