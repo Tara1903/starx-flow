@@ -159,18 +159,21 @@ class StarXApiClient(
         search: String? = null
     ): StarXResult<List<ConversationDto>> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         return try {
-            val urlBuilder = StringBuilder("$baseUrl/api/conversations?")
-            channel?.let { urlBuilder.append("channel=$it&") }
-            status?.let { urlBuilder.append("status=$it&") }
-            search?.let { urlBuilder.append("search=$it&") }
-
-            val response = httpClient.get(urlBuilder.toString().trimEnd('&', '?')) {
+            val response = httpClient.get("$baseUrl/api/conversations") {
                 header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+                channel?.let { parameter("channel", it) }
+                status?.let { parameter("status", it) }
+                search?.let { parameter("search", it) }
             }
             if (response.status.isSuccess()) {
                 val body: ConversationsResponse = response.body()
-                StarXResult.Success(body.conversations)
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else if (body.conversations.any { it.organizationId != null && it.organizationId != scope.organizationId })
+                    StarXResult.Error("Inbox response did not match the selected workspace.", statusCode = 403)
+                else StarXResult.Success(body.conversations)
             } else {
                 StarXResult.Error("Failed to fetch conversations", statusCode = response.status.value)
             }
@@ -181,13 +184,18 @@ class StarXApiClient(
 
     suspend fun getMessages(conversationId: String, limit: Int = 50): StarXResult<List<MessageDto>> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         return try {
             val response = httpClient.get("$baseUrl/api/conversations/$conversationId/messages?limit=$limit") {
                 header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
             }
             if (response.status.isSuccess()) {
                 val body: MessagesResponse = response.body()
-                StarXResult.Success(body.messages)
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else if (body.messages.any { it.conversationId != conversationId })
+                    StarXResult.Error("Transcript did not match the selected conversation.", statusCode = 403)
+                else StarXResult.Success(body.messages)
             } else {
                 StarXResult.Error("Failed to load message transcript", statusCode = response.status.value)
             }
@@ -203,15 +211,19 @@ class StarXApiClient(
         isInternal: Boolean = false
     ): StarXResult<PostMessageResponse> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         return try {
             val response = httpClient.post("$baseUrl/api/conversations/$conversationId/messages") {
                 contentType(ContentType.Application.Json)
                 header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
                 setBody(PostMessageRequest(content = content, role = role, isInternal = isInternal))
             }
             if (response.status.isSuccess()) {
                 val body: PostMessageResponse = response.body()
-                StarXResult.Success(body)
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else if (body.success) StarXResult.Success(body)
+                else StarXResult.Error(body.error ?: "Message was not saved")
             } else {
                 StarXResult.Error("Failed to dispatch message to customer", statusCode = response.status.value)
             }
@@ -227,10 +239,12 @@ class StarXApiClient(
         status: String? = null
     ): StarXResult<Boolean> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         return try {
             val response = httpClient.patch("$baseUrl/api/conversations/$conversationId") {
                 contentType(ContentType.Application.Json)
                 header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
                 setBody(PatchConversationRequest(
                     status = status,
                     controlMode = controlMode,
@@ -238,7 +252,10 @@ class StarXApiClient(
                 ))
             }
             if (response.status.isSuccess()) {
-                StarXResult.Success(true)
+                val body: UpdateConversationResponse = response.body()
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else if (body.success) StarXResult.Success(true)
+                else StarXResult.Error("Conversation control change was not confirmed")
             } else {
                 StarXResult.Error("Failed to update conversation controls", statusCode = response.status.value)
             }

@@ -89,6 +89,7 @@ fun InboxScreen(
             conversation = selected,
             messages = state.messages,
             isSending = state.isSending,
+            error = state.error,
             onBack = { viewModel.selectConversation(null) },
             onSendMessage = { viewModel.sendMessage(it) },
             onToggleTakeover = { mode, reason -> viewModel.toggleControlMode(mode, reason) },
@@ -123,6 +124,11 @@ private fun ConversationListView(
             .padding(horizontal = 20.dp)
     ) {
         Spacer(modifier = Modifier.height(14.dp))
+
+        state.error?.let { message ->
+            Text(text = message, color = StarXStatusWarning, fontSize = 12.sp)
+            Spacer(modifier = Modifier.height(8.dp))
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -297,6 +303,7 @@ private fun ChatDetailView(
     conversation: Conversation,
     messages: List<Message>,
     isSending: Boolean,
+    error: String?,
     onBack: () -> Unit,
     onSendMessage: (String) -> Unit,
     onToggleTakeover: (String, String?) -> Unit,
@@ -449,11 +456,14 @@ private fun ChatDetailView(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = "Delivered",
-                                        tint = if (msg.role == "ai") StarXFreshGreen else StarXBlack.copy(alpha = 0.8f),
-                                        modifier = Modifier.size(10.dp)
+                                    Text(
+                                        text = when (msg.status) {
+                                            "delivered" -> "Delivered"
+                                            "failed" -> "Delivery failed"
+                                            else -> "Saved"
+                                        },
+                                        color = if (msg.role == "ai") StarXFreshGreen else StarXBlack.copy(alpha = 0.8f),
+                                        fontSize = 10.sp
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(2.dp))
@@ -470,7 +480,11 @@ private fun ChatDetailView(
             }
         }
 
-        // Quick AI Response Suggestions
+        error?.let { message ->
+            Text(text = message, color = StarXStatusWarning, modifier = Modifier.padding(horizontal = 14.dp))
+        }
+
+        // Staff response suggestions
         LazyRow(
             modifier = Modifier
                 .fillMaxWidth()
@@ -502,7 +516,7 @@ private fun ChatDetailView(
                 StarXTextField(
                     value = messageText,
                     onValueChange = { messageText = it },
-                    placeholder = if (isHumanMode) "Type reply as staff..." else "Reply via AI / Send directly...",
+                    placeholder = "Type a staff reply...",
                     modifier = Modifier.weight(1f)
                 )
 

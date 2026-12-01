@@ -128,6 +128,9 @@ DELETE FROM CachedLead WHERE id = ?;
 selectAllConversations:
 SELECT * FROM CachedConversation WHERE userId = ? ORDER BY lastMessageAt DESC;
 
+deleteAllConversations:
+DELETE FROM CachedConversation WHERE userId = ?;
+
 insertOrReplaceConversation:
 INSERT OR REPLACE INTO CachedConversation (id, userId, organizationId, leadId, customerName, customerPhone, customerEmail, channel, status, controlMode, handoffReason, unreadCount, assignedTo, lastMessage, lastMessageAt)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
@@ -143,6 +146,9 @@ WHERE CachedMessage.conversationId = ?
   AND (CachedConversation.organizationId = :organizationId
     OR (CachedConversation.organizationId IS NULL AND CachedConversation.userId = :userId))
 ORDER BY CachedMessage.createdAt ASC;
+
+deleteMessagesForConversation:
+DELETE FROM CachedMessage WHERE conversationId = ?;
 
 insertOrReplaceMessage:
 INSERT OR REPLACE INTO CachedMessage (id, conversationId, direction, role, content, status, isInternal, createdAt)

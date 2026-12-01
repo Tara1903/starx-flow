@@ -83,8 +83,13 @@ data class PostMessageRequest(
 data class PostMessageResponse(
     val success: Boolean,
     val deduplicated: Boolean? = false,
+    val isInternal: Boolean? = null,
+    val deliveredToCustomer: Boolean? = null,
     val error: String? = null
 )
+
+@Serializable
+data class UpdateConversationResponse(val success: Boolean)
 
 @Serializable
 data class PatchConversationRequest(

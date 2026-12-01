@@ -65,7 +65,7 @@ class InboxViewModel(
     }
 
     fun selectConversation(conversation: Conversation?) {
-        _uiState.value = _uiState.value.copy(selectedConversation = conversation, messages = emptyList())
+        _uiState.value = _uiState.value.copy(selectedConversation = conversation, messages = emptyList(), error = null)
         if (conversation != null) {
             loadMessages(conversation.id)
         }
@@ -83,7 +83,7 @@ class InboxViewModel(
                         )
                     }
                     is StarXResult.Error -> {
-                        _uiState.value = _uiState.value.copy(isMessagesLoading = false)
+                        _uiState.value = _uiState.value.copy(isMessagesLoading = false, error = result.message)
                     }
                     StarXResult.Loading -> Unit
                 }
@@ -99,8 +99,16 @@ class InboxViewModel(
         viewModelScope.launch {
             val result = inboxRepository.sendMessage(convo.id, content.trim())
             _uiState.value = _uiState.value.copy(isSending = false)
-            if (result is StarXResult.Success) {
-                loadMessages(convo.id)
+            when (result) {
+                is StarXResult.Success -> {
+                    _uiState.value = _uiState.value.copy(error = null)
+                    loadMessages(convo.id)
+                }
+                is StarXResult.Error -> {
+                    _uiState.value = _uiState.value.copy(error = result.message)
+                    loadMessages(convo.id)
+                }
+                StarXResult.Loading -> Unit
             }
         }
     }
@@ -111,7 +119,9 @@ class InboxViewModel(
             val result = inboxRepository.updateControlMode(convo.id, controlMode, handoffReason)
             if (result is StarXResult.Success) {
                 val updated = convo.copy(controlMode = controlMode, handoffReason = handoffReason)
-                _uiState.value = _uiState.value.copy(selectedConversation = updated)
+                _uiState.value = _uiState.value.copy(selectedConversation = updated, error = null)
+            } else if (result is StarXResult.Error) {
+                _uiState.value = _uiState.value.copy(error = result.message)
             }
         }
     }

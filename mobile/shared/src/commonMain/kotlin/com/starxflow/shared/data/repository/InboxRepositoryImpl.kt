@@ -49,7 +49,7 @@ class InboxRepositoryImpl(
                     lastMessageAt = row.lastMessageAt
                 )
             }
-            if (cached.isNotEmpty()) {
+            if (cached.isNotEmpty() && channel == null && status == null && search == null && sessions.current()?.scope === sessionScope) {
                 emit(StarXResult.Success(cached))
             }
         }
@@ -78,6 +78,9 @@ class InboxRepositoryImpl(
 
                 // Cache in SQLDelight
                 val saved = sessions.inScope(sessionScope) {
+                    if (channel == null && status == null && search == null) {
+                        database.starXDatabaseQueries.deleteAllConversations(sessionScope.userId)
+                    }
                     list.forEach { convo ->
                         database.starXDatabaseQueries.insertOrReplaceConversation(
                             id = convo.id,
@@ -100,6 +103,7 @@ class InboxRepositoryImpl(
                 }
 
                 if (saved != null) emit(StarXResult.Success(list))
+                else emit(StarXResult.Error("Your active session changed.", statusCode = 401))
             }
             is StarXResult.Error -> emit(StarXResult.Error(result.message, result.throwable, result.statusCode))
             StarXResult.Loading -> Unit
@@ -127,7 +131,7 @@ class InboxRepositoryImpl(
                 createdAt = row.createdAt
             )
         }
-        if (cached.isNotEmpty()) {
+        if (cached.isNotEmpty() && sessions.current()?.scope === scope) {
             emit(StarXResult.Success(cached))
         }
 
@@ -149,6 +153,7 @@ class InboxRepositoryImpl(
 
                 // Cache messages
                 val saved = sessions.inScope(scope) {
+                    database.starXDatabaseQueries.deleteMessagesForConversation(conversationId)
                     list.forEach { msg ->
                         database.starXDatabaseQueries.insertOrReplaceMessage(
                             id = msg.id,
@@ -164,6 +169,7 @@ class InboxRepositoryImpl(
                 }
 
                 if (saved != null) emit(StarXResult.Success(list))
+                else emit(StarXResult.Error("Your active session changed.", statusCode = 401))
             }
             is StarXResult.Error -> emit(StarXResult.Error(result.message, result.throwable, result.statusCode))
             StarXResult.Loading -> Unit
@@ -178,7 +184,12 @@ class InboxRepositoryImpl(
     ): StarXResult<Boolean> {
         val result = apiClient.postMessage(conversationId, content, role, isInternal)
         return when (result) {
-            is StarXResult.Success -> StarXResult.Success(result.data.success)
+            is StarXResult.Success -> {
+                if (!result.data.success) StarXResult.Error("Message was not saved")
+                else if (!isInternal && result.data.deliveredToCustomer != true)
+                    StarXResult.Error("Message saved in the transcript, but customer delivery is unconfirmed. Check before retrying.")
+                else StarXResult.Success(true)
+            }
             is StarXResult.Error -> StarXResult.Error(result.message, result.throwable, result.statusCode)
             StarXResult.Loading -> StarXResult.Loading
         }
@@ -192,9 +203,10 @@ class InboxRepositoryImpl(
         val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         val result = apiClient.updateConversation(conversationId, controlMode = controlMode, handoffReason = handoffReason)
         if (result is StarXResult.Success && result.data) {
-            sessions.inScope(scope) {
+            val saved = sessions.inScope(scope) {
                 database.starXDatabaseQueries.updateConversationMode(controlMode, handoffReason, conversationId)
             }
+            if (saved == null) return StarXResult.Error("Your active session changed.", statusCode = 401)
         }
         return result
     }
