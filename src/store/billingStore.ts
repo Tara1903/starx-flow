@@ -322,36 +322,26 @@ export const useBillingStore = create<BillingState>((set, get) => ({
     if (!isSupabaseConfigured) return;
 
     const { data: { session } } = await supabase.auth.getSession();
-    const userId = session?.user?.id;
-    if (!userId) return;
+    if (!session?.access_token) { set({ usageSummary: { ...DEFAULT_USAGE } }); return; }
 
     try {
-      // Get usage records for the current billing period
-      const now = new Date().toISOString();
-      const { data, error } = await supabase
-        .from('usage_records')
-        .select('resource_type, quantity')
-        .eq('user_id', userId)
-        .lte('period_start', now)
-        .gte('period_end', now);
-
-      if (error) {
-        console.error('[StarX Billing] Fetch usage error:', error);
-        return;
+      const response = await fetch('/api/usage/summary', {
+        headers: { Authorization: `Bearer ${session.access_token}` }, cache: 'no-store',
+      });
+      if (!response.ok) throw new Error('Could not load workspace usage');
+      const body = await response.json() as {
+        summary?: { metrics?: Record<string, { currentUsage: number }> };
+      };
+      const metrics = body.summary?.metrics;
+      if (!metrics) throw new Error('Workspace usage response was incomplete');
+      const summary: UsageSummary = { ...DEFAULT_USAGE };
+      for (const key of Object.keys(summary) as Array<keyof UsageSummary>) {
+        summary[key] = metrics[key]?.currentUsage ?? 0;
       }
-
-      if (data) {
-        const summary: UsageSummary = { ...DEFAULT_USAGE };
-        for (const row of data) {
-          const key = row.resource_type as keyof UsageSummary;
-          if (key in summary) {
-            summary[key] += row.quantity || 0;
-          }
-        }
-        set({ usageSummary: summary });
-      }
+      set({ usageSummary: summary });
     } catch (e) {
       console.error('[StarX Billing] Fetch usage exception:', e);
+      set({ usageSummary: { ...DEFAULT_USAGE } });
     }
   },
 
