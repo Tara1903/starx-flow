@@ -21,6 +21,7 @@ export interface OutboundDispatchOptions {
   subject?: string;
   inReplyTo?: string;
   messageId?: string;
+  leadId?: string;
   isInternal?: boolean;
   idempotencyKey?: string;
   scheduleRetry?: boolean;
@@ -89,7 +90,7 @@ export class OutboundDispatcher {
    * STRICT SECURITY RULE: Internal notes must NEVER be dispatched externally.
    */
   static async dispatch(options: OutboundDispatchOptions): Promise<OutboundDispatchResult> {
-    const { conversationId, organizationId, channel, recipient, text, subject, inReplyTo, messageId, isInternal,
+    const { conversationId, organizationId, channel, recipient, text, subject, inReplyTo, messageId, leadId, isInternal,
       idempotencyKey, scheduleRetry = true, requireProvider = false } = options;
 
     if (isInternal === true) {
@@ -151,6 +152,8 @@ export class OutboundDispatcher {
             inReplyTo,
             idempotencyKey,
             requireProvider,
+            conversationId,
+            leadId,
           });
           externalId = res.messageId;
           break;
@@ -170,10 +173,11 @@ export class OutboundDispatcher {
       if (messageId && isSupabaseAdminConfigured) {
         try {
           const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-          await client
+          const { error: statusError } = await client
             .from('messages')
-            .update({ status: 'delivered', updated_at: new Date().toISOString() })
+            .update({ status: 'delivered' })
             .eq('id', messageId);
+          if (statusError) console.warn('[OutboundDispatcher] Provider accepted message but delivery status could not be persisted.');
         } catch {
           // Handled
         }
@@ -199,7 +203,7 @@ export class OutboundDispatcher {
           targetId: messageId || conversationId,
           channel: channelKey,
           recipient,
-          payload: { text, subject, inReplyTo, conversationId },
+          payload: { text, subject, inReplyTo, conversationId, messageId, idempotencyKey },
           scheduledFor: new Date(Date.now() + 30000), // Retry in 30 seconds
         });
         queuedForRetry = true;

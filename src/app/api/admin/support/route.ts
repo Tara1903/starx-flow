@@ -335,7 +335,7 @@ export async function POST(request: NextRequest) {
         success: true,
         message: result.message,
         isInternal: result.isInternal,
-        deliveredToCustomer: !result.isInternal,
+        deliveredToCustomer: !result.isInternal && Boolean(result.delivery?.success),
       });
     }
 

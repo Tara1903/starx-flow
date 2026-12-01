@@ -113,7 +113,8 @@ export async function processDueJobBatch(options?: {
               text,
               subject: payload.subject,
               inReplyTo: payload.inReplyTo,
-              idempotencyKey: `receptionist-job:${job.id}`,
+              messageId: payload.messageId,
+              idempotencyKey: payload.idempotencyKey || `receptionist-job:${job.id}`,
               scheduleRetry: false,
               requireProvider: process.env.NODE_ENV === 'production' || isSupabaseAdminConfigured,
             });

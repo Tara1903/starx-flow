@@ -32,13 +32,14 @@ try {
       payload_hash text, organization_id uuid, status text, unique(provider, event_id));
     create table conversations (id uuid primary key default gen_random_uuid(), user_id uuid, organization_id uuid,
       customer_name text, customer_email text, channel text, status text, control_mode text, handoff_reason text,
-      unread_count integer, last_message text, last_message_at timestamptz);
+      unread_count integer, last_message text, last_message_at timestamptz, metadata jsonb default '{}'::jsonb);
     create table messages (conversation_id uuid references conversations(id), direction text, role text, content text, status text,
       constraint fixture_write_failure check (content not like '%reject this write%'));
   `);
   await db.query("insert into organization_members values ($1, $2, 'owner'), ($3, $2, 'owner')", [org, owner, sibling]);
   await db.query("insert into connected_accounts values ($1, 'resend_email', 'connected', $2)", [org, recipient]);
   await db.exec(await readFile(new URL('../supabase/migrations/20261130163100_receive_resend_email_for_staff.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../supabase/migrations/20261201063343_preserve_inbound_email_subject.sql', import.meta.url), 'utf8'));
 
   globalThis.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input);
@@ -85,10 +86,10 @@ try {
   const id = randomUUID();
   assert.deepEqual(await (await send('email.received', id, [recipient.toUpperCase()])).json(), { status: 'processed' });
   assert.deepEqual(await (await send('email.received', id)).json(), { status: 'duplicate_ignored' });
-  const inbox = await db.query(`select organization_id, user_id, control_mode, direction, content
+  const inbox = await db.query(`select organization_id, user_id, control_mode, metadata->>'emailSubject' as subject, direction, content
     from conversations join messages on messages.conversation_id = conversations.id`);
   assert.deepEqual(inbox.rows, [{
-    organization_id: org, user_id: owner, control_mode: 'human', direction: 'inbound',
+    organization_id: org, user_id: owner, control_mode: 'human', subject: 'Appointment', direction: 'inbound',
     content: 'Appointment\n\nPlease call about an appointment.',
   }]);
 

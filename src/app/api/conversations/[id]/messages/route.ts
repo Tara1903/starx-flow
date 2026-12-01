@@ -49,7 +49,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (!body || typeof body !== 'object') {
       return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400 });
     }
-    const { role, content, isInternal = false, attachments, agentName } = body;
+    const { content, isInternal = false, attachments, agentName } = body;
 
     if (!content || !String(content).trim()) {
       return NextResponse.json({ error: 'Missing required parameter: content' }, { status: 400 });
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         conversationId: id,
         userId: auth.session.user.id,
         organizationId: auth.session.organizationId,
-        role: role || 'human',
+        role: 'human',
         content: String(content).trim(),
         isInternal: Boolean(isInternal),
         attachments,

@@ -4,7 +4,7 @@
  * internal staff notes, assignment, collision detection, and audit logging.
  */
 
-import { supabaseAdmin } from '../supabaseAdmin';
+import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { supabase } from '../supabase';
 import { Conversation, Message, Lead } from '../../types/database';
 import { OutboundDispatcher } from './outboundDispatcher';
@@ -292,16 +292,10 @@ export class InboxService {
       this.inMemoryConversations.set(conversationId, newConvo);
       cached = newConvo;
     }
-    cached.messages.push(messageRecord);
-    if (!isInternal) {
-      cached.last_message = content;
-      cached.last_message_at = timestamp;
-    }
-    cached.updated_at = timestamp;
-
+    const priorSubject = String((cached as any).metadata?.emailSubject || cached.last_message || 'Your inquiry').split('\n')[0];
     try {
       if (isValidUuid(conversationId)) {
-        await client.from('messages').insert({
+        const { error: writeError } = await client.from('messages').insert({
           id: msgId,
           conversation_id: conversationId,
           direction: messageRecord.direction,
@@ -312,10 +306,11 @@ export class InboxService {
           is_internal: isInternal,
           created_at: timestamp,
         });
+        if (writeError) throw new Error('Could not persist conversation message');
 
         // Update conversation last_message if not internal
         if (!isInternal) {
-          await client
+          const { error: updateError } = await client
             .from('conversations')
             .update({
               last_message: content,
@@ -323,16 +318,25 @@ export class InboxService {
               updated_at: timestamp,
             })
             .eq('id', conversationId);
+          if (updateError) throw new Error('Could not update conversation');
         }
+      } else if (isSupabaseAdminConfigured) {
+        throw new Error('Conversation identifier is invalid');
       }
+
+      cached.messages.push(messageRecord);
+      if (!isInternal) {
+        cached.last_message = content;
+        cached.last_message_at = timestamp;
+      }
+      cached.updated_at = timestamp;
 
       // If human staff posted message, dispatch outbound to customer's external channel
       if (!isInternal && role === 'human') {
-        let recipient =
-          cached.customer_phone ||
-          cached.customer_email ||
-          (cached as any).metadata?.externalUserId ||
-          (cached as any).metadata?.senderIdentifier;
+        let recipient = cached.channel === 'Email'
+          ? cached.customer_email || (cached as any).metadata?.senderIdentifier
+          : cached.customer_phone || cached.customer_email ||
+            (cached as any).metadata?.externalUserId || (cached as any).metadata?.senderIdentifier;
 
         if (!recipient && isValidUuid((cached as any).lead_id)) {
           const { data: ident } = await client
@@ -355,7 +359,18 @@ export class InboxService {
             recipient,
             text: content,
             messageId: msgId,
+            idempotencyKey: cached.channel === 'Email' ? `staff-email:${msgId}` : undefined,
+            leadId: isValidUuid((cached as any).lead_id) ? (cached as any).lead_id : undefined,
+            subject: cached.channel === 'Email' ? `Re: ${priorSubject.replace(/^Re:\s*/i, '').slice(0, 240)}` : undefined,
+            requireProvider: cached.channel === 'Email' && (isSupabaseAdminConfigured || process.env.NODE_ENV === 'production'),
           });
+          if (cached.channel === 'Email' && isSupabaseAdminConfigured && !dispatchRes.success) {
+            const { error: statusError } = await client.from('messages').update({ status: 'failed' }).eq('id', msgId);
+            if (statusError) throw new Error('Could not persist email delivery failure');
+            messageRecord.status = 'failed';
+          } else if (dispatchRes.success) {
+            messageRecord.status = 'delivered';
+          }
           delivery = {
             attempted: true,
             success: dispatchRes.success,
@@ -372,8 +387,8 @@ export class InboxService {
           };
         }
       }
-    } catch {
-      // Preserved in-memory
+    } catch (error) {
+      if (isSupabaseAdminConfigured) throw error;
     }
 
     return {
