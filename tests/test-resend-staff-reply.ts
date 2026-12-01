@@ -21,6 +21,7 @@ let providerRecipient = '';
 let messageStatus = '';
 let savedMessage = false;
 let retryJobs = 0;
+let emailAdmission: 'admitted' | 'limit_reached' = 'admitted';
 
 const oldFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
@@ -56,6 +57,9 @@ globalThis.fetch = async (input, init) => {
   }
   if (table === 'conversations' && method === 'PATCH') return Response.json(null);
   if (table === 'email_threads' && method === 'POST') return Response.json(null, { status: 201 });
+  if (table === 'organization_members' && method === 'GET') return Response.json({ user_id: ownerId });
+  if (table === 'organizations' && method === 'GET') return Response.json({ plan: 'starter' });
+  if (table === 'admit_workspace_outbound_message' && method === 'POST') return Response.json(emailAdmission);
   if (table === 'record_usage_event' && method === 'POST') return Response.json(true);
   if (table === 'receptionist_jobs' && method === 'POST') {
     retryJobs++;
@@ -92,6 +96,12 @@ try {
   assert.equal(sent.message.status, 'delivered');
   assert.equal(messageStatus, 'delivered');
   assert.equal(providerCalls, 2);
+
+  emailAdmission = 'limit_reached';
+  const limited = await post();
+  assert.equal(limited.delivery?.success, false);
+  assert.equal(providerCalls, 2, 'Exhausted email quota must stop before the provider');
+  assert.equal(retryJobs, 1, 'Monthly limit is not a transient delivery failure');
 
   const { setTestStaffSession } = await import('../src/lib/auth/serverAuth');
   const { POST: directSend } = await import('../src/app/api/integrations/email/send/route');

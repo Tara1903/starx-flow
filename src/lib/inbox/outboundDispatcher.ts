@@ -191,7 +191,9 @@ export class OutboundDispatcher {
       };
     } catch (err: any) {
       console.warn(`[OutboundDispatcher] Delivery failed for ${channel}.`);
-      if (!scheduleRetry) return { success: false, channel, delivered: false, error: err.message };
+      if (!scheduleRetry || err.message?.includes('monthly email allowance reached')) {
+        return { success: false, channel, delivered: false, error: err.message };
+      }
 
       // Fault tolerance: schedule a delivery retry in receptionist_jobs
       let queuedForRetry = false;

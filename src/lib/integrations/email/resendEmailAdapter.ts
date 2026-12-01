@@ -110,7 +110,10 @@ export class ResendEmailAdapter {
       throw new Error('SECURITY VIOLATION: Internal staff notes must never be dispatched to external email recipients.');
     }
     const simulated = !this.isLiveConfigured || this.apiKey.startsWith('re_simulated');
-    if (simulated && requireProvider) throw new Error('Resend provider is unavailable.');
+    if (simulated && (requireProvider || process.env.NODE_ENV === 'production')) throw new Error('Resend provider is unavailable.');
+    if (!isSupabaseAdminConfigured && process.env.NODE_ENV === 'production') {
+      throw new Error('Workspace email usage is unavailable.');
+    }
 
     // Check idempotency registry to prevent duplicate sends across both simulated and live runs
     if (idempotencyKey && ResendEmailAdapter.simulatedIdempotencyRegistry.has(idempotencyKey)) {
@@ -188,13 +191,30 @@ export class ResendEmailAdapter {
     const effectiveReplyTo = replyTo || process.env.RESEND_INBOUND_EMAIL || 'starx-flow@aisilalune.resend.app';
     if (effectiveReplyTo) payload.reply_to = effectiveReplyTo;
 
+    const providerIdempotencyKey = idempotencyKey || messageId;
+    let workspaceAdmitted = false;
+    if (isSupabaseAdminConfigured) {
+      const { data: owner, error: ownerError } = await supabaseAdmin.from('organization_members')
+        .select('user_id').eq('organization_id', organizationId).eq('role', 'owner').limit(1).maybeSingle();
+      if (ownerError || !owner?.user_id) throw new Error('Could not verify workspace billing owner.');
+      const plan = await UsageService.resolveUserPlan(owner.user_id, organizationId);
+      const { data: admission, error: admissionError } = await supabaseAdmin.rpc('admit_workspace_outbound_message', {
+        p_organization_id: organizationId, p_owner_id: owner.user_id, p_expected_plan: plan.id,
+        p_metric_type: 'email_messages', p_monthly_limit: plan.limits.email_messages,
+        p_idempotency_key: crypto.createHash('sha256').update(providerIdempotencyKey).digest('hex'),
+      });
+      if (admissionError || !['admitted', 'duplicate', 'limit_reached'].includes(admission)) {
+        throw new Error('Workspace email usage is temporarily unavailable.');
+      }
+      if (admission === 'limit_reached') throw new Error('Workspace monthly email allowance reached.');
+      workspaceAdmitted = true;
+    }
+
     const requestHeaders: Record<string, string> = {
       Authorization: `Bearer ${this.apiKey}`,
       'Content-Type': 'application/json',
     };
-    if (idempotencyKey) {
-      requestHeaders['Idempotency-Key'] = idempotencyKey;
-    }
+    requestHeaders['Idempotency-Key'] = providerIdempotencyKey;
 
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -242,7 +262,7 @@ export class ResendEmailAdapter {
     }
 
     // Meter usage
-    await UsageService.recordUsage({
+    if (!workspaceAdmitted) await UsageService.recordUsage({
       userId: organizationId,
       organizationId,
       metricType: 'email_messages',
