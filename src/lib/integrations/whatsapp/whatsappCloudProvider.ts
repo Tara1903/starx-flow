@@ -135,9 +135,66 @@ function parseMetaError(status: number, bodyText: string): WhatsAppApiError {
 export class WhatsAppCloudProvider {
   // In-memory 24h customer window fallback for offline unit/integration suites
   private static inMemoryWindows = new Map<string, number>();
+  private static inMemoryOptOuts = new Set<string>();
 
   static clearInMemoryWindows(): void {
     this.inMemoryWindows.clear();
+    this.inMemoryOptOuts.clear();
+  }
+
+  static async recordOptOutStatus(
+    organizationId: string | null | undefined,
+    customerPhone: string,
+    optedOut: boolean
+  ): Promise<void> {
+    const orgKey = organizationId || 'default';
+    const digits = normalizeWhatsAppDigits(customerPhone);
+    if (!digits) return;
+    const key = `${orgKey}:${digits}`;
+    if (optedOut) this.inMemoryOptOuts.add(key);
+    else this.inMemoryOptOuts.delete(key);
+
+    if (isSupabaseAdminConfigured && organizationId) {
+      try {
+        await supabaseAdmin
+          .from('leads')
+          .update({
+            status: optedOut ? 'opted_out' : 'contacted',
+            updated_at: new Date().toISOString(),
+          })
+          .eq('organization_id', organizationId)
+          .or(`phone.eq.+${digits},phone.eq.${digits}`);
+      } catch {
+        // Non-blocking best-effort lead opt-out sync
+      }
+    }
+  }
+
+  static async isRecipientOptedOut(
+    organizationId: string | null | undefined,
+    customerPhone: string
+  ): Promise<boolean> {
+    const orgKey = organizationId || 'default';
+    const digits = normalizeWhatsAppDigits(customerPhone);
+    if (!digits) return false;
+    if (this.inMemoryOptOuts.has(`${orgKey}:${digits}`)) return true;
+
+    if (isSupabaseAdminConfigured && organizationId) {
+      try {
+        const { data } = await supabaseAdmin
+          .from('leads')
+          .select('status')
+          .eq('organization_id', organizationId)
+          .or(`phone.eq.+${digits},phone.eq.${digits}`)
+          .eq('status', 'opted_out')
+          .limit(1)
+          .maybeSingle();
+        if (data) return true;
+      } catch {
+        // Fall through
+      }
+    }
+    return false;
   }
 
   static getEnvCredentials(): {
@@ -609,6 +666,13 @@ export class WhatsAppCloudProvider {
     phoneNumberIdOverride?: string;
     enforceWindowCheck?: boolean;
   }): Promise<WhatsAppSendResult> {
+    if (await this.isRecipientOptedOut(params.organizationId, params.to)) {
+      throw new WhatsAppApiError({
+        message: 'Recipient has opted out of WhatsApp messages (STOP). Outbound send blocked until customer sends START.',
+        status: 403,
+        code: 131050,
+      });
+    }
     const creds = await this.resolveWorkspaceCredentials({
       organizationId: params.organizationId,
       userId: params.userId,
@@ -697,6 +761,13 @@ export class WhatsAppCloudProvider {
     replyToMessageId?: string;
     requireProvider?: boolean;
   }): Promise<WhatsAppSendResult> {
+    if (await this.isRecipientOptedOut(params.organizationId, params.to)) {
+      throw new WhatsAppApiError({
+        message: 'Recipient has opted out of WhatsApp messages (STOP). Outbound template blocked until customer sends START.',
+        status: 403,
+        code: 131050,
+      });
+    }
     const creds = await this.resolveWorkspaceCredentials({
       organizationId: params.organizationId,
       userId: params.userId,
@@ -776,6 +847,13 @@ export class WhatsAppCloudProvider {
     replyToMessageId?: string;
     requireProvider?: boolean;
   }): Promise<WhatsAppSendResult> {
+    if (await this.isRecipientOptedOut(params.organizationId, params.to)) {
+      throw new WhatsAppApiError({
+        message: 'Recipient has opted out of WhatsApp messages (STOP). Outbound media blocked until customer sends START.',
+        status: 403,
+        code: 131050,
+      });
+    }
     const creds = await this.resolveWorkspaceCredentials({
       organizationId: params.organizationId,
       userId: params.userId,

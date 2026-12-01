@@ -4,7 +4,8 @@ import React, { useState, useEffect } from "react";
 import {
   User, Building, Mail, Check, RefreshCw,
   Key, LogOut, Download, Trash2, ShieldCheck, Globe, AlertTriangle,
-  Calendar, Instagram, CheckCircle2, ExternalLink, Layers, Unlink, CreditCard
+  Calendar, Instagram, CheckCircle2, ExternalLink, Layers, Unlink, CreditCard,
+  FileSignature, Plus, Copy
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
@@ -58,6 +59,14 @@ export function SettingsSection() {
   const [igInputToken, setIgInputToken] = useState("");
   const [igConnecting, setIgConnecting] = useState(false);
   const [actionNotice, setActionNotice] = useState<{ type: "success" | "error" | "info"; message: string } | null>(null);
+  const [intakeTemplates, setIntakeTemplates] = useState<any[]>([]);
+  const [intakeRequests, setIntakeRequests] = useState<any[]>([]);
+  const [newIntakeTitle, setNewIntakeTitle] = useState("");
+  const [newIntakeCategory, setNewIntakeCategory] = useState<"waiver" | "health_intake" | "consent">("waiver");
+  const [intakeCustomerName, setIntakeCustomerName] = useState("");
+  const [intakeTemplateId, setIntakeTemplateId] = useState("");
+  const [issuedIntakeLink, setIssuedIntakeLink] = useState<string | null>(null);
+  const [viewedSubmission, setViewedSubmission] = useState<any | null>(null);
 
   const isBillingAdmin = !user?.role || user.role.toLowerCase() !== "agent";
 
@@ -361,9 +370,9 @@ export function SettingsSection() {
           note: "Sign in with your account to export full authenticated organization records.",
         };
       } else {
-        const res = await fetch(`/api/gdpr/export?userId=${user.id}`);
-        if (!res.ok) throw new Error("Export failed");
-        data = await res.json();
+        const res = await crmFetch<Record<string, any>>("/api/gdpr/export", { cache: "no-store" });
+        if (!res.ok || !res.data) throw new Error(res.error || "Export failed");
+        data = res.data;
       }
 
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -391,17 +400,90 @@ export function SettingsSection() {
     }
     setIsDeleting(true);
     try {
-      const res = await fetch(`/api/gdpr/delete?userId=${user.id}&confirmation=DELETE_ALL_MY_DATA`, {
+      const res = await crmFetch<{ success?: boolean }>("/api/gdpr/delete", {
         method: "POST",
+        body: JSON.stringify({ confirmErasure: true, scope: "account" }),
       });
-      if (!res.ok) throw new Error("Deletion request failed");
+      if (!res.ok) throw new Error(res.error || "Deletion request failed");
 
       notify("success", "All tenant data and personal records have been permanently erased under GDPR Article 17.");
-      logout();
+      await logout();
       router.push("/");
     } catch (err: any) {
       notify("error", "Failed to complete erasure: " + err.message);
       setIsDeleting(false);
+    }
+  };
+
+  const loadIntakeData = async () => {
+    const [tplRes, reqRes] = await Promise.all([
+      crmFetch<{ templates?: any[] }>("/api/intake/templates", { cache: "no-store" }),
+      crmFetch<{ requests?: any[] }>("/api/intake/requests", { cache: "no-store" }),
+    ]);
+    if (tplRes.ok && Array.isArray(tplRes.data?.templates)) {
+      setIntakeTemplates(tplRes.data.templates);
+      if (!intakeTemplateId && tplRes.data.templates[0]?.id) {
+        setIntakeTemplateId(tplRes.data.templates[0].id);
+      }
+    }
+    if (reqRes.ok && Array.isArray(reqRes.data?.requests)) {
+      setIntakeRequests(reqRes.data.requests);
+    }
+  };
+
+  useEffect(() => {
+    if (user?.id) void loadIntakeData();
+  }, [user?.id]);
+
+  const handleCreateDefaultIntakeTemplate = async () => {
+    const title = newIntakeTitle.trim() || (newIntakeCategory === "health_intake" ? "Client Health Intake" : "Service Liability Waiver");
+    const res = await crmFetch<{ template?: any }>("/api/intake/templates", {
+      method: "POST",
+      body: JSON.stringify({
+        title,
+        category: newIntakeCategory,
+        requiresSignature: true,
+        containsHealthData: newIntakeCategory === "health_intake",
+        retentionDays: 365,
+        fields:
+          newIntakeCategory === "health_intake"
+            ? [
+                { key: "allergies", label: "Known allergies or sensitivities (synthetic in tests)", type: "textarea", required: false, sensitiveHealth: true },
+                { key: "emergency_contact", label: "Emergency contact name", type: "text", required: true },
+              ]
+            : [
+                { key: "service_readiness", label: "I confirm I have read the pre-visit instructions", type: "boolean", required: true },
+              ],
+        consentText: "I confirm the provided information is accurate and consent to encrypted storage for service delivery.",
+      }),
+    });
+    if (res.ok && res.data?.template) {
+      setNewIntakeTitle("");
+      setIntakeTemplateId(res.data.template.id);
+      notify("success", `Published ${res.data.template.title} v${res.data.template.version}.`);
+      await loadIntakeData();
+    } else {
+      notify("error", res.error || "Failed to publish intake template.");
+    }
+  };
+
+  const handleIssueIntakeLink = async () => {
+    if (!intakeTemplateId || !intakeCustomerName.trim()) return;
+    const res = await crmFetch<{ intakePath?: string }>("/api/intake/requests", {
+      method: "POST",
+      body: JSON.stringify({
+        templateId: intakeTemplateId,
+        customerName: intakeCustomerName.trim(),
+      }),
+    });
+    if (res.ok && res.data?.intakePath) {
+      const fullUrl = typeof window !== "undefined" ? `${window.location.origin}${res.data.intakePath}` : res.data.intakePath;
+      setIssuedIntakeLink(fullUrl);
+      setIntakeCustomerName("");
+      notify("success", "Intake form link generated.");
+      await loadIntakeData();
+    } else {
+      notify("error", res.error || "Could not issue intake link.");
     }
   };
 
@@ -865,7 +947,7 @@ export function SettingsSection() {
             </div>
 
             <p className="text-xs text-[#a1aaa4] leading-relaxed">
-              Your organization retains full control over personal data portability and automated erasure.
+              Your organization retains full control over personal data portability and automated erasure. Technical export/erasure tools do not by themselves constitute legal compliance advice.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -888,6 +970,148 @@ export function SettingsSection() {
                 <span>Erase All Data (Art. 17)</span>
               </button>
             </div>
+          </div>
+
+          {/* Digital Waivers & Health Intake */}
+          <div className={cn(CONSOLE_PANEL, "space-y-4")}>
+            <div className="flex items-center justify-between pb-3 border-b border-[#edf0ee]/[0.08]">
+              <div className="flex items-center gap-2">
+                <FileSignature className="w-4 h-4 text-[#34d399]" />
+                <h3 className={CONSOLE_SECTION_TITLE}>Digital waivers & health intake</h3>
+              </div>
+              <span className={CONSOLE_BADGE_MUTED}>{intakeTemplates.length} templates</span>
+            </div>
+
+            <p className="text-xs text-[#8c9890] leading-relaxed">
+              Encrypted pre-visit waivers and intake forms. Health responses are excluded from AI, analytics, marketing segmentation, and offline caches. Use synthetic data for testing until lawful special-category safeguards are established.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input
+                type="text"
+                value={newIntakeTitle}
+                onChange={(e) => setNewIntakeTitle(e.target.value)}
+                placeholder="Template title (e.g. Clinic Waiver)"
+                className={cn(CONSOLE_INPUT, "px-3 py-2 text-xs sm:col-span-1")}
+              />
+              <select
+                value={newIntakeCategory}
+                onChange={(e) => setNewIntakeCategory(e.target.value as any)}
+                className={cn(CONSOLE_INPUT, "px-3 py-2 text-xs")}
+              >
+                <option value="waiver">Standard Waiver</option>
+                <option value="health_intake">Health Intake (Restricted)</option>
+                <option value="consent">Consent Form</option>
+              </select>
+              <button
+                type="button"
+                onClick={handleCreateDefaultIntakeTemplate}
+                className={CONSOLE_BTN_SECONDARY}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Publish template</span>
+              </button>
+            </div>
+
+            {intakeTemplates.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-[#edf0ee]/[0.06]">
+                <select
+                  value={intakeTemplateId}
+                  onChange={(e) => setIntakeTemplateId(e.target.value)}
+                  className={cn(CONSOLE_INPUT, "px-3 py-2 text-xs")}
+                >
+                  {intakeTemplates.map((tpl) => (
+                    <option key={tpl.id} value={tpl.id}>
+                      {tpl.title} (v{tpl.version})
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={intakeCustomerName}
+                  onChange={(e) => setIntakeCustomerName(e.target.value)}
+                  placeholder="Customer name for link"
+                  className={cn(CONSOLE_INPUT, "px-3 py-2 text-xs")}
+                />
+                <button
+                  type="button"
+                  disabled={!intakeCustomerName.trim()}
+                  onClick={handleIssueIntakeLink}
+                  className={CONSOLE_BTN_PRIMARY}
+                >
+                  <span>Issue intake link</span>
+                </button>
+              </div>
+            )}
+
+            {issuedIntakeLink && (
+              <div className={cn(CONSOLE_SUBCARD, "p-2.5 flex items-center justify-between gap-2 text-xs")}>
+                <span className="font-mono text-[11px] text-[#4cc38a] truncate">{issuedIntakeLink}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(issuedIntakeLink);
+                    notify("success", "Intake link copied.");
+                  }}
+                  className={CONSOLE_BTN_SECONDARY}
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>Copy</span>
+                </button>
+              </div>
+            )}
+
+            {intakeRequests.length > 0 && (
+              <div className="space-y-1.5 max-h-48 overflow-y-auto console-scroll">
+                {intakeRequests.slice(0, 10).map((req) => (
+                  <div key={req.id} className={cn(CONSOLE_SUBCARD, "px-3 py-2 flex items-center justify-between gap-2 text-xs")}>
+                    <div>
+                      <span className="font-medium text-[#edf0ee]">{req.customerName}</span>
+                      <span className="text-[#8c9890] ml-2">
+                        {req.templateTitle || "Intake"} v{req.templateVersion} · {req.status}
+                      </span>
+                    </div>
+                    {req.submissionId && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await crmFetch<{ submission?: any }>(`/api/intake/submissions/${req.submissionId}`);
+                          if (res.ok && res.data?.submission) setViewedSubmission(res.data.submission);
+                          else notify("error", res.error || "Admin permission required to decrypt submission.");
+                        }}
+                        className={CONSOLE_BTN_SECONDARY}
+                      >
+                        View signed
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {viewedSubmission && (
+              <div className={cn(CONSOLE_SUBCARD, "p-3 space-y-2 text-xs border-[#34d399]/30")}>
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-[#edf0ee]">
+                    {viewedSubmission.customerName} — {viewedSubmission.templateTitle}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setViewedSubmission(null)}
+                    className="text-[#8c9890] hover:text-[#edf0ee] cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+                {viewedSubmission.erased ? (
+                  <p className="text-[#8c9890]">Submission erased on {viewedSubmission.erasedAt}.</p>
+                ) : (
+                  <pre className="text-[11px] font-mono text-[#a1aaa4] bg-[#0d1210] p-2 rounded overflow-x-auto">
+                    {JSON.stringify(viewedSubmission.responses, null, 2)}
+                  </pre>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
