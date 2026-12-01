@@ -486,7 +486,7 @@ export async function cancelCreemSubscription(
       method: 'POST',
       body: {
         mode,
-        onExecute: mode,
+        onExecute: 'cancel',
       },
     },
   );

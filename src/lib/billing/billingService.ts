@@ -130,7 +130,7 @@ export async function mutateWorkspaceSubscription(
 
   const { data: sub, error } = await supabaseAdmin
     .from('subscriptions')
-    .select('id, user_id, billing_provider, provider_subscription_id, provider_customer_id, plan_id, billing_cycle, status, amount, current_period_start, current_period_end')
+    .select('id, user_id, billing_provider, provider_subscription_id, provider_customer_id, plan_id, billing_cycle, status, amount, current_period_start, current_period_end, provider_event_at')
     .eq('organization_id', input.actor.organizationId)
     .eq('billing_provider', 'creem')
     .not('provider_subscription_id', 'is', null)
@@ -148,7 +148,58 @@ export async function mutateWorkspaceSubscription(
   const subId = sub.provider_subscription_id as string;
   const currentCycle: BillingCycle = normalizeBillingCycle(sub.billing_cycle as string | null);
   const currentPlan = normalizePlanId(sub.plan_id as string | null);
-  const eventAt = new Date().toISOString();
+
+  async function syncMutatedSubscriptionState(params: {
+    productId: string | null;
+    planId: string;
+    billingCycle: BillingCycle;
+    status: string;
+    periodStart: string | null;
+    periodEnd: string | null;
+    cancelAt: string | null;
+    cancelAtPeriodEnd: boolean;
+  }): Promise<void> {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const { data: latestRow } = await supabaseAdmin
+        .from('subscriptions')
+        .select('provider_event_at')
+        .eq('id', sub!.id)
+        .maybeSingle();
+
+      const prevMs = latestRow?.provider_event_at ? Date.parse(String(latestRow.provider_event_at)) : 0;
+      const nowIso = new Date(Math.max(Date.now(), Number.isFinite(prevMs) ? prevMs + 1 : 0)).toISOString();
+
+      const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc('apply_verified_billing_subscription', {
+        p_provider: 'creem',
+        p_provider_subscription_id: subId,
+        p_organization_id: input.actor.organizationId,
+        p_user_id: sub!.user_id,
+        p_provider_customer_id: sub!.provider_customer_id,
+        p_provider_product_id: params.productId,
+        p_plan_id: params.planId,
+        p_billing_cycle: params.billingCycle,
+        p_status: params.status,
+        p_amount_minor: null,
+        p_period_start: params.periodStart || nowIso,
+        p_period_end: params.periodEnd || nowIso,
+        p_cancel_at: params.cancelAt,
+        p_cancel_at_period_end: params.cancelAtPeriodEnd,
+        p_event_at: nowIso,
+      });
+
+      if (rpcError) {
+        throw rpcError;
+      }
+      if (rpcResult === 'applied') {
+        return;
+      }
+      if (rpcResult !== 'stale') {
+        throw new BillingAccessError(`Failed to synchronize workspace subscription state (${String(rpcResult)}).`, 409);
+      }
+    }
+
+    throw new BillingAccessError('Concurrent billing event delayed subscription state sync; please retry.', 409);
+  }
 
   if (input.action === 'upgrade') {
     const targetPlan = input.targetPlanId;
@@ -159,30 +210,24 @@ export async function mutateWorkspaceSubscription(
     const upgraded = await creemBillingAdapter.upgradeSubscription(subId, targetPlan, targetCycle);
     const liveSub = await getCreemSubscription(subId).catch(() => null);
 
-    const periodStart = liveSub?.current_period_start_date || (sub.current_period_start as string) || eventAt;
-    const periodEnd = upgraded.currentPeriodEnd || liveSub?.current_period_end_date || (sub.current_period_end as string) || eventAt;
+    const periodStart = liveSub?.current_period_start_date || (sub.current_period_start as string) || null;
+    const periodEnd = upgraded.currentPeriodEnd || liveSub?.current_period_end_date || (sub.current_period_end as string) || null;
+    const nextStatus = upgraded.status === 'trialing' ? 'trialing' : 'active';
 
-    await supabaseAdmin.rpc('apply_verified_billing_subscription', {
-      p_provider: 'creem',
-      p_provider_subscription_id: subId,
-      p_organization_id: input.actor.organizationId,
-      p_user_id: sub.user_id,
-      p_provider_customer_id: sub.provider_customer_id,
-      p_provider_product_id: upgraded.productId ?? null,
-      p_plan_id: targetPlan,
-      p_billing_cycle: targetCycle,
-      p_status: upgraded.status === 'trialing' ? 'trialing' : 'active',
-      p_amount_minor: null,
-      p_period_start: periodStart,
-      p_period_end: periodEnd,
-      p_cancel_at: null,
-      p_cancel_at_period_end: false,
-      p_event_at: eventAt,
+    await syncMutatedSubscriptionState({
+      productId: upgraded.productId ?? null,
+      planId: targetPlan,
+      billingCycle: targetCycle,
+      status: nextStatus,
+      periodStart,
+      periodEnd,
+      cancelAt: null,
+      cancelAtPeriodEnd: false,
     });
 
     return {
       action: 'upgrade',
-      status: upgraded.status === 'trialing' ? 'trialing' : 'active',
+      status: nextStatus,
       planId: targetPlan,
       billingCycle: targetCycle,
       providerSubscriptionId: subId,
@@ -194,24 +239,17 @@ export async function mutateWorkspaceSubscription(
     const mode = input.cancelMode || 'scheduled';
     const cancelled = await creemBillingAdapter.cancelSubscription(subId, mode);
     const nextStatus = mode === 'immediate' || cancelled.status === 'canceled' ? 'cancelled' : 'active';
-    const cancelAt = cancelled.cancelAt || cancelled.currentPeriodEnd || eventAt;
+    const cancelAt = cancelled.cancelAt || cancelled.currentPeriodEnd || new Date().toISOString();
 
-    await supabaseAdmin.rpc('apply_verified_billing_subscription', {
-      p_provider: 'creem',
-      p_provider_subscription_id: subId,
-      p_organization_id: input.actor.organizationId,
-      p_user_id: sub.user_id,
-      p_provider_customer_id: sub.provider_customer_id,
-      p_provider_product_id: null,
-      p_plan_id: currentPlan,
-      p_billing_cycle: currentCycle,
-      p_status: nextStatus,
-      p_amount_minor: null,
-      p_period_start: sub.current_period_start || eventAt,
-      p_period_end: cancelled.currentPeriodEnd || sub.current_period_end || eventAt,
-      p_cancel_at: cancelAt,
-      p_cancel_at_period_end: mode === 'scheduled',
-      p_event_at: eventAt,
+    await syncMutatedSubscriptionState({
+      productId: null,
+      planId: currentPlan,
+      billingCycle: currentCycle,
+      status: nextStatus,
+      periodStart: (sub.current_period_start as string | null) ?? null,
+      periodEnd: cancelled.currentPeriodEnd || (sub.current_period_end as string | null) || null,
+      cancelAt,
+      cancelAtPeriodEnd: mode === 'scheduled',
     });
 
     return {
@@ -226,22 +264,15 @@ export async function mutateWorkspaceSubscription(
 
   if (input.action === 'pause') {
     await creemBillingAdapter.pauseSubscription(subId);
-    await supabaseAdmin.rpc('apply_verified_billing_subscription', {
-      p_provider: 'creem',
-      p_provider_subscription_id: subId,
-      p_organization_id: input.actor.organizationId,
-      p_user_id: sub.user_id,
-      p_provider_customer_id: sub.provider_customer_id,
-      p_provider_product_id: null,
-      p_plan_id: currentPlan,
-      p_billing_cycle: currentCycle,
-      p_status: 'paused',
-      p_amount_minor: null,
-      p_period_start: sub.current_period_start || eventAt,
-      p_period_end: sub.current_period_end || eventAt,
-      p_cancel_at: null,
-      p_cancel_at_period_end: false,
-      p_event_at: eventAt,
+    await syncMutatedSubscriptionState({
+      productId: null,
+      planId: currentPlan,
+      billingCycle: currentCycle,
+      status: 'paused',
+      periodStart: (sub.current_period_start as string | null) ?? null,
+      periodEnd: (sub.current_period_end as string | null) ?? null,
+      cancelAt: null,
+      cancelAtPeriodEnd: false,
     });
 
     return {
@@ -254,22 +285,15 @@ export async function mutateWorkspaceSubscription(
   }
 
   const resumed = await creemBillingAdapter.resumeSubscription(subId);
-  await supabaseAdmin.rpc('apply_verified_billing_subscription', {
-    p_provider: 'creem',
-    p_provider_subscription_id: subId,
-    p_organization_id: input.actor.organizationId,
-    p_user_id: sub.user_id,
-    p_provider_customer_id: sub.provider_customer_id,
-    p_provider_product_id: null,
-    p_plan_id: currentPlan,
-    p_billing_cycle: currentCycle,
-    p_status: 'active',
-    p_amount_minor: null,
-    p_period_start: sub.current_period_start || eventAt,
-    p_period_end: resumed.currentPeriodEnd || sub.current_period_end || eventAt,
-    p_cancel_at: null,
-    p_cancel_at_period_end: false,
-    p_event_at: eventAt,
+  await syncMutatedSubscriptionState({
+    productId: null,
+    planId: currentPlan,
+    billingCycle: currentCycle,
+    status: 'active',
+    periodStart: (sub.current_period_start as string | null) ?? null,
+    periodEnd: resumed.currentPeriodEnd || (sub.current_period_end as string | null) || null,
+    cancelAt: null,
+    cancelAtPeriodEnd: false,
   });
 
   return {

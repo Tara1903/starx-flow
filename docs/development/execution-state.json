@@ -241,7 +241,7 @@
     "webChatAdmission": "PASS on local PostgreSQL replay and loopback route fixture. Tests cover last slot, sibling workspaces, changed plan, RPC grant, and scoped metering. No hosted use.",
     "checkoutInput": "PASS, malformed, null, numeric and unknown plan return 400 using synthetic authentication.",
     "chatStorage": "PASS, production route without database config returns 503 in isolated process.",
-    "creemTestModeAndLifecycle": "PASS: real Creem Test Mode API verified 6-SKU idempotent catalog creation and monthly/annual hosted checkout URLs; signed Creem webhook fixture + PGlite + offline restored DB clone verified activation, renewal, annual upgrade, scheduled/immediate cancel, refund, replay, stale guard, legacy_manual preservation, grants and RLS.",
+    "creemTestModeAndLifecycle": "PASS: real Creem Test Mode browser purchase (card 4111111111111111, ch_6YOmLh4ygpikteJx2gqORG / ord_28fY2z5HJJqPwppf3EyNa9) delivered genuine creem listen webhooks (subscription.paid evt_4GqU8dxHvN1jqUtbOP1tks -> 200, checkout.completed evt_5p0DIUuR5hsRwPXPfE3izS -> 200), activated synthetic local Supabase workspace growth plan + 1 USD invoice, retrieved real customer_portal_link, and executed immediate Creem API cancellation (subscription.canceled evt_NEOGPa7TxzvPFvOcidfiW -> 200) reverting organizations.plan to free. Also caught and fixed cancelCreemSubscription onExecute='cancel' and monotonic syncMutatedSubscriptionState RPC verification. PGlite + offline restored DB clone verified full lifecycle, grants, and RLS.",
     "crmContactCapacity": "PASS, local PGlite single and bulk atomic lead creation, direct-producer trigger cap, rollback and replay; hosted CRUD open.",
     "emailStaffReply": "PASS, local signed receive fixture, durable reply and provider receipt, queued retry and wrong-workspace direct-send guard; hosted delivery open.",
     "postVisit": "PASS, local workspace status transition and saved-contact outreach fixture; hosted dispatch open.",
@@ -364,5 +364,5 @@
     "Guest chat counts admitted requests, including downstream failures. Other quota-bearing producers still need atomic enforcement and retry semantics.",
     "One unisolated CRM test attempted hosted CRUD using local environment entries and returned 500; its result is excluded from verified evidence. Subsequent CRM tests default to fixture-only."
   ],
-  "lastSuccessfulCheckpoint": "At cbae235, the isolated cancellation browser fixture passed external failure and retry. The prior clean web archive at 3ff2903 and Android appointment cache verification passed. Hosted acceptance remains open."
+  "lastSuccessfulCheckpoint": "At updated Creem release candidate: real Creem Test Mode browser purchase with card 4111111111111111, creem listen webhook delivery, portal access, and immediate cancellation passed end-to-end against local Supabase; read-only preflight on iotuxpcqewdzvqzncpad and e235f93 compatibility sequence verified in CREEM-ACTIVATION-RUNBOOK.md. Production SQL, live Creem KYC/KYB, remote Git publication, and Vercel promotion await owner authorization."
 }
