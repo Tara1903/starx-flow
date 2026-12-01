@@ -66,8 +66,7 @@ fun AnalyticsScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val summary = state.summary
-    val periods = listOf("7D", "30D", "90D")
-    val currencyPrefix = "$"
+    val revenueLabel = summary.revenueCurrency?.let { "$it ${summary.totalRevenue.toInt()}" } ?: "—"
 
     LazyColumn(
         modifier = modifier
@@ -92,23 +91,13 @@ fun AnalyticsScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Operational Metrics & Growth Velocity",
+                        text = "Workspace metrics and seven-day trends",
                         color = StarXTextMuted,
                         fontSize = 12.sp
                     )
                 }
 
-                // Period Filter Selector
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    periods.forEach { period ->
-                        val isSelected = state.selectedPeriod == period
-                        StarXFilterChip(
-                            label = period,
-                            isSelected = isSelected,
-                            onClick = { viewModel.setPeriod(period) }
-                        )
-                    }
-                }
+                Text("7D trends", color = StarXTextMuted, fontSize = 12.sp)
             }
         }
 
@@ -119,18 +108,16 @@ fun AnalyticsScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 MetricCard(
-                    title = "Revenue Velocity",
-                    value = "$currencyPrefix${summary.totalRevenue.toInt()}",
-                    changePercent = if (summary.totalRevenue > 0) "+18.4%" else "Active",
-                    subtitle = "vs prev period",
+                    title = "Paid Order Amount",
+                    value = revenueLabel,
+                    subtitle = if (summary.revenueCurrency == null) "No single-currency total" else "all recorded paid orders",
                     icon = Icons.Default.TrendingUp,
                     modifier = Modifier.weight(1f)
                 )
                 MetricCard(
                     title = "Lead Conversion",
                     value = "${summary.conversionRate}%",
-                    changePercent = "Funnel",
-                    subtitle = "qualified rate",
+                    subtitle = "converted leads",
                     icon = Icons.Default.BarChart,
                     modifier = Modifier.weight(1f)
                 )
@@ -154,13 +141,15 @@ fun AnalyticsScreen(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Daily gross processed intake",
+                                text = "Paid order amounts by day",
                                 color = StarXTextMuted,
                                 fontSize = 11.sp
                             )
                         }
                         Text(
-                            text = "Peak: $currencyPrefix${summary.revenueTrend.maxOfOrNull { it.value }?.toInt() ?: 0}",
+                            text = summary.revenueCurrency?.let { currency ->
+                                "Peak: $currency ${summary.revenueTrend.maxOfOrNull { it.value }?.toInt() ?: 0}"
+                            } ?: "Peak: —",
                             color = StarXGreen,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
@@ -177,12 +166,10 @@ fun AnalyticsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Bottom
                     ) {
-                        val points = if (summary.revenueTrend.isNotEmpty()) {
-                            summary.revenueTrend
-                        } else {
-                            listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").map {
-                                TrendPoint(it, 0.0)
-                            }
+                        val points = summary.revenueTrend
+
+                        if (points.isEmpty()) {
+                            Text("Trend data unavailable offline", color = StarXTextMuted, fontSize = 12.sp)
                         }
 
                         val maxVal = points.maxOfOrNull { it.value }?.coerceAtLeast(1.0) ?: 100.0
@@ -239,58 +226,25 @@ fun AnalyticsScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "Lead volume distribution across channels",
+                        text = "Recent conversation distribution by channel",
                         color = StarXTextMuted,
                         fontSize = 11.sp
                     )
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    ChannelBarProgress("WhatsApp Cloud API", 0.65f, StarXChannelWhatsApp, "65%")
-                    Spacer(modifier = Modifier.height(10.dp))
-                    ChannelBarProgress("Instagram Direct", 0.22f, StarXChannelInstagram, "22%")
-                    Spacer(modifier = Modifier.height(10.dp))
-                    ChannelBarProgress("Email & Web Inbound", 0.13f, StarXChannelEmail, "13%")
-                }
-            }
-        }
-
-        // Autonomous AI Workforce Efficiency
-        item {
-            StarXCard(tier = GlassTier.SUBTLE) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(Color(0x2610B981)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.SmartToy,
-                                contentDescription = null,
-                                tint = StarXGreen,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = "Autonomous AI Efficiency",
-                                color = StarXTextPrimary,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = "Over 94% inquiries resolved with zero staff delay",
-                                color = StarXTextMuted,
-                                fontSize = 11.sp
-                            )
+                    if (summary.channelDistribution.isEmpty()) {
+                        Text("No recent conversations", color = StarXTextMuted, fontSize = 12.sp)
+                    } else {
+                        val total = summary.channelDistribution.sumOf { it.count }.coerceAtLeast(1)
+                        summary.channelDistribution.forEach { share ->
+                            val color = when (share.channel.lowercase()) {
+                                "whatsapp" -> StarXChannelWhatsApp
+                                "instagram" -> StarXChannelInstagram
+                                else -> StarXChannelEmail
+                            }
+                            ChannelBarProgress(share.channel, share.count.toFloat() / total, color, share.percentage)
+                            Spacer(modifier = Modifier.height(10.dp))
                         }
                     }
                 }

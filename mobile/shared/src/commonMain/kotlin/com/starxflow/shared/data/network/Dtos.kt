@@ -277,6 +277,7 @@ data class DashboardConversationDto(
 @Serializable
 data class DashboardSummaryDto(
     val totalRevenue: Double = 0.0,
+    val revenueCurrency: String? = null,
     val activeLeadsCount: Int = 0,
     val upcomingBookingsCount: Int = 0,
     val activeAgentsCount: Int = 0,

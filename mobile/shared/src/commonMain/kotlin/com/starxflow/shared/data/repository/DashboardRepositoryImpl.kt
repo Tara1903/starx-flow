@@ -60,6 +60,7 @@ class DashboardRepositoryImpl(
                 val dto = result.data
                 val summary = DashboardSummary(
                     totalRevenue = dto.totalRevenue,
+                    revenueCurrency = dto.revenueCurrency,
                     activeLeadsCount = dto.activeLeadsCount,
                     upcomingBookingsCount = dto.upcomingBookingsCount,
                     activeAgentsCount = dto.activeAgentsCount,

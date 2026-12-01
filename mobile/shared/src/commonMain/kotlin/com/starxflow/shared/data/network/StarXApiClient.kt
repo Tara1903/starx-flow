@@ -474,13 +474,17 @@ class StarXApiClient(
 
     suspend fun getDashboardSummary(): StarXResult<DashboardSummaryDto> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         return try {
             val response = httpClient.get("$baseUrl/api/mobile/v1/dashboard/summary") {
                 header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
             }
             if (response.status.isSuccess()) {
                 val body: DashboardSummaryResponse = response.body()
-                if (body.summary != null) {
+                if (sessions.current()?.scope !== scope) {
+                    StarXResult.Error("Your active session changed.", statusCode = 401)
+                } else if (body.summary != null) {
                     StarXResult.Success(body.summary)
                 } else {
                     StarXResult.Error(body.error ?: "Empty dashboard summary payload")

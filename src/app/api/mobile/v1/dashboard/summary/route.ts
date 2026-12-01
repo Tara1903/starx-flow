@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
+import { summarizePaidOrderAmounts } from '@/lib/mobile/dashboardRevenue';
 
 export async function GET(req: NextRequest) {
   try {
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Dashboard data is unavailable.' }, { status: 503 });
     }
 
-    const ordersQuery = supabaseAdmin.from('orders').select('total_amount, payment_status, created_at');
+    const ordersQuery = supabaseAdmin.from('orders').select('total_amount, payment_status, currency, created_at');
     const leadsQuery = supabaseAdmin.from('leads').select('id, status, created_at');
     const apptsQuery = supabaseAdmin.from('appointments').select('id, status').in('status', ['scheduled', 'confirmed']).gte('start_time', now.toISOString());
     const convosQuery = supabaseAdmin
@@ -34,7 +35,8 @@ export async function GET(req: NextRequest) {
       organizationScoped ? ordersQuery.eq('organization_id', tenantId) : ordersQuery.eq('user_id', userId).is('organization_id', null),
       organizationScoped ? leadsQuery.eq('organization_id', tenantId) : leadsQuery.eq('user_id', userId).is('organization_id', null),
       organizationScoped ? apptsQuery.eq('organization_id', tenantId) : apptsQuery.eq('user_id', userId).is('organization_id', null),
-      supabaseAdmin
+      // Legacy agents have user ownership only. They cannot be attributed to a selected organization.
+      organizationScoped ? { data: [], error: null } : supabaseAdmin
         .from('agents')
         .select('id, is_active')
         .eq('user_id', userId),
@@ -45,8 +47,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Could not load dashboard data. Please try again.' }, { status: 503 });
     }
 
-    const paidOrders = (ordersRes.data || []).filter((o: any) => o.payment_status === 'paid');
-    const totalRevenue = paidOrders.reduce((acc: number, curr: any) => acc + (Number(curr.total_amount) || 0), 0);
+    const { paidOrders, revenueByCurrency, revenueCurrency, totalRevenue } = summarizePaidOrderAmounts(ordersRes.data || []);
 
     const allLeads = leadsRes.data || [];
     const activeLeadsCount = allLeads.filter((l: any) => l.status !== 'lost').length;
@@ -74,7 +75,7 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    const revenueTrend = last7Days.map(day => {
+    const revenueTrend = revenueCurrency ? last7Days.map(day => {
       const dayTotal = paidOrders
         .filter((o: any) => {
           if (!o.created_at) return false;
@@ -83,7 +84,7 @@ export async function GET(req: NextRequest) {
         })
         .reduce((sum: number, curr: any) => sum + (Number(curr.total_amount) || 0), 0);
       return { label: day.label, value: Math.round(dayTotal * 100) / 100 };
-    });
+    }) : [];
 
     const leadTrend = last7Days.map(day => {
       const dayCount = allLeads.filter((l: any) => {
@@ -124,6 +125,8 @@ export async function GET(req: NextRequest) {
       success: true,
       summary: {
         totalRevenue,
+        revenueCurrency,
+        revenueByCurrency,
         activeLeadsCount,
         upcomingBookingsCount,
         activeAgentsCount,

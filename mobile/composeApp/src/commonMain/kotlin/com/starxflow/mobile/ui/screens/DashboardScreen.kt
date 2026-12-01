@@ -81,8 +81,7 @@ fun DashboardScreen(
     val state by viewModel.uiState.collectAsState()
     val summary = state.summary
 
-    // Dynamic currency resolution based on locale/settings (default USD format without hardcoded symbols)
-    val currencyPrefix = "$"
+    val revenueLabel = summary.revenueCurrency?.let { "$it ${summary.totalRevenue.toInt()}" } ?: "—"
     val displayName = user?.name?.split(" ")?.firstOrNull() ?: "Leader"
 
     LazyColumn(
@@ -94,6 +93,13 @@ fun DashboardScreen(
     ) {
         item {
             Spacer(modifier = Modifier.height(14.dp))
+
+            if (state.isLoading) {
+                Text("Loading workspace data…", color = StarXTextMuted, fontSize = 12.sp)
+            }
+            state.error?.let { message ->
+                Text(message, color = StarXTextSecondary, fontSize = 12.sp)
+            }
 
             // Workspace & Greeting Header
             Row(
@@ -111,7 +117,7 @@ fun DashboardScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "COMMAND CENTER • LIVE",
+                            text = "WORKSPACE OVERVIEW",
                             color = StarXGreen,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -148,18 +154,16 @@ fun DashboardScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     MetricCard(
-                        title = "Gross Revenue",
-                        value = "$currencyPrefix${summary.totalRevenue.toInt()}",
-                        changePercent = "+18.4%",
-                        subtitle = "vs last week",
+                        title = "Paid Order Amount",
+                        value = revenueLabel,
+                        subtitle = if (summary.revenueCurrency == null) "No single-currency total" else "paid orders",
                         icon = Icons.Default.AttachMoney,
                         modifier = Modifier.weight(1f)
                     )
                     MetricCard(
                         title = "Active Leads",
                         value = "${summary.activeLeadsCount}",
-                        changePercent = "+12 new",
-                        subtitle = "this week",
+                        subtitle = "current leads",
                         icon = Icons.Default.Group,
                         modifier = Modifier.weight(1f),
                         onClick = onNavigateToCrm
@@ -180,7 +184,7 @@ fun DashboardScreen(
                     )
                     MetricCard(
                         title = "AI Workforce",
-                        value = "${summary.activeAgentsCount}/4",
+                        value = "${summary.activeAgentsCount}",
                         subtitle = "agents running",
                         icon = Icons.Default.SmartToy,
                         modifier = Modifier.weight(1f),
@@ -210,52 +214,6 @@ fun DashboardScreen(
                 QuickActionPill("Leads", Icons.Default.Group, onNavigateToCrm, Modifier.weight(1f))
                 QuickActionPill("Calendar", Icons.Default.CalendarToday, onNavigateToCalendar, Modifier.weight(1f))
                 QuickActionPill("AI Fleet", Icons.Default.SmartToy, onNavigateToAgents, Modifier.weight(1f))
-            }
-        }
-
-        // Section A: Today's Operational Pulse
-        item {
-            StarXCard(tier = GlassTier.PREMIUM) {
-                Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(StarXGreen)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Today's Activity & Automations",
-                                color = StarXTextPrimary,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        Text(
-                            text = "Auto-Syncing",
-                            color = StarXGreen,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        OperationalMiniStat("24/7 AI Receptionist", "Active", StarXStatusActive)
-                        OperationalMiniStat("WhatsApp Cloud API", "Connected", StarXGreen)
-                        OperationalMiniStat("Auto Booking", "Ready", StarXStatusInfo)
-                    }
-                }
             }
         }
 
@@ -419,13 +377,13 @@ fun DashboardScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = "Next Available Slot: Today 15:00",
+                                text = "View calendar and appointment times",
                                 color = StarXTextPrimary,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Calendar synced with auto-conflict detection",
+                                text = "Bookings are checked for conflicts when saved",
                                 color = StarXTextMuted,
                                 fontSize = 11.sp
                             )
@@ -444,37 +402,6 @@ fun DashboardScreen(
         // Safe spacing for floating Liquid Glass bottom navigation dock
         item {
             Spacer(modifier = Modifier.height(96.dp))
-        }
-    }
-}
-
-@Composable
-private fun OperationalMiniStat(
-    title: String,
-    status: String,
-    color: Color
-) {
-    Column {
-        Text(
-            text = title,
-            color = StarXTextMuted,
-            fontSize = 11.sp
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(color)
-            )
-            Spacer(modifier = Modifier.width(5.dp))
-            Text(
-                text = status,
-                color = color,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold
-            )
         }
     }
 }

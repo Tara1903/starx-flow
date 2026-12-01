@@ -13,8 +13,7 @@ import com.starxflow.shared.domain.repository.DashboardRepository
 data class DashboardUiState(
     val isLoading: Boolean = false,
     val summary: DashboardSummary = DashboardSummary(),
-    val error: String? = null,
-    val selectedPeriod: String = "7D" // 7D, 30D, 90D
+    val error: String? = null
 )
 
 class DashboardViewModel(
@@ -75,7 +74,4 @@ class DashboardViewModel(
         }
     }
 
-    fun setPeriod(period: String) {
-        _uiState.value = _uiState.value.copy(selectedPeriod = period)
-    }
 }
