@@ -393,6 +393,7 @@ export class OutlookCalendarAdapter implements CalendarProviderAdapter {
     const res = await fetch(`https://graph.microsoft.com/v1.0/me/events/${encodeURIComponent(externalEventId)}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(5000),
     });
 
     return res.ok || res.status === 404;

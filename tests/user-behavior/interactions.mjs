@@ -161,15 +161,20 @@ try {
       await page.getByText('Could not update appointment status',{exact:true}).waitFor();
       assert.equal(tables.get('appointments').filter(row=>row.status==='cancelled').length,0);
     } finally {failures.delete('PATCH appointments');}
-    acceptDialog();
-    await cancel().click();
-    await page.getByText(/Cancelled the appointment.*in the workspace calendar/).waitFor();
+    failures.add('GET external_calendar_events');
+    try {
+      acceptDialog();
+      await cancel().click();
+      await page.getByText(/External calendar sync needs attention/).waitFor();
+    } finally {failures.delete('GET external_calendar_events');}
     await page.reload({waitUntil:'domcontentloaded'});
     await nav('Calendar');
     const statuses = page.getByLabel('Appointment status for QA booking 👩🏽‍💻',{exact:true});
     await statuses.first().waitFor();
     assert.equal(await statuses.count(),2);
     assert.ok((await statuses.evaluateAll(elements=>elements.map(element=>element.value))).includes('cancelled'));
+    await button('Retry calendar sync').click();
+    await page.getByText('External calendar cancellation is up to date.',{exact:true}).waitFor();
   });
   await run('dashboard section survives refresh',async()=>{
     await nav('Tasks');await page.reload({waitUntil:'domcontentloaded'});await page.getByRole('heading',{name:'Tasks',exact:true}).first().waitFor();

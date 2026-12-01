@@ -8,6 +8,7 @@ const appointmentId = 'fixture-appointment';
 const providers = ['google_calendar', 'microsoft_calendar'] as const;
 const calls: string[] = [];
 const originalGetAdapter = CalendarSyncService.getAdapter;
+const originalGetConnections = CalendarSyncService.getActiveConnections;
 let microsoftAvailable = false;
 
 try {
@@ -35,6 +36,16 @@ try {
   assert.deepEqual(synced.syncedProviders, [...providers]);
   assert.equal(await CalendarSyncService.cancelExternalAppointment(appointmentId, 'other-workspace'), true);
   assert.deepEqual(calls, []);
+  const connections = await CalendarSyncService.getActiveConnections(orgId);
+  CalendarSyncService.getActiveConnections = async () => connections.map(connection => ({
+    ...connection, externalCalendarId: 'replacement-calendar',
+  }));
+  assert.equal(await CalendarSyncService.cancelExternalAppointment(appointmentId, orgId), false);
+  assert.deepEqual(calls, []);
+  CalendarSyncService.getActiveConnections = async () => [
+    ...connections.map(connection => ({ ...connection, externalCalendarId: 'replacement-calendar' })),
+    ...connections,
+  ];
   assert.equal(await CalendarSyncService.cancelExternalAppointment(appointmentId, orgId), false);
   assert.deepEqual(calls, [...providers]);
   microsoftAvailable = true;
@@ -43,5 +54,6 @@ try {
   console.log('Calendar cancellation fixture passed: mapped IDs, workspace scope, partial failure, targeted retry.');
 } finally {
   CalendarSyncService.getAdapter = originalGetAdapter;
+  CalendarSyncService.getActiveConnections = originalGetConnections;
   CalendarSyncService.clearInMemory();
 }

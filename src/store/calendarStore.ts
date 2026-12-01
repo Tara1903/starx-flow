@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { supabase } from '../lib/supabase';
 import { crmFetch } from '../lib/crm/crmApi';
 import { Appointment, WorkingHours } from '../types/database';
 import { useAuthStore } from './authStore';
@@ -16,27 +15,8 @@ interface CalendarState {
   createAppointment: (
     apt: Omit<Appointment, 'id' | 'user_id' | 'created_at' | 'updated_at'>
   ) => Promise<{ appointment: Appointment | null; conflictError?: string; error: string | null }>;
-  updateAppointmentStatus: (id: string, status: Appointment['status']) => Promise<{ error: string | null }>;
+  updateAppointmentStatus: (id: string, status: Appointment['status']) => Promise<{ error: string | null; externalCancellationComplete?: boolean }>;
   setSelectedDate: (date: Date) => void;
-}
-
-// Tracks in-flight external sync helper without blocking UI
-async function postExternalCalendarAction(payload: Record<string, any>) {
-  try {
-    const { data } = await supabase.auth.getSession();
-    const token = data.session?.access_token;
-    if (!token) return;
-    await fetch('/api/integrations/calendar', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(payload),
-    });
-  } catch (err) {
-    console.warn('[CalendarStore] External calendar sync skipped:', err);
-  }
 }
 
 export const useCalendarStore = create<CalendarState>((set, get) => ({
@@ -96,7 +76,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
 
   updateAppointmentStatus: async (id, status) => {
     try {
-      const result = await crmFetch<{ appointment: Appointment }>(`/api/appointments/${encodeURIComponent(id)}`, {
+      const result = await crmFetch<{ appointment: Appointment; externalCancellationComplete?: boolean }>(`/api/appointments/${encodeURIComponent(id)}`, {
         method: 'PATCH', body: JSON.stringify({ status }),
       });
       if (!result.ok || !result.data?.appointment) {
@@ -105,10 +85,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
       set((state) => ({
         appointments: state.appointments.map((a) => (a.id === id ? { ...a, ...result.data!.appointment } : a)),
       }));
-      if (status === 'cancelled') {
-        void postExternalCalendarAction({ action: 'cancel_appointment', appointmentId: id });
-      }
-      return { error: null };
+      return { error: null, externalCancellationComplete: result.data.externalCancellationComplete };
     } catch (err: any) {
       return { error: err.message };
     }

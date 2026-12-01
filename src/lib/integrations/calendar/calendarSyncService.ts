@@ -608,8 +608,6 @@ export class CalendarSyncService {
    * Queries external_calendar_events table to retrieve the genuine external provider event ID.
    */
   static async cancelExternalAppointment(appointmentId: string, organizationId: string): Promise<boolean> {
-    const connections = await this.getActiveConnections(organizationId);
-
     // 1. Retrieve genuine external event IDs mapped to this appointment
     interface EventMapping {
       provider: CalendarProvider;
@@ -643,10 +641,14 @@ export class CalendarSyncService {
         eventMappings.push(event);
       }
     }
+    if (!eventMappings.length) return true;
+    const connections = await this.getActiveConnections(organizationId, true)
+      .catch((): ConnectedCalendarRecord[] => []);
 
     let allCancelled = true;
     for (const mapping of eventMappings) {
-      const candidates = connections.filter(conn => conn.provider === mapping.provider &&
+      const candidates = connections.filter(conn => (mapping.connectionId || mapping.externalCalendarId) &&
+        conn.provider === mapping.provider &&
         (!mapping.connectionId || conn.calendarRecordId === mapping.connectionId) &&
         (!mapping.externalCalendarId || conn.externalCalendarId === mapping.externalCalendarId));
       const connection = candidates.length === 1 ? candidates[0] : undefined;

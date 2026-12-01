@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import { CalendarSyncService } from '@/lib/integrations/calendar/calendarSyncService';
 
 const StatusChange = z.object({
   status: z.enum(['scheduled', 'confirmed', 'completed', 'cancelled', 'no_show']),
@@ -30,7 +31,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (!current) return apiErrorResponse(404, 'APPOINTMENT_NOT_FOUND', 'Appointment not found in this workspace.');
 
     const nextStatus = parsed.data.status;
-    if (current.status === nextStatus) return NextResponse.json({ appointment: current, unchanged: true });
+    const reconcileCancellation = async () => nextStatus === 'cancelled'
+      ? await CalendarSyncService.cancelExternalAppointment(id, auth.session.organizationId).catch(() => false)
+      : undefined;
+    if (current.status === nextStatus) {
+      return NextResponse.json({ appointment: current, unchanged: true, externalCancellationComplete: await reconcileCancellation() });
+    }
     if (['completed', 'cancelled', 'no_show'].includes(current.status)
       || !['scheduled', 'confirmed'].includes(current.status)
       || nextStatus === 'scheduled') {
@@ -43,7 +49,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       .eq('status', current.status).select('*').maybeSingle();
     if (writeError) throw writeError;
     if (!updated) return apiErrorResponse(409, 'APPOINTMENT_CHANGED', 'Appointment changed while you were editing it. Refresh and try again.');
-    return NextResponse.json({ appointment: updated });
+    return NextResponse.json({ appointment: updated, externalCancellationComplete: await reconcileCancellation() });
   } catch (error) {
     return internalErrorResponse(error, 'Could not update appointment status');
   }

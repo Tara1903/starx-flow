@@ -421,6 +421,7 @@ export class GoogleCalendarAdapter implements CalendarProviderAdapter {
       {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(5000),
       }
     );
 

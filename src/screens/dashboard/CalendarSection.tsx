@@ -64,6 +64,7 @@ export function CalendarSection() {
   const [viewFilter, setViewFilter] = useState<"all" | "scheduled" | "confirmed" | "completed">("all");
   const [copiedBooking, setCopiedBooking] = useState(false);
   const [calendarNotice, setCalendarNotice] = useState<string | null>(null);
+  const [cancellationPending, setCancellationPending] = useState<string | null>(null);
 
   useEffect(() => {
     fetchAppointments();
@@ -154,15 +155,24 @@ export function CalendarSection() {
   };
 
   const handleStatusChange = async (apt: Appointment, nextStatus: Appointment["status"]) => {
-    if (nextStatus === apt.status) return;
-    if (nextStatus === "cancelled" && !confirm(`Cancel the appointment for ${apt.customer_name}?`)) return;
+    if (nextStatus === apt.status && nextStatus !== "cancelled") return;
+    if (nextStatus === "cancelled") {
+      if (cancellationPending) return;
+      if (apt.status !== "cancelled" && !confirm(`Cancel the appointment for ${apt.customer_name}?`)) return;
+      setCancellationPending(apt.id);
+    }
     const updated = await updateAppointmentStatus(apt.id, nextStatus);
+    if (nextStatus === "cancelled") setCancellationPending(null);
     if (updated.error) {
       setCalendarNotice(updated.error);
       return;
     }
     if (nextStatus === "cancelled") {
-      setCalendarNotice(`Cancelled the appointment for ${apt.customer_name} in the workspace calendar.`);
+      setCalendarNotice(updated.externalCancellationComplete === false
+        ? `Cancelled the appointment for ${apt.customer_name} in the workspace calendar. External calendar sync needs attention.`
+        : apt.status === "cancelled"
+          ? "External calendar cancellation is up to date."
+          : `Cancelled the appointment for ${apt.customer_name} in the workspace calendar.`);
     } else if (nextStatus === "completed") {
       const res = await crmFetch<{ success: boolean; result?: { action: string } }>("/api/automation/recovery", {
         method: "POST",
@@ -372,10 +382,21 @@ export function CalendarSection() {
                           <button
                             type="button"
                             onClick={() => void handleStatusChange(apt, "cancelled")}
+                            disabled={Boolean(cancellationPending)}
                             aria-label={`Cancel appointment for ${apt.customer_name}`}
                             className="p-1.5 rounded-md text-[#8c9890] hover:text-[#f28b8e] hover:bg-[#e5484d]/10 cursor-pointer"
                           >
                             <XCircle className="w-4 h-4" />
+                          </button>
+                        )}
+                        {apt.status === "cancelled" && (
+                          <button
+                            type="button"
+                            disabled={Boolean(cancellationPending)}
+                            onClick={() => void handleStatusChange(apt, "cancelled")}
+                            className="text-[11px] text-[#a1aaa4] hover:underline disabled:opacity-50"
+                          >
+                            Retry calendar sync
                           </button>
                         )}
                       </div>
