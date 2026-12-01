@@ -97,17 +97,14 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
 
   updateAppointmentStatus: async (id, status) => {
     try {
-      const { data, error } = await supabase
-        .from('appointments')
-        .update({ status, updated_at: new Date().toISOString() })
-        .eq('id', id)
-        .select('id')
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!data) return { error: 'The appointment is no longer available in this workspace.' };
+      const result = await crmFetch<{ appointment: Appointment }>(`/api/appointments/${encodeURIComponent(id)}`, {
+        method: 'PATCH', body: JSON.stringify({ status }),
+      });
+      if (!result.ok || !result.data?.appointment) {
+        return { error: result.error || 'The appointment is no longer available in this workspace.' };
+      }
       set((state) => ({
-        appointments: state.appointments.map((a) => (a.id === id ? { ...a, status } : a)),
+        appointments: state.appointments.map((a) => (a.id === id ? { ...a, ...result.data!.appointment } : a)),
       }));
       if (status === 'cancelled') {
         void postExternalCalendarAction({ action: 'cancel_appointment', appointmentId: id });
