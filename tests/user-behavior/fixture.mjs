@@ -66,6 +66,23 @@ export async function startFixture() {
       tables.set('usage_records', rows);
       return send(200, 'admitted');
     }
+    if (table === 'rpc/admit_workspace_ai_turn' && req.method === 'POST') {
+      const workspace = (tables.get('organizations') || []).find(row => row.id === body.p_organization_id);
+      const ownerMember = (tables.get('organization_members') || []).some(row =>
+        row.organization_id === body.p_organization_id && row.user_id === body.p_owner_id && row.role === 'owner');
+      if (!workspace || !ownerMember || workspace.plan !== body.p_expected_plan) return send(200, 'workspace_changed');
+      const rows = tables.get('usage_records') || [];
+      const used = metric => rows.filter(row => row.organization_id === body.p_organization_id && row.metric_type === metric)
+        .reduce((sum, row) => sum + row.quantity, 0);
+      if ((body.p_requests_limit >= 0 && used('ai_requests') >= body.p_requests_limit) ||
+          (body.p_conversations_limit >= 0 && used('ai_conversations') >= body.p_conversations_limit)) return send(200, 'limit_reached');
+      for (const metric_type of ['ai_requests', 'ai_conversations']) rows.push({
+        user_id: body.p_owner_id, organization_id: body.p_organization_id,
+        metric_type, quantity: 1, recorded_at: new Date().toISOString(),
+      });
+      tables.set('usage_records', rows);
+      return send(200, 'admitted');
+    }
     if (table === 'rpc/get_usage_period_totals' && req.method === 'POST') {
       const totals = new Map();
       for (const row of tables.get('usage_records') || []) {

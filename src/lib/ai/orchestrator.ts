@@ -285,6 +285,46 @@ export class AIOrchestrator {
       .join(' ');
     const selectedRole: AgentRole = roleOverride || inferPrimaryRole(messageText, recentAssistantText);
 
+    // Reserve the workspace's AI turn before running workflows, tools or the provider.
+    // Admitted turns count even if a later provider call fails.
+    if (isSupabaseAdminConfigured && dbOrgId) {
+      const plan = await UsageService.resolveUserPlan(userId, dbOrgId);
+      const { data: admission, error: admissionError } = await supabaseAdmin.rpc('admit_workspace_ai_turn', {
+        p_organization_id: dbOrgId,
+        p_owner_id: userId,
+        p_expected_plan: plan.id,
+        p_requests_limit: plan.limits.ai_requests,
+        p_conversations_limit: plan.limits.ai_conversations ?? plan.limits.ai_requests,
+      });
+      if (admissionError || (admission !== 'admitted' && admission !== 'limit_reached')) {
+        throw new Error('Workspace AI usage is temporarily unavailable.');
+      }
+      if (admission === 'limit_reached') {
+        const handoffMessage = 'A team member will follow up shortly.';
+        const { error: messageError } = await supabaseAdmin.from('messages').insert({
+          conversation_id: conversationId, direction: 'outbound', role: 'assistant',
+          content: handoffMessage, status: 'sent',
+        });
+        if (messageError) throw new Error('Could not save the staff handoff message.');
+        const { error: handoffError } = await supabaseAdmin.from('conversations').update({
+          status: 'needs_attention', control_mode: 'human',
+          handoff_reason: 'Workspace AI allowance reached',
+          unread_count: (activeConvo?.unread_count || 0) + 1,
+          last_message: handoffMessage, last_message_at: new Date().toISOString(),
+        }).eq('id', conversationId).eq('organization_id', dbOrgId);
+        if (handoffError) throw new Error('Could not hand this conversation to staff.');
+        return {
+          conversationId, leadId: leadId || '',
+          aiResponse: {
+            replyText: handoffMessage, confidence: 1, requiresHumanHandoff: true,
+            handoffReason: 'Workspace AI allowance reached',
+            suggestedAction: { type: 'human_handoff' }, sources: [],
+            model: 'quota-handoff', provider: 'none' as any,
+          },
+        };
+      }
+    }
+
     // 5b. Execute active matching workflows (conditions + step actions + custom directives)
     const wfOutcome = anonymousWeb ? { promptDirectives: [] } : await WorkflowExecutionEngine.evaluateInbound({
       userId,
@@ -443,7 +483,7 @@ export class AIOrchestrator {
 
     // 9. Central Idempotent Usage Accounting & Telemetry
     const eventId = event.metadata?.eventId;
-    await UsageService.recordUsage({
+    if (!isSupabaseAdminConfigured || !dbOrgId) await UsageService.recordUsage({
       userId,
       organizationId: dbOrgId,
       metricType: 'ai_requests',
@@ -490,7 +530,7 @@ export class AIOrchestrator {
       });
     }
 
-    await UsageService.recordUsage({
+    if (!isSupabaseAdminConfigured || !dbOrgId) await UsageService.recordUsage({
       userId,
       organizationId: dbOrgId,
       metricType: 'ai_conversations',

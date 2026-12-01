@@ -16,14 +16,18 @@ try {
   };
   const { AIProvider } = await import('../src/lib/ai/provider');
   const { POST } = await import('../src/app/api/chat/route');
-  AIProvider.executeAgent = async () => ({
+  let providerCalls = 0;
+  AIProvider.executeAgent = async () => {
+    providerCalls++;
+    return ({
     replyText: 'I’ll ask a staff member to help.',
     confidence: 0.8,
     requiresHumanHandoff: true,
     sources: [],
     model: 'local-fixture',
     provider: 'none',
-  });
+    });
+  };
   const response = await POST(new NextRequest('http://127.0.0.1:3243/api/chat', {
     method: 'POST', body: JSON.stringify({
       organizationId: personalWorkspace.id, message: 'Please let me speak to a human.',
@@ -38,7 +42,25 @@ try {
     assert.equal(events[0].organization_id, personalWorkspace.id, metric);
     assert.equal(events[0].quantity, 1, metric);
   }
-  console.log('Guest chat, AI requests, and AI conversations use the same verified workspace usage ledger.');
+  assert.equal(providerCalls, 1);
+  const filled = tables.get('usage_records') || [];
+  for (let i = 0; i < 499; i++) filled.push({
+    user_id: filled[0].user_id, organization_id: personalWorkspace.id,
+    metric_type: 'ai_conversations', quantity: 1, recorded_at: new Date().toISOString(),
+  });
+  tables.set('usage_records', filled);
+  const limited = await POST(new NextRequest('http://127.0.0.1:3243/api/chat', {
+    method: 'POST', body: JSON.stringify({
+      organizationId: personalWorkspace.id, message: 'Can you answer another question?',
+    }),
+  }));
+  assert.equal(limited.status, 200);
+  const limitedBody = await limited.json();
+  assert.equal(limitedBody.requiresHandoff, true);
+  assert.equal(limitedBody.reply, 'A team member will follow up shortly.');
+  assert.equal(providerCalls, 1, 'Quota handoff must not invoke AI provider');
+  assert.equal((tables.get('usage_records') || []).filter(row => row.metric_type === 'ai_requests').length, 1);
+  console.log('Guest chat and AI usage share a workspace ledger; exhausted AI quota hands off without provider execution.');
 } finally {
   globalThis.fetch = originalFetch;
   fixture.closeAllConnections();
