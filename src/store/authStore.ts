@@ -34,6 +34,10 @@ export interface Agent {
   isActive: boolean;
   systemPrompt: string;
   permissions: string[];
+  knowledgeCategories?: string[];
+  allowedHandoffRoles?: string[];
+  maxExecutionSteps?: number;
+  requireHumanApproval?: boolean;
 }
 
 export interface AgentMemory {

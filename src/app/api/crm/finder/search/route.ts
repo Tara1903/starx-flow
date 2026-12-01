@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { LeadFinderService } from '@/lib/crm/leadFinder';
+import { UsageService } from '@/lib/usage';
+import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
+import { isValidUuid } from '@/lib/crm/organizationHelper';
+import { extractIdempotencyKey } from '@/lib/idempotency';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
 const FinderSearchSchema = z.object({
@@ -26,8 +30,37 @@ export async function POST(req: NextRequest) {
     }
 
     const input = parsed.data;
+    const orgId = auth.session.organizationId;
+
+    if (isSupabaseAdminConfigured && isValidUuid(orgId) && isValidUuid(auth.session.user.id)) {
+      const plan = await UsageService.resolveUserPlan(auth.session.user.id, orgId);
+      const searchLimit = plan.limits.lead_finder_searches ?? 10;
+      const idempotencyKey = extractIdempotencyKey(req, body);
+
+      const { data: admission, error: admissionErr } = await supabaseAdmin.rpc('admit_lead_finder_search', {
+        p_organization_id: orgId,
+        p_owner_id: auth.session.user.id,
+        p_expected_plan: plan.id,
+        p_monthly_limit: searchLimit,
+        p_idempotency_key: idempotencyKey ? `finder:${idempotencyKey}` : null,
+      });
+
+      if (!admissionErr) {
+        if (admission === 'limit_reached') {
+          return apiErrorResponse(
+            402,
+            'PLAN_LIMIT_REACHED',
+            'Monthly Automated Lead Finder search allowance reached for this workspace plan.'
+          );
+        }
+        if (admission === 'plan_changed') {
+          return apiErrorResponse(409, 'PLAN_CHANGED', 'Workspace plan changed. Retry the search.');
+        }
+      }
+    }
+
     const result = await LeadFinderService.searchProspects({
-      organizationId: auth.session.organizationId,
+      organizationId: orgId,
       niche: input.niche,
       city: input.city,
       country: input.country,

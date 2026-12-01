@@ -92,6 +92,7 @@ export class AIProvider {
       simulateProfile: input.simulateProfile,
       referenceTimestamp: input.referenceTimestamp,
       publicContextOnly: input.publicContextOnly,
+      knowledgeCategories: input.knowledgeCategories,
     });
 
     const businessProfile = assembled.businessProfile;
@@ -167,6 +168,18 @@ OPERATIONAL & SAFETY RULES:
       escalateReason: result.handoffReason,
     });
 
+    const applyFleetConstraints = (out: AgentExecutionResult): AgentExecutionResult => {
+      if (input.requireHumanApproval) {
+        out.requiresHumanHandoff = true;
+        out.handoffReason = out.handoffReason || 'Agent configured for human supervision before external delivery';
+        out.suggestedAction = { type: 'human_handoff' };
+      }
+      if (input.includeTrace) {
+        out.trace = buildTrace(out, Date.now() - startMs);
+      }
+      return out;
+    };
+
     const tryGemini = async (): Promise<AgentExecutionResult | null> => {
       if (!hasGemini) return null;
       providerAttempted.push('gemini');
@@ -179,17 +192,15 @@ OPERATIONAL & SAFETY RULES:
           enableTools
         );
         if (geminiRes) {
-          const out = this.processOutput(
-            geminiRes.replyText,
-            input.customerMessage,
-            'gemini',
-            ragTitles,
-            geminiRes.toolExecutions
+          return applyFleetConstraints(
+            this.processOutput(
+              geminiRes.replyText,
+              input.customerMessage,
+              'gemini',
+              ragTitles,
+              geminiRes.toolExecutions
+            )
           );
-          if (input.includeTrace) {
-            out.trace = buildTrace(out, Date.now() - startMs);
-          }
-          return out;
         }
       } catch (err) {
         console.warn('[AIProvider] Gemini execution warning:', err);
@@ -210,17 +221,15 @@ OPERATIONAL & SAFETY RULES:
         );
         if (nvidiaRes) {
           this.nvidiaCooldownUntil = 0;
-          const out = this.processOutput(
-            nvidiaRes.replyText,
-            input.customerMessage,
-            'nvidia',
-            ragTitles,
-            nvidiaRes.toolExecutions
+          return applyFleetConstraints(
+            this.processOutput(
+              nvidiaRes.replyText,
+              input.customerMessage,
+              'nvidia',
+              ragTitles,
+              nvidiaRes.toolExecutions
+            )
           );
-          if (input.includeTrace) {
-            out.trace = buildTrace(out, Date.now() - startMs);
-          }
-          return out;
         }
       } catch (err) {
         console.warn('[AIProvider] Nvidia execution warning:', err);
@@ -238,10 +247,7 @@ OPERATIONAL & SAFETY RULES:
     // Last-resort deterministic offline fallback when all LLM providers are unavailable/unconfigured
     providerAttempted.push('fallback');
     const fallbackOut = await this.generateFallback(input, ragTitles, businessProfile, assembled.ragMatches, now);
-    if (input.includeTrace) {
-      fallbackOut.trace = buildTrace(fallbackOut, Date.now() - startMs);
-    }
-    return fallbackOut;
+    return applyFleetConstraints(fallbackOut);
   }
 
   /**
@@ -278,8 +284,16 @@ OPERATIONAL & SAFETY RULES:
 
     const toolExecutions: ToolExecutionRecord[] = [];
     const fallbackSummaryParts: string[] = [];
+    const allowedToolSet =
+      Array.isArray(input.allowedTools) && input.allowedTools.length > 0
+        ? new Set(input.allowedTools)
+        : null;
+    const filteredGeminiDecls = allowedToolSet
+      ? GEMINI_TOOL_DECLARATIONS.filter((d) => allowedToolSet.has(d.name))
+      : GEMINI_TOOL_DECLARATIONS;
+    const maxRounds = Math.min(4, Math.max(1, input.maxExecutionSteps ?? 3));
 
-    for (let round = 0; round < 3; round++) {
+    for (let round = 0; round < maxRounds; round++) {
       const geminiKey = getGeminiApiKey();
       const geminiModel = getGeminiModel();
       const res = await fetch(
@@ -291,7 +305,9 @@ OPERATIONAL & SAFETY RULES:
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPrompt }] },
             contents,
-            ...(enableTools ? { tools: [{ functionDeclarations: GEMINI_TOOL_DECLARATIONS }] } : {}),
+            ...(enableTools && filteredGeminiDecls.length > 0
+              ? { tools: [{ functionDeclarations: filteredGeminiDecls }] }
+              : {}),
             generationConfig: {
               temperature: 0.45,
               maxOutputTokens: 750,
@@ -330,7 +346,10 @@ OPERATIONAL & SAFETY RULES:
       for (const p of functionCalls) {
         const name = p.functionCall.name as ToolName;
         const args = hydrateToolArgs(name, p.functionCall.args || {}, input);
-        const toolResult = await ToolExecutor.executeTool(name, args, buildToolContext(input));
+        const toolResult =
+          allowedToolSet && !allowedToolSet.has(name)
+            ? { success: false, tool: name, error: `Permission denied: ${name} is not enabled for this agent.` }
+            : await ToolExecutor.executeTool(name, args, buildToolContext(input));
 
         toolExecutions.push({ tool: name, input: args, result: toolResult });
         if (toolResult.success && toolResult.data?.message) {
@@ -389,9 +408,17 @@ OPERATIONAL & SAFETY RULES:
 
     const toolExecutions: ToolExecutionRecord[] = [];
     const fallbackSummaryParts: string[] = [];
+    const allowedToolSet =
+      Array.isArray(input.allowedTools) && input.allowedTools.length > 0
+        ? new Set(input.allowedTools)
+        : null;
+    const filteredOpenAiDecls = allowedToolSet
+      ? OPENAI_TOOL_DECLARATIONS.filter((d) => allowedToolSet.has(d.function.name))
+      : OPENAI_TOOL_DECLARATIONS;
+    const maxRounds = Math.min(4, Math.max(1, input.maxExecutionSteps ?? 3));
 
     try {
-      for (let round = 0; round < 3; round++) {
+      for (let round = 0; round < maxRounds; round++) {
         const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
           method: 'POST',
           headers: {
@@ -402,7 +429,9 @@ OPERATIONAL & SAFETY RULES:
           body: JSON.stringify({
             model: getNvidiaModel(),
             messages,
-            ...(enableTools && !input.imageUrl ? { tools: OPENAI_TOOL_DECLARATIONS } : {}),
+            ...(enableTools && !input.imageUrl && filteredOpenAiDecls.length > 0
+              ? { tools: filteredOpenAiDecls }
+              : {}),
             max_tokens: 800,
             temperature: 0.4,
           }),
@@ -443,7 +472,10 @@ OPERATIONAL & SAFETY RULES:
             parsedArgs = {};
           }
           const args = hydrateToolArgs(name, parsedArgs, input);
-          const toolResult = await ToolExecutor.executeTool(name, args, buildToolContext(input));
+          const toolResult =
+            allowedToolSet && !allowedToolSet.has(name)
+              ? { success: false, tool: name, error: `Permission denied: ${name} is not enabled for this agent.` }
+              : await ToolExecutor.executeTool(name, args, buildToolContext(input));
 
           toolExecutions.push({ tool: name, input: args, result: toolResult });
           if (toolResult.success && toolResult.data?.message) {

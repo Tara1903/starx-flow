@@ -38,6 +38,42 @@ function resolveRecipientForStep(
 }
 
 export class CrmSequenceService {
+  static async hasChannelOptOut(leadId: string, channel: string): Promise<boolean> {
+    if (!isSupabaseAdminConfigured) return false;
+    try {
+      const { data } = await supabaseAdmin
+        .from('consent_logs')
+        .select('status')
+        .eq('lead_id', leadId)
+        .eq('channel', channel)
+        .eq('consent_type', 'marketing')
+        .order('timestamp', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      return data?.status === 'opt_out';
+    } catch {
+      return false;
+    }
+  }
+
+  static async hasVerifiedMarketingOptIn(leadId: string, channel: string): Promise<boolean> {
+    if (!isSupabaseAdminConfigured) return false;
+    try {
+      const { data } = await supabaseAdmin
+        .from('consent_logs')
+        .select('status')
+        .eq('lead_id', leadId)
+        .eq('channel', channel)
+        .eq('consent_type', 'marketing')
+        .order('timestamp', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      return data?.status === 'opt_in';
+    } catch {
+      return false;
+    }
+  }
+
   static async listSequences(organizationId: string): Promise<{
     sequences: CrmSequence[];
     enrollments: CrmSequenceEnrollment[];
@@ -99,6 +135,16 @@ export class CrmSequenceService {
       await supabaseAdmin
         .from('crm_sequence_enrollments')
         .update({ status: 'paused', last_error: msg, updated_at: new Date().toISOString() })
+        .eq('id', params.enrollmentId);
+      return { scheduled: false, error: msg };
+    }
+
+    const optedOut = await this.hasChannelOptOut(params.lead.id, step.channel);
+    if (optedOut) {
+      const msg = `Lead ${params.lead.name} opted out on ${step.channel}`;
+      await supabaseAdmin
+        .from('crm_sequence_enrollments')
+        .update({ status: 'stopped', next_run_at: null, last_error: msg, updated_at: new Date().toISOString() })
         .eq('id', params.enrollmentId);
       return { scheduled: false, error: msg };
     }
@@ -167,15 +213,36 @@ export class CrmSequenceService {
 
     const { data: leads } = await supabaseAdmin
       .from('leads')
-      .select('id, name, email, phone, company_name, city, industry, enrichment_data')
+      .select('id, name, email, phone, company_name, city, industry, source, enrichment_data')
       .eq('organization_id', params.organizationId)
       .in('id', params.leadIds);
 
     let enrolled = 0;
     let skipped = 0;
     const errors: string[] = [];
+    const firstChannel = typedSeq.steps[0].channel;
 
     for (const lead of leads || []) {
+      const isPublicDirectoryLead =
+        (lead as any).source === 'outbound_finder' ||
+        (lead as any).enrichment_data?.consentStatus === 'not_opted_in';
+
+      if (await this.hasChannelOptOut(lead.id, firstChannel)) {
+        skipped++;
+        errors.push(`Skipped ${lead.name}: opted out of ${firstChannel} marketing outreach.`);
+        continue;
+      }
+
+      if (isPublicDirectoryLead) {
+        const hasFlagOptIn = (lead as any).enrichment_data?.marketingOptIn === true;
+        const hasDbOptIn = await this.hasVerifiedMarketingOptIn(lead.id, firstChannel);
+        if (!hasFlagOptIn && !hasDbOptIn) {
+          skipped++;
+          errors.push(`Skipped ${lead.name}: public directory contact lacks verified promotional opt-in consent.`);
+          continue;
+        }
+      }
+
       const idemKey = params.idempotencyKey ? `${params.idempotencyKey}:${lead.id}` : null;
       const { data: enrollment, error: enrErr } = await supabaseAdmin
         .from('crm_sequence_enrollments')

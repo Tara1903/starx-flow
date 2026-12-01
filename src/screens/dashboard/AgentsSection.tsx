@@ -17,6 +17,7 @@ import {
   X,
   Building2,
   AlertCircle,
+  BarChart3,
 } from "lucide-react";
 import { type Agent } from "../../store/authStore";
 import { useAgentStore } from "../../store/agentStore";
@@ -51,19 +52,35 @@ interface SimulationLogEntry {
 export function AgentsSection() {
   const agents = useAgentStore((s) => s.agents) || [];
   const memories = useAgentStore((s) => s.agentMemories) || [];
+  const executionHistory = useAgentStore((s) => s.executionHistory) || [];
+  const fleetAnalytics = useAgentStore((s) => s.fleetAnalytics);
+  const fleetLoading = useAgentStore((s) => s.fleetLoading);
+  const fetchAgents = useAgentStore((s) => s.fetchAgents);
+  const createAgent = useAgentStore((s) => s.createAgent);
   const updateAgent = useAgentStore((s) => s.updateAgent);
+  const deleteAgent = useAgentStore((s) => s.deleteAgent);
   const addMemory = useAgentStore((s) => s.addMemory);
   const clearMemories = useAgentStore((s) => s.clearMemories);
 
   const leads = useCrmStore((s) => s.leads) || [];
   const fetchLeads = useCrmStore((s) => s.fetchLeads);
 
-  const [activeTab, setActiveTab] = useState<"agents" | "business" | "memory" | "sandbox">("agents");
+  const [activeTab, setActiveTab] = useState<"agents" | "business" | "memory" | "sandbox" | "history">("agents");
 
   const [editingAgent, setEditingAgent] = useState<Agent | null>(null);
   const [editPrompt, setEditPrompt] = useState("");
   const [editPermissions, setEditPermissions] = useState<string[]>([]);
   const [editIsActive, setEditIsActive] = useState(true);
+  const [editKnowledgeCats, setEditKnowledgeCats] = useState("");
+  const [editHandoffRoles, setEditHandoffRoles] = useState("");
+  const [editRequireApproval, setEditRequireApproval] = useState(false);
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createName, setCreateName] = useState("");
+  const [createRole, setCreateRole] = useState<AgentRole>("sales");
+  const [createDesc, setCreateDesc] = useState("");
+  const [createPrompt, setCreatePrompt] = useState("");
+  const [createError, setCreateError] = useState<string | null>(null);
 
   const [newKey, setNewKey] = useState("");
   const [newValue, setNewValue] = useState("");
@@ -123,6 +140,10 @@ export function AgentsSection() {
     }
     setProfileLoading(false);
   };
+
+  useEffect(() => {
+    fetchAgents().catch(() => {});
+  }, [fetchAgents]);
 
   useEffect(() => {
     loadBusinessProfile();
@@ -189,6 +210,9 @@ export function AgentsSection() {
     setEditPrompt(agent.systemPrompt);
     setEditPermissions(agent.permissions);
     setEditIsActive(agent.isActive);
+    setEditKnowledgeCats((agent.knowledgeCategories || []).join(", "));
+    setEditHandoffRoles((agent.allowedHandoffRoles || []).join(", "));
+    setEditRequireApproval(Boolean(agent.requireHumanApproval));
   };
 
   const handleSaveTune = async () => {
@@ -197,8 +221,35 @@ export function AgentsSection() {
       systemPrompt: editPrompt,
       permissions: editPermissions,
       isActive: editIsActive,
+      knowledgeCategories: editKnowledgeCats.split(",").map((s) => s.trim()).filter(Boolean),
+      allowedHandoffRoles: editHandoffRoles.split(",").map((s) => s.trim()).filter(Boolean),
+      requireHumanApproval: editRequireApproval,
     });
     setEditingAgent(null);
+  };
+
+  const handleCreateAgent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!createName.trim()) {
+      setCreateError("Agent name is required.");
+      return;
+    }
+    setCreateError(null);
+    const res = await createAgent({
+      name: createName.trim(),
+      role: createRole,
+      description: createDesc.trim() || undefined,
+      systemPrompt: createPrompt.trim() || undefined,
+      isActive: true,
+    });
+    if (!res.ok) {
+      setCreateError(res.error || "Could not create specialist agent.");
+      return;
+    }
+    setCreateName("");
+    setCreateDesc("");
+    setCreatePrompt("");
+    setCreateOpen(false);
   };
 
   const handleAddMemory = async () => {
@@ -405,12 +456,41 @@ export function AgentsSection() {
             <Terminal className="w-3.5 h-3.5" />
             <span>Sandbox</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("history")}
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
+              activeTab === "history"
+                ? "bg-[#19201d] text-[#edf0ee] border border-[#edf0ee]/[0.08]"
+                : "text-[#8c9890] hover:text-[#edf0ee]"
+            )}
+          >
+            <BarChart3 className="w-3.5 h-3.5" />
+            <span>History & Analytics</span>
+          </button>
         </div>
       </div>
 
       {/* 1. AGENTS TAB */}
       {activeTab === "agents" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-[#8c9890]">
+              {fleetAnalytics
+                ? `${fleetAnalytics.activeAgents}/${fleetAnalytics.totalAgents} specialists active at runtime`
+                : "Runtime-enforced AI fleet roster"}
+            </p>
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className={CONSOLE_BTN_PRIMARY}
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Create specialist</span>
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {agents.map((agent) => (
             <div
               key={agent.id}
@@ -474,6 +554,7 @@ export function AgentsSection() {
               </div>
             </div>
           ))}
+          </div>
         </div>
       )}
 
@@ -981,6 +1062,99 @@ export function AgentsSection() {
         </div>
       )}
 
+      {/* 4b. EXECUTION HISTORY & FLEET ANALYTICS TAB */}
+      {activeTab === "history" && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className={CONSOLE_PANEL}>
+              <span className="text-xs text-[#8c9890]">Total executions</span>
+              <p className="text-2xl font-semibold text-[#edf0ee] mt-2 tabular-nums">
+                {fleetAnalytics?.totalExecutions ?? executionHistory.length}
+              </p>
+            </div>
+            <div className={CONSOLE_PANEL}>
+              <span className="text-xs text-[#8c9890]">Human handoffs</span>
+              <p className="text-2xl font-semibold text-[#edf0ee] mt-2 tabular-nums">
+                {fleetAnalytics?.handoffCount ?? 0}
+              </p>
+            </div>
+            <div className={CONSOLE_PANEL}>
+              <span className="text-xs text-[#8c9890]">Avg latency</span>
+              <p className="text-2xl font-semibold text-[#edf0ee] mt-2 tabular-nums">
+                {fleetAnalytics?.avgLatencyMs ?? 0}ms
+              </p>
+            </div>
+            <div className={CONSOLE_PANEL}>
+              <span className="text-xs text-[#8c9890]">Est. model cost</span>
+              <p className="text-2xl font-semibold text-[#4cc38a] mt-2 tabular-nums">
+                ${(fleetAnalytics?.totalCostUsd ?? 0).toFixed(4)}
+              </p>
+            </div>
+          </div>
+
+          <div className={CONSOLE_PANEL}>
+            <div className="flex items-center justify-between border-b border-[#edf0ee]/[0.08] pb-3 mb-4">
+              <h3 className={CONSOLE_SECTION_TITLE}>Recent fleet execution history</h3>
+              <button
+                type="button"
+                onClick={() => fetchAgents()}
+                className={CONSOLE_BTN_SECONDARY}
+                disabled={fleetLoading}
+              >
+                <RefreshCw className={cn("w-3.5 h-3.5", fleetLoading && "animate-spin")} />
+                <span>Refresh</span>
+              </button>
+            </div>
+
+            {executionHistory.length === 0 ? (
+              <p className="text-xs text-[#8c9890] py-8 text-center">
+                No AI fleet executions recorded yet in this workspace.
+              </p>
+            ) : (
+              <div className="overflow-x-auto select-text">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#edf0ee]/[0.08] text-[#8c9890]">
+                      <th className="py-2 font-medium">Agent / Role</th>
+                      <th className="py-2 font-medium">Channel</th>
+                      <th className="py-2 font-medium">Provider</th>
+                      <th className="py-2 font-medium">Hops</th>
+                      <th className="py-2 font-medium">Cost</th>
+                      <th className="py-2 font-medium">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#edf0ee]/[0.06]">
+                    {executionHistory.map((item) => (
+                      <tr key={item.id} className={CONSOLE_ROW}>
+                        <td className="py-2.5 text-[#edf0ee]">
+                          <span className="font-medium">{item.agentName || item.intent}</span>
+                          {item.delegatedFromRole && (
+                            <span className="block text-[10px] text-[#8c9890]">
+                              routed from {item.delegatedFromRole}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 text-[#a1aaa4]">{item.channel}</td>
+                        <td className="py-2.5 text-[#a1aaa4] font-mono text-[11px]">{item.provider}</td>
+                        <td className="py-2.5 text-[#a1aaa4] tabular-nums">{item.hopCount}</td>
+                        <td className="py-2.5 text-[#4cc38a] font-mono text-[11px]">
+                          ${item.estimatedCostUsd.toFixed(5)}
+                        </td>
+                        <td className="py-2.5">
+                          <span className={item.status === "failed" ? CONSOLE_BADGE_MUTED : CONSOLE_BADGE_LIVE}>
+                            {item.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* 5. AGENT TUNE MODAL */}
       {editingAgent && (
         <div className="fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -1051,8 +1225,8 @@ export function AgentsSection() {
                   {[
                     { key: "read_crm", label: "Read customer CRM" },
                     { key: "write_calendar", label: "Write calendar bookings" },
-                    { key: "write_tasks", label: "Create operational tasks" },
-                    { key: "send_messages", label: "Send outbound messages" },
+                    { key: "read_orders", label: "Lookup customer orders" },
+                    { key: "flag_for_human", label: "Escalate to staff" },
                   ].map((item) => {
                     const hasPerm = editPermissions.includes(item.key);
                     return (
@@ -1083,26 +1257,161 @@ export function AgentsSection() {
                   })}
                 </div>
               </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#a1aaa4] mb-1">Knowledge scope tags</label>
+                  <input
+                    type="text"
+                    value={editKnowledgeCats}
+                    onChange={(e) => setEditKnowledgeCats(e.target.value)}
+                    placeholder="e.g. pricing, faq"
+                    className={cn(CONSOLE_INPUT, "w-full px-3 py-2 text-xs")}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#a1aaa4] mb-1">Allowed handoff roles</label>
+                  <input
+                    type="text"
+                    value={editHandoffRoles}
+                    onChange={(e) => setEditHandoffRoles(e.target.value)}
+                    placeholder="e.g. appointment, sales"
+                    className={cn(CONSOLE_INPUT, "w-full px-3 py-2 text-xs")}
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-center justify-between rounded-lg border border-[#edf0ee]/[0.08] bg-[#0d1210] px-3 py-2.5 text-xs text-[#edf0ee] cursor-pointer">
+                <span>Require human supervision before external reply</span>
+                <input
+                  type="checkbox"
+                  checked={editRequireApproval}
+                  onChange={(e) => setEditRequireApproval(e.target.checked)}
+                  className="accent-[#34d399]"
+                />
+              </label>
             </div>
 
-            <div className="px-6 py-4 bg-[#0c100e] border-t border-[#edf0ee]/[0.08] flex items-center justify-end gap-2.5">
+            <div className="px-6 py-4 bg-[#0c100e] border-t border-[#edf0ee]/[0.08] flex items-center justify-between gap-2.5">
               <button
                 type="button"
-                onClick={() => setEditingAgent(null)}
-                className={CONSOLE_BTN_GHOST}
+                onClick={async () => {
+                  const id = editingAgent.id;
+                  setEditingAgent(null);
+                  await deleteAgent(id);
+                }}
+                className={CONSOLE_BTN_DANGER}
               >
-                Cancel
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete</span>
               </button>
-              <button
-                type="button"
-                onClick={handleSaveTune}
-                className={CONSOLE_BTN_PRIMARY}
-              >
-                <Save className="w-3.5 h-3.5" />
-                <span>Save configuration</span>
-              </button>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setEditingAgent(null)}
+                  className={CONSOLE_BTN_GHOST}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveTune}
+                  className={CONSOLE_BTN_PRIMARY}
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Save configuration</span>
+                </button>
+              </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* 6. CREATE SPECIALIST MODAL */}
+      {createOpen && (
+        <div className="fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleCreateAgent}
+            className="bg-[#121715] border border-[#edf0ee]/[0.12] rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl"
+          >
+            <div className="px-6 py-4 border-b border-[#edf0ee]/[0.08] flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-[#edf0ee]">Create specialist AI agent</h3>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                className="p-1 text-[#8c9890] hover:text-[#edf0ee] cursor-pointer"
+                aria-label="Close modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              {createError && (
+                <div className="rounded-lg border border-[#e5484d]/30 bg-[#e5484d]/10 p-3 text-xs text-[#f28b8e]">
+                  {createError}
+                </div>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#a1aaa4] mb-1">Agent name</label>
+                  <input
+                    type="text"
+                    required
+                    value={createName}
+                    onChange={(e) => setCreateName(e.target.value)}
+                    placeholder="e.g. Retention Concierge"
+                    className={cn(CONSOLE_INPUT, "w-full px-3 py-2 text-xs")}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#a1aaa4] mb-1">Specialist role</label>
+                  <select
+                    value={createRole}
+                    onChange={(e) => setCreateRole(e.target.value as AgentRole)}
+                    className={cn(CONSOLE_INPUT, "w-full px-3 py-2 text-xs")}
+                  >
+                    <option value="receptionist">Receptionist</option>
+                    <option value="appointment">Booking</option>
+                    <option value="sales">Sales</option>
+                    <option value="support">Support</option>
+                    <option value="order">Order</option>
+                    <option value="followup">Follow-up</option>
+                    <option value="marketing">Marketing</option>
+                    <option value="analyst">Analyst</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#a1aaa4] mb-1">Description</label>
+                <input
+                  type="text"
+                  value={createDesc}
+                  onChange={(e) => setCreateDesc(e.target.value)}
+                  placeholder="Role summary and escalation boundaries"
+                  className={cn(CONSOLE_INPUT, "w-full px-3 py-2 text-xs")}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#a1aaa4] mb-1">System prompt</label>
+                <textarea
+                  rows={3}
+                  value={createPrompt}
+                  onChange={(e) => setCreatePrompt(e.target.value)}
+                  placeholder="Optional custom instructions (defaults to role template if blank)"
+                  className={cn(CONSOLE_INPUT, "w-full px-3 py-2 text-xs resize-none")}
+                />
+              </div>
+            </div>
+            <div className="px-6 py-4 bg-[#0c100e] border-t border-[#edf0ee]/[0.08] flex justify-end gap-2.5">
+              <button type="button" onClick={() => setCreateOpen(false)} className={CONSOLE_BTN_GHOST}>
+                Cancel
+              </button>
+              <button type="submit" className={CONSOLE_BTN_PRIMARY}>
+                <Plus className="w-3.5 h-3.5" />
+                <span>Create agent</span>
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

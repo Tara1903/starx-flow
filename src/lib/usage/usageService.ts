@@ -35,6 +35,7 @@ export const CONFIGURABLE_PLANS: Record<string, PlanConfig> = {
       voice_minutes: CANONICAL_PLANS.free.limits.voice_minutes,
       knowledge_ingestion_mb: CANONICAL_PLANS.free.limits.knowledge_ingestion_mb,
       workflow_executions: CANONICAL_PLANS.free.limits.workflow_executions,
+      lead_finder_searches: CANONICAL_PLANS.free.limits.lead_finder_searches,
     },
   },
   starter: {
@@ -55,6 +56,7 @@ export const CONFIGURABLE_PLANS: Record<string, PlanConfig> = {
       voice_minutes: CANONICAL_PLANS.starter.limits.voice_minutes,
       knowledge_ingestion_mb: CANONICAL_PLANS.starter.limits.knowledge_ingestion_mb,
       workflow_executions: CANONICAL_PLANS.starter.limits.workflow_executions,
+      lead_finder_searches: CANONICAL_PLANS.starter.limits.lead_finder_searches,
     },
   },
   growth: {
@@ -75,6 +77,7 @@ export const CONFIGURABLE_PLANS: Record<string, PlanConfig> = {
       voice_minutes: CANONICAL_PLANS.growth.limits.voice_minutes,
       knowledge_ingestion_mb: CANONICAL_PLANS.growth.limits.knowledge_ingestion_mb,
       workflow_executions: CANONICAL_PLANS.growth.limits.workflow_executions,
+      lead_finder_searches: CANONICAL_PLANS.growth.limits.lead_finder_searches,
     },
   },
   pro: {
@@ -95,6 +98,7 @@ export const CONFIGURABLE_PLANS: Record<string, PlanConfig> = {
       voice_minutes: CANONICAL_PLANS.pro.limits.voice_minutes,
       knowledge_ingestion_mb: CANONICAL_PLANS.pro.limits.knowledge_ingestion_mb,
       workflow_executions: CANONICAL_PLANS.pro.limits.workflow_executions,
+      lead_finder_searches: CANONICAL_PLANS.pro.limits.lead_finder_searches,
     },
   },
   enterprise: {
@@ -115,6 +119,7 @@ export const CONFIGURABLE_PLANS: Record<string, PlanConfig> = {
       voice_minutes: CANONICAL_PLANS.pro.limits.voice_minutes,
       knowledge_ingestion_mb: CANONICAL_PLANS.pro.limits.knowledge_ingestion_mb,
       workflow_executions: CANONICAL_PLANS.pro.limits.workflow_executions,
+      lead_finder_searches: CANONICAL_PLANS.pro.limits.lead_finder_searches,
     },
   },
 };

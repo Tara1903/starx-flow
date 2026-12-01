@@ -62,6 +62,7 @@ export class AIContextAssembler {
     simulateProfile?: Partial<BusinessReceptionistProfile>;
     referenceTimestamp?: string;
     publicContextOnly?: boolean;
+    knowledgeCategories?: string[];
   }): Promise<AssembledAIContext> {
     const rawOrg = params.organizationId || params.userId;
     let resolvedOrg = rawOrg;
@@ -79,7 +80,7 @@ export class AIContextAssembler {
     const validLeadUuid = isValidUuid(params.leadId) ? params.leadId : null;
 
     const loadCore = async (): Promise<AssembledAIContext> => {
-      const [baseProfile, ragMatches, dbContext] = await Promise.all([
+      const [baseProfile, rawRagMatches, dbContext] = await Promise.all([
         BusinessProfileService.getProfile(resolvedOrg, params.userId),
         params.publicContextOnly ? Promise.resolve([]) : KnowledgeEngine.retrieveRelevantContext(params.userId, params.query, 6, resolvedOrg),
         !params.publicContextOnly && isSupabaseAdminConfigured && (validOrgUuid || validUserUuid)
@@ -98,6 +99,20 @@ export class AIContextAssembler {
               activeWorkflows: [],
             }),
       ]);
+
+      const scopedCats = (params.knowledgeCategories || [])
+        .map((c) => c.trim().toLowerCase())
+        .filter(Boolean);
+      const ragMatches =
+        scopedCats.length > 0
+          ? rawRagMatches.filter((m) =>
+              scopedCats.some(
+                (cat) =>
+                  m.documentTitle.toLowerCase().includes(cat) ||
+                  String((m as any).category || '').toLowerCase().includes(cat)
+              )
+            )
+          : rawRagMatches;
 
       const businessProfile: BusinessReceptionistProfile = params.publicContextOnly
         ? { ...baseProfile, customInstructions: undefined, handoffRules: undefined, faqs: [] }
@@ -190,9 +205,9 @@ export class AIContextAssembler {
       supabaseAdmin
         .from('agents')
         .select('name, role, system_prompt, is_active')
-        .eq('user_id', params.userId || params.orgId || '')
+        .or(scopeFilter)
         .eq('is_active', true)
-        .limit(6),
+        .limit(8),
       supabaseAdmin
         .from('workflows')
         .select('name, channel, trigger, custom_prompt')

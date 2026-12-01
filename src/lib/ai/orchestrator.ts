@@ -1,5 +1,6 @@
 import { AIProvider } from './provider';
 import { AgentRole, AgentExecutionResult } from './types';
+import { AgentFleetService, estimateTurnCostUsd } from './agentFleetService';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { UsageService } from '../usage';
 import { IdentityResolver } from '../crm/identityResolver';
@@ -83,23 +84,48 @@ export class AIOrchestrator {
     const dbOrgId = await resolveValidOrganizationId(userId, event.organizationId || event.metadata?.organizationId);
     const effectiveOrgId = dbOrgId || event.organizationId || event.metadata?.organizationId || null;
 
-    const anonymousWeb = channel === "Web";
+    const isWebChannel = channel === 'Web';
+    const voluntaryCapture = event.metadata?.voluntaryLeadCapture as
+      | { consentToContact?: boolean; name?: string; email?: string | null; phone?: string | null }
+      | undefined;
+    const requireExplicitConsent = Boolean(event.metadata?.requireExplicitConsent);
+    const hasExplicitConsent =
+      event.metadata?.consentToContact !== false &&
+      (!requireExplicitConsent ||
+        Boolean(voluntaryCapture?.consentToContact || event.metadata?.consentToContact === true));
+
+    const candidateEmail = senderEmail || (hasExplicitConsent ? voluntaryCapture?.email || undefined : undefined);
+    const candidatePhone = senderPhone || (hasExplicitConsent ? voluntaryCapture?.phone || undefined : undefined);
+    const candidateName =
+      (hasExplicitConsent && voluntaryCapture?.name?.trim()) || senderName || 'Website Visitor';
+    const hasVoluntaryIdentity = Boolean((candidateEmail || candidatePhone) && hasExplicitConsent);
+
+    const anonymousWeb = isWebChannel && !hasVoluntaryIdentity;
+    const unauthenticatedWebSurface = isWebChannel && Boolean(event.metadata?.sessionId || requireExplicitConsent);
 
     // 1. Cross-Channel Customer Identity Resolution
     let leadId: string | null = anonymousWeb ? null : event.leadId || null;
-    let resolvedEmail: string | undefined = senderEmail;
-    let resolvedPhone: string | undefined = senderPhone;
-    let resolvedName: string = senderName;
+    let resolvedEmail: string | undefined = candidateEmail;
+    let resolvedPhone: string | undefined = candidatePhone;
+    let resolvedName: string = candidateName;
     if (!anonymousWeb) try {
       const resolution = await IdentityResolver.resolveCustomer({
         userId,
         organizationId: effectiveOrgId,
         channel: channel.toLowerCase() as any,
-        externalUserId: event.metadata?.senderIdentifier || senderPhone || senderEmail || senderName,
-        senderName,
-        phone: senderPhone,
-        email: senderEmail,
-        profileData: event.metadata?.rawPayload,
+        externalUserId:
+          event.metadata?.sessionId ||
+          event.metadata?.senderIdentifier ||
+          candidatePhone ||
+          candidateEmail ||
+          candidateName,
+        senderName: candidateName,
+        phone: candidatePhone,
+        email: candidateEmail,
+        profileData: {
+          ...(event.metadata?.rawPayload || {}),
+          ...(hasVoluntaryIdentity ? { consent_given: true, source: 'web_chat' } : {}),
+        },
       });
       leadId = resolution.leadId;
       resolvedEmail = resolvedEmail || resolution.customer?.email || undefined;
@@ -109,7 +135,8 @@ export class AIOrchestrator {
       leadId = leadId || newUuid();
     }
 
-    const extractedEmailMatch = !anonymousWeb && messageText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+    const canCaptureFreeTextEmail = !isWebChannel || hasExplicitConsent;
+    const extractedEmailMatch = canCaptureFreeTextEmail && messageText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
     if (extractedEmailMatch && !resolvedEmail) {
       resolvedEmail = extractedEmailMatch[0].toLowerCase();
       if (isValidUuid(userId) && isValidUuid(leadId)) {
@@ -121,7 +148,7 @@ export class AIOrchestrator {
     let conversationId: string | null = null;
     let activeConvo: any = null;
 
-    if (event.conversationId && !anonymousWeb) {
+    if (event.conversationId && !anonymousWeb && !unauthenticatedWebSurface) {
       const { data: directConvo } = await supabaseAdmin
         .from('conversations')
         .select('id, status, control_mode, unread_count')
@@ -137,7 +164,30 @@ export class AIOrchestrator {
       }
     }
 
-    if (!anonymousWeb && !activeConvo && !conversationId) {
+    // Resume signed Web guest thread by verified sessionId when available
+    if (!activeConvo && !conversationId && isWebChannel && typeof event.metadata?.sessionId === 'string') {
+      const sessionIdKey = event.metadata.sessionId;
+      if (isSupabaseAdminConfigured && isValidUuid(userId)) {
+        const { data: guestConvo } = await supabaseAdmin
+          .from('conversations')
+          .select('id, status, control_mode, unread_count, lead_id')
+          .eq('user_id', userId)
+          .eq('channel', 'Web')
+          .contains('metadata', { sessionId: sessionIdKey })
+          .order('updated_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (guestConvo) activeConvo = guestConvo;
+      }
+      if (!activeConvo) {
+        const inMemGuest = Array.from(this.inMemoryConversations.values()).find(
+          (c) => (c as any).sessionId === sessionIdKey
+        );
+        if (inMemGuest) activeConvo = inMemGuest;
+      }
+    }
+
+    if (!anonymousWeb && !unauthenticatedWebSurface && !activeConvo && !conversationId) {
       const phoneFilter = senderPhone || '';
       const { data: existingConvo } = await supabaseAdmin
         .from('conversations')
@@ -232,7 +282,8 @@ export class AIOrchestrator {
             unread_count: 0,
             metadata: event.metadata
               ? {
-                  senderIdentifier: event.metadata.senderIdentifier || senderPhone || senderEmail || null,
+                  ...(event.metadata.sessionId ? { sessionId: event.metadata.sessionId } : {}),
+                  senderIdentifier: event.metadata.senderIdentifier || candidatePhone || candidateEmail || null,
                   externalUserId: event.metadata.senderIdentifier || null,
                   recipientIgsid: event.metadata.recipientIgsid || null,
                 }
@@ -381,8 +432,91 @@ export class AIOrchestrator {
       }
     }
 
-    // 5b. Execute active matching workflows (conditions + step actions + custom directives)
-    const wfOutcome = anonymousWeb ? { promptDirectives: [] } : await WorkflowExecutionEngine.evaluateInbound({
+    // 5b. Resolve Autonomous AI Agent Fleet runtime activation, permissions & coordination
+    const suppressPrivateTools = anonymousWeb || unauthenticatedWebSurface;
+    const fleetPlan = suppressPrivateTools
+      ? {
+          hasConfiguredFleet: false,
+          blockedByDeactivation: false,
+          agent: null,
+          targetRole: selectedRole,
+          hopCount: 0,
+          requireHumanApproval: false,
+          maxExecutionSteps: 4,
+          delegatedFromRole: undefined,
+          allowedTools: undefined,
+          knowledgeCategories: undefined,
+        }
+      : await AgentFleetService.resolveRuntimeExecutionPlan({
+          organizationId: effectiveOrgId,
+          userId,
+          requestedRole: selectedRole,
+          maxHops: 2,
+        });
+
+    if (fleetPlan.blockedByDeactivation) {
+      const handoffMessage = 'A team member will follow up shortly.';
+      if (isValidUuid(userId) && isValidUuid(conversationId)) {
+        await supabaseAdmin.from('messages').insert({
+          conversation_id: conversationId,
+          direction: 'outbound',
+          role: 'assistant',
+          content: handoffMessage,
+          status: 'sent',
+        });
+        await supabaseAdmin
+          .from('conversations')
+          .update({
+            status: 'needs_attention',
+            control_mode: 'human',
+            handoff_reason: fleetPlan.reason || 'Assigned AI agent is deactivated',
+            unread_count: (activeConvo?.unread_count || 0) + 1,
+            last_message: handoffMessage,
+            last_message_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', conversationId);
+      }
+      if (isSupabaseAdminConfigured && isValidUuid(effectiveOrgId)) {
+        try {
+          await supabaseAdmin.from('ai_intelligence_traces').insert({
+            organization_id: effectiveOrgId,
+            conversation_id: isValidUuid(conversationId) ? conversationId : null,
+            lead_id: isValidUuid(leadId) ? leadId : null,
+            agent_id: fleetPlan.agent?.id || null,
+            agent_name: fleetPlan.agent?.name || null,
+            intent: selectedRole,
+            hop_count: 0,
+            channel,
+            provider: 'none',
+            model: 'agent-deactivated-handoff',
+            requires_handoff: true,
+            estimated_cost_usd: 0,
+            status: 'deactivated_handoff',
+            error_message: fleetPlan.reason || null,
+          });
+        } catch {
+          // Non-blocking trace logging
+        }
+      }
+      return {
+        conversationId,
+        leadId: leadId || '',
+        aiResponse: {
+          replyText: handoffMessage,
+          confidence: 1,
+          requiresHumanHandoff: true,
+          handoffReason: fleetPlan.reason || 'Assigned AI agent is deactivated',
+          suggestedAction: { type: 'human_handoff' },
+          sources: [],
+          model: 'agent-deactivated-handoff',
+          provider: 'none' as any,
+        },
+      };
+    }
+
+    // 5c. Execute active matching workflows (conditions + step actions + custom directives)
+    const wfOutcome = suppressPrivateTools ? { promptDirectives: [] } : await WorkflowExecutionEngine.evaluateInbound({
       userId,
       organizationId: effectiveOrgId || undefined,
       channel,
@@ -397,29 +531,56 @@ export class AIOrchestrator {
           : undefined,
     });
 
-    // 6. Execute Unified AI Intelligence Pipeline with Full Context + Trace
-    const aiResult = await AIProvider.executeAgent({
-      userId,
-      organizationId: effectiveOrgId || undefined,
-      conversationId,
-      leadId: leadId || undefined,
-      role: selectedRole,
-      channel,
-      customerMessage: messageText,
-      customerName: resolvedName,
-      customerPhone: resolvedPhone,
-      customerEmail: resolvedEmail,
-      conversationHistory: formattedHistory,
-      customInstructions:
-        wfOutcome.promptDirectives.length > 0 ? wfOutcome.promptDirectives.join('\n') : undefined,
-      referenceTimestamp:
-        typeof event.metadata?.simulatedTimestamp === 'string'
-          ? event.metadata.simulatedTimestamp
-          : undefined,
-      includeTrace: true,
-      enableTools: !anonymousWeb,
-      publicContextOnly: anonymousWeb,
-    });
+    // 6. Execute Unified AI Intelligence Pipeline with Full Context + Fleet Controls + Failure Recovery
+    let aiResult: AgentExecutionResult;
+    let executionStatus: 'completed' | 'handoff' | 'failed' = 'completed';
+    let executionError: string | null = null;
+
+    try {
+      aiResult = await AIProvider.executeAgent({
+        userId,
+        organizationId: effectiveOrgId || undefined,
+        conversationId,
+        leadId: leadId || undefined,
+        role: fleetPlan.targetRole,
+        agentId: fleetPlan.agent?.id,
+        agentName: fleetPlan.agent?.name,
+        customSystemPrompt: fleetPlan.agent?.systemPrompt,
+        allowedTools: fleetPlan.allowedTools,
+        knowledgeCategories: fleetPlan.knowledgeCategories,
+        requireHumanApproval: fleetPlan.requireHumanApproval,
+        maxExecutionSteps: fleetPlan.maxExecutionSteps,
+        channel,
+        customerMessage: messageText,
+        customerName: resolvedName,
+        customerPhone: resolvedPhone,
+        customerEmail: resolvedEmail,
+        conversationHistory: formattedHistory,
+        customInstructions:
+          wfOutcome.promptDirectives.length > 0 ? wfOutcome.promptDirectives.join('\n') : undefined,
+        referenceTimestamp:
+          typeof event.metadata?.simulatedTimestamp === 'string'
+            ? event.metadata.simulatedTimestamp
+            : undefined,
+        includeTrace: true,
+        enableTools: !suppressPrivateTools,
+        publicContextOnly: suppressPrivateTools,
+      });
+      if (aiResult.requiresHumanHandoff) executionStatus = 'handoff';
+    } catch (err: any) {
+      executionStatus = 'failed';
+      executionError = String(err?.message || 'AI execution failed').slice(0, 400);
+      aiResult = {
+        replyText: 'Our team is reviewing your message and will follow up shortly.',
+        confidence: 0.5,
+        requiresHumanHandoff: true,
+        handoffReason: 'AI execution failure recovery',
+        suggestedAction: { type: 'human_handoff' },
+        sources: [],
+        model: 'failure-recovery-handoff',
+        provider: 'fallback',
+      };
+    }
 
     // 7. Save Outbound AI Message
     if (isValidUuid(userId) && isValidUuid(conversationId)) {
@@ -444,12 +605,17 @@ export class AIOrchestrator {
       control_mode: controlMode,
       unread_count: aiResult.requiresHumanHandoff ? 1 : 0,
       leadId: leadId || undefined,
+      ...(typeof event.metadata?.sessionId === 'string' ? { sessionId: event.metadata.sessionId } : {}),
     });
 
     if (isValidUuid(userId) && isValidUuid(conversationId)) {
       const { error: updateErr } = await supabaseAdmin
         .from('conversations')
         .update({
+          ...(isValidUuid(leadId) ? { lead_id: leadId } : {}),
+          ...(resolvedName && resolvedName !== 'Website Visitor' ? { customer_name: resolvedName } : {}),
+          ...(resolvedEmail ? { customer_email: resolvedEmail } : {}),
+          ...(resolvedPhone ? { customer_phone: resolvedPhone } : {}),
           status: finalStatus,
           control_mode: controlMode,
           handoff_reason:
@@ -499,21 +665,33 @@ export class AIOrchestrator {
 
     // 8c. Persist AI Intelligence Trace & Non-Blocking CRM AI Summary Refresh
     if (isSupabaseAdminConfigured && isValidUuid(effectiveOrgId)) {
+      const estCost = estimateTurnCostUsd({
+        provider: aiResult.provider,
+        inputChars: messageText.length + formattedHistory.reduce((s, m) => s + m.text.length, 0) + 600,
+        outputChars: aiResult.replyText.length,
+      });
       try {
         await supabaseAdmin.from('ai_intelligence_traces').insert({
           organization_id: effectiveOrgId,
           conversation_id: isValidUuid(conversationId) ? conversationId : null,
           lead_id: isValidUuid(leadId) ? leadId : null,
+          agent_id: fleetPlan.agent?.id || null,
+          agent_name: fleetPlan.agent?.name || null,
+          delegated_from_role: fleetPlan.delegatedFromRole || null,
+          hop_count: fleetPlan.hopCount || 0,
           channel,
           provider: aiResult.provider,
           model: aiResult.model,
-          intent: selectedRole,
+          intent: fleetPlan.targetRole,
           rag_chunks_count: aiResult.trace?.ragChunksCount ?? (aiResult.sources?.length || 0),
           memories_count: aiResult.trace?.memoriesCount ?? 0,
           crm_linked: aiResult.trace?.crmLinked ?? Boolean(isValidUuid(leadId)),
           tool_names_used: (aiResult.toolExecutions || []).map((t) => t.tool),
           requires_handoff: aiResult.requiresHumanHandoff,
           latency_ms: aiResult.trace?.latencyMs ?? 0,
+          estimated_cost_usd: estCost,
+          status: executionStatus,
+          error_message: executionError,
           metadata: { contextSourcesUsed: aiResult.trace?.contextSourcesUsed || [] },
         });
       } catch {

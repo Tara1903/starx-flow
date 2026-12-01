@@ -27,6 +27,7 @@ export interface PlanLimits {
   receptionist_jobs: number;
   knowledge_ingestion_mb: number;
   workflow_executions: number;
+  lead_finder_searches?: number;
 }
 
 export interface CanonicalPlan {
@@ -88,6 +89,7 @@ export const CANONICAL_PLANS: Record<PlanTier, CanonicalPlan> = {
       receptionist_jobs: 20,
       knowledge_ingestion_mb: 5,
       workflow_executions: 20,
+      lead_finder_searches: 10,
     },
   },
   starter: {
@@ -125,6 +127,7 @@ export const CANONICAL_PLANS: Record<PlanTier, CanonicalPlan> = {
       receptionist_jobs: 500,
       knowledge_ingestion_mb: 25,
       workflow_executions: 200,
+      lead_finder_searches: 50,
     },
   },
   growth: {
@@ -163,6 +166,7 @@ export const CANONICAL_PLANS: Record<PlanTier, CanonicalPlan> = {
       receptionist_jobs: 2500,
       knowledge_ingestion_mb: 100,
       workflow_executions: 1000,
+      lead_finder_searches: 250,
     },
   },
   pro: {
@@ -200,6 +204,7 @@ export const CANONICAL_PLANS: Record<PlanTier, CanonicalPlan> = {
       receptionist_jobs: 15000,
       knowledge_ingestion_mb: 500,
       workflow_executions: 10000,
+      lead_finder_searches: 1000,
     },
   },
 };

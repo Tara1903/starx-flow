@@ -50,6 +50,7 @@ export interface PlanQuotaLimits {
   voice_minutes: number;
   knowledge_ingestion_mb: number;
   workflow_executions: number;
+  lead_finder_searches?: number;
 }
 
 export interface PlanConfig {

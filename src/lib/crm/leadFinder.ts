@@ -483,6 +483,10 @@ export class LeadFinderService {
           notes: candidate.address ? `Address: ${candidate.address}` : null,
           enrichment_data: {
             externalId: candidate.externalId,
+            sourceAttribution: 'openstreetmap_public_directory',
+            consentStatus: 'not_opted_in',
+            marketingOptIn: false,
+            consentNotice: 'Public business directory listing only; automated promotional outreach requires verified opt-in.',
             address: candidate.address,
             instagramHandle: candidate.instagramHandle,
             whatsappNumber: candidate.whatsappNumber,

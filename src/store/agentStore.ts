@@ -1,29 +1,37 @@
 import { create } from 'zustand';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { type Agent, type AgentMemory } from './authStore';
-import { resolveClientOrganizationId } from '../lib/crm/crmApi';
+import { crmFetch, resolveClientOrganizationId } from '../lib/crm/crmApi';
+import type { AgentExecutionHistoryItem, AgentFleetAnalytics } from '../lib/ai/agentFleetService';
+
+export interface CreateAgentPayload {
+  name: string;
+  role: string;
+  description?: string;
+  systemPrompt?: string;
+  permissions?: string[];
+  knowledgeCategories?: string[];
+  allowedHandoffRoles?: string[];
+  maxExecutionSteps?: number;
+  requireHumanApproval?: boolean;
+  isActive?: boolean;
+}
 
 interface AgentState {
   agents: Agent[];
   agentMemories: AgentMemory[];
+  executionHistory: AgentExecutionHistoryItem[];
+  fleetAnalytics: AgentFleetAnalytics | null;
+  fleetLoading: boolean;
+  fleetError: string | null;
   fetchAgents: () => Promise<void>;
-  updateAgent: (id: string, updates: Partial<Agent>) => Promise<void>;
+  createAgent: (payload: CreateAgentPayload) => Promise<{ ok: boolean; error?: string }>;
+  updateAgent: (id: string, updates: Partial<Agent>) => Promise<{ ok: boolean; error?: string }>;
+  deleteAgent: (id: string) => Promise<{ ok: boolean; error?: string }>;
   fetchMemories: (leadId?: string) => Promise<void>;
   addMemory: (memory: Omit<AgentMemory, 'id' | 'createdAt'>) => Promise<void>;
   clearMemories: (leadId?: string) => Promise<void>;
   resetAgentStore: () => void;
-}
-
-function dbRowToAgent(row: Record<string, unknown>): Agent {
-  return {
-    id: row.id as string,
-    name: row.name as string,
-    role: row.role as Agent['role'],
-    description: (row.description as string) || '',
-    isActive: row.is_active as boolean,
-    systemPrompt: row.system_prompt as string,
-    permissions: (row.permissions as string[]) || [],
-  };
 }
 
 function dbRowToMemory(row: Record<string, unknown>): AgentMemory {
@@ -37,60 +45,86 @@ function dbRowToMemory(row: Record<string, unknown>): AgentMemory {
 }
 
 export const DEFAULT_AGENTS: Agent[] = [];
-
 export const DEFAULT_AGENT_MEMORIES: AgentMemory[] = [];
 
 export const useAgentStore = create<AgentState>((set) => ({
   agents: [],
   agentMemories: [],
+  executionHistory: [],
+  fleetAnalytics: null,
+  fleetLoading: false,
+  fleetError: null,
 
   fetchAgents: async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    const userId = session?.user?.id;
-    if (!userId || !isSupabaseConfigured) {
-      set({ agents: [] });
+    set({ fleetLoading: true, fleetError: null });
+    const res = await crmFetch<{
+      success: boolean;
+      agents: Agent[];
+      executionHistory: AgentExecutionHistoryItem[];
+      analytics: AgentFleetAnalytics;
+    }>('/api/agents', { cache: 'no-store' });
+
+    if (!res.ok || !res.data) {
+      set({ fleetLoading: false, fleetError: res.error || 'Failed to load AI agent fleet' });
       return;
     }
 
-    try {
-      const { data, error } = await supabase
-        .from('agents')
-        .select('*')
-        .eq('user_id', userId);
+    set({
+      agents: Array.isArray(res.data.agents) ? res.data.agents : [],
+      executionHistory: Array.isArray(res.data.executionHistory) ? res.data.executionHistory : [],
+      fleetAnalytics: res.data.analytics || null,
+      fleetLoading: false,
+      fleetError: null,
+    });
+  },
 
-      if (error) {
-        console.error('[StarX] Fetch agents error:', error);
-        set({ agents: [] });
-        return;
-      }
-
-      set({ agents: Array.isArray(data) ? data.map(dbRowToAgent) : [] });
-    } catch (e) {
-      console.error('[StarX] Fetch agents exception:', e);
-      set({ agents: [] });
+  createAgent: async (payload) => {
+    const res = await crmFetch<{ success: boolean; agent: Agent }>('/api/agents', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok || !res.data?.agent) {
+      return { ok: false, error: res.error || 'Failed to create agent' };
     }
+    set((state) => ({
+      agents: [...state.agents, res.data!.agent],
+    }));
+    return { ok: true };
   },
 
   updateAgent: async (id, updates) => {
-    const dbUpdates: Record<string, any> = {};
-    if (updates.name !== undefined) dbUpdates.name = updates.name;
-    if (updates.description !== undefined) dbUpdates.description = updates.description;
-    if (updates.isActive !== undefined) dbUpdates.is_active = updates.isActive;
-    if (updates.systemPrompt !== undefined) dbUpdates.system_prompt = updates.systemPrompt;
-    if (updates.permissions !== undefined) dbUpdates.permissions = updates.permissions;
-
+    const prevSnapshot = useAgentStore.getState().agents;
     set((state) => ({
       agents: state.agents.map((a) => (a.id === id ? { ...a, ...updates } : a)),
     }));
 
-    if (isSupabaseConfigured) {
-      const { error } = await supabase
-        .from('agents')
-        .update(dbUpdates)
-        .eq('id', id);
+    const res = await crmFetch<{ success: boolean; agent: Agent }>(`/api/agents/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(updates),
+    });
 
-      if (error) console.error('[StarX] Update agent error:', error);
+    if (!res.ok || !res.data?.agent) {
+      set({ agents: prevSnapshot, fleetError: res.error || 'Failed to update agent' });
+      return { ok: false, error: res.error || 'Failed to update agent' };
     }
+
+    set((state) => ({
+      agents: state.agents.map((a) => (a.id === id ? res.data!.agent : a)),
+    }));
+    return { ok: true };
+  },
+
+  deleteAgent: async (id) => {
+    const res = await crmFetch<{ success: boolean }>(`/api/agents/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      return { ok: false, error: res.error || 'Failed to delete agent' };
+    }
+    set((state) => ({
+      agents: state.agents.filter((a) => a.id !== id),
+    }));
+    return { ok: true };
   },
 
   fetchMemories: async (leadId) => {
@@ -160,6 +194,11 @@ export const useAgentStore = create<AgentState>((set) => ({
         .select()
         .single();
 
+      if (error) {
+        console.error('[StarX] Add memory error:', error);
+        return;
+      }
+
       if (data) {
         set((state) => ({
           agentMemories: state.agentMemories.map((m) =>
@@ -167,20 +206,16 @@ export const useAgentStore = create<AgentState>((set) => ({
           ),
         }));
       }
-      if (error) console.error('[StarX] Add memory error:', error);
     }
   },
 
   clearMemories: async (leadId) => {
-    const { data: { session } } = await supabase.auth.getSession();
-    const userId = session?.user?.id;
-
     set((state) => ({
-      agentMemories: leadId 
-        ? state.agentMemories.filter((m) => m.leadId !== leadId)
-        : [],
+      agentMemories: leadId ? state.agentMemories.filter((m) => m.leadId !== leadId) : [],
     }));
 
+    const { data: { session } } = await supabase.auth.getSession();
+    const userId = session?.user?.id;
     if (isSupabaseConfigured && userId) {
       const orgId = await resolveClientOrganizationId(userId);
       let query = supabase.from('agent_memories').delete();
@@ -201,6 +236,10 @@ export const useAgentStore = create<AgentState>((set) => ({
     set({
       agents: [],
       agentMemories: [],
+      executionHistory: [],
+      fleetAnalytics: null,
+      fleetLoading: false,
+      fleetError: null,
     });
-  }
+  },
 }));

@@ -64,6 +64,12 @@ export interface AgentExecutionInput {
   publicContextOnly?: boolean;
   includeTrace?: boolean;
   actorType?: 'ai_agent' | 'staff';
+  agentId?: string;
+  agentName?: string;
+  allowedTools?: string[];
+  knowledgeCategories?: string[];
+  requireHumanApproval?: boolean;
+  maxExecutionSteps?: number;
 }
 
 export interface ToolExecutionRecord {

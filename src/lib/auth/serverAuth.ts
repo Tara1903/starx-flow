@@ -53,7 +53,7 @@ export async function authenticateStaffRequest(
         error: 'Forbidden: Cross-organization access denied',
       };
     }
-    if (options?.requiredRole === 'admin' && testSessionOverride.role === 'agent') {
+    if (options?.requiredRole === 'admin' && testSessionOverride.role !== 'admin' && testSessionOverride.role !== 'owner') {
       return {
         authenticated: false,
         status: 403,
