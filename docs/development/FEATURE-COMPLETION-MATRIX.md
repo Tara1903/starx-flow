@@ -30,7 +30,7 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | orders | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | booking-payments | BROKEN | Creation and confirmation are withdrawn. Existing links expose status-independent read-only summaries. A compatible tenant merchant and settlement sandbox are required. |
 | subscriptions | PARTIALLY IMPLEMENTED | Local signed order fixtures bind receipts to a verified owner workspace, including order-first delivery. A service-only lifecycle transaction binds subscriptions, rejects mismatches and ignores older events. Sandbox settlement, hosted event order and historical purchase reconciliation remain open. |
-| usage-quotas | PARTIALLY IMPLEMENTED | Monthly reads scope complete totals to the verified workspace. Keyed writes deduplicate in PostgreSQL and report storage failure. Guest chat admission is atomic; active subscription events project the workspace plan. Other producers still need equivalent enforcement. |
+| usage-quotas | PARTIALLY IMPLEMENTED | Monthly reads scope complete totals to the verified workspace. Keyed writes deduplicate in PostgreSQL and report storage failure. Guest chat and AI provider turn admissions are atomic at their workspace plan limits. Other producers still need equivalent enforcement. |
 | team-invites | PARTIALLY IMPLEMENTED | Reserve a seat against the configured workspace plan, receive a link into a first-party invite cookie, accept with confirmed identity and verify workspace selection on reload. Live provider email, new account confirmation and OAuth are open. |
 | tenant-rbac | BROKEN | Baseline evidence still applies. |
 | admin | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
@@ -41,7 +41,7 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | workflows | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | scheduler | BROKEN | Local tests cover tenant-scoped claims, return of unstarted work, confirmation fencing, durable retry and exhausted leases. Hosted dispatch and provider receipt reconciliation remain open. |
 | receptionist | PARTIALLY IMPLEMENTED | Public intake resolves the owner and fails if the incoming prompt cannot persist. Local handoff and booking passed. Hosted staff handoff, live inference and provider delivery remain open. |
-| provider-inference | PARTIALLY IMPLEMENTED | The local provider fixture covers deterministic fallback and a mocked Gemini tool turn. Authorized live inference remains open. |
+| provider-inference | PARTIALLY IMPLEMENTED | The local provider fixture covers deterministic fallback and a mocked Gemini tool turn. Workspace AI admission now precedes provider execution and saves a human handoff at limit. Authorized live inference remains open. |
 | rag | PARTIALLY IMPLEMENTED | Model-tagged embeddings and lexical handling of legacy vectors have fixture coverage. Hosted model access and a controlled reindex remain open. |
 | ai-actions | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | ai-playground | IMPLEMENTED UNVERIFIED | Baseline evidence still applies. |

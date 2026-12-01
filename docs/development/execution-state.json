@@ -62,8 +62,8 @@
     "09": "PARTIALLY COMPLETE"
   },
   "currentPhase": "06",
-  "currentTask": "Complete full workflows through quota enforcement, CRM stage integrity, verified automation and mobile parity.",
-  "nextAction": "Enforce remaining channel and AI producer quotas, close CRM stage consistency, then run one hosted owner-authorized tenant journey when dedicated services are supplied.",
+  "currentTask": "Complete remaining channel and workflow producer quotas after locally verified AI turn admission.",
+  "nextAction": "Apply atomic plan admission to remaining outbound channel producers, then verify the end-to-end journey against an explicitly authorized synthetic staging tenant when provider services are supplied.",
   "baselineScore": {
     "workflowImplemented": 12,
     "workflowVerified": 4,
@@ -132,7 +132,7 @@
     "Apply CRM deal stage, linked lead, sequence stop and activity through one transaction",
     "Require latest channel marketing consent and workspace role for win-back outreach",
     "Replace fabricated mobile dashboard metrics and ambiguous mixed-currency revenue with scoped data",
-    "Make the CRM live-write test opt-in for an explicitly matched staging project"
+    "Make the CRM live-write test opt-in for an explicitly matched staging project",\n+    "Atomically admit AI requests before workflows and provider execution and save a durable staff handoff at quota"
   ],
   "testResults": {
     "lint": "PASS, TypeScript and 295 design-audited files, zero violations",
@@ -174,14 +174,18 @@
     "emailStaffReply": "PASS, local signed receive fixture, durable reply and provider receipt, queued retry and wrong-workspace direct-send guard; hosted delivery open.",
     "postVisit": "PASS, local workspace status transition and saved-contact outreach fixture; hosted dispatch open.",
     "adminAudit": "PASS, local 401/403/200 role-gated bounded audit read fixture; hosted mutation coverage open.",
-    "migrationReplay": "PASS, 37 additive migrations in local PostgreSQL compatibility replay; not a hosted Supabase migration.",
+    "migrationReplay": "PASS, 38 additive migrations in local PostgreSQL compatibility replay; not a hosted Supabase migration.",
     "mobileParity": "PASS, offline Android debug build after scoped CRM, calendar, inbox and dashboard changes; hosted session and iOS remain open.",
     "mobileDashboardRevenue": "PASS, local currency grouping fixture, TypeScript and Android debug build; mixed-currency totals withheld.",
     "crmDealStage": "PASS, local PGlite transactional deal stage, lead projection, sequence stop and audit assertion; hosted CRUD open.",
     "winBackConsent": "PASS, local fixture role restriction and latest marketing opt-in with email fallback; hosted dispatch open.",
-    "crmLiveWriteSafety": "PASS, default CRM suite is fixture-only; live writes require an explicitly matched staging URL. A prior unisolated live test returned 500 and was not counted."
+    "crmLiveWriteSafety": "PASS, default CRM suite is fixture-only; live writes require an explicitly matched staging URL. A prior unisolated live test returned 500 and was not counted.",
+    "aiTurnAdmission": "PASS, local PGlite dual-metric cap, sibling isolation, changed plan and restricted grants; loopback quota handoff saved without provider invocation.",
+    "cleanReleaseMilestone": "PASS at d53f1ae in a clean archive with no active environment file: npm ci, zero npm advisories, lint with 297 design files, 22 SEO, 8 integrity and Next production build with 147 static pages. Subsequent AI admission passed focused TypeScript and fixtures."
   },
   "gitCommits": [
+    "ad864ca Admit AI turns before provider execution under workspace quota",
+    "d53f1ae Checkpoint workflow queue and local verification boundaries",
     "63c41e4 Require consent for workspace win-back outreach",
     "f728898 Make CRM deal stage updates atomic",
     "ba56120 Show scoped mobile dashboard data without fabricated metrics",
@@ -258,5 +262,5 @@
     "Guest chat counts admitted requests, including downstream failures. Other quota-bearing producers still need atomic enforcement and retry semantics.",
     "One unisolated CRM test attempted hosted CRUD using local environment entries and returned 500; its result is excluded from verified evidence. Subsequent CRM tests default to fixture-only."
   ],
-  "lastSuccessfulCheckpoint": "Local billing ownership, email reply, atomic CRM and contact caps, post-visit and consented win-back, mobile parity and admin audit passed focused verification. Thirty-seven migrations replayed. No hosted provider or whole-workflow gate closure claimed."
+  "lastSuccessfulCheckpoint": "Clean web milestone passed at d53f1ae. Atomic AI admission, no-provider quota handoff and 38-migration local replay then passed focused checks. No hosted provider or whole-workflow gate closure claimed."
 }

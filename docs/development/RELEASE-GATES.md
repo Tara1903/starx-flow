@@ -9,8 +9,8 @@
 | Tenant, identity and secret isolation | Scoped roles, workspace preference and database restrictions checked locally. Hosted policy drift and historical revocation remain open. |
 | Durable primary booking and verified settlement | Local atomic booking and signed workspace-owned Polar order and lifecycle fixtures passed. Live subscription purchases and tenant deposit settlement require separate authorized sandboxes. |
 | At least one approved live operational channel | Signed Resend staff intake and durable staff reply passed provider fixtures and local PostgreSQL transactions. Hosted verification needs the dedicated receiving account, recipient and webhook configuration. |
-| Supported AI and job reliability | Model fixtures and local queue budget, persistence and retry cases passed. Live inference and provider dispatch remain open. |
-| Migration reproducibility and recovery | 37 migrations applied in a local compatibility replay with btree_gist. Native Supabase replay and restore remain open. |
+| Supported AI and job reliability | Model fixtures, atomic workspace AI admission with quota handoff, and local queue budget, persistence and retry cases passed. Live inference and provider dispatch remain open. |
+| Migration reproducibility and recovery | 38 migrations applied in a local compatibility replay with btree_gist. Native Supabase replay and restore remain open. |
 | Dependency and security baseline | Both npm graphs clear. Other security controls still require deployed verification. |
 | Supported mobile releases and secure sessions | Android debug build passed. Signed release, real session and iOS testing remain open. |
 | Operational response, accessibility and scale | Browser regressions and local queue handback measurements passed. Public pages no longer request the Meta connection SDK. Hosted operations and capacity evidence remain open. |
