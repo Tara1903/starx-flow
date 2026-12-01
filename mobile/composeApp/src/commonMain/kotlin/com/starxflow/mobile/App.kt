@@ -41,11 +41,14 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -95,6 +98,9 @@ import com.starxflow.mobile.ui.viewmodel.CrmViewModel
 import com.starxflow.mobile.ui.viewmodel.DashboardViewModel
 import com.starxflow.mobile.ui.viewmodel.InboxViewModel
 import com.starxflow.mobile.ui.viewmodel.WorkflowViewModel
+import com.starxflow.shared.data.notifications.MobileNotificationController
+import com.starxflow.shared.data.sync.MutationStatus
+import com.starxflow.shared.data.sync.OfflineSyncManager
 import com.starxflow.shared.domain.repository.AgentRepository
 import com.starxflow.shared.domain.repository.AuthRepository
 import com.starxflow.shared.domain.repository.CalendarRepository
@@ -116,7 +122,7 @@ enum class NavigationTab(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun App() {
+fun App(initialRouteTab: String? = null) {
     StarXTheme {
         // Resolve Repositories and Services from Koin
         val authRepo: AuthRepository = koinInject()
@@ -126,10 +132,15 @@ fun App() {
         val calendarRepo: CalendarRepository = koinInject()
         val agentRepo: AgentRepository = koinInject()
         val workflowRepo: WorkflowRepository = koinInject()
+        val offlineSyncManager: OfflineSyncManager = koinInject()
+        val notificationController: MobileNotificationController = koinInject()
+        val appScope = rememberCoroutineScope()
 
         // Remember ViewModels with repository bindings
         val authViewModel = remember { AuthViewModel(authRepo) }
         val currentUser by authViewModel.currentUser.collectAsState()
+        val syncStatus by offlineSyncManager.status.collectAsState()
+        val notificationPrefs by notificationController.preferences.collectAsState()
         LaunchedEffect(authRepo) { authRepo.restoreSession() }
 
         Box(
@@ -160,6 +171,24 @@ fun App() {
 
                 var currentTab by remember(currentUser?.id, currentUser?.organizationId) { mutableStateOf(NavigationTab.DASHBOARD) }
                 var showMoreSheet by remember(currentUser?.id, currentUser?.organizationId) { mutableStateOf(false) }
+                var showNotificationsSheet by remember(currentUser?.id, currentUser?.organizationId) { mutableStateOf(false) }
+
+                LaunchedEffect(currentUser?.id, currentUser?.organizationId) {
+                    offlineSyncManager.refreshStatus()
+                    offlineSyncManager.syncPending()
+                    notificationController.loadPreferences()
+                }
+
+                LaunchedEffect(initialRouteTab, currentUser?.id) {
+                    when (initialRouteTab) {
+                        "inbox" -> currentTab = NavigationTab.INBOX
+                        "calendar" -> currentTab = NavigationTab.CALENDAR
+                        "crm" -> currentTab = NavigationTab.CRM
+                        "agents" -> currentTab = NavigationTab.AGENTS
+                        "automation" -> currentTab = NavigationTab.AUTOMATION
+                        "dashboard" -> currentTab = NavigationTab.DASHBOARD
+                    }
+                }
 
                 // Main Authenticated Command Center Shell
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -206,21 +235,58 @@ fun App() {
                                 }
                             }
 
+                            val alertBadgeCount = unreadTotal + syncStatus.pendingCount + syncStatus.failedCount + syncStatus.rejectedCount
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 StarXIconButton(
                                     icon = Icons.Default.Notifications,
-                                    onClick = { /* notification panel */ },
-                                    contentDescription = "Notifications",
-                                    badgeCount = unreadTotal
+                                    onClick = { showNotificationsSheet = true },
+                                    contentDescription = "Notifications and Offline Sync",
+                                    badgeCount = alertBadgeCount
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 StarXIconButton(
                                     icon = Icons.Default.ExitToApp,
-                                    onClick = { authViewModel.logout() },
+                                    onClick = {
+                                        notificationController.reset()
+                                        authViewModel.logout()
+                                    },
                                     contentDescription = "Sign Out",
                                     tint = StarXTextSecondary
                                 )
                             }
+                        }
+                    }
+
+                    // Honest offline outbox banner: unconfirmed local mutations are never presented as server-saved
+                    val queuedTotal = syncStatus.pendingCount + syncStatus.failedCount + syncStatus.rejectedCount
+                    if (queuedTotal > 0) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    if (syncStatus.rejectedCount > 0) Color(0x2EF59E0B) else Color(0x1F10B981)
+                                )
+                                .clickable { showNotificationsSheet = true }
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (syncStatus.rejectedCount > 0) {
+                                    "${syncStatus.rejectedCount} rejected, ${syncStatus.pendingCount + syncStatus.failedCount} queued offline"
+                                } else {
+                                    "${syncStatus.pendingCount + syncStatus.failedCount} offline change(s) pending server sync"
+                                },
+                                color = StarXTextPrimary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = if (syncStatus.isSyncing) "Syncing..." else "Inspect",
+                                color = StarXGreen,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
 
@@ -438,14 +504,212 @@ fun App() {
                                     )
                                     MoreItemCard(
                                         title = "Sign Out",
-                                        subtitle = "End active session",
+                                        subtitle = "Revoke alerts & end session",
                                         icon = Icons.Default.ExitToApp,
                                         onClick = {
                                             showMoreSheet = false
+                                            notificationController.reset()
                                             authViewModel.logout()
                                         },
                                         modifier = Modifier.weight(1f)
                                     )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Notifications & Offline Sync Drawer Sheet
+                AnimatedVisibility(
+                    visible = showNotificationsSheet,
+                    enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                    exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color(0x8A060B08))
+                            .clickable { showNotificationsSheet = false },
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        GlassSurface(
+                            tier = GlassTier.FOCAL,
+                            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = false) {}
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .padding(22.dp)
+                                    .navigationBarsPadding()
+                                    .padding(bottom = 70.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column {
+                                        Text(
+                                            text = "Alerts & Offline Sync",
+                                            color = StarXTextPrimary,
+                                            fontSize = 18.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "Privacy-safe push notifications and local mutation outbox",
+                                            color = StarXTextMuted,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                    StarXIconButton(
+                                        icon = Icons.Default.Close,
+                                        onClick = { showNotificationsSheet = false }
+                                    )
+                                }
+
+                                // Offline Sync Queue Controls
+                                StarXCard(tier = GlassTier.PREMIUM) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "Offline Mutation Queue (${syncStatus.items.size})",
+                                                color = StarXTextPrimary,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            Text(
+                                                text = if (syncStatus.isSyncing) "Syncing..." else "Sync Now",
+                                                color = StarXGreen,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.clickable(enabled = !syncStatus.isSyncing) {
+                                                    appScope.launch { offlineSyncManager.syncPending() }
+                                                }
+                                            )
+                                        }
+                                        if (syncStatus.items.isEmpty()) {
+                                            Text(
+                                                text = "All workspace changes are synchronized with the server.",
+                                                color = StarXTextMuted,
+                                                fontSize = 11.sp
+                                            )
+                                        } else {
+                                            syncStatus.items.take(4).forEach { item ->
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = "${item.entityType} (${item.status})",
+                                                            color = if (item.status == MutationStatus.REJECTED.name) Color(0xFFF59E0B) else StarXTextPrimary,
+                                                            fontSize = 11.sp,
+                                                            fontWeight = FontWeight.Medium
+                                                        )
+                                                        val itemError = item.lastError
+                                                        if (!itemError.isNullOrBlank()) {
+                                                            Text(
+                                                                text = itemError,
+                                                                color = StarXTextMuted,
+                                                                fontSize = 10.sp
+                                                            )
+                                                        }
+                                                    }
+                                                    if (item.status == MutationStatus.REJECTED.name || item.status == MutationStatus.FAILED.name) {
+                                                        Text(
+                                                            text = "Discard",
+                                                            color = StarXTextSecondary,
+                                                            fontSize = 11.sp,
+                                                            modifier = Modifier
+                                                                .padding(start = 8.dp)
+                                                                .clickable {
+                                                                    appScope.launch { offlineSyncManager.discardMutation(item.id) }
+                                                                }
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Privacy-Safe Push Notification Controls
+                                StarXCard(tier = GlassTier.SUBTLE) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text("Push Alerts Enabled", color = StarXTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                                Text("Linked devices: ${notificationPrefs.activeDevicesCount}", color = StarXTextMuted, fontSize = 11.sp)
+                                            }
+                                            Switch(
+                                                checked = notificationPrefs.enabled,
+                                                onCheckedChange = { checked ->
+                                                    appScope.launch { notificationController.updatePreferences(enabled = checked) }
+                                                }
+                                            )
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text("Privacy-Safe Previews", color = StarXTextPrimary, fontSize = 12.sp)
+                                                Text("Hide message & health intake details on lock screen", color = StarXTextMuted, fontSize = 10.sp)
+                                            }
+                                            Switch(
+                                                checked = notificationPrefs.previewMode == "privacy_safe",
+                                                onCheckedChange = { safe ->
+                                                    appScope.launch {
+                                                        notificationController.updatePreferences(
+                                                            previewMode = if (safe) "privacy_safe" else "standard"
+                                                        )
+                                                    }
+                                                }
+                                            )
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text("Inbox & Human Handoff Alerts", color = StarXTextSecondary, fontSize = 12.sp)
+                                            Switch(
+                                                checked = notificationPrefs.notifyInbox && notificationPrefs.notifyHandoffs,
+                                                onCheckedChange = { v ->
+                                                    appScope.launch {
+                                                        notificationController.updatePreferences(notifyInbox = v, notifyHandoffs = v)
+                                                    }
+                                                }
+                                            )
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text("Appointment Booking Alerts", color = StarXTextSecondary, fontSize = 12.sp)
+                                            Switch(
+                                                checked = notificationPrefs.notifyBookings,
+                                                onCheckedChange = { v ->
+                                                    appScope.launch { notificationController.updatePreferences(notifyBookings = v) }
+                                                }
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }

@@ -27,22 +27,22 @@ import { useAuthStore, type Workflow } from "../../store/authStore";
 
 const TRIGGER_OPTIONS = [
   { value: "whatsapp_message", label: "WhatsApp message received", icon: MessageCircle },
-  { value: "missed_call", label: "Missed phone call", icon: Phone },
-  { value: "invoice_paid", label: "Invoice marked paid", icon: DollarSign },
+  { value: "booking_created", label: "Appointment scheduled or updated", icon: Phone },
+  { value: "invoice_paid", label: "Order or invoice marked paid", icon: DollarSign },
   { value: "ig_keyword", label: "Instagram keyword detected", icon: Instagram },
   { value: "web_chat", label: "Website Chat Initiated", icon: Globe },
 ];
 
 const ACTION_OPTIONS = [
   { value: "ai_reply", label: "Generate AI Response", icon: Brain },
-  { value: "send_sms", label: "Dispatch SMS message", icon: MessageSquare },
+  { value: "send_email", label: "Dispatch follow-up email (Resend)", icon: MessageSquare },
   { value: "review_request", label: "Send review invitation", icon: Star },
-  { value: "voucher_send", label: "Send offer follow-up", icon: Zap },
+  { value: "voucher_send", label: "Send consent-checked offer follow-up", icon: Zap },
 ];
 
 const TRIGGER_TO_CHANNEL: Record<string, Workflow["channel"]> = {
   whatsapp_message: "WhatsApp",
-  missed_call: "SMS",
+  booking_created: "WhatsApp",
   invoice_paid: "Reviews",
   ig_keyword: "Instagram",
   web_chat: "Web",

@@ -6,13 +6,15 @@ import com.starxflow.shared.auth.MobileSessionStore
 import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.database.StarXDatabase
 import com.starxflow.shared.data.network.StarXApiClient
+import com.starxflow.shared.data.sync.OfflineSyncManager
 import com.starxflow.shared.domain.model.Lead
 import com.starxflow.shared.domain.repository.CrmRepository
 
 class CrmRepositoryImpl(
     private val apiClient: StarXApiClient,
     private val sessions: MobileSessionStore,
-    private val database: StarXDatabase
+    private val database: StarXDatabase,
+    private val offlineSyncManager: OfflineSyncManager? = null
 ) : CrmRepository {
 
     override fun getLeads(): Flow<StarXResult<List<Lead>>> = flow {
@@ -20,23 +22,26 @@ class CrmRepositoryImpl(
 
         val scope = sessions.current()?.scope
         if (scope != null) {
-            val cached = database.starXDatabaseQueries.selectAllLeads(scope.userId).executeAsList().map { row ->
-                Lead(
-                    id = row.id,
-                    userId = row.userId,
-                    organizationId = row.organizationId,
-                    name = row.name,
-                    phone = row.phone,
-                    email = row.email,
-                    status = row.status,
-                    source = row.source,
-                    score = row.score.toInt(),
-                    tags = if (row.tags.isBlank()) emptyList() else row.tags.split(","),
-                    notes = row.notes,
-                    lastContactAt = row.lastContactAt,
-                    createdAt = row.createdAt
-                )
-            }
+            val cached = database.starXDatabaseQueries
+                .selectAllLeads(userId = scope.userId, organizationId = scope.organizationId)
+                .executeAsList()
+                .map { row ->
+                    Lead(
+                        id = row.id,
+                        userId = row.userId,
+                        organizationId = row.organizationId,
+                        name = row.name,
+                        phone = row.phone,
+                        email = row.email,
+                        status = row.status,
+                        source = row.source,
+                        score = row.score.toInt(),
+                        tags = if (row.tags.isBlank()) emptyList() else row.tags.split(","),
+                        notes = row.notes,
+                        lastContactAt = row.lastContactAt,
+                        createdAt = row.createdAt
+                    )
+                }
             if (cached.isNotEmpty() && sessions.current()?.scope === scope) {
                 emit(StarXResult.Success(cached))
             }
@@ -74,23 +79,27 @@ class CrmRepositoryImpl(
                 }
 
                 val saved = sessions.inScope(scope) {
-                    database.starXDatabaseQueries.deleteAllLeads(scope.userId)
-                    list.forEach { lead ->
-                    database.starXDatabaseQueries.insertOrReplaceLead(
-                        id = lead.id,
-                        userId = lead.userId,
-                        organizationId = lead.organizationId,
-                        name = lead.name,
-                        phone = lead.phone,
-                        email = lead.email,
-                        status = lead.status,
-                        source = lead.source,
-                        score = lead.score.toLong(),
-                        tags = lead.tags.joinToString(","),
-                        notes = lead.notes,
-                        lastContactAt = lead.lastContactAt,
-                        createdAt = lead.createdAt
-                    )
+                    val queries = database.starXDatabaseQueries
+                    queries.transaction {
+                        queries.deleteAllLeads(userId = scope.userId, organizationId = scope.organizationId)
+                        list.filter { it.organizationId == null || it.organizationId == scope.organizationId }
+                            .forEach { lead ->
+                                queries.insertOrReplaceLead(
+                                    id = lead.id,
+                                    userId = scope.userId,
+                                    organizationId = scope.organizationId,
+                                    name = lead.name,
+                                    phone = lead.phone,
+                                    email = lead.email,
+                                    status = lead.status,
+                                    source = lead.source,
+                                    score = lead.score.toLong(),
+                                    tags = lead.tags.joinToString(","),
+                                    notes = lead.notes,
+                                    lastContactAt = lead.lastContactAt,
+                                    createdAt = lead.createdAt
+                                )
+                            }
                     }
                 }
                 if (saved == null) StarXResult.Error("Your active session changed.", statusCode = 401)
@@ -102,6 +111,15 @@ class CrmRepositoryImpl(
     }
 
     override suspend fun updateLeadStatus(leadId: String, status: String): StarXResult<Boolean> {
-        return apiClient.updateLeadStatus(leadId, status)
+        val result = apiClient.updateLeadStatus(leadId, status)
+        if (result is StarXResult.Error && offlineSyncManager?.isRetryableError(result) == true) {
+            offlineSyncManager.enqueueLeadStatus(leadId, status, result.message)
+            return StarXResult.Error(
+                message = "Queued offline — awaiting server confirmation",
+                statusCode = result.statusCode,
+                queuedOffline = true
+            )
+        }
+        return result
     }
 }

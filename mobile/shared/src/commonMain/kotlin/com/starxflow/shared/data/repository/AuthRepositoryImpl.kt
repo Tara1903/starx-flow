@@ -1,32 +1,45 @@
 package com.starxflow.shared.data.repository
 
 import com.starxflow.shared.auth.MobileSessionStore
+import com.starxflow.shared.auth.SecureStorage
+import com.starxflow.shared.core.Constants
 import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.data.network.StarXApiClient
+import com.starxflow.shared.data.sync.OfflineSyncManager
 import com.starxflow.shared.domain.model.User
 import com.starxflow.shared.domain.repository.AuthRepository
 
 class AuthRepositoryImpl(
     private val apiClient: StarXApiClient,
-    private val sessions: MobileSessionStore
+    private val sessions: MobileSessionStore,
+    private val secureStorage: SecureStorage? = null,
+    private val offlineSyncManager: OfflineSyncManager? = null
 ) : AuthRepository {
     override val currentUser = sessions.currentUser
     override val isLoggedIn = sessions.isLoggedIn
 
     override suspend fun restoreSession(): Boolean = sessions.serialized {
-        if (sessions.current() != null) return@serialized true
+        if (sessions.current() != null) {
+            offlineSyncManager?.refreshStatus()
+            return@serialized true
+        }
         val stored = sessions.readStored()
         if (stored == null) {
             sessions.clear()
+            offlineSyncManager?.clearOnSessionReset()
             return@serialized false
         }
         when (val verified = apiClient.renewSession(stored)) {
             is StarXResult.Success -> {
                 sessions.activate(verified.data, restored = stored)
+                offlineSyncManager?.refreshStatus()
                 true
             }
             is StarXResult.Error -> {
-                if (verified.statusCode in setOf(400, 401, 403)) sessions.clear()
+                if (verified.statusCode in setOf(400, 401, 403)) {
+                    sessions.clear()
+                    offlineSyncManager?.clearOnSessionReset()
+                }
                 false
             }
             StarXResult.Loading -> false
@@ -38,10 +51,14 @@ class AuthRepositoryImpl(
         when (val verified = apiClient.renewSession(active.credentials)) {
             is StarXResult.Success -> {
                 sessions.activate(verified.data)
+                offlineSyncManager?.refreshStatus()
                 true
             }
             is StarXResult.Error -> {
-                if (verified.statusCode in setOf(400, 401, 403)) sessions.clear()
+                if (verified.statusCode in setOf(400, 401, 403)) {
+                    sessions.clear()
+                    offlineSyncManager?.clearOnSessionReset()
+                }
                 false
             }
             StarXResult.Loading -> false
@@ -72,6 +89,7 @@ class AuthRepositoryImpl(
         when (val verified = apiClient.verifySession(tokens, user.id, user.onboardingComplete)) {
             is StarXResult.Success -> {
                 sessions.activate(verified.data)
+                offlineSyncManager?.refreshStatus()
                 StarXResult.Success(verified.data.user)
             }
             is StarXResult.Error -> verified
@@ -80,11 +98,26 @@ class AuthRepositoryImpl(
     }
 
     override suspend fun logout() {
+        val registeredToken = secureStorage?.getString(KEY_PUSH_TOKEN)
+        val registeredPlatform = secureStorage?.getString(KEY_PUSH_PLATFORM)
+        if (sessions.current() != null) {
+            if (!registeredToken.isNullOrBlank() && !registeredPlatform.isNullOrBlank()) {
+                runCatching { apiClient.unregisterPushToken(registeredToken, registeredPlatform, allForUser = false) }
+            } else {
+                runCatching { apiClient.unregisterPushToken(allForUser = true) }
+            }
+        }
         val token = sessions.serialized {
             val accessToken = sessions.current()?.credentials?.accessToken
             sessions.clear()
+            offlineSyncManager?.clearOnSessionReset()
             accessToken
         }
         if (token != null) apiClient.revokeSession(token)
+    }
+
+    companion object {
+        const val KEY_PUSH_TOKEN = "${Constants.KEY_ACCESS_TOKEN}_push_token"
+        const val KEY_PUSH_PLATFORM = "${Constants.KEY_ACCESS_TOKEN}_push_platform"
     }
 }

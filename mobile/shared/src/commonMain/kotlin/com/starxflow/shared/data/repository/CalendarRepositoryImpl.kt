@@ -6,13 +6,15 @@ import com.starxflow.shared.auth.MobileSessionStore
 import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.database.StarXDatabase
 import com.starxflow.shared.data.network.StarXApiClient
+import com.starxflow.shared.data.sync.OfflineSyncManager
 import com.starxflow.shared.domain.model.Appointment
 import com.starxflow.shared.domain.repository.CalendarRepository
 
 class CalendarRepositoryImpl(
     private val apiClient: StarXApiClient,
     private val sessions: MobileSessionStore,
-    private val database: StarXDatabase
+    private val database: StarXDatabase,
+    private val offlineSyncManager: OfflineSyncManager? = null
 ) : CalendarRepository {
 
     override fun getAppointments(): Flow<StarXResult<List<Appointment>>> = flow {
@@ -122,7 +124,17 @@ class CalendarRepositoryImpl(
 
         val dto = when (val result = apiClient.createAppointment(request)) {
             is StarXResult.Success -> result.data
-            is StarXResult.Error -> return result
+            is StarXResult.Error -> {
+                if (offlineSyncManager?.isRetryableError(result) == true) {
+                    offlineSyncManager.enqueueAppointmentCreate(appointment.id, request, result.message)
+                    return StarXResult.Error(
+                        message = "Offline — appointment queued pending server confirmation",
+                        statusCode = result.statusCode,
+                        queuedOffline = true
+                    )
+                }
+                return result
+            }
             StarXResult.Loading -> return StarXResult.Loading
         }
         val finalAppointment = appointment.copy(

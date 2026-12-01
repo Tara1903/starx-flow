@@ -14,6 +14,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
@@ -598,22 +599,98 @@ class StarXApiClient(
         }
     }
 
-    suspend fun registerPushToken(token: String, platform: String): StarXResult<Boolean> {
+    suspend fun registerPushToken(token: String, platform: String): StarXResult<NotificationPreferencesDto?> {
         val authToken = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope
         return try {
             val response = httpClient.post("$baseUrl/api/mobile/v1/notifications/register") {
                 contentType(ContentType.Application.Json)
                 header("Authorization", "Bearer $authToken")
+                scope?.let { header("x-organization-id", it.organizationId) }
                 setBody(RegisterPushTokenRequest(token = token, platform = platform))
             }
             if (response.status.isSuccess()) {
                 val body: RegisterPushTokenResponse = response.body()
-                StarXResult.Success(body.success)
+                if (body.success) StarXResult.Success(body.preferences)
+                else StarXResult.Error(body.error ?: "Push registration failed")
             } else {
                 StarXResult.Error("Failed to register push token", statusCode = response.status.value)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             StarXResult.Error(e.message ?: "Network error registering push token", e)
+        }
+    }
+
+    suspend fun unregisterPushToken(
+        token: String? = null,
+        platform: String? = null,
+        allForUser: Boolean = false
+    ): StarXResult<Boolean> {
+        val authToken = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.delete("$baseUrl/api/mobile/v1/notifications/register") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer $authToken")
+                setBody(RevokePushTokenRequest(platform = platform, token = token, allForUser = allForUser))
+            }
+            if (response.status.isSuccess()) {
+                val body: RevokePushTokenResponse = response.body()
+                StarXResult.Success(body.success)
+            } else {
+                StarXResult.Error("Failed to revoke push token", statusCode = response.status.value)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error revoking push token", e)
+        }
+    }
+
+    suspend fun getNotificationPreferences(): StarXResult<NotificationPreferencesDto> {
+        val authToken = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.get("$baseUrl/api/mobile/v1/notifications/preferences") {
+                header("Authorization", "Bearer $authToken")
+                header("x-organization-id", scope.organizationId)
+            }
+            if (response.status.isSuccess()) {
+                val body: NotificationPreferencesResponse = response.body()
+                StarXResult.Success(body.preferences)
+            } else {
+                StarXResult.Error("Failed to load notification preferences", statusCode = response.status.value)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error loading notification preferences", e)
+        }
+    }
+
+    suspend fun updateNotificationPreferences(
+        request: UpdateNotificationPreferencesRequest
+    ): StarXResult<NotificationPreferencesDto> {
+        val authToken = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.patch("$baseUrl/api/mobile/v1/notifications/preferences") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer $authToken")
+                header("x-organization-id", scope.organizationId)
+                setBody(request)
+            }
+            if (response.status.isSuccess()) {
+                val body: NotificationPreferencesResponse = response.body()
+                StarXResult.Success(body.preferences)
+            } else {
+                StarXResult.Error("Failed to update notification preferences", statusCode = response.status.value)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error updating notification preferences", e)
         }
     }
 }

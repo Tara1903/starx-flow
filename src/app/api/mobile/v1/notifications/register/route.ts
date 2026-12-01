@@ -1,7 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
+import { isValidUuid } from '@/lib/crm/organizationHelper';
+import { PushNotificationService } from '@/lib/mobile/pushNotificationService';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
+
+const RevokePushSchema = z.object({
+  platform: z.enum(['android', 'ios']).optional(),
+  token: z.string().trim().min(1).max(2048).optional(),
+  allForUser: z.boolean().optional().default(false),
+});
 
 export async function POST(req: NextRequest) {
   try {
@@ -31,24 +40,86 @@ export async function POST(req: NextRequest) {
     if (!isSupabaseAdminConfigured) {
       return NextResponse.json({ error: 'Device registration is unavailable.' }, { status: 503 });
     }
-    const { error } = await supabaseAdmin.from('mobile_push_devices').upsert({
-      platform,
-      token,
-      user_id: auth.session.user.id,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: 'platform,token' });
+
+    const orgId =
+      isValidUuid(auth.session.organizationId) && auth.session.organizationId !== auth.session.user.id
+        ? auth.session.organizationId
+        : null;
+
+    const { error } = await supabaseAdmin.from('mobile_push_devices').upsert(
+      {
+        platform,
+        token,
+        user_id: auth.session.user.id,
+        organization_id: orgId,
+        enabled: true,
+        revoked_at: null,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'platform,token' }
+    );
     if (error) {
       return NextResponse.json({ error: 'Could not save this device. Please try again.' }, { status: 503 });
     }
 
+    const preferences = await PushNotificationService.getPreferences({
+      userId: auth.session.user.id,
+      organizationId: orgId,
+    });
+
     return NextResponse.json({
       success: true,
-      message: 'Device push notification token registered successfully'
+      message: 'Device push notification token registered successfully',
+      preferences,
     });
   } catch (err: unknown) {
     console.error('[API /api/mobile/v1/notifications/register error]:', err);
     return NextResponse.json(
       { error: sanitizeClientError(err, 'Failed to register notification token') },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const auth = await authenticateStaffRequest(req);
+    if (!auth.authenticated) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
+    const rawBody = await req.json().catch(() => ({}));
+    const parsed = RevokePushSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || 'Invalid revocation payload' },
+        { status: 400 }
+      );
+    }
+
+    const { token, platform, allForUser } = parsed.data;
+    if (!allForUser && (!token || !platform)) {
+      return NextResponse.json(
+        { error: 'Either allForUser: true or both platform and token are required' },
+        { status: 400 }
+      );
+    }
+
+    const revokedCount = await PushNotificationService.revokeDevices({
+      userId: auth.session.user.id,
+      token,
+      platform,
+      allForUser,
+    });
+
+    return NextResponse.json({
+      success: true,
+      revokedCount,
+      message: 'Push notification device registration revoked',
+    });
+  } catch (err: unknown) {
+    return NextResponse.json(
+      { error: sanitizeClientError(err, 'Failed to revoke push notification device') },
       { status: 500 }
     );
   }

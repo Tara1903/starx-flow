@@ -78,6 +78,7 @@ CREATE TABLE CachedOrder (
 CREATE TABLE CachedAgent (
     id TEXT NOT NULL PRIMARY KEY,
     userId TEXT NOT NULL,
+    organizationId TEXT,
     name TEXT NOT NULL,
     role TEXT NOT NULL,
     description TEXT,
@@ -89,6 +90,7 @@ CREATE TABLE CachedAgent (
 CREATE TABLE CachedWorkflow (
     id TEXT NOT NULL PRIMARY KEY,
     userId TEXT NOT NULL,
+    organizationId TEXT,
     name TEXT NOT NULL,
     description TEXT,
     triggerEvent TEXT,
@@ -103,6 +105,7 @@ CREATE TABLE CachedWorkflow (
 
 CREATE TABLE CachedDashboardMetrics (
     userId TEXT NOT NULL PRIMARY KEY,
+    organizationId TEXT,
     totalRevenue REAL NOT NULL DEFAULT 0.0,
     activeLeadsCount INTEGER NOT NULL DEFAULT 0,
     upcomingBookingsCount INTEGER NOT NULL DEFAULT 0,
@@ -110,12 +113,32 @@ CREATE TABLE CachedDashboardMetrics (
     updatedAt TEXT NOT NULL
 );
 
--- Queries for CachedLead
+CREATE TABLE PendingMutation (
+    id TEXT NOT NULL PRIMARY KEY,
+    idempotencyKey TEXT NOT NULL UNIQUE,
+    userId TEXT NOT NULL,
+    organizationId TEXT NOT NULL,
+    entityType TEXT NOT NULL,
+    entityId TEXT NOT NULL,
+    payloadJson TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'PENDING',
+    attempts INTEGER NOT NULL DEFAULT 0,
+    lastError TEXT,
+    createdAt INTEGER NOT NULL,
+    updatedAt INTEGER NOT NULL
+);
+
+-- Queries for CachedLead (workspace + user scoped)
 selectAllLeads:
-SELECT * FROM CachedLead WHERE userId = ? ORDER BY createdAt DESC;
+SELECT * FROM CachedLead
+WHERE userId = :userId
+  AND COALESCE(organizationId, '') = COALESCE(:organizationId, '')
+ORDER BY createdAt DESC;
 
 deleteAllLeads:
-DELETE FROM CachedLead WHERE userId = ?;
+DELETE FROM CachedLead
+WHERE userId = :userId
+  AND COALESCE(organizationId, '') = COALESCE(:organizationId, '');
 
 insertOrReplaceLead:
 INSERT OR REPLACE INTO CachedLead (id, userId, organizationId, name, phone, email, status, source, score, tags, notes, lastContactAt, createdAt)
@@ -124,12 +147,17 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 deleteLead:
 DELETE FROM CachedLead WHERE id = ?;
 
--- Queries for CachedConversation
+-- Queries for CachedConversation (workspace + user scoped)
 selectAllConversations:
-SELECT * FROM CachedConversation WHERE userId = ? ORDER BY lastMessageAt DESC;
+SELECT * FROM CachedConversation
+WHERE userId = :userId
+  AND COALESCE(organizationId, '') = COALESCE(:organizationId, '')
+ORDER BY lastMessageAt DESC;
 
 deleteAllConversations:
-DELETE FROM CachedConversation WHERE userId = ?;
+DELETE FROM CachedConversation
+WHERE userId = :userId
+  AND COALESCE(organizationId, '') = COALESCE(:organizationId, '');
 
 insertOrReplaceConversation:
 INSERT OR REPLACE INTO CachedConversation (id, userId, organizationId, leadId, customerName, customerPhone, customerEmail, channel, status, controlMode, handoffReason, unreadCount, assignedTo, lastMessage, lastMessageAt)
@@ -154,7 +182,7 @@ insertOrReplaceMessage:
 INSERT OR REPLACE INTO CachedMessage (id, conversationId, direction, role, content, status, isInternal, createdAt)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?);
 
--- Queries for CachedAppointment
+-- Queries for CachedAppointment (workspace + user scoped)
 selectAllAppointments:
 SELECT * FROM CachedAppointment WHERE userId = :userId AND organizationId = :organizationId ORDER BY startTime ASC;
 
@@ -173,43 +201,80 @@ insertOrReplaceOrder:
 INSERT OR REPLACE INTO CachedOrder (id, userId, organizationId, orderNumber, customerName, customerPhone, customerEmail, status, paymentStatus, totalAmount, currency, itemsJson, createdAt)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
--- Queries for CachedAgent
+-- Queries for CachedAgent (workspace + user scoped)
 selectAllAgents:
-SELECT * FROM CachedAgent WHERE userId = ?;
+SELECT * FROM CachedAgent
+WHERE userId = :userId
+  AND COALESCE(organizationId, '') = COALESCE(:organizationId, '');
 
 deleteAllAgents:
-DELETE FROM CachedAgent WHERE userId = ?;
+DELETE FROM CachedAgent
+WHERE userId = :userId
+  AND COALESCE(organizationId, '') = COALESCE(:organizationId, '');
 
 insertOrReplaceAgent:
-INSERT OR REPLACE INTO CachedAgent (id, userId, name, role, description, isActive, systemPrompt, permissionsJson)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+INSERT OR REPLACE INTO CachedAgent (id, userId, organizationId, name, role, description, isActive, systemPrompt, permissionsJson)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 updateAgentStatus:
 UPDATE CachedAgent SET isActive = ? WHERE id = ?;
 
--- Queries for CachedWorkflow
+-- Queries for CachedWorkflow (workspace + user scoped)
 selectAllWorkflows:
-SELECT * FROM CachedWorkflow WHERE userId = ?;
+SELECT * FROM CachedWorkflow
+WHERE userId = :userId
+  AND COALESCE(organizationId, '') = COALESCE(:organizationId, '');
 
 deleteAllWorkflows:
-DELETE FROM CachedWorkflow WHERE userId = ?;
+DELETE FROM CachedWorkflow
+WHERE userId = :userId
+  AND COALESCE(organizationId, '') = COALESCE(:organizationId, '');
 
 insertOrReplaceWorkflow:
-INSERT OR REPLACE INTO CachedWorkflow (id, userId, name, description, triggerEvent, actionEvent, isActive, channel, aiTone, executionsCount, successRate, savedHours)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT OR REPLACE INTO CachedWorkflow (id, userId, organizationId, name, description, triggerEvent, actionEvent, isActive, channel, aiTone, executionsCount, successRate, savedHours)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 updateWorkflowStatus:
 UPDATE CachedWorkflow SET isActive = ? WHERE id = ?;
 
--- Queries for CachedDashboardMetrics
+-- Queries for CachedDashboardMetrics (workspace + user scoped)
 getDashboardMetrics:
-SELECT * FROM CachedDashboardMetrics WHERE userId = ?;
+SELECT * FROM CachedDashboardMetrics
+WHERE userId = :userId
+  AND COALESCE(organizationId, '') = COALESCE(:organizationId, '');
 
 insertOrReplaceDashboardMetrics:
-INSERT OR REPLACE INTO CachedDashboardMetrics (userId, totalRevenue, activeLeadsCount, upcomingBookingsCount, activeAgentsCount, updatedAt)
-VALUES (?, ?, ?, ?, ?, ?);
+INSERT OR REPLACE INTO CachedDashboardMetrics (userId, organizationId, totalRevenue, activeLeadsCount, upcomingBookingsCount, activeAgentsCount, updatedAt)
+VALUES (?, ?, ?, ?, ?, ?, ?);
 
--- The installed app holds one verified workspace cache at a time.
+-- Queries for durable offline PendingMutation queue
+selectPendingMutationsForScope:
+SELECT * FROM PendingMutation
+WHERE userId = :userId AND organizationId = :organizationId
+ORDER BY createdAt ASC;
+
+selectSyncableMutationsForScope:
+SELECT * FROM PendingMutation
+WHERE userId = :userId
+  AND organizationId = :organizationId
+  AND status IN ('PENDING', 'FAILED')
+  AND attempts < 5
+ORDER BY createdAt ASC;
+
+upsertPendingMutation:
+INSERT OR REPLACE INTO PendingMutation (
+    id, idempotencyKey, userId, organizationId, entityType, entityId, payloadJson, status, attempts, lastError, createdAt, updatedAt
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateMutationState:
+UPDATE PendingMutation
+SET status = :status, attempts = :attempts, lastError = :lastError, updatedAt = :updatedAt
+WHERE id = :id;
+
+deleteMutationById:
+DELETE FROM PendingMutation WHERE id = ?;
+
+-- The installed app holds one verified workspace cache + outbox at a time.
 clearOfflineCache {
 DELETE FROM CachedMessage;
 DELETE FROM CachedLead;
@@ -219,4 +284,5 @@ DELETE FROM CachedOrder;
 DELETE FROM CachedAgent;
 DELETE FROM CachedWorkflow;
 DELETE FROM CachedDashboardMetrics;
+DELETE FROM PendingMutation;
 }

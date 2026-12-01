@@ -6,6 +6,7 @@ import org.koin.dsl.module
 import com.starxflow.shared.database.DriverFactory
 import com.starxflow.shared.database.StarXDatabase
 import com.starxflow.shared.data.network.StarXApiClient
+import com.starxflow.shared.data.notifications.MobileNotificationController
 import com.starxflow.shared.data.repository.AgentRepositoryImpl
 import com.starxflow.shared.data.repository.AuthRepositoryImpl
 import com.starxflow.shared.data.repository.CalendarRepositoryImpl
@@ -13,6 +14,11 @@ import com.starxflow.shared.data.repository.CrmRepositoryImpl
 import com.starxflow.shared.data.repository.DashboardRepositoryImpl
 import com.starxflow.shared.data.repository.InboxRepositoryImpl
 import com.starxflow.shared.data.repository.WorkflowRepositoryImpl
+import com.starxflow.shared.data.sync.ApiMutationDispatcher
+import com.starxflow.shared.data.sync.MutationDispatcher
+import com.starxflow.shared.data.sync.MutationQueueStorage
+import com.starxflow.shared.data.sync.OfflineSyncManager
+import com.starxflow.shared.data.sync.SqlDelightMutationQueueStorage
 import com.starxflow.shared.domain.repository.AgentRepository
 import com.starxflow.shared.domain.repository.AuthRepository
 import com.starxflow.shared.domain.repository.CalendarRepository
@@ -36,7 +42,19 @@ val sharedModule = module {
 
     single { StarXApiClient(sessions = get()) }
 
-    single<AuthRepository> { AuthRepositoryImpl(apiClient = get(), sessions = get()) }
+    single<MutationQueueStorage> { SqlDelightMutationQueueStorage(database = get()) }
+    single<MutationDispatcher> { ApiMutationDispatcher(apiClient = get(), database = get()) }
+    single { OfflineSyncManager(storage = get(), sessions = get(), dispatcher = get()) }
+    single { MobileNotificationController(apiClient = get(), sessions = get(), secureStorage = get()) }
+
+    single<AuthRepository> {
+        AuthRepositoryImpl(
+            apiClient = get(),
+            sessions = get(),
+            secureStorage = get(),
+            offlineSyncManager = get()
+        )
+    }
 
     single<DashboardRepository> {
         DashboardRepositoryImpl(
@@ -50,7 +68,8 @@ val sharedModule = module {
         InboxRepositoryImpl(
             apiClient = get(),
             sessions = get(),
-            database = get()
+            database = get(),
+            offlineSyncManager = get()
         )
     }
 
@@ -58,7 +77,8 @@ val sharedModule = module {
         CrmRepositoryImpl(
             apiClient = get(),
             sessions = get(),
-            database = get()
+            database = get(),
+            offlineSyncManager = get()
         )
     }
 
@@ -66,7 +86,8 @@ val sharedModule = module {
         CalendarRepositoryImpl(
             apiClient = get(),
             sessions = get(),
-            database = get()
+            database = get(),
+            offlineSyncManager = get()
         )
     }
 
@@ -74,7 +95,8 @@ val sharedModule = module {
         AgentRepositoryImpl(
             apiClient = get(),
             sessions = get(),
-            database = get()
+            database = get(),
+            offlineSyncManager = get()
         )
     }
 
@@ -82,7 +104,8 @@ val sharedModule = module {
         WorkflowRepositoryImpl(
             apiClient = get(),
             sessions = get(),
-            database = get()
+            database = get(),
+            offlineSyncManager = get()
         )
     }
 }

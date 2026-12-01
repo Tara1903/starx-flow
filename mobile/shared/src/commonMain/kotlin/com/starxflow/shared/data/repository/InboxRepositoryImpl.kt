@@ -6,6 +6,7 @@ import com.starxflow.shared.auth.MobileSessionStore
 import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.database.StarXDatabase
 import com.starxflow.shared.data.network.StarXApiClient
+import com.starxflow.shared.data.sync.OfflineSyncManager
 import com.starxflow.shared.domain.model.Conversation
 import com.starxflow.shared.domain.model.Message
 import com.starxflow.shared.domain.repository.InboxRepository
@@ -13,7 +14,8 @@ import com.starxflow.shared.domain.repository.InboxRepository
 class InboxRepositoryImpl(
     private val apiClient: StarXApiClient,
     private val sessions: MobileSessionStore,
-    private val database: StarXDatabase
+    private val database: StarXDatabase,
+    private val offlineSyncManager: OfflineSyncManager? = null
 ) : InboxRepository {
 
     override fun getConversations(
@@ -30,7 +32,10 @@ class InboxRepositoryImpl(
         }
         val userId = sessionScope.userId
         run {
-            val cached = database.starXDatabaseQueries.selectAllConversations(userId).executeAsList().map { row ->
+            val cached = database.starXDatabaseQueries
+                .selectAllConversations(userId = userId, organizationId = sessionScope.organizationId)
+                .executeAsList()
+                .map { row ->
                 Conversation(
                     id = row.id,
                     userId = row.userId,
@@ -76,16 +81,20 @@ class InboxRepositoryImpl(
                     )
                 }
 
-                // Cache in SQLDelight
+                // Cache in SQLDelight scoped to active user + workspace
                 val saved = sessions.inScope(sessionScope) {
                     if (channel == null && status == null && search == null) {
-                        database.starXDatabaseQueries.deleteAllConversations(sessionScope.userId)
+                        database.starXDatabaseQueries.deleteAllConversations(
+                            userId = sessionScope.userId,
+                            organizationId = sessionScope.organizationId
+                        )
                     }
-                    list.forEach { convo ->
-                        database.starXDatabaseQueries.insertOrReplaceConversation(
-                            id = convo.id,
-                            userId = convo.userId,
-                            organizationId = convo.organizationId,
+                    list.filter { it.organizationId == null || it.organizationId == sessionScope.organizationId }
+                        .forEach { convo ->
+                            database.starXDatabaseQueries.insertOrReplaceConversation(
+                                id = convo.id,
+                                userId = sessionScope.userId,
+                                organizationId = sessionScope.organizationId,
                             leadId = convo.leadId,
                             customerName = convo.customerName,
                             customerPhone = convo.customerPhone,
@@ -207,6 +216,13 @@ class InboxRepositoryImpl(
                 database.starXDatabaseQueries.updateConversationMode(controlMode, handoffReason, conversationId)
             }
             if (saved == null) return StarXResult.Error("Your active session changed.", statusCode = 401)
+        } else if (result is StarXResult.Error && offlineSyncManager?.isRetryableError(result) == true) {
+            offlineSyncManager.enqueueConversationMode(conversationId, controlMode, handoffReason, result.message)
+            return StarXResult.Error(
+                message = "Queued offline — handoff update pending sync",
+                statusCode = result.statusCode,
+                queuedOffline = true
+            )
         }
         return result
     }

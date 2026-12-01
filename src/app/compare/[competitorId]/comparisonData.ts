@@ -121,7 +121,7 @@ export const comparisonData: Record<string, ComparisonData> = {
       'Natural conversational scheduling directly inside WhatsApp and Instagram DMs',
       'AI understands complex requests, multi-service durations, and rescheduling',
       'Automated lead recovery for abandoned inquiries and late-night messages',
-      'Direct integration with existing Google Calendar and Square setups',
+      'Direct integration with Google Calendar, Microsoft Outlook Calendar, and core CRM records',
       'Flat monthly subscription with no per-stylist seat penalty'
     ],
     competitorCons: [
@@ -420,7 +420,7 @@ export const comparisonData: Record<string, ComparisonData> = {
       '24/7 conversational booking directly inside WhatsApp and Instagram DMs',
       'No complex salon software training required; live in 5 minutes',
       'Automated Google review booster drives local search ranking without extra SMS fees',
-      'Compatible with existing Google Calendar, Outlook, Square, and Clover setups'
+      'Compatible with existing Google Calendar and Microsoft Outlook Calendar setups'
     ],
     competitorCons: [
       'Expensive custom quote pricing that often exceeds $200–$300/month',
@@ -470,7 +470,7 @@ export const comparisonData: Record<string, ComparisonData> = {
     heroText: 'Intercom is an enterprise SaaS customer support desk with Fin AI. StarX-Flow is an affordable, turnkey AI receptionist designed specifically for local appointment-based businesses.',
     productOverview: 'Intercom is a comprehensive customer service and ticketing platform for digital tech and software companies, featuring the Fin AI Agent, team inboxes, and proactive product tours. StarX-Flow is an AI business operating system that automates appointment scheduling, intake, and customer communication across WhatsApp and Instagram for local service companies.',
     intendedAudience: 'Intercom is built for tech startups, SaaS companies, and digital platforms with dedicated support teams. StarX-Flow is built for local service businesses (clinics, salons, gyms, contractors) that need automated calendar booking without expensive per-seat software fees.',
-    supportedChannels: ['WhatsApp, Instagram DM, SMS, Web Chat (StarX-Flow) vs. Web Chat, Email, WhatsApp, Mobile SDK (Intercom)'],
+    supportedChannels: ['WhatsApp, Instagram DM, Messenger, Web Chat, Email (StarX-Flow) vs. Web Chat, Email, WhatsApp, Mobile SDK (Intercom)'],
     automationType: 'Autonomous Local Booking Receptionist (StarX-Flow) vs. Technical Knowledge Resolution Agent & Ticketing (Intercom Fin)',
     pricingModel: 'StarX-Flow offers flat rates ($29–$99/mo). Intercom starts at $39/seat/mo up to $139/seat/mo, plus $0.99 for every successful Fin AI resolution.',
     verifiedSource: {
@@ -489,7 +489,7 @@ export const comparisonData: Record<string, ComparisonData> = {
       'Prohibitive pricing for local businesses (easily exceeds $400–$800+/month with seats and Fin fees)',
       'Lacks native local appointment scheduling and calendar conflict management',
       'Complex enterprise setup designed for software product managers rather than local business owners',
-      'No native integration with local business POS systems (Square, Clover)'
+      'Requires enterprise ticketing configuration rather than turnkey local booking workflows'
     ],
     competitorAdvantages: [
       'Market-leading resolution rate for complex technical software documentation inquiries',

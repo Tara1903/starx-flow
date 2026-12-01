@@ -315,6 +315,31 @@ data class CreateAppointmentRequest(
 )
 
 @Serializable
+data class NotificationPreferencesDto(
+    val enabled: Boolean = true,
+    val previewMode: String = "privacy_safe",
+    val notifyInbox: Boolean = true,
+    val notifyHandoffs: Boolean = true,
+    val notifyBookings: Boolean = true,
+    val activeDevicesCount: Int = 0
+)
+
+@Serializable
+data class UpdateNotificationPreferencesRequest(
+    val enabled: Boolean? = null,
+    val previewMode: String? = null,
+    val notifyInbox: Boolean? = null,
+    val notifyHandoffs: Boolean? = null,
+    val notifyBookings: Boolean? = null
+)
+
+@Serializable
+data class NotificationPreferencesResponse(
+    val success: Boolean = true,
+    val preferences: NotificationPreferencesDto = NotificationPreferencesDto()
+)
+
+@Serializable
 data class RegisterPushTokenRequest(
     val token: String,
     val platform: String
@@ -324,7 +349,22 @@ data class RegisterPushTokenRequest(
 data class RegisterPushTokenResponse(
     val success: Boolean,
     val message: String? = null,
-    val error: String? = null
+    val error: String? = null,
+    val preferences: NotificationPreferencesDto? = null
+)
+
+@Serializable
+data class RevokePushTokenRequest(
+    val platform: String? = null,
+    val token: String? = null,
+    val allForUser: Boolean = false
+)
+
+@Serializable
+data class RevokePushTokenResponse(
+    val success: Boolean,
+    val revokedCount: Int = 0,
+    val message: String? = null
 )
 
 @Serializable

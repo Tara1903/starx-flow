@@ -27,7 +27,9 @@ class DashboardRepositoryImpl(
         }
 
         // 1. Emit cached dashboard metrics first for instant UI rendering
-        val cached = database.starXDatabaseQueries.getDashboardMetrics(scope.userId).executeAsOneOrNull()
+        val cached = database.starXDatabaseQueries
+            .getDashboardMetrics(userId = scope.userId, organizationId = scope.organizationId)
+            .executeAsOneOrNull()
         if (cached != null && sessions.current()?.scope === scope) {
             val cachedSummary = DashboardSummary(
                 totalRevenue = cached.totalRevenue,
@@ -87,6 +89,7 @@ class DashboardRepositoryImpl(
                 val saved = sessions.inScope(scope) {
                     database.starXDatabaseQueries.insertOrReplaceDashboardMetrics(
                         userId = scope.userId,
+                        organizationId = scope.organizationId,
                         totalRevenue = summary.totalRevenue,
                         activeLeadsCount = summary.activeLeadsCount.toLong(),
                         upcomingBookingsCount = summary.upcomingBookingsCount.toLong(),
