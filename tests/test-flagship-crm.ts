@@ -4,17 +4,11 @@ import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
 import { NextRequest } from 'next/server';
 
-const fixtureOnly = process.env.STARX_TEST_FIXTURE_ONLY === '1';
-for (const file of fixtureOnly ? [] : ['.env.local', '.env']) {
-  const envPath = path.join(process.cwd(), file);
-  if (fs.existsSync(envPath)) {
-    for (const line of fs.readFileSync(envPath, 'utf-8').split('\n')) {
-      const match = line.match(/^\s*([\w.-]+)\s*=\s*(.*)?\s*$/);
-      if (match && !process.env[match[1]]) {
-        process.env[match[1]] = (match[2] || '').replace(/^["'](.*)["']$/g, '$1').trim();
-      }
-    }
-  }
+// Hosted writes must be explicitly directed at a dedicated staging project.
+const fixtureOnly = process.env.STARX_TEST_LIVE_STAGING !== '1';
+if (!fixtureOnly && (!process.env.STARX_TEST_STAGING_URL ||
+  process.env.SUPABASE_URL !== process.env.STARX_TEST_STAGING_URL)) {
+  throw new Error('Live CRM test requires an explicitly matched staging URL.');
 }
 
 async function main() {
@@ -223,6 +217,7 @@ async function main() {
       '004_security_integrity_and_remediation.sql',
       '20261128000000_flagship_full_stack_crm.sql',
       '20261201063451_atomic_crm_lead_deal_creation.sql',
+      '20261201064951_atomic_crm_deal_stage_updates.sql',
     ]) {
       const rawSql = fs.readFileSync(path.join(process.cwd(), 'supabase/migrations', mig), 'utf-8');
       const cleanSql = rawSql.replace(/create\s+extension\s+if\s+not\s+exists\s+[^;]+;/gi, '');
@@ -329,6 +324,26 @@ async function main() {
     const postDirect = await db.query('select count(*)::integer as n from public.leads where organization_id = $1', [orgA]);
     assert.equal(postDirect.rows[0].n, 3, 'Database trigger rolled back over-limit direct producer batch');
     await db.query("update public.organizations set plan = 'starter' where id = $1", [orgA]);
+    const wonStage = await db.query(
+      "insert into public.crm_stages(pipeline_id, organization_id, name, slug, position, probability, is_won) values ($1, $2, 'Won', 'won', 1, 100, true) returning id",
+      [pipeId, orgA]
+    );
+    const sequence = await db.query('select id from public.crm_sequences where organization_id = $1 limit 1', [orgA]);
+    await db.query("insert into public.crm_sequence_enrollments(organization_id, sequence_id, lead_id, status) values ($1, $2, $3, 'active')", [orgA, sequence.rows[0].id, result.lead.id]);
+    const invalidMove = await db.query('select public.update_crm_deal_atomic($1::uuid, $2::uuid, $3::uuid, $4::jsonb) as result', [
+      orgA, userA, result.deal.id, JSON.stringify({ stage_id: '50000000-0000-4000-8000-000000000005' }),
+    ]);
+    assert.equal(invalidMove.rows[0].result.code, 'INVALID_STAGE', 'Foreign stage rejected');
+    const wonMove = await db.query('select public.update_crm_deal_atomic($1::uuid, $2::uuid, $3::uuid, $4::jsonb) as result', [
+      orgA, userA, result.deal.id, JSON.stringify({ stage_id: wonStage.rows[0].id, pipeline_id: pipeId }),
+    ]);
+    assert.equal(wonMove.rows[0].result.deal.status, 'won', 'Won stage updated deal');
+    const linkedLead = await db.query('select status, stage_id from public.leads where id = $1', [result.lead.id]);
+    assert.equal(linkedLead.rows[0].status, 'converted', 'Deal stage synchronized lead');
+    const enrollment = await db.query('select status from public.crm_sequence_enrollments where lead_id = $1', [result.lead.id]);
+    assert.equal(enrollment.rows[0].status, 'stopped', 'Won deal stopped outreach');
+    const audit = await db.query("select count(*)::integer as n from public.crm_activities where deal_id = $1 and activity_type = 'stage_change'", [result.deal.id]);
+    assert.equal(audit.rows[0].n, 1, 'Stage change was audited once');
 
     // Grant Supabase default public schema privileges to `authenticated` so RLS policies evaluate
     await db.exec('GRANT USAGE ON SCHEMA public TO authenticated; GRANT ALL ON ALL TABLES IN SCHEMA public TO authenticated;');

@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
-import { CrmService, mapStageToLeadStatus } from '@/lib/crm/crmService';
 import { isAssignableCrmOwner } from '@/lib/crm/leadScope';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
@@ -66,16 +65,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (input.expectedCloseAt !== undefined) updatePayload.expected_close_at = input.expectedCloseAt;
     if (input.lostReason !== undefined) updatePayload.lost_reason = input.lostReason;
 
-    let resolvedStage: {
-      id: string;
-      name: string;
-      slug: string;
-      pipeline_id: string;
-      probability: number;
-      is_won: boolean;
-      is_lost: boolean;
-    } | null = null;
-
     if (input.stageId) {
       const { data: stageRow } = await supabaseAdmin
         .from('crm_stages')
@@ -91,7 +80,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         return apiErrorResponse(422, 'INVALID_STAGE', 'Stage is not in the selected pipeline');
       }
 
-      resolvedStage = stageRow;
       updatePayload.stage_id = stageRow.id;
       updatePayload.pipeline_id = stageRow.pipeline_id;
       updatePayload.probability = input.probability ?? stageRow.probability;
@@ -101,69 +89,22 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       if (input.status !== undefined) updatePayload.status = input.status;
     }
 
-    const { data: updated, error } = await supabaseAdmin
-      .from('crm_deals')
-      .update(updatePayload)
-      .eq('id', id)
-      .eq('organization_id', organizationId)
+    const { data: outcome, error } = await supabaseAdmin.rpc('update_crm_deal_atomic', {
+      p_organization_id: organizationId,
+      p_actor_id: user.id,
+      p_deal_id: id,
+      p_patch: updatePayload,
+    });
+    if (error) throw error;
+    if (outcome?.code === 'NOT_FOUND') return apiErrorResponse(404, 'NOT_FOUND', 'Deal not found in organization');
+    if (outcome?.code === 'INVALID_STAGE') return apiErrorResponse(422, 'INVALID_STAGE', 'Stage is not in the selected pipeline');
+    if (outcome?.code === 'INVALID_OWNER') return apiErrorResponse(422, 'INVALID_OWNER', 'Owner is not a workspace member');
+    if (outcome?.code !== 'UPDATED') throw new Error('Failed to update deal');
+
+    const { data: updated, error: readError } = await supabaseAdmin.from('crm_deals')
       .select('*, lead:leads(id, name, email, phone, company_name, score, source)')
-      .single();
-
-    if (error || !updated) {
-      throw error || new Error('Failed to update deal');
-    }
-
-    // Keep linked lead synchronized with deal stage, value, owner, and status
-    const leadSync: Record<string, any> = { updated_at: now };
-    if (resolvedStage) {
-      leadSync.pipeline_id = resolvedStage.pipeline_id;
-      leadSync.stage_id = resolvedStage.id;
-      leadSync.status = mapStageToLeadStatus(resolvedStage);
-    } else if (input.status === 'won') {
-      leadSync.status = 'converted';
-    } else if (input.status === 'lost') {
-      leadSync.status = 'lost';
-    }
-    if (input.value !== undefined) leadSync.deal_value = input.value;
-    if (input.ownerId !== undefined) leadSync.owner_id = input.ownerId;
-
-    if (Object.keys(leadSync).length > 1) {
-      await supabaseAdmin
-        .from('leads')
-        .update(leadSync)
-        .eq('id', existing.lead_id)
-        .eq('organization_id', organizationId);
-    }
-
-    // Stop active outreach sequences automatically when a deal closes (won or lost)
-    const finalStatus = updated.status;
-    if (finalStatus === 'won' || finalStatus === 'lost') {
-      await supabaseAdmin
-        .from('crm_sequence_enrollments')
-        .update({ status: 'stopped', next_run_at: null, updated_at: now })
-        .eq('organization_id', organizationId)
-        .eq('lead_id', existing.lead_id)
-        .eq('status', 'active');
-    }
-
-    if (resolvedStage && resolvedStage.id !== existing.stage_id) {
-      await CrmService.recordActivity({
-        organizationId,
-        leadId: existing.lead_id,
-        dealId: updated.id,
-        actorId: user.id,
-        activityType: 'stage_change',
-        title: `Deal "${updated.title}" moved to ${resolvedStage.name}`,
-        body: input.lostReason ? `Reason: ${input.lostReason}` : null,
-        metadata: {
-          fromStageId: existing.stage_id,
-          toStageId: resolvedStage.id,
-          stageName: resolvedStage.name,
-          value: updated.value,
-        },
-      });
-    }
-
+      .eq('id', id).eq('organization_id', organizationId).single();
+    if (readError || !updated) throw readError || new Error('Could not read updated deal');
     return NextResponse.json({ success: true, deal: updated });
   } catch (err) {
     return internalErrorResponse(err, 'Failed to update deal');
