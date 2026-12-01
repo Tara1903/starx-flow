@@ -21,6 +21,7 @@ docs/
 auth_config.json
 auth_payload.json
 supabase/.temp/
+/supabase/reconciliation/
 
 # Mobile and Gradle build artifacts
 /mobile/
