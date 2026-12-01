@@ -8,7 +8,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const allSuites = ['public','forms','interactions','primary-journey','public-booking'];
+const allSuites = ['public','forms','interactions','primary-journey','public-booking','scope-acceptance'];
 const suites = process.argv.length > 2 ? process.argv.slice(2) : allSuites;
 if (suites.some(name => !allSuites.includes(name))) throw new Error('Unknown browser fixture suite');
 const buildDir = await mkdtemp(path.join(tmpdir(),'starx-ux-build-'));

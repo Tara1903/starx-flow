@@ -57,6 +57,21 @@ export async function startFixture() {
     requests.push(operation);
     if (delays.has(operation)) await sleep(delays.get(operation));
     if (failures.has(operation)) return send(400,{message:'Test storage unavailable',code:'QA_REJECTED'});
+    if (table === 'rpc/admit_lead_finder_search' && req.method === 'POST') {
+      const rows = tables.get('usage_records') || [];
+      const used = rows.filter(row => row.organization_id === body.p_organization_id && row.metric_type === 'lead_finder_searches')
+        .reduce((sum, row) => sum + row.quantity, 0);
+      if (body.p_limit >= 0 && used >= body.p_limit) return send(200, 'limit_reached');
+      rows.push({
+        user_id: body.p_owner_id,
+        organization_id: body.p_organization_id,
+        metric_type: 'lead_finder_searches',
+        quantity: 1,
+        recorded_at: new Date().toISOString(),
+      });
+      tables.set('usage_records', rows);
+      return send(200, 'admitted');
+    }
     if (table === 'rpc/admit_workspace_web_chat' && req.method === 'POST') {
       const rows = tables.get('usage_records') || [];
       const used = rows.filter(row => row.organization_id === body.p_organization_id && row.metric_type === 'web_chat_messages')

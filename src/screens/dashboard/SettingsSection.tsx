@@ -458,9 +458,11 @@ export function SettingsSection() {
       }),
     });
     if (res.ok && res.data?.template) {
+      const createdTpl = res.data.template;
       setNewIntakeTitle("");
-      setIntakeTemplateId(res.data.template.id);
-      notify("success", `Published ${res.data.template.title} v${res.data.template.version}.`);
+      setIntakeTemplates((prev) => [createdTpl, ...prev.filter((t) => t.id !== createdTpl.id)]);
+      setIntakeTemplateId(createdTpl.id);
+      notify("success", `Published ${createdTpl.title} v${createdTpl.version}.`);
       await loadIntakeData();
     } else {
       notify("error", res.error || "Failed to publish intake template.");

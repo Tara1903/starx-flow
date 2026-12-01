@@ -222,13 +222,18 @@ export class IntakeService {
 
   static async listRequests(organizationId: string): Promise<IntakeRequestRecord[]> {
     if (!isSupabaseAdminConfigured || !isValidUuid(organizationId)) return [];
-    const [{ data: reqRows }, { data: subRows }] = await Promise.all([
+    const [{ data: reqRows }, { data: tplRows }, { data: subRows }] = await Promise.all([
       supabaseAdmin
         .from('intake_requests')
-        .select('*, template:intake_templates(title, category, contains_health_data)')
+        .select('*')
         .eq('organization_id', organizationId)
         .order('created_at', { ascending: false })
         .limit(100),
+      supabaseAdmin
+        .from('intake_templates')
+        .select('id, title, category, contains_health_data')
+        .eq('organization_id', organizationId)
+        .limit(200),
       supabaseAdmin
         .from('intake_submissions')
         .select('id, request_id, erased_at')
@@ -236,30 +241,37 @@ export class IntakeService {
         .limit(200),
     ]);
 
+    const tplMap = new Map<string, any>();
+    for (const t of tplRows || []) {
+      tplMap.set(String(t.id), t);
+    }
     const subMap = new Map<string, string>();
     for (const s of subRows || []) {
       if (!s.erased_at) subMap.set(String(s.request_id), String(s.id));
     }
 
-    return (reqRows || []).map((r: any) => ({
-      id: String(r.id),
-      organizationId: String(r.organization_id),
-      templateId: String(r.template_id),
-      templateVersion: Number(r.template_version),
-      appointmentId: r.appointment_id ? String(r.appointment_id) : null,
-      leadId: r.lead_id ? String(r.lead_id) : null,
-      customerName: String(r.customer_name),
-      customerEmail: r.customer_email ? String(r.customer_email) : null,
-      customerPhone: r.customer_phone ? String(r.customer_phone) : null,
-      status: r.status,
-      expiresAt: String(r.expires_at),
-      submittedAt: r.submitted_at ? String(r.submitted_at) : null,
-      createdAt: String(r.created_at),
-      templateTitle: r.template?.title ? String(r.template.title) : undefined,
-      templateCategory: r.template?.category ? String(r.template.category) : undefined,
-      containsHealthData: Boolean(r.template?.contains_health_data),
-      submissionId: subMap.get(String(r.id)) || null,
-    }));
+    return (reqRows || []).map((r: any) => {
+      const tpl = tplMap.get(String(r.template_id));
+      return {
+        id: String(r.id),
+        organizationId: String(r.organization_id),
+        templateId: String(r.template_id),
+        templateVersion: Number(r.template_version),
+        appointmentId: r.appointment_id ? String(r.appointment_id) : null,
+        leadId: r.lead_id ? String(r.lead_id) : null,
+        customerName: String(r.customer_name),
+        customerEmail: r.customer_email ? String(r.customer_email) : null,
+        customerPhone: r.customer_phone ? String(r.customer_phone) : null,
+        status: r.status,
+        expiresAt: String(r.expires_at),
+        submittedAt: r.submitted_at ? String(r.submitted_at) : null,
+        createdAt: String(r.created_at),
+        templateTitle: tpl?.title ? String(tpl.title) : undefined,
+        templateCategory: tpl?.category ? String(tpl.category) : undefined,
+        containsHealthData: Boolean(tpl?.contains_health_data),
+        submissionId: subMap.get(String(r.id)) || null,
+      };
+    });
   }
 
   static async createRequest(params: {
@@ -356,15 +368,19 @@ export class IntakeService {
     const tokenHash = hashIntakeToken(rawToken);
     const { data, error } = await supabaseAdmin
       .from('intake_requests')
-      .select(
-        'id, organization_id, template_id, template_version, customer_name, status, expires_at, submitted_at, template:intake_templates(title, description, category, requires_signature, contains_health_data, fields, consent_text)'
-      )
+      .select('id, organization_id, template_id, template_version, customer_name, status, expires_at, submitted_at')
       .eq('token_hash', tokenHash)
       .maybeSingle();
 
     if (error || !data) return null;
+    const { data: tpl } = await supabaseAdmin
+      .from('intake_templates')
+      .select('id, title, description, category, requires_signature, contains_health_data, fields, consent_text')
+      .eq('id', data.template_id)
+      .maybeSingle();
+    if (!tpl) return null;
+
     const expired = Date.parse(data.expires_at) < Date.now();
-    const tpl = (data as any).template;
 
     return {
       requestId: String(data.id),
@@ -375,13 +391,13 @@ export class IntakeService {
       template: {
         id: String(data.template_id),
         version: Number(data.template_version),
-        title: String(tpl?.title || 'Digital Intake & Waiver'),
-        description: tpl?.description ? String(tpl.description) : null,
-        category: String(tpl?.category || 'waiver'),
-        requiresSignature: tpl?.requires_signature !== false,
-        containsHealthData: Boolean(tpl?.contains_health_data),
-        fields: Array.isArray(tpl?.fields) ? (tpl.fields as IntakeFieldDefinition[]) : [],
-        consentText: String(tpl?.consent_text || ''),
+        title: String(tpl.title || 'Digital Intake & Waiver'),
+        description: tpl.description ? String(tpl.description) : null,
+        category: String(tpl.category || 'waiver'),
+        requiresSignature: tpl.requires_signature !== false,
+        containsHealthData: Boolean(tpl.contains_health_data),
+        fields: Array.isArray(tpl.fields) ? (tpl.fields as IntakeFieldDefinition[]) : [],
+        consentText: String(tpl.consent_text || ''),
       },
     };
   }
@@ -400,9 +416,7 @@ export class IntakeService {
     const tokenHash = hashIntakeToken(params.rawToken);
     const { data: reqRow, error: reqErr } = await supabaseAdmin
       .from('intake_requests')
-      .select(
-        '*, template:intake_templates(id, version, requires_signature, contains_health_data, retention_days, fields, consent_text)'
-      )
+      .select('*')
       .eq('token_hash', tokenHash)
       .maybeSingle();
 
@@ -416,8 +430,17 @@ export class IntakeService {
       throw new Error('This intake link has expired or been revoked.');
     }
 
-    const tpl = (reqRow as any).template;
-    const fields: IntakeFieldDefinition[] = Array.isArray(tpl?.fields) ? tpl.fields : [];
+    const { data: tpl, error: tplErr } = await supabaseAdmin
+      .from('intake_templates')
+      .select('id, version, requires_signature, contains_health_data, retention_days, fields, consent_text')
+      .eq('id', reqRow.template_id)
+      .maybeSingle();
+
+    if (tplErr || !tpl) {
+      throw new Error('Associated intake template could not be loaded.');
+    }
+
+    const fields: IntakeFieldDefinition[] = Array.isArray(tpl.fields) ? tpl.fields : [];
     for (const f of fields) {
       if (f.required) {
         const val = params.responses[f.key];

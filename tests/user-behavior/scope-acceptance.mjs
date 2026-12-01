@@ -1,0 +1,241 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { startFixture, email, password, tables } from './fixture.mjs';
+
+const base = 'http://127.0.0.1:3243';
+const output = 'test-results/user-behavior';
+await mkdir(output, { recursive: true });
+
+const server = await startFixture();
+const browser = await chromium.launch();
+const context = await browser.newContext({
+  viewport: { width: 1440, height: 960 },
+  reducedMotion: 'reduce',
+  serviceWorkers: 'block',
+});
+await context.route('**/*', (route) =>
+  [base, 'http://127.0.0.1:3242'].includes(new URL(route.request().url()).origin)
+    ? route.continue()
+    : route.abort()
+);
+
+const page = await context.newPage();
+page.setDefaultTimeout(15000);
+page.setDefaultNavigationTimeout(100000);
+
+const rows = [];
+const pageErrors = [];
+page.on('pageerror', (err) => pageErrors.push(err.message));
+
+const visit = async (urlPath) => {
+  await page.goto(base + urlPath, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(
+    () => window.__starx_auth_store && !window.__starx_auth_store.getState().isLoading,
+    undefined,
+    { timeout: 60000 }
+  );
+  const consent = page.locator('#consent-essential-only');
+  if (await consent.isVisible()) await consent.click();
+};
+
+const nav = async (label) => {
+  const item = page.locator('button[data-nav-item]').filter({ has: page.getByText(label, { exact: true }) }).first();
+  await item.click();
+  await page.waitForFunction(
+    () => (document.querySelector('[aria-label="Dashboard workspace"]')?.innerText.trim().length || 0) > 10
+  );
+};
+
+async function run(name, fn) {
+  try {
+    const detail = await fn();
+    rows.push({ name, pass: true, detail });
+    console.log('PASS', name);
+  } catch (e) {
+    rows.push({ name, pass: false, error: String(e?.message || e).slice(0, 800) });
+    console.error('FAIL', name, e?.message || e);
+  }
+  await writeFile(output + '/scope-acceptance.json', JSON.stringify(rows, null, 2));
+}
+
+try {
+  await run('sign into local disposable owner workspace and check password recovery route', async () => {
+    await visit('/auth/reset-password');
+    await page.getByText(/Reset password|Recovery/i).first().waitFor();
+
+    await visit('/login');
+    await page.getByPlaceholder('Email or Username').first().fill(email);
+    await page.getByPlaceholder('Password', { exact: true }).first().fill(password);
+    await page.getByTestId('login-submit-btn').click();
+    await page.waitForURL('**/dashboard**', { timeout: 60000 });
+    await page.waitForFunction(() => Boolean(window.__starx_auth_store?.getState().user));
+  });
+
+  await run('AI Fleet creates specialist agent and renders History & Analytics tab', async () => {
+    await nav('AI Receptionist');
+    await page.getByRole('button', { name: 'Create specialist' }).click();
+    await page.getByPlaceholder('e.g. Retention Concierge').fill('Retention QA Specialist');
+    await page.getByRole('button', { name: 'Create agent' }).click();
+    await page.getByText('Retention QA Specialist').first().waitFor();
+
+    await page.getByRole('button', { name: /History & Analytics/i }).click();
+    await page.getByText(/Total Traces|Execution History|Fleet/i).first().waitFor();
+  });
+
+  await run('CRM directory exposes segmentation filter, Lead Finder, and Sequences tabs', async () => {
+    await nav('Customers');
+    await page.getByRole('button', { name: 'Directory', exact: true }).click();
+    const segSelect = page.getByLabel('Filter by segment');
+    await segSelect.waitFor();
+    await segSelect.selectOption('high_fit');
+    await segSelect.selectOption('opted_in');
+    await segSelect.selectOption('all');
+
+    await page.getByRole('button', { name: /Lead Finder/i }).click();
+    await page.getByPlaceholder('e.g. Dental Clinic, Hair Salon, Digital Agency').waitFor();
+    await page.getByPlaceholder('e.g. Berlin').waitFor();
+
+    await page.getByRole('button', { name: 'Sequences', exact: true }).click();
+    await page.getByText(/Sequences|Follow-up/i).first().waitFor();
+  });
+
+  await run('AI Playground runs in isolated simulation mode without creating real appointments', async () => {
+    const beforeBookings = (tables.get('appointments') || []).length;
+    await nav('AI Playground');
+    await page.getByText('Simulation Only · No Live Writes').waitFor();
+    const input = page.getByLabel('Test customer message');
+    await input.fill('Can I book a consultation tomorrow at 3pm?');
+    await input.press('Enter');
+    await page.getByText(/Assistant/i).first().waitFor({ timeout: 20000 });
+    const afterBookings = (tables.get('appointments') || []).length;
+    assert.equal(afterBookings, beforeBookings, 'Playground simulation must never write real appointments');
+  });
+
+  await run('Business OS overview renders live telemetry cockpit without crashes', async () => {
+    await nav('Business OS');
+    await page.getByText(/Cockpit|Business OS/i).first().waitFor();
+  });
+
+  await run('Digital Waivers & Health Intake publishes template, issues link, and enforces consent + signature on /intake/[token]', async () => {
+    await nav('Settings');
+    await page.getByText('Digital waivers & health intake').waitFor();
+    await page.getByPlaceholder('Template title (e.g. Clinic Waiver)').fill('Synthetic Pre-Visit Waiver');
+    const publishRespPromise = page.waitForResponse(
+      (r) => r.url().includes('/api/intake/templates') && r.request().method() === 'POST'
+    );
+    await page.getByRole('button', { name: 'Publish template' }).click();
+    const publishResp = await publishRespPromise;
+    assert.equal(publishResp.status(), 201, `Expected POST /api/intake/templates 201, got ${publishResp.status()}`);
+
+    await page.getByPlaceholder('Customer name for link').waitFor({ timeout: 15000 });
+    await page.getByPlaceholder('Customer name for link').fill('Jane Synthetic');
+    await page.getByRole('button', { name: 'Issue intake link' }).click();
+
+    const pathEl = page.locator('span.font-mono', { hasText: '/intake/' }).first();
+    await pathEl.waitFor({ timeout: 15000 });
+    const rawIntakeUrl = (await pathEl.innerText()).trim();
+    const intakePath = rawIntakeUrl.startsWith('http') ? new URL(rawIntakeUrl).pathname : rawIntakeUrl;
+    assert(intakePath.startsWith('/intake/'), `Expected /intake/... path, got ${rawIntakeUrl}`);
+
+    // Test GDPR delete modal still fails safe on Cancel before leaving Settings
+    await page.getByRole('button', { name: 'Erase All Data (Art. 17)' }).click();
+    const dlg = page.getByRole('dialog').filter({ hasText: /erasure/i });
+    await dlg.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+    // Visit customer tokenized waiver signing page in browser
+    await page.goto(base + intakePath, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Synthetic Pre-Visit Waiver').waitFor({ timeout: 15000 });
+
+    const submitBtn = page.getByRole('button', { name: 'Sign & submit form' });
+    await submitBtn.waitFor({ timeout: 15000 });
+
+    const textInputs = page.locator('form input[type="text"]');
+    if ((await textInputs.count()) > 1) {
+      await textInputs.first().fill('Synthetic patient answer - no real PHI');
+    }
+    const textareas = page.locator('form textarea');
+    if ((await textareas.count()) > 0) {
+      await textareas.first().fill('Synthetic pre-visit notes - test fixture only');
+    }
+
+    await page.getByPlaceholder('Jane Synthetic').fill('Jane Synthetic');
+    const readinessBox = page.getByLabel(/Yes, confirmed/i);
+    if ((await readinessBox.count()) > 0) {
+      await readinessBox.first().check();
+    }
+    // Must reject submission when explicit consent checkbox is unchecked
+    await submitBtn.click();
+    await page.getByText(/Please acknowledge the consent statement before signing/i).waitFor({ timeout: 10000 });
+
+    await page.getByLabel(/I acknowledge and consent to the terms above/i).check();
+    await submitBtn.click();
+
+    await page.getByText('Form submitted & signed').waitFor({ timeout: 15000 });
+  });
+
+  await run('Removed Baileys/calling & deferred SMS/Voice/deposits are absent from UI and blocked by API', async () => {
+    await visit('/dashboard');
+    await nav('Channels');
+    const channelsText = await page.getByRole('region', { name: 'Dashboard workspace' }).innerText();
+    assert(!/baileys|scan qr|qr pairing|whatsapp calling/i.test(channelsText), 'Channels workspace must not expose Baileys/QR/calling');
+    assert(/SMS \/ Twilio Gateway/i.test(channelsText) && /Deferred/i.test(channelsText), 'Channels must label SMS/Twilio as Deferred');
+
+    await nav('Voice AI');
+    const voiceText = await page.getByRole('region', { name: 'Dashboard workspace' }).innerText();
+    assert(/Live PSTN & Real-Time Voice AI Deferred/i.test(voiceText), 'Voice AI tab must disclose deferred live telephony status');
+    assert(!/whatsapp calling/i.test(voiceText), 'Voice AI tab must not mention WhatsApp calling');
+
+    const apiChecks = await page.evaluate(async () => {
+      let accessToken = '';
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || '';
+        if (k.includes('auth-token')) {
+          try {
+            const parsed = JSON.parse(localStorage.getItem(k) || '{}');
+            if (parsed?.access_token) accessToken = parsed.access_token;
+          } catch {}
+        }
+      }
+      const headers = {
+        'Content-Type': 'application/json',
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      };
+      const smsRes = await fetch('/api/integrations/channels/connect', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ channelKey: 'SMS', credentials: { sid: 'AC123' } }),
+      });
+      const depositRes = await fetch('/api/automation/recovery', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          mode: 'deposit_link',
+          customerName: 'Test',
+          serviceName: 'Consult',
+          amountEur: 50,
+        }),
+      });
+      return {
+        smsStatus: smsRes.status,
+        smsBody: await smsRes.json().catch(() => ({})),
+        depositStatus: depositRes.status,
+        depositBody: await depositRes.json().catch(() => ({})),
+      };
+    });
+    assert.equal(apiChecks.smsStatus, 403, `Expected authenticated SMS connect 403 DEFERRED_FEATURE, got ${apiChecks.smsStatus}: ${JSON.stringify(apiChecks.smsBody)}`);
+    assert.equal(apiChecks.depositStatus, 503, `Expected authenticated deposit link 503 unavailable, got ${apiChecks.depositStatus}: ${JSON.stringify(apiChecks.depositBody)}`);
+  });
+
+  await run('zero uncaught browser page errors during acceptance run', async () => {
+    assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join('; ')}`);
+  });
+} finally {
+  await browser.close();
+  await new Promise((resolve) => server.close(resolve));
+}
+
+if (rows.some((r) => !r.pass)) {
+  process.exit(1);
+}
+console.log(`\nSCOPE ACCEPTANCE BROWSER SUITE: ${rows.length} PASSED, 0 FAILED`);
