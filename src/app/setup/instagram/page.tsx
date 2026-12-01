@@ -91,29 +91,27 @@ export default function InstagramStep() {
       const user = useAuthStore.getState().user;
       if (!user) throw new Error("You must be logged in.");
 
-      const { error } = await supabase
-        .from('connected_channels')
-        .upsert({
-          user_id: user.id,
-          channel_key: 'Instagram',
-          is_connected: true,
-          credentials: {
-            access_token: realPageToken,
-            ig_account_id: realIgAccountId,
-            page_id: realPageId,
-            username: igUsername,
-            updated_at: new Date().toISOString()
-          },
-          last_synced: new Date().toISOString()
-        }, { onConflict: 'user_id, channel_key' });
-
-      if (error) throw error;
+      await syncAccessTokenCookie();
+      const saveRes = await fetch('/api/integrations/instagram/connect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pageId: realPageId || realIgAccountId,
+          igAccountId: realIgAccountId,
+          pageAccessToken: realPageToken,
+          username: igUsername,
+        }),
+      });
+      const saveJson = await saveRes.json().catch(() => ({}));
+      if (!saveRes.ok) {
+        throw new Error(saveJson.error || 'Failed to save Instagram configuration.');
+      }
       
       await fetchChannels();
       await completeStep('instagram');
       
       setTimeout(() => {
-        router.push('/setup/sms');
+        router.push('/setup/ai');
       }, 1500);
 
     } catch (err: any) {
@@ -165,12 +163,12 @@ export default function InstagramStep() {
 
   const handleSkip = async () => {
     await skipStep('instagram');
-    router.push('/setup/sms');
+    router.push('/setup/ai');
   };
 
   const handleNext = async () => {
     await completeStep('instagram');
-    router.push('/setup/sms');
+    router.push('/setup/ai');
   };
 
   return (

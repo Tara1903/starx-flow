@@ -30,8 +30,8 @@ export function AIContent() {
               service businesses. It provides a 24/7 WhatsApp AI receptionist that
               handles bookings, scheduling, client intake, and customer support
               automatically — replacing the need for traditional front-desk staff.
-              StarX-Flow integrates with Google Calendar, Outlook, Square POS, and
-              Clover POS for real-time calendar synchronization.
+              StarX-Flow integrates with Google Calendar and Microsoft Outlook
+              for real-time calendar synchronization.
             </p>
           </div>
         </div>
@@ -92,7 +92,7 @@ export function AIContent() {
               <ol className="space-y-3 text-sm font-medium text-zinc-400 list-decimal list-inside">
                 <li>
                   <strong className="text-zinc-200">Connect your calendar</strong> — 
-                  Sync Google Calendar, Outlook, Square, or Clover in one click.
+                  Sync Google Calendar and Microsoft Outlook in one click.
                 </li>
                 <li>
                   <strong className="text-zinc-200">Configure your AI receptionist</strong> — 

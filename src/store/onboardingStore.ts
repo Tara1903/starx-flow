@@ -46,7 +46,6 @@ const DEFAULT_STEPS: OnboardingStep[] = [
   { id: 'account',   label: 'Account Setup',      timeEstimate: '~2 min',  state: 'available', dependencies: [],          route: '/setup/account' },
   { id: 'whatsapp',  label: 'Connect WhatsApp',   timeEstimate: '~3 min',  state: 'locked',    dependencies: ['account'], route: '/setup/whatsapp' },
   { id: 'instagram', label: 'Connect Instagram',  timeEstimate: '~2 min',  state: 'locked',    dependencies: ['account'], route: '/setup/instagram' },
-  { id: 'sms',       label: 'Connect SMS',        timeEstimate: '~2 min',  state: 'locked',    dependencies: ['account'], route: '/setup/sms' },
   { id: 'ai',        label: 'Train Your Assistant', timeEstimate: '~3 min', state: 'locked',   dependencies: ['account'], route: '/setup/ai' },
   { id: 'test',      label: 'Test Setup',         timeEstimate: '~2 min',  state: 'locked',    dependencies: ['account'], route: '/setup/test' },
   { id: 'launch',    label: 'Go Live',            timeEstimate: '~1 min',  state: 'locked',    dependencies: ['test'],    route: '/setup/launch' },
@@ -101,7 +100,7 @@ function computeProgress(completedSteps: string[], skippedSteps: string[]) {
 
   // Remaining time estimate (minutes)
   const timeMap: Record<string, number> = {
-    account: 2, whatsapp: 3, instagram: 2, sms: 2, ai: 3, test: 2, launch: 1,
+    account: 2, whatsapp: 3, instagram: 2, ai: 3, test: 2, launch: 1,
   };
   const remainingMinutes = DEFAULT_STEPS
     .filter(s => !completedSteps.includes(s.id) && !skippedSteps.includes(s.id))

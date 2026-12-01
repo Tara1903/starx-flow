@@ -56,7 +56,7 @@ export function PricingClient() {
     },
     {
       q: "Can I connect my existing scheduling systems?",
-      a: "Yes. StarX Flow syncs two-way with Square, Clover, Google Calendar, and Outlook, ensuring your staff availability is perfectly coordinated without double bookings.",
+      a: "Yes. StarX Flow syncs two-way with Google Calendar and Microsoft Outlook, ensuring your staff availability is perfectly coordinated without double bookings.",
     },
     {
       q: "How does the WhatsApp AI Assistant book clients?",

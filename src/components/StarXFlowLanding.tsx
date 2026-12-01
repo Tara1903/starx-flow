@@ -2826,8 +2826,8 @@ export function StarXFlowLanding() {
             <ul className="space-y-2.5 mt-6 text-xs text-emerald-100/90">
               <li className="flex items-center gap-2"><span className="text-emerald-400">✓</span><span>3 WhatsApp AI Receptionists</span></li>
               <li className="flex items-center gap-2"><span className="text-emerald-400">✓</span><span>Unlimited bookings/month</span></li>
-              <li className="flex items-center gap-2"><span className="text-emerald-400">✓</span><span>Square &amp; Clover POS syncs</span></li>
-              <li className="flex items-center gap-2"><span className="text-emerald-400">✓</span><span>Google Review Booster automation</span></li>
+              <li className="flex items-center gap-2"><span className="text-emerald-400">✓</span><span>Google Review Booster &amp; CRM sequences</span></li>
+              <li className="flex items-center gap-2"><span className="text-emerald-400">✓</span><span>Automated no-show recovery</span></li>
               <li className="flex items-center gap-2"><span className="text-emerald-400">✓</span><span>Staff calendar utilization logs</span></li>
               <li className="flex items-center gap-2"><span className="text-emerald-400">✓</span><span>Priority email support</span></li>
             </ul>
@@ -2888,7 +2888,7 @@ export function StarXFlowLanding() {
         <div className="spatial-glass-card rounded-2xl p-6">
           <h3 className="text-base font-semibold text-white">What is StarX-Flow?</h3>
           <p className="text-sm text-emerald-100/85 mt-2 leading-relaxed">
-            StarX-Flow is an AI-powered workflow automation platform built for local service businesses. It provides a 24/7 WhatsApp AI receptionist that handles bookings, scheduling, client intake, and customer support automatically — replacing the need for traditional front-desk staff. StarX-Flow integrates with Google Calendar, Outlook, Square POS, and Clover POS for real-time calendar synchronization.
+            StarX-Flow is an AI-powered workflow automation platform built for local service businesses. It provides a 24/7 WhatsApp AI receptionist that handles bookings, scheduling, client intake, and customer support automatically — replacing the need for traditional front-desk staff. StarX-Flow integrates with Google Calendar and Microsoft Outlook for real-time calendar synchronization.
           </p>
         </div>
 

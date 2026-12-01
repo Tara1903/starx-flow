@@ -49,6 +49,14 @@ export async function POST(req: NextRequest) {
 
     const providerKey = channelKey.toLowerCase();
 
+    if (channelKey === 'SMS' && !disconnect && process.env.ENABLE_DEFERRED_TWILIO !== 'true') {
+      return apiErrorResponse(
+        403,
+        'DEFERRED_FEATURE',
+        'SMS and Twilio integration is deferred from StarX Flow 1.0 and unavailable in production.'
+      );
+    }
+
     if (channelKey === 'WhatsApp' && !disconnect) {
       const phoneId = strCreds.phone_number_id?.trim() || '';
       const rawToken = strCreds.access_token?.trim() || '';

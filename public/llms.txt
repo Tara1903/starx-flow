@@ -4,11 +4,11 @@
 
 ## What is StarX-Flow?
 
-StarX-Flow is an AI customer front-desk and workflow automation platform designed specifically for service businesses such as dental clinics, aesthetic medical practices, hair salons, day spas, gyms, and wellness studios. It provides 24/7 conversational reception across WhatsApp, Instagram DM, SMS, and Web Chat that automates inquiry answering, lead triage, calendar booking, and customer care — eliminating missed appointments and front-desk bottlenecks.
+StarX-Flow is an AI customer front-desk and workflow automation platform designed specifically for service businesses such as dental clinics, aesthetic medical practices, hair salons, day spas, gyms, and wellness studios. It provides 24/7 conversational reception across WhatsApp Cloud API, Instagram DM, Facebook Messenger, Email, and Web Chat that automates inquiry answering, lead triage, calendar booking, and customer care — eliminating missed appointments and front-desk bottlenecks.
 
 ## Core Capabilities
 
-- **Omnichannel AI Receptionist**: Instant natural-language inquiry response and appointment scheduling via WhatsApp, Instagram DM, SMS, and Web Chat.
+- **Omnichannel AI Receptionist**: Instant natural-language inquiry response and appointment scheduling via WhatsApp, Instagram DM, Facebook Messenger, Email, and Web Chat.
 - **Two-Way Multi-Calendar Sync**: Real-time two-way sync with Google Calendar and Microsoft Outlook. Conflict-free booking prevents double-booking collisions.
 - **CRM & Client Profile Ownership**: Full client profile management, conversation thread history, intake waivers, and no-show tracking. You own 100% of your customer records.
 - **Google Review Booster**: Automated post-appointment follow-ups to drive 5-star Google reviews during the post-service window.
@@ -34,7 +34,7 @@ StarX-Flow serves appointment-driven and high-inquiry businesses:
 
 Three predictable flat-rate monthly plans with zero booking commissions, processed securely via **Polar Payments Inc.** as Merchant of Record:
 - **Starter** ($29/mo): Up to 500 AI conversations, 1,000 contacts, 3 staff seats, full calendar sync
-- **Growth** ($59/mo): Up to 5,000 AI conversations, 5,000 contacts, 10 staff seats, POS/review sync
+- **Growth** ($59/mo): Up to 5,000 AI conversations, 5,000 contacts, 10 staff seats, reputation recovery & CRM sequences
 - **Pro** ($99/mo): Up to 25,000 AI conversations, 25,000 contacts, multi-location routing, dedicated Enterprise SLA
 
 All plans include a 14-day zero-risk trial period. International sales tax, VAT calculation, and receipts are handled automatically by Polar.

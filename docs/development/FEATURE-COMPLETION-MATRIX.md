@@ -44,15 +44,15 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | provider-inference | PARTIALLY IMPLEMENTED | The local provider fixture covers deterministic fallback and a mocked Gemini tool turn. Workspace AI admission now precedes provider execution and saves a human handoff at limit. Authorized live inference remains open. |
 | rag | PARTIALLY IMPLEMENTED | Model-tagged embeddings and lexical handling of legacy vectors have fixture coverage. Hosted model access and a controlled reindex remain open. |
 | ai-actions | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
-| ai-playground | IMPLEMENTED UNVERIFIED | Baseline evidence still applies. |
-| whatsapp | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
-| whatsapp-voice | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
-| baileys | NOT IMPLEMENTED | Baseline evidence still applies. |
+| ai-playground | IMPLEMENTED UNVERIFIED | Baseline evidence still applies. Scheduled for isolated simulation verification in Priority 3. |
+| whatsapp | PARTIALLY IMPLEMENTED | Official Meta WhatsApp Cloud API (v25.0) provider, webhook, media proxy, test send and 24h window tracking committed at `b9a5a4e` (17/17 local tests, 13/13 security tests pass). Live Meta assets remain open. |
+| whatsapp-voice | PARTIALLY IMPLEMENTED | Split under final scope: async voice-note transcription is Mandatory 1.0 (in progress); direct WhatsApp calling is Permanently Removed. |
+| baileys | NOT IMPLEMENTED | Permanently Removed under final owner scope; Render keepalive, QR pairing FAQs and legacy references removed. |
 | instagram | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | messenger | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | email-channel | PARTIALLY IMPLEMENTED | Signed Resend receive events atomically open a workspace staff conversation. Local fixture checks durable staff reply, provider receipt, retry, direct-send workspace guards and atomic outbound quota admission. Hosted send/receive proof remains open. |
-| sms-voice | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
-| pos | NOT IMPLEMENTED | Baseline evidence still applies. |
+| sms-voice | PARTIALLY IMPLEMENTED | Deferred under final owner scope; disabled in production onboarding/connections while preserving reusable verification helpers. |
+| pos | NOT IMPLEMENTED | Deferred under final owner scope (Square/Clover POS unavailable in production; false live marketing claims removed). |
 | mobile-session | BROKEN | Android requires a verified session. CRM, calendar, inbox and dashboard requests carry the selected workspace; local Android compilation passed and fabricated dashboard data was removed. Hosted sign-in, switching and release signing still need verification. |
 | mobile-offline | PARTIALLY IMPLEMENTED | Android appointment cache reads and refreshes are scoped by account and workspace, with a transactional refresh. A local SQLite check passed for separate workspaces, accounts and legacy rows. Android debug build passed. Device and hosted offline recovery remain open. |
 | android-release | BLOCKED | The Android debug build passed. Release signing and distribution require owner access. |

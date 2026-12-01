@@ -21,6 +21,13 @@ function twimlResponse(xmlBody: string, status = 200): NextResponse {
 }
 
 export async function POST(req: NextRequest) {
+  if (process.env.NODE_ENV === 'production' && process.env.ENABLE_DEFERRED_TWILIO_VOICE !== 'true') {
+    return NextResponse.json(
+      { error: { code: 'DEFERRED_FEATURE', message: 'Real-time Twilio voice telephony is deferred from StarX Flow 1.0.' } },
+      { status: 503 }
+    );
+  }
+
   const authToken = process.env.TWILIO_AUTH_TOKEN?.trim();
   if (!authToken) {
     return NextResponse.json(

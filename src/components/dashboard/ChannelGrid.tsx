@@ -41,8 +41,9 @@ const CHANNEL_SERVICES = [
   {
     name: "SMS / Twilio Gateway",
     key: "SMS",
-    desc: "Recover missed calls, send reminders, and dispatch customer follow-ups",
+    desc: "Deferred in 1.0: SMS and Twilio voice telephony are unavailable in production.",
     icon: Phone,
+    deferred: true,
   },
   {
     name: "Instagram Business",
@@ -80,6 +81,7 @@ export function ChannelGrid({ onOpenIntegration }: ChannelGridProps) {
         {CHANNEL_SERVICES.map((ch) => {
           const connectedState = connectedChannels.find((c) => c.channelKey === ch.key);
           const isConnected = connectedState?.isConnected || false;
+          const isDeferred = Boolean((ch as { deferred?: boolean }).deferred);
           const Icon = ch.icon;
 
           return (
@@ -88,7 +90,8 @@ export function ChannelGrid({ onOpenIntegration }: ChannelGridProps) {
               className={cn(
                 CONSOLE_PANEL,
                 "flex flex-col justify-between min-h-[196px] transition-colors",
-                isConnected && "border-[#34d399]/30"
+                isConnected && "border-[#34d399]/30",
+                isDeferred && !isConnected && "opacity-75"
               )}
             >
               <div className="flex items-start justify-between gap-3">
@@ -96,18 +99,22 @@ export function ChannelGrid({ onOpenIntegration }: ChannelGridProps) {
                   <Icon className="w-5 h-5" strokeWidth={1.65} />
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => onOpenIntegration(ch.key)}
-                  className={isConnected ? CONSOLE_BTN_SECONDARY : CONSOLE_BTN_PRIMARY}
-                >
-                  {isConnected ? (
-                    <Wifi className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.65} />
-                  ) : (
-                    <Settings className="w-3.5 h-3.5" strokeWidth={1.65} />
-                  )}
-                  <span>{isConnected ? "Configure" : "Connect"}</span>
-                </button>
+                {isDeferred && !isConnected ? (
+                  <span className={CONSOLE_BADGE_MUTED}>Deferred</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onOpenIntegration(ch.key)}
+                    className={isConnected ? CONSOLE_BTN_SECONDARY : CONSOLE_BTN_PRIMARY}
+                  >
+                    {isConnected ? (
+                      <Wifi className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.65} />
+                    ) : (
+                      <Settings className="w-3.5 h-3.5" strokeWidth={1.65} />
+                    )}
+                    <span>{isConnected ? "Configure" : "Connect"}</span>
+                  </button>
+                )}
               </div>
 
               <div className="mt-4 flex-1">

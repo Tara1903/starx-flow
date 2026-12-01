@@ -3,11 +3,20 @@
   "branch": "codex/road-to-production",
   "approvedProductScope": {
     "decisionDate": "2026-12-01",
-    "identity": "Independent AI-powered operating system for European service SMBs; nonregulated appointment-driven businesses first",
-    "included": "Account, five communication channels, bounded Gemini/NVIDIA AI, full core CRM, internal/Google/Microsoft scheduling, automation, orders/tasks, analytics, existing Polar plans, operational Android and audited administration",
-    "sequence": "Web chat and email, then WhatsApp flagship, Instagram and Messenger; one authorized live AI provider first",
-    "deferred": "Customer deposits until tenant-merchant verification; advanced voice, AI fleet, automated lead discovery, POS, inventory expansion and general ERP",
+    "identity": "Independent AI-powered business operating system for European service SMBs",
+    "included": "Account/OTP/OAuth/recovery, workspaces/team/RBAC, WhatsApp Cloud API & voice-note transcription, Instagram, Messenger, Resend email, web chat widget, unified inbox, AI receptionist/support/sales/booking, Gemini & NVIDIA, RAG, validated AI actions, AI Playground, Autonomous AI agent fleet, Automated Lead Finder, full core CRM (leads/deals/sequences/segmentation/tasks/pipelines), scheduling & internal/Google/Microsoft calendars, digital waivers & health intake (synthetic/gated), automation workflows, post-visit & reputation recovery, Business OS overview, orders, analytics, Polar subscriptions/quotas/invoices, GDPR export/erasure, operational Android app (offline sync + push notifications), platform admin & security/recovery",
+    "removed": "Direct WhatsApp calling, Baileys connectivity, and WhatsApp Web linked-device/QR pairing paths",
+    "sequence": "Scope alignment & rejected removal, core workflows, intelligent capabilities (AI fleet, Lead Finder, voice-note transcription, Playground, sequences), privacy & waivers/GDPR, Android offline & push completion, production hardening",
+    "deferred": "SMS and Twilio integration, advanced real-time voice AI, Square and Clover POS integrations, advanced inventory management, general ERP functionality, native iOS distribution (KMP compatibility preserved), and customer deposit settlement until tenant-merchant verification",
     "source": "docs/development/APPROVED-1.0-SCOPE.md"
+  },
+  "antigravityHandover": {
+    "handoverStartedAt": "2026-12-01T14:31:31+05:30",
+    "codexFinalCommit": "c876a5d65770a0c27265914281a1e261c57c4541",
+    "preHandoverWorkingTreeCommit": "b9a5a4e",
+    "agent": "Google Antigravity",
+    "model": "Gemini 4 Hydrogen (High)",
+    "handoverLog": "docs/antigravity-handover/HANDOVER-LOG.md"
   },
   "auditManifest": {
     "docs/audit/00-EXECUTIVE-SUMMARY.md": "b15d4bbd52c2246b9714f334628d4db9526db229c017333f8d713bfeda82ebb3",

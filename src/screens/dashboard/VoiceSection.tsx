@@ -341,7 +341,7 @@ export function VoiceSection() {
       <div className={cn(CONSOLE_BADGE_LIVE, "w-full justify-start rounded-xl px-4 py-3 text-xs leading-relaxed")}>
         <Info className="w-4 h-4 shrink-0" />
         <span>
-          <strong className="font-semibold">Live Voice AI Simulator (PSTN, WhatsApp Calling &amp; Public Voice Chat: Coming Soon):</strong> Test spoken multi-turn AI turns at $0 cost below with full Business Profile, Hybrid RAG &amp; CRM tools.
+          <strong className="font-semibold">Voice AI Simulator (Live PSTN &amp; Real-Time Voice AI Deferred):</strong> Test multi-turn AI voice scripts in an isolated local simulator below with full Business Profile, Hybrid RAG &amp; CRM context. Live telephony is disabled in 1.0.
         </span>
       </div>
 

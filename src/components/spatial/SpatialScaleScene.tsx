@@ -102,13 +102,13 @@ export function SpatialScaleScene() {
             </div>
 
             <p className="text-sm sm:text-base text-zinc-300 leading-relaxed mb-6">
-              Coordinate complex staff rosters across multiple treatment rooms. Route inquiries by practitioner specialty, balance booking loads, and sync with Square &amp; Clover POS.
+              Coordinate complex staff rosters across multiple treatment rooms. Route inquiries by practitioner specialty, balance booking loads, and sync with Google Calendar and Microsoft Outlook.
             </p>
 
             <div className="space-y-3 pt-4 border-t border-white/10 mb-8">
               {[
                 "Multi-practitioner calendar routing & room allocation",
-                "Square & Clover POS synchronization",
+                "Google Calendar & Microsoft Outlook synchronization",
                 "Google Review Booster lifting clinic local search rank",
                 "Predictable flat rates ($59 - $99/mo) with zero commission take",
               ].map((item, idx) => (

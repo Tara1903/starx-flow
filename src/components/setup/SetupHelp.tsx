@@ -10,8 +10,8 @@ interface FAQ {
 
 const FAQS: FAQ[] = [
   {
-    q: "How does the WhatsApp QR connection work?",
-    a: "We initiate a secure, containerized session on our servers. When you scan the QR code with your phone, WhatsApp links it as a companion device, exactly like WhatsApp Web. No personal data is stored."
+    q: "How does the Official WhatsApp Cloud API connection work?",
+    a: "Connect your WhatsApp Business Account securely via Meta OAuth or paste your Phone Number ID and Access Token from Meta Business Suite. Credentials are encrypted with AES-256-GCM on the server."
   },
   {
     q: "Can I connect my personal Instagram account?",

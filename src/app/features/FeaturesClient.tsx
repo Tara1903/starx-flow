@@ -56,7 +56,7 @@ export function FeaturesClient() {
       mockSyncs: [
         { name: "Google Calendar", status: "Connected • 0.2s sync latency", active: true },
         { name: "Microsoft Outlook 365", status: "Connected • Bi-directional lock", active: true },
-        { name: "Square POS / Clover Schedulers", status: "Connected • Webhook active", active: true },
+        { name: "Internal Booking Engine", status: "Active • PostgreSQL lock", active: true },
       ],
     },
     {

@@ -161,7 +161,7 @@ export default function WhatsAppStep() {
             {connectionMode === 'meta' ? (
               <div className="p-6 mb-6 w-full rounded-2xl border border-blue-500/20 bg-blue-500/[0.02] flex flex-col items-center text-center">
                 <p className="text-sm text-zinc-400 mb-4">
-                  Securely connect your WhatsApp Business Cloud account via signed server OAuth with AES-256-GCM encryption. Live WhatsApp voice calling is coming soon.
+                  Securely connect your WhatsApp Business Cloud account via signed server OAuth with AES-256-GCM encryption. Supports messaging and inbound voice-note transcription.
                 </p>
                 
                 <button

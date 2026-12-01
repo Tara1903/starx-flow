@@ -262,12 +262,12 @@ export function ProductClient() {
                   Staff Calendar Sync
                 </h3>
                 <p className="text-[#b8c9bd] leading-relaxed mb-6 font-normal text-sm sm:text-base">
-                  Two-way sync that never fails. Instantly lock and update calendar availability across Google, Outlook, Square, and Clover systems across your entire provider team.
+                  Two-way sync that never fails. Instantly lock and update calendar availability across Google Calendar and Microsoft Outlook across your entire provider team.
                 </p>
                 <ul className="space-y-3 mb-2 text-sm">
                   {[
                     "Google Calendar & Microsoft Outlook official OAuth",
-                    "Square POS & Clover POS sync protocols",
+                    "Internal booking & staff availability engine",
                     "Double-booking prevention with exclusion locks",
                   ].map((item) => (
                     <li key={item} className="flex items-center gap-3 text-emerald-100/90">
