@@ -16,6 +16,10 @@ docs/
 .agents/
 .gemini/
 
+# Environment files belong in the deployment environment.
+.env
+.env.*
+
 # Mobile and Gradle build artifacts
 mobile/
 .gradle/
