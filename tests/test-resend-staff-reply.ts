@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { NextRequest } from 'next/server';
 
 // Set disposable configuration before importing the clients. Never load .env files here.
 process.env.SUPABASE_URL = 'http://127.0.0.1:9';
@@ -91,6 +92,22 @@ try {
   assert.equal(sent.message.status, 'delivered');
   assert.equal(messageStatus, 'delivered');
   assert.equal(providerCalls, 2);
+
+  const { setTestStaffSession } = await import('../src/lib/auth/serverAuth');
+  const { POST: directSend } = await import('../src/app/api/integrations/email/send/route');
+  setTestStaffSession({ user: { id: ownerId, email: 'owner@example.test' }, organizationId, role: 'owner' });
+  try {
+    const request = (to: string) => new NextRequest('http://127.0.0.1/api/integrations/email/send', {
+      method: 'POST', body: JSON.stringify({ to, subject: 'Appointment request', text: 'Follow-up', conversationId }),
+    });
+    assert.equal((await directSend(request('other@example.test'))).status, 403);
+    assert.equal(providerCalls, 2, 'A mismatched conversation recipient cannot trigger provider delivery');
+    delete process.env.RESEND_API_KEY;
+    assert.equal((await directSend(request(recipient))).status, 502);
+    assert.equal(providerCalls, 2, 'Missing provider must not report simulated delivery');
+  } finally {
+    setTestStaffSession(null);
+  }
   console.log('Staff email reply passed: durable write gate, provider failure and retry, verified recipient, provider receipt.');
 } finally {
   globalThis.fetch = oldFetch;
