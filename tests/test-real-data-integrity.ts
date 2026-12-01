@@ -1,25 +1,10 @@
-import fs from 'node:fs';
 import { NextRequest } from 'next/server';
-
-if (fs.existsSync('.env')) {
-  fs.readFileSync('.env', 'utf8')
-    .split('\n')
-    .forEach((line) => {
-      const match = line.match(/^([A-Za-z0-9_]+)\s*=\s*(.*)$/);
-      if (match && !process.env[match[1]]) {
-        process.env[match[1]] = match[2].trim().replace(/^['"]|['"]$/g, '');
-      }
-    });
-}
 
 import {
   createIdempotencyKey,
   extractIdempotencyKey,
   runWithIdempotency,
 } from '@/lib/idempotency';
-import { setTestStaffSession } from '@/lib/auth/serverAuth';
-import { POST as ordersPOST } from '@/app/api/orders/route';
-import { useOrderStore } from '@/store/orderStore';
 
 let passed = 0;
 let failed = 0;
@@ -35,6 +20,24 @@ function assert(condition: boolean, label: string) {
 }
 
 async function runTests() {
+  process.env.SUPABASE_URL = 'http://127.0.0.1:9';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'synthetic-integrity-fixture';
+  const originalFetch = globalThis.fetch;
+  const writes: Record<string, unknown>[] = [];
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input, 'http://127.0.0.1:9');
+    if (url.origin !== 'http://127.0.0.1:9') throw new Error('Unexpected fixture origin');
+    if (url.pathname === '/api/orders') return Response.json({ error: 'Sign in to view orders' }, { status: 401 });
+    if (url.pathname === '/rest/v1/orders' && init?.method === 'POST') {
+      const row = JSON.parse(String(init.body));
+      writes.push(row);
+      return Response.json({ ...row, id: 'fixture-order' });
+    }
+    throw new Error('Unexpected fixture request');
+  };
+  const { setTestStaffSession } = await import('@/lib/auth/serverAuth');
+  const { POST: ordersPOST, PATCH: ordersPATCH } = await import('@/app/api/orders/route');
+  const { useOrderStore } = await import('@/store/orderStore');
   console.log('================================================================');
   console.log(' REAL-DATA INTEGRITY, EMPTY STATE & IDEMPOTENCY TEST SUITE');
   console.log('================================================================\n');
@@ -120,8 +123,9 @@ async function runTests() {
     // 3. Honest API validation & zero synthetic 200 fallbacks
     console.log('\n3. Honest API Validation & Store Empty-State Behavior');
     setTestStaffSession({
-      user: { id: 'owner-user-1', email: 'owner@starx.test' },
-      organizationId: 'org-alpha',
+      user: { id: '11111111-1111-4111-8111-111111111111', email: 'owner@starx.test' },
+      organizationId: '22222222-2222-4222-8222-222222222222',
+      memberships: [{ organization_id: '22222222-2222-4222-8222-222222222222', role: 'owner' }],
       role: 'owner',
     });
 
@@ -133,9 +137,29 @@ async function runTests() {
       })
     );
     assert(
-      badOrderRes.status === 400,
-      'POST /api/orders rejects empty items array with HTTP 400 instead of synthetic fallback'
+      badOrderRes.status === 422 && writes.length === 0,
+      'POST /api/orders rejects an empty items array before storage'
     );
+
+    const create = (price: number) => ordersPOST(new NextRequest('http://localhost/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': keyA },
+      body: JSON.stringify({ customerName: 'Fixture Customer', items: [{ name: 'Service', quantity: 3, price }] }),
+    }));
+    const created = await create(12.34);
+    const replay = await create(12.34);
+    const conflict = await create(12.35);
+    assert(created.status === 201 && replay.status === 200 && conflict.status === 409 &&
+      writes.length === 1 && writes[0].total_amount === 37.02 &&
+      writes[0].user_id === '11111111-1111-4111-8111-111111111111' &&
+      writes[0].organization_id === '22222222-2222-4222-8222-222222222222',
+      'Order creation binds creator and workspace, calculates totals and rejects conflicting replays');
+    const settlement = await ordersPATCH(new NextRequest('http://localhost/api/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId: '33333333-3333-4333-8333-333333333333', status: 'completed', paymentStatus: 'paid' }),
+    }));
+    assert(settlement.status === 422, 'Fulfillment updates reject unverified settlement changes');
 
     // Verify client orderStore starts empty & cleanly handles unauthenticated fetch without injecting fake rows
     await useOrderStore.getState().fetchOrders();
@@ -144,11 +168,12 @@ async function runTests() {
       Array.isArray(orderState.orders) &&
         orderState.orders.length === 0 &&
         orderState.hasFetched === true &&
-        orderState.error === null,
+        orderState.error === 'Sign in to view orders',
       'useOrderStore initializes empty without seeded fake orders when signed out'
     );
   } finally {
     setTestStaffSession(null);
+    globalThis.fetch = originalFetch;
   }
 
   console.log(`\nReal-Data Integrity Summary: ${passed} passed, ${failed} failed`);
