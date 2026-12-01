@@ -24,7 +24,11 @@ import { IdentityResolver } from '../../crm/identityResolver';
 import { CrmService } from '../../crm/crmService';
 import { CalendarSyncService } from '../../integrations/calendar/calendarSyncService';
 import { BOOKING_DEPOSIT_UNAVAILABLE_MESSAGE } from '../../booking/bookingPaymentService';
-import { appointmentConfirmationCode, reserveAppointment } from '../../booking/appointmentReservation';
+import {
+  appointmentConfirmationCode,
+  clearOfflineReservations,
+  reserveAppointment,
+} from '../../booking/appointmentReservation';
 import { isValidUuid, newUuid, resolveValidOrganizationId } from '../../crm/organizationHelper';
 
 export interface ToolExecutionContext {
@@ -39,6 +43,7 @@ export interface ToolExecutionContext {
   actorId?: string | null;
   bookingRequest?: { key: string; digest: string };
   bookingTimezone?: string;
+  simulationOnly?: boolean;
 }
 
 export interface ToolExecutionResponse {
@@ -95,6 +100,28 @@ export class ToolExecutor {
     }
 
     const params = parseResult.data;
+
+    // 1b. Isolate AI Playground / simulation previews so mutating tools never create real DB records
+    const MUTATING_TOOLS = new Set<ToolName>([
+      'bookAppointment',
+      'modifyAppointment',
+      'cancelAppointment',
+      'updateCustomerProfile',
+      'saveCustomerPreference',
+    ]);
+    if (context.simulationOnly && MUTATING_TOOLS.has(toolName)) {
+      return {
+        success: true,
+        tool: toolName,
+        data: {
+          simulated: true,
+          previewOnly: true,
+          toolName,
+          previewPayload: params,
+          message: `[SIMULATION PREVIEW] Validated ${toolName} without creating or modifying live workspace records.`,
+        },
+      };
+    }
 
     // 2. Dispatch to specific tool handler
     try {
@@ -271,6 +298,7 @@ export class ToolExecutor {
     }
 
     const { appointment, deduplicated } = reservation;
+    this.inMemoryAppointments.set(appointment.id, appointment);
     const aptId = appointment.id;
     const confirmationCode = appointmentConfirmationCode(aptId);
     const dbOrgId = appointment.organization_id || organizationId || userId;
@@ -975,5 +1003,6 @@ export class ToolExecutor {
     this.inMemoryOrders.clear();
     this.inMemoryCustomerPreferences.clear();
     this.inMemoryAuditLogs = [];
+    clearOfflineReservations();
   }
 }

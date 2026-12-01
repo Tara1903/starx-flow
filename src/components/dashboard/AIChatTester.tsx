@@ -29,6 +29,8 @@ interface PlaygroundMessage {
 interface SandboxApiResponse {
   success: boolean;
   configured: boolean;
+  simulationMode?: boolean;
+  providerMode?: "live_model" | "rule_fallback";
   reply: string;
   model: string;
   provider: string;
@@ -129,7 +131,7 @@ export function AIChatTester() {
           <span className="text-xs font-medium text-[#edf0ee]">
             {selected ? `${selected.name} live simulator` : "AI intelligence simulator"}
           </span>
-          <span className={CONSOLE_BADGE_LIVE}>Hybrid RAG + CRM</span>
+          <span className={CONSOLE_BADGE_LIVE}>Simulation Only · No Live Writes</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -309,7 +311,7 @@ export function AIChatTester() {
           </button>
         </div>
         <p className="text-[11px] text-[#8c9890]">
-          Sandbox responses use live KB, memory, and tool trace data without messaging external customers.
+          Isolated simulation mode: tests live KB, memory, and tool previews without creating real appointments, orders, or outbound messages.
         </p>
       </div>
     </div>

@@ -1,8 +1,16 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { Appointment } from '@/types/database';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { CalendarSyncService } from '@/lib/integrations/calendar/calendarSyncService';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
+
+const offlineAppointments: Appointment[] = [];
+const offlineIdempotencyMap = new Map<string, { requestHash: string; appointment: Appointment }>();
+
+export function clearOfflineReservations(): void {
+  offlineAppointments.length = 0;
+  offlineIdempotencyMap.clear();
+}
 
 type Reservation = {
   userId: string;
@@ -33,6 +41,12 @@ export function appointmentConfirmationCode(id: string): string {
 }
 
 export async function readAppointmentReplay(organizationId: string, request: NonNullable<Reservation['request']>) {
+  if (!isSupabaseAdminConfigured) {
+    if (process.env.NODE_ENV === 'production') return null;
+    const hit = offlineIdempotencyMap.get(`${organizationId}:${hash(request.key)}`);
+    if (!hit) return null;
+    return hit.requestHash === hash(request.digest) ? { appointment: hit.appointment } : { keyReused: true };
+  }
   const { data, error } = await supabaseAdmin.from('appointments')
     .select('id,status,start_time,end_time,service_name,booking_request_hash')
     .eq('organization_id', organizationId).eq('booking_request_key', hash(request.key)).maybeSingle();
@@ -49,7 +63,59 @@ export async function reserveAppointment(input: Reservation): Promise<Reservatio
   }
 
   const unavailable = { code: 'BOOKING_UNAVAILABLE', error: 'Could not reserve this appointment. Try again shortly.' } as const;
-  if (!isSupabaseAdminConfigured || !isValidUuid(input.userId) || !isValidUuid(input.organizationId)) {
+  if (!isSupabaseAdminConfigured) {
+    if (process.env.NODE_ENV === 'production') return unavailable;
+    const orgId = input.organizationId || input.userId;
+    if (input.request) {
+      const idemKey = `${orgId}:${hash(input.request.key)}`;
+      const hit = offlineIdempotencyMap.get(idemKey);
+      if (hit) {
+        if (hit.requestHash !== hash(input.request.digest)) {
+          return { code: 'IDEMPOTENCY_KEY_REUSED', error: 'This booking request key was already used with different details.' };
+        }
+        return { appointment: hit.appointment, deduplicated: true };
+      }
+    }
+    const conflict = offlineAppointments.some(
+      (a) =>
+        a.organization_id === orgId &&
+        a.status !== 'cancelled' &&
+        start < Date.parse(a.end_time) &&
+        end > Date.parse(a.start_time)
+    );
+    if (conflict) {
+      return { code: 'SLOT_CONFLICT', error: 'An active appointment already occupies this time window.' };
+    }
+    const nowIso = new Date().toISOString();
+    const appointment: Appointment = {
+      id: randomUUID(),
+      user_id: input.userId,
+      organization_id: orgId,
+      lead_id: input.leadId || null,
+      customer_name: input.customerName,
+      customer_phone: input.customerPhone || null,
+      customer_email: input.customerEmail || null,
+      service_name: input.serviceName,
+      start_time: new Date(start).toISOString(),
+      end_time: new Date(end).toISOString(),
+      timezone: input.timezone || 'UTC',
+      status: input.status,
+      notes: input.notes || null,
+      reminder_sent: false,
+      created_at: nowIso,
+      updated_at: nowIso,
+    };
+    offlineAppointments.push(appointment);
+    if (input.request) {
+      offlineIdempotencyMap.set(`${orgId}:${hash(input.request.key)}`, {
+        requestHash: hash(input.request.digest),
+        appointment,
+      });
+    }
+    return { appointment, deduplicated: false };
+  }
+
+  if (!isValidUuid(input.userId) || !isValidUuid(input.organizationId)) {
     return unavailable;
   }
 

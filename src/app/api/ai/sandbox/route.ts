@@ -82,6 +82,7 @@ export async function POST(req: NextRequest) {
       enableTools,
       includeTrace: true,
       actorType: 'staff',
+      simulationOnly: true,
     });
 
     const configured =
@@ -91,6 +92,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       configured,
+      simulationMode: true,
+      providerMode: result.provider === 'fallback' ? 'rule_fallback' : 'live_model',
       reply: result.replyText,
       model: result.model,
       provider: result.provider,

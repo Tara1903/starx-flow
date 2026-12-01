@@ -70,6 +70,7 @@ export interface AgentExecutionInput {
   knowledgeCategories?: string[];
   requireHumanApproval?: boolean;
   maxExecutionSteps?: number;
+  simulationOnly?: boolean;
 }
 
 export interface ToolExecutionRecord {

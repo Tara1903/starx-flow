@@ -157,6 +157,8 @@ interface AuthState {
   ) => Promise<{ error: string | null; user?: UserProfile; isNewUser?: boolean; confirmationRequired?: boolean }>;
   logout: () => Promise<void>;
   initSession: () => Promise<void>;
+  requestPasswordReset: (email: string, redirectTo?: string) => Promise<{ error: string | null }>;
+  completePasswordReset: (newPassword: string) => Promise<{ error: string | null }>;
 
   // Workflows
   fetchWorkflows: () => Promise<void>;
@@ -743,6 +745,43 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await supabase.auth.signOut();
     }
     if (get().isLoggedIn || get().user) clearSignedOutSession();
+  },
+
+  /* ─── PASSWORD RECOVERY ─── */
+  requestPasswordReset: async (email, redirectTo) => {
+    if (!isSupabaseConfigured) {
+      return { error: 'Authentication service is not configured.' };
+    }
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      return { error: 'Please enter a valid email address.' };
+    }
+    try {
+      const origin = typeof window !== 'undefined' ? window.location.origin : 'https://starx-flow.runs-on.dev';
+      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+        redirectTo: redirectTo || `${origin}/auth/reset-password`,
+      });
+      if (error) return { error: error.message };
+      return { error: null };
+    } catch (e: any) {
+      return { error: e?.message || 'Could not send password recovery email.' };
+    }
+  },
+
+  completePasswordReset: async (newPassword) => {
+    if (!isSupabaseConfigured) {
+      return { error: 'Authentication service is not configured.' };
+    }
+    if (!newPassword || newPassword.length < 8) {
+      return { error: 'Password must be at least 8 characters.' };
+    }
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) return { error: error.message };
+      return { error: null };
+    } catch (e: any) {
+      return { error: e?.message || 'Could not update password.' };
+    }
   },
 
   /* ─── FETCH WORKFLOWS ─── */

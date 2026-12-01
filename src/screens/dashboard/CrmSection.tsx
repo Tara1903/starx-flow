@@ -143,6 +143,10 @@ export function CrmSection() {
   });
   const [submittingCustomer, setSubmittingCustomer] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
+  const [segmentFilter, setSegmentFilter] = useState<'all' | 'high_fit' | 'contactable' | 'active_pipeline' | 'opted_in'>('all');
+  const [segmentSeqId, setSegmentSeqId] = useState<string>('');
+  const [segmentNotice, setSegmentNotice] = useState<string | null>(null);
+  const [enrollingSegment, setEnrollingSegment] = useState(false);
 
   // New Deal Modal State
   const [showDealModal, setShowDealModal] = useState(false);
@@ -183,9 +187,21 @@ export function CrmSection() {
       const matchesStatus = statusFilter === 'all' || lead.status === statusFilter;
       const matchesSource = sourceFilter === 'all' || lead.source === sourceFilter;
       const matchesOwner = ownerFilter === 'all' || lead.owner_id === ownerFilter;
-      return matchesSearch && matchesStatus && matchesSource && matchesOwner;
+      const isHighFit = Number(lead.score || 0) >= 70;
+      const isContactable = Boolean(lead.email || lead.phone);
+      const isActivePipe = lead.status === 'new' || lead.status === 'contacted' || lead.status === 'qualified';
+      const isOptedIn =
+        (lead as any).enrichment_data?.marketingOptIn === true ||
+        (lead.source !== 'outbound_finder' && (lead as any).enrichment_data?.consentStatus !== 'not_opted_in');
+      const matchesSegment =
+        segmentFilter === 'all' ||
+        (segmentFilter === 'high_fit' && isHighFit) ||
+        (segmentFilter === 'contactable' && isContactable) ||
+        (segmentFilter === 'active_pipeline' && isActivePipe) ||
+        (segmentFilter === 'opted_in' && isOptedIn);
+      return matchesSearch && matchesStatus && matchesSource && matchesOwner && matchesSegment;
     });
-  }, [leads, searchQuery, statusFilter, sourceFilter, ownerFilter]);
+  }, [leads, searchQuery, statusFilter, sourceFilter, ownerFilter, segmentFilter]);
 
   const resetCustomerModal = () => {
     setShowAddModal(false);
@@ -403,6 +419,18 @@ export function CrmSection() {
             {activeTab === 'directory' && (
               <>
                 <select
+                  aria-label="Filter by segment"
+                  value={segmentFilter}
+                  onChange={(e) => setSegmentFilter(e.target.value as any)}
+                  className={cn(CONSOLE_INPUT, 'px-2.5 py-1.5 text-xs cursor-pointer')}
+                >
+                  <option value="all">All segments</option>
+                  <option value="high_fit">High fit (70+)</option>
+                  <option value="contactable">Contactable</option>
+                  <option value="active_pipeline">Active pipeline</option>
+                  <option value="opted_in">Opt-in eligible</option>
+                </select>
+                <select
                   aria-label="Filter by status"
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
@@ -478,10 +506,58 @@ export function CrmSection() {
 
       {activeTab === 'directory' && (
         <div className={CONSOLE_PANEL_FLUSH}>
-          <div className="px-4 py-3 border-b border-[#edf0ee]/[0.08] flex items-center justify-between">
-            <h2 className="text-sm font-medium text-[#edf0ee]">Customer directory</h2>
-            <span className="text-xs text-[#8c9890]">{filteredLeads.length} records</span>
+          <div className="px-4 py-3 border-b border-[#edf0ee]/[0.08] flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-medium text-[#edf0ee]">Customer directory & segmentation</h2>
+              <span className="text-xs text-[#8c9890]">{filteredLeads.length} records in segment</span>
+            </div>
+            {sequences.length > 0 && filteredLeads.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Sequence for segment enrollment"
+                  value={segmentSeqId}
+                  onChange={(e) => setSegmentSeqId(e.target.value)}
+                  className={cn(CONSOLE_INPUT, 'px-2.5 py-1.5 text-xs cursor-pointer')}
+                >
+                  <option value="">Enroll segment in sequence...</option>
+                  {sequences.map((seq) => (
+                    <option key={seq.id} value={seq.id}>
+                      {seq.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={!segmentSeqId || enrollingSegment}
+                  onClick={async () => {
+                    if (!segmentSeqId) return;
+                    setEnrollingSegment(true);
+                    setSegmentNotice(null);
+                    const res = await enrollLeadsInSequence(
+                      segmentSeqId,
+                      filteredLeads.slice(0, 100).map((l) => l.id)
+                    );
+                    setEnrollingSegment(false);
+                    if (!res.error) {
+                      setSegmentNotice(
+                        `Enrolled ${res.enrolled} lead(s); skipped ${res.skipped} (duplicates or unconsented directory contacts).`
+                      );
+                    } else {
+                      setSegmentNotice(res.error || 'Segment enrollment failed.');
+                    }
+                  }}
+                  className={CONSOLE_BTN_SECONDARY}
+                >
+                  {enrollingSegment ? 'Enrolling...' : 'Enroll segment'}
+                </button>
+              </div>
+            )}
           </div>
+          {segmentNotice && (
+            <div className="px-4 py-2 text-xs text-[#4cc38a] border-b border-[#edf0ee]/[0.06] bg-[#4cc38a]/5">
+              {segmentNotice}
+            </div>
+          )}
 
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">

@@ -63,16 +63,37 @@ export function BusinessOSSection() {
   const [runLoopLogs, setRunLoopLogs] = useState<
     { id: string; time: string; module: string; message: string; type: "success" | "info" | "warning" }[]
   >([]);
+  const [liveOpsSummary, setLiveOpsSummary] = useState<{
+    totalLeads: number;
+    upcomingBookings: number;
+    openTasks: number;
+    activeSequences: number;
+    totalAiRuns: number;
+  } | null>(null);
 
   const loadLiveTelemetry = async () => {
     const [analyticsRes, profileRes] = await Promise.all([
-      crmFetch<{ recentLogs?: typeof runLoopLogs }>("/api/analytics/summary"),
+      crmFetch<{
+        recentLogs?: typeof runLoopLogs;
+        aiTelemetry?: { totalRuns?: number };
+        operations?: { openTasks?: number; activeSequenceEnrollments?: number };
+        revenueAndCrm?: { totalLeads?: number; upcomingBookings?: number };
+      }>("/api/analytics/summary"),
       crmFetch<{
         profile?: { autonomyMode?: "max" | "human"; leadEnrichment?: boolean; selfTuning?: boolean };
       }>("/api/settings/profile"),
     ]);
-    if (analyticsRes.ok && Array.isArray(analyticsRes.data?.recentLogs)) {
-      setRunLoopLogs(analyticsRes.data.recentLogs);
+    if (analyticsRes.ok && analyticsRes.data) {
+      if (Array.isArray(analyticsRes.data.recentLogs)) {
+        setRunLoopLogs(analyticsRes.data.recentLogs);
+      }
+      setLiveOpsSummary({
+        totalLeads: analyticsRes.data.revenueAndCrm?.totalLeads ?? 0,
+        upcomingBookings: analyticsRes.data.revenueAndCrm?.upcomingBookings ?? 0,
+        openTasks: analyticsRes.data.operations?.openTasks ?? 0,
+        activeSequences: analyticsRes.data.operations?.activeSequenceEnrollments ?? 0,
+        totalAiRuns: analyticsRes.data.aiTelemetry?.totalRuns ?? 0,
+      });
     }
     if (profileRes.ok && profileRes.data?.profile) {
       if (profileRes.data.profile.autonomyMode) setAutonomyMode(profileRes.data.profile.autonomyMode);
@@ -574,22 +595,35 @@ export function BusinessOSSection() {
               <span className={CONSOLE_BADGE_LIVE}>Workspace active</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 tabular-nums">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 tabular-nums">
               <div className={cn(CONSOLE_SUBCARD, "p-3.5 flex flex-col justify-between space-y-1")}>
-                <span className="text-xs text-[#8c9890]">Business rules indexed</span>
-                <span className="text-lg font-semibold text-[#edf0ee]">{businessMemories.length}</span>
-              </div>
-
-              <div className={cn(CONSOLE_SUBCARD, "p-3.5 flex flex-col justify-between space-y-1")}>
-                <span className="text-xs text-[#8c9890]">Active vs achieved goals</span>
+                <span className="text-xs text-[#8c9890]">CRM contacts</span>
                 <span className="text-lg font-semibold text-[#edf0ee]">
-                  {activeGoalsCount} active · {achievedGoalsCount} done
+                  {liveOpsSummary ? liveOpsSummary.totalLeads : "—"}
                 </span>
               </div>
 
               <div className={cn(CONSOLE_SUBCARD, "p-3.5 flex flex-col justify-between space-y-1")}>
-                <span className="text-xs text-[#8c9890]">Run loop entries</span>
-                <span className="text-lg font-semibold text-[#edf0ee]">{runLoopLogs.length}</span>
+                <span className="text-xs text-[#8c9890]">Upcoming bookings</span>
+                <span className="text-lg font-semibold text-[#edf0ee]">
+                  {liveOpsSummary ? liveOpsSummary.upcomingBookings : "—"}
+                </span>
+              </div>
+
+              <div className={cn(CONSOLE_SUBCARD, "p-3.5 flex flex-col justify-between space-y-1")}>
+                <span className="text-xs text-[#8c9890]">Active sequences & AI runs</span>
+                <span className="text-lg font-semibold text-[#edf0ee]">
+                  {liveOpsSummary
+                    ? `${liveOpsSummary.activeSequences} seq · ${liveOpsSummary.totalAiRuns} runs`
+                    : "—"}
+                </span>
+              </div>
+
+              <div className={cn(CONSOLE_SUBCARD, "p-3.5 flex flex-col justify-between space-y-1")}>
+                <span className="text-xs text-[#8c9890]">Goals & rules</span>
+                <span className="text-lg font-semibold text-[#edf0ee]">
+                  {activeGoalsCount} active · {businessMemories.length} rules
+                </span>
               </div>
             </div>
           </div>

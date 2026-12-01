@@ -9,7 +9,23 @@ import {
 import type { WhatsAppWebhookStatusEvent } from '@/lib/integrations/whatsapp/types';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { AIProvider } from '@/lib/ai/provider';
+import { UsageService } from '@/lib/usage';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
+
+const ALLOWED_VOICE_NOTE_MIMES = new Set([
+  'audio/ogg',
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/mp4',
+  'audio/aac',
+  'audio/amr',
+  'audio/wav',
+  'audio/webm',
+]);
+
+function normalizeAudioMime(raw?: string | null): string {
+  return String(raw || 'audio/ogg').split(';')[0].trim().toLowerCase();
+}
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -262,10 +278,11 @@ export async function POST(request: Request) {
         });
       }
 
-      // Optional zero-telephony-cost WhatsApp voice note transcription before ingestion
+      // Asynchronous WhatsApp voice-note pipeline: retrieve -> validate -> transcribe -> associate -> AI/handoff
       const audioAttachment = canonicalEvent.message.attachments?.find(
         (att) => att.type === 'audio' && String(att.url || '').startsWith('meta-media://')
       );
+      let voiceNoteTranscriptionFailed = false;
       if (audioAttachment) {
         const mediaId = String(audioAttachment.url).replace('meta-media://', '').trim();
         if (mediaId) {
@@ -277,17 +294,61 @@ export async function POST(request: Request) {
               phoneNumberId,
               maxBytes: 4 * 1024 * 1024,
             });
-            if (buffer.length > 0) {
+            const normalizedMime = normalizeAudioMime(metadata.mimeType || audioAttachment.mimeType);
+            if (!ALLOWED_VOICE_NOTE_MIMES.has(normalizedMime)) {
+              voiceNoteTranscriptionFailed = true;
+              canonicalEvent.metadata = {
+                ...canonicalEvent.metadata,
+                transcriptionStatus: 'unsupported_format',
+                audioRetention: 'transient_memory_only',
+              };
+              canonicalEvent.message.text =
+                '[Voice Note received — unsupported audio format; staff review required]';
+            } else if (buffer.length > 0) {
               const transcript = await AIProvider.transcribeAudio(
                 buffer.toString('base64'),
-                metadata.mimeType || audioAttachment.mimeType || 'audio/ogg'
+                normalizedMime
               );
               if (transcript) {
                 canonicalEvent.message.text = `[Voice Note Transcript]: ${transcript}`;
+                canonicalEvent.metadata = {
+                  ...canonicalEvent.metadata,
+                  transcriptionStatus: 'transcribed',
+                  audioMimeType: normalizedMime,
+                  audioBytes: buffer.length,
+                  audioRetention: 'transient_memory_only',
+                };
+                if (ws.userId) {
+                  await UsageService.recordUsage({
+                    userId: ws.userId,
+                    organizationId: ws.organizationId,
+                    metricType: 'voice_minutes',
+                    quantity: 1,
+                    idempotencyKey: `wa-voice:${canonicalEvent.message.messageId}`,
+                    metadata: { mediaId, mimeType: normalizedMime, bytes: buffer.length },
+                  }).catch(() => {});
+                }
+              } else {
+                voiceNoteTranscriptionFailed = true;
+                canonicalEvent.metadata = {
+                  ...canonicalEvent.metadata,
+                  transcriptionStatus: 'provider_unavailable',
+                  audioRetention: 'transient_memory_only',
+                };
+                canonicalEvent.message.text =
+                  '[Voice Note received — automatic transcription unavailable; review audio attachment]';
               }
             }
-          } catch {
-            // Non-blocking fallback to default audio attachment text
+          } catch (voiceErr: any) {
+            voiceNoteTranscriptionFailed = true;
+            canonicalEvent.metadata = {
+              ...canonicalEvent.metadata,
+              transcriptionStatus: 'failed',
+              transcriptionError: String(voiceErr?.message || 'Media retrieval failed').slice(0, 200),
+              audioRetention: 'transient_memory_only',
+            };
+            canonicalEvent.message.text =
+              '[Voice Note received — automatic transcription failed; staff review required]';
           }
         }
       }
@@ -296,7 +357,7 @@ export async function POST(request: Request) {
       canonicalEvent.organizationId = ws.organizationId || canonicalEvent.organizationId || null;
       canonicalEvent.metadata = {
         ...canonicalEvent.metadata,
-        skipAiReply: !ws.autonomousAiEnabled,
+        skipAiReply: !ws.autonomousAiEnabled || voiceNoteTranscriptionFailed,
       };
 
       const result = await IngestionGateway.process(canonicalEvent);

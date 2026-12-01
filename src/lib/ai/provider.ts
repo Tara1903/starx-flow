@@ -61,6 +61,7 @@ function buildToolContext(input: AgentExecutionInput) {
     customerEmail: input.customerEmail,
     leadId: input.leadId,
     actorType: input.actorType || ('ai_agent' as const),
+    simulationOnly: input.simulationOnly,
   };
 }
 

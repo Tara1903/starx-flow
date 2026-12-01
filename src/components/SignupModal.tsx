@@ -96,6 +96,9 @@ export function SignupModal({
   const sendOtp = useAuthStore((state) => state.sendOtp);
   const verifyOtp = useAuthStore((state) => state.verifyOtp);
   const signInWithGoogle = useAuthStore((state) => state.signInWithGoogle);
+  const requestPasswordReset = useAuthStore((state) => state.requestPasswordReset);
+
+  const [resetNotice, setResetNotice] = useState<string | null>(null);
 
   // Shield Bot Protection & Honeypot
   const shield = useShield();
@@ -644,26 +647,54 @@ export function SignupModal({
 
                   {/* Input 2: Password */}
                   {loginMethod === "password" ? (
-                    <div className="relative flex items-center bg-white/[0.04] border border-white/10 focus-within:border-emerald-400/60 focus-within:bg-white/[0.06] rounded-2xl px-3.5 py-2.5 transition-all duration-300 ease-out group">
-                      <Lock size={16} className="text-zinc-400 group-focus-within:text-emerald-400 transition-colors mr-2.5 shrink-0" />
-                      <input
-                        type={showPassword ? "text" : "password"}
-                        aria-label="Password"
-                        value={loginPassword}
-                        onChange={(e) => setLoginPassword(e.target.value)}
-                        placeholder="Password"
-                        required
-                        className="w-full bg-transparent text-white placeholder:text-zinc-400 text-xs sm:text-sm outline-none pr-9"
-                      />
-                      <button
-                        type="button"
-                        aria-label={showPassword ? "Hide password" : "Show password"}
-                        aria-pressed={showPassword}
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-1.5 p-2 min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-zinc-300 hover:text-white transition-colors cursor-pointer"
-                      >
-                        {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                      </button>
+                    <div className="space-y-1.5">
+                      <div className="relative flex items-center bg-white/[0.04] border border-white/10 focus-within:border-emerald-400/60 focus-within:bg-white/[0.06] rounded-2xl px-3.5 py-2.5 transition-all duration-300 ease-out group">
+                        <Lock size={16} className="text-zinc-400 group-focus-within:text-emerald-400 transition-colors mr-2.5 shrink-0" />
+                        <input
+                          type={showPassword ? "text" : "password"}
+                          aria-label="Password"
+                          value={loginPassword}
+                          onChange={(e) => setLoginPassword(e.target.value)}
+                          placeholder="Password"
+                          required
+                          className="w-full bg-transparent text-white placeholder:text-zinc-400 text-xs sm:text-sm outline-none pr-9"
+                        />
+                        <button
+                          type="button"
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                          aria-pressed={showPassword}
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-1.5 p-2 min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                        >
+                          {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                        </button>
+                      </div>
+                      <div className="flex items-center justify-between px-1">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            setSubmitError(null);
+                            setResetNotice(null);
+                            if (!loginEmail.trim() || !loginEmail.includes("@")) {
+                              setSubmitError("Enter your account email above to receive a password reset link.");
+                              return;
+                            }
+                            setIsSubmitting(true);
+                            const { error } = await requestPasswordReset(loginEmail.trim());
+                            setIsSubmitting(false);
+                            if (error) setSubmitError(error);
+                            else setResetNotice("If an account exists for that email, a recovery link has been sent.");
+                          }}
+                          className="text-[11px] text-emerald-300/90 hover:text-emerald-200 underline underline-offset-2 cursor-pointer"
+                        >
+                          Forgot password?
+                        </button>
+                      </div>
+                      {resetNotice && (
+                        <p role="status" className="text-[11px] text-emerald-300 px-1">
+                          {resetNotice}
+                        </p>
+                      )}
                     </div>
                   ) : (
                     <div className="p-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300 flex items-center gap-2">
