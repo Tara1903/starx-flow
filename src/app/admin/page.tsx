@@ -183,7 +183,7 @@ export default function AdminPage() {
       {activeSection === "plans" && <AdminPlansView clients={clients} />}
 
       {activeSection === "settings" && (
-        <AdminSettingsView onRefresh={handleRefresh} adminEmail="admin@starxflow.com" />
+        <AdminSettingsView />
       )}
     </AdminLayout>
   );
