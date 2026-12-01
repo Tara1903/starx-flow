@@ -32,6 +32,7 @@ globalThis.fetch = async (input, init) => {
       customer_phone: null, customer_email: 'real@example.test', service_name: 'Consultation', lead_id: leadId });
   }
   if (table === 'organizations') return Response.json({ id: workspace, settings: {} });
+  if (table === 'organization_members') return Response.json({ user_id: owner });
   if (table === 'conversations') return Response.json(null, { status: 406 });
   if (table === 'business_receptionist_profiles') return Response.json(null, { status: 406 });
   if (table === 'profiles') return Response.json({ business_name: 'Fixture Studio' });
