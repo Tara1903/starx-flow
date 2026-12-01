@@ -31,6 +31,13 @@ export interface MessageDeliveryInfo {
   error?: string;
 }
 
+export interface MessageAttachment {
+  type: 'image' | 'audio' | 'document' | 'video' | 'location';
+  url: string;
+  mimeType?: string;
+  fileName?: string;
+}
+
 export interface Message {
   id: string;
   sender: 'user' | 'ai' | 'human';
@@ -39,7 +46,12 @@ export interface Message {
   db_id?: string;
   conversation_id?: string;
   direction?: 'inbound' | 'outbound';
-  status?: 'sent' | 'delivered' | 'read' | 'failed';
+  status?: 'sending' | 'sent' | 'delivered' | 'read' | 'failed';
+  external_message_id?: string | null;
+  reply_to_external_id?: string | null;
+  error_code?: string | null;
+  error_message?: string | null;
+  attachments?: MessageAttachment[];
   is_internal?: boolean;
   delivery?: MessageDeliveryInfo | null;
 }
@@ -105,7 +117,12 @@ interface DashboardState {
     threadId: string,
     text: string,
     sender: 'user' | 'ai' | 'human',
-    isInternal?: boolean
+    isInternal?: boolean,
+    options?: {
+      inReplyTo?: string;
+      templateName?: string;
+      templateLanguage?: string;
+    }
   ) => Promise<{ deliveredToCustomer?: boolean; delivery?: MessageDeliveryInfo | null } | void>;
   toggleThreadStatus: (threadId: string, status: string) => void;
   markThreadRead: (threadId: string) => void;
@@ -146,6 +163,7 @@ const SAMPLE_CONVERSATIONS: ConversationThread[] = [];
 const SAMPLE_ACTIVITY_FEED: ActivityFeedEntry[] = [];
 
 let realtimeSubscription: any = null;
+let inboxPollingInterval: ReturnType<typeof setInterval> | null = null;
 
 export const useDashboardStore = create<DashboardState>((set, get) => ({
   activeSection: 'overview',
@@ -240,13 +258,13 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     }
   },
 
-  sendMessageToThread: async (threadId, text, sender, isInternal = false) => {
+  sendMessageToThread: async (threadId, text, sender, isInternal = false, options) => {
     const user = useAuthStore.getState().user;
     if (!user) return;
 
-    const trimmed = text.trim();
+    const trimmed = text.trim() || (options?.templateName ? `[Template: ${options.templateName}]` : '');
     if (!trimmed) return;
-    const dedupKey = `${threadId}:${sender}:${isInternal ? '1' : '0'}:${trimmed}`;
+    const dedupKey = `${threadId}:${sender}:${isInternal ? '1' : '0'}:${trimmed}:${options?.templateName || ''}`;
     if (inFlightMessageSends.has(dedupKey)) return;
     inFlightMessageSends.add(dedupKey);
 
@@ -264,6 +282,9 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
           content: trimmed,
           isInternal,
           agentName: user.name || user.email || 'Operator',
+          ...(options?.inReplyTo ? { inReplyTo: options.inReplyTo } : {}),
+          ...(options?.templateName ? { templateName: options.templateName } : {}),
+          ...(options?.templateLanguage ? { templateLanguage: options.templateLanguage } : {}),
         }),
       });
 
@@ -281,6 +302,12 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
           sender: srv.role as any,
           text: srv.content,
           timestamp: formatTime(srv.created_at),
+          status: srv.status || (deliveredToCustomer ? 'sent' : 'failed'),
+          external_message_id: srv.external_message_id || deliveryInfo?.externalMessageId || null,
+          reply_to_external_id: srv.reply_to_external_id || options?.inReplyTo || null,
+          error_code: srv.error_code || null,
+          error_message: srv.error_message || deliveryInfo?.error || null,
+          attachments: Array.isArray(srv.attachments) ? srv.attachments : [],
           is_internal: Boolean(srv.is_internal ?? isInternal),
           delivery: deliveryInfo,
         };
@@ -443,6 +470,13 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
               sender: m.role,
               text: m.content,
               timestamp: formatTime(m.created_at),
+              direction: m.direction,
+              status: m.status || 'sent',
+              external_message_id: m.external_message_id || null,
+              reply_to_external_id: m.reply_to_external_id || null,
+              error_code: m.error_code || null,
+              error_message: m.error_message || null,
+              attachments: Array.isArray(m.attachments) ? m.attachments : [],
               is_internal: m.is_internal || false,
             }))
           };
@@ -469,18 +503,26 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'messages' },
-        (payload) => {
+        () => {
           get().fetchInboxData();
         }
       )
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'conversations' },
-        (payload) => {
+        () => {
           get().fetchInboxData();
         }
       )
       .subscribe();
+
+    if (typeof window !== 'undefined' && !inboxPollingInterval) {
+      inboxPollingInterval = setInterval(() => {
+        if (document.visibilityState === 'visible' && get().activeSection === 'conversations') {
+          get().fetchInboxData();
+        }
+      }, 6000);
+    }
 
     set({ subscriptionActive: true });
   },
@@ -489,6 +531,10 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     if (realtimeSubscription) {
       supabase.removeChannel(realtimeSubscription);
       realtimeSubscription = null;
+    }
+    if (inboxPollingInterval) {
+      clearInterval(inboxPollingInterval);
+      inboxPollingInterval = null;
     }
     set({ subscriptionActive: false });
   },

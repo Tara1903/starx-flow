@@ -5,11 +5,16 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { CredentialEncryption } from '@/lib/security/encryption';
 import { isValidUuid, resolveValidOrganizationId } from '@/lib/crm/organizationHelper';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import {
+  getWhatsAppGraphVersion,
+  maskSecretToken,
+  WhatsAppCloudProvider,
+} from '@/lib/integrations/whatsapp/whatsappCloudProvider';
 
 const ChannelConnectSchema = z
   .object({
     channelKey: z.enum(['WhatsApp', 'SMS', 'Reviews', 'Web']),
-    credentials: z.record(z.string(), z.string().max(1000)),
+    credentials: z.record(z.string(), z.union([z.string().max(1500), z.boolean()])),
     disconnect: z.boolean().optional().default(false),
   })
   .strict();
@@ -31,27 +36,40 @@ export async function POST(req: NextRequest) {
     }
 
     const { channelKey, credentials, disconnect } = parsed.data;
+    const strCreds: Record<string, string> = {};
+    for (const [k, v] of Object.entries(credentials)) {
+      if (typeof v === 'string') strCreds[k] = v;
+    }
+
     const userId = auth.session.user.id;
     const orgId =
       (await resolveValidOrganizationId(userId, auth.session.organizationId)) ||
       auth.session.organizationId ||
       userId;
 
+    const providerKey = channelKey.toLowerCase();
+
     if (channelKey === 'WhatsApp' && !disconnect) {
-      if (!credentials.phone_number_id?.trim() || !credentials.access_token?.trim()) {
-        return apiErrorResponse(422, 'MISSING_WHATSAPP_CREDS', 'Both WhatsApp Phone Number ID and Permanent Access Token are required.');
-      }
-      if (credentials.phone_number_id.includes('embedded_flow')) {
-        return apiErrorResponse(422, 'INVALID_PHONE_ID', 'Please enter a valid Meta Phone Number ID.');
+      const phoneId = strCreds.phone_number_id?.trim() || '';
+      const rawToken = strCreds.access_token?.trim() || '';
+      const isSettingsOnlyUpdate =
+        credentials.settings_only === true || strCreds.settings_only === 'true';
+
+      if (!isSettingsOnlyUpdate) {
+        if (!phoneId || !rawToken) {
+          return apiErrorResponse(422, 'MISSING_WHATSAPP_CREDS', 'Both WhatsApp Phone Number ID and Access Token are required.');
+        }
+        if (phoneId.includes('embedded_flow') || !/^\d{5,32}$/.test(phoneId)) {
+          return apiErrorResponse(422, 'INVALID_PHONE_ID', 'Please enter a valid numeric Meta Phone Number ID.');
+        }
       }
     }
 
-    const providerKey = channelKey.toLowerCase();
-    const safeMetadata: Record<string, string> = {};
-    if (credentials.phone_number_id) safeMetadata.phone_number_id = credentials.phone_number_id.trim();
-    if (credentials.twilio_phone) safeMetadata.twilio_phone = credentials.twilio_phone.trim();
-    if (credentials.waba_id) safeMetadata.waba_id = credentials.waba_id.trim();
-    if (credentials.domain) safeMetadata.domain = credentials.domain.trim();
+    const safeMetadata: Record<string, any> = {};
+    if (strCreds.phone_number_id) safeMetadata.phone_number_id = strCreds.phone_number_id.trim();
+    if (strCreds.twilio_phone) safeMetadata.twilio_phone = strCreds.twilio_phone.trim();
+    if (strCreds.waba_id) safeMetadata.waba_id = strCreds.waba_id.trim();
+    if (strCreds.domain) safeMetadata.domain = strCreds.domain.trim();
 
     if (isSupabaseAdminConfigured && isValidUuid(orgId)) {
       if (disconnect) {
@@ -79,7 +97,198 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: true, connected: false, channelKey });
       }
 
-      const encrypted = CredentialEncryption.encrypt(credentials);
+      if (channelKey === 'WhatsApp') {
+        const isSettingsOnlyUpdate =
+          credentials.settings_only === true || strCreds.settings_only === 'true';
+        const autonomousAiEnabled =
+          credentials.autonomous_ai_enabled === true || strCreds.autonomous_ai_enabled === 'true';
+        const requestedMode = strCreds.mode === 'production' ? 'production' : 'test';
+
+        const { data: existingAcc } = await supabaseAdmin
+          .from('connected_accounts')
+          .select('id, status, account_identifier, account_name, encrypted_credentials, metadata')
+          .eq('organization_id', orgId)
+          .eq('provider', 'whatsapp')
+          .maybeSingle();
+
+        if (isSettingsOnlyUpdate) {
+          if (!existingAcc || existingAcc.status !== 'connected') {
+            return apiErrorResponse(422, 'WHATSAPP_NOT_CONNECTED', 'Connect WhatsApp credentials first before updating toggles.');
+          }
+          const prevMeta = (existingAcc.metadata && typeof existingAcc.metadata === 'object'
+            ? existingAcc.metadata
+            : {}) as Record<string, any>;
+          const nextMeta = {
+            ...prevMeta,
+            autonomous_ai_enabled: autonomousAiEnabled,
+            mode: requestedMode,
+            updatedAt: new Date().toISOString(),
+          };
+          await supabaseAdmin
+            .from('connected_accounts')
+            .update({ metadata: nextMeta, updated_at: new Date().toISOString() })
+            .eq('id', existingAcc.id);
+
+          if (isValidUuid(userId)) {
+            await supabaseAdmin.from('connected_channels').upsert(
+              {
+                user_id: userId,
+                channel_key: 'WhatsApp',
+                is_connected: true,
+                credentials: {
+                  phone_number_id: prevMeta.phone_number_id || existingAcc.account_identifier,
+                  waba_id: prevMeta.waba_id || null,
+                  display_phone_number: prevMeta.display_phone_number || null,
+                  verified_name: prevMeta.verified_name || null,
+                  token_masked: prevMeta.token_masked || null,
+                  has_access_token: true,
+                  connection_type: 'meta_cloud_api',
+                  mode: requestedMode,
+                  autonomous_ai_enabled: autonomousAiEnabled,
+                  updated_at: new Date().toISOString(),
+                },
+                last_synced: new Date().toISOString(),
+              },
+              { onConflict: 'user_id, channel_key' }
+            );
+          }
+
+          return NextResponse.json({
+            success: true,
+            connected: true,
+            channelKey,
+            encryptedAtRest: true,
+            metadata: nextMeta,
+          });
+        }
+
+        const phoneNumberId = strCreds.phone_number_id.trim();
+        const accessToken = strCreds.access_token.trim();
+        const wabaId = strCreds.waba_id?.trim() || null;
+
+        // Prevent cross-tenant collision on the same WhatsApp Phone Number ID
+        const { data: conflict } = await supabaseAdmin
+          .from('connected_accounts')
+          .select('organization_id')
+          .eq('provider', 'whatsapp')
+          .eq('status', 'connected')
+          .eq('account_identifier', phoneNumberId)
+          .neq('organization_id', orgId)
+          .limit(1)
+          .maybeSingle();
+
+        if (conflict) {
+          return apiErrorResponse(
+            409,
+            'PHONE_NUMBER_IN_USE',
+            'This WhatsApp Phone Number ID is already connected to another StarX Flow workspace.'
+          );
+        }
+
+        // Validate credentials live against Meta Graph API before storing
+        const version = getWhatsAppGraphVersion();
+        const verifyRes = await fetch(
+          `https://graph.facebook.com/${version}/${encodeURIComponent(phoneNumberId)}?fields=id,display_phone_number,verified_name,quality_rating`,
+          {
+            headers: { Authorization: `Bearer ${accessToken}` },
+            signal: AbortSignal.timeout(6000),
+          }
+        ).catch(() => null);
+
+        if (!verifyRes || !verifyRes.ok) {
+          const errJson = verifyRes ? await verifyRes.json().catch(() => null) : null;
+          const metaMsg = errJson?.error?.message || 'Could not validate Phone Number ID and Access Token with Meta Graph API.';
+          return apiErrorResponse(422, 'META_VALIDATION_FAILED', metaMsg);
+        }
+
+        const phoneProfile = await verifyRes.json().catch(() => ({}));
+        if (wabaId) {
+          await WhatsAppCloudProvider.subscribeWabaToApp(wabaId, accessToken);
+        }
+        const displayPhoneNumber = phoneProfile?.display_phone_number || null;
+        const verifiedName = phoneProfile?.verified_name || null;
+        const detectedMode =
+          strCreds.mode === 'production'
+            ? 'production'
+            : verifiedName?.toLowerCase().includes('test')
+              ? 'test'
+              : 'production';
+        const tokenMasked = maskSecretToken(accessToken);
+
+        const encrypted = CredentialEncryption.encrypt({
+          phone_number_id: phoneNumberId,
+          access_token: accessToken,
+          ...(wabaId ? { waba_id: wabaId } : {}),
+        });
+
+        const accountMeta = {
+          phone_number_id: phoneNumberId,
+          ...(wabaId ? { waba_id: wabaId } : {}),
+          display_phone_number: displayPhoneNumber,
+          verified_name: verifiedName,
+          token_masked: tokenMasked,
+          has_access_token: true,
+          mode: detectedMode,
+          autonomous_ai_enabled: autonomousAiEnabled,
+          encryptedVault: true,
+          connectedAt: new Date().toISOString(),
+          lastApiSuccessAt: new Date().toISOString(),
+        };
+
+        await supabaseAdmin.from('connected_accounts').upsert(
+          {
+            organization_id: orgId,
+            user_id: isValidUuid(userId) ? userId : orgId,
+            provider: 'whatsapp',
+            status: 'connected',
+            account_identifier: phoneNumberId,
+            account_name: displayPhoneNumber
+              ? `WhatsApp ${displayPhoneNumber}`
+              : verifiedName
+                ? `WhatsApp (${verifiedName})`
+                : `WhatsApp (${phoneNumberId})`,
+            encrypted_credentials: encrypted,
+            metadata: accountMeta,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'organization_id,provider' }
+        );
+
+        // Store ONLY masked, non-secret display metadata in client-readable connected_channels
+        if (isValidUuid(userId)) {
+          await supabaseAdmin.from('connected_channels').upsert(
+            {
+              user_id: userId,
+              channel_key: 'WhatsApp',
+              is_connected: true,
+              credentials: {
+                phone_number_id: phoneNumberId,
+                ...(wabaId ? { waba_id: wabaId } : {}),
+                ...(displayPhoneNumber ? { display_phone_number: displayPhoneNumber } : {}),
+                ...(verifiedName ? { verified_name: verifiedName } : {}),
+                ...(tokenMasked ? { token_masked: tokenMasked } : {}),
+                has_access_token: true,
+                connection_type: 'meta_cloud_api',
+                mode: detectedMode,
+                autonomous_ai_enabled: autonomousAiEnabled,
+                updated_at: new Date().toISOString(),
+              },
+              last_synced: new Date().toISOString(),
+            },
+            { onConflict: 'user_id, channel_key' }
+          );
+        }
+
+        return NextResponse.json({
+          success: true,
+          connected: true,
+          channelKey,
+          encryptedAtRest: true,
+          metadata: accountMeta,
+        });
+      }
+
+      const encrypted = CredentialEncryption.encrypt(strCreds);
       await supabaseAdmin.from('connected_accounts').upsert(
         {
           organization_id: orgId,
@@ -87,9 +296,9 @@ export async function POST(req: NextRequest) {
           provider: providerKey,
           status: 'connected',
           account_identifier:
-            credentials.phone_number_id?.trim() ||
-            credentials.twilio_phone?.trim() ||
-            credentials.domain?.trim() ||
+            strCreds.phone_number_id?.trim() ||
+            strCreds.twilio_phone?.trim() ||
+            strCreds.domain?.trim() ||
             channelKey,
           account_name: `${channelKey} (${safeMetadata.phone_number_id || safeMetadata.twilio_phone || 'Configured'})`,
           encrypted_credentials: encrypted,
@@ -110,7 +319,7 @@ export async function POST(req: NextRequest) {
             is_connected: true,
             credentials: {
               ...safeMetadata,
-              ...(credentials.access_token ? { access_token: credentials.access_token.trim() } : {}),
+              has_credentials: true,
               updated_at: new Date().toISOString(),
             },
             last_synced: new Date().toISOString(),

@@ -20,12 +20,14 @@ export default function WhatsAppStep() {
   const [errorDetails, setErrorDetails] = useState('');
   const [connectionMode, setConnectionMode] = useState<'meta' | 'manual'>('meta');
   const [phoneNumberId, setPhoneNumberId] = useState('');
+  const [wabaId, setWabaId] = useState('');
   const [accessTokenInput, setAccessTokenInput] = useState('');
 
   const whatsappChannel = connectedChannels.find(c => c.channelKey === 'WhatsApp');
   const isWhatsAppConnected = whatsappChannel?.isConnected || false;
   const whatsappCreds = whatsappChannel?.credentials || {};
-  const currentConnectionType = whatsappCreds.connection_type || 'meta';
+  const connectionModeLabel =
+    whatsappCreds.mode === 'test' ? 'Meta Cloud API (Test Mode)' : 'Connected via Official Cloud API';
 
   useEffect(() => {
     fetchChannels();
@@ -48,6 +50,7 @@ export default function WhatsAppStep() {
         channelKey: 'WhatsApp',
         credentials: {
           phone_number_id: phoneNumberId.trim(),
+          ...(wabaId.trim() ? { waba_id: wabaId.trim() } : {}),
           access_token: accessTokenInput.trim(),
         },
       }),
@@ -107,7 +110,7 @@ export default function WhatsAppStep() {
             
             <div className="space-y-1">
               <h3 className="text-base font-bold text-white">WhatsApp Connected!</h3>
-              <p className="text-zinc-400 text-xs font-mono">Status: {currentConnectionType === 'baileys' ? 'Connected via WhatsApp Web' : 'Connected via Official API'}</p>
+              <p className="text-zinc-400 text-xs font-mono">Status: {connectionModeLabel}</p>
             </div>
 
             <div className="text-xs text-zinc-400 leading-relaxed glass-panel border border-white/[0.04] p-3 rounded-xl w-full">
@@ -187,7 +190,7 @@ export default function WhatsAppStep() {
             ) : (
               <form onSubmit={handleManualCloudConnect} className="p-6 mb-6 w-full rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.02] flex flex-col space-y-3 text-left">
                 <div className="text-xs text-zinc-400 leading-relaxed">
-                  Paste your Meta WhatsApp Cloud API Phone Number ID and Permanent Access Token (stored AES-256-GCM encrypted). Note: QR personal bridge is deprecated in favor of official Cloud API.
+                  Paste your Meta WhatsApp Cloud API credentials (stored AES-256-GCM encrypted on the server).
                 </div>
                 <div>
                   <label className="block text-xs text-zinc-400 mb-1">Phone Number ID *</label>
@@ -196,18 +199,28 @@ export default function WhatsAppStep() {
                     required
                     value={phoneNumberId}
                     onChange={(e) => setPhoneNumberId(e.target.value)}
-                    placeholder="e.g. 104958291038451"
+                    placeholder="e.g. 1496185106908509"
                     className="w-full rounded-xl bg-black/50 border border-white/10 px-3 py-2 text-xs text-white font-mono outline-none focus:border-emerald-500/50"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Permanent Access Token *</label>
+                  <label className="block text-xs text-zinc-400 mb-1">WhatsApp Business Account ID (WABA ID)</label>
+                  <input
+                    type="text"
+                    value={wabaId}
+                    onChange={(e) => setWabaId(e.target.value)}
+                    placeholder="e.g. 1123185203876500"
+                    className="w-full rounded-xl bg-black/50 border border-white/10 px-3 py-2 text-xs text-white font-mono outline-none focus:border-emerald-500/50"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">Access Token *</label>
                   <input
                     type="password"
                     required
                     value={accessTokenInput}
                     onChange={(e) => setAccessTokenInput(e.target.value)}
-                    placeholder="EAAG..."
+                    placeholder="EAA..."
                     className="w-full rounded-xl bg-black/50 border border-white/10 px-3 py-2 text-xs text-white font-mono outline-none focus:border-emerald-500/50"
                   />
                 </div>

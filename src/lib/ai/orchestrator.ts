@@ -19,6 +19,9 @@ export interface InboundMessageEvent {
   conversationId?: string;
   leadId?: string;
   roleOverride?: AgentRole;
+  skipAiReply?: boolean;
+  externalMessageId?: string;
+  replyToExternalId?: string;
   metadata?: Record<string, any>;
 }
 
@@ -161,15 +164,29 @@ export class AIOrchestrator {
     if (activeConvo) {
       conversationId = activeConvo.id;
 
-      // Strict human takeover enforcement
-      if (activeConvo.control_mode === 'human' || activeConvo.status === 'human_takeover') {
-        await supabaseAdmin.from('messages').insert({
+      // Strict human takeover enforcement (or autonomous AI disabled for channel)
+      if (activeConvo.control_mode === 'human' || activeConvo.status === 'human_takeover' || event.skipAiReply) {
+        const inboundInsert = {
           conversation_id: conversationId,
           direction: 'inbound',
           role: 'user',
           content: messageText,
+          attachments: event.metadata?.attachments || [],
           status: 'delivered',
-        });
+          ...(event.externalMessageId ? { external_message_id: event.externalMessageId } : {}),
+          ...(event.replyToExternalId ? { reply_to_external_id: event.replyToExternalId } : {}),
+        };
+        const { error: msgErr } = await supabaseAdmin.from('messages').insert(inboundInsert);
+        if (msgErr) {
+          await supabaseAdmin.from('messages').insert({
+            conversation_id: conversationId,
+            direction: 'inbound',
+            role: 'user',
+            content: messageText,
+            attachments: event.metadata?.attachments || [],
+            status: 'delivered',
+          });
+        }
 
         await supabaseAdmin
           .from('conversations')
@@ -181,17 +198,20 @@ export class AIOrchestrator {
           })
           .eq('id', conversationId);
 
+        const skippedForHuman = activeConvo.control_mode === 'human' || activeConvo.status === 'human_takeover';
         return {
           conversationId: conversationId || '',
           leadId: leadId || '',
           aiResponse: {
             replyText: '',
             confidence: 1.0,
-            requiresHumanHandoff: true,
-            handoffReason: 'Conversation under active human staff management',
-            suggestedAction: { type: 'human_handoff' },
+            requiresHumanHandoff: skippedForHuman,
+            handoffReason: skippedForHuman
+              ? 'Conversation under active human staff management'
+              : 'Autonomous outbound AI reply is disabled for this channel',
+            suggestedAction: skippedForHuman ? { type: 'human_handoff' } : { type: 'none' },
             sources: [],
-            model: 'human-control-suppression',
+            model: skippedForHuman ? 'human-control-suppression' : 'manual-inbox-only',
             provider: 'none' as any,
           },
         };
@@ -243,16 +263,52 @@ export class AIOrchestrator {
         direction: 'inbound',
         role: 'user',
         content: messageText,
+        attachments: event.metadata?.attachments || [],
         status: 'delivered',
+        ...(event.externalMessageId ? { external_message_id: event.externalMessageId } : {}),
+        ...(event.replyToExternalId ? { reply_to_external_id: event.replyToExternalId } : {}),
       });
       if (inboundErr) {
-        if (anonymousWeb) throw new Error('Could not save your message. Try again shortly.');
-        console.warn('[AIOrchestrator] Failed to insert inbound message:', inboundErr.message);
+        const { error: fallbackInboundErr } = await supabaseAdmin.from('messages').insert({
+          conversation_id: conversationId,
+          direction: 'inbound',
+          role: 'user',
+          content: messageText,
+          attachments: event.metadata?.attachments || [],
+          status: 'delivered',
+        });
+        if (fallbackInboundErr) {
+          if (anonymousWeb) throw new Error('Could not save your message. Try again shortly.');
+          console.warn('[AIOrchestrator] Failed to insert inbound message:', fallbackInboundErr.message);
+        }
       }
     }
 
     if (extractedEmailMatch && resolvedEmail && isValidUuid(userId) && isValidUuid(conversationId)) {
       await supabaseAdmin.from('conversations').update({ customer_email: resolvedEmail }).eq('id', conversationId);
+    }
+
+    if (event.skipAiReply) {
+      if (isValidUuid(userId) && isValidUuid(conversationId)) {
+        await supabaseAdmin
+          .from('conversations')
+          .update({ unread_count: 1 })
+          .eq('id', conversationId);
+      }
+      return {
+        conversationId: conversationId || '',
+        leadId: leadId || '',
+        aiResponse: {
+          replyText: '',
+          confidence: 1.0,
+          requiresHumanHandoff: false,
+          handoffReason: 'Autonomous outbound AI reply is disabled for this channel',
+          suggestedAction: { type: 'none' },
+          sources: [],
+          model: 'manual-inbox-only',
+          provider: 'none' as any,
+        },
+      };
     }
 
     // 4. Fetch recent non-internal conversation turns (up to 16)

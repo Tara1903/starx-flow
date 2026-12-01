@@ -37,6 +37,8 @@ const LeadActionSchema = z.discriminatedUnion('action', [
     channel: z.enum(['WhatsApp', 'Email', 'Instagram']),
     text: z.string().trim().min(1).max(3000),
     subject: z.string().trim().max(200).optional(),
+    templateName: z.string().trim().min(1).max(120).optional(),
+    templateLanguage: z.string().trim().min(2).max(20).optional(),
   }),
   z.object({
     action: z.literal('enrich_website'),
@@ -206,6 +208,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         recipient,
         text: payload.text,
         subject: payload.subject || `Following up — ${lead.company_name || lead.name}`,
+        templateName: payload.templateName,
+        templateLanguage: payload.templateLanguage,
+        enforceWindowCheck: payload.channel === 'WhatsApp' && !payload.templateName,
       });
 
       if (!result.success) {

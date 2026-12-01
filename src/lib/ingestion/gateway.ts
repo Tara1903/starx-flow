@@ -20,6 +20,7 @@ import { AIOrchestrator } from '../ai/orchestrator';
 import { supabaseAdmin } from '../supabaseAdmin';
 import { isValidUuid, resolveValidOrganizationId } from '../crm/organizationHelper';
 import { CrmService } from '../crm/crmService';
+import { WhatsAppCloudProvider } from '../integrations/whatsapp/whatsappCloudProvider';
 
 export class IngestionGateway {
   private static startTime = Date.now();
@@ -82,6 +83,13 @@ export class IngestionGateway {
         throw new Error(`Unable to resolve organization or user for incoming ${channel} event.`);
       }
 
+      if (channel === 'whatsapp' && (sender.phone || sender.identifier)) {
+        await WhatsAppCloudProvider.recordInboundWindow(
+          targetOrgId || event.organizationId,
+          sender.phone || sender.identifier
+        );
+      }
+
       // Update Channel Telemetry
       if (this.channelStats[channel]) {
         this.channelStats[channel].lastReceivedAt = new Date().toISOString();
@@ -106,6 +114,9 @@ export class IngestionGateway {
         senderPhone: sender.phone || undefined,
         senderEmail: sender.email || undefined,
         messageText: message.text,
+        skipAiReply: event.metadata?.skipAiReply === true,
+        externalMessageId: event.metadata?.externalMessageId || message.messageId,
+        replyToExternalId: event.metadata?.replyToExternalId,
         metadata: {
           eventId,
           organizationId: targetOrgId || event.organizationId,
@@ -177,35 +188,25 @@ export class IngestionGateway {
     event: CanonicalInboundEvent
   ): Promise<{ userId: string | null; organizationId: string | null }> {
     let resolvedUserId = event.userId || null;
+    let resolvedOrgId = event.organizationId || null;
 
     if (!resolvedUserId && event.channel === 'whatsapp' && event.metadata?.phoneNumberId) {
-      const { data: channels } = await supabaseAdmin
-        .from('connected_channels')
-        .select('user_id, credentials')
-        .eq('channel_key', 'WhatsApp')
-        .eq('is_connected', true);
-
-      if (channels) {
-        for (const row of channels) {
-          if (row.credentials?.phone_number_id === event.metadata.phoneNumberId) {
-            resolvedUserId = row.user_id;
-            break;
-          }
-        }
-      }
+      const ws = await WhatsAppCloudProvider.resolveWebhookWorkspace(event.metadata.phoneNumberId);
+      resolvedUserId = ws.userId;
+      resolvedOrgId = resolvedOrgId || ws.organizationId;
     }
 
-    if (!resolvedUserId && event.organizationId) {
-      if (isValidUuid(event.organizationId)) {
+    if (!resolvedUserId && resolvedOrgId) {
+      if (isValidUuid(resolvedOrgId)) {
         const { data: member } = await supabaseAdmin
           .from('organization_members')
           .select('user_id')
-          .eq('organization_id', event.organizationId)
+          .eq('organization_id', resolvedOrgId)
           .limit(1)
           .maybeSingle();
-        resolvedUserId = member?.user_id || event.organizationId;
+        resolvedUserId = member?.user_id || resolvedOrgId;
       } else {
-        resolvedUserId = event.organizationId;
+        resolvedUserId = resolvedOrgId;
       }
     }
 
@@ -213,10 +214,10 @@ export class IngestionGateway {
       return { userId: null, organizationId: null };
     }
 
-    const dbOrgId = await resolveValidOrganizationId(resolvedUserId, event.organizationId);
+    const dbOrgId = await resolveValidOrganizationId(resolvedUserId, resolvedOrgId);
     return {
       userId: resolvedUserId,
-      organizationId: dbOrgId || event.organizationId || null,
+      organizationId: dbOrgId || resolvedOrgId || null,
     };
   }
 

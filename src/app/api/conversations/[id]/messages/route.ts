@@ -3,6 +3,9 @@ import { InboxService } from '@/lib/inbox/inboxService';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { extractIdempotencyKey, runWithIdempotency } from '@/lib/idempotency';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
+import { WhatsAppCloudProvider } from '@/lib/integrations/whatsapp/whatsappCloudProvider';
+import type { WhatsAppWindowStatus } from '@/lib/integrations/whatsapp/types';
+import { isValidUuid, resolveValidOrganizationId } from '@/lib/crm/organizationHelper';
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -22,7 +25,58 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 200) : 50;
 
     const messages = await InboxService.fetchMessages(id, limit, true);
-    return NextResponse.json({ messages });
+
+    let windowStatus: WhatsAppWindowStatus | null = null;
+    let templates: any[] = [];
+    const convo = access.conversation;
+    if (String(convo?.channel || '').toLowerCase() === 'whatsapp') {
+      const recipientPhone =
+        convo.customer_phone ||
+        convo.metadata?.externalUserId ||
+        convo.metadata?.senderIdentifier;
+      const orgId =
+        convo.organization_id ||
+        auth.session.organizationId ||
+        (await resolveValidOrganizationId(auth.session.user.id, null));
+
+      if (recipientPhone) {
+        windowStatus = await WhatsAppCloudProvider.getWindowStatus(
+          orgId && isValidUuid(orgId) ? orgId : null,
+          String(recipientPhone)
+        );
+        // Fallback to recent inbound message timestamp in thread if customer_channel_windows row is absent
+        if (!windowStatus.lastInboundAt) {
+          const lastInbound = [...messages]
+            .reverse()
+            .find((m) => m.direction === 'inbound' || m.role === 'user');
+          if (lastInbound?.created_at) {
+            const inboundMs = new Date(lastInbound.created_at).getTime();
+            const expiresMs = inboundMs + 24 * 60 * 60 * 1000;
+            const isOpen = expiresMs > Date.now();
+            windowStatus = {
+              isOpen,
+              lastInboundAt: lastInbound.created_at,
+              expiresAt: new Date(expiresMs).toISOString(),
+              remainingMinutes: isOpen ? Math.max(1, Math.round((expiresMs - Date.now()) / 60000)) : 0,
+              requiresTemplate: !isOpen,
+            };
+          }
+        }
+      }
+
+      if (searchParams.get('includeTemplates') === 'true') {
+        templates = await WhatsAppCloudProvider.fetchApprovedTemplates({
+          organizationId: orgId && isValidUuid(orgId) ? orgId : null,
+          userId: auth.session.user.id,
+        });
+      }
+    }
+
+    return NextResponse.json({
+      messages,
+      ...(windowStatus ? { windowStatus } : {}),
+      ...(templates.length > 0 ? { templates } : {}),
+    });
   } catch (err: unknown) {
     console.error('[API /api/conversations/[id]/messages GET error]:', err);
     return NextResponse.json(
@@ -49,9 +103,23 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (!body || typeof body !== 'object') {
       return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400 });
     }
-    const { content, isInternal = false, attachments, agentName } = body;
+    const {
+      content,
+      isInternal = false,
+      attachments,
+      agentName,
+      inReplyTo,
+      replyToExternalId,
+      templateName,
+      templateLanguage,
+      templateComponents,
+    } = body;
 
-    if (!content || !String(content).trim()) {
+    const trimmedContent = String(content || '').trim();
+    const resolvedContent =
+      trimmedContent || (templateName ? `[Template: ${String(templateName).trim()}]` : '');
+
+    if (!resolvedContent) {
       return NextResponse.json({ error: 'Missing required parameter: content' }, { status: 400 });
     }
 
@@ -66,10 +134,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         userId: auth.session.user.id,
         organizationId: auth.session.organizationId,
         role: 'human',
-        content: String(content).trim(),
+        content: resolvedContent,
         isInternal: Boolean(isInternal),
         attachments,
         agentName: agentName || auth.session.user.email || 'Staff Agent',
+        inReplyTo: inReplyTo || replyToExternalId || undefined,
+        templateName: templateName ? String(templateName).trim() : undefined,
+        templateLanguage: templateLanguage ? String(templateLanguage).trim() : undefined,
+        templateComponents: Array.isArray(templateComponents) ? templateComponents : undefined,
       })
     );
 

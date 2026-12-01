@@ -30,6 +30,10 @@ export interface PostMessageOptions {
   isInternal?: boolean;
   attachments?: any[];
   agentName?: string;
+  inReplyTo?: string;
+  templateName?: string;
+  templateLanguage?: string;
+  templateComponents?: any[];
 }
 
 export interface ConversationUpdateOptions {
@@ -238,7 +242,18 @@ export class InboxService {
       error?: string;
     };
   }> {
-    const { conversationId, userId, role, content, isInternal = false, attachments } = options;
+    const {
+      conversationId,
+      userId,
+      role,
+      content,
+      isInternal = false,
+      attachments,
+      inReplyTo,
+      templateName,
+      templateLanguage,
+      templateComponents,
+    } = options;
     const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
     const timestamp = new Date().toISOString();
     const msgId = newUuid();
@@ -246,7 +261,11 @@ export class InboxService {
       | { attempted: boolean; success: boolean; channel?: string; externalMessageId?: string; error?: string }
       | undefined;
 
-    const messageRecord: Message = {
+    const messageRecord: Message & {
+      external_message_id?: string;
+      reply_to_external_id?: string;
+      error_message?: string;
+    } = {
       id: msgId,
       conversation_id: conversationId,
       direction: role === 'user' ? 'inbound' : 'outbound',
@@ -256,6 +275,7 @@ export class InboxService {
       status: 'sent',
       is_internal: isInternal,
       created_at: timestamp,
+      ...(inReplyTo ? { reply_to_external_id: inReplyTo } : {}),
     };
 
     // Update in-memory thread, hydrating from DB if running in a fresh serverless worker
@@ -305,8 +325,22 @@ export class InboxService {
           status: messageRecord.status,
           is_internal: isInternal,
           created_at: timestamp,
+          ...(inReplyTo ? { reply_to_external_id: inReplyTo } : {}),
         });
-        if (writeError) throw new Error('Could not persist conversation message');
+        if (writeError) {
+          const { error: fallbackWriteErr } = await client.from('messages').insert({
+            id: msgId,
+            conversation_id: conversationId,
+            direction: messageRecord.direction,
+            role: messageRecord.role,
+            content: messageRecord.content,
+            attachments: messageRecord.attachments,
+            status: messageRecord.status,
+            is_internal: isInternal,
+            created_at: timestamp,
+          });
+          if (fallbackWriteErr) throw new Error('Could not persist conversation message');
+        }
 
         // Update conversation last_message if not internal
         if (!isInternal) {
@@ -359,17 +393,31 @@ export class InboxService {
             recipient,
             text: content,
             messageId: msgId,
+            inReplyTo: inReplyTo || undefined,
+            templateName,
+            templateLanguage,
+            templateComponents,
+            attachments: attachments as any,
             idempotencyKey: cached.channel === 'Email' ? `staff-email:${msgId}` : undefined,
             leadId: isValidUuid((cached as any).lead_id) ? (cached as any).lead_id : undefined,
             subject: cached.channel === 'Email' ? `Re: ${priorSubject.replace(/^Re:\s*/i, '').slice(0, 240)}` : undefined,
-            requireProvider: cached.channel === 'Email' && (isSupabaseAdminConfigured || process.env.NODE_ENV === 'production'),
+            requireProvider:
+              (cached.channel === 'Email' || (cached.channel === 'WhatsApp' && Boolean(templateName))) &&
+              (isSupabaseAdminConfigured || process.env.NODE_ENV === 'production'),
           });
-          if (cached.channel === 'Email' && isSupabaseAdminConfigured && !dispatchRes.success) {
-            const { error: statusError } = await client.from('messages').update({ status: 'failed' }).eq('id', msgId);
-            if (statusError) throw new Error('Could not persist email delivery failure');
+          if (dispatchRes.externalMessageId) {
+            messageRecord.external_message_id = dispatchRes.externalMessageId;
+          }
+          if (!dispatchRes.success) {
+            if (cached.channel === 'Email' && isSupabaseAdminConfigured) {
+              const { error: statusError } = await client.from('messages').update({ status: 'failed' }).eq('id', msgId);
+              if (statusError) throw new Error('Could not persist email delivery failure');
+            }
             messageRecord.status = 'failed';
-          } else if (dispatchRes.success) {
-            messageRecord.status = 'delivered';
+            messageRecord.error_message = dispatchRes.error;
+          } else {
+            messageRecord.status =
+              cached.channel === 'WhatsApp' && !dispatchRes.simulated ? 'sent' : 'delivered';
           }
           delivery = {
             attempted: true,

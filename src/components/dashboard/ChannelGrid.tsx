@@ -123,12 +123,12 @@ export function ChannelGrid({ onOpenIntegration }: ChannelGridProps) {
                   <div className="flex items-center gap-1.5 text-[#4cc38a]">
                     <Shield className="w-3.5 h-3.5" strokeWidth={1.65} />
                     {ch.key === "WhatsApp" ? (
-                      connectedState?.credentials?.connection_type === "baileys" ? (
-                        <span>WhatsApp Web active</span>
-                      ) : connectedState?.credentials?.phone ? (
-                        <span>+{connectedState.credentials.phone}</span>
+                      connectedState?.credentials?.display_phone_number ? (
+                        <span>{connectedState.credentials.display_phone_number}</span>
+                      ) : connectedState?.credentials?.phone_number_id ? (
+                        <span>Cloud API ({String(connectedState.credentials.phone_number_id).slice(-4)})</span>
                       ) : (
-                        <span>Official API active</span>
+                        <span>Official Cloud API active</span>
                       )
                     ) : (
                       <span>Credentials active</span>

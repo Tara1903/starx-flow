@@ -5,14 +5,12 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { CredentialEncryption } from '@/lib/security/encryption';
 import { isValidUuid, lookupExistingOrganizationId } from '@/lib/crm/organizationHelper';
 import { apiErrorResponse, internalErrorResponse } from '@/lib/security/apiError';
+import {
+  WhatsAppCloudProvider,
+  maskSecretToken,
+} from '@/lib/integrations/whatsapp/whatsappCloudProvider';
 
 const ChannelQuerySchema = z.enum(['WhatsApp', 'Instagram', 'Messenger', 'Web', 'SMS', 'Email', 'Reviews']);
-const GraphPingSchema = z
-  .object({
-    id: z.string().min(1),
-    verified_name: z.string().optional(),
-  })
-  .passthrough();
 
 export async function GET(req: NextRequest) {
   try {
@@ -41,6 +39,62 @@ export async function GET(req: NextRequest) {
           ? `${appUrl}/api/integrations/instagram/webhook`
           : `${appUrl}/api/chat`;
 
+    const webhookSecretConfigured =
+      channel === 'WhatsApp'
+        ? Boolean(process.env.WHATSAPP_APP_SECRET || process.env.META_APP_SECRET)
+        : channel === 'Instagram'
+          ? Boolean(process.env.META_APP_SECRET)
+          : true;
+
+    if (channel === 'WhatsApp') {
+      const envCreds = WhatsAppCloudProvider.getEnvCredentials();
+      const snapshot = await WhatsAppCloudProvider.inspectHealth({
+        organizationId: isValidUuid(orgId) ? orgId : null,
+        userId: isValidUuid(userId) ? userId : null,
+      });
+
+      let vaultEncrypted = false;
+      if (isSupabaseAdminConfigured && isValidUuid(orgId)) {
+        const { data: acc } = await supabaseAdmin
+          .from('connected_accounts')
+          .select('encrypted_credentials')
+          .eq('organization_id', orgId)
+          .eq('provider', 'whatsapp')
+          .maybeSingle();
+        vaultEncrypted = Boolean(
+          typeof acc?.encrypted_credentials === 'string' &&
+            acc.encrypted_credentials.startsWith('enc:v1:')
+        );
+      }
+
+      const verifyTokenConfigured = Boolean(envCreds.verifyToken);
+      const healthy = Boolean(
+        snapshot.connected &&
+          webhookSecretConfigured &&
+          verifyTokenConfigured &&
+          snapshot.graphReachable !== false &&
+          snapshot.tokenValid !== false
+      );
+
+      return NextResponse.json({
+        success: true,
+        channel,
+        connected: snapshot.connected,
+        vaultEncrypted,
+        webhookSecretConfigured,
+        verifyTokenConfigured,
+        webhookUrl,
+        identifier: snapshot.phoneNumberId,
+        graphReachable: snapshot.graphReachable,
+        healthy,
+        whatsapp: {
+          ...snapshot,
+          testRecipientMasked: envCreds.testRecipient ? maskSecretToken(envCreds.testRecipient) : null,
+          testRecipientConfigured: Boolean(envCreds.testRecipient),
+        },
+      });
+    }
+
     let vaultEncrypted = false;
     let connected = false;
     let identifier: string | null = null;
@@ -61,33 +115,12 @@ export async function GET(req: NextRequest) {
           try {
             const decrypted = CredentialEncryption.decrypt<Record<string, any>>(acc.encrypted_credentials);
             vaultEncrypted = Boolean(decrypted);
-            const token = decrypted?.access_token || decrypted?.pageAccessToken;
-            if (channel === 'WhatsApp' && identifier && token && !String(token).includes('simulated')) {
-              const ping = await fetch(
-                `https://graph.facebook.com/v19.0/${encodeURIComponent(identifier)}?fields=id,verified_name&access_token=${encodeURIComponent(token)}`,
-                { signal: AbortSignal.timeout(3000) }
-              ).catch(() => null);
-              if (ping && ping.ok) {
-                const json = await ping.json().catch(() => null);
-                const parsedPing = GraphPingSchema.safeParse(json);
-                graphReachable = parsedPing.success;
-              } else {
-                graphReachable = false;
-              }
-            }
           } catch {
             vaultEncrypted = false;
           }
         }
       }
     }
-
-    const webhookSecretConfigured =
-      channel === 'WhatsApp'
-        ? Boolean(process.env.WHATSAPP_APP_SECRET || process.env.META_APP_SECRET)
-        : channel === 'Instagram'
-          ? Boolean(process.env.META_APP_SECRET)
-          : true;
 
     return NextResponse.json({
       success: true,
@@ -98,7 +131,7 @@ export async function GET(req: NextRequest) {
       webhookUrl,
       identifier,
       graphReachable,
-      healthy: connected && webhookSecretConfigured,
+      healthy: connected && webhookSecretConfigured && graphReachable !== false,
     });
   } catch (err) {
     return internalErrorResponse(err, 'Failed to verify channel health');

@@ -4,6 +4,11 @@ import { isValidUuid, resolveValidOrganizationId } from '@/lib/crm/organizationH
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { OAuthStateManager } from '@/lib/security/oauthState';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import {
+  getWhatsAppGraphVersion,
+  maskSecretToken,
+  WhatsAppCloudProvider,
+} from '@/lib/integrations/whatsapp/whatsappCloudProvider';
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -119,6 +124,8 @@ export async function GET(request: NextRequest) {
     let igUsername: string | null = null;
     let igPageToken: string = accessToken;
     let waPhoneNumberId: string | null = null;
+    let waWabaId: string | null = null;
+    let waDisplayPhone: string | null = null;
 
     if (pagesData.data && pagesData.data.length > 0) {
       const igPage = pagesData.data.find((p: any) => p.instagram_business_account);
@@ -132,8 +139,9 @@ export async function GET(request: NextRequest) {
     }
 
     // Fetch businesses for WhatsApp (and Unified Login Instagram assets if no Facebook Page was returned)
+    const graphVer = getWhatsAppGraphVersion();
     const businessesRes = await fetch(
-      `https://graph.facebook.com/v19.0/me/businesses?fields=id,name,owned_whatsapp_business_accounts{id,name,phone_numbers{display_phone_number,id}},owned_instagram_accounts{id,username}&access_token=${encodeURIComponent(accessToken)}`
+      `https://graph.facebook.com/${graphVer}/me/businesses?fields=id,name,owned_whatsapp_business_accounts{id,name,phone_numbers{display_phone_number,id}},owned_instagram_accounts{id,username}&access_token=${encodeURIComponent(accessToken)}`
     );
     const businessesData = await businessesRes.json();
 
@@ -142,7 +150,9 @@ export async function GET(request: NextRequest) {
         if (!waPhoneNumberId) {
           const waba = business.owned_whatsapp_business_accounts?.data?.[0];
           if (waba && waba.phone_numbers?.data?.[0]) {
-            waPhoneNumberId = waba.phone_numbers.data[0].id;
+            waWabaId = waba.id ? String(waba.id) : null;
+            waPhoneNumberId = String(waba.phone_numbers.data[0].id);
+            waDisplayPhone = waba.phone_numbers.data[0].display_phone_number || null;
           }
         }
         if (!igAccountId && business.owned_instagram_accounts?.data?.[0]) {
@@ -246,12 +256,63 @@ export async function GET(request: NextRequest) {
     }
 
     if (waPhoneNumberId) {
+      if (waWabaId) {
+        await WhatsAppCloudProvider.subscribeWabaToApp(waWabaId, accessToken);
+      }
+      const resolvedOrgId =
+        verifiedState.organizationId ||
+        (isValidUuid(userId) ? (await resolveValidOrganizationId(userId)) || userId : userId);
+      const tokenMasked = maskSecretToken(accessToken);
+
+      try {
+        const encryptedWa = CredentialEncryption.encrypt({
+          phone_number_id: waPhoneNumberId,
+          access_token: accessToken,
+          ...(waWabaId ? { waba_id: waWabaId } : {}),
+        });
+        await supabaseAdmin.from('connected_accounts').upsert(
+          {
+            organization_id: resolvedOrgId,
+            user_id: userId,
+            provider: 'whatsapp',
+            status: 'connected',
+            account_identifier: waPhoneNumberId,
+            account_name: waDisplayPhone ? `WhatsApp ${waDisplayPhone}` : `WhatsApp (${waPhoneNumberId})`,
+            encrypted_credentials: encryptedWa,
+            metadata: {
+              phone_number_id: waPhoneNumberId,
+              ...(waWabaId ? { waba_id: waWabaId } : {}),
+              display_phone_number: waDisplayPhone,
+              token_masked: tokenMasked,
+              has_access_token: true,
+              mode: 'production',
+              autonomous_ai_enabled: false,
+              encryptedVault: true,
+              connectedAt: new Date().toISOString(),
+            },
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'organization_id,provider' }
+        );
+      } catch (waAccErr) {
+        console.warn('[MetaCallback] WhatsApp connected_accounts sync warning:', waAccErr);
+      }
+
       await supabaseAdmin.from('connected_channels').upsert(
         {
           user_id: userId,
           channel_key: 'WhatsApp',
           is_connected: true,
-          credentials: { access_token: accessToken, phone_number_id: waPhoneNumberId },
+          credentials: {
+            phone_number_id: waPhoneNumberId,
+            ...(waWabaId ? { waba_id: waWabaId } : {}),
+            ...(waDisplayPhone ? { display_phone_number: waDisplayPhone } : {}),
+            ...(tokenMasked ? { token_masked: tokenMasked } : {}),
+            has_access_token: true,
+            connection_type: 'meta_cloud_api',
+            mode: 'production',
+            autonomous_ai_enabled: false,
+          },
           last_synced: new Date().toISOString(),
         },
         { onConflict: 'user_id, channel_key' }

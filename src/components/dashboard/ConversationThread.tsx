@@ -16,8 +16,20 @@ import {
   CalendarPlus,
   Loader2,
   CheckCircle2,
+  Check,
+  CheckCheck,
+  Clock,
+  FileText,
+  MapPin,
+  CornerUpLeft,
+  X,
+  LayoutTemplate,
 } from "lucide-react";
-import { useDashboardStore, type ConversationThread } from "../../store/dashboardStore";
+import {
+  useDashboardStore,
+  type ConversationThread as ConversationThreadType,
+  type Message,
+} from "../../store/dashboardStore";
 import { useAuthStore } from "../../store/authStore";
 import { crmFetch } from "../../lib/crm/crmApi";
 import {
@@ -38,6 +50,72 @@ const CHANNEL_ICON: Record<string, React.ReactNode> = {
   Email: <Mail className="w-3.5 h-3.5" strokeWidth={1.65} />,
   Web: <Globe className="w-3.5 h-3.5" strokeWidth={1.65} />,
 };
+
+interface WindowStatusState {
+  isOpen: boolean;
+  lastInboundAt: string | null;
+  expiresAt: string | null;
+  remainingMinutes: number;
+  requiresTemplate: boolean;
+}
+
+interface TemplateOption {
+  id: string;
+  name: string;
+  language: string;
+  bodyText?: string;
+}
+
+function resolveAttachmentUrl(rawUrl: string, conversationId: string): string {
+  if (rawUrl.startsWith("meta-media://")) {
+    const mediaId = rawUrl.replace("meta-media://", "").trim();
+    return `/api/whatsapp/media/${encodeURIComponent(mediaId)}?conversationId=${encodeURIComponent(conversationId)}`;
+  }
+  return rawUrl;
+}
+
+function renderStatusIndicator(msg: Message) {
+  if (msg.sender === "user" || msg.is_internal) return null;
+  const st = msg.status || "sent";
+
+  if (st === "sending") {
+    return (
+      <span className="inline-flex items-center gap-1 text-[10px] text-[#8c9890]" title="Sending">
+        <Clock className="w-3 h-3" />
+      </span>
+    );
+  }
+  if (st === "failed") {
+    return (
+      <span
+        className="inline-flex items-center gap-1 text-[10px] text-red-400"
+        title={msg.error_message || "Delivery failed"}
+      >
+        <AlertTriangle className="w-3 h-3" />
+        <span>Failed</span>
+      </span>
+    );
+  }
+  if (st === "read") {
+    return (
+      <span className="inline-flex items-center gap-0.5 text-[#34d399]" title="Read by recipient">
+        <CheckCheck className="w-3.5 h-3.5" />
+      </span>
+    );
+  }
+  if (st === "delivered") {
+    return (
+      <span className="inline-flex items-center gap-0.5 text-[#a1aaa4]" title="Delivered to recipient">
+        <CheckCheck className="w-3.5 h-3.5" />
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-0.5 text-[#8c9890]" title="Sent to WhatsApp">
+      <Check className="w-3.5 h-3.5" />
+    </span>
+  );
+}
 
 export function ConversationThread() {
   const selectedId = useDashboardStore((s) => s.selectedConversationId);
@@ -61,6 +139,13 @@ export function ConversationThread() {
   const [isDrafting, setIsDrafting] = useState(false);
   const [draftSources, setDraftSources] = useState<string[]>([]);
   const [deliveryFeedback, setDeliveryFeedback] = useState<string | null>(null);
+  const [replyingTo, setReplyingTo] = useState<Message | null>(null);
+  const [windowStatus, setWindowStatus] = useState<WindowStatusState | null>(null);
+  const [showTemplateBar, setShowTemplateBar] = useState(false);
+  const [templates, setTemplates] = useState<TemplateOption[]>([
+    { id: "hello_world", name: "hello_world", language: "en_US", bodyText: "Default Meta WhatsApp test template" },
+  ]);
+  const [selectedTemplate, setSelectedTemplate] = useState<string>("hello_world");
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -72,7 +157,33 @@ export function ConversationThread() {
     setIsInternalMode(false);
     setDraftSources([]);
     setDeliveryFeedback(null);
+    setReplyingTo(null);
+    setShowTemplateBar(false);
   }, [selectedId, activeThread?.control_mode, setIsInternalMode]);
+
+  useEffect(() => {
+    if (!selectedId || !activeThread || activeThread.channel !== "WhatsApp") {
+      setWindowStatus(null);
+      return;
+    }
+
+    let cancelled = false;
+    crmFetch<{
+      windowStatus?: WindowStatusState;
+      templates?: TemplateOption[];
+    }>(`/api/conversations/${selectedId}/messages?limit=50&includeTemplates=true`).then((res) => {
+      if (cancelled || !res.ok || !res.data) return;
+      if (res.data.windowStatus) setWindowStatus(res.data.windowStatus);
+      if (Array.isArray(res.data.templates) && res.data.templates.length > 0) {
+        setTemplates(res.data.templates);
+        setSelectedTemplate(res.data.templates[0].name);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId, activeThread?.channel, activeThread?.messages.length]);
 
   useEffect(() => {
     if (!selectedId || !currentUser) return;
@@ -120,8 +231,11 @@ export function ConversationThread() {
       const outcome = await sendMessageToThread(
         activeThread.id,
         trimmed,
-        isInternalMode ? "human" : "human",
-        isInternalMode
+        "human",
+        isInternalMode,
+        !isInternalMode && replyingTo?.external_message_id
+          ? { inReplyTo: replyingTo.external_message_id }
+          : undefined
       );
 
       if (isInternalMode) {
@@ -141,8 +255,10 @@ export function ConversationThread() {
         if (outcome?.delivery?.attempted) {
           setDeliveryFeedback(
             outcome.delivery.success
-              ? `Delivered via ${outcome.delivery.channel || activeThread.channel}`
-              : `Saved in inbox · external dispatch note: ${outcome.delivery.error || "queued for retry"}`
+              ? `Dispatched via ${outcome.delivery.channel || activeThread.channel}${
+                  outcome.delivery.externalMessageId ? ` (${outcome.delivery.externalMessageId.slice(0, 18)}…)` : ""
+                }`
+              : `Saved in inbox · dispatch error: ${outcome.delivery.error || "delivery pending"}`
           );
         } else {
           setDeliveryFeedback(`Reply saved to ${activeThread.channel} thread.`);
@@ -151,6 +267,38 @@ export function ConversationThread() {
 
       setInput("");
       setDraftSources([]);
+      setReplyingTo(null);
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const handleSendTemplate = async () => {
+    if (!selectedTemplate || isSending) return;
+    const tplObj = templates.find((t) => t.name === selectedTemplate);
+    setIsSending(true);
+    setDeliveryFeedback(null);
+
+    try {
+      const outcome = await sendMessageToThread(
+        activeThread.id,
+        `[Template: ${selectedTemplate}]`,
+        "human",
+        false,
+        {
+          templateName: selectedTemplate,
+          templateLanguage: tplObj?.language || "en_US",
+          inReplyTo: replyingTo?.external_message_id || undefined,
+        }
+      );
+
+      if (outcome?.delivery?.success) {
+        setDeliveryFeedback(`Template "${selectedTemplate}" sent via WhatsApp Cloud API.`);
+        setShowTemplateBar(false);
+        setReplyingTo(null);
+      } else {
+        setDeliveryFeedback(`Template failed: ${outcome?.delivery?.error || "Verify recipient and template status"}`);
+      }
     } finally {
       setIsSending(false);
     }
@@ -186,7 +334,7 @@ export function ConversationThread() {
     setInput((prev) => (prev.trim() ? `${prev.trim()} Book directly here: ${url}` : `You can pick your preferred slot directly here: ${url}`));
   };
 
-  const handleStatusChange = (status: ConversationThread["status"]) => {
+  const handleStatusChange = (status: ConversationThreadType["status"]) => {
     toggleThreadStatus(activeThread.id, status);
     addActivityEntry({
       channel: (activeThread.channel as any) || "WhatsApp",
@@ -235,6 +383,21 @@ export function ConversationThread() {
                   {icon}
                   <span className="hidden sm:inline">{channelKey}</span>
                 </span>
+                {channelKey === "WhatsApp" && windowStatus && (
+                  <span
+                    className={cn(
+                      "text-[10px] px-2 py-0.5 rounded-full border font-mono",
+                      windowStatus.isOpen
+                        ? "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#4cc38a]"
+                        : "bg-amber-400/10 border-amber-400/25 text-amber-300"
+                    )}
+                    title={windowStatus.expiresAt ? `Expires ${new Date(windowStatus.expiresAt).toLocaleString()}` : "Outside 24h customer window"}
+                  >
+                    {windowStatus.isOpen
+                      ? `24h open (${Math.floor(windowStatus.remainingMinutes / 60)}h ${windowStatus.remainingMinutes % 60}m)`
+                      : "Template required (24h closed)"}
+                  </span>
+                )}
               </div>
 
               <p className="text-xs text-[#8c9890] mt-0.5 flex items-center gap-1.5">
@@ -265,7 +428,7 @@ export function ConversationThread() {
             <select
               aria-label="Conversation status"
               value={activeThread.status}
-              onChange={(e) => handleStatusChange(e.target.value as ConversationThread["status"])}
+              onChange={(e) => handleStatusChange(e.target.value as ConversationThreadType["status"])}
               className={cn(CONSOLE_INPUT, "text-xs px-2.5 py-1.5 cursor-pointer")}
             >
               <option value="active">Active</option>
@@ -349,6 +512,9 @@ export function ConversationThread() {
             const isInternal = !!msg.is_internal;
             const isAI = msg.sender === "ai";
             const isUser = msg.sender === "user";
+            const quotedTarget = msg.reply_to_external_id
+              ? activeThread.messages.find((m) => m.external_message_id === msg.reply_to_external_id)
+              : null;
 
             if (isInternal) {
               return (
@@ -373,17 +539,30 @@ export function ConversationThread() {
               <div
                 key={msg.id}
                 className={cn(
-                  "flex flex-col max-w-[85%]",
+                  "group flex flex-col max-w-[85%]",
                   isUser ? "mr-auto items-start" : "ml-auto items-end"
                 )}
               >
-                <span className="text-[11px] text-[#8c9890] mb-1 px-1 select-none">
-                  {isUser ? "Customer" : isAI ? "AI receptionist" : "Operator"}
-                </span>
+                <div className="flex items-center gap-2 mb-1 px-1 select-none">
+                  <span className="text-[11px] text-[#8c9890]">
+                    {isUser ? "Customer" : isAI ? "AI receptionist" : "Operator"}
+                  </span>
+                  {channelKey === "WhatsApp" && msg.external_message_id && (
+                    <button
+                      type="button"
+                      onClick={() => setReplyingTo(msg)}
+                      className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-[10px] text-[#8c9890] hover:text-[#34d399] inline-flex items-center gap-0.5 transition-opacity cursor-pointer"
+                      aria-label="Reply to this message"
+                    >
+                      <CornerUpLeft className="w-3 h-3" />
+                      <span>Reply</span>
+                    </button>
+                  )}
+                </div>
 
                 <div
                   className={cn(
-                    "rounded-xl px-3.5 py-2.5 text-xs leading-relaxed border",
+                    "rounded-xl px-3.5 py-2.5 text-xs leading-relaxed border space-y-2",
                     isUser
                       ? "bg-[#19201d] border-[#edf0ee]/[0.08] text-[#edf0ee]"
                       : isAI
@@ -391,12 +570,83 @@ export function ConversationThread() {
                         : "bg-[#0d1210] border-[#edf0ee]/14 text-[#edf0ee]"
                   )}
                 >
+                  {msg.reply_to_external_id && (
+                    <div className="pl-2 border-l-2 border-[#34d399]/50 text-[11px] text-[#a1aaa4] bg-black/20 rounded-r px-2 py-1">
+                      <span className="block text-[10px] text-[#34d399]/80 font-mono">Replying to message</span>
+                      <span className="line-clamp-1">{quotedTarget?.text || msg.reply_to_external_id}</span>
+                    </div>
+                  )}
+
+                  {Array.isArray(msg.attachments) && msg.attachments.length > 0 && (
+                    <div className="space-y-1.5">
+                      {msg.attachments.map((att, idx) => {
+                        const resolvedUrl = resolveAttachmentUrl(att.url, activeThread.id);
+                        if (att.type === "image") {
+                          return (
+                            <a key={idx} href={resolvedUrl} target="_blank" rel="noreferrer" className="block">
+                              <img
+                                src={resolvedUrl}
+                                alt={att.fileName || "WhatsApp image"}
+                                className="max-h-56 rounded-lg border border-white/10 object-cover"
+                              />
+                            </a>
+                          );
+                        }
+                        if (att.type === "audio") {
+                          return (
+                            <audio key={idx} controls src={resolvedUrl} className="max-w-full h-9" />
+                          );
+                        }
+                        if (att.type === "video") {
+                          return (
+                            <video key={idx} controls src={resolvedUrl} className="max-h-56 rounded-lg border border-white/10" />
+                          );
+                        }
+                        if (att.type === "location") {
+                          return (
+                            <a
+                              key={idx}
+                              href={resolvedUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 text-[#34d399] hover:underline"
+                            >
+                              <MapPin className="w-3.5 h-3.5" />
+                              <span>Open shared location</span>
+                            </a>
+                          );
+                        }
+                        return (
+                          <a
+                            key={idx}
+                            href={resolvedUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-black/30 border border-white/10 text-[#edf0ee] hover:border-[#34d399]/40"
+                          >
+                            <FileText className="w-3.5 h-3.5 text-[#34d399]" />
+                            <span>{att.fileName || "Download attachment"}</span>
+                          </a>
+                        );
+                      })}
+                    </div>
+                  )}
+
                   <p className="break-words">{msg.text}</p>
+
+                  {msg.status === "failed" && msg.error_message && (
+                    <p className="text-[11px] text-red-400 border-t border-red-400/20 pt-1">
+                      {msg.error_message}
+                    </p>
+                  )}
                 </div>
 
-                <span className="text-[11px] text-[#8c9890] font-mono mt-1 px-1">
-                  {msg.timestamp}
-                </span>
+                <div className="flex items-center gap-1.5 mt-1 px-1">
+                  <span className="text-[11px] text-[#8c9890] font-mono">
+                    {msg.timestamp}
+                  </span>
+                  {renderStatusIndicator(msg)}
+                </div>
               </div>
             );
           })}
@@ -416,6 +666,49 @@ export function ConversationThread() {
                   Sources: {draftSources.slice(0, 2).join(", ")}
                 </span>
               )}
+            </div>
+          )}
+
+          {replyingTo && (
+            <div className="flex items-center justify-between gap-2 text-[11px] bg-[#19201d] border border-[#34d399]/30 px-3 py-1.5 rounded-lg text-[#a1aaa4]">
+              <div className="flex items-center gap-2 min-w-0">
+                <CornerUpLeft className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
+                <span className="truncate">Replying to: {replyingTo.text}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReplyingTo(null)}
+                aria-label="Cancel reply"
+                className="text-[#8c9890] hover:text-white cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {showTemplateBar && channelKey === "WhatsApp" && (
+            <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-lg bg-[#19201d] border border-[#edf0ee]/10">
+              <LayoutTemplate className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
+              <select
+                aria-label="Select approved WhatsApp template"
+                value={selectedTemplate}
+                onChange={(e) => setSelectedTemplate(e.target.value)}
+                className={cn(CONSOLE_INPUT, "text-xs px-2.5 py-1 flex-1 min-w-[160px]")}
+              >
+                {templates.map((t) => (
+                  <option key={t.id} value={t.name}>
+                    {t.name} ({t.language})
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={handleSendTemplate}
+                disabled={isSending}
+                className={cn(CONSOLE_BTN_PRIMARY, "h-7 px-3 text-[11px]")}
+              >
+                {isSending ? <Loader2 className="w-3 h-3 animate-spin" /> : "Send Template"}
+              </button>
             </div>
           )}
 
@@ -450,6 +743,21 @@ export function ConversationThread() {
 
             {!isInternalMode && (
               <div className="flex items-center gap-1.5">
+                {channelKey === "WhatsApp" && (
+                  <button
+                    type="button"
+                    onClick={() => setShowTemplateBar((v) => !v)}
+                    className={cn(
+                      CONSOLE_BTN_SECONDARY,
+                      "h-7 px-2.5 text-[11px]",
+                      showTemplateBar && "border-[#34d399]/40 text-[#34d399]"
+                    )}
+                    title="Send an approved WhatsApp template message"
+                  >
+                    <LayoutTemplate className="w-3 h-3 text-[#34d399]" />
+                    <span>Templates</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleInsertBookingLink}
@@ -493,9 +801,11 @@ export function ConversationThread() {
               placeholder={
                 isInternalMode
                   ? "Add internal staff note"
-                  : isHumanControl
-                    ? "Send manual customer reply"
-                    : "Send customer reply via channel"
+                  : channelKey === "WhatsApp" && windowStatus && !windowStatus.isOpen
+                    ? "24h window closed — use Templates or reply if window is open"
+                    : isHumanControl
+                      ? "Send manual customer reply"
+                      : "Send customer reply via channel"
               }
               className={cn(CONSOLE_INPUT, "flex-1 h-9 px-3.5 text-xs")}
             />

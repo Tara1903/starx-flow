@@ -5,6 +5,8 @@
  */
 
 import { WhatsAppAdapter } from '../ingestion/adapters/whatsappAdapter';
+import { WhatsAppCloudProvider, WhatsAppApiError } from '../integrations/whatsapp/whatsappCloudProvider';
+import type { WhatsAppMediaType, WhatsAppTemplateComponent } from '../integrations/whatsapp/types';
 import { InstagramAdapter } from '../integrations/instagram/instagramAdapter';
 import { FacebookMessengerAdapter } from '../ingestion/adapters/facebookMessengerAdapter';
 import { ResendEmailAdapter } from '../integrations/email/resendEmailAdapter';
@@ -26,6 +28,18 @@ export interface OutboundDispatchOptions {
   idempotencyKey?: string;
   scheduleRetry?: boolean;
   requireProvider?: boolean;
+  templateName?: string;
+  templateLanguage?: string;
+  templateComponents?: WhatsAppTemplateComponent[];
+  attachments?: Array<{
+    type: WhatsAppMediaType;
+    url?: string;
+    mediaId?: string;
+    filename?: string;
+    mimeType?: string;
+    caption?: string;
+  }>;
+  enforceWindowCheck?: boolean;
 }
 
 export interface OutboundDispatchResult {
@@ -35,6 +49,8 @@ export interface OutboundDispatchResult {
   externalMessageId?: string;
   queuedForRetry?: boolean;
   error?: string;
+  errorCode?: number;
+  simulated?: boolean;
 }
 
 export class OutboundDispatcher {
@@ -90,8 +106,26 @@ export class OutboundDispatcher {
    * STRICT SECURITY RULE: Internal notes must NEVER be dispatched externally.
    */
   static async dispatch(options: OutboundDispatchOptions): Promise<OutboundDispatchResult> {
-    const { conversationId, organizationId, channel, recipient, text, subject, inReplyTo, messageId, leadId, isInternal,
-      idempotencyKey, scheduleRetry = true, requireProvider = false } = options;
+    const {
+      conversationId,
+      organizationId,
+      channel,
+      recipient,
+      text,
+      subject,
+      inReplyTo,
+      messageId,
+      leadId,
+      isInternal,
+      idempotencyKey,
+      scheduleRetry = true,
+      requireProvider = false,
+      templateName,
+      templateLanguage,
+      templateComponents,
+      attachments,
+      enforceWindowCheck = false,
+    } = options;
 
     if (isInternal === true) {
       throw new Error('SECURITY VIOLATION: Internal staff notes must never be dispatched to external channels.');
@@ -108,13 +142,50 @@ export class OutboundDispatcher {
 
     try {
       let externalId: string | undefined;
+      let waSimulated = false;
 
       switch (channel.toLowerCase()) {
         case 'whatsapp': {
-          // Outbound WhatsApp via Meta Cloud API or simulation
           const cleanPhone = recipient.replace('+', '');
-          const res = await this.sendWhatsAppMessage(organizationId, cleanPhone, text, requireProvider);
-          externalId = res.messageId;
+          if (templateName) {
+            const res = await WhatsAppCloudProvider.sendTemplateMessage({
+              organizationId,
+              to: cleanPhone,
+              templateName,
+              languageCode: templateLanguage,
+              components: templateComponents,
+              replyToMessageId: inReplyTo,
+              requireProvider,
+            });
+            externalId = res.messageId;
+            waSimulated = Boolean(res.simulated);
+          } else if (attachments && attachments.length > 0 && (attachments[0].mediaId || attachments[0].url)) {
+            const att = attachments[0];
+            const res = await WhatsAppCloudProvider.sendMediaMessage({
+              organizationId,
+              to: cleanPhone,
+              mediaType: att.type,
+              mediaId: att.mediaId,
+              mediaUrl: att.url,
+              caption: att.caption || (text && !text.startsWith('[') ? text : undefined),
+              filename: att.filename,
+              replyToMessageId: inReplyTo,
+              requireProvider,
+            });
+            externalId = res.messageId;
+            waSimulated = Boolean(res.simulated);
+          } else {
+            const res = await WhatsAppCloudProvider.sendTextMessage({
+              organizationId,
+              to: cleanPhone,
+              text,
+              replyToMessageId: inReplyTo,
+              requireProvider,
+              enforceWindowCheck,
+            });
+            externalId = res.messageId;
+            waSimulated = Boolean(res.simulated);
+          }
           break;
         }
 
@@ -169,15 +240,58 @@ export class OutboundDispatcher {
           throw new Error(`Unsupported outbound channel: ${channel}`);
       }
 
-      // Update message status in DB if messageId provided
+      // Update message status & external receipt ID in DB if messageId provided
+      let targetStatus: 'sent' | 'delivered' | 'read' | 'failed' =
+        channel.toLowerCase() === 'whatsapp' && !waSimulated ? 'sent' : 'delivered';
       if (messageId && isSupabaseAdminConfigured) {
         try {
           const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
+          const nowIso = new Date().toISOString();
+
+          // Reconcile early Meta delivery/read status webhooks that arrived before external_message_id persisted
+          let earlyErrorCode: string | null = null;
+          let earlyErrorMsg: string | null = null;
+          if (channel.toLowerCase() === 'whatsapp' && !waSimulated && externalId) {
+            const { data: earlyEvents } = await client
+              .from('provider_webhook_events')
+              .select('event_type, raw_payload')
+              .eq('provider', 'whatsapp_status')
+              .like('event_id', `${externalId}:%`)
+              .limit(10);
+
+            if (Array.isArray(earlyEvents) && earlyEvents.length > 0) {
+              const rank: Record<string, number> = { sent: 1, delivered: 2, read: 3, failed: 4 };
+              for (const ev of earlyEvents) {
+                const st = String(ev.event_type || '').replace('status_', '');
+                if (st in rank && rank[st] > rank[targetStatus]) {
+                  targetStatus = st as any;
+                  if (st === 'failed' && Array.isArray((ev.raw_payload as any)?.errors)) {
+                    const e0 = (ev.raw_payload as any).errors[0];
+                    earlyErrorCode = e0?.code !== undefined ? String(e0.code) : null;
+                    earlyErrorMsg = [e0?.title, e0?.message].filter(Boolean).join(' — ').slice(0, 500) || null;
+                  }
+                }
+              }
+            }
+          }
+
           const { error: statusError } = await client
             .from('messages')
-            .update({ status: 'delivered' })
+            .update({
+              status: targetStatus,
+              ...(externalId ? { external_message_id: externalId } : {}),
+              ...(earlyErrorCode ? { error_code: earlyErrorCode } : {}),
+              ...(earlyErrorMsg ? { error_message: earlyErrorMsg } : {}),
+              status_updated_at: nowIso,
+            })
             .eq('id', messageId);
-          if (statusError) console.warn('[OutboundDispatcher] Provider accepted message but delivery status could not be persisted.');
+          if (statusError) {
+            const { error: fallbackErr } = await client
+              .from('messages')
+              .update({ status: targetStatus })
+              .eq('id', messageId);
+            if (fallbackErr) console.warn('[OutboundDispatcher] Provider accepted message but delivery status could not be persisted.');
+          }
         } catch {
           // Handled
         }
@@ -188,11 +302,41 @@ export class OutboundDispatcher {
         channel,
         delivered: true,
         externalMessageId: externalId,
+        simulated: waSimulated,
       };
     } catch (err: any) {
-      console.warn(`[OutboundDispatcher] Delivery failed for ${channel}.`);
-      if (!scheduleRetry || err.message?.includes('monthly email allowance reached')) {
-        return { success: false, channel, delivered: false, error: err.message };
+      console.warn(`[OutboundDispatcher] Delivery failed for ${channel}:`, err?.message);
+      const isPermanentWhatsAppError = err instanceof WhatsAppApiError && !err.isRetryable;
+      const errCode = err instanceof WhatsAppApiError ? err.code : undefined;
+
+      if (messageId && isSupabaseAdminConfigured) {
+        try {
+          const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
+          const { error: failErr } = await client
+            .from('messages')
+            .update({
+              status: 'failed',
+              status_updated_at: new Date().toISOString(),
+              error_code: errCode !== undefined ? String(errCode) : null,
+              error_message: String(err?.message || 'Delivery failed').slice(0, 500),
+            })
+            .eq('id', messageId);
+          if (failErr) {
+            await client.from('messages').update({ status: 'failed' }).eq('id', messageId);
+          }
+        } catch {
+          // Handled
+        }
+      }
+
+      if (!scheduleRetry || err.message?.includes('monthly email allowance reached') || isPermanentWhatsAppError) {
+        return {
+          success: false,
+          channel,
+          delivered: false,
+          error: err.message,
+          errorCode: errCode,
+        };
       }
 
       // Fault tolerance: schedule a delivery retry in receptionist_jobs
@@ -205,7 +349,7 @@ export class OutboundDispatcher {
           targetId: messageId || conversationId,
           channel: channelKey,
           recipient,
-          payload: { text, subject, inReplyTo, conversationId, messageId, idempotencyKey },
+          payload: { text, subject, inReplyTo, conversationId, messageId, idempotencyKey, templateName, templateLanguage },
           scheduledFor: new Date(Date.now() + 30000), // Retry in 30 seconds
         });
         queuedForRetry = true;
@@ -219,118 +363,8 @@ export class OutboundDispatcher {
         delivered: false,
         queuedForRetry,
         error: err.message,
+        errorCode: errCode,
       };
     }
-  }
-
-  private static async sendWhatsAppMessage(
-    organizationId: string,
-    toPhone: string,
-    text: string,
-    requireProvider: boolean,
-  ): Promise<{ success: boolean; messageId: string }> {
-    // 1. Check for live credentials
-    let phoneNumberId = process.env.META_PHONE_NUMBER_ID;
-    let accessToken = process.env.META_ACCESS_TOKEN;
-
-    if (isSupabaseAdminConfigured) {
-      try {
-        const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-        const { data: channels } = await client
-          .from('connected_channels')
-          .select('user_id, credentials, last_synced')
-          .eq('channel_key', 'WhatsApp')
-          .eq('is_connected', true)
-          .order('last_synced', { ascending: false })
-          .limit(10);
-
-        if (channels && channels.length > 0) {
-          let matchedChannel = channels.find((c: { user_id?: string }) => c.user_id === organizationId);
-
-          if (!matchedChannel && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(organizationId)) {
-            const { data: members } = await client
-              .from('organization_members')
-              .select('user_id')
-              .eq('organization_id', organizationId);
-            const memberIds = new Set((members || []).map((m: { user_id: string }) => m.user_id));
-            matchedChannel = channels.find((c: { user_id?: string }) => c.user_id && memberIds.has(c.user_id));
-          }
-
-          if (
-            !matchedChannel &&
-            (organizationId === '215ae89e-80bc-40f8-89e4-5dfd1254ddbe' ||
-              organizationId === '230a2984-8c0b-489f-abda-b31fbcddf742')
-          ) {
-            matchedChannel =
-              channels.find(
-                (c: { credentials?: { phone_number_id?: string } }) =>
-                  c.credentials?.phone_number_id === process.env.META_PHONE_NUMBER_ID
-              ) || channels[0];
-          }
-
-          if (matchedChannel?.credentials?.phone_number_id) {
-            phoneNumberId = matchedChannel.credentials.phone_number_id;
-          }
-          if (matchedChannel?.credentials?.access_token) {
-            accessToken = matchedChannel.credentials.access_token;
-          }
-        }
-      } catch {
-        // Fallback to environment credentials
-      }
-    }
-
-    if (!accessToken || !phoneNumberId || accessToken.includes('placeholder')) {
-      if (requireProvider) throw new Error('WhatsApp provider is unavailable.');
-      // Sandbox mode: simulate successful dispatch
-      return {
-        success: true,
-        messageId: `wa-sim-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      };
-    }
-
-    const cleanRecipient = toPhone.replace(/[^\d]/g, '') || toPhone.replace(/^\+/, '');
-    const postToMeta = (tokenToUse: string) =>
-      fetch(`https://graph.facebook.com/v19.0/${phoneNumberId}/messages`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${tokenToUse}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          messaging_product: 'whatsapp',
-          to: cleanRecipient,
-          type: 'text',
-          text: { body: text },
-        }),
-      });
-
-    let res = await postToMeta(accessToken);
-
-    if (!res.ok) {
-      let errText = await res.text();
-      const envToken = process.env.META_ACCESS_TOKEN;
-      if (
-        (res.status === 401 || errText.includes('"code":190')) &&
-        envToken &&
-        !envToken.includes('placeholder') &&
-        envToken !== accessToken
-      ) {
-        res = await postToMeta(envToken);
-        if (!res.ok) {
-          errText = await res.text();
-          throw new Error(`WhatsApp Meta Graph API error (${res.status}): ${errText}`);
-        }
-      } else {
-        throw new Error(`WhatsApp Meta Graph API error (${res.status}): ${errText}`);
-      }
-    }
-
-    const data = await res.json();
-    if (requireProvider && !data.messages?.[0]?.id) throw new Error('WhatsApp did not return a message receipt.');
-    return {
-      success: true,
-      messageId: data.messages?.[0]?.id || `wa-out-${Date.now()}`,
-    };
   }
 }

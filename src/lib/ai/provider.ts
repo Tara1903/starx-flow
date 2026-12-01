@@ -660,10 +660,10 @@ OPERATIONAL & SAFETY RULES:
       });
 
       const formatRateLine = (s: typeof services[number]) => {
-        const symbol = s.currency === 'USD' ? '$' : 'â‚¬';
+        const symbol = s.currency === 'USD' ? '$' : '\u20ac';
         const amount = s.priceEur ?? s.price ?? 0;
         const duration = s.durationMinutes && s.durationMinutes > 0 ? ` (${s.durationMinutes} min)` : '';
-        return `â€¢ ${s.name}: ${symbol}${amount}${duration}`;
+        return `\u2022 ${s.name}: ${symbol}${amount}${duration}`;
       };
 
       if (matched.length > 0) {
