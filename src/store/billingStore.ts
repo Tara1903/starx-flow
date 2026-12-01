@@ -296,16 +296,11 @@ export const useBillingStore = create<BillingState>((set, get) => ({
     try {
       const organizationId = await selectedBillingWorkspace(session.access_token);
       if (!organizationId) { set({ invoices: [] }); return; }
-      const { data: subscriptions, error: subscriptionError } = await supabase.from('subscriptions')
-        .select('id').eq('user_id', userId).eq('organization_id', organizationId);
-      if (subscriptionError) throw subscriptionError;
-      const subscriptionIds = (subscriptions ?? []).map(row => row.id);
-      if (!subscriptionIds.length) { set({ invoices: [] }); return; }
       const { data, error } = await supabase
         .from('invoices')
         .select('*')
         .eq('user_id', userId)
-        .in('subscription_id', subscriptionIds)
+        .eq('organization_id', organizationId)
         .order('created_at', { ascending: false })
         .limit(50);
 

@@ -14,7 +14,7 @@ const PaidOrder = z.object({
   total_amount: z.number().int().min(0),
   currency: z.string().length(3),
   customer: z.object({ external_id: z.string().nullish() }),
-  metadata: z.object({ user_id: z.string().nullish() }).optional(),
+  metadata: z.object({ user_id: z.string().nullish(), tenant_id: z.string().nullish() }).optional(),
 });
 async function recordPaidSubscriptionOrder(event: webhooks.WebhookOrderPaidPayload, eventId: string) {
   const parsed = PaidOrder.safeParse(event.data);
@@ -23,17 +23,19 @@ async function recordPaidSubscriptionOrder(event: webhooks.WebhookOrderPaidPaylo
   }
   const order = parsed.data;
   const userId = order.customer.external_id;
+  const workspaceId = order.metadata?.tenant_id;
   if (!Object.values(POLAR_PLANS).some(plan => plan.productId === order.product_id)) {
     return NextResponse.json({ received: true, note: 'Order is outside the configured subscription catalog' }, { status: 202 });
   }
   const paidAt = new Date(event.timestamp);
-  if (!isValidUuid(userId) || !order.subscription_id || (order.metadata?.user_id != null && order.metadata.user_id !== userId) ||
+  if (!isValidUuid(userId) || !isValidUuid(workspaceId) || !order.subscription_id || (order.metadata?.user_id != null && order.metadata.user_id !== userId) ||
     order.currency.toUpperCase() !== 'USD' ||
     !Number.isFinite(paidAt.getTime()) || !eventId || eventId.length > 255) {
     return NextResponse.json({ received: false, error: 'Paid order needs reconciliation' }, { status: 422 });
   }
-  const { data, error } = await supabaseAdmin.rpc('record_verified_polar_paid_order', {
-    p_event_id: eventId, p_order_id: order.id, p_user_id: userId, p_subscription_id: order.subscription_id,
+  const { data, error } = await supabaseAdmin.rpc('record_verified_polar_workspace_order', {
+    p_event_id: eventId, p_order_id: order.id, p_user_id: userId, p_organization_id: workspaceId,
+    p_subscription_id: order.subscription_id,
     p_total_minor: order.total_amount, p_currency: 'USD', p_paid_at: paidAt.toISOString(),
   });
   if (error || !['recorded', 'duplicate'].includes(data?.status)) {

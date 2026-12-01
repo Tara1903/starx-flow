@@ -24,10 +24,13 @@ try {
       updated_at timestamptz
     );
   `);
-  await db.query('insert into organizations(id,plan) values ($1,$2),($3,$2)', [workspace, 'free', otherWorkspace]);
+  await db.query('insert into organizations(id,plan) values ($1,$2),($3,$2)', [workspace, 'starter', otherWorkspace]);
   await db.query('insert into organization_members values ($1,$2,$3),($4,$5,$3)',
     [workspace, owner, 'owner', otherWorkspace, other]);
+  await db.query("insert into subscriptions(user_id, billing_provider, polar_subscription_id, plan_id, status) values ($1,'polar',$2,'starter','active')",
+    [other, randomUUID()]);
   await db.exec(await readFile(new URL('../supabase/migrations/20261201062931_bind_polar_subscriptions_to_workspaces.sql', import.meta.url), 'utf8'));
+  assert.equal((await db.query('select plan from organizations where id=$1', [workspace])).rows[0].plan, 'free');
   const apply = async (org: string | null, actor: string | null, status: string, at: string) => {
     const { rows } = await db.query<{ result: string }>(`select public.apply_verified_polar_subscription(
       $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) as result`,
@@ -43,7 +46,7 @@ try {
   assert.equal(await apply(workspace, owner, 'active', '2026-12-01T05:00:00Z'), 'applied');
   const { rows } = await db.query<{ plan: string }>('select plan from organizations where id=$1', [workspace]);
   assert.equal(rows[0].plan, 'starter');
-  assert.equal((await db.query('select id from subscriptions')).rows.length, 1);
+  assert.equal((await db.query('select id from subscriptions')).rows.length, 2);
   assert.equal((await db.query('select plan from organizations where id=$1', [otherWorkspace])).rows[0].plan, 'free');
   console.log('Workspace subscription lifecycle passed: owner binding, tenant mismatch, stale events, cancellation and recovery.');
 } finally {
