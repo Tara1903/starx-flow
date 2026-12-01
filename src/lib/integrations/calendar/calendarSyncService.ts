@@ -35,6 +35,7 @@ export interface ConnectedCalendarRecord {
   accountIdentifier: string;
   accountName?: string;
   externalCalendarId: string;
+  calendarRecordId?: string;
   calendarName: string;
   syncEnabled: boolean;
   accessToken: string;
@@ -358,9 +359,10 @@ export class CalendarSyncService {
       }
     }
 
-    if (records.length > 0) {
+    if (records.length > 0 && (!isSupabaseAdminConfigured || process.env.NODE_ENV !== 'production')) {
       return records;
     }
+    records.length = 0;
 
     if (isSupabaseAdminConfigured) {
       try {
@@ -394,6 +396,7 @@ export class CalendarSyncService {
                 accountIdentifier: acc.account_identifier,
                 accountName: acc.account_name,
                 externalCalendarId: cal.external_calendar_id,
+                calendarRecordId: cal.id,
                 calendarName: cal.name,
                 syncEnabled: cal.sync_enabled,
                 accessToken: creds.accessToken,
@@ -569,6 +572,7 @@ export class CalendarSyncService {
             await client.from('external_calendar_events').insert({
               organization_id: organizationId,
               appointment_id: appointment.id,
+              external_calendar_id: conn.calendarRecordId ?? null,
               provider: conn.provider,
               external_event_id: externalEvent.externalEventId,
               external_event_url: externalEvent.htmlLink,
@@ -611,108 +615,82 @@ export class CalendarSyncService {
       provider: CalendarProvider;
       externalEventId: string;
       externalCalendarId?: string;
+      connectionId?: string | null;
     }
     let eventMappings: EventMapping[] = [];
 
+    const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
     if (isSupabaseAdminConfigured) {
-      try {
-        const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-        const { data: dbEvents } = await client
-          .from('external_calendar_events')
-          .select('provider, external_event_id, external_calendar_id')
-          .eq('organization_id', organizationId)
-          .eq('appointment_id', appointmentId)
-          .neq('status', 'cancelled');
+      const { data, error } = await client.from('external_calendar_events')
+        .select('provider, external_event_id, external_calendar_id')
+        .eq('organization_id', organizationId)
+        .eq('appointment_id', appointmentId)
+        .neq('status', 'cancelled');
+      if (error) return false;
+      eventMappings = (data ?? []).map(row => ({
+        provider: row.provider as CalendarProvider,
+        externalEventId: row.external_event_id,
+        connectionId: row.external_calendar_id,
+      }));
+    }
 
-        if (dbEvents && dbEvents.length > 0) {
-          eventMappings = dbEvents.map((e: any) => ({
-            provider: e.provider as CalendarProvider,
-            externalEventId: e.external_event_id,
-            externalCalendarId: e.external_calendar_id,
-          }));
-        }
-      } catch (err) {
-        console.warn('[CalendarSyncService] DB lookup for external events failed:', err);
+    const memEvents = this.inMemoryExternalEvents.get(`${organizationId}:${appointmentId}`) ?? [];
+    const matches = (event: EventMapping, mapping: EventMapping) =>
+      event.provider === mapping.provider && event.externalEventId === mapping.externalEventId;
+
+    for (const event of memEvents) {
+      if (event.status !== 'cancelled' && !eventMappings.some(mapping => matches(event, mapping))) {
+        eventMappings.push(event);
       }
     }
 
-    // Fallback to in-memory event registry
-    const recordKey = `${organizationId}:${appointmentId}`;
-    const memEvents = this.inMemoryExternalEvents.get(recordKey) || [];
-    for (const me of memEvents) {
-      if (me.status !== 'cancelled' && !eventMappings.some((em) => em.externalEventId === me.externalEventId)) {
-        eventMappings.push({
-          provider: me.provider,
-          externalEventId: me.externalEventId,
-          externalCalendarId: me.externalCalendarId,
-        });
-      }
-    }
-
-    // If no mapped records were found, fallback to legacy ID attempt
-    if (eventMappings.length === 0) {
-      for (const conn of connections) {
-        try {
-          const adapter = this.getAdapter(conn.provider);
-          await adapter.deleteEvent(conn.accessToken, conn.externalCalendarId, appointmentId);
-        } catch {
-          // Continue
-        }
-      }
-      return true;
-    }
-
-    // 2. Delete event from external provider using genuine externalEventId
+    let allCancelled = true;
     for (const mapping of eventMappings) {
-      const conn = connections.find((c) => c.provider === mapping.provider);
-      if (conn) {
+      const candidates = connections.filter(conn => conn.provider === mapping.provider &&
+        (!mapping.connectionId || conn.calendarRecordId === mapping.connectionId) &&
+        (!mapping.externalCalendarId || conn.externalCalendarId === mapping.externalCalendarId));
+      const connection = candidates.length === 1 ? candidates[0] : undefined;
+      let cancelled = false;
+      if (connection) {
         try {
-          const adapter = this.getAdapter(mapping.provider);
-          const calId = mapping.externalCalendarId || conn.externalCalendarId;
-          await adapter.deleteEvent(conn.accessToken, calId, mapping.externalEventId);
-        } catch (err) {
-          console.warn(`[CalendarSyncService] Error deleting event on ${mapping.provider}:`, err);
+          cancelled = await this.getAdapter(mapping.provider).deleteEvent(
+            connection.accessToken,
+            mapping.externalCalendarId || connection.externalCalendarId,
+            mapping.externalEventId,
+          );
+        } catch {
+          cancelled = false;
         }
       }
-    }
 
-    // 3. Mark cancelled in database
-    if (isSupabaseAdminConfigured) {
-      try {
-        const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-        await client
-          .from('external_calendar_events')
-          .update({
-            status: 'cancelled',
-            sync_status: 'synced',
-            last_synced_at: new Date().toISOString(),
-          })
-          .eq('organization_id', organizationId)
-          .eq('appointment_id', appointmentId);
+      if (cancelled && isSupabaseAdminConfigured) {
+        const update = client.from('external_calendar_events').update({
+          status: 'cancelled', sync_status: 'synced', last_synced_at: new Date().toISOString(),
+        }).eq('organization_id', organizationId).eq('appointment_id', appointmentId)
+          .eq('provider', mapping.provider).eq('external_event_id', mapping.externalEventId);
+        const { error } = await (mapping.connectionId
+          ? update.eq('external_calendar_id', mapping.connectionId)
+          : update.is('external_calendar_id', null));
+        cancelled = !error;
+      }
 
-        for (const mapping of eventMappings) {
-          await client.from('integration_sync_logs').insert({
-            organization_id: organizationId,
-            provider: mapping.provider,
-            action: 'calendar_cancel',
-            status: 'success',
-            details: {
-              appointmentId,
-              externalEventId: mapping.externalEventId,
-            },
-          });
-        }
-      } catch {
-        // Continue
+      if (cancelled) {
+        for (const event of memEvents.filter(event => matches(event, mapping))) event.status = 'cancelled';
+      } else {
+        allCancelled = false;
+      }
+      if (isSupabaseAdminConfigured) {
+        const { error } = await client.from('integration_sync_logs').insert({
+          organization_id: organizationId,
+          provider: mapping.provider,
+          action: 'calendar_cancel',
+          status: cancelled ? 'success' : 'error',
+          details: { appointmentId, externalEventId: mapping.externalEventId },
+        });
+        if (error) allCancelled = false;
       }
     }
-
-    // Mark cancelled in memory
-    for (const me of memEvents) {
-      me.status = 'cancelled';
-    }
-
-    return true;
+    return allCancelled;
   }
 
   static clearInMemory(): void {

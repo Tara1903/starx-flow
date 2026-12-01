@@ -20,6 +20,8 @@ After owner scope approval, the workspace task and operational order paths were 
 
 The website chat embed was exercised in a separate-origin Chromium fixture after replacing the blocked iframe with a shadow-root widget. A synthetic HMAC test covers anonymous session continuity and rejection across workspaces; the browser fixture checks reload, message transport and failed-delivery UX. Neither fixture proves a hosted customer identity or a live staff inbox path.
 
+A Chromium fixture checks staff cancellation, failed-save feedback, and appointment history after reload. PostgreSQL and worker fixtures cover slot release and reminder suppression. A separate fixture checks partial Google and Microsoft cancellation failure and selective retry with synthetic adapters.
+
 Competition eligibility and the timing of prior work against the competition window have not been established. This pack is a development checkpoint. The final release audit and submission package are pending.
 
 ## Evidence index

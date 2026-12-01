@@ -48,7 +48,6 @@ export function CalendarSection() {
     fetchAppointments,
     createAppointment,
     updateAppointmentStatus,
-    deleteAppointment,
   } = useCalendarStore();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -155,12 +154,16 @@ export function CalendarSection() {
   };
 
   const handleStatusChange = async (apt: Appointment, nextStatus: Appointment["status"]) => {
+    if (nextStatus === apt.status) return;
+    if (nextStatus === "cancelled" && !confirm(`Cancel the appointment for ${apt.customer_name}?`)) return;
     const updated = await updateAppointmentStatus(apt.id, nextStatus);
     if (updated.error) {
       setCalendarNotice(updated.error);
       return;
     }
-    if (nextStatus === "completed") {
+    if (nextStatus === "cancelled") {
+      setCalendarNotice(`Cancelled the appointment for ${apt.customer_name} in the workspace calendar.`);
+    } else if (nextStatus === "completed") {
       const res = await crmFetch<{ success: boolean; result?: { action: string } }>("/api/automation/recovery", {
         method: "POST",
         body: JSON.stringify({
@@ -331,10 +334,12 @@ export function CalendarSection() {
                     <td className="px-5 py-3.5">
                       <select
                         value={apt.status}
-                        onChange={(e) => handleStatusChange(apt, e.target.value as any)}
+                        aria-label={`Appointment status for ${apt.customer_name}`}
+                        disabled={apt.status !== "scheduled" && apt.status !== "confirmed"}
+                        onChange={(e) => void handleStatusChange(apt, e.target.value as Appointment["status"])}
                         className={cn(CONSOLE_INPUT, badge, "px-2.5 py-1 cursor-pointer")}
                       >
-                        <option value="scheduled" className="bg-[#0c100e] text-[#edf0ee]">Scheduled</option>
+                        <option value="scheduled" disabled={apt.status !== "scheduled"} className="bg-[#0c100e] text-[#edf0ee]">Scheduled</option>
                         <option value="confirmed" className="bg-[#0c100e] text-[#edf0ee]">Confirmed</option>
                         <option value="completed" className="bg-[#0c100e] text-[#edf0ee]">Completed</option>
                         <option value="cancelled" className="bg-[#0c100e] text-[#edf0ee]">Cancelled</option>
@@ -363,18 +368,16 @@ export function CalendarSection() {
                             <span>Complete</span>
                           </button>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (confirm(`Remove appointment for ${apt.customer_name}?`)) {
-                              deleteAppointment(apt.id);
-                            }
-                          }}
-                          aria-label={`Remove ${apt.customer_name}`}
-                          className="p-1.5 rounded-md text-[#8c9890] hover:text-[#f28b8e] hover:bg-[#e5484d]/10 cursor-pointer"
-                        >
-                          <XCircle className="w-4 h-4" />
-                        </button>
+                        {(apt.status === "scheduled" || apt.status === "confirmed") && (
+                          <button
+                            type="button"
+                            onClick={() => void handleStatusChange(apt, "cancelled")}
+                            aria-label={`Cancel appointment for ${apt.customer_name}`}
+                            className="p-1.5 rounded-md text-[#8c9890] hover:text-[#f28b8e] hover:bg-[#e5484d]/10 cursor-pointer"
+                          >
+                            <XCircle className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

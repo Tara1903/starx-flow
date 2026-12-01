@@ -17,7 +17,6 @@ interface CalendarState {
     apt: Omit<Appointment, 'id' | 'user_id' | 'created_at' | 'updated_at'>
   ) => Promise<{ appointment: Appointment | null; conflictError?: string; error: string | null }>;
   updateAppointmentStatus: (id: string, status: Appointment['status']) => Promise<{ error: string | null }>;
-  deleteAppointment: (id: string) => Promise<{ error: string | null }>;
   setSelectedDate: (date: Date) => void;
 }
 
@@ -109,21 +108,6 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
       if (status === 'cancelled') {
         void postExternalCalendarAction({ action: 'cancel_appointment', appointmentId: id });
       }
-      return { error: null };
-    } catch (err: any) {
-      return { error: err.message };
-    }
-  },
-
-  deleteAppointment: async (id) => {
-    try {
-      const { data, error } = await supabase.from('appointments').delete().eq('id', id).select('id').maybeSingle();
-      if (error) throw error;
-      if (!data) return { error: 'The appointment could not be removed from this workspace.' };
-      set((state) => ({
-        appointments: state.appointments.filter((a) => a.id !== id),
-      }));
-      void postExternalCalendarAction({ action: 'cancel_appointment', appointmentId: id });
       return { error: null };
     } catch (err: any) {
       return { error: err.message };

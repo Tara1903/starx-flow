@@ -8,6 +8,9 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
+const allSuites = ['public','forms','interactions','primary-journey','public-booking'];
+const suites = process.argv.length > 2 ? process.argv.slice(2) : allSuites;
+if (suites.some(name => !allSuites.includes(name))) throw new Error('Unknown browser fixture suite');
 const buildDir = await mkdtemp(path.join(tmpdir(),'starx-ux-build-'));
 const systemKeys = /^(path|pathext|systemroot|windir|temp|tmp|tmpdir|home|userprofile|appdata|localappdata|programfiles.*|systemdrive|comspec|number_of_processors|processor_architecture|lang|ssl_cert_file|node_extra_ca_certs|https?_proxy|no_proxy)$/i;
 const env = Object.fromEntries(Object.entries(process.env).filter(([k])=>systemKeys.test(k)));
@@ -46,7 +49,7 @@ try {
   if(!ready || app.child.exitCode!==null)throw Error('Isolated app did not start');
   const suite = name => launch([path.join(buildDir,'tests/user-behavior',name+'.mjs')],buildDir).done;
   const results=[];
-  for (const name of ['public','forms','interactions','primary-journey','public-booking']) results.push(await suite(name));
+  for (const name of suites) results.push(await suite(name));
   process.exitCode=results.every(code=>code===0)?0:1;
 } finally {
   if(app){app.child.kill();await app.done;}

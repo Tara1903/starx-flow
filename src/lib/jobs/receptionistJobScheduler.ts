@@ -420,9 +420,19 @@ export class ReceptionistJobScheduler {
       return { success: false, completed: false, error: 'FENCING VIOLATION: Lease expired before dispatch' };
     }
 
+    let suppressReminder = false;
     try {
       // 2. Execute side effect
-      if (dispatcher) {
+      if (dispatcher && isSupabaseAdminConfigured && job.jobType === 'appointment_reminder') {
+        const { data: appointment, error } = await supabaseAdmin.from('appointments')
+          .select('status').eq('id', job.targetId).eq('organization_id', job.organizationId).maybeSingle();
+        if (error) throw new Error('Could not verify the appointment before sending its reminder');
+        suppressReminder = appointment?.status !== 'confirmed' && appointment?.status !== 'scheduled';
+        if (Date.parse(job.claimExpiresAt) <= Date.now()) {
+          return { success: false, completed: false, error: 'Job lease expired while verifying the appointment' };
+        }
+      }
+      if (dispatcher && !suppressReminder) {
         const dispatchRes = await dispatcher(job.channel, job.recipient, job.payload);
         if (!dispatchRes.success) {
           throw new Error(dispatchRes.error || 'Outbound dispatch failed');
@@ -460,7 +470,7 @@ export class ReceptionistJobScheduler {
         p_job_id: job.id, p_worker_id: workerId,
       });
       if (error || data !== true) {
-        return { success: false, completed: false, error: 'Job dispatch was accepted but its completion could not be recorded' };
+        return { success: false, completed: false, error: 'Job completion could not be recorded under its active claim' };
       }
     } else {
       const completedAt = new Date().toISOString();
@@ -471,7 +481,7 @@ export class ReceptionistJobScheduler {
         jobId: job.id, channel: job.channel, recipient: job.recipient, payload: job.payload, sentAt: completedAt,
       });
     }
-    await UsageService.recordUsage({
+    if (!suppressReminder) await UsageService.recordUsage({
       userId: job.organizationId, organizationId: job.organizationId, metricType: 'workflow_executions',
       quantity: 1, idempotencyKey: `usage:job:${job.id}`,
     }).catch(() => console.warn('[ReceptionistJobScheduler] Could not record completed job usage.'));

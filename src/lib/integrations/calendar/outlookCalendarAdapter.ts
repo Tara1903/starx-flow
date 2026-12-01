@@ -381,6 +381,7 @@ export class OutlookCalendarAdapter implements CalendarProviderAdapter {
    */
   async deleteEvent(accessToken: string, calendarId: string, externalEventId: string): Promise<boolean> {
     if (!this.isLiveConfigured || accessToken.includes('simulated')) {
+      if (process.env.NODE_ENV === 'production') return false;
       const existing = OutlookCalendarAdapter.simulatedEvents.get(externalEventId);
       if (existing) {
         existing.status = 'cancelled';

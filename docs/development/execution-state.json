@@ -71,7 +71,7 @@
   },
   "currentPhase": "06",
   "currentTask": "Complete approved product outcomes across workspace CRM/tasks, customer communication and scheduling without changing original audit scores.",
-  "nextAction": "Continue the owner/staff/customer journey: verify workspace task API against isolated staging, connect linked CRM and automation tasks, then complete web/email and WhatsApp provider paths with authorized test assets.",
+  "nextAction": "Verify the saved owner/staff/customer journey in isolated staging when Auth, web chat and email test assets are available. Continue independent channel and Android operational work while those assets are pending.",
   "baselineScore": {
     "workflowImplemented": 12,
     "workflowVerified": 4,
@@ -186,6 +186,7 @@
     "adminAudit": "PASS, local 401/403/200 role-gated bounded audit read fixture; hosted mutation coverage open.",
     "migrationReplay": "PASS, 42 local migration files in PostgreSQL compatibility replay, including workspace task and order RLS; not a hosted Supabase migration.",
     "workspaceTasks": "PASS, local PostgreSQL member/personal read isolation and server-only write grants; TypeScript and lint pass. CRM follow-up task inherits validated lead workspace; task board resolves customer name and supports manager reassignment. Hosted task CRUD and full team journey remain open.",
+    "calendarCancellation": "PASS, browser fixture for failed-save feedback and cancelled status after reload, local PostgreSQL slot release, synthetic adapter partial failure and targeted retry, and lease-fenced reminder suppression after saved cancellation. Hosted provider confirmation remains open.",
     "workspaceOrders": "PASS, local PostgreSQL workspace/personal read isolation and server-only write grants; TypeScript and lint pass. Operational API computes totals and disallows manual settlement writes. Hosted order CRUD and authoritative payment/invoice proof remain open.",
     "webChatEmbed": "PASS, local cross-origin Chromium fixture loads the script without an iframe, sends with selected workspace, reuses guest token after reload and displays provider failure honestly. Synthetic HMAC tests reject tamper, expiry and cross-workspace continuation. Hosted installation, inbox readback and verified returning-customer identity remain open.",
     "mobileParity": "PASS, offline Android debug build after scoped CRM, calendar, inbox and dashboard changes; hosted session and iOS remain open.",
@@ -198,6 +199,10 @@
     "emailAdmission": "PASS, local PGlite monthly cap, duplicate retry, sibling isolation, plan change and grants; staff reply fixture confirms no Resend call or short retry at limit."
   },
   "gitCommits": [
+    "f5bf803 Connect CRM follow-up tasks to the workspace board",
+    "6daea6a Restore embeddable web chat with signed guest continuity",
+    "949c519 Bind operational orders to workspace and contain payment claims",
+    "ea28488 Add workspace-scoped team tasks and record approved scope",
     "33e09ae Reserve workspace email quota before provider send",
     "58a308f Document legacy CRM test inspection action",
     "ad864ca Admit AI turns before provider execution under workspace quota",
@@ -278,5 +283,5 @@
     "Guest chat counts admitted requests, including downstream failures. Other quota-bearing producers still need atomic enforcement and retry semantics.",
     "One unisolated CRM test attempted hosted CRUD using local environment entries and returned 500; its result is excluded from verified evidence. Subsequent CRM tests default to fixture-only."
   ],
-  "lastSuccessfulCheckpoint": "Clean web milestone passed at d53f1ae. Atomic AI and email admission, provider-free quota handoff, email limit and 39-migration local replay then passed focused checks. No hosted provider or whole-workflow gate closure claimed."
+  "lastSuccessfulCheckpoint": "CRM-linked workspace tasks committed at f5bf803. Local calendar cancellation checks verified slot release and selective provider retry with synthetic adapters. Original workflow and release gate scores remain unchanged."
 }

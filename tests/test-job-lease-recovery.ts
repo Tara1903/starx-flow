@@ -46,6 +46,11 @@ try {
     assert.equal(url.origin, 'http://127.0.0.1:9');
     const name = url.pathname.split('/').at(-1)!;
     rpcCalls.push(name);
+    if (name === 'appointments') {
+      assert.equal(url.searchParams.get('id'), `eq.${first}`);
+      assert.equal(url.searchParams.get('organization_id'), `eq.${org}`);
+      return Response.json([{ status: 'cancelled' }]);
+    }
     if (name === 'receptionist_jobs') return Response.json({ message: 'Storage unavailable' }, { status: 503 });
     const args = JSON.parse(String(init?.body));
     if (name === 'complete_receptionist_job') {
@@ -77,6 +82,22 @@ try {
   const retryable = await jobs.processJob(job, 'worker-a', async () => ({ success: false, error: 'Temporary delivery error' }));
   assert.equal(retryable.terminalFailure, false);
   assert.equal(await queryValue('select status as result from receptionist_jobs where id = $1', [first]), 'pending');
+
+  await db.query('update receptionist_jobs set scheduled_for = now() where id = $1', [first]);
+  const [reminderClaim] = (await claim('reminder-worker', org)).rows;
+  assert.equal(reminderClaim.id, first);
+  rejectAck = false;
+  let sends = 0;
+  const suppressed = await jobs.processJob({
+    ...job, jobType: 'appointment_reminder', targetId: first, workerId: 'reminder-worker',
+    claimExpiresAt: reminderClaim.claim_expires_at,
+  }, 'reminder-worker', async () => {
+    sends++;
+    return { success: true };
+  });
+  assert.equal(suppressed.completed, true);
+  assert.equal(sends, 0);
+  assert.deepEqual(rpcCalls.slice(-2), ['appointments', 'complete_receptionist_job']);
 
   await db.query("update receptionist_jobs set status = 'processing', attempts = max_attempts, claim_expires_at = now() - interval '1 minute' where id = $1", [first]);
   assert.equal(await queryValue('select complete_receptionist_job($1, $2) as result', [first, 'worker-a']), false);
