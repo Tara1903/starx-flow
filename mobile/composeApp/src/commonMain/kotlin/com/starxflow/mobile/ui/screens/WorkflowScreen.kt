@@ -104,7 +104,7 @@ fun WorkflowScreen(
                 MetricCard(
                     title = "Executions",
                     value = "$totalExecutions runs",
-                    subtitle = "100% success rate",
+                    subtitle = if (totalExecutions == 0) "No completed runs" else "Recorded executions",
                     icon = Icons.Default.CheckCircle,
                     modifier = Modifier.weight(1f)
                 )
@@ -118,6 +118,13 @@ fun WorkflowScreen(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold
             )
+        }
+
+        if (state.error != null) {
+            item { Text(state.error ?: "Unable to load workflows", color = StarXTextSecondary) }
+        }
+        if (!state.isLoading && state.error == null && state.workflows.isEmpty()) {
+            item { Text("No automation workflows are configured for this account.", color = StarXTextSecondary) }
         }
 
         items(state.workflows) { wf ->

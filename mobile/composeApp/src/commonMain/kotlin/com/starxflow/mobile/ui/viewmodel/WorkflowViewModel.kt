@@ -66,10 +66,13 @@ class WorkflowViewModel(
                 }
                 _uiState.value = _uiState.value.copy(
                     workflows = updated,
+                    error = null,
                     selectedWorkflow = if (_uiState.value.selectedWorkflow?.id == workflowId) {
                         _uiState.value.selectedWorkflow?.copy(isActive = isActive)
                     } else _uiState.value.selectedWorkflow
                 )
+            } else if (result is StarXResult.Error) {
+                _uiState.value = _uiState.value.copy(error = result.message)
             }
         }
     }

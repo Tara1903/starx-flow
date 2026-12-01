@@ -288,14 +288,17 @@ class StarXApiClient(
 
     suspend fun getLeads(): StarXResult<List<LeadDto>> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         return try {
-            val response = httpClient.get("$supabaseUrl/rest/v1/leads?select=*&order=created_at.desc") {
-                header("apikey", supabaseAnonKey)
+            val response = httpClient.get("$baseUrl/api/crm/leads") {
                 header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
             }
             if (response.status.isSuccess()) {
-                val leads: List<LeadDto> = response.body()
-                StarXResult.Success(leads)
+                val body: CrmLeadsResponse = response.body()
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else if (body.success) StarXResult.Success(body.leads)
+                else StarXResult.Error("CRM snapshot was not confirmed")
             } else {
                 StarXResult.Error("Failed to load leads directory", statusCode = response.status.value)
             }
@@ -471,16 +474,20 @@ class StarXApiClient(
 
     suspend fun updateAgent(agentId: String, isActive: Boolean): StarXResult<Boolean> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         return try {
-            val response = httpClient.patch("$supabaseUrl/rest/v1/agents?id=eq.$agentId") {
+            val response = httpClient.patch("$supabaseUrl/rest/v1/agents?id=eq.$agentId&user_id=eq.${scope.userId}") {
                 contentType(ContentType.Application.Json)
                 header("apikey", supabaseAnonKey)
                 header("Authorization", "Bearer $token")
-                header("Prefer", "return=minimal")
+                header("Prefer", "return=representation")
                 setBody(UpdateActiveRequest(isActive = isActive))
             }
             if (response.status.isSuccess()) {
-                StarXResult.Success(true)
+                val updated: List<AgentDto> = response.body()
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else if (updated.size == 1 && updated.single().id == agentId && updated.single().isActive == isActive) StarXResult.Success(true)
+                else StarXResult.Error("Agent update did not change an accessible record.", statusCode = 404)
             } else {
                 StarXResult.Error("Failed to update agent status on server", statusCode = response.status.value)
             }
@@ -491,16 +498,20 @@ class StarXApiClient(
 
     suspend fun updateWorkflow(workflowId: String, isActive: Boolean): StarXResult<Boolean> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         return try {
-            val response = httpClient.patch("$supabaseUrl/rest/v1/workflows?id=eq.$workflowId") {
+            val response = httpClient.patch("$supabaseUrl/rest/v1/workflows?id=eq.$workflowId&user_id=eq.${scope.userId}") {
                 contentType(ContentType.Application.Json)
                 header("apikey", supabaseAnonKey)
                 header("Authorization", "Bearer $token")
-                header("Prefer", "return=minimal")
+                header("Prefer", "return=representation")
                 setBody(UpdateActiveRequest(isActive = isActive))
             }
             if (response.status.isSuccess()) {
-                StarXResult.Success(true)
+                val updated: List<WorkflowDto> = response.body()
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else if (updated.size == 1 && updated.single().id == workflowId && updated.single().isActive == isActive) StarXResult.Success(true)
+                else StarXResult.Error("Workflow update did not change an accessible record.", statusCode = 404)
             } else {
                 StarXResult.Error("Failed to update workflow status on server", statusCode = response.status.value)
             }
@@ -533,16 +544,19 @@ class StarXApiClient(
 
     suspend fun updateLeadStatus(leadId: String, status: String): StarXResult<Boolean> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         return try {
-            val response = httpClient.patch("$supabaseUrl/rest/v1/leads?id=eq.$leadId") {
+            val response = httpClient.patch("$baseUrl/api/crm/leads/$leadId") {
                 contentType(ContentType.Application.Json)
-                header("apikey", supabaseAnonKey)
                 header("Authorization", "Bearer $token")
-                header("Prefer", "return=minimal")
+                header("x-organization-id", scope.organizationId)
                 setBody(UpdateLeadStatusRequest(status = status))
             }
             if (response.status.isSuccess()) {
-                StarXResult.Success(true)
+                val body: CrmLeadResponse = response.body()
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else if (body.success && body.lead?.id == leadId && body.lead.status == status) StarXResult.Success(true)
+                else StarXResult.Error("Lead status update was not confirmed")
             } else {
                 StarXResult.Error("Failed to update lead status on server", statusCode = response.status.value)
             }

@@ -66,10 +66,13 @@ class AgentViewModel(
                 }
                 _uiState.value = _uiState.value.copy(
                     agents = updatedList,
+                    error = null,
                     selectedAgent = if (_uiState.value.selectedAgent?.id == agentId) {
                         _uiState.value.selectedAgent?.copy(isActive = isActive)
                     } else _uiState.value.selectedAgent
                 )
+            } else if (result is StarXResult.Error) {
+                _uiState.value = _uiState.value.copy(error = result.message)
             }
         }
     }

@@ -18,9 +18,9 @@ class WorkflowRepositoryImpl(
     override fun getWorkflows(): Flow<StarXResult<List<Workflow>>> = flow {
         emit(StarXResult.Loading)
 
-        val userId = sessions.current()?.scope?.userId
-        if (userId != null) {
-            val cached = database.starXDatabaseQueries.selectAllWorkflows(userId).executeAsList().map { row ->
+        val scope = sessions.current()?.scope
+        if (scope != null) {
+            val cached = database.starXDatabaseQueries.selectAllWorkflows(scope.userId).executeAsList().map { row ->
                 Workflow(
                     id = row.id,
                     userId = row.userId,
@@ -36,7 +36,7 @@ class WorkflowRepositoryImpl(
                     savedHours = row.savedHours
                 )
             }
-            if (cached.isNotEmpty()) {
+            if (cached.isNotEmpty() && sessions.current()?.scope === scope) {
                 emit(StarXResult.Success(cached))
             }
         }
@@ -49,13 +49,12 @@ class WorkflowRepositoryImpl(
     }
 
     override suspend fun refreshWorkflows(): StarXResult<List<Workflow>> {
-        val userId = sessions.current()?.scope?.userId
+        val scope = sessions.current()?.scope
             ?: return StarXResult.Error("Not authenticated", statusCode = 401)
 
         return when (val result = apiClient.getWorkflows()) {
             is StarXResult.Success -> {
-                val list = if (result.data.isNotEmpty()) {
-                    result.data.map { dto ->
+                val list = result.data.map { dto ->
                         Workflow(
                             id = dto.id,
                             userId = dto.userId,
@@ -70,18 +69,11 @@ class WorkflowRepositoryImpl(
                             successRate = dto.successRate,
                             savedHours = dto.savedHours
                         )
-                    }
-                } else {
-                    // Default baseline automation routines
-                    listOf(
-                        Workflow("wf_1", userId, "WhatsApp Instant Lead Capture", "Responds to new inbound WhatsApp leads within 2 seconds", "New WhatsApp message", "Qualify & Create Lead", true, "WhatsApp", "Friendly", 142, 99.4, 28.5),
-                        Workflow("wf_2", userId, "No-Show Appointment Follow-Up", "Automatically reaches out to reschedule cancelled or missed appointments", "Appointment Missed", "Send Reschedule Link", true, "SMS", "Professional", 38, 97.2, 9.2),
-                        Workflow("wf_3", userId, "Post-Service 5-Star Review Prompt", "Sends friendly review request 2 hours after completed booking", "Booking Completed", "Request Review", true, "WhatsApp", "Friendly", 89, 98.8, 14.0)
-                    )
                 }
 
-                // Cache in SQLDelight
-                list.forEach { wf ->
+                val saved = sessions.inScope(scope) {
+                    database.starXDatabaseQueries.deleteAllWorkflows(scope.userId)
+                    list.forEach { wf ->
                     database.starXDatabaseQueries.insertOrReplaceWorkflow(
                         id = wf.id,
                         userId = wf.userId,
@@ -96,9 +88,10 @@ class WorkflowRepositoryImpl(
                         successRate = wf.successRate,
                         savedHours = wf.savedHours
                     )
+                    }
                 }
-
-                StarXResult.Success(list)
+                if (saved == null) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else StarXResult.Success(list)
             }
             is StarXResult.Error -> StarXResult.Error(result.message, result.throwable, result.statusCode)
             StarXResult.Loading -> StarXResult.Loading
@@ -106,9 +99,15 @@ class WorkflowRepositoryImpl(
     }
 
     override suspend fun toggleWorkflow(workflowId: String, isActive: Boolean): StarXResult<Boolean> {
-        // Optimistic local cache update
-        database.starXDatabaseQueries.updateWorkflowStatus(if (isActive) 1L else 0L, workflowId)
-        // Remote update to Supabase
-        return apiClient.updateWorkflow(workflowId, isActive)
+        val scope = sessions.current()?.scope
+            ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val result = apiClient.updateWorkflow(workflowId, isActive)
+        if (result is StarXResult.Success && result.data) {
+            val saved = sessions.inScope(scope) {
+                database.starXDatabaseQueries.updateWorkflowStatus(if (isActive) 1L else 0L, workflowId)
+            }
+            if (saved == null) return StarXResult.Error("Your active session changed.", statusCode = 401)
+        }
+        return result
     }
 }

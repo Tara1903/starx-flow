@@ -114,6 +114,9 @@ CREATE TABLE CachedDashboardMetrics (
 selectAllLeads:
 SELECT * FROM CachedLead WHERE userId = ? ORDER BY createdAt DESC;
 
+deleteAllLeads:
+DELETE FROM CachedLead WHERE userId = ?;
+
 insertOrReplaceLead:
 INSERT OR REPLACE INTO CachedLead (id, userId, organizationId, name, phone, email, status, source, score, tags, notes, lastContactAt, createdAt)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
@@ -165,6 +168,9 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 selectAllAgents:
 SELECT * FROM CachedAgent WHERE userId = ?;
 
+deleteAllAgents:
+DELETE FROM CachedAgent WHERE userId = ?;
+
 insertOrReplaceAgent:
 INSERT OR REPLACE INTO CachedAgent (id, userId, name, role, description, isActive, systemPrompt, permissionsJson)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?);
@@ -175,6 +181,9 @@ UPDATE CachedAgent SET isActive = ? WHERE id = ?;
 -- Queries for CachedWorkflow
 selectAllWorkflows:
 SELECT * FROM CachedWorkflow WHERE userId = ?;
+
+deleteAllWorkflows:
+DELETE FROM CachedWorkflow WHERE userId = ?;
 
 insertOrReplaceWorkflow:
 INSERT OR REPLACE INTO CachedWorkflow (id, userId, name, description, triggerEvent, actionEvent, isActive, channel, aiTone, executionsCount, successRate, savedHours)

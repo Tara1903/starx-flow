@@ -230,7 +230,7 @@ fun AgentScreen(
                         ) {
                             Text(
                                 text = selected.systemPrompt
-                                    ?: "You are an autonomous AI operating agent for StarX Flow enterprise. Respond courteously, execute tools accurately, and respect tenant privacy boundaries at all times.",
+                                    ?: "No system prompt is configured.",
                                 color = StarXTextSecondary,
                                 fontSize = 12.sp,
                                 lineHeight = 17.sp
@@ -245,6 +245,12 @@ fun AgentScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxSize()
         ) {
+            if (state.error != null) {
+                item { Text(state.error ?: "Unable to load agents", color = StarXTextSecondary) }
+            }
+            if (!state.isLoading && state.error == null && state.agents.isEmpty()) {
+                item { Text("No AI agents are configured for this account.", color = StarXTextSecondary) }
+            }
             items(state.agents) { agent ->
                 val icon = getAgentIcon(agent.role)
                 val purposeText = when (agent.role.lowercase()) {

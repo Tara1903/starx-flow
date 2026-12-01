@@ -18,9 +18,9 @@ class AgentRepositoryImpl(
     override fun getAgents(): Flow<StarXResult<List<Agent>>> = flow {
         emit(StarXResult.Loading)
 
-        val userId = sessions.current()?.scope?.userId
-        if (userId != null) {
-            val cached = database.starXDatabaseQueries.selectAllAgents(userId).executeAsList().map { row ->
+        val scope = sessions.current()?.scope
+        if (scope != null) {
+            val cached = database.starXDatabaseQueries.selectAllAgents(scope.userId).executeAsList().map { row ->
                 Agent(
                     id = row.id,
                     userId = row.userId,
@@ -31,7 +31,7 @@ class AgentRepositoryImpl(
                     systemPrompt = row.systemPrompt
                 )
             }
-            if (cached.isNotEmpty()) {
+            if (cached.isNotEmpty() && sessions.current()?.scope === scope) {
                 emit(StarXResult.Success(cached))
             }
         }
@@ -44,13 +44,12 @@ class AgentRepositoryImpl(
     }
 
     override suspend fun refreshAgents(): StarXResult<List<Agent>> {
-        val userId = sessions.current()?.scope?.userId
+        val scope = sessions.current()?.scope
             ?: return StarXResult.Error("Not authenticated", statusCode = 401)
 
         return when (val result = apiClient.getAgents()) {
             is StarXResult.Success -> {
-                val list = if (result.data.isNotEmpty()) {
-                    result.data.map { dto ->
+                val list = result.data.map { dto ->
                         Agent(
                             id = dto.id,
                             userId = dto.userId,
@@ -61,19 +60,11 @@ class AgentRepositoryImpl(
                             systemPrompt = dto.systemPrompt,
                             permissions = dto.permissions
                         )
-                    }
-                } else {
-                    // Default production fleet if database table has not yet populated custom user agents
-                    listOf(
-                        Agent("agent_1", userId, "Receptionist AI", "receptionist", "Answers inbound multi-channel customer questions 24/7", true),
-                        Agent("agent_2", userId, "Booking AI", "booking", "Books and reschedules customer appointments in real time", true),
-                        Agent("agent_3", userId, "Lead Qualifier AI", "sales", "Scores, qualifies, and tags high-intent prospects", true),
-                        Agent("agent_4", userId, "Review & Reputation AI", "review", "Monitors sentiment and follows up for positive customer reviews", true)
-                    )
                 }
 
-                // Cache in SQLDelight
-                list.forEach { agent ->
+                val saved = sessions.inScope(scope) {
+                    database.starXDatabaseQueries.deleteAllAgents(scope.userId)
+                    list.forEach { agent ->
                     database.starXDatabaseQueries.insertOrReplaceAgent(
                         id = agent.id,
                         userId = agent.userId,
@@ -84,9 +75,10 @@ class AgentRepositoryImpl(
                         systemPrompt = agent.systemPrompt,
                         permissionsJson = ""
                     )
+                    }
                 }
-
-                StarXResult.Success(list)
+                if (saved == null) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else StarXResult.Success(list)
             }
             is StarXResult.Error -> StarXResult.Error(result.message, result.throwable, result.statusCode)
             StarXResult.Loading -> StarXResult.Loading
@@ -94,9 +86,15 @@ class AgentRepositoryImpl(
     }
 
     override suspend fun toggleAgent(agentId: String, isActive: Boolean): StarXResult<Boolean> {
-        // Optimistic local update
-        database.starXDatabaseQueries.updateAgentStatus(if (isActive) 1L else 0L, agentId)
-        // Remote update to Supabase
-        return apiClient.updateAgent(agentId, isActive)
+        val scope = sessions.current()?.scope
+            ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val result = apiClient.updateAgent(agentId, isActive)
+        if (result is StarXResult.Success && result.data) {
+            val saved = sessions.inScope(scope) {
+                database.starXDatabaseQueries.updateAgentStatus(if (isActive) 1L else 0L, agentId)
+            }
+            if (saved == null) return StarXResult.Error("Your active session changed.", statusCode = 401)
+        }
+        return result
     }
 }

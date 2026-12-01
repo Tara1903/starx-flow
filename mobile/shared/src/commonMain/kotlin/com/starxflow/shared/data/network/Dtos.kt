@@ -187,6 +187,18 @@ data class LeadDto(
 )
 
 @Serializable
+data class CrmLeadsResponse(
+    val success: Boolean,
+    val leads: List<LeadDto> = emptyList()
+)
+
+@Serializable
+data class CrmLeadResponse(
+    val success: Boolean,
+    val lead: LeadDto? = null
+)
+
+@Serializable
 data class AppointmentDto(
     val id: String,
     @SerialName("user_id") val userId: String,

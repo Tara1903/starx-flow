@@ -20,15 +20,15 @@ class DashboardRepositoryImpl(
     override fun getDashboardSummary(): Flow<StarXResult<DashboardSummary>> = flow {
         emit(StarXResult.Loading)
 
-        val userId = sessions.current()?.scope?.userId
-        if (userId == null) {
+        val scope = sessions.current()?.scope
+        if (scope == null) {
             emit(StarXResult.Error("Not authenticated", statusCode = 401))
             return@flow
         }
 
         // 1. Emit cached dashboard metrics first for instant UI rendering
-        val cached = database.starXDatabaseQueries.getDashboardMetrics(userId).executeAsOneOrNull()
-        if (cached != null) {
+        val cached = database.starXDatabaseQueries.getDashboardMetrics(scope.userId).executeAsOneOrNull()
+        if (cached != null && sessions.current()?.scope === scope) {
             val cachedSummary = DashboardSummary(
                 totalRevenue = cached.totalRevenue,
                 activeLeadsCount = cached.activeLeadsCount.toInt(),
@@ -52,13 +52,12 @@ class DashboardRepositoryImpl(
     }
 
     override suspend fun refreshDashboard(): StarXResult<DashboardSummary> {
-        val userId = sessions.current()?.scope?.userId
+        val scope = sessions.current()?.scope
             ?: return StarXResult.Error("Not authenticated", statusCode = 401)
 
-        // 1. Primary path: Fetch aggregated real backend summary
-        when (val summaryResult = apiClient.getDashboardSummary()) {
+        return when (val result = apiClient.getDashboardSummary()) {
             is StarXResult.Success -> {
-                val dto = summaryResult.data
+                val dto = result.data
                 val summary = DashboardSummary(
                     totalRevenue = dto.totalRevenue,
                     activeLeadsCount = dto.activeLeadsCount,
@@ -84,114 +83,21 @@ class DashboardRepositoryImpl(
                         )
                     }
                 )
-
-                // Cache metrics in SQLDelight
-                database.starXDatabaseQueries.insertOrReplaceDashboardMetrics(
-                    userId = userId,
-                    totalRevenue = summary.totalRevenue,
-                    activeLeadsCount = summary.activeLeadsCount.toLong(),
-                    upcomingBookingsCount = summary.upcomingBookingsCount.toLong(),
-                    activeAgentsCount = summary.activeAgentsCount.toLong(),
-                    updatedAt = ""
-                )
-
-                return StarXResult.Success(summary)
-            }
-            is StarXResult.Error -> {
-                // Fallback to individual table queries if summary endpoint fails
-            }
-            StarXResult.Loading -> Unit
-        }
-
-        return try {
-            val ordersRes = apiClient.getOrders()
-            val leadsRes = apiClient.getLeads()
-            val apptsRes = apiClient.getAppointments()
-            val agentsRes = apiClient.getAgents()
-            val convosRes = apiClient.getConversations()
-
-            val totalRevenue = if (ordersRes is StarXResult.Success) {
-                ordersRes.data.filter { it.paymentStatus == "paid" }.sumOf { it.totalAmount }
-            } else 0.0
-
-            val activeLeads = if (leadsRes is StarXResult.Success) {
-                leadsRes.data.count { it.status != "lost" }
-            } else 0
-
-            val upcomingBookings = if (apptsRes is StarXResult.Success) {
-                apptsRes.data.count { it.status == "scheduled" || it.status == "confirmed" }
-            } else 0
-
-            val activeAgents = if (agentsRes is StarXResult.Success) {
-                agentsRes.data.count { it.isActive }
-            } else 4
-
-            val recentConvos = if (convosRes is StarXResult.Success) {
-                convosRes.data.take(5).map { dto ->
-                    Conversation(
-                        id = dto.id,
-                        userId = dto.userId,
-                        organizationId = dto.organizationId,
-                        leadId = dto.leadId,
-                        customerName = dto.customerName,
-                        customerPhone = dto.customerPhone,
-                        customerEmail = dto.customerEmail,
-                        channel = dto.channel,
-                        status = dto.status,
-                        controlMode = dto.controlMode,
-                        handoffReason = dto.handoffReason,
-                        unreadCount = dto.unreadCount,
-                        assignedTo = dto.assignedTo,
-                        lastMessage = dto.lastMessage,
-                        lastMessageAt = dto.lastMessageAt
+                val saved = sessions.inScope(scope) {
+                    database.starXDatabaseQueries.insertOrReplaceDashboardMetrics(
+                        userId = scope.userId,
+                        totalRevenue = summary.totalRevenue,
+                        activeLeadsCount = summary.activeLeadsCount.toLong(),
+                        upcomingBookingsCount = summary.upcomingBookingsCount.toLong(),
+                        activeAgentsCount = summary.activeAgentsCount.toLong(),
+                        updatedAt = ""
                     )
                 }
-            } else emptyList()
-
-            // Pre-computed trend points for interactive charts
-            val revenueTrend = listOf(
-                TrendPoint("Mon", totalRevenue * 0.12),
-                TrendPoint("Tue", totalRevenue * 0.15),
-                TrendPoint("Wed", totalRevenue * 0.18),
-                TrendPoint("Thu", totalRevenue * 0.14),
-                TrendPoint("Fri", totalRevenue * 0.22),
-                TrendPoint("Sat", totalRevenue * 0.11),
-                TrendPoint("Sun", totalRevenue * 0.08)
-            )
-
-            val leadTrend = listOf(
-                TrendPoint("Mon", (activeLeads * 0.1).coerceAtLeast(1.0)),
-                TrendPoint("Tue", (activeLeads * 0.15).coerceAtLeast(2.0)),
-                TrendPoint("Wed", (activeLeads * 0.2).coerceAtLeast(3.0)),
-                TrendPoint("Thu", (activeLeads * 0.18).coerceAtLeast(2.0)),
-                TrendPoint("Fri", (activeLeads * 0.25).coerceAtLeast(4.0)),
-                TrendPoint("Sat", (activeLeads * 0.08).coerceAtLeast(1.0)),
-                TrendPoint("Sun", (activeLeads * 0.04).coerceAtLeast(1.0))
-            )
-
-            val summary = DashboardSummary(
-                totalRevenue = totalRevenue,
-                activeLeadsCount = activeLeads,
-                upcomingBookingsCount = upcomingBookings,
-                activeAgentsCount = activeAgents,
-                revenueTrend = revenueTrend,
-                leadTrend = leadTrend,
-                recentConversations = recentConvos
-            )
-
-            // Cache in SQLDelight
-            database.starXDatabaseQueries.insertOrReplaceDashboardMetrics(
-                userId = userId,
-                totalRevenue = totalRevenue,
-                activeLeadsCount = activeLeads.toLong(),
-                upcomingBookingsCount = upcomingBookings.toLong(),
-                activeAgentsCount = activeAgents.toLong(),
-                updatedAt = ""
-            )
-
-            StarXResult.Success(summary)
-        } catch (e: Exception) {
-            StarXResult.Error(e.message ?: "Failed to refresh dashboard metrics", e)
+                if (saved == null) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else StarXResult.Success(summary)
+            }
+            is StarXResult.Error -> result
+            StarXResult.Loading -> StarXResult.Loading
         }
     }
 }
