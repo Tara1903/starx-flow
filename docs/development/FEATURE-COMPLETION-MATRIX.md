@@ -27,7 +27,7 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | public-booking | PARTIALLY IMPLEMENTED | Public, staff, AI and Android create paths share a durable workspace reservation. Public slot selection respects workspace hours, time zone and service duration. Local tests cover overlap, tenant scoping, clock changes and retry. Hosted calendar sync and live confirmations remain open. |
 | calendar-google | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | calendar-microsoft | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
-| orders | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
+| orders | PARTIALLY IMPLEMENTED | Workspace-owned operational orders now use verified staff APIs, server-priced item totals, tenant readback, durable idempotency and fulfillment-only edits. Direct client writes and manual payment settlement claims are disabled. Local PostgreSQL replay covers workspace/personal isolation; hosted CRUD, invoice and provider settlement remain open. |
 | booking-payments | BROKEN | Creation and confirmation are withdrawn. Existing links expose status-independent read-only summaries. A compatible tenant merchant and settlement sandbox are required. |
 | subscriptions | PARTIALLY IMPLEMENTED | Local signed order fixtures bind receipts to a verified owner workspace, including order-first delivery. A service-only lifecycle transaction binds subscriptions, rejects mismatches and ignores older events. Sandbox settlement, hosted event order and historical purchase reconciliation remain open. |
 | usage-quotas | PARTIALLY IMPLEMENTED | Monthly reads scope complete totals to the verified workspace. Guest chat, AI turns and outbound email now reserve capacity atomically at their workspace plan limits; email retries reuse a keyed reservation. Other producers still need equivalent enforcement. |
@@ -57,7 +57,7 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | mobile-offline | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | android-release | BLOCKED | The Android debug build passed. Release signing and distribution require owner access. |
 | ios-release | BLOCKED | Baseline evidence still applies. |
-| tasks | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
+| tasks | PARTIALLY IMPLEMENTED | Task board now uses selected-workspace server CRUD, team assignment, paged readback and explicit storage errors. Automation-created tasks carry a verified workspace when creator membership exists. Local PostgreSQL replay covers tenant/personal read scope and server-only writes; hosted team/CRM handoff remains open. |
 | ai-fleet | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | post-visit | PARTIALLY IMPLEMENTED | Local fixture verifies workspace-scoped durable appointment status transition before queued outreach, saved contact details and failure surfacing. Hosted provider delivery and queue processing remain open. |
 | public-intake | NOT IMPLEMENTED | Baseline evidence still applies. |

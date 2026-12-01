@@ -16,9 +16,9 @@ This ledger is **not** a replacement score for the original audit. Each row adva
 | Unified inbox, web chat, email | Locally verified in focused paths; hosted unverified | Real inquiry, staff handoff and delivered reply | Staging host and Resend |
 | WhatsApp, Instagram, Messenger | Partial adapters; hosted unverified | Separate provider-approved send/receive/receipt proof | Meta business assets, permissions |
 | AI and knowledge/actions | Local fixture proof; hosted unverified | Authorized live answer, booking and safe escalation | Cost-bounded Gemini or NVIDIA account |
-| CRM and tasks | Local CRM transaction proof; team task journey partial | Durable workspace customer, deal, task and readback | Staging database for hosted proof |
+| CRM and tasks | Local CRM transaction and workspace task tenancy proof; hosted team journey partial | Durable customer, deal, assigned task and staff readback | Staging database for hosted proof |
 | Scheduling and external calendars | Local atomic booking proof; hosted sync unverified | Conflict-safe booking/change/confirmation plus provider sync | Google/Microsoft OAuth test assets |
-| Automation and analytics | Partial local leases/reports | Consent-aware dispatch, retry, reconciled reporting | Hosted job runner and channel |
+| Automation, orders and analytics | Partial local leases/reports; operational order scope and payment containment locally checked | Consent-aware dispatch, trusted order lifecycle and reconciled reporting | Hosted job runner, channel and authoritative payment provider for settlement |
 | Subscription/quotas/invoices | Local signed Polar fixture and partial admission | Authoritative sandbox lifecycle and every-producer enforcement | Separate Polar sandbox |
 | Android and iOS compatibility | Android debug build; signed releases blocked | Operational Android device journey; preserve iOS buildability | Signing and macOS/Xcode |
 | Platform administration | Partial local role-gated audit read | Audited support actions and recovery | Isolated hosted operator accounts |

@@ -1,189 +1,111 @@
 import { create } from 'zustand';
-import { useAuthStore } from './authStore';
-import { supabase } from '../lib/supabase';
 import { Order } from '../types/database';
+import { crmFetch } from '../lib/crm/crmApi';
 import { createIdempotencyKey } from '../lib/idempotency';
-import { sanitizeClientError } from '../lib/security/sanitizeClientError';
 
 interface OrderState {
   orders: Order[];
+  organizationId: string | null;
+  nextPage: number | null;
   isLoading: boolean;
   hasFetched: boolean;
   error: string | null;
   fetchOrders: () => Promise<void>;
+  loadMoreOrders: () => Promise<void>;
   createOrder: (orderData: {
     customerName: string;
     customerPhone?: string;
     customerEmail?: string;
     items: Array<{ name: string; quantity: number; price: number }>;
-    totalAmount: number;
-    status?: Order['status'];
-    paymentStatus?: Order['payment_status'];
     idempotencyKey?: string;
   }) => Promise<{ success: boolean; error?: string; deduplicated?: boolean }>;
   updateOrderStatus: (orderId: string, status: Order['status']) => Promise<boolean>;
-  updatePaymentStatus: (orderId: string, paymentStatus: Order['payment_status']) => Promise<boolean>;
-}
-
-async function getAuthHeaders(): Promise<Record<string, string>> {
-  try {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    if (session?.access_token) {
-      return { Authorization: `Bearer ${session.access_token}` };
-    }
-  } catch {
-    // Offline fallback handled by fetch try/catch
-  }
-  return {};
 }
 
 export const DEFAULT_ORDERS: Order[] = [];
 
 export const useOrderStore = create<OrderState>((set, get) => ({
   orders: [],
+  organizationId: null,
+  nextPage: null,
   isLoading: false,
   hasFetched: false,
   error: null,
-
   fetchOrders: async () => {
-    const user = useAuthStore.getState().user;
-    if (!user) {
-      set({ orders: [], hasFetched: true, isLoading: false, error: null });
+    set({ orders: [], nextPage: null, isLoading: true, error: null });
+    const result = await crmFetch<{ orders: Order[]; organizationId: string; nextPage: number | null }>(
+      '/api/orders', { cache: 'no-store' }
+    );
+    if (!result.ok || !result.data) {
+      set({ hasFetched: true, isLoading: false, error: result.error || 'Could not load orders.' });
       return;
     }
-
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user.id);
-    if (!isUuid) {
-      set({ orders: [], hasFetched: true, isLoading: false, error: null });
-      return;
-    }
-
-    if (get().orders.length === 0) {
-      set({ isLoading: true, error: null });
-    }
-    try {
-      const authHeaders = await getAuthHeaders();
-      const res = await fetch('/api/orders', {
-        headers: authHeaders,
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || `Failed to load orders (${res.status})`);
-      }
-
-      set({
-        orders: Array.isArray(data.orders) ? data.orders : [],
-        hasFetched: true,
-        isLoading: false,
-        error: null,
-      });
-    } catch (err: unknown) {
-      set({
-        orders: [],
-        hasFetched: true,
-        isLoading: false,
-        error: null,
-      });
-    }
+    set({
+      orders: result.data.orders,
+      organizationId: result.data.organizationId,
+      nextPage: result.data.nextPage,
+      hasFetched: true,
+      isLoading: false,
+      error: null,
+    });
   },
-
+  loadMoreOrders: async () => {
+    const page = get().nextPage;
+    if (!page || get().isLoading) return;
+    set({ isLoading: true, error: null });
+    const result = await crmFetch<{ orders: Order[]; organizationId: string; nextPage: number | null }>(
+      `/api/orders?page=${page}`, { cache: 'no-store' }
+    );
+    if (!result.ok || !result.data || result.data.organizationId !== get().organizationId) {
+      set({ isLoading: false, error: result.error || 'Could not load more orders.' });
+      return;
+    }
+    set(state => ({
+      orders: [...state.orders, ...result.data!.orders.filter(order => !state.orders.some(existing => existing.id === order.id))],
+      nextPage: result.data!.nextPage,
+      isLoading: false,
+    }));
+  },
   createOrder: async (orderData) => {
-    const user = useAuthStore.getState().user;
-    if (!user) return { success: false, error: 'User not authenticated' };
-
     const idempotencyKey = orderData.idempotencyKey || createIdempotencyKey('ord');
-    if (get().orders.length === 0) {
-      set({ isLoading: true, error: null });
+    const result = await crmFetch<{ order: Order; deduplicated: boolean }>('/api/orders', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': idempotencyKey },
+      body: JSON.stringify({
+        customerName: orderData.customerName,
+        customerPhone: orderData.customerPhone,
+        customerEmail: orderData.customerEmail,
+        items: orderData.items,
+      }),
+    });
+    if (!result.ok || !result.data?.order) {
+      const error = result.error || 'Could not create order.';
+      set({ error });
+      return { success: false, error };
     }
-    try {
-      const authHeaders = await getAuthHeaders();
-      const res = await fetch('/api/orders', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Idempotency-Key': idempotencyKey,
-          ...authHeaders,
-        },
-        body: JSON.stringify({
-          userId: user.id,
-          idempotencyKey,
-          ...orderData,
-        }),
-      });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const safeErr = sanitizeClientError(data.error, 'Could not create order.');
-        set({ error: safeErr, isLoading: false });
-        return { success: false, error: safeErr };
-      }
-
-      set((state) => {
-        const exists = state.orders.some((o) => o.id === data.order?.id);
-        return {
-          orders: exists ? state.orders : [data.order, ...state.orders],
-          isLoading: false,
-          error: null,
-        };
-      });
-
-      return { success: true, deduplicated: Boolean(data.deduplicated) };
-    } catch (err: unknown) {
-      const safeErr = sanitizeClientError(err, 'Network error while creating order.');
-      set({ error: safeErr, isLoading: false });
-      return { success: false, error: safeErr };
+    const order = result.data.order;
+    if ((order.organization_id ?? order.user_id) === get().organizationId) {
+      set(state => ({
+        orders: state.orders.some(existing => existing.id === order.id)
+          ? state.orders : [order, ...state.orders],
+        error: null,
+      }));
     }
+    return { success: true, deduplicated: Boolean(result.data.deduplicated) };
   },
-
   updateOrderStatus: async (orderId, status) => {
-    const prevOrders = get().orders;
-    set((state) => ({
-      orders: state.orders.map((o) => (o.id === orderId ? { ...o, status } : o)),
-    }));
-
-    try {
-      const authHeaders = await getAuthHeaders();
-      const res = await fetch('/api/orders', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...authHeaders,
-        },
-        body: JSON.stringify({ orderId, status }),
-      });
-      if (!res.ok) throw new Error('Update failed');
-      return true;
-    } catch {
-      set({ orders: prevOrders });
+    const result = await crmFetch<{ order: Order }>('/api/orders', {
+      method: 'PATCH',
+      body: JSON.stringify({ orderId, status }),
+    });
+    if (!result.ok || !result.data?.order) {
+      set({ error: result.error || 'Could not update order.' });
       return false;
     }
-  },
-
-  updatePaymentStatus: async (orderId, paymentStatus) => {
-    const prevOrders = get().orders;
-    set((state) => ({
-      orders: state.orders.map((o) =>
-        o.id === orderId ? { ...o, payment_status: paymentStatus } : o
-      ),
+    set(state => ({
+      orders: state.orders.map(order => order.id === orderId ? result.data!.order : order),
+      error: null,
     }));
-
-    try {
-      const authHeaders = await getAuthHeaders();
-      const res = await fetch('/api/orders', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...authHeaders,
-        },
-        body: JSON.stringify({ orderId, paymentStatus }),
-      });
-      if (!res.ok) throw new Error('Payment update failed');
-      return true;
-    } catch {
-      set({ orders: prevOrders });
-      return false;
-    }
+    return true;
   },
 }));

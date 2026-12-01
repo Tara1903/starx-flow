@@ -34,13 +34,14 @@ import {
 export function OrdersSection() {
   const {
     orders,
+    nextPage,
     isLoading,
     hasFetched,
     error,
     fetchOrders,
+    loadMoreOrders,
     createOrder,
     updateOrderStatus,
-    updatePaymentStatus,
   } = useOrderStore();
   const pushToast = useToastStore((s) => s.pushToast);
 
@@ -72,9 +73,9 @@ export function OrdersSection() {
     });
   }, [orders, search, statusFilter]);
 
-  const totalRevenue = useMemo(() => {
+  const openOrderValue = useMemo(() => {
     return orders
-      .filter((o) => o.payment_status === "paid")
+      .filter((o) => o.status !== "cancelled" && o.payment_status === "unpaid")
       .reduce((acc, curr) => acc + Number(curr.total_amount), 0);
   }, [orders]);
 
@@ -118,9 +119,6 @@ export function OrdersSection() {
       customerPhone: customerPhone.trim() || undefined,
       customerEmail: customerEmail.trim() || undefined,
       items,
-      totalAmount: calculatedTotal,
-      status: "pending",
-      paymentStatus: "unpaid",
       idempotencyKey: pendingKey,
     });
 
@@ -226,25 +224,17 @@ export function OrdersSection() {
       key: "payment",
       header: "Payment",
       render: (o) => (
-        <select
-          aria-label={`Payment status for ${o.order_number}`}
-          value={o.payment_status}
-          onChange={async (e) => {
-            const ok = await updatePaymentStatus(o.id, e.target.value as Order["payment_status"]);
-            if (!ok) pushToast({ title: "Payment update failed", tone: "error" });
-          }}
+        <span
+          aria-label={`Recorded payment status for ${o.order_number}: ${o.payment_status}; settlement unverified`}
           className={cn(
-            CONSOLE_INPUT,
-            "px-2.5 py-1 text-xs cursor-pointer",
+            "px-2.5 py-1 text-xs",
             o.payment_status === "paid" && CONSOLE_BADGE_LIVE,
             o.payment_status === "unpaid" && CONSOLE_BADGE_WARN,
             o.payment_status === "refunded" && CONSOLE_BADGE_MUTED
           )}
         >
-          <option value="paid" className="bg-[#0c100e]">Paid</option>
-          <option value="unpaid" className="bg-[#0c100e]">Unpaid</option>
-          <option value="refunded" className="bg-[#0c100e]">Refunded</option>
-        </select>
+          {o.payment_status === "unpaid" ? "Unpaid" : `Recorded ${o.payment_status} · unverified`}
+        </span>
       ),
     },
     {
@@ -263,9 +253,9 @@ export function OrdersSection() {
     <div className="space-y-6 select-none tabular-nums">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className={CONSOLE_HEADING}>Orders & payments</h1>
+        <h1 className={CONSOLE_HEADING}>Orders</h1>
           <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
-            Track customer purchases, invoices, and fulfillment
+            Track customer orders and fulfillment. Payment settlement is not verified here.
           </p>
         </div>
 
@@ -279,18 +269,18 @@ export function OrdersSection() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#a1aaa4]">Settled revenue</span>
+            <span className="text-xs font-medium text-[#a1aaa4]">Open order value (loaded)</span>
             <Euro className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
           </div>
           <div className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
-            {formatEuro(totalRevenue)}
+            {formatEuro(openOrderValue)}
           </div>
-          <p className="text-xs text-[#8c9890] mt-2">From paid workspace orders</p>
+          <p className="text-xs text-[#8c9890] mt-2">Unpaid orders, not settled revenue</p>
         </div>
 
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#a1aaa4]">Pending fulfillment</span>
+            <span className="text-xs font-medium text-[#a1aaa4]">Pending fulfillment (loaded)</span>
             <Clock className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
           </div>
           <div className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
@@ -301,13 +291,13 @@ export function OrdersSection() {
 
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#a1aaa4]">Total orders</span>
+            <span className="text-xs font-medium text-[#a1aaa4]">Loaded orders</span>
             <ShoppingBag className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
           </div>
           <div className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
             {orders.length}
           </div>
-          <p className="text-xs text-[#8c9890] mt-2">AI agent and manual checkout</p>
+          <p className="text-xs text-[#8c9890] mt-2">Workspace records</p>
         </div>
       </div>
 
@@ -371,7 +361,7 @@ export function OrdersSection() {
               description={
                 search || statusFilter !== "all"
                   ? "Adjust your search or status filter"
-                  : "Create an order manually or accept bookings via connected channels"
+                  : "Create a workspace order to track fulfillment"
               }
               actionLabel={search || statusFilter !== "all" ? "Clear filters" : "Create Order"}
               onAction={() => {
@@ -400,11 +390,17 @@ export function OrdersSection() {
               <p className="text-xs text-[#8c9890] line-clamp-2">
                 {o.items?.map((it) => `${it.quantity}x ${it.name}`).join(", ") || "—"}
               </p>
+              <p className="text-xs text-[#8c9890]">
+                Payment: {o.payment_status === "unpaid" ? "unpaid" : `recorded ${o.payment_status}, settlement unverified`}
+              </p>
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#edf0ee]/[0.06]">
                 <select
                   aria-label={`Order status for ${o.order_number}`}
                   value={o.status}
-                  onChange={(e) => updateOrderStatus(o.id, e.target.value as Order["status"])}
+                  onChange={async (e) => {
+                    const ok = await updateOrderStatus(o.id, e.target.value as Order["status"]);
+                    if (!ok) pushToast({ title: "Status update failed", tone: "error" });
+                  }}
                   className={cn(CONSOLE_INPUT, "px-2.5 py-1.5 text-xs")}
                 >
                   <option value="pending">Pending</option>
@@ -417,6 +413,12 @@ export function OrdersSection() {
             </div>
           )}
         />
+      )}
+
+      {nextPage && (
+        <button type="button" disabled={isLoading} onClick={() => void loadMoreOrders()} className={CONSOLE_BTN_SECONDARY}>
+          Load more orders
+        </button>
       )}
 
       <GlassModal

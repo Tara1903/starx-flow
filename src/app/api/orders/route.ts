@@ -1,196 +1,129 @@
+import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
+import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
-import { extractIdempotencyKey, runWithIdempotency } from '@/lib/idempotency';
-import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
+import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
+import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import {
+  canonicalPayloadDigest, extractIdempotencyKey, IdempotencyConflictError, runWithIdempotency,
+} from '@/lib/idempotency';
+
+const CreateOrder = z.object({
+  customerName: z.string().trim().min(1).max(180),
+  customerPhone: z.string().trim().max(50).optional(),
+  customerEmail: z.email().max(180).optional(),
+  items: z.array(z.object({
+    name: z.string().trim().min(1).max(180),
+    quantity: z.number().int().min(1).max(999),
+    price: z.number().finite().min(0).max(1000000),
+  }).strict()).min(1).max(100),
+}).strict();
+const PatchOrder = z.object({
+  orderId: z.uuid(),
+  status: z.enum(['pending', 'processing', 'completed', 'cancelled']),
+}).strict();
+const noStore = { 'Cache-Control': 'private, no-store' };
+
+function orderScope(session: Extract<Awaited<ReturnType<typeof authenticateStaffRequest>>, { authenticated: true }>['session']) {
+  const workspace = session.memberships?.some(m => m.organization_id === session.organizationId) ?? false;
+  return { userId: session.user.id, organizationId: workspace ? session.organizationId : null };
+}
 
 export async function GET(req: NextRequest) {
-  try {
-    const auth = await authenticateStaffRequest(req);
-    if (!auth.authenticated) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
-    }
-
-    const tenantId = auth.session.organizationId || auth.session.user.id;
-
-    const { data: orders, error } = await supabaseAdmin
-      .from('orders')
-      .select('*')
-      .eq('user_id', tenantId)
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      return NextResponse.json(
-        { error: sanitizeClientError(error, 'Failed to load workspace orders') },
-        { status: 503 }
-      );
-    }
-
-    return NextResponse.json({ orders: orders || [] });
-  } catch (err: unknown) {
-    return NextResponse.json(
-      { error: sanitizeClientError(err, 'Unable to load orders right now') },
-      { status: 500 }
-    );
-  }
+  const auth = await authenticateStaffRequest(req);
+  if (!auth.authenticated) return apiErrorResponse(auth.status, 'ORDER_ACCESS_DENIED', auth.error);
+  if (!isSupabaseAdminConfigured) return apiErrorResponse(503, 'ORDERS_UNAVAILABLE', 'Order storage is unavailable.');
+  const pageResult = z.coerce.number().int().min(1).max(10000).safeParse(req.nextUrl.searchParams.get('page') ?? '1');
+  if (!pageResult.success) return apiErrorResponse(422, 'ORDER_PAGE_INVALID', 'Invalid order page.');
+  const { userId, organizationId } = orderScope(auth.session);
+  const page = pageResult.data;
+  const pageSize = 100;
+  const query = supabaseAdmin.from('orders').select('*', { count: 'exact' });
+  const { data, count, error } = await (organizationId
+    ? query.eq('organization_id', organizationId)
+    : query.is('organization_id', null).eq('user_id', userId))
+    .order('created_at', { ascending: false })
+    .range((page - 1) * pageSize, page * pageSize - 1);
+  if (error) return internalErrorResponse(error, 'Could not load workspace orders');
+  return NextResponse.json({
+    orders: data ?? [], organizationId: organizationId ?? userId, total: count ?? 0,
+    nextPage: page * pageSize < (count ?? 0) ? page + 1 : null,
+  }, { headers: noStore });
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await authenticateStaffRequest(req);
+  if (!auth.authenticated) return apiErrorResponse(auth.status, 'ORDER_ACCESS_DENIED', auth.error);
+  if (!isSupabaseAdminConfigured) return apiErrorResponse(503, 'ORDERS_UNAVAILABLE', 'Order storage is unavailable.');
+  const parsed = CreateOrder.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return zodValidationError(parsed.error, 'Invalid order');
+  const { userId, organizationId } = orderScope(auth.session);
+  const rawKey = extractIdempotencyKey(req);
+  const scopedKey = rawKey ? `order:${organizationId ?? userId}:${userId}:${rawKey}` : null;
+  const totalCents = parsed.data.items.reduce((sum, item) => sum + Math.round(item.price * 100) * item.quantity, 0);
+  if (!Number.isSafeInteger(totalCents) || totalCents > 100000000000) {
+    return apiErrorResponse(422, 'ORDER_TOTAL_INVALID', 'Order total is too large.');
+  }
+  const totalAmount = totalCents / 100;
+
   try {
-    const auth = await authenticateStaffRequest(req);
-    if (!auth.authenticated) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
-    }
-
-    const tenantId = auth.session.organizationId || auth.session.user.id;
-    const body = await req.json();
-    const {
-      customerName,
-      customerPhone,
-      customerEmail,
-      items,
-      totalAmount,
-      status,
-      paymentStatus,
-    } = body;
-
-    if (!customerName || !Array.isArray(items) || items.length === 0) {
-      return NextResponse.json(
-        { error: 'Missing required parameters: customerName, items' },
-        { status: 400 }
-      );
-    }
-
-    const rawIdempotencyKey = extractIdempotencyKey(req, body);
-    const scopedKey = rawIdempotencyKey ? `order:${tenantId}:${rawIdempotencyKey}` : null;
-
     const { result, deduplicated } = await runWithIdempotency(scopedKey, async () => {
-      const orderNumber = `SX-${Date.now().toString().slice(-6)}`;
-      const computedTotal =
-        totalAmount ??
-        items.reduce(
-          (acc: number, item: { price: number; quantity: number }) =>
-            acc + Number(item.price || 0) * Number(item.quantity || 1),
-          0
-        );
-
-      let wasDeduplicated = false;
-      const { data: order, error } = await supabaseAdmin
-        .from('orders')
-        .insert({
-          user_id: tenantId,
-          order_number: orderNumber,
-          customer_name: customerName,
-          customer_phone: customerPhone || null,
-          customer_email: customerEmail || null,
-          items,
-          total_amount: computedTotal,
-          currency: 'EUR',
-          status: status || 'pending',
-          payment_status: paymentStatus || 'unpaid',
-          idempotency_key: rawIdempotencyKey || null,
-        })
-        .select()
-        .single();
-
-      if (error?.code === '23505' && rawIdempotencyKey) {
-        const { data: existingOrder, error: fetchErr } = await supabaseAdmin
-          .from('orders')
-          .select()
-          .eq('user_id', tenantId)
-          .eq('idempotency_key', rawIdempotencyKey)
-          .maybeSingle();
-
-        if (!fetchErr && existingOrder) {
-          wasDeduplicated = true;
-          return { order: existingOrder, dbDeduplicated: wasDeduplicated };
+      const { data, error } = await supabaseAdmin.from('orders').insert({
+        user_id: userId,
+        organization_id: organizationId,
+        order_number: `SX-${crypto.randomUUID().slice(0, 10).toUpperCase()}`,
+        customer_name: parsed.data.customerName,
+        customer_phone: parsed.data.customerPhone || null,
+        customer_email: parsed.data.customerEmail || null,
+        items: parsed.data.items,
+        total_amount: totalAmount,
+        currency: 'EUR',
+        status: 'pending',
+        payment_status: 'unpaid',
+        idempotency_key: scopedKey,
+      }).select('*').single();
+      if (error?.code === '23505' && scopedKey) {
+        const query = supabaseAdmin.from('orders').select('*').eq('user_id', userId).eq('idempotency_key', scopedKey);
+        const { data: existing, error: lookupError } = await (organizationId
+          ? query.eq('organization_id', organizationId)
+          : query.is('organization_id', null)).maybeSingle();
+        if (lookupError) throw lookupError;
+        if (existing) {
+          const same = existing.customer_name === parsed.data.customerName &&
+            existing.customer_phone === (parsed.data.customerPhone || null) &&
+            existing.customer_email === (parsed.data.customerEmail || null) &&
+            Number(existing.total_amount) === totalAmount &&
+            canonicalPayloadDigest(existing.items) === canonicalPayloadDigest(parsed.data.items);
+          if (!same) throw new IdempotencyConflictError();
+          return { order: existing, dbDeduplicated: true };
         }
       }
-
-      if (error || !order) {
-        throw new Error(sanitizeClientError(error, 'Database failed to persist order'));
-      }
-
-      return { order, dbDeduplicated: wasDeduplicated };
-    });
-
-    return NextResponse.json({
-      order: result.order,
-      deduplicated: deduplicated || result.dbDeduplicated,
-    });
-  } catch (err: unknown) {
-    return NextResponse.json(
-      { error: sanitizeClientError(err, 'Failed to create order. Please retry.') },
-      { status: 500 }
-    );
+      if (error || !data) throw error || new Error('Order was not saved.');
+      return { order: data, dbDeduplicated: false };
+    }, { requestDigest: scopedKey ? canonicalPayloadDigest(parsed.data) : null });
+    return NextResponse.json({ order: result.order, deduplicated: deduplicated || result.dbDeduplicated },
+      { status: deduplicated || result.dbDeduplicated ? 200 : 201, headers: noStore });
+  } catch (error) {
+    if (error instanceof IdempotencyConflictError) return apiErrorResponse(409, error.code, error.message);
+    return internalErrorResponse(error, 'Could not create order');
   }
 }
 
 export async function PATCH(req: NextRequest) {
-  try {
-    const auth = await authenticateStaffRequest(req);
-    if (!auth.authenticated) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
-    }
-
-    const tenantId = auth.session.organizationId || auth.session.user.id;
-    const body = await req.json();
-    const { orderId, status, paymentStatus } = body;
-
-    if (!orderId) {
-      return NextResponse.json({ error: 'Missing orderId' }, { status: 400 });
-    }
-
-    const isUuid = (val: string) =>
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
-
-    if (!isUuid(orderId)) {
-      return NextResponse.json({ error: 'Order not found' }, { status: 404 });
-    }
-
-    if (isSupabaseAdminConfigured) {
-      const { data: existingOrder } = await supabaseAdmin
-        .from('orders')
-        .select('id, user_id')
-        .eq('id', orderId)
-        .maybeSingle();
-
-      if (existingOrder && existingOrder.user_id !== tenantId) {
-        return NextResponse.json(
-          { error: 'Forbidden: You do not have permission to modify orders in this tenant' },
-          { status: 403 }
-        );
-      }
-
-      if (!existingOrder) {
-        return NextResponse.json({ error: 'Order not found' }, { status: 404 });
-      }
-    }
-
-    const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
-    if (status) updates.status = status;
-    if (paymentStatus) updates.payment_status = paymentStatus;
-
-    const { data: updated, error } = await supabaseAdmin
-      .from('orders')
-      .update(updates)
-      .eq('id', orderId)
-      .eq('user_id', tenantId)
-      .select()
-      .single();
-
-    if (error || !updated) {
-      return NextResponse.json(
-        { error: sanitizeClientError(error, 'Failed to update order status') },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json({ order: updated });
-  } catch (err: unknown) {
-    return NextResponse.json(
-      { error: sanitizeClientError(err, 'Failed to update order') },
-      { status: 500 }
-    );
-  }
+  const auth = await authenticateStaffRequest(req);
+  if (!auth.authenticated) return apiErrorResponse(auth.status, 'ORDER_ACCESS_DENIED', auth.error);
+  if (!isSupabaseAdminConfigured) return apiErrorResponse(503, 'ORDERS_UNAVAILABLE', 'Order storage is unavailable.');
+  const parsed = PatchOrder.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return zodValidationError(parsed.error, 'Only fulfillment status can be changed here');
+  const { userId, organizationId } = orderScope(auth.session);
+  const query = supabaseAdmin.from('orders').update({
+    status: parsed.data.status,
+    updated_at: new Date().toISOString(),
+  }).eq('id', parsed.data.orderId);
+  const { data, error } = await (organizationId
+    ? query.eq('organization_id', organizationId)
+    : query.is('organization_id', null).eq('user_id', userId)).select('*').maybeSingle();
+  if (error) return internalErrorResponse(error, 'Could not update order');
+  if (!data) return apiErrorResponse(404, 'ORDER_NOT_FOUND', 'Order not found in this workspace.');
+  return NextResponse.json({ order: data }, { headers: noStore });
 }

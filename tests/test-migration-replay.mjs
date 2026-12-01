@@ -101,6 +101,24 @@ try {
   assert.deepEqual(serviceGrants, { can_insert: true, can_update: true, can_delete: true });
   await db.exec('reset role; reset request.jwt.claim.sub;');
   console.log('Workspace tasks passed: member read scope, personal isolation and server-only writes.');
+  await db.query(`insert into public.orders(user_id, organization_id, order_number, customer_name)
+    values ($1,$2,'ORG-1','Customer'),($1,$3,'SIB-1','Customer'),
+      ($1,null,'PER-1','Customer'),($4,null,'OUT-1','Customer')`,
+    [owner, org, sibling, outsider]);
+  await db.exec(`set role authenticated; set request.jwt.claim.sub = '${owner}';`);
+  const { rows: ownerOrders } = await db.query('select order_number from public.orders order by order_number');
+  assert.deepEqual(ownerOrders.map(row => row.order_number), ['ORG-1', 'PER-1', 'SIB-1']);
+  await db.exec(`set request.jwt.claim.sub = '${outsider}';`);
+  const { rows: outsiderOrders } = await db.query('select order_number from public.orders order by order_number');
+  assert.deepEqual(outsiderOrders.map(row => row.order_number), ['OUT-1']);
+  const { rows: [orderGrants] } = await db.query(
+    `select has_table_privilege('authenticated','public.orders','insert') as can_insert,
+      has_table_privilege('authenticated','public.orders','update') as can_update,
+      has_table_privilege('service_role','public.orders','insert') as service_insert`
+  );
+  assert.deepEqual(orderGrants, { can_insert: false, can_update: false, service_insert: true });
+  await db.exec('reset role; reset request.jwt.claim.sub;');
+  console.log('Workspace orders passed: member read scope, personal isolation and server-only writes.');
   console.log(`Local PostgreSQL compatibility replay passed: ${files.length} migrations, with btree_gist and Auth/cron shims.`);
 } finally {
   await db.close();

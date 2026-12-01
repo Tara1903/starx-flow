@@ -16,6 +16,8 @@ The release branch started from the audited prototype at 58cc08a. Codex used par
 
 The continuation from abe9d12 records provider containment, dependency closure, direct database reservation evidence and workspace selection. Live claims remain subject to the owner actions recorded in the checkpoint.
 
+After owner scope approval, the workspace task and operational order paths were moved to selected-workspace staff APIs. Local PostgreSQL compatibility replay asserts member/personal read isolation and server-only writes; TypeScript and lint passed. Operational orders now compute totals server-side and cannot be marked paid through the staff UI or route. These are local engineering checks, not hosted tenant or provider settlement evidence.
+
 Competition eligibility and the timing of prior work against the competition window have not been established. This pack is a development checkpoint. The final release audit and submission package are pending.
 
 ## Evidence index
