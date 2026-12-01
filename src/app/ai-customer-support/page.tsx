@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
-import Script from 'next/script';
+import { JsonLd, faqPageSchema, softwareApplicationSchema, webPageSchema } from '@/components/seo/SchemaMarkup';
 import { SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
 import { LandingCTAButtons } from '@/components/seo/LandingCTAButtons';
 import { 
@@ -9,12 +9,13 @@ import {
 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'AI Customer Support Software & Chatbots | StarX-Flow',
-  description: 'Deliver instant 24/7 customer support across WhatsApp, Instagram, and Web. StarX-Flow resolves routine inquiries automatically with RAG knowledge retrieval and human handoff.',
+  title: 'AI Customer Support Software & Chatbots | StarX Flow',
+  description: 'Deliver instant 24/7 customer support across WhatsApp, Instagram, and Web. StarX Flow resolves routine inquiries automatically with RAG knowledge retrieval and human handoff.',
   alternates: {
     canonical: getCanonicalUrl('/ai-customer-support'),
   },
   openGraph: {
+    siteName: SEO_CONFIG.siteName,
     title: `AI Customer Support Software | ${SEO_CONFIG.siteName}`,
     description: 'Deliver instant 24/7 customer support across WhatsApp, Instagram, and Web. Grounded answers, calendar booking, and seamless human handoff.',
     url: getCanonicalUrl('/ai-customer-support'),
@@ -34,31 +35,27 @@ const faqs = [
     answer: "AI customer support software uses large language models and Retrieval-Augmented Generation (RAG) to understand incoming customer questions and provide immediate, contextually accurate answers based on your company's documentation, knowledge bases, and FAQs."
   },
   {
-    question: "How does StarX-Flow prevent AI hallucinations in customer service?",
-    answer: "StarX-Flow enforces strict RAG grounding. The language model is provided with semantic chunks extracted directly from your verified business profile, price sheets, and policies. If a question falls outside the uploaded knowledge, the AI politely offers to transfer the conversation to a human team member."
+    question: "How does StarX Flow prevent AI hallucinations in customer service?",
+    answer: "StarX Flow enforces strict RAG grounding. The language model is provided with semantic chunks extracted directly from your verified business profile, price sheets, and policies. If a question falls outside the uploaded knowledge, the AI politely offers to transfer the conversation to a human team member."
   },
   {
     question: "Which communication channels are supported for customer support?",
-    answer: "StarX-Flow provides native support for WhatsApp, Instagram Direct Messages, and embeddable Web Chat widgets (`/widget.js`), with inbound SMS and Email routing available."
+    answer: "StarX Flow provides native support for WhatsApp, Instagram Direct Messages, and embeddable Web Chat widgets (`/widget.js`), alongside email routing where configured."
   },
   {
     question: "How does human agent handoff work?",
     answer: "Whenever a customer asks for a human or an inquiry requires managerial judgment, the AI updates the conversation status to 'Needs Attention'. Staff can reply directly inside the unified dashboard inbox, automatically pausing the AI."
   },
   {
-    question: "Does StarX-Flow charge per resolution like Intercom?",
-    answer: "No. Unlike Intercom's $0.99 per resolution fee model, StarX-Flow uses transparent, flat-rate monthly pricing (€49 Starter, €97 Pro, €297 Enterprise) with generous conversation allowances and zero surprise resolution bills."
+    question: "Does StarX Flow charge per resolution like Intercom?",
+    answer: "StarX Flow uses flat-rate monthly subscriptions with plan-based conversation allowances. See the pricing page for current plans."
   }
 ];
 
 export default function AICustomerSupportPage() {
   const jsonLd = [
     {
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      name: "AI Customer Support Software & Chatbots",
-      description: "Omnichannel AI customer support software with RAG knowledge retrieval and human-in-the-loop handoff.",
-      url: getCanonicalUrl('/ai-customer-support'),
+      ...webPageSchema(getCanonicalUrl('/ai-customer-support'), "AI Customer Support Software & Chatbots", "Omnichannel AI customer support software with RAG knowledge retrieval and human-in-the-loop handoff."),
       breadcrumb: {
         "@type": "BreadcrumbList",
         itemListElement: [
@@ -67,30 +64,8 @@ export default function AICustomerSupportPage() {
         ]
       }
     },
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      name: "StarX-Flow AI Customer Support Platform",
-      applicationCategory: "BusinessApplication",
-      operatingSystem: "Web",
-      description: "Conversational AI customer support software resolving inquiries 24/7 across WhatsApp, Instagram, and Web.",
-      offers: {
-        "@type": "AggregateOffer",
-        priceCurrency: "EUR",
-        lowPrice: "49",
-        highPrice: "297",
-        offerCount: "3"
-      }
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: faqs.map(f => ({
-        "@type": "Question",
-        name: f.question,
-        acceptedAnswer: { "@type": "Answer", text: f.answer }
-      }))
-    }
+    softwareApplicationSchema(),
+    faqPageSchema(faqs),
   ];
 
   return (
@@ -114,12 +89,7 @@ export default function AICustomerSupportPage() {
       />
 
       {jsonLd.map((schema, i) => (
-        <Script
-          key={i}
-          id={`schema-support-bot-${i}`}
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-        />
+        <JsonLd key={i} data={schema} />
       ))}
 
       <div className="flex-1">
@@ -157,7 +127,7 @@ export default function AICustomerSupportPage() {
                 <span>Direct Answer</span>
               </div>
               <p className="font-normal text-white/90">
-                AI customer support software uses generative artificial intelligence and Retrieval-Augmented Generation (RAG) to understand customer inquiries and deliver accurate, context-aware answers from company documentation. StarX-Flow operates across WhatsApp, Instagram, and web chat, resolving up to 80% of routine inquiries automatically while smoothly escalating complex issues to human agents.
+                AI customer support software uses generative artificial intelligence and Retrieval-Augmented Generation (RAG) to understand customer inquiries and deliver accurate, context-aware answers from company documentation. StarX Flow operates across WhatsApp, Instagram, and web chat, resolving up to 80% of routine inquiries automatically while smoothly escalating complex issues to human agents.
               </p>
             </div>
 
@@ -244,7 +214,7 @@ export default function AICustomerSupportPage() {
               Compare Support Solutions
             </h3>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <Link href="/compare/starx-flow-vs-intercom" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX-Flow vs Intercom</Link>
+              <Link href="/compare/starx-flow-vs-intercom" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX Flow vs Intercom</Link>
               <Link href="/whatsapp-ai-chatbot" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">WhatsApp AI Chatbot</Link>
               <Link href="/ai-automation" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">AI Business Automation</Link>
               <Link href="/pricing" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">Explore Transparent Pricing</Link>

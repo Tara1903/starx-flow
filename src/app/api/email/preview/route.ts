@@ -72,7 +72,7 @@ export async function GET(req: NextRequest) {
 
     case 'lead':
       rendered = renderLeadAlertEmail({
-        businessName: 'StarX-Flow Enterprise',
+        businessName: 'StarX Flow Enterprise',
         leadName: 'Marcus Aurelius',
         leadEmail: 'marcus@solarinnovations.co',
         leadPhone: '+1 (555) 392-8819',

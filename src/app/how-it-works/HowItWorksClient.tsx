@@ -27,7 +27,7 @@ export function HowItWorksClient() {
       title: "Multi-Channel Ingestion & Cryptographic Authentication",
       badge: "Ingestion Gateway",
       description:
-        "When a prospective client sends a message via WhatsApp, Instagram Direct, or your website chat, the webhook hits StarX-Flow's Ingestion Gateway (/api/whatsapp/webhook).",
+        "When a prospective client sends a message via WhatsApp, Instagram Direct, or your website chat, the webhook hits StarX Flow's Ingestion Gateway (/api/whatsapp/webhook).",
       details: [
         "Cryptographic HMAC-SHA256 signature validation against Meta App Secret",
         "Sliding-window idempotency cache (15-min TTL) eliminates duplicate delivery replays",
@@ -96,11 +96,11 @@ COMMIT;
       title: "Automated Post-Booking Lifecycle & Review Engine",
       badge: "Operational Follow-Up",
       description:
-        "StarX-Flow automates pre-arrival forms, sends timely appointment reminders, and follows up post-service to drive Google Business Profile reviews.",
+        "StarX Flow automates pre-arrival forms, sends timely appointment reminders, and follows up post-service to drive Google Business Profile reviews.",
       details: [
-        "Dispatches digital intake waiver link 24 hours prior to visit",
+        "Sends appointment information through the connected channel",
         "Sends interactive WhatsApp confirmation prompt 2 hours prior",
-        "Triggers Google Review Booster message 2 hours post-checkout to capture 5-star ratings",
+        "Can send a post-visit review request where configured",
       ],
       codeSnippet: `[Cron Trigger: +2 Hours Post-Appointment]
 "Hey Alex! Thanks for visiting today. If you loved your treatment, 
@@ -163,7 +163,7 @@ sharing feedback on Google helps our local staff immensely: [Review-Link]"`,
                 Key Takeaway: The 5-Stage Automated Booking Lifecycle
               </h2>
               <p className="text-sm md:text-base text-[#b8c9bd] leading-relaxed font-normal">
-                StarX Flow operates an event-driven automation lifecycle: <strong>(1) Inbound Ingestion</strong> validates Meta HMAC-SHA256 signatures and checks idempotency; <strong>(2) CRM Resolution</strong> identifies client history and tenant working hours; <strong>(3) AI Orchestration</strong> references private RAG knowledge documents to answer FAQs and check live provider availability; <strong>(4) Concurrency Locking</strong> writes atomic PostgreSQL exclusion locks and creates two-way calendar events in Google Calendar or Outlook; and <strong>(5) Post-Booking Lifecycle</strong> dispatches digital intake forms, confirmations, and automated Google Review requests.
+                StarX Flow operates an event-driven automation lifecycle: <strong>(1) Inbound Ingestion</strong> validates Meta HMAC-SHA256 signatures and checks idempotency; <strong>(2) CRM Resolution</strong> identifies client history and tenant working hours; <strong>(3) AI Orchestration</strong> references private RAG knowledge documents to answer FAQs and check live provider availability; <strong>(4) Concurrency Locking</strong> writes atomic PostgreSQL exclusion locks and creates two-way calendar events in Google Calendar or Outlook; and <strong>(5) Post-Booking Lifecycle</strong> coordinates confirmations, reminders, and post-visit follow-ups.
               </p>
             </div>
           </div>
@@ -273,7 +273,7 @@ sharing feedback on Google helps our local staff immensely: [Review-Link]"`,
             Ready to deploy your autonomous front desk?
           </h2>
           <p className="text-lg text-[#b8c9bd] mb-9 max-w-2xl mx-auto leading-relaxed font-normal">
-            Go live with WhatsApp intake, calendar synchronization, and automated reviews in under 10 minutes.
+            Connect WhatsApp and your calendar to manage inquiries, bookings, and follow-ups.
           </p>
           <button
             type="button"

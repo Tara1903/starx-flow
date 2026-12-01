@@ -1,20 +1,15 @@
 import { Metadata } from 'next';
 import { getPageMeta, SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
 import { ArticleViewerClient } from './ArticleViewerClient';
+import { articleSchema, JsonLd, webPageSchema } from '@/components/seo/SchemaMarkup';
+import { ARTICLES_DATABASE } from './articleData';
 
 type Props = {
   params: Promise<{ articleSlug: string }>;
 };
 
 export async function generateStaticParams() {
-  return [
-    { articleSlug: 'calendar-integration' },
-    { articleSlug: 'clinic-receptionist' },
-    { articleSlug: 'google-reviews-seo' },
-    { articleSlug: 'gym-onboarding' },
-    { articleSlug: 'spa-no-shows' },
-    { articleSlug: 'scaling-failures' },
-  ];
+  return Object.keys(ARTICLES_DATABASE).map((articleSlug) => ({ articleSlug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -29,6 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       canonical: canonicalUrl,
     },
     openGraph: {
+      siteName: SEO_CONFIG.siteName,
       title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
       description: pageMeta.description,
       url: canonicalUrl,
@@ -52,6 +48,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ArticleViewerPage({ params }: Props) {
-  await params;
-  return <ArticleViewerClient />;
+  const { articleSlug } = await params;
+  const article = ARTICLES_DATABASE[articleSlug];
+  if (!article) return <ArticleViewerClient />;
+
+  const url = getCanonicalUrl(`/resources/articles/${articleSlug}`);
+  const { description } = getPageMeta(`/resources/articles/${articleSlug}`);
+  return (
+    <>
+      <JsonLd data={webPageSchema(url, article.title, description)} />
+      <JsonLd data={articleSchema({ title: article.title, description, url, authorName: article.author })} />
+      <ArticleViewerClient />
+    </>
+  );
 }

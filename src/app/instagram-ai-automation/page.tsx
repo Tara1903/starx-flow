@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
-import Script from 'next/script';
+import { JsonLd, faqPageSchema, softwareApplicationSchema, webPageSchema } from '@/components/seo/SchemaMarkup';
 import { SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
 import { LandingCTAButtons } from '@/components/seo/LandingCTAButtons';
 import { 
@@ -9,12 +9,13 @@ import {
 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Instagram DM AI Automation & Chatbot | StarX-Flow',
-  description: 'Automate Instagram Direct Messages with conversational AI. StarX-Flow qualifies inbound leads, answers product questions, and schedules appointments directly inside Instagram DMs.',
+  title: 'Instagram DM AI Automation & Chatbot | StarX Flow',
+  description: 'Automate Instagram Direct Messages with conversational AI. StarX Flow qualifies inbound leads, answers product questions, and schedules appointments directly inside Instagram DMs.',
   alternates: {
     canonical: getCanonicalUrl('/instagram-ai-automation'),
   },
   openGraph: {
+    siteName: SEO_CONFIG.siteName,
     title: `Instagram DM AI Automation & Chatbot | ${SEO_CONFIG.siteName}`,
     description: 'Automate Instagram Direct Messages with conversational AI. Qualify inbound leads, answer product FAQs, and book appointments inside Instagram DMs.',
     url: getCanonicalUrl('/instagram-ai-automation'),
@@ -35,30 +36,26 @@ const faqs = [
   },
   {
     question: "Will automated Instagram DMs risk my account getting shadowbanned?",
-    answer: "No. StarX-Flow integrates strictly through the official Meta Instagram Graph API with authorized webhooks. We do not use unofficial scrapers, headless browsers, or unofficial reverse-engineered tools that violate Instagram's terms of service."
+    answer: "No. StarX Flow integrates strictly through the official Meta Instagram Graph API with authorized webhooks. We do not use unofficial scrapers, headless browsers, or unofficial reverse-engineered tools that violate Instagram's terms of service."
   },
   {
-    question: "Can StarX-Flow book appointments directly inside Instagram DMs?",
+    question: "Can StarX Flow book appointments directly inside Instagram DMs?",
     answer: "Yes. The AI agent converses naturally with leads, checks your real-time Google Calendar or Outlook schedule, proposes open time slots, and confirms bookings directly inside the Instagram message thread."
   },
   {
     question: "How does the AI handle story mentions and post comments?",
-    answer: "When a customer interacts with your profile or sends a DM referencing a story, StarX-Flow detects the incoming message and responds instantly with personalized answers grounded in your business knowledge base."
+    answer: "When a customer interacts with your profile or sends a DM referencing a story, StarX Flow detects the incoming message and responds instantly with personalized answers grounded in your business knowledge base."
   },
   {
     question: "Can my team see Instagram DMs alongside WhatsApp messages?",
-    answer: "Yes. StarX-Flow unifies Instagram DMs, WhatsApp chats, and Web chat into a single unified team inbox. Staff can view the full conversation history and take over live at any moment."
+    answer: "Yes. StarX Flow unifies Instagram DMs, WhatsApp chats, and Web chat into a single unified team inbox. Staff can view the full conversation history and take over live at any moment."
   }
 ];
 
 export default function InstagramAIAutomationPage() {
   const jsonLd = [
     {
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      name: "Instagram DM AI Automation & Chatbot",
-      description: "Conversational AI automation for Instagram Direct Messages, lead qualification, and appointment booking.",
-      url: getCanonicalUrl('/instagram-ai-automation'),
+      ...webPageSchema(getCanonicalUrl('/instagram-ai-automation'), "Instagram DM AI Automation & Chatbot", "Conversational AI automation for Instagram Direct Messages, lead qualification, and appointment booking."),
       breadcrumb: {
         "@type": "BreadcrumbList",
         itemListElement: [
@@ -67,30 +64,8 @@ export default function InstagramAIAutomationPage() {
         ]
       }
     },
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      name: "StarX-Flow Instagram DM AI Automation",
-      applicationCategory: "BusinessApplication",
-      operatingSystem: "Web, Instagram",
-      description: "Official Meta API-powered Instagram DM conversational AI chatbot for automated customer care and scheduling.",
-      offers: {
-        "@type": "AggregateOffer",
-        priceCurrency: "EUR",
-        lowPrice: "49",
-        highPrice: "297",
-        offerCount: "3"
-      }
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: faqs.map(f => ({
-        "@type": "Question",
-        name: f.question,
-        acceptedAnswer: { "@type": "Answer", text: f.answer }
-      }))
-    }
+    softwareApplicationSchema(),
+    faqPageSchema(faqs),
   ];
 
   return (
@@ -114,12 +89,7 @@ export default function InstagramAIAutomationPage() {
       />
 
       {jsonLd.map((schema, i) => (
-        <Script
-          key={i}
-          id={`schema-instagram-bot-${i}`}
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-        />
+        <JsonLd key={i} data={schema} />
       ))}
 
       <div className="flex-1">
@@ -147,7 +117,7 @@ export default function InstagramAIAutomationPage() {
             </h1>
 
             <p className="text-lg md:text-xl text-[#b8c9bd] leading-relaxed font-normal mb-8 max-w-3xl mx-auto">
-              Stop letting prospective clients wait hours for DM replies. StarX-Flow qualifies inbound leads, answers service questions, and schedules appointments 24/7 inside Instagram DMs.
+              Stop letting prospective clients wait hours for DM replies. StarX Flow qualifies inbound leads, answers service questions, and schedules appointments 24/7 inside Instagram DMs.
             </p>
 
             {/* Direct Answer Box for AI Answer Engines */}
@@ -157,7 +127,7 @@ export default function InstagramAIAutomationPage() {
                 <span>Direct Answer</span>
               </div>
               <p className="font-normal text-white/90">
-                Instagram DM automation enables businesses to respond to direct messages instantly, qualify incoming customer inquiries, and reserve calendar appointments using conversational AI. StarX-Flow connects to the official Meta Instagram Graph API to execute multi-turn conversations, check Google Calendar availability, and write verified bookings without manual human delay.
+                Instagram DM automation enables businesses to respond to direct messages instantly, qualify incoming customer inquiries, and reserve calendar appointments using conversational AI. StarX Flow connects to the official Meta Instagram Graph API to execute multi-turn conversations, check Google Calendar availability, and write verified bookings without manual human delay.
               </p>
             </div>
 

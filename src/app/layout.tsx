@@ -50,6 +50,8 @@ export const metadata: Metadata = {
     default: SEO_CONFIG.siteName,
   },
   description: SEO_CONFIG.defaultDescription,
+  applicationName: SEO_CONFIG.siteName,
+  manifest: '/manifest.json',
   metadataBase: new URL(SEO_CONFIG.siteUrl),
   openGraph: {
     title: SEO_CONFIG.siteName,
@@ -64,7 +66,7 @@ export const metadata: Metadata = {
         alt: SEO_CONFIG.siteName,
       },
     ],
-    locale: 'en_US',
+    locale: SEO_CONFIG.locale,
     type: 'website',
   },
   twitter: {

@@ -1,22 +1,18 @@
 /**
- * Centralized SEO Configuration for StarX-Flow
+ * Centralized SEO Configuration for StarX Flow
  * All metadata, site constants, and helper functions for SEO live here.
  */
 
-const envUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL;
-// In SEO contexts, canonical tags, sitemaps, and robots directives must never point to localhost
-const rawSiteUrl =
-  envUrl && !envUrl.includes("localhost") && !envUrl.includes("127.0.0.1")
-    ? envUrl
-    : "https://starx-flow.runs-on.dev";
-const siteUrl = rawSiteUrl.replace(/\/+$/, "");
+const siteUrl = "https://starx-flow.runs-on.dev";
+const siteName = "StarX Flow";
+const positioning =
+  "StarX Flow is an AI-powered Business Operating System designed for European service businesses.";
 
 export const SEO_CONFIG = {
-  siteName: "StarX-Flow",
+  siteName,
   siteUrl,
-  defaultTitle: "StarX-Flow | AI Receptionist for WhatsApp",
-  defaultDescription:
-    "The easiest way to turn your WhatsApp into a 24/7 booking engine. Never miss a booking again with the autonomous front desk for local service businesses.",
+  defaultTitle: `${siteName} | AI Business Operating System & WhatsApp Receptionist`,
+  defaultDescription: positioning,
   defaultOgImage: `${siteUrl}/og-image.png`,
   twitterHandle: "@starxflow",
   locale: "en_US",
@@ -37,34 +33,33 @@ export interface PageMeta {
  */
 export const PAGE_META: Record<string, PageMeta> = {
   "/": {
-    title: "StarX-Flow | AI Receptionist for WhatsApp",
-    description:
-      "Never miss a booking again. StarX-Flow chats with clients on WhatsApp, answers FAQs, and syncs directly with your calendar in real time.",
+    title: SEO_CONFIG.defaultTitle,
+    description: `${positioning} Manage WhatsApp bookings, CRM, and workflows in one place.`,
   },
   "/product": {
     title: "Product",
     description:
-      "Discover the AI-powered operating system that automates booking, WhatsApp customer care, calendar sync, and client management for local service businesses.",
+      "See how the StarX Flow Business Operating System connects the AI receptionist, appointment booking, calendar sync, CRM, and workflows for European service teams.",
   },
   "/features": {
     title: "Features",
     description:
-      "24/7 WhatsApp AI assistant, multi-calendar sync, CRM, Google Review Booster, intake forms, strict tenant data isolation, and multi-staff rostering — all included.",
+      "Explore the StarX Flow AI receptionist, shared inbox, appointment booking, Google and Outlook calendar sync, CRM, and workflow automation.",
   },
   "/security": {
     title: "Security & Privacy Architecture",
     description:
-      "Learn how StarX-Flow secures merchant and customer data with Supabase Row Level Security, TLS 1.3 encryption, database concurrency locks, and GDPR controls.",
+      "Learn how StarX Flow secures merchant and customer data with Supabase Row Level Security, TLS 1.3 encryption, database concurrency locks, and GDPR controls.",
   },
   "/integrations": {
     title: "Verified Integrations Directory",
     description:
-      "Explore StarX-Flow integrations with Google Calendar, Microsoft Outlook, Meta WhatsApp Cloud API, Instagram Graph API, and Polar Payments (Merchant of Record).",
+      "Explore StarX Flow integrations with Google Calendar, Microsoft Outlook, Meta WhatsApp Cloud API, Instagram Graph API, and Polar Payments (Merchant of Record).",
   },
   "/how-it-works": {
     title: "How It Works | Technical Architecture & Workflow",
     description:
-      "Understand StarX-Flow's end-to-end booking architecture: multi-channel webhook ingestion, RAG knowledge retrieval, and real-time calendar locking.",
+      "Understand StarX Flow's end-to-end booking architecture: multi-channel webhook ingestion, RAG knowledge retrieval, and real-time calendar locking.",
   },
   "/resources/articles/calendar-integration": {
     title: "Why Polling APIs Cause Double-Bookings | Calendar Architecture",
@@ -93,7 +88,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   "/resources/articles/spa-no-shows": {
     title: "Reducing Spa & Salon No-Shows via WhatsApp Chatbots",
     description:
-      "For high-end spas and salons, empty treatment slots destroy unit margins. Discover how interactive WhatsApp confirmation prompts, prep waivers, and deposit reminders slash no-show rates below 3%.",
+      "For high-end spas and salons, empty treatment slots destroy unit margins. Explore WhatsApp confirmation prompts, appointment reminders, and rescheduling workflows.",
     ogType: "article",
   },
   "/resources/articles/scaling-failures": {
@@ -103,9 +98,9 @@ export const PAGE_META: Record<string, PageMeta> = {
     ogType: "article",
   },
   "/demo": {
-    title: "Book an Interactive Product Demonstration | StarX-Flow",
+    title: "Book an Interactive Product Demonstration | StarX Flow",
     description:
-      "See how StarX-Flow automates customer inquiries, appointment bookings, and calendar synchronization 24/7. Request a live tailored walkthrough for your salon or clinic.",
+      "See how StarX Flow automates customer inquiries, appointment bookings, and calendar synchronization 24/7. Request a live tailored walkthrough for your salon or clinic.",
     ogType: "website",
   },
   "/pricing": {
@@ -122,22 +117,22 @@ export const PAGE_META: Record<string, PageMeta> = {
   "/about": {
     title: "About",
     description:
-      "Built by local service business owners who faced the same challenges you do. Learn how StarX-Flow was born from the need to automate front-desk operations.",
+      "Learn how StarX Flow helps European service businesses bring customer communication, appointment scheduling, CRM, and everyday workflows into one workspace.",
   },
   "/privacy": {
     title: "Privacy Policy",
     description:
-      "StarX-Flow privacy policy. Learn how we collect, use, protect, and handle your personal data and business information.",
+      "StarX Flow privacy policy. Learn how we collect, use, protect, and handle your personal data and business information.",
   },
   "/terms": {
     title: "Terms of Service",
     description:
-      "StarX-Flow terms of service. Read the legal agreement governing your use of the StarX-Flow platform and services.",
+      "StarX Flow terms of service. Read the legal agreement governing your use of the StarX Flow platform and services.",
   },
   "/ai-automation": {
     title: "AI Automation for Business | Autonomous Workflows",
     description:
-      "Deploy AI business automation in minutes. StarX-Flow unifies 24/7 conversational AI, WhatsApp booking, Google Calendar sync, and operational workflows.",
+      "Deploy AI business automation in minutes. StarX Flow unifies 24/7 conversational AI, WhatsApp booking, Google Calendar sync, and operational workflows.",
   },
   "/whatsapp-ai-chatbot": {
     title: "WhatsApp AI Chatbot & Booking Assistant",
@@ -147,12 +142,12 @@ export const PAGE_META: Record<string, PageMeta> = {
   "/instagram-ai-automation": {
     title: "Instagram DM AI Automation & Chatbot",
     description:
-      "Automate Instagram Direct Messages with conversational AI. StarX-Flow qualifies inbound leads, answers product questions, and schedules appointments directly in DMs.",
+      "Automate Instagram Direct Messages with conversational AI. StarX Flow qualifies inbound leads, answers product questions, and schedules appointments directly in DMs.",
   },
   "/ai-customer-support": {
     title: "AI Customer Support Software & Chatbots",
     description:
-      "Deliver instant 24/7 customer support across WhatsApp, Instagram, and Web. StarX-Flow resolves routine inquiries automatically with RAG knowledge retrieval.",
+      "Deliver instant 24/7 customer support across WhatsApp, Instagram, and Web. StarX Flow resolves routine inquiries automatically with RAG knowledge retrieval.",
   },
   "/ai-agents": {
     title: "AI Agents for Business Automation | Autonomous Workforce",
@@ -196,7 +191,7 @@ export function getPageMeta(pathname: string): PageMeta {
   if (pathname.startsWith("/resources/articles/")) {
     return {
       title: "Article",
-      description: "Read this guide on StarX-Flow — the AI automation platform for local service businesses.",
+      description: "Read this guide on StarX Flow — the AI automation platform for local service businesses.",
       ogType: "article",
     };
   }
@@ -204,7 +199,7 @@ export function getPageMeta(pathname: string): PageMeta {
   if (pathname.startsWith("/resources/")) {
     return {
       title: "Presentation",
-      description: "View this StarX-Flow resource presentation on AI-powered business automation.",
+      description: "View this StarX Flow resource presentation on AI-powered business automation.",
     };
   }
 
@@ -215,8 +210,8 @@ export function getPageMeta(pathname: string): PageMeta {
       .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
       .join(" ");
     return {
-      title: `StarX-Flow vs ${formatted}`,
-      description: `Compare StarX-Flow with ${formatted}. See how StarX-Flow stacks up in features, pricing, and automation capabilities.`,
+      title: `StarX Flow vs ${formatted}`,
+      description: `Compare StarX Flow with ${formatted}. See how StarX Flow stacks up in features, pricing, and automation capabilities.`,
     };
   }
 
@@ -228,7 +223,7 @@ export function getPageMeta(pathname: string): PageMeta {
       .join(" ");
     return {
       title: `AI Receptionist for ${formatted}s`,
-      description: `Automate your ${formatted} bookings and client intake 24/7 on WhatsApp with StarX-Flow.`,
+      description: `Automate your ${formatted} bookings and client intake 24/7 on WhatsApp with StarX Flow.`,
     };
   }
 
@@ -240,7 +235,7 @@ export function getPageMeta(pathname: string): PageMeta {
   ) {
     return {
       title: "Dashboard",
-      description: "StarX-Flow dashboard",
+      description: "StarX Flow dashboard",
       noindex: true,
     };
   }

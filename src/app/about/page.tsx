@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
-import { getPageMeta, SEO_CONFIG } from '@/lib/seoConfig';
+import { getCanonicalUrl, getPageMeta, SEO_CONFIG } from '@/lib/seoConfig';
+import { JsonLd, organizationEntity, organizationSchema, webPageSchema } from '@/components/seo/SchemaMarkup';
 import { AboutClient } from './AboutClient';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,6 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
       canonical: `${SEO_CONFIG.siteUrl}/about`,
     },
     openGraph: {
+      siteName: SEO_CONFIG.siteName,
       title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
       description: pageMeta.description,
       url: `${SEO_CONFIG.siteUrl}/about`,
@@ -33,5 +35,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function AboutPage() {
-  return <AboutClient />;
+  const { title, description } = getPageMeta('/about');
+  return (
+    <>
+      <JsonLd data={{ ...webPageSchema(getCanonicalUrl('/about'), title, description), '@type': 'AboutPage', mainEntity: organizationEntity }} />
+      <JsonLd data={organizationSchema()} />
+      <AboutClient />
+    </>
+  );
 }

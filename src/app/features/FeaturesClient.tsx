@@ -31,7 +31,7 @@ export function FeaturesClient() {
       points: [
         "Instant natural-language booking and scheduling in 30+ languages.",
         "Synchronizes automatically with multiple team members & calendars.",
-        "Collects intake details and digital waivers natively inside the chat flow.",
+        "Collects appointment details during the conversation.",
       ],
       badge: "CONVERSATIONAL COMMERCE",
       snippetTitle: "WhatsApp Assistant Live Session",
@@ -48,7 +48,7 @@ export function FeaturesClient() {
       desc: "Real-time bi-directional synchronization across Google Calendar and Microsoft Outlook rosters, backed by PostgreSQL exclusion constraint locks.",
       points: [
         "Matches appointments with specific staff capacity and buffer windows.",
-        "Sends instant calendar invites, SMS alerts, and email confirmations.",
+        "Sends calendar invites and email confirmations where configured.",
         "Handles easy 1-click rescheduling updates natively with zero double-bookings.",
       ],
       badge: "TWO-WAY CALENDAR ENGINE",
@@ -88,7 +88,7 @@ export function FeaturesClient() {
     {
       icon: <ClipboardCheck className="text-emerald-400" size={22} />,
       title: "WhatsApp Intake Forms",
-      desc: "Send digital waiver links, health questionnaires, and gym registration forms automatically prior to visits.",
+      desc: "Plan your pre-visit forms and consent workflows. Live health-data collection requires appropriate safeguards.",
     },
     {
       icon: <CreditCard className="text-emerald-400" size={22} />,

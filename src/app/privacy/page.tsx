@@ -1,30 +1,33 @@
 import { Metadata } from 'next';
-import { SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
+import { SEO_CONFIG, getCanonicalUrl, getPageMeta } from '@/lib/seoConfig';
 import { PrivacyClient } from './PrivacyClient';
+
+const pageMeta = getPageMeta('/privacy');
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
-  description: 'StarX-Flow Privacy Policy. Learn how we handle data security, customer information, and HIPAA-compliant data encryption.',
+  description: pageMeta.description,
   alternates: {
     canonical: getCanonicalUrl('/privacy'),
   },
   openGraph: {
+    siteName: SEO_CONFIG.siteName,
     title: `Privacy Policy | ${SEO_CONFIG.siteName}`,
-    description: 'StarX-Flow Privacy Policy. Learn how we handle data security, customer information, and HIPAA-compliant data encryption.',
+    description: pageMeta.description,
     url: getCanonicalUrl('/privacy'),
     images: [
       {
         url: SEO_CONFIG.defaultOgImage,
         width: 1200,
         height: 630,
-        alt: 'StarX-Flow Privacy Policy',
+        alt: 'StarX Flow Privacy Policy',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
     title: `Privacy Policy | ${SEO_CONFIG.siteName}`,
-    description: 'StarX-Flow Privacy Policy. Learn how we handle data security, customer information, and HIPAA-compliant data encryption.',
+    description: pageMeta.description,
     images: [SEO_CONFIG.defaultOgImage],
   },
 };

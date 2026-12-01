@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { getPageMeta, SEO_CONFIG } from '@/lib/seoConfig';
-import { softwareApplicationSchema, howToSchema } from '@/components/seo/SchemaMarkup';
+import { JsonLd, organizationSchema, websiteSchema, softwareApplicationSchema, howToSchema } from '@/components/seo/SchemaMarkup';
 import { AIContent } from '@/components/seo/AIContent';
 import { StarXFlowLanding } from '@/components/StarXFlowLanding';
 import { VisitorWelcomeOverlay } from '@/components/ui/VisitorWelcomeOverlay';
@@ -17,6 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
       canonical: SEO_CONFIG.siteUrl,
     },
     openGraph: {
+      siteName: SEO_CONFIG.siteName,
       title: pageMeta.title,
       description: pageMeta.description,
       url: SEO_CONFIG.siteUrl,
@@ -40,7 +41,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function Home() {
   const jsonLd = [
-    softwareApplicationSchema(),
+    organizationSchema(),
+    websiteSchema(),
+    softwareApplicationSchema(true),
     howToSchema([
       { name: 'Connect Your Calendar', text: 'Sync Google Calendar and Microsoft Outlook in one click.' },
       { name: 'Configure Your AI Receptionist', text: 'Enter your services, staff schedule, pricing, and FAQs.' },
@@ -51,7 +54,7 @@ export default function Home() {
   return (
     <div className="bg-[#020b08] min-h-screen flex flex-col relative overflow-hidden">
       {jsonLd.map((schema, i) => (
-        <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+        <JsonLd key={i} data={schema} />
       ))}
 
       {/* Verified Pixel-Perfect Studio Stage Implementation */}

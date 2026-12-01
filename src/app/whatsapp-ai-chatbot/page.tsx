@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
-import Script from 'next/script';
+import { JsonLd, faqPageSchema, softwareApplicationSchema, webPageSchema } from '@/components/seo/SchemaMarkup';
 import { SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
 import { LandingCTAButtons } from '@/components/seo/LandingCTAButtons';
 import { 
@@ -9,12 +9,13 @@ import {
 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'WhatsApp AI Chatbot & 24/7 Booking Assistant | StarX-Flow',
+  title: 'WhatsApp AI Chatbot & 24/7 Booking Assistant | StarX Flow',
   description: 'Turn your WhatsApp into an autonomous 24/7 front desk. Answer customer questions, check real-time Google Calendar availability, and book appointments in under 2 seconds.',
   alternates: {
     canonical: getCanonicalUrl('/whatsapp-ai-chatbot'),
   },
   openGraph: {
+    siteName: SEO_CONFIG.siteName,
     title: `WhatsApp AI Chatbot & Booking Assistant | ${SEO_CONFIG.siteName}`,
     description: 'Turn your WhatsApp into an autonomous 24/7 front desk. Answer questions, check Google Calendar availability, and book appointments automatically.',
     url: getCanonicalUrl('/whatsapp-ai-chatbot'),
@@ -31,19 +32,19 @@ export const metadata: Metadata = {
 const faqs = [
   {
     question: "What is a WhatsApp AI chatbot?",
-    answer: "A WhatsApp AI chatbot is an intelligent conversational agent powered by large language models that connects to the official WhatsApp Business Cloud API. Unlike rigid button bots, StarX-Flow understands natural human speech, answers questions about your business, checks live calendar availability, and books appointments directly inside WhatsApp."
+    answer: "A WhatsApp AI chatbot is an intelligent conversational agent powered by large language models that connects to the official WhatsApp Business Cloud API. Unlike rigid button bots, StarX Flow understands natural human speech, answers questions about your business, checks live calendar availability, and books appointments directly inside WhatsApp."
   },
   {
     question: "How does the WhatsApp AI chatbot connect to my calendar?",
-    answer: "StarX-Flow provides one-click OAuth 2.0 integration with Google Calendar and Microsoft Outlook 365. When a customer requests an appointment, the AI checks for existing conflicts in real time, reserves the requested time slot, and instantly generates calendar invites for both you and your client."
+    answer: "StarX Flow provides one-click OAuth 2.0 integration with Google Calendar and Microsoft Outlook 365. When a customer requests an appointment, the AI checks for existing conflicts in real time, reserves the requested time slot, and instantly generates calendar invites for both you and your client."
   },
   {
     question: "Is this built on the official Meta WhatsApp Business API?",
-    answer: "Yes. StarX-Flow connects strictly via the official Meta WhatsApp Cloud API. This guarantees your phone number is protected from bans, supports verified business green ticks, and complies with WhatsApp Business Messaging policies."
+    answer: "Yes. StarX Flow connects strictly via the official Meta WhatsApp Cloud API. This guarantees your phone number is protected from bans, supports verified business green ticks, and complies with WhatsApp Business Messaging policies."
   },
   {
     question: "Can human staff take over conversations when needed?",
-    answer: "Yes. StarX-Flow features an integrated omnichannel team inbox with a one-click 'Take Over' toggle. When a staff member steps in, the AI immediately pauses. Once the human conversation is resolved, the AI can be reactivated with a single click."
+    answer: "Yes. StarX Flow features an integrated omnichannel team inbox with a one-click 'Take Over' toggle. When a staff member steps in, the AI immediately pauses. Once the human conversation is resolved, the AI can be reactivated with a single click."
   },
   {
     question: "How does the AI know my pricing, hours, and policies?",
@@ -54,11 +55,7 @@ const faqs = [
 export default function WhatsAppAIChatbotPage() {
   const jsonLd = [
     {
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      name: "WhatsApp AI Chatbot & Booking Assistant",
-      description: "Autonomous WhatsApp AI chatbot for 24/7 appointment booking and customer support.",
-      url: getCanonicalUrl('/whatsapp-ai-chatbot'),
+      ...webPageSchema(getCanonicalUrl('/whatsapp-ai-chatbot'), "WhatsApp AI Chatbot & Booking Assistant", "Autonomous WhatsApp AI chatbot for 24/7 appointment booking and customer support."),
       breadcrumb: {
         "@type": "BreadcrumbList",
         itemListElement: [
@@ -67,30 +64,8 @@ export default function WhatsAppAIChatbotPage() {
         ]
       }
     },
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      name: "StarX-Flow WhatsApp AI Chatbot",
-      applicationCategory: "CommunicationApplication",
-      operatingSystem: "Web, WhatsApp",
-      description: "Autonomous 24/7 WhatsApp AI receptionist that answers FAQs and schedules appointments.",
-      offers: {
-        "@type": "AggregateOffer",
-        priceCurrency: "EUR",
-        lowPrice: "49",
-        highPrice: "297",
-        offerCount: "3"
-      }
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: faqs.map(f => ({
-        "@type": "Question",
-        name: f.question,
-        acceptedAnswer: { "@type": "Answer", text: f.answer }
-      }))
-    }
+    softwareApplicationSchema(),
+    faqPageSchema(faqs),
   ];
 
   return (
@@ -114,12 +89,7 @@ export default function WhatsAppAIChatbotPage() {
       />
 
       {jsonLd.map((schema, i) => (
-        <Script
-          key={i}
-          id={`schema-whatsapp-bot-${i}`}
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-        />
+        <JsonLd key={i} data={schema} />
       ))}
 
       <div className="flex-1">
@@ -147,7 +117,7 @@ export default function WhatsAppAIChatbotPage() {
             </h1>
 
             <p className="text-lg md:text-xl text-[#b8c9bd] leading-relaxed font-normal mb-8 max-w-3xl mx-auto">
-              Never miss a client booking again. StarX-Flow engages your WhatsApp contacts with human-like conversation, answers service inquiries, and confirms calendar appointments 24/7.
+              Never miss a client booking again. StarX Flow engages your WhatsApp contacts with human-like conversation, answers service inquiries, and confirms calendar appointments 24/7.
             </p>
 
             {/* Direct Answer Box for AI Answer Engines */}
@@ -157,21 +127,21 @@ export default function WhatsAppAIChatbotPage() {
                 <span>Direct Answer</span>
               </div>
               <p className="font-normal text-white/90">
-                A WhatsApp AI chatbot is an automated conversational agent that connects to the WhatsApp Business API to interact with customers in natural human language. StarX-Flow provides an autonomous WhatsApp receptionist that synchronizes with Google Calendar and Microsoft Outlook to verify availability, prevent double bookings, qualify leads, and answer business FAQs in under two seconds.
+                A WhatsApp AI chatbot is an automated conversational agent that connects to the WhatsApp Business API to interact with customers in natural human language. StarX Flow provides an autonomous WhatsApp receptionist that synchronizes with Google Calendar and Microsoft Outlook to verify availability, prevent double bookings, qualify leads, and answer business FAQs in under two seconds.
               </p>
             </div>
 
             <LandingCTAButtons primaryText="Activate Your WhatsApp AI" secondaryText="Experience Live WhatsApp Demo" />
           </div>
 
-          {/* Feature Comparison: Rigid Bots vs StarX-Flow Generative AI */}
+          {/* Feature Comparison: Rigid Bots vs StarX Flow Generative AI */}
           <div className="max-w-5xl mx-auto mb-24">
             <div className="text-center mb-12">
               <h2 className="font-editorial text-3xl md:text-4xl font-bold mb-4 text-white">
                 Why Traditional WhatsApp Chatbots Fail
               </h2>
               <p className="text-[#b8c9bd] max-w-2xl mx-auto font-normal">
-                Compare rigid decision trees with StarX-Flow&apos;s generative AI workforce.
+                Compare rigid decision trees with StarX Flow&apos;s generative AI workforce.
               </p>
             </div>
 
@@ -202,7 +172,7 @@ export default function WhatsAppAIChatbotPage() {
 
               <div className="glass-panel p-8 rounded-3xl border border-emerald-400/30 bg-emerald-950/15 shadow-[0_0_25px_rgba(40,223,160,0.08)]">
                 <h3 className="text-xl font-bold text-emerald-400 mb-4 flex items-center gap-2">
-                  <span>✓</span> StarX-Flow Autonomous AI Receptionist
+                  <span>✓</span> StarX Flow Autonomous AI Receptionist
                 </h3>
                 <ul className="space-y-4 text-[#f0f5ef] text-sm">
                   <li className="flex items-start gap-2">
@@ -322,10 +292,10 @@ export default function WhatsAppAIChatbotPage() {
               Compare WhatsApp Automation Solutions
             </h3>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <Link href="/compare/starx-flow-vs-manychat" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX-Flow vs ManyChat</Link>
-              <Link href="/compare/starx-flow-vs-wati" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX-Flow vs WATI</Link>
-              <Link href="/compare/starx-flow-vs-respond-io" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX-Flow vs Respond.io</Link>
-              <Link href="/compare/starx-flow-vs-calendly" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX-Flow vs Calendly</Link>
+              <Link href="/compare/starx-flow-vs-manychat" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX Flow vs ManyChat</Link>
+              <Link href="/compare/starx-flow-vs-wati" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX Flow vs WATI</Link>
+              <Link href="/compare/starx-flow-vs-respond-io" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX Flow vs Respond.io</Link>
+              <Link href="/compare/starx-flow-vs-calendly" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX Flow vs Calendly</Link>
             </div>
           </div>
 

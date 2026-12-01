@@ -1,21 +1,24 @@
-import { SEO_CONFIG } from "../../lib/seoConfig";
+import { getCanonicalUrl, SEO_CONFIG } from "../../lib/seoConfig";
+import { CANONICAL_PLANS } from "../../lib/plans";
 
-/**
- * Pre-built JSON-LD schema generators for StarX-Flow.
- * Use these with the SEO component's `jsonLd` prop.
- *
- * Usage:
- * ```tsx
- * 
- * ```
- */
+export const organizationEntity = { "@id": `${SEO_CONFIG.siteUrl}/#organization` };
+export const websiteEntity = { "@id": `${SEO_CONFIG.siteUrl}/#website` };
+export const softwareEntity = { "@id": `${SEO_CONFIG.siteUrl}/#software` };
 
-/** Organization schema — use on homepage or globally */
-export function organizationSchema(): Record<string, unknown> {
+export function JsonLd({ data }: { data: Record<string, unknown> }) {
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\u003c") }}
+    />
+  );
+}
+
+export function organizationSchema() {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
-    "@id": `${SEO_CONFIG.siteUrl}/#organization`,
+    ...organizationEntity,
     name: SEO_CONFIG.siteName,
     url: SEO_CONFIG.siteUrl,
     logo: {
@@ -25,80 +28,78 @@ export function organizationSchema(): Record<string, unknown> {
     },
     description: SEO_CONFIG.defaultDescription,
     email: "support@starx-flow.runs-on.dev",
-    foundingDate: "2024",
-    sameAs: [],
     knowsAbout: [
       "WhatsApp AI Automation",
       "Instagram Lead Automation",
       "Conversational AI Booking",
       "Calendar Synchronization",
       "CRM Lead Management",
-      "Local Service Business Automation"
+      "Local Service Business Automation",
     ],
-    contactPoint: {
-      "@type": "ContactPoint",
-      contactType: "customer service",
-      availableLanguage: ["English"],
-    },
   };
 }
 
-/** WebSite schema with search action — use globally */
-export function websiteSchema(): Record<string, unknown> {
+export function websiteSchema() {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    "@id": `${SEO_CONFIG.siteUrl}/#website`,
+    ...websiteEntity,
     name: SEO_CONFIG.siteName,
     url: SEO_CONFIG.siteUrl,
     description: SEO_CONFIG.defaultDescription,
-    potentialAction: {
-      "@type": "SearchAction",
-      target: {
-        "@type": "EntryPoint",
-        urlTemplate: `${SEO_CONFIG.siteUrl}/resources?q={search_term_string}`,
-      },
-      "query-input": "required name=search_term_string",
-    },
+    publisher: organizationEntity,
+    inLanguage: "en",
   };
 }
 
-/** SoftwareApplication schema — use on homepage/product page */
-export function softwareApplicationSchema(): Record<string, unknown> {
+export function webPageSchema(url: string, name: string, description: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${url}#webpage`,
+    url,
+    name,
+    description,
+    isPartOf: websiteEntity,
+    publisher: organizationEntity,
+    inLanguage: "en",
+  };
+}
+
+export function softwareApplicationSchema(includeOffers = false) {
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "@id": `${SEO_CONFIG.siteUrl}/#software`,
+    ...softwareEntity,
     name: SEO_CONFIG.siteName,
     applicationCategory: "BusinessApplication",
-    operatingSystem: "Web, Cloud",
+    operatingSystem: "Web",
     url: SEO_CONFIG.siteUrl,
-    description:
-      "AI-powered operating system that automates WhatsApp booking, customer care, calendar sync, and client management for local service businesses.",
-    offers: {
-      "@type": "AggregateOffer",
-      priceCurrency: "USD",
-      lowPrice: "29",
-      highPrice: "99",
-      offerCount: "3",
-    },
+    description: SEO_CONFIG.defaultDescription,
+    publisher: organizationEntity,
+    provider: organizationEntity,
+    ...(includeOffers && {
+      offers: {
+        "@type": "AggregateOffer",
+        priceCurrency: CANONICAL_PLANS.starter.currency,
+        lowPrice: CANONICAL_PLANS.starter.price,
+        highPrice: CANONICAL_PLANS.pro.price,
+        offerCount: 3,
+        url: getCanonicalUrl("/pricing"),
+      },
+    }),
     featureList: [
       "24/7 WhatsApp AI Receptionist",
       "Two-Way Google Calendar & Microsoft Outlook Sync",
       "Multi-Channel Ingestion (WhatsApp, Instagram, Web)",
-      "Customer Relationship Management (CRM) & Lead Scoring",
-      "Automated Google Review Follow-Up Sequences",
-      "Digital Intake Questionnaires",
-      "Two-Way Calendar Synchronization with Provider Buffer Intervals",
+      "Customer Relationship Management (CRM)",
+      "Business Workflow Automation",
       "Row Level Security (RLS) Tenant Data Isolation",
     ],
   };
 }
 
-/** FAQ Page schema — pass array of { question, answer } */
-export function faqPageSchema(
-  faqs: Array<{ question: string; answer: string }>
-): Record<string, unknown> {
+export function faqPageSchema(faqs: Array<{ question: string; answer: string }>) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -113,85 +114,52 @@ export function faqPageSchema(
   };
 }
 
-/** Product/Pricing schema for individual plan */
-export function productSchema(plan: {
-  name: string;
-  price: string;
-  description: string;
-}): Record<string, unknown> {
+export function productSchema() {
   return {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: `${SEO_CONFIG.siteName} ${plan.name} Plan`,
-    description: plan.description,
+    ...softwareEntity,
+    name: SEO_CONFIG.siteName,
+    description: SEO_CONFIG.defaultDescription,
     brand: {
       "@type": "Brand",
       name: SEO_CONFIG.siteName,
     },
     offers: {
       "@type": "Offer",
-      price: plan.price.replace("$", ""),
-      priceCurrency: "USD",
-      priceValidUntil: new Date(
-        new Date().getFullYear() + 1,
-        0,
-        1
-      ).toISOString().split("T")[0],
-      availability: "https://schema.org/InStock",
-      seller: {
-        "@type": "Organization",
-        name: SEO_CONFIG.siteName,
-      },
+      price: CANONICAL_PLANS.starter.price,
+      priceCurrency: CANONICAL_PLANS.starter.currency,
+      url: getCanonicalUrl("/pricing"),
+      seller: organizationEntity,
     },
   };
 }
 
-/** Article schema for blog/resource articles */
 export function articleSchema(article: {
   title: string;
   description: string;
   url: string;
-  publishedDate: string;
-  modifiedDate?: string;
-  authorName?: string;
-  imageUrl?: string;
-}): Record<string, unknown> {
+  authorName: string;
+}) {
   return {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: article.title,
     description: article.description,
     url: article.url,
-    datePublished: article.publishedDate,
-    dateModified: article.modifiedDate || article.publishedDate,
-    author: {
-      "@type": "Person",
-      name: article.authorName || "StarX-Flow Team",
-    },
-    publisher: {
-      "@type": "Organization",
-      name: SEO_CONFIG.siteName,
-      logo: {
-        "@type": "ImageObject",
-        url: `${SEO_CONFIG.siteUrl}/logo.svg`,
-      },
-    },
-    image: article.imageUrl || SEO_CONFIG.defaultOgImage,
-    mainEntityOfPage: {
-      "@type": "WebPage",
-      "@id": article.url,
-    },
+    author: { "@type": "Organization", name: article.authorName },
+    publisher: organizationEntity,
+    image: SEO_CONFIG.defaultOgImage,
+    mainEntityOfPage: { "@id": `${article.url}#webpage` },
   };
 }
 
-/** HowTo schema — for the "How It Works" section */
-export function howToSchema(steps: Array<{ name: string; text: string }>): Record<string, unknown> {
+export function howToSchema(steps: Array<{ name: string; text: string }>) {
   return {
     "@context": "https://schema.org",
     "@type": "HowTo",
-    name: "How to Automate Your Business with StarX-Flow",
-    description:
-      "Set up your AI-powered WhatsApp receptionist and booking automation in minutes.",
+    name: `How to Automate Your Business with ${SEO_CONFIG.siteName}`,
+    description: "Set up your AI-powered WhatsApp receptionist and booking automation.",
     step: steps.map((step, idx) => ({
       "@type": "HowToStep",
       position: idx + 1,

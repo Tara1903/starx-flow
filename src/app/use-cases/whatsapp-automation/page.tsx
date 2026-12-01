@@ -1,18 +1,19 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
-import Script from 'next/script';
+import { JsonLd, webPageSchema } from '@/components/seo/SchemaMarkup';
 import { SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
 import { Smartphone, CheckCircle2, ArrowRight } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'WhatsApp Automation Use Cases & Lead Workflows | StarX-Flow',
-  description: 'Automate WhatsApp conversations, lead generation, and appointment booking with AI agents using StarX-Flow.',
+  title: 'WhatsApp Automation Use Cases & Lead Workflows | StarX Flow',
+  description: 'Automate WhatsApp conversations, lead generation, and appointment booking with AI agents using StarX Flow.',
   alternates: {
     canonical: getCanonicalUrl('/use-cases/whatsapp-automation'),
   },
   openGraph: {
+    siteName: SEO_CONFIG.siteName,
     title: `WhatsApp Automation | ${SEO_CONFIG.siteName}`,
-    description: 'Automate WhatsApp conversations with AI agents using StarX-Flow.',
+    description: 'Automate WhatsApp conversations with AI agents using StarX Flow.',
     url: getCanonicalUrl('/use-cases/whatsapp-automation'),
     images: [
       {
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: `WhatsApp Automation | ${SEO_CONFIG.siteName}`,
-    description: 'Automate WhatsApp conversations with AI agents using StarX-Flow.',
+    description: 'Automate WhatsApp conversations with AI agents using StarX Flow.',
     images: [SEO_CONFIG.defaultOgImage],
   },
 };
@@ -34,14 +35,7 @@ export const metadata: Metadata = {
 export default function WhatsAppAutomation() {
   return (
     <>
-      <Script id="schema-usecase-whatsapp" type="application/ld+json">
-        {JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "WebPage",
-          "name": "WhatsApp Automation Use Cases",
-          "description": "Automate WhatsApp customer conversations and bookings with AI agents."
-        })}
-      </Script>
+      <JsonLd data={webPageSchema(getCanonicalUrl('/use-cases/whatsapp-automation'), "WhatsApp Automation Use Cases", "Automate WhatsApp customer conversations and bookings with AI agents.")} />
       <div className="min-h-screen bg-[#020a07] text-[#f0f5ef] flex flex-col font-sans selection:bg-emerald-500/30 pt-32 lg:pt-40 pb-24 relative overflow-hidden">
         {/* Background Emerald Ambient Glow */}
         <div
@@ -86,7 +80,7 @@ export default function WhatsAppAutomation() {
                 <span className="text-gradient-emerald">with Autonomous AI</span>
               </h1>
               <p className="text-lg md:text-xl text-[#b8c9bd] leading-relaxed font-normal mb-8 max-w-3xl mx-auto">
-                StarX-Flow is an AI workflow automation platform that lets businesses create, deploy, and manage AI-powered WhatsApp automations without extensive coding.
+                StarX Flow is an AI workflow automation platform that lets businesses create, deploy, and manage AI-powered WhatsApp automations without extensive coding.
               </p>
             </div>
 

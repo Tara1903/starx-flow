@@ -197,7 +197,7 @@ export function PresentationViewerClient() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
                   { num: "01", title: "Dedicated Line", desc: "Secure a clean WhatsApp Business number. Back up chat logs if converting an active active business line." },
-                  { num: "02", title: "Calendar Sync", desc: "Integrate Google Calendar, Outlook, Square POS, or Clover natively in the StarX Flow Dashboard." },
+                  { num: "02", title: "Calendar Sync", desc: "Connect Google Calendar or Microsoft Outlook in the StarX Flow dashboard." },
                   { num: "03", title: "Roster Definition", desc: "Add employees, custom hours, active days, service pricing, and appointment buffers." },
                   { num: "04", title: "Double-Booking Safe", desc: "Configure 2-way sync to lock slots instantly and prevent overlapping sessions." }
                 ].map((step, idx) => (
@@ -307,7 +307,7 @@ export function PresentationViewerClient() {
                     <div className="flex flex-col gap-3">
                       {[
                         { key: "dryRun" as const, title: "Dry-Run Testing", desc: "Send test messages on WhatsApp to book slots, ask pricing questions, and request roster changes." },
-                        { key: "waiver" as const, title: "Waiver Integrations", desc: "Confirm that WhatsApp booking waivers or Stripe deposit request links display cleanly inside client chats." },
+                        { key: "waiver" as const, title: "Appointment Confirmations", desc: "Verify that appointment details appear correctly in the WhatsApp confirmation." },
                         { key: "escalation" as const, title: "Staff Escalation Hook", desc: "Ensure active front-desk administrators can review live conversations in the StarX Dashboard Hub." },
                         { key: "autopilot" as const, title: "Autopilot Activation", desc: "Toggle the AI assistant online, update your website WhatsApp button, and let bookings scale." }
                       ].map((item) => (
@@ -389,7 +389,7 @@ export function PresentationViewerClient() {
                 </h1>
                 <div className="w-16 h-1 bg-emerald-500 rounded-full mb-6" />
                 <p className="text-zinc-400 font-medium text-sm md:text-base leading-relaxed mb-6">
-                  High-converting, copy-pasteable script slides, integrated Stripe deposit captures, and custom localized post-session check-out review campaigns.
+                  Copy-ready conversation templates for booking, appointment confirmations, and post-visit review requests.
                 </p>
                 <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-zinc-500">
                   <span className="px-3 py-1.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400">Chapters: 4 Chapters</span>
@@ -494,7 +494,7 @@ export function PresentationViewerClient() {
                       <MessageSquare size={16} className="text-emerald-400" /> Interactive Playbook
                     </h4>
                     <p className="text-zinc-400 text-xs font-medium leading-relaxed mb-4">
-                      Our system understands messy user schedules, pulls real-time roster openings from Square/Clover POS calendars, and routes customers seamlessly without manual phone calls.
+                      StarX Flow checks connected Google Calendar or Microsoft Outlook availability and helps customers book through the conversation.
                     </p>
                     <button
                       onClick={() => handleCopy(`"Hi! We do have a few openings tomorrow. Here are our available slots:\n- 10:30 AM (with David)\n- 2:00 PM (with Emily)\n- 4:30 PM (with David)\n\nWhich slot matches your schedule?"`, 0)}
@@ -509,13 +509,13 @@ export function PresentationViewerClient() {
             </div>
           );
 
-        case 2: // Template 2: Intake Waiver & Secure Deposit Form
+        case 2: // Template 2: Clinic Booking Confirmation
           return (
             <div className="flex flex-col justify-center h-full p-4 md:p-8">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 text-left">
                 <div>
                   <span className="text-emerald-400 text-xs font-bold uppercase tracking-widest">TEMPLATE 02</span>
-                  <h2 className="text-xl md:text-2xl font-extrabold text-white tracking-tight">Deposit & Clinic Intro Waivers</h2>
+                  <h2 className="text-xl md:text-2xl font-extrabold text-white tracking-tight">Clinic Booking Confirmation</h2>
                 </div>
                 <button
                   onClick={restartChatSim}
@@ -585,30 +585,30 @@ export function PresentationViewerClient() {
                       >
                         <span className="text-[10px] font-bold text-emerald-400 block mb-1">AI Receptionist</span>
                         <p className="text-[11px] font-medium text-white">
-                          "Great! To finalize this slot, first-time patients are required to fill out a brief intake waiver and secure the session with a $20 deposit. \n\nHere is your secure link: [Link]\n\nOnce done, your slot is locked!"
+                          "Your appointment is confirmed for Tuesday at 9:00 AM. Please contact the clinic if you need to reschedule."
                         </p>
                       </motion.div>
                     </AnimatePresence>
                   </div>
                 </div>
 
-                {/* Secure Checkout Form Panel */}
+                {/* Booking Confirmation Preview */}
                 <div className="lg:col-span-6 text-left">
                   <GlassPanel tier="panel" className="bg-zinc-950/40 p-5 rounded-2xl border border-white/5 relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 blur-[30px]" />
                     <h4 className="text-white font-bold text-sm mb-3 flex items-center gap-2">
-                      <CreditCard size={16} className="text-emerald-400" /> Integrated Security & Deposit Form
+                      <CreditCard size={16} className="text-emerald-400" /> Booking Confirmation Preview
                     </h4>
                     <div className="border border-white/10 rounded-xl p-3 bg-black/60 flex flex-col gap-2">
                       <div className="flex justify-between items-center text-xs pb-2 border-b border-white/5">
-                        <span className="text-zinc-400 font-semibold">Treatment Deposit</span>
-                        <span className="text-emerald-400 font-bold font-mono">$20.00 USD</span>
+                        <span className="text-zinc-400 font-semibold">Appointment</span>
+                        <span className="text-emerald-400 font-bold font-mono">Tuesday, 9:00 AM</span>
                       </div>
                       <div className="flex flex-col gap-1.5 mt-1">
-                        <span className="text-[9px] uppercase font-bold text-zinc-500">Secure Stripe Payment</span>
+                        <span className="text-[9px] uppercase font-bold text-zinc-500">Channel</span>
                         <div className="bg-zinc-900 border border-zinc-800 rounded px-2 py-1 text-[10px] text-zinc-400 flex justify-between">
-                          <span>••••  ••••  ••••  4242</span>
-                          <span className="font-mono">12 / 29</span>
+                          <span>WhatsApp</span>
+                          <span className="font-mono">Preview</span>
                         </div>
                       </div>
                       <button
@@ -619,11 +619,11 @@ export function PresentationViewerClient() {
                         }}
                         className="bg-emerald-500 text-black font-black text-[11px] py-1.5 rounded hover:bg-emerald-400 transition-colors uppercase mt-1 w-full cursor-pointer"
                       >
-                        {bookingConfirmed ? "Deposit Authorized (Preview)" : "Submit Secure Booking"}
+                        {bookingConfirmed ? "Confirmation Sent (Preview)" : "Preview Confirmation"}
                       </button>
                     </div>
                     <button
-                      onClick={() => handleCopy(`"Great! To finalize this slot, first-time patients are required to fill out a brief intake waiver and secure the session with a $20 deposit. \n\nHere is your secure link: [Link]\n\nOnce done, your slot is locked!"`, 1)}
+                      onClick={() => handleCopy(`"Your appointment is confirmed for Tuesday at 9:00 AM. Please contact the clinic if you need to reschedule."`, 1)}
                       className="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-zinc-900 border border-zinc-800 text-zinc-300 font-bold text-xs rounded-xl hover:bg-zinc-800 transition-colors select-none"
                     >
                       {copiedIndex === 1 ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
@@ -695,7 +695,7 @@ export function PresentationViewerClient() {
                 <div className="lg:col-span-7 text-left">
                   <GlassPanel tier="panel" className="bg-zinc-950/40 p-5 rounded-2xl border border-white/5 relative">
                     <span className="text-[10px] font-bold tracking-widest text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20 mb-3 inline-block">
-                      AUTOMATED SMS OUTBOX PREVIEW
+                      POST-VISIT MESSAGE PREVIEW
                     </span>
                     <div className="border border-white/10 rounded-2xl p-4 bg-black/60 font-medium min-h-[160px] text-sm text-zinc-300 leading-relaxed italic relative">
                       "Hey <span className="text-emerald-400 font-bold not-italic">{userName}</span>! Thank you for visiting us today at <span className="text-emerald-400 font-bold not-italic">{businessName}</span>. We hope you loved your session with <span className="text-emerald-400 font-bold not-italic">{staffName}</span>!

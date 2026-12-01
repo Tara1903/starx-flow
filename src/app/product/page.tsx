@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
-import { getPageMeta, SEO_CONFIG } from '@/lib/seoConfig';
+import { getCanonicalUrl, getPageMeta, SEO_CONFIG } from '@/lib/seoConfig';
+import { JsonLd, softwareApplicationSchema, softwareEntity, webPageSchema } from '@/components/seo/SchemaMarkup';
 import { ProductClient } from './ProductClient';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,6 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
       canonical: `${SEO_CONFIG.siteUrl}/product`,
     },
     openGraph: {
+      siteName: SEO_CONFIG.siteName,
       title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
       description: pageMeta.description,
       url: `${SEO_CONFIG.siteUrl}/product`,
@@ -33,5 +35,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function ProductPage() {
-  return <ProductClient />;
+  const { title, description } = getPageMeta('/product');
+  return (
+    <>
+      <JsonLd data={{ ...webPageSchema(getCanonicalUrl('/product'), title, description), mainEntity: softwareEntity }} />
+      <JsonLd data={softwareApplicationSchema()} />
+      <ProductClient />
+    </>
+  );
 }

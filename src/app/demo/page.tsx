@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { getPageMeta, SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
 import { DemoPageClient } from './DemoPageClient';
+import { JsonLd, webPageSchema } from '@/components/seo/SchemaMarkup';
 import { Bot, Calendar, Shield, Clock, CheckCircle2, ChevronRight, Sparkles } from 'lucide-react';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
           url: SEO_CONFIG.defaultOgImage,
           width: 1200,
           height: 630,
-          alt: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
+          alt: pageMeta.title,
         },
       ],
     },
@@ -60,20 +61,7 @@ export default function DemoPage() {
     ],
   };
 
-  const webPageSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'WebPage',
-    '@id': `${SEO_CONFIG.siteUrl}/demo#webpage`,
-    url: `${SEO_CONFIG.siteUrl}/demo`,
-    name: 'Book a StarX Flow Live Product Demonstration',
-    description: 'Schedule a tailored walkthrough of StarX Flow AI front-desk automation for salons, clinics, and appointment businesses.',
-    isPartOf: {
-      '@type': 'WebSite',
-      '@id': `${SEO_CONFIG.siteUrl}/#website`,
-      name: SEO_CONFIG.siteName,
-      url: SEO_CONFIG.siteUrl,
-    },
-  };
+  const { title, description } = getPageMeta('/demo');
 
   return (
     <div className="min-h-screen bg-[#020a07] pt-32 lg:pt-40 pb-32 text-[#f0f5ef] relative overflow-hidden">
@@ -96,14 +84,8 @@ export default function DemoPage() {
       />
 
       {/* Schema Injection */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageSchema) }}
-      />
+      <JsonLd data={breadcrumbSchema} />
+      <JsonLd data={webPageSchema(getCanonicalUrl('/demo'), title, description)} />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
         {/* Breadcrumb Navigation */}

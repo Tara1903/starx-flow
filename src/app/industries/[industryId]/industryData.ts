@@ -73,7 +73,7 @@ export const industryData: Record<string, IndustryData> = {
     name: 'Gyms & Fitness Studios',
     heroTitle: 'AI Receptionist & WhatsApp Automation for Gyms & Fitness Studios',
     heroSubtitle: 'Automate trial class bookings and member intake 24/7. Engage prospective members natively on WhatsApp and Instagram without requiring app downloads.',
-    keyTakeaway: 'StarX-Flow replaces friction-heavy gym aggregator apps with an autonomous AI receptionist that books trial classes, answers membership FAQs, and syncs trainer calendars in real time directly via WhatsApp and Instagram DMs.',
+    keyTakeaway: 'StarX Flow replaces friction-heavy gym aggregator apps with an autonomous AI receptionist that books trial classes, answers membership FAQs, and syncs trainer calendars in real time directly via WhatsApp and Instagram DMs.',
     painPoints: [
       {
         title: 'Trainers Coaching While Inquiries Arrive',
@@ -121,47 +121,46 @@ export const industryData: Record<string, IndustryData> = {
         step: 2,
         title: 'Autonomous Scheduling & Intake',
         trigger: 'AI presents beginner foundations openings.',
-        dialogue: 'Prospect: "6:45 PM works great for me." -> AI: "You are booked for 6:45 PM Foundations with Coach Alex! Here is your digital waiver link before arrival: [Link]"',
-        outcome: 'Booking written to Google Calendar; digital liability waiver delivered via WhatsApp.'
+        dialogue: 'Prospect: "6:45 PM works great for me." -> AI: "You are booked for 6:45 PM Foundations with Coach Alex! Please contact the gym if you have questions before your class."',
+        outcome: 'Booking written to Google Calendar and confirmed through WhatsApp.'
       },
       {
         step: 3,
         title: 'Interactive Attendance Confirmation',
         trigger: 'Automated notification prior to scheduled class.',
         dialogue: 'AI: "Hey Jordan, looking forward to seeing you at 6:45 PM! Clean gym shoes required. Reply 1 to confirm or 2 to reschedule."',
-        outcome: 'Attendance confirmed in StarX-Flow dashboard; calendar sync verified.'
+        outcome: 'Attendance confirmed in StarX Flow dashboard; calendar sync verified.'
       }
     ],
     integrations: [
       { name: 'Google Calendar & Outlook', category: 'Calendar Sync', description: 'Real-time two-way sync for trainer availability and class rosters.' },
-      { name: 'Square POS & Clover', category: 'Point of Sale', description: 'Synchronize member passes and paid personal training sessions.' },
       { name: 'WhatsApp Cloud API', category: 'Messaging', description: 'Official Meta enterprise API with verified business profile.' },
       { name: 'Instagram Graph API', category: 'Social Lead Gen', description: 'Convert Instagram Story mentions and DMs directly into bookings.' }
     ],
     limitations: [
       {
         title: 'Turnstile Hardware Access Control',
-        description: 'StarX-Flow does not integrate with physical RFID turnstiles or magnetic gym entry doors.',
+        description: 'StarX Flow does not integrate with physical RFID turnstiles or magnetic gym entry doors.',
         betterAlternative: 'For physical gym turnstiles, use dedicated hardware systems like ABC Fitness or GymMaster.'
       },
       {
         title: 'Complex Payroll & Staff Commission Accounting',
-        description: 'StarX-Flow coordinates trainer schedules but does not calculate tiered trainer hourly payroll taxes.',
+        description: 'StarX Flow coordinates trainer schedules but does not calculate tiered trainer hourly payroll taxes.',
         betterAlternative: 'Use Gusto or QuickBooks connected via our webhook export.'
       }
     ],
     faqs: [
       {
-        question: 'How does StarX-Flow prevent double-booking across multiple personal trainers?',
-        answer: 'StarX-Flow maintains real-time two-way synchronization with each trainer’s individual Google Calendar or Outlook calendar. When a slot is requested, the AI performs a conflict check across all active calendars before confirming.'
+        question: 'How does StarX Flow prevent double-booking across multiple personal trainers?',
+        answer: 'StarX Flow maintains real-time two-way synchronization with each trainer’s individual Google Calendar or Outlook calendar. When a slot is requested, the AI performs a conflict check across all active calendars before confirming.'
       },
       {
         question: 'Do my gym members have to download an app or register an account?',
         answer: 'No. Unlike Mindbody or Glofox, clients interact natively through WhatsApp or Instagram. There are no apps to install, no passwords to remember, and no account creation steps.'
       },
       {
-        question: 'Can StarX-Flow send digital liability waivers before the first trial class?',
-        answer: 'Yes. Upon confirming a trial booking, the AI automatically dispatches your studio’s digital intake and liability waiver via WhatsApp, allowing prospects to complete it on their phone before stepping into the gym.'
+        question: 'Can StarX Flow send digital liability waivers before the first trial class?',
+        answer: 'StarX Flow confirms trial bookings in WhatsApp. Use your approved waiver process for documents clients need before class.'
       },
       {
         question: 'What happens if a prospect asks a custom question about injury modifications?',
@@ -189,7 +188,7 @@ export const industryData: Record<string, IndustryData> = {
     relatedFeatureLinks: [
       { label: 'WhatsApp AI Chatbot', href: '/whatsapp-ai-chatbot' },
       { label: 'Instagram AI Automation', href: '/instagram-ai-automation' },
-      { label: 'Mindbody vs StarX-Flow', href: '/compare/starx-flow-vs-mindbody' }
+      { label: 'Mindbody vs StarX Flow', href: '/compare/starx-flow-vs-mindbody' }
     ]
   },
 
@@ -198,7 +197,7 @@ export const industryData: Record<string, IndustryData> = {
     name: 'Hair Salons & Beauty Studios',
     heroTitle: 'AI Receptionist for Hair Salons, Barbershops & Beauty Studios',
     heroSubtitle: 'Capture appointments while styling clients. Convert Instagram DMs and WhatsApp inquiries into confirmed chair bookings 24/7.',
-    keyTakeaway: 'StarX-Flow provides hair salons and beauty studios with an autonomous 24/7 conversational front desk that quotes service pricing, verifies stylist availability, collects deposits, and eliminates no-shows directly on WhatsApp and Instagram.',
+    keyTakeaway: 'StarX Flow provides hair salons and beauty studios with an autonomous 24/7 conversational front desk that quotes service pricing, verifies stylist availability, books appointments, and sends reminders directly on WhatsApp and Instagram.',
     painPoints: [
       {
         title: 'Styling Clients While the Phone Rings',
@@ -226,8 +225,8 @@ export const industryData: Record<string, IndustryData> = {
         description: 'Clients send current hair photos and desired styles; AI advises on estimated duration and pricing tiers.'
       },
       {
-        title: 'Integrated Deposit Collection',
-        description: 'Dispatches secure Stripe or Square deposit links before confirming high-ticket appointments.'
+        title: 'Appointment Reminders',
+        description: 'Send appointment confirmations and reminders through connected messaging channels.'
       },
       {
         title: 'Interactive Reminder & Rescheduling Engine',
@@ -251,14 +250,13 @@ export const industryData: Record<string, IndustryData> = {
       },
       {
         step: 3,
-        title: 'Deposit & Automated Confirmation',
+        title: 'Booking & Automated Confirmation',
         trigger: 'Client confirms slot.',
-        dialogue: 'AI: "Confirmed! Tap here to submit your $30 deposit to guarantee your chair: [Secure Link]. Once completed, you will receive prep notes via WhatsApp."',
-        outcome: 'Deposit paid, appointment confirmed in Square POS, and reminder sequence activated.'
+        dialogue: 'AI: "Your appointment is confirmed. We will send your preparation notes and a reminder on WhatsApp."',
+        outcome: 'Appointment confirmed on the connected calendar and reminder scheduled.'
       }
     ],
     integrations: [
-      { name: 'Square POS & Clover', category: 'Point of Sale', description: 'Synchronize client appointments and in-chair service payments.' },
       { name: 'Google Calendar & Outlook', category: 'Rostering', description: 'Individual chair calendars for each independent stylist.' },
       { name: 'Instagram Graph API', category: 'Social Media', description: 'Automate comment-to-DM conversions on portfolio posts.' },
       { name: 'WhatsApp Cloud API', category: 'Client Communication', description: 'Send aftercare guides, reminders, and Google review requests.' }
@@ -266,31 +264,31 @@ export const industryData: Record<string, IndustryData> = {
     limitations: [
       {
         title: 'Chemical Color Formulation Mixing Engine',
-        description: 'StarX-Flow does not record physical hair dye gram measurements or developer ratios.',
+        description: 'StarX Flow does not record physical hair dye gram measurements or developer ratios.',
         betterAlternative: 'Use specialized physical salon software like Phorest or Vish for chemical inventory.'
       },
       {
         title: 'Retail Product Barcode Inventory Scanning',
-        description: 'StarX-Flow focuses on appointment booking, not physical barcode checkout for shampoo bottles.',
+        description: 'StarX Flow focuses on appointment booking, not physical barcode checkout for shampoo bottles.',
         betterAlternative: 'Maintain your existing Square or Clover POS for retail barcode sales.'
       }
     ],
     faqs: [
       {
         question: 'Can the AI handle multi-service bookings with different service durations?',
-        answer: 'Yes. StarX-Flow understands that a haircut requires 45 minutes while a full balayage requires 3 hours. It accurately calculates duration and buffer times to prevent scheduling overlaps.'
+        answer: 'Yes. StarX Flow understands that a haircut requires 45 minutes while a full balayage requires 3 hours. It accurately calculates duration and buffer times to prevent scheduling overlaps.'
       },
       {
-        question: 'How does StarX-Flow handle independent booth renters in a shared salon?',
-        answer: 'Each stylist or booth renter can have their own independent Google Calendar or Square schedule connected to the system. The AI routes bookings to the specific stylist requested by the client.'
+        question: 'How does StarX Flow handle independent booth renters in a shared salon?',
+        answer: 'Each stylist or booth renter can have their own independent Google Calendar or Microsoft Outlook calendar connected to the system. The AI routes bookings to the specific stylist requested by the client.'
       },
       {
         question: 'Can we collect appointment deposits to prevent no-shows?',
-        answer: 'Yes. You can configure mandatory deposit requirements for specific high-ticket services. The AI generates a secure Stripe or Square checkout link before finalizing the calendar reservation.'
+        answer: 'Booking deposits are currently unavailable. Use your existing checkout process to collect payments.'
       },
       {
-        question: 'Does StarX-Flow replace my existing Square or Clover register?',
-        answer: 'No. StarX-Flow sits in front of your calendar as an AI receptionist, syncing appointments into Square or Google Calendar while you continue using your normal hardware terminal for checkout.'
+        question: 'Does StarX Flow replace my existing Square or Clover register?',
+        answer: 'Use StarX Flow for appointment conversations and Google Calendar or Outlook sync. You can keep using your existing point-of-sale terminal for checkout.'
       }
     ],
     platformGuarantees: [
@@ -314,7 +312,7 @@ export const industryData: Record<string, IndustryData> = {
     relatedFeatureLinks: [
       { label: 'Instagram AI Automation', href: '/instagram-ai-automation' },
       { label: 'WhatsApp AI Chatbot', href: '/whatsapp-ai-chatbot' },
-      { label: 'Vagaro vs StarX-Flow', href: '/compare/starx-flow-vs-vagaro' }
+      { label: 'Vagaro vs StarX Flow', href: '/compare/starx-flow-vs-vagaro' }
     ]
   },
 
@@ -322,8 +320,8 @@ export const industryData: Record<string, IndustryData> = {
     id: 'dental-clinics',
     name: 'Dental & Medical Clinics',
     heroTitle: 'AI Receptionist & Patient Intake Automation for Dental Clinics',
-    heroSubtitle: 'Relieve your front desk from constant telephone triage. Automate patient booking, insurance FAQs, and digital intake waivers securely on WhatsApp.',
-    keyTakeaway: 'StarX-Flow acts as an autonomous digital front desk for dental practices, answering routine insurance and service questions, scheduling cleanings and consultations, and sending pre-visit digital intake forms 24/7.',
+    heroSubtitle: 'Relieve your front desk from constant telephone triage. Manage patient booking and routine insurance FAQs on WhatsApp, with staff handoff where needed.',
+    keyTakeaway: 'StarX Flow acts as an autonomous digital front desk for dental practices, answering routine insurance and service questions, scheduling cleanings and consultations, and handing off sensitive questions to staff.',
     painPoints: [
       {
         title: 'Front-Desk Telephone Bottleneck',
@@ -347,8 +345,8 @@ export const industryData: Record<string, IndustryData> = {
         description: 'Patients schedule cleanings, cosmetic consults, and emergency checkups in natural language at any hour.'
       },
       {
-        title: 'Pre-Appointment Digital Intake Forms',
-        description: 'Delivers health history waivers and registration forms via WhatsApp before arrival, reducing waiting room paperwork.'
+        title: 'Pre-Appointment Instructions',
+        description: 'Share arrival details and preparation instructions from your configured business knowledge base.'
       },
       {
         title: 'Routine Insurance & Service FAQ Triage',
@@ -386,36 +384,35 @@ export const industryData: Record<string, IndustryData> = {
       { name: 'Google Calendar & Microsoft 365', category: 'Calendar Sync', description: 'Coordinate operatory chairs and practitioner schedules.' },
       { name: 'WhatsApp Cloud API', category: 'Communication', description: 'Encrypted end-to-end messaging for patient appointment communications.' },
       { name: 'Secure Webhook Pipeline', category: 'Intake Sync', description: 'Stream completed patient registration data directly into your office workflow.' },
-      { name: 'SMS Gateway Backup', category: 'Telephony', description: 'Failover SMS notifications for patients without active WhatsApp connections.' }
     ],
     limitations: [
       {
         title: 'Direct EHR/PMS Clinical Charting Integration',
-        description: 'StarX-Flow does not replace enterprise dental health records (e.g., Dentrix, Eaglesoft, Open Dental).',
-        betterAlternative: 'Maintain Dentrix or Open Dental for X-rays and periodontal charting while using StarX-Flow as your front-of-house AI receptionist.'
+        description: 'StarX Flow does not replace enterprise dental health records (e.g., Dentrix, Eaglesoft, Open Dental).',
+        betterAlternative: 'Maintain Dentrix or Open Dental for X-rays and periodontal charting while using StarX Flow as your front-of-house AI receptionist.'
       },
       {
         title: 'Automated Real-Time Insurance Claim Adjudication',
-        description: 'StarX-Flow does not submit direct EDI-837 dental claims to insurance clearinghouses.',
+        description: 'StarX Flow does not submit direct EDI-837 dental claims to insurance clearinghouses.',
         betterAlternative: 'Use your existing dental billing software for electronic insurance submission.'
       }
     ],
     faqs: [
       {
-        question: 'Does StarX-Flow replace our existing dental management software like Dentrix?',
-        answer: 'No. StarX-Flow functions as your automated front-desk receptionist. It manages inbound inquiries, schedules appointments, and collects intake forms on your calendar, while your clinical staff continues using Dentrix or Eaglesoft for charts and X-rays.'
+        question: 'Does StarX Flow replace our existing dental management software like Dentrix?',
+        answer: 'No. StarX Flow functions as your automated front-desk receptionist. It manages inbound inquiries, schedules appointments, and keeps bookings on your calendar, while your clinical staff continues using Dentrix or Eaglesoft for charts and X-rays.'
       },
       {
-        question: 'Is patient communication secure and HIPAA-conscious?',
-        answer: 'Yes. StarX-Flow utilizes encrypted messaging through the official WhatsApp Business API, and digital waivers are processed over encrypted HTTPS pipelines.'
+        question: 'What can clinics handle through the AI receptionist?',
+        answer: 'Use StarX Flow for administrative questions and booking. Continue using your approved clinical process for health information and care questions.'
       },
       {
         question: 'Can the AI handle emergency dental inquiries after hours?',
         answer: 'Yes. The AI is configured with specific emergency triage protocols. It can screen for severe pain or trauma, advise on immediate emergency care, and dispatch urgent notifications to on-call clinic staff.'
       },
       {
-        question: 'How does StarX-Flow reduce clinic cancellations?',
-        answer: 'StarX-Flow dispatches conversational WhatsApp reminders prior to visits with interactive 1-tap confirmation. Patients who need to reschedule can do so conversationally in seconds.'
+        question: 'How does StarX Flow reduce clinic cancellations?',
+        answer: 'StarX Flow dispatches conversational WhatsApp reminders prior to visits with interactive 1-tap confirmation. Patients who need to reschedule can do so conversationally in seconds.'
       }
     ],
     platformGuarantees: [
@@ -439,7 +436,7 @@ export const industryData: Record<string, IndustryData> = {
     relatedFeatureLinks: [
       { label: 'AI Customer Support', href: '/ai-customer-support' },
       { label: 'WhatsApp AI Chatbot', href: '/whatsapp-ai-chatbot' },
-      { label: 'Calendly vs StarX-Flow', href: '/compare/starx-flow-vs-calendly' }
+      { label: 'Calendly vs StarX Flow', href: '/compare/starx-flow-vs-calendly' }
     ]
   },
 
@@ -447,8 +444,8 @@ export const industryData: Record<string, IndustryData> = {
     id: 'wellness-therapy',
     name: 'Wellness & Therapy Practices',
     heroTitle: 'AI Receptionist for Wellness Centers, Massage & Physical Therapy',
-    heroSubtitle: 'Never lose a client while in a treatment session. Automate appointment scheduling, digital intake waivers, and Google reviews on WhatsApp.',
-    keyTakeaway: 'StarX-Flow provides solo therapists and multi-practitioner wellness clinics with an autonomous conversational AI front desk that schedules sessions, delivers health intake waivers, and eliminates phone tag without booking commissions.',
+    heroSubtitle: 'Never lose a client while in a treatment session. Automate appointment scheduling, routine questions, and post-visit follow-ups on WhatsApp.',
+    keyTakeaway: 'StarX Flow provides solo therapists and multi-practitioner wellness clinics with an autonomous conversational AI front desk that schedules sessions, answers routine questions, and reduces phone tag without booking commissions.',
     painPoints: [
       {
         title: 'Practitioners Engaged in Treatment Sessions',
@@ -472,7 +469,7 @@ export const industryData: Record<string, IndustryData> = {
         description: 'Clients browse available treatment modalities and book directly on your calendar via WhatsApp without telephone interruptions.'
       },
       {
-        title: 'Pre-Visit Digital Health Waivers',
+        title: 'Pre-Visit Instructions',
         description: 'Automatically delivers health questionnaires and consent forms prior to the appointment so clients arrive ready for treatment.'
       },
       {
@@ -503,40 +500,39 @@ export const industryData: Record<string, IndustryData> = {
         step: 3,
         title: 'Health Intake & Post-Visit Review',
         trigger: 'Automated workflow post-booking and post-visit.',
-        dialogue: 'AI: "Please take a moment to complete your intake waiver: [Link]. We look forward to seeing you Wednesday!"',
-        outcome: 'Digital waiver completed before visit; automated review request sent post-session.'
+        dialogue: 'AI: "Your booking is confirmed. Please contact the clinic for preparation instructions. We look forward to seeing you Wednesday!"',
+        outcome: 'Visit confirmed, followed by a post-visit message where configured.'
       }
     ],
     integrations: [
       { name: 'Google Calendar & Outlook', category: 'Calendar Sync', description: 'Individual room and therapist schedule management.' },
-      { name: 'Square POS', category: 'Payments', description: 'Collect deposits or full session prepayments seamlessly.' },
       { name: 'WhatsApp Cloud API', category: 'Messaging', description: 'Conversational booking without phone ringing during sessions.' },
       { name: 'Google Business Profile', category: 'Reputation', description: 'Automated post-session Google review booster.' }
     ],
     limitations: [
       {
         title: 'Direct CMS-1500 Insurance Billing Clearinghouse',
-        description: 'StarX-Flow does not submit direct electronic insurance claims to third-party health insurance payers.',
+        description: 'StarX Flow does not submit direct electronic insurance claims to third-party health insurance payers.',
         betterAlternative: 'Provide automated superbill receipts generated by your accounting software for client self-submission.'
       },
       {
         title: 'Clinical SOAP Note Dictation Hardware',
-        description: 'StarX-Flow does not record physical medical diagnostic dictation during hands-on spinal manipulation.',
+        description: 'StarX Flow does not record physical medical diagnostic dictation during hands-on spinal manipulation.',
         betterAlternative: 'Use dedicated chiropractic or physiotherapy clinical software (e.g., Jane App) for internal SOAP notes.'
       }
     ],
     faqs: [
       {
-        question: 'How does StarX-Flow benefit solo therapists who have no front-desk staff?',
-        answer: 'StarX-Flow serves as your full-time digital receptionist. While you are in session with clients, the AI answers questions, checks your calendar, books appointments, and sends reminders without you having to touch your phone.'
+        question: 'How does StarX Flow benefit solo therapists who have no front-desk staff?',
+        answer: 'StarX Flow serves as your full-time digital receptionist. While you are in session with clients, the AI answers questions, checks your calendar, books appointments, and sends reminders without you having to touch your phone.'
       },
       {
         question: 'Can we collect health intake waivers before the appointment begins?',
-        answer: 'Yes. Upon booking confirmation, the AI immediately delivers a mobile-friendly intake waiver via WhatsApp so your client can sign it before arriving at your clinic.'
+        answer: 'Use your approved clinical intake process for health data. Live health-data collection requires appropriate safeguards.'
       },
       {
-        question: 'Does StarX-Flow charge any commission on bookings?',
-        answer: 'Never. StarX-Flow charges a flat monthly subscription ($29 to $99/mo) with zero per-booking fees, zero revenue cuts, and zero merchant commissions.'
+        question: 'Does StarX Flow charge any commission on bookings?',
+        answer: 'Never. StarX Flow charges a flat monthly subscription ($29 to $99/mo) with zero per-booking fees, zero revenue cuts, and zero merchant commissions.'
       },
       {
         question: 'Can clients reschedule their appointment directly through WhatsApp?',
@@ -564,7 +560,7 @@ export const industryData: Record<string, IndustryData> = {
     relatedFeatureLinks: [
       { label: 'WhatsApp AI Chatbot', href: '/whatsapp-ai-chatbot' },
       { label: 'AI Customer Support', href: '/ai-customer-support' },
-      { label: 'Acuity vs StarX-Flow', href: '/compare/starx-flow-vs-acuity-scheduling' }
+      { label: 'Acuity vs StarX Flow', href: '/compare/starx-flow-vs-acuity-scheduling' }
     ]
   },
 
@@ -573,7 +569,7 @@ export const industryData: Record<string, IndustryData> = {
     name: 'Real Estate Agencies',
     heroTitle: 'AI Lead Qualification & Viewing Booking for Real Estate Brokers',
     heroSubtitle: 'Engage buyer and tenant leads promptly. Qualify budgets, answer property questions, and schedule viewing appointments 24/7 on WhatsApp.',
-    keyTakeaway: 'StarX-Flow equips real estate agencies and property managers with an autonomous WhatsApp AI assistant that qualifies inbound portal and social leads, provides property specifications, and schedules agent viewing appointments promptly.',
+    keyTakeaway: 'StarX Flow equips real estate agencies and property managers with an autonomous WhatsApp AI assistant that qualifies inbound portal and social leads, provides property specifications, and schedules agent viewing appointments promptly.',
     painPoints: [
       {
         title: 'Delayed Response to Inbound Leads',
@@ -641,12 +637,12 @@ export const industryData: Record<string, IndustryData> = {
     limitations: [
       {
         title: 'Full IDX / MLS Database Search Engine',
-        description: 'StarX-Flow does not host an interactive map-based IDX/MLS property search directory.',
-        betterAlternative: 'Use your existing real estate website or MLS provider for search, while using StarX-Flow for lead capture and viewing scheduling.'
+        description: 'StarX Flow does not host an interactive map-based IDX/MLS property search directory.',
+        betterAlternative: 'Use your existing real estate website or MLS provider for search, while using StarX Flow for lead capture and viewing scheduling.'
       },
       {
         title: 'Legal Purchase Contract & Escrow Document Signing',
-        description: 'StarX-Flow does not execute legally binding DocuSign/ZipForms purchase offers.',
+        description: 'StarX Flow does not execute legally binding DocuSign/ZipForms purchase offers.',
         betterAlternative: 'Use DocuSign or Dotloop for formal legal contracts and earnest money escrow.'
       }
     ],
@@ -657,7 +653,7 @@ export const industryData: Record<string, IndustryData> = {
       },
       {
         question: 'How quickly does the AI reply to inbound leads from ads?',
-        answer: 'StarX-Flow responds to WhatsApp and Instagram inquiries in real time, ensuring your agency engages the prospect before they move on to another listing.'
+        answer: 'StarX Flow responds to WhatsApp and Instagram inquiries in real time, ensuring your agency engages the prospect before they move on to another listing.'
       },
       {
         question: 'Can it route different properties to different listing agents?',
@@ -665,7 +661,7 @@ export const industryData: Record<string, IndustryData> = {
       },
       {
         question: 'Does it push lead data into our real estate CRM?',
-        answer: 'Yes. StarX-Flow connects via webhooks or Zapier/Make to push full lead transcripts, contact information, and qualification answers into CRMs like Follow Up Boss, KVCore, or HubSpot.'
+        answer: 'Yes. StarX Flow connects via webhooks or Zapier/Make to push full lead transcripts, contact information, and qualification answers into CRMs like Follow Up Boss, KVCore, or HubSpot.'
       }
     ],
     platformGuarantees: [
@@ -689,7 +685,7 @@ export const industryData: Record<string, IndustryData> = {
     relatedFeatureLinks: [
       { label: 'AI Agents', href: '/ai-agents' },
       { label: 'WhatsApp AI Chatbot', href: '/whatsapp-ai-chatbot' },
-      { label: 'ManyChat vs StarX-Flow', href: '/compare/starx-flow-vs-manychat' }
+      { label: 'ManyChat vs StarX Flow', href: '/compare/starx-flow-vs-manychat' }
     ]
   },
 
@@ -698,7 +694,7 @@ export const industryData: Record<string, IndustryData> = {
     name: 'Hotels & Hospitality',
     heroTitle: 'WhatsApp Digital Concierge & Direct Booking Assistant for Hotels',
     heroSubtitle: 'Deliver 24/7 multilingual guest concierge service. Support direct room booking inquiries, automate check-in instructions, and reduce OTA commission dependence.',
-    keyTakeaway: 'StarX-Flow provides boutique hotels, resorts, and vacation rentals with an autonomous 24/7 WhatsApp concierge that handles guest inquiries, assists with direct room reservations, and shares automated arrival guides.',
+    keyTakeaway: 'StarX Flow provides boutique hotels, resorts, and vacation rentals with an autonomous 24/7 WhatsApp concierge that handles guest inquiries, assists with direct room reservations, and shares automated arrival guides.',
     painPoints: [
       {
         title: 'Front-Desk Congestion During Check-In',
@@ -760,25 +756,24 @@ export const industryData: Record<string, IndustryData> = {
     integrations: [
       { name: 'iCal Calendar Sync', category: 'PMS Sync', description: 'Synchronize room block dates across Airbnb, VRBO, and booking calendars.' },
       { name: 'WhatsApp Cloud API', category: 'Messaging', description: 'Official verified hotel business WhatsApp channel.' },
-      { name: 'Stripe & Square', category: 'Direct Payments', description: 'Collect direct room deposits and amenity payments securely.' },
       { name: 'Google Business Profile', category: 'Reviews', description: 'Automated post-checkout review request sequences.' }
     ],
     limitations: [
       {
         title: 'Enterprise Hotel Property Management System (PMS)',
-        description: 'StarX-Flow does not replace enterprise hotel PMS software (e.g., Oracle Opera, Cloudbeds, Mews).',
-        betterAlternative: 'Use Opera or Cloudbeds for full night audits and room inventory, while using StarX-Flow as your guest WhatsApp concierge layer.'
+        description: 'StarX Flow does not replace enterprise hotel PMS software (e.g., Oracle Opera, Cloudbeds, Mews).',
+        betterAlternative: 'Use Opera or Cloudbeds for full night audits and room inventory, while using StarX Flow as your guest WhatsApp concierge layer.'
       },
       {
         title: 'Physical Keycard Encoder Machine Control',
-        description: 'StarX-Flow does not communicate directly with magnetic stripe RFID keycard encoding hardware.',
+        description: 'StarX Flow does not communicate directly with magnetic stripe RFID keycard encoding hardware.',
         betterAlternative: 'Use smart keypad door locks (e.g., Yale, Schlage) or physical front desk encoder machines.'
       }
     ],
     faqs: [
       {
         question: 'Does the WhatsApp concierge support multiple languages?',
-        answer: 'Yes. StarX-Flow automatically detects the guest’s language (English, Spanish, French, German, Portuguese, etc.) and converses in their native tongue.'
+        answer: 'Yes. StarX Flow automatically detects the guest’s language (English, Spanish, French, German, Portuguese, etc.) and converses in their native tongue.'
       },
       {
         question: 'Can the AI help us increase direct bookings over Booking.com and Expedia?',
@@ -789,8 +784,8 @@ export const industryData: Record<string, IndustryData> = {
         answer: 'The AI can log maintenance requests (e.g., "extra pillows", "AC adjustment") and forward notification alerts to your housekeeping team’s WhatsApp group or staff dashboard.'
       },
       {
-        question: 'Can StarX-Flow be used for boutique hotels, B&Bs, and vacation rentals?',
-        answer: 'Yes. Whether you operate a boutique hotel, a bed & breakfast, or a portfolio of vacation rental villas, StarX-Flow adapts to your property’s specific amenities and policies.'
+        question: 'Can StarX Flow be used for boutique hotels, B&Bs, and vacation rentals?',
+        answer: 'Yes. Whether you operate a boutique hotel, a bed & breakfast, or a portfolio of vacation rental villas, StarX Flow adapts to your property’s specific amenities and policies.'
       }
     ],
     platformGuarantees: [
@@ -814,7 +809,7 @@ export const industryData: Record<string, IndustryData> = {
     relatedFeatureLinks: [
       { label: 'AI Customer Support', href: '/ai-customer-support' },
       { label: 'WhatsApp AI Chatbot', href: '/whatsapp-ai-chatbot' },
-      { label: 'WATI vs StarX-Flow', href: '/compare/starx-flow-vs-wati' }
+      { label: 'WATI vs StarX Flow', href: '/compare/starx-flow-vs-wati' }
     ]
   },
 
@@ -823,7 +818,7 @@ export const industryData: Record<string, IndustryData> = {
     name: 'Restaurants & Dining',
     heroTitle: 'WhatsApp Reservation & Guest Intake Automation for Restaurants',
     heroSubtitle: 'Never lose a table reservation during noisy dinner service. Automate table bookings, dietary inquiries, and reservation confirmations on WhatsApp.',
-    keyTakeaway: 'StarX-Flow gives busy restaurants and hospitality venues an autonomous WhatsApp AI reservation assistant that books tables, answers menu and dietary questions, and eliminates no-shows without per-cover booking fees.',
+    keyTakeaway: 'StarX Flow gives busy restaurants and hospitality venues an autonomous WhatsApp AI reservation assistant that books tables, answers menu and dietary questions, and eliminates no-shows without per-cover booking fees.',
     painPoints: [
       {
         title: 'Ringing Phones During Peak Service Hours',
@@ -884,30 +879,29 @@ export const industryData: Record<string, IndustryData> = {
     ],
     integrations: [
       { name: 'Google Calendar Sync', category: 'Table Management', description: 'Track seating blocks and reservation times visually.' },
-      { name: 'Square POS', category: 'Payments', description: 'Collect deposits for large party groups and holiday bookings.' },
       { name: 'WhatsApp Cloud API', category: 'Messaging', description: 'Conversational reservations and guest communication.' },
       { name: 'Instagram Graph API', category: 'Social Bookings', description: 'Convert Instagram food post comments and story mentions to bookings.' }
     ],
     limitations: [
       {
         title: 'Live Graphical 2D Table Floor Plan Management',
-        description: 'StarX-Flow does not provide interactive drag-and-drop 2D visual dining room layout software.',
-        betterAlternative: 'Use OpenTable or Resy if you need a graphical physical table layout station, while using StarX-Flow for conversational bookings.'
+        description: 'StarX Flow does not provide interactive drag-and-drop 2D visual dining room layout software.',
+        betterAlternative: 'Use OpenTable or Resy if you need a graphical physical table layout station, while using StarX Flow for conversational bookings.'
       },
       {
         title: 'Kitchen Display System (KDS) Order Routing',
-        description: 'StarX-Flow does not send dish orders directly to kitchen line cook display screens.',
+        description: 'StarX Flow does not send dish orders directly to kitchen line cook display screens.',
         betterAlternative: 'Maintain Toast or Square for Kitchen Display Systems.'
       }
     ],
     faqs: [
       {
-        question: 'Does StarX-Flow charge per-seat or per-reservation fees?',
-        answer: 'No. StarX-Flow never charges per-cover or per-reservation commissions. You pay a flat monthly subscription with unlimited table bookings.'
+        question: 'Does StarX Flow charge per-seat or per-reservation fees?',
+        answer: 'No. StarX Flow never charges per-cover or per-reservation commissions. You pay a flat monthly subscription with unlimited table bookings.'
       },
       {
         question: 'Can the AI answer specific questions about our menu and food allergies?',
-        answer: 'Yes. StarX-Flow is trained on your exact menu, including ingredients, dietary tags (gluten-free, dairy-free, vegan, nut allergies), and special notes.'
+        answer: 'Yes. StarX Flow is trained on your exact menu, including ingredients, dietary tags (gluten-free, dairy-free, vegan, nut allergies), and special notes.'
       },
       {
         question: 'How does it help reduce restaurant no-shows?',
@@ -915,7 +909,7 @@ export const industryData: Record<string, IndustryData> = {
       },
       {
         question: 'Can we take deposits for large parties or holiday seatings?',
-        answer: 'Yes. You can configure deposit requirements for groups over a certain size through secure Stripe or Square checkout links.'
+        answer: 'Booking deposits are currently unavailable. Use your existing checkout process for payments.'
       }
     ],
     platformGuarantees: [
@@ -948,7 +942,7 @@ export const industryData: Record<string, IndustryData> = {
     name: 'Educational Institutions & Tutors',
     heroTitle: 'AI Receptionist & Trial Lesson Booking for Tutoring & Music Academies',
     heroSubtitle: 'Capture student inquiries after school hours. Automate trial lesson scheduling, student level assessment, and parent communication on WhatsApp.',
-    keyTakeaway: 'StarX-Flow acts as an autonomous digital front desk for tutoring centers, music academies, and private education providers, answering curriculum questions and booking trial lessons 24/7 on WhatsApp.',
+    keyTakeaway: 'StarX Flow acts as an autonomous digital front desk for tutoring centers, music academies, and private education providers, answering curriculum questions and booking trial lessons 24/7 on WhatsApp.',
     painPoints: [
       {
         title: 'Inquiries Arrive Outside Office Hours',
@@ -1010,37 +1004,36 @@ export const industryData: Record<string, IndustryData> = {
     integrations: [
       { name: 'Google Calendar & Outlook', category: 'Calendar Sync', description: 'Coordinate multi-teacher classrooms and studio rooms.' },
       { name: 'WhatsApp Cloud API', category: 'Messaging', description: 'Parent communication and trial reminders.' },
-      { name: 'Square & Stripe', category: 'Billing', description: 'Collect monthly tuition deposits and trial lesson fees.' },
       { name: 'Google Business Profile', category: 'Reviews', description: 'Automate student parent reviews following successful enrollments.' }
     ],
     limitations: [
       {
         title: 'School Information System (SIS) & Formal Grading',
-        description: 'StarX-Flow does not replace enterprise SIS platforms (e.g., PowerSchool, Blackbaud).',
-        betterAlternative: 'Use your existing SIS for official school transcripts, while using StarX-Flow for prospective parent inquiries and trial scheduling.'
+        description: 'StarX Flow does not replace enterprise SIS platforms (e.g., PowerSchool, Blackbaud).',
+        betterAlternative: 'Use your existing SIS for official school transcripts, while using StarX Flow for prospective parent inquiries and trial scheduling.'
       },
       {
         title: 'Live Online Video Classroom Streaming',
-        description: 'StarX-Flow schedules appointments but does not host in-browser video streaming classrooms.',
+        description: 'StarX Flow schedules appointments but does not host in-browser video streaming classrooms.',
         betterAlternative: 'Use Zoom or Google Meet with our automated calendar integration link.'
       }
     ],
     faqs: [
       {
         question: 'Can the AI schedule trials for different teachers and subjects?',
-        answer: 'Yes. StarX-Flow routes inquiries based on subject, instrument, age, or teacher preference, checking that specific instructor’s real-time calendar availability.'
+        answer: 'Yes. StarX Flow routes inquiries based on subject, instrument, age, or teacher preference, checking that specific instructor’s real-time calendar availability.'
       },
       {
         question: 'How does it help after school hours?',
-        answer: 'Parents typically research extracurriculars in the evening. StarX-Flow engages them promptly, answers tuition and curriculum questions, and confirms trial lessons while administrative offices are closed.'
+        answer: 'Parents typically research extracurriculars in the evening. StarX Flow engages them promptly, answers tuition and curriculum questions, and confirms trial lessons while administrative offices are closed.'
       },
       {
         question: 'Can we collect trial lesson deposits or registration fees?',
-        answer: 'Yes. If your academy requires a paid trial or deposit, the AI delivers a secure Stripe or Square checkout link before locking the calendar appointment.'
+        answer: 'Use StarX Flow for trial lesson scheduling and your existing billing process for deposits or fees.'
       },
       {
         question: 'Can the AI communicate with parents in different languages?',
-        answer: 'Yes. StarX-Flow automatically responds in the language used by the parent, making it accessible for diverse community academies.'
+        answer: 'Yes. StarX Flow automatically responds in the language used by the parent, making it accessible for diverse community academies.'
       }
     ],
     platformGuarantees: [
@@ -1064,7 +1057,7 @@ export const industryData: Record<string, IndustryData> = {
     relatedFeatureLinks: [
       { label: 'AI Agents', href: '/ai-agents' },
       { label: 'WhatsApp AI Chatbot', href: '/whatsapp-ai-chatbot' },
-      { label: 'Calendly vs StarX-Flow', href: '/compare/starx-flow-vs-calendly' }
+      { label: 'Calendly vs StarX Flow', href: '/compare/starx-flow-vs-calendly' }
     ]
   },
 
@@ -1077,7 +1070,7 @@ export const industryData: Record<string, IndustryData> = {
     name: 'Dentists & Orthodontists',
     heroTitle: 'AI Receptionist for Dental Clinics & Orthodontists',
     heroSubtitle: 'Automate patient intake, answer insurance FAQs, and book cleanings securely with AI.',
-    keyTakeaway: 'StarX-Flow serves dental clinics with an autonomous WhatsApp front desk that schedules patient cleanings, answers insurance questions, and sends pre-visit intake waivers 24/7.',
+    keyTakeaway: 'StarX Flow serves dental clinics with an autonomous WhatsApp front desk that schedules patient cleanings, answers insurance questions, and shares approved visit instructions 24/7.',
     painPoints: [
       {
         title: 'Overwhelmed Front Desk',
@@ -1098,11 +1091,11 @@ export const industryData: Record<string, IndustryData> = {
     aiSolutions: [
       {
         title: '24/7 WhatsApp Patient Scheduling',
-        description: 'Books cleanings and consultations directly via SMS and WhatsApp.'
+        description: 'Books cleanings and consultations through WhatsApp.'
       },
       {
-        title: 'Digital Health Waivers Before Arrival',
-        description: 'Sends automated pre-appointment digital intake forms to eliminate clinic waiting room clipboards.'
+        title: 'Visit Instructions Before Arrival',
+        description: 'Share practical visit instructions when patients ask about their appointment.'
       },
       {
         title: 'Overdue Patient Recare Sequences',
@@ -1122,13 +1115,13 @@ export const industryData: Record<string, IndustryData> = {
         title: 'Slot Confirmation',
         trigger: 'Patient selects Wednesday morning.',
         dialogue: 'AI: "Confirmed for Wednesday at 10:00 AM with Dr. Sarah. Tap here to complete your health history form: [Link]"',
-        outcome: 'Booking written to calendar and waiver delivered.'
+        outcome: 'Booking written to the calendar and confirmed in the conversation.'
       }
     ],
     faqs: [
       {
         question: 'Does this replace Dentrix or our dental software?',
-        answer: 'No. StarX-Flow handles front-desk conversational booking on your calendar, while you maintain your clinical software for charts and X-rays.'
+        answer: 'No. StarX Flow handles front-desk conversational booking on your calendar, while you maintain your clinical software for charts and X-rays.'
       },
       {
         question: 'Can the AI answer insurance questions?',
@@ -1164,7 +1157,7 @@ export const industryData: Record<string, IndustryData> = {
     name: 'Barbers & Hair Salons',
     heroTitle: 'AI Receptionist for Barbershops & Salons',
     heroSubtitle: 'Fill your chair without stopping your cuts. Your AI receptionist handles WhatsApp bookings instantly.',
-    keyTakeaway: 'StarX-Flow gives barbers and hair stylists an autonomous AI receptionist that books haircut appointments, syncs calendars, and sends reminders without interrupting cuts.',
+    keyTakeaway: 'StarX Flow gives barbers and hair stylists an autonomous AI receptionist that books haircut appointments, syncs calendars, and sends reminders without interrupting cuts.',
     painPoints: [
       {
         title: 'Late Night DMs on Social Media',
@@ -1189,7 +1182,7 @@ export const industryData: Record<string, IndustryData> = {
       },
       {
         title: 'Two-Way Calendar Sync',
-        description: 'Syncs with Square POS and Google Calendar in real time.'
+        description: 'Syncs with Google Calendar and Microsoft Outlook when connected.'
       },
       {
         title: 'Conversational Reminders',
@@ -1202,8 +1195,8 @@ export const industryData: Record<string, IndustryData> = {
         answer: 'No. Clients book by texting your number on WhatsApp or messaging your Instagram profile.'
       },
       {
-        question: 'Does it sync with Square?',
-        answer: 'Yes. StarX-Flow syncs with Square POS and Google Calendar in real time.'
+        question: 'Which calendars does it sync with?',
+        answer: 'StarX Flow supports Google Calendar and Microsoft Outlook for appointment synchronization.'
       }
     ],
     platformGuarantees: [
@@ -1218,7 +1211,7 @@ export const industryData: Record<string, IndustryData> = {
         verificationMethod: 'Private database records.'
       },
       {
-        title: 'Square & Calendar Sync',
+        title: 'Google Calendar & Outlook Sync',
         description: 'Appointments reflect immediately on your scheduling screen.',
         verificationMethod: 'Two-way API sync.'
       }
@@ -1235,7 +1228,7 @@ export const industryData: Record<string, IndustryData> = {
     name: 'Med Spas & Aesthetics',
     heroTitle: 'AI Receptionist for Med Spas & Aesthetic Clinics',
     heroSubtitle: 'Capture consultation inquiries promptly and turn Instagram DMs into booked appointments.',
-    keyTakeaway: 'StarX-Flow turns Instagram DMs and WhatsApp inquiries into confirmed aesthetic consultations with 24/7 conversational quoting and calendar scheduling.',
+    keyTakeaway: 'StarX Flow turns Instagram DMs and WhatsApp inquiries into confirmed aesthetic consultations with 24/7 conversational quoting and calendar scheduling.',
     painPoints: [
       {
         title: 'Delayed Responses on Consultation Leads',
@@ -1261,14 +1254,14 @@ export const industryData: Record<string, IndustryData> = {
     faqs: [
       {
         question: 'Can the AI collect deposits for consultations?',
-        answer: 'Yes. Secure Stripe and Square deposit links can be dispatched before finalizing consult bookings.'
+        answer: 'Consultation deposits are currently unavailable. Use your existing checkout process for payments.'
       }
     ],
     platformGuarantees: [
       {
-        title: 'Consultation Deposit Gating',
-        description: 'Appointments can require pre-authorization deposits to protect practitioner calendar time.',
-        verificationMethod: 'Stripe/Square checkout integration.'
+        title: 'Consultation Scheduling',
+        description: 'The receptionist checks provider availability before booking a consultation.',
+        verificationMethod: 'Availability check against the connected appointment calendar.'
       },
       {
         title: 'Confidential Client Inquiries',
@@ -1293,7 +1286,7 @@ export const industryData: Record<string, IndustryData> = {
     name: 'Personal Trainers & Coaches',
     heroTitle: 'AI Receptionist for Personal Trainers & Coaches',
     heroSubtitle: 'Focus on your clients. Let AI handle scheduling, session bookings, and lead follow-ups.',
-    keyTakeaway: 'StarX-Flow automates 1-on-1 personal training scheduling, trial session bookings, and WhatsApp lead follow-ups directly on your calendar.',
+    keyTakeaway: 'StarX Flow automates 1-on-1 personal training scheduling, trial session bookings, and WhatsApp lead follow-ups directly on your calendar.',
     painPoints: [
       {
         title: 'Manual Scheduling Back-and-Forth',
@@ -1319,7 +1312,7 @@ export const industryData: Record<string, IndustryData> = {
     faqs: [
       {
         question: 'Does it work for private personal trainers without a gym facility?',
-        answer: 'Yes. Independent coaches and mobile personal trainers use StarX-Flow to automate their private client calendar.'
+        answer: 'Yes. Independent coaches and mobile personal trainers use StarX Flow to automate their private client calendar.'
       }
     ],
     platformGuarantees: [
@@ -1351,7 +1344,7 @@ export const industryData: Record<string, IndustryData> = {
     name: 'Plumbers & Home Services',
     heroTitle: 'AI Receptionist for Plumbers & Home Service Contractors',
     heroSubtitle: 'Capture emergency dispatch requests 24/7. Let your AI receptionist answer WhatsApps, diagnose issues, and book jobs.',
-    keyTakeaway: 'StarX-Flow helps plumbing and home service contractors capture emergency dispatch requests and schedule service visits 24/7 on WhatsApp.',
+    keyTakeaway: 'StarX Flow helps plumbing and home service contractors capture emergency dispatch requests and schedule service visits 24/7 on WhatsApp.',
     painPoints: [
       {
         title: 'Under the Sink While Phone Rings',
@@ -1394,7 +1387,7 @@ export const industryData: Record<string, IndustryData> = {
       {
         title: 'Direct Dispatch Data Access',
         description: 'Photos and customer job details delivered immediately to your phone.',
-        verificationMethod: 'Instant WhatsApp/SMS notification.'
+        verificationMethod: 'WhatsApp notification through the connected account.'
       }
     ],
     relatedCompetitorIds: ['starx-flow-vs-calendly', 'starx-flow-vs-zapier'],

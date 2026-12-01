@@ -48,13 +48,13 @@ export function ProductClient() {
             Autonomous Front Desk Architecture
           </div>
           <h1 className="font-editorial text-4xl sm:text-6xl md:text-7xl font-normal tracking-tight text-white mb-8 leading-[1.08]">
-            Your complete AI front desk <br className="hidden md:block" />
+            AI-powered Business <br className="hidden md:block" />
             <span className="text-zinc-100">
-              operating system.
+              Operating System.
             </span>
           </h1>
           <p className="text-lg md:text-xl text-zinc-400 leading-relaxed max-w-3xl mx-auto mb-10 font-normal">
-            Stop losing bookings to busy phone lines. Deploy 24/7 WhatsApp AI receptionists, sync multi-staff calendars, and aggregate patient and client details into a high-converting private CRM.
+            Manage customer conversations, appointment booking, calendars, CRM, and workflows in one workspace designed for European service businesses.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <button 
@@ -184,7 +184,7 @@ export function ProductClient() {
                   WhatsApp AI Receptionist
                 </h3>
                 <p className="text-[#b8c9bd] leading-relaxed mb-6 font-normal text-sm sm:text-base">
-                  Put scheduling on autopilot. Our 24/7 AI Receptionist chats naturally over WhatsApp to book clients, reschedule appointments, answer service queries, and secure digital intakes.
+                  Put scheduling on autopilot. Our 24/7 AI Receptionist chats naturally over WhatsApp to book clients, reschedule appointments, and answer service questions.
                 </p>
                 <ul className="space-y-3 mb-2 text-sm">
                   {[
@@ -215,7 +215,7 @@ export function ProductClient() {
                 <ul className="space-y-3 mb-2 text-sm">
                   {[
                     "Comprehensive visitor session records",
-                    "Custom client profile tags & digital waivers",
+                    "Custom client profile tags",
                     "Direct retention list messaging with 0% commissions",
                   ].map((item) => (
                     <li key={item} className="flex items-center gap-3 text-emerald-100/90">
@@ -294,7 +294,7 @@ export function ProductClient() {
                       val: "+$160.00",
                     },
                     {
-                      title: "Digital intake waiver completed: James C.",
+                      title: "Appointment confirmed: James C.",
                       time: "5m ago • Chiropractic Intake Signed",
                       val: "Verified",
                     },
@@ -328,7 +328,7 @@ export function ProductClient() {
                 Front desk automation that <span className="text-zinc-100">syncs with real workflows.</span>
               </h2>
               <p className="text-zinc-400 leading-relaxed mb-10 font-normal text-base sm:text-lg">
-                Establish custom rules to collect digital waivers before visits, route specific booking types to specific staff, and trigger review requests via WhatsApp after appointments close.
+                Set up appointment confirmations, route bookings to the appropriate staff, and schedule follow-up messages.
               </p>
               <ul className="space-y-6 text-sm">
                 <li className="flex gap-4">
@@ -340,7 +340,7 @@ export function ProductClient() {
                       Event-Based Triggers
                     </h4>
                     <p className="text-sm text-zinc-400 font-normal leading-relaxed">
-                      Instantly text pre-appointment waivers or post-visit review requests automatically.
+                      Send appointment reminders and post-visit follow-up messages through connected channels.
                     </p>
                   </div>
                 </li>
@@ -366,7 +366,7 @@ export function ProductClient() {
                       Enterprise Encryption &amp; RLS
                     </h4>
                     <p className="text-sm text-zinc-400 font-normal leading-relaxed">
-                      Secure client details, intake waivers, and health questionnaires natively with TLS 1.3 and PostgreSQL isolation.
+                      Protect client and appointment records with encrypted transport and PostgreSQL workspace isolation.
                     </p>
                   </div>
                 </li>

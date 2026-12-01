@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { SEO_CONFIG } from "@/lib/seoConfig";
 import { ActionSmartphone } from "./ActionSmartphoneShowcase";
 import type { HeroCalendarCell, HeroScheduleAvailability } from "@/lib/scheduling/heroSchedule";
 
@@ -205,7 +206,7 @@ export function StarXFlowMobileStage({
         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#051910] border border-white/[0.08] mb-4 shadow-sm">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
           <span className="text-[11px] font-mono font-medium text-emerald-300">
-            Autonomous WhatsApp &amp; Booking Infrastructure
+            AI Business Operating System
           </span>
         </div>
 
@@ -217,7 +218,7 @@ export function StarXFlowMobileStage({
 
         {/* Supporting Value Proposition */}
         <p className="mt-4 text-[14.5px] leading-relaxed text-[#c6e8d6]/90 max-w-[330px] mx-auto font-sans font-normal">
-          AI-powered communication, bookings, and operations — connected in one intelligent environment.
+          {SEO_CONFIG.defaultDescription}
         </p>
 
         {/* Primary and Secondary CTAs */}
