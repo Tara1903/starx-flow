@@ -224,6 +224,15 @@ const DEFAULT_USAGE: UsageSummary = {
   voice_minutes: 0,
 };
 
+async function selectedBillingWorkspace(accessToken: string): Promise<string | null> {
+  const response = await fetch('/api/team/workspaces', {
+    headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store',
+  });
+  if (!response.ok) throw new Error('Could not verify selected billing workspace');
+  const data = await response.json() as { organizationId?: string | null };
+  return data.organizationId ?? null;
+}
+
 /* ──────────────────────────────────────────────
    STORE
    ────────────────────────────────────────────── */
@@ -240,15 +249,21 @@ export const useBillingStore = create<BillingState>((set, get) => ({
 
     const { data: { session } } = await supabase.auth.getSession();
     const userId = session?.user?.id;
-    if (!userId) return;
+    if (!userId || !session?.access_token) return;
 
     set({ isLoading: true });
 
     try {
+      const organizationId = await selectedBillingWorkspace(session.access_token);
+      if (!organizationId) {
+        set({ subscription: null, isLoading: false });
+        return;
+      }
       const { data, error } = await supabase
         .from('subscriptions')
         .select('*')
         .eq('user_id', userId)
+        .eq('organization_id', organizationId)
         .in('status', ['trialing', 'active', 'past_due', 'paused'])
         .order('created_at', { ascending: false })
         .limit(1)
@@ -276,13 +291,21 @@ export const useBillingStore = create<BillingState>((set, get) => ({
 
     const { data: { session } } = await supabase.auth.getSession();
     const userId = session?.user?.id;
-    if (!userId) return;
+    if (!userId || !session?.access_token) return;
 
     try {
+      const organizationId = await selectedBillingWorkspace(session.access_token);
+      if (!organizationId) { set({ invoices: [] }); return; }
+      const { data: subscriptions, error: subscriptionError } = await supabase.from('subscriptions')
+        .select('id').eq('user_id', userId).eq('organization_id', organizationId);
+      if (subscriptionError) throw subscriptionError;
+      const subscriptionIds = (subscriptions ?? []).map(row => row.id);
+      if (!subscriptionIds.length) { set({ invoices: [] }); return; }
       const { data, error } = await supabase
         .from('invoices')
         .select('*')
         .eq('user_id', userId)
+        .in('subscription_id', subscriptionIds)
         .order('created_at', { ascending: false })
         .limit(50);
 

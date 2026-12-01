@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { polar } from '@/lib/polar';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
+import { supabaseAdmin } from '@/lib/supabaseAdmin';
 
 export async function POST(request: Request) {
   try {
@@ -10,7 +11,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
-    const { user } = auth.session;
+    const { user, organizationId, role } = auth.session;
+    if (role !== 'owner' || organizationId === user.id) {
+      return NextResponse.json({ error: 'Select a verified owner workspace for billing.' }, { status: 403 });
+    }
+    const { data: subscription, error: subscriptionError } = await supabaseAdmin.from('subscriptions')
+      .select('id').eq('organization_id', organizationId).eq('user_id', user.id)
+      .eq('billing_provider', 'polar').order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (subscriptionError) throw subscriptionError;
+    if (!subscription) return NextResponse.json({ error: 'No billing record for this workspace.' }, { status: 404 });
 
     const appUrl = (
       process.env.APP_URL ||

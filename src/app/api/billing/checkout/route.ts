@@ -11,7 +11,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
-    const { user, organizationId } = auth.session;
+    const { user, organizationId, role } = auth.session;
+    if (role !== 'owner' || organizationId === user.id) {
+      return NextResponse.json({ error: 'A workspace owner must select a verified workspace for billing.' }, { status: 403 });
+    }
 
     const body: unknown = await request.json().catch(() => null);
     const planId = body && typeof body === 'object' && 'planId' in body ? body.planId : null;
@@ -43,7 +46,7 @@ export async function POST(request: Request) {
       metadata: {
         user_id: user.id,
         plan_id: normalizedPlan,
-        tenant_id: organizationId || '',
+        tenant_id: organizationId,
       },
       return_url: `${appUrl}/dashboard?billing=cancelled`,
       success_url: `${appUrl}/dashboard?payment=success&checkout_id={CHECKOUT_ID}`,
