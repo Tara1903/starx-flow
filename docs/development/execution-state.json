@@ -132,7 +132,8 @@
     "Apply CRM deal stage, linked lead, sequence stop and activity through one transaction",
     "Require latest channel marketing consent and workspace role for win-back outreach",
     "Replace fabricated mobile dashboard metrics and ambiguous mixed-currency revenue with scoped data",
-    "Make the CRM live-write test opt-in for an explicitly matched staging project",\n+    "Atomically admit AI requests before workflows and provider execution and save a durable staff handoff at quota"
+    "Make the CRM live-write test opt-in for an explicitly matched staging project",
+    "Atomically admit AI requests before workflows and provider execution and save a durable staff handoff at quota"
   ],
   "testResults": {
     "lint": "PASS, TypeScript and 295 design-audited files, zero violations",
