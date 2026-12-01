@@ -118,6 +118,7 @@ export class IngestionGateway {
         externalMessageId: event.metadata?.externalMessageId || message.messageId,
         replyToExternalId: event.metadata?.replyToExternalId,
         metadata: {
+          ...(event.metadata || {}),
           eventId,
           organizationId: targetOrgId || event.organizationId,
           attachments: message.attachments,

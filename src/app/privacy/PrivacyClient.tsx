@@ -33,7 +33,7 @@ export function PrivacyClient() {
           <h1 className="font-editorial text-4xl md:text-6xl font-bold tracking-tight text-white mb-4">
             Privacy <span className="text-gradient-emerald">Policy</span>
           </h1>
-          <p className="text-[#b8c9bd] font-mono text-xs">Last updated: November 15, 2026 • Compliant with GDPR Articles 17 &amp; 20</p>
+          <p className="text-[#b8c9bd] font-mono text-xs">Last updated: December 1, 2026 • Compliant with GDPR Articles 17 &amp; 20 and Meta Platform Terms</p>
         </div>
 
         <div className="glass-panel p-8 md:p-14 rounded-[2.5rem] border-emerald-400/25 shadow-[0_20px_50px_rgba(0,0,0,0.8),0_0_25px_rgba(40,223,160,0.1)]">
@@ -60,10 +60,16 @@ export function PrivacyClient() {
             </section>
 
             <section>
-              <h2 className="font-editorial text-2xl md:text-3xl font-bold text-white mb-4">4. WhatsApp, Meta &amp; Messaging Integrations</h2>
-              <p className="text-base md:text-lg text-[#b8c9bd] leading-relaxed font-normal">
-                StarX Flow interfaces directly with Meta&apos;s official WhatsApp Business Cloud API and Instagram Messaging API. Messages sent by clients to your business channels are processed solely to execute automated scheduling, answer merchant FAQs, and confirm appointments. You retain complete ownership of your customer list and conversation records.
+              <h2 className="font-editorial text-2xl md:text-3xl font-bold text-white mb-4">4. WhatsApp, Meta Embedded Signup &amp; Messaging Integrations</h2>
+              <p className="text-base md:text-lg text-[#b8c9bd] leading-relaxed font-normal mb-4">
+                StarX Flow interfaces directly with Meta&apos;s official WhatsApp Business Cloud API (v25.0), Meta Embedded Signup, and Instagram Messaging API. When a workspace administrator authorizes Meta permissions (<span className="font-mono text-emerald-300 text-sm">whatsapp_business_management</span>, <span className="font-mono text-emerald-300 text-sm">whatsapp_business_messaging</span>, and <span className="font-mono text-emerald-300 text-sm">instagram_manage_messages</span>), StarX Flow exchanges the authorization code server-side, stores business access tokens encrypted with AES-256-GCM, and subscribes only to webhooks for your authorized business assets.
               </p>
+              <ul className="list-disc pl-6 space-y-2 text-base md:text-lg text-[#b8c9bd] leading-relaxed font-normal">
+                <li>Messages and media exchanged with your customers are processed solely to power Unified Inbox delivery, scheduling workflows, and opt-in customer support. End-user opt-outs (<span className="font-mono text-emerald-300 text-sm">STOP</span> / <span className="font-mono text-emerald-300 text-sm">UNSUBSCRIBE</span>) are honored automatically across outbound messaging.</li>
+                <li>Website live-chat visitors remain anonymous until they voluntarily submit contact details with explicit consent.</li>
+                <li>Meta Webhook signature verification uses <span className="font-mono text-emerald-300 text-sm">X-Hub-Signature-256</span> HMAC-SHA256 validation, and credentials are never shared across tenant workspaces.</li>
+                <li>Data retention: active workspace message logs are retained for the life of your workspace subscription and removed within 30 days of account erasure; idempotency and security audit digests are kept minimally for abuse prevention.</li>
+              </ul>
             </section>
 
             <section>
@@ -91,9 +97,9 @@ export function PrivacyClient() {
             </section>
 
             <section>
-              <h2 className="font-editorial text-2xl md:text-3xl font-bold text-white mb-4">6. Programmatic GDPR Rights (Export &amp; Erasure)</h2>
+              <h2 className="font-editorial text-2xl md:text-3xl font-bold text-white mb-4">6. Programmatic GDPR &amp; Meta User Data Deletion</h2>
               <p className="text-base md:text-lg text-[#b8c9bd] leading-relaxed font-normal">
-                Under GDPR Articles 17 and 20, merchants and their consumers possess the right to data portability and complete erasure. StarX Flow provides automated API endpoints (/api/gdpr/export and /api/gdpr/delete) allowing instant JSON export and irreversible cascade deletion of all personal data upon request.
+                Under GDPR Articles 17 and 20, merchants and their consumers possess the right to data portability and complete erasure. StarX Flow provides automated API endpoints (<span className="font-mono text-emerald-300 text-sm">/api/gdpr/export</span> and <span className="font-mono text-emerald-300 text-sm">/api/gdpr/delete</span>) allowing instant JSON export and irreversible cascade deletion of personal data, as well as a signed Meta Platform Data Deletion Callback endpoint at <span className="font-mono text-emerald-300 text-sm">https://starx-flow.runs-on.dev/api/meta/data-deletion</span> returning an auditable confirmation code and verification status URL.
               </p>
             </section>
 

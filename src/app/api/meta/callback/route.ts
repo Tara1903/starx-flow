@@ -205,17 +205,21 @@ export async function GET(request: NextRequest) {
 
     // 7. Save to database (connected_channels + connected_accounts) using verified tenant identity
     if (igAccountId) {
+      const igTokenMasked = maskSecretToken(igPageToken);
       await supabaseAdmin.from('connected_channels').upsert(
         {
           user_id: userId,
           channel_key: 'Instagram',
           is_connected: true,
           credentials: {
-            access_token: igPageToken,
+            ...(igTokenMasked ? { token_masked: igTokenMasked } : {}),
+            has_access_token: true,
+            encrypted_vault: true,
             ig_account_id: igAccountId,
             page_id: igPageId,
             page_name: igPageName,
             username: igUsername,
+            updated_at: new Date().toISOString(),
           },
           last_synced: new Date().toISOString(),
         },

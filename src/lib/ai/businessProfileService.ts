@@ -75,6 +75,10 @@ export class BusinessProfileService {
     this.inMemoryProfiles.clear();
   }
 
+  static hasInMemoryProfile(organizationId: string): boolean {
+    return this.inMemoryProfiles.has(organizationId);
+  }
+
   /**
    * Retrieves business profile by organizationId, hydrating real org/profile identity
    * instead of impersonating synthetic defaults when custom catalog setup is pending.
@@ -88,8 +92,8 @@ export class BusinessProfileService {
       return this.createStarXPlatformProfile(organizationId || 'default-org');
     }
 
-    // 1. Check explicit cached profile first
-    if (!verifiedWorkspace && this.inMemoryProfiles.has(organizationId)) {
+    // 1. Check explicit cached profile first (or offline test mode before Postgres)
+    if ((!verifiedWorkspace || (!isSupabaseAdminConfigured && process.env.NODE_ENV !== 'production')) && this.inMemoryProfiles.has(organizationId)) {
       return this.inMemoryProfiles.get(organizationId)!;
     }
 

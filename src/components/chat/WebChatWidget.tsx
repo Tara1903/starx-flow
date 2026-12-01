@@ -19,6 +19,12 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
   const [isOpenNow, setIsOpenNow] = useState(true);
   const [hoursToday, setHoursToday] = useState("09:00 - 18:00");
   const [guestToken, setGuestToken] = useState<string | null>(null);
+  const [showContactForm, setShowContactForm] = useState(false);
+  const [visitorName, setVisitorName] = useState("");
+  const [visitorEmail, setVisitorEmail] = useState("");
+  const [visitorPhone, setVisitorPhone] = useState("");
+  const [consentToContact, setConsentToContact] = useState(false);
+  const [contactSaved, setContactSaved] = useState(false);
 
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -98,12 +104,23 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
           organizationId: effectiveOrgId,
           guestToken,
           message: text.trim(),
-          visitorName: "Website Visitor",
+          visitorName: visitorName.trim() || "Website Visitor",
+          ...(consentToContact && (visitorEmail.trim() || visitorPhone.trim())
+            ? {
+                visitorEmail: visitorEmail.trim() || undefined,
+                visitorPhone: visitorPhone.trim() || undefined,
+                consentToContact: true,
+              }
+            : {}),
         }),
       });
 
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.success) throw new Error(data?.error || "Message was not delivered");
+      if (data?.leadCaptured) {
+        setContactSaved(true);
+        setShowContactForm(false);
+      }
       if (typeof data?.guestToken === "string") {
         setGuestToken(data.guestToken);
         try { localStorage.setItem(`starx_chat_guest_${effectiveOrgId}`, data.guestToken); } catch {}
@@ -264,6 +281,52 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
 
             {/* Input Bar */}
             <div className="p-3 bg-[#080a09] border-t border-white/10">
+              {showContactForm && !contactSaved && (
+                <div className="mb-2.5 p-2.5 rounded-xl bg-white/5 border border-white/10 space-y-2 text-[11px]">
+                  <div className="flex items-center justify-between text-zinc-200 font-medium">
+                    <span>Optional: share contact details for follow-up</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowContactForm(false)}
+                      className="text-zinc-400 hover:text-white cursor-pointer"
+                    >
+                      Hide
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={visitorName}
+                    onChange={(e) => setVisitorName(e.target.value)}
+                    placeholder="Your name"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white placeholder-zinc-500 outline-none"
+                  />
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <input
+                      type="email"
+                      value={visitorEmail}
+                      onChange={(e) => setVisitorEmail(e.target.value)}
+                      placeholder="Email"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white placeholder-zinc-500 outline-none"
+                    />
+                    <input
+                      type="tel"
+                      value={visitorPhone}
+                      onChange={(e) => setVisitorPhone(e.target.value)}
+                      placeholder="Phone"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white placeholder-zinc-500 outline-none"
+                    />
+                  </div>
+                  <label className="flex items-start gap-2 text-zinc-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={consentToContact}
+                      onChange={(e) => setConsentToContact(e.target.checked)}
+                      className="mt-0.5 accent-emerald-500"
+                    />
+                    <span>I agree to be contacted about my inquiry.</span>
+                  </label>
+                </div>
+              )}
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -289,7 +352,17 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
                 </button>
               </form>
               <div className="flex justify-between items-center text-[11px] text-zinc-400 px-1 pt-1.5">
-                <span>AI concierge · StarX Flow</span>
+                {contactSaved ? (
+                  <span className="text-emerald-300">Contact preferences saved</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowContactForm((v) => !v)}
+                    className="text-zinc-300 hover:text-emerald-300 underline-offset-2 hover:underline cursor-pointer"
+                  >
+                    {showContactForm ? "Chat anonymously" : "Request follow-up"}
+                  </button>
+                )}
                 <span className="text-emerald-300/90">Replies typically under 5s</span>
               </div>
             </div>
