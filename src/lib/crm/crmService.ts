@@ -1,5 +1,6 @@
 import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { IdentityResolver } from './identityResolver';
+import { leadWorkspaceFilter } from './leadScope';
 import type { Lead } from '@/types/database';
 import type {
   CrmActivity,
@@ -389,7 +390,7 @@ export class CrmService {
       supabaseAdmin
         .from('leads')
         .select('*')
-        .or(`organization_id.eq.${organizationId},user_id.eq.${userId}`)
+        .or(leadWorkspaceFilter(organizationId, userId))
         .order('created_at', { ascending: false })
         .limit(500),
       supabaseAdmin
@@ -532,7 +533,7 @@ export class CrmService {
       .from('leads')
       .select('*')
       .eq('id', leadId)
-      .or(`organization_id.eq.${organizationId},user_id.eq.${userId}`)
+      .or(leadWorkspaceFilter(organizationId, userId))
       .maybeSingle();
 
     if (!lead) return null;

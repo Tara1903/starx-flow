@@ -4,7 +4,8 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { CrmService } from '@/lib/crm/crmService';
 import { LeadFinderService } from '@/lib/crm/leadFinder';
 import { OutboundDispatcher } from '@/lib/inbox/outboundDispatcher';
-import { CalendarSyncService } from '@/lib/integrations/calendar/calendarSyncService';
+import { reserveAppointment } from '@/lib/booking/appointmentReservation';
+import { leadWorkspaceFilter } from '@/lib/crm/leadScope';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
@@ -51,13 +52,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
 
     const { id: leadId } = await params;
+    if (!z.string().uuid().safeParse(leadId).success) {
+      return apiErrorResponse(400, 'INVALID_ID', 'Invalid lead identifier');
+    }
     const { organizationId, user } = auth.session;
 
     const { data: lead } = await supabaseAdmin
       .from('leads')
       .select('*')
       .eq('id', leadId)
-      .or(`organization_id.eq.${organizationId},user_id.eq.${user.id}`)
+      .or(leadWorkspaceFilter(organizationId, user.id))
       .maybeSingle();
 
     if (!lead) {
@@ -71,6 +75,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
 
     const payload = parsed.data;
+    if ('dealId' in payload && payload.dealId) {
+      const { data: deal, error: dealError } = await supabaseAdmin.from('crm_deals')
+        .select('id').eq('id', payload.dealId).eq('lead_id', leadId)
+        .eq('organization_id', organizationId).maybeSingle();
+      if (dealError) throw dealError;
+      if (!deal) return apiErrorResponse(422, 'INVALID_DEAL', 'Deal is not linked to this workspace lead');
+    }
 
     if (payload.action === 'add_note') {
       const activity = await CrmService.recordActivity({
@@ -87,7 +98,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         await supabaseAdmin
           .from('leads')
           .update({ notes: payload.body, updated_at: new Date().toISOString() })
-          .eq('id', leadId);
+          .eq('id', leadId)
+          .or(leadWorkspaceFilter(organizationId, user.id));
       }
 
       return NextResponse.json({ success: true, activity });
@@ -130,35 +142,25 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         return apiErrorResponse(422, 'VALIDATION_ERROR', 'Booking endTime must be after startTime');
       }
 
-      const { data: apt, error: aptErr } = await supabaseAdmin
-        .from('appointments')
-        .insert({
-          user_id: user.id,
-          organization_id: organizationId,
-          lead_id: leadId,
-          customer_name: lead.name,
-          customer_phone: lead.phone,
-          customer_email: lead.email,
-          service_name: payload.serviceType,
-          start_time: payload.startTime,
-          end_time: payload.endTime,
-          timezone: 'Europe/Berlin',
-          status: 'confirmed',
-          notes: payload.notes || null,
-          reminder_sent: false,
-        })
-        .select('*')
-        .single();
-
-      if (aptErr || !apt) throw aptErr || new Error('Failed to create booking');
-
-      let syncedProviders: string[] = [];
-      try {
-        const syncRes = await CalendarSyncService.syncAppointmentToExternal(apt, organizationId);
-        syncedProviders = syncRes.syncedProviders || [];
-      } catch {
-        // External calendar sync optional
+      const reservation = await reserveAppointment({
+        userId: user.id,
+        organizationId,
+        leadId,
+        customerName: lead.name,
+        customerPhone: lead.phone,
+        customerEmail: lead.email,
+        serviceName: payload.serviceType,
+        startTime: payload.startTime,
+        endTime: payload.endTime,
+        timezone: 'Europe/Berlin',
+        status: 'confirmed',
+        notes: payload.notes || null,
+      });
+      if ('code' in reservation) {
+        return apiErrorResponse(reservation.code === 'SLOT_CONFLICT' ? 409 : reservation.code === 'INVALID_RESERVATION' ? 422 : 503, reservation.code, reservation.error);
       }
+      const apt = reservation.appointment;
+      const syncedProviders: string[] = [];
 
       await CrmService.advanceLeadOnEvent({
         organizationId,
@@ -273,6 +275,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           updated_at: new Date().toISOString(),
         })
         .eq('id', leadId)
+        .or(leadWorkspaceFilter(organizationId, user.id))
         .select('*')
         .single();
 

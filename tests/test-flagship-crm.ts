@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
 import { NextRequest } from 'next/server';
 
-for (const file of ['.env.local', '.env']) {
+const fixtureOnly = process.env.STARX_TEST_FIXTURE_ONLY === '1';
+for (const file of fixtureOnly ? [] : ['.env.local', '.env']) {
   const envPath = path.join(process.cwd(), file);
   if (fs.existsSync(envPath)) {
     for (const line of fs.readFileSync(envPath, 'utf-8').split('\n')) {
@@ -37,6 +38,7 @@ async function main() {
 
   const { setTestStaffSession } = await import('../src/lib/auth/serverAuth');
   const { computeLeadScore, mapStageToLeadStatus } = await import('../src/lib/crm/crmService');
+  const { leadWorkspaceFilter } = await import('../src/lib/crm/leadScope');
   const { interpolateSequenceTemplate } = await import('../src/lib/crm/sequenceService');
   const { LeadFinderService } = await import('../src/lib/crm/leadFinder');
   const { DocumentParser } = await import('../src/lib/rag/documentParser');
@@ -78,6 +80,13 @@ async function main() {
     assert.equal(mapStageToLeadStatus({ slug: 'proposal', is_won: false, is_lost: false }), 'qualified');
     assert.equal(mapStageToLeadStatus({ slug: 'custom', is_won: true, is_lost: false }), 'converted');
     assert.equal(mapStageToLeadStatus({ slug: 'custom', is_won: false, is_lost: true }), 'lost');
+  });
+
+  await check('Lead scope excludes creator-owned contacts from another selected workspace', () => {
+    const user = '10000000-0000-4000-8000-000000000001';
+    const workspace = '30000000-0000-4000-8000-000000000001';
+    assert.equal(leadWorkspaceFilter(workspace, user), `organization_id.eq.${workspace}`);
+    assert.equal(leadWorkspaceFilter(user, user), `organization_id.eq.${user},and(organization_id.is.null,user_id.eq.${user})`);
   });
 
   await check('interpolateSequenceTemplate injects customer tokens cleanly', () => {
@@ -302,7 +311,7 @@ async function main() {
   // ------------------------------------------------------------------
   // 4. End-to-End Live Supabase CRUD & Cross-App Integration (if configured)
   // ------------------------------------------------------------------
-  if (isSupabaseAdminConfigured) {
+  if (!fixtureOnly && isSupabaseAdminConfigured) {
     await check('Live CRM full-stack lifecycle: idempotent lead -> deal -> stage sync -> booking/task -> sequence enroll -> cleanup', async () => {
       const { data: profile } = await supabaseAdmin.from('profiles').select('id, email').limit(1).maybeSingle();
       if (!profile?.id) {

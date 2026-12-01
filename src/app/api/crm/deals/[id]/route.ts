@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { CrmService, mapStageToLeadStatus } from '@/lib/crm/crmService';
+import { isAssignableCrmOwner } from '@/lib/crm/leadScope';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
@@ -49,6 +50,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
 
     const input = parsed.data;
+    if (!(await isAssignableCrmOwner(organizationId, user.id, input.ownerId))) {
+      return apiErrorResponse(422, 'INVALID_OWNER', 'Owner is not a workspace member');
+    }
+    if (input.pipelineId && !input.stageId) {
+      return apiErrorResponse(422, 'INVALID_STAGE', 'Select a stage when changing pipeline');
+    }
     const now = new Date().toISOString();
     const updatePayload: Record<string, any> = { updated_at: now };
 
@@ -80,14 +87,16 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       if (!stageRow) {
         return apiErrorResponse(404, 'STAGE_NOT_FOUND', 'Target pipeline stage does not exist');
       }
+      if (input.pipelineId && input.pipelineId !== stageRow.pipeline_id) {
+        return apiErrorResponse(422, 'INVALID_STAGE', 'Stage is not in the selected pipeline');
+      }
 
       resolvedStage = stageRow;
       updatePayload.stage_id = stageRow.id;
-      updatePayload.pipeline_id = input.pipelineId || stageRow.pipeline_id;
+      updatePayload.pipeline_id = stageRow.pipeline_id;
       updatePayload.probability = input.probability ?? stageRow.probability;
       updatePayload.status = input.status ?? (stageRow.is_won ? 'won' : stageRow.is_lost ? 'lost' : 'open');
     } else {
-      if (input.pipelineId !== undefined) updatePayload.pipeline_id = input.pipelineId;
       if (input.probability !== undefined) updatePayload.probability = input.probability;
       if (input.status !== undefined) updatePayload.status = input.status;
     }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { CrmService, mapStageToLeadStatus } from '@/lib/crm/crmService';
+import { isAssignableCrmOwner, leadWorkspaceFilter } from '@/lib/crm/leadScope';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { extractIdempotencyKey } from '@/lib/idempotency';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
@@ -53,6 +54,9 @@ export async function POST(req: NextRequest) {
 
     const { organizationId, user } = auth.session;
     const input = parsed.data;
+    if (!(await isAssignableCrmOwner(organizationId, user.id, input.ownerId))) {
+      return apiErrorResponse(422, 'INVALID_OWNER', 'Owner is not a workspace member');
+    }
     const idempotencyKey = extractIdempotencyKey(req, body);
 
     if (idempotencyKey) {
@@ -72,7 +76,7 @@ export async function POST(req: NextRequest) {
         .from('leads')
         .select('id, name, organization_id, deal_value')
         .eq('id', input.leadId)
-        .or(`organization_id.eq.${organizationId},user_id.eq.${user.id}`)
+        .or(leadWorkspaceFilter(organizationId, user.id))
         .maybeSingle(),
       CrmService.ensureDefaultPipeline(organizationId),
     ]);
@@ -81,8 +85,18 @@ export async function POST(req: NextRequest) {
       return apiErrorResponse(404, 'NOT_FOUND', 'Lead not found in organization');
     }
 
-    const pipeline = pipelines.find((p) => p.id === input.pipelineId) || pipelines.find((p) => p.is_default) || pipelines[0];
-    const stage = pipeline?.stages?.find((s) => s.id === input.stageId) || pipeline?.stages?.[0];
+    const pipeline = input.pipelineId
+      ? pipelines.find((p) => p.id === input.pipelineId)
+      : pipelines.find((p) => p.is_default) || pipelines[0];
+    if (input.pipelineId && !pipeline) {
+      return apiErrorResponse(422, 'INVALID_PIPELINE', 'Pipeline is not in this workspace');
+    }
+    const stage = input.stageId
+      ? pipeline?.stages?.find((s) => s.id === input.stageId)
+      : pipeline?.stages?.[0];
+    if (input.stageId && !stage) {
+      return apiErrorResponse(422, 'INVALID_STAGE', 'Stage is not in the selected pipeline');
+    }
     if (!pipeline || !stage) {
       return apiErrorResponse(500, 'PIPELINE_MISSING', 'Organization has no active pipeline stages');
     }
@@ -119,7 +133,8 @@ export async function POST(req: NextRequest) {
         status: mapStageToLeadStatus(stage),
         updated_at: new Date().toISOString(),
       })
-      .eq('id', lead.id);
+      .eq('id', lead.id)
+      .or(leadWorkspaceFilter(organizationId, user.id));
 
     await CrmService.recordActivity({
       organizationId,

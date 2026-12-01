@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { CrmService, computeLeadScore } from '@/lib/crm/crmService';
+import { isAssignableCrmOwner } from '@/lib/crm/leadScope';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { extractIdempotencyKey } from '@/lib/idempotency';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
@@ -93,31 +94,54 @@ export async function POST(req: NextRequest) {
         return zodValidationError(parsedBulk.error, 'Invalid CSV bulk import payload');
       }
 
-      const defaultStage = defaultPipeline?.stages?.[0];
-      const rows = parsedBulk.data.items.map((item) => ({
-        user_id: user.id,
-        organization_id: organizationId,
-        owner_id: item.ownerId || user.id,
-        name: item.name,
-        phone: item.phone || null,
-        email: item.email ? item.email : null,
-        status: item.status,
-        source: item.source || 'csv_import',
-        score: item.score ?? computeLeadScore({ ...item, company_name: item.companyName }),
-        tags: item.tags,
-        notes: item.notes || null,
-        company_name: item.companyName || null,
-        job_title: item.jobTitle || null,
-        website: item.website || null,
-        city: item.city || null,
-        country: item.country || null,
-        industry: item.industry || null,
-        deal_value: item.dealValue || 0,
-        currency: item.currency || 'EUR',
-        pipeline_id: item.pipelineId || defaultPipeline?.id || null,
-        stage_id: item.stageId || defaultStage?.id || null,
-        last_contact_at: new Date().toISOString(),
-      }));
+      const requestedOwners = Array.from(new Set(parsedBulk.data.items.map((item) => item.ownerId).filter((id): id is string => Boolean(id && id !== user.id))));
+      if (requestedOwners.length) {
+        const { data: members, error: membersError } = await supabaseAdmin
+          .from('organization_members')
+          .select('user_id')
+          .eq('organization_id', organizationId)
+          .in('user_id', requestedOwners);
+        if (membersError) throw membersError;
+        if (members?.length !== requestedOwners.length) {
+          return apiErrorResponse(422, 'INVALID_OWNER', 'Every owner must belong to this workspace');
+        }
+      }
+
+      for (const item of parsedBulk.data.items) {
+        const pipeline = item.pipelineId ? pipelines.find((p) => p.id === item.pipelineId) : defaultPipeline;
+        if (!pipeline || (item.stageId && !pipeline.stages?.some((s) => s.id === item.stageId))) {
+          return apiErrorResponse(422, 'INVALID_STAGE', 'Every stage must belong to its selected workspace pipeline');
+        }
+      }
+
+      const rows = parsedBulk.data.items.map((item) => {
+        const pipeline = item.pipelineId ? pipelines.find((p) => p.id === item.pipelineId)! : defaultPipeline!;
+        const stage = item.stageId ? pipeline.stages?.find((s) => s.id === item.stageId) : pipeline.stages?.[0];
+        return {
+          user_id: user.id,
+          organization_id: organizationId,
+          owner_id: item.ownerId || user.id,
+          name: item.name,
+          phone: item.phone || null,
+          email: item.email ? item.email : null,
+          status: item.status,
+          source: item.source || 'csv_import',
+          score: item.score ?? computeLeadScore({ ...item, company_name: item.companyName }),
+          tags: item.tags,
+          notes: item.notes || null,
+          company_name: item.companyName || null,
+          job_title: item.jobTitle || null,
+          website: item.website || null,
+          city: item.city || null,
+          country: item.country || null,
+          industry: item.industry || null,
+          deal_value: item.dealValue || 0,
+          currency: item.currency || 'EUR',
+          pipeline_id: pipeline.id,
+          stage_id: stage?.id || null,
+          last_contact_at: new Date().toISOString(),
+        };
+      });
 
       const { data: inserted, error } = await supabaseAdmin.from('leads').insert(rows).select('*');
       if (error) throw error;
@@ -135,6 +159,9 @@ export async function POST(req: NextRequest) {
     }
 
     const input = parsedSingle.data;
+    if (!(await isAssignableCrmOwner(organizationId, user.id, input.ownerId))) {
+      return apiErrorResponse(422, 'INVALID_OWNER', 'Owner is not a workspace member');
+    }
     const idempotencyKey = extractIdempotencyKey(req, body);
 
     if (idempotencyKey) {
@@ -150,7 +177,13 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const pipeline = pipelines.find((p) => p.id === input.pipelineId) || defaultPipeline;
+    const pipeline = input.pipelineId ? pipelines.find((p) => p.id === input.pipelineId) : defaultPipeline;
+    if (!pipeline) {
+      return apiErrorResponse(422, 'INVALID_PIPELINE', 'Pipeline is not in this workspace');
+    }
+    if (input.stageId && !pipeline.stages?.some((s) => s.id === input.stageId)) {
+      return apiErrorResponse(422, 'INVALID_STAGE', 'Stage is not in the selected pipeline');
+    }
     const targetStage =
       pipeline?.stages?.find((s) => s.id === input.stageId) ||
       pipeline?.stages?.find((s) => s.slug === input.status) ||

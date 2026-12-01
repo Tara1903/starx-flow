@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { CrmService, mapStageToLeadStatus } from '@/lib/crm/crmService';
+import { isAssignableCrmOwner, leadWorkspaceFilter } from '@/lib/crm/leadScope';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
@@ -33,6 +34,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
 
     const { id } = await params;
+    if (!z.string().uuid().safeParse(id).success) {
+      return apiErrorResponse(400, 'INVALID_ID', 'Invalid lead identifier');
+    }
     const body = await req.json().catch(() => null);
     const parsed = PatchLeadSchema.safeParse(body);
     if (!parsed.success) {
@@ -44,7 +48,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       .from('leads')
       .select('*')
       .eq('id', id)
-      .or(`organization_id.eq.${organizationId},user_id.eq.${user.id}`)
+      .or(leadWorkspaceFilter(organizationId, user.id))
       .maybeSingle();
 
     if (!existing) {
@@ -52,6 +56,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
 
     const v = parsed.data;
+    if (!(await isAssignableCrmOwner(organizationId, user.id, v.ownerId))) {
+      return apiErrorResponse(422, 'INVALID_OWNER', 'Owner is not a workspace member');
+    }
     const updates: Record<string, any> = { updated_at: new Date().toISOString() };
     if (v.name !== undefined) updates.name = v.name;
     if (v.phone !== undefined) updates.phone = v.phone;
@@ -92,6 +99,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       .from('leads')
       .update(updates)
       .eq('id', id)
+      .or(leadWorkspaceFilter(organizationId, user.id))
       .select('*')
       .single();
 
@@ -124,13 +132,20 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     }
 
     const { id } = await params;
+    if (!z.string().uuid().safeParse(id).success) {
+      return apiErrorResponse(400, 'INVALID_ID', 'Invalid lead identifier');
+    }
     const { organizationId, user } = auth.session;
 
-    await supabaseAdmin
+    const { data: deleted, error } = await supabaseAdmin
       .from('leads')
       .delete()
       .eq('id', id)
-      .or(`organization_id.eq.${organizationId},user_id.eq.${user.id}`);
+      .or(leadWorkspaceFilter(organizationId, user.id))
+      .select('id');
+
+    if (error) throw error;
+    if (!deleted?.length) return apiErrorResponse(404, 'NOT_FOUND', 'Lead not found');
 
     return NextResponse.json({ success: true });
   } catch (err) {
