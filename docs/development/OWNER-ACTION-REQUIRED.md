@@ -1,21 +1,47 @@
-# Owner action required
+# Owner Action & External Configuration Checklist
 
-| Gate | Exact input or authorization |
+All locally actionable 1.0 capabilities pass automated TypeScript, Next.js build, PGlite 45-migration replay, Chromium browser acceptance, and Android Gradle unit/APK checks. **No production deployment, production migration, or external credential change was executed autonomously.** Completing the items below requires owner credentials, external dashboards, or Apple hardware outside this local workspace.
+
+> **Security Rule:** Do **NOT** reuse `.env.meta.local` (`META_DEV_SYSTEM_USER_TOKEN`) in production, Vercel, or hosted Supabase. Never share production credentials into staging.
+
+---
+
+## 1. Historical Secrets & Hosting Isolation
+
+| Area | Exact Env Variables / Inputs | Required Action & Hosted Verification |
+|---|---|---|
+| Historical key hygiene | Legacy Supabase service role, Gemini, NVIDIA, Resend keys referenced in baseline audit | Confirm issuer-side rotation/revocation dates in private owner evidence; remove any unrotated keys before launch. |
+| Isolated Staging Supabase & Vercel | `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `APP_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SITE_URL`, `ENCRYPTION_KEY` (32+ bytes), `WEB_CHAT_SESSION_SECRET`, `CRON_SECRET` | Create isolated staging Supabase project & Vercel preview host. Apply all 45 migrations under `supabase/migrations/`. Rehearse overlap check before applying booking exclusion constraint and inspect any leftover `qa-crm-org-*` test rows if needed. Verify `/api/cron/process-jobs` with `CRON_SECRET` and 2 synthetic workspaces + RLS isolation. |
+| Auth & Google OAuth | Supabase Auth Redirect Allowlist, Google OAuth Provider | Add `https://<host>/api/auth/*`, `/auth/reset-password`, and `/signup/invite` callbacks. Verify password recovery email reset, 8-char email OTP, Google OAuth, and team invitation acceptance. |
+
+## 2. AI Inference, Email & Cron
+
+| Area | Exact Env Variables / Inputs | Required Action & Hosted Verification |
+|---|---|---|
+| Gemini & NVIDIA | `GEMINI_API_KEY`, `GEMINI_MODEL`, `NVIDIA_API_KEY`, `NVIDIA_MODEL`, `DEFAULT_AI_PROVIDER` | Configure cost-bounded staging keys. Run one live synthetic receptionist + AI Fleet handoff + AI Playground probe and record latency/trace ID. Retire or lock down legacy Edge AI processor if still deployed. |
+| Resend Email (Outbound + Inbound) | `RESEND_API_KEY`, `RESEND_RECEIVING_API_KEY`, `RESEND_WEBHOOK_SECRET`, `RESEND_VERIFIED_DOMAIN`, `RESEND_INBOUND_EMAIL` | Verify sender domain on Resend; register `https://<host>/api/integrations/email/webhook` for `email.received`. Verify inbound email → staff inbox creation, staff reply receipt, and sequence email delivery. |
+
+## 3. Meta Platform (WhatsApp Cloud API, Instagram & Messenger)
+
+| Area | Exact Env Variables / Inputs | Required Action & Hosted Verification |
+|---|---|---|
+| App & Security Core | `META_APP_ID`, `NEXT_PUBLIC_META_APP_ID`, `META_APP_SECRET`, `WHATSAPP_APP_SECRET`, `META_GRAPH_API_VERSION=v25.0`, `META_VERIFY_TOKEN`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN` | Configure staging/prod Meta App ID & App Secret independently from local `.env.meta.local`. Keep `ALLOW_GLOBAL_WHATSAPP_ENV_FALLBACK` unset/false in production so customer workspaces require their own connected OAuth/Embedded Signup credentials. |
+| Sandbox / Test Assets | Optional test-only: `META_PHONE_NUMBER_ID`, `WHATSAPP_PHONE_NUMBER_ID`, `META_WABA_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_TEST_RECIPIENT`, `WHATSAPP_AUTONOMOUS_REPLY` | Assign a Meta Business Portfolio, WABA, test Phone Number, Facebook Page, and Instagram Business Account to test app assets (current dev System User token has 0 assigned business/WABA/Page assets). Register webhooks `/api/whatsapp/webhook`, `/api/integrations/instagram/webhook`, `/api/integrations/facebook/webhook`, `/api/meta/data-deletion`. |
+| Embedded Signup & App Review | `META_EMBEDDED_SIGNUP_ENABLED`, `NEXT_PUBLIC_META_EMBEDDED_SIGNUP_ENABLED`, `META_EMBEDDED_CONFIG_ID`, `NEXT_PUBLIC_META_CONFIG_ID` | Complete Meta App Review for least-privilege Advanced Access scopes (`whatsapp_business_management`, `whatsapp_business_messaging`, `instagram_basic`, `instagram_manage_messages`, `pages_show_list`, `pages_messaging`, `pages_manage_metadata`). Test inbound audio voice-note webhook retrieval & transcription + `STOP`/`START` opt-out. |
+
+## 4. Calendars & Polar Billing
+
+| Area | Exact Env Variables / Inputs | Required Action & Hosted Verification |
+|---|---|---|
+| Google & Microsoft Calendars | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET`, `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | Register OAuth callbacks (`/api/integrations/google/oauth/callback`, `/api/integrations/microsoft/oauth/callback`). Verify create, cancel, retry, and event readback on disposable calendars. Review any legacy external calendar rows missing mapping before cleanup. |
+| Polar Subscriptions | `POLAR_SERVER=sandbox` (staging) / `production`, `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, `POLAR_PRODUCT_STARTER`, `POLAR_PRODUCT_GROWTH`, `POLAR_PRODUCT_PRO`, `POLAR_PRODUCT_PRO_TIER` | Configure Polar sandbox org & webhook `/api/webhook/polar`. Export & reconcile any historical paid Polar workspace mappings before applying production migration (which resets unverified workspace plan projections to `free`). Verify checkout, invoice, upgrade, and cancellation webhooks. |
+| Customer Deposit Settlement (Gated) | *(Remains disabled in 1.0)* | Select a compliant tenant-merchant deposit provider (see [BOOKING-DEPOSIT-PROVIDER-GATE.md](BOOKING-DEPOSIT-PROVIDER-GATE.md)) before ever enabling `/api/payments/*` or booking deposit links. |
+
+## 5. Legal Privacy Review, Mobile Release & Store Submission
+
+| Area | Required Owner Action |
 |---|---|
-| Historical credentials | Confirm issuer-side revocation or rotation for the identified legacy Supabase service-role candidate and AI/email provider keys. Record vendor, key identifier and rotation date in private evidence. Do not paste key values into this repository. |
-| End-to-end staging | Supply a dedicated Vercel preview/staging hostname and separate Supabase project. Authorize migrations and writes only against that project. Supply two synthetic test workspace identities, an allowlisted sender and an inbox the owner controls. |
-| Invite email and signup | Configure a verified Resend sender and test recipient in staging. Add the staging signup callback URL to the Supabase Auth redirect allowlist, then verify password confirmation, OTP and any enabled Google sign-in. |
-| Inbound Resend | In the dedicated staging Resend account, register the staging `/api/integrations/email/webhook` endpoint for `email.received`. Install its signing secret and a receiving API key in server-side configuration. In the staging database record an exact receiving mailbox as a connected `resend_email` account for one synthetic workspace. Authorize a synthetic sender to verify delivery, staff visibility and replay. |
-| Web chat installation | Use the refreshed embed snippet with the selected verified workspace ID in `data-org-id`; older snippets that use only a user ID must be replaced. Add the test website origin to that workspace's allowed widget origins and permit the hosted script/API in the website's CSP. Verify real browser message → staff inbox readback on the isolated staging host. |
-| WhatsApp Cloud API | Identify the authorized Meta test app, test business account and phone number ID. Configure the staging webhook callback and verification/signing secrets server-side. Allowlist a controlled test recipient and an approved test template. Capture the inbound message, staff reply and delivery receipt against the synthetic workspace. |
-| Staff booking migration | Check existing active appointment overlaps per workspace before applying the new exclusion constraint. Decide how any conflicting records should be reconciled. Rehearse rollback in staging. |
-| Google and Microsoft calendars | Provide dedicated Google Calendar and Microsoft test accounts and OAuth applications for the isolated staging hostname. Register the existing staging OAuth callback URLs and authorize disposable events in both test calendars. Verify create, cancel, failed deletion, retry and provider readback using the actual provider event IDs. |
-| Legacy calendar mappings | Review external event rows with a missing calendar mapping before clearing unresolved cancellations. Confirm the original calendar and account against provider records before repairing any entry. |
-| Model execution | Enable Gemini or NVIDIA on a dedicated test project, set a small approved budget, and allow a synthetic model probe through the staging workspace. Record provider/model, response eligibility, latency and trace ID. |
-| Booking settlement | Choose a provider that explicitly supports tenant merchants and in-person service deposits. Supply sandbox merchant and refund/dispute scope, then authorize controlled settlement testing. [Provider gate](BOOKING-DEPOSIT-PROVIDER-GATE.md) |
-| Polar subscription billing | Supply a dedicated Polar sandbox organization and authorize one synthetic checkout. Configure `POLAR_SERVER=sandbox`, sandbox access and webhook secrets, and distinct sandbox starter, growth and pro product IDs through `POLAR_PRODUCT_STARTER`, `POLAR_PRODUCT_GROWTH` and `POLAR_PRODUCT_PRO_TIER`. Register the isolated staging billing webhook. Provide the synthetic customer account for invoice, duplicate-event, entitlement and cancellation verification. |
-| Historical workspace billing | Before authorizing the new billing migration in staging, export an owner-only list of existing paid Polar subscriptions and the workspace each purchase should control. Reconcile any unbound historical purchase explicitly; the migration resets unverified stored workspace plan projections to free and never guesses ownership from a user's first workspace. Check active, cancelled and replacement subscriptions before a production migration approval. |
-| CRM test inspection | A legacy CRM test auto-loaded local environment entries on 2026-12-01 and attempted hosted CRUD before returning 500. Its `finally` block attempted to delete the synthetic organization. In the project referenced by those local entries, inspect for any remaining `organizations.slug` beginning `qa-crm-org-` and related synthetic rows before deciding whether cleanup is needed. The test now defaults to isolated fixtures. |
-| Native and submission | Provide macOS/Xcode and signing access for release verification, the official competition eligibility rules, and explicit approval before production changes or publication. |
-
-No staging identity or explicit model-test configuration was available in this workspace. Local environment entries were inspected for names only. Do not use development or production keys as staging credentials.
+| Digital Waivers & Health Intake | Complete GDPR Art. 9 lawful-basis & DPIA operational review before collecting real patient/client health data in production (synthetic test data works today). |
+| Android Release Build | Supply owner upload keystore, sign release APK/AAB from `mobile/`, and verify physical-device FCM push token registration, sign-out revocation, and offline mutation sync against staging. |
+| Native iOS (Deferred) | Run KMP iOS framework build & Xcode archive on macOS (`mobile/`) if/when iOS distribution is un-deferred. |
+| Web Chat & Production Approval | Update live website embeds to include `data-org-id` + allowed widget origin CORS list; issue final owner release sign-off after staging verification passes. |

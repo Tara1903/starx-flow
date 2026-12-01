@@ -106,21 +106,21 @@ Every original audited workflow ID from [feature-inventory.json](../audit/featur
 
 ## Approved-Scope Implementation Ledger
 
-This ledger is **not** a replacement score for the original audit. Each row advances through implementation, local verification and hosted verification independently.
+This ledger is **not** a replacement score for the original audit (`12/60`, `4/60`, `2/12` preserved in [execution-state.json](execution-state.json)). Across all 60 original audited workflow IDs (`61` scope entries after splitting `whatsapp-voice`), **45** are Mandatory 1.0, **11** are Conditional production activation (`56` active 1.0 capabilities total), **3** are Deferred (`sms-voice`, `pos`, `ios-release`), and **2** are Permanently Removed (`baileys`, direct WhatsApp calling).
 
-| Capability | Current approved-scope state | Next outcome | External gate |
+| Capability | Current approved-scope state | Local verification status | External gate |
 |---|---|---|---|
-| Account, workspace & team | Local invitation, OTP, selection proof | Password recovery + full hosted auth/invite verification | Isolated Auth & Resend |
-| Unified inbox, web chat, email | Local web chat & Resend intake/reply proof | Full inbox triage, suggestions & hosted delivery | Staging host & Resend |
-| WhatsApp Cloud API & voice notes | Cloud API v25.0 provider/webhook/media proxy implemented locally | Complete async voice-note transcription pipeline | Meta business assets |
-| Instagram & Messenger | Partial adapters; hosted unverified | Scoped send/receive/receipt verification | Meta app & page permissions |
-| AI fleet, RAG, actions & Playground | Local admission & provider fixture proof | Complete runtime fleet routing, metering & isolated Playground | Gemini/NVIDIA staging budget |
-| Automated Lead Finder & CRM/Tasks | Local CRM transactions & workspace tasks proof | Complete Lead Finder scoring/dedup/sequence enrollment & segmentation | Staging DB & search provider |
-| Scheduling & external calendars | Local atomic booking & cancellation retry proof | Hosted Google/Microsoft OAuth sync & reconciliation | Google/Microsoft test apps |
-| Digital waivers & health intake | Not yet implemented | Durable versioned waivers, appointment link, strict health isolation, GDPR integration | Lawful processing review before live health intake |
-| Automation, post-visit, Business OS & orders | Partial local leases, order containment & win-back consent | Complete workflow engine, reminders, Business OS live actions & analytics | Hosted cron & channel receipts |
-| Subscriptions, quotas & GDPR | Local signed Polar fixtures & partial quota enforcement | Complete GDPR export/erasure contract & all-producer quota coverage | Separate Polar sandbox |
-| Android operational app & iOS KMP | Android debug build & scoped appointment cache | Durable offline mutation queue, push notification registration & deep links | Release signing & macOS/Xcode for iOS |
-| Platform administration | Role-gated audit read & support views | Audited operator mutation coverage & recovery | Hosted operator accounts |
+| Account, workspace & team | Implemented (`recovery-auth`, OTP, Google OAuth, invites, RBAC) | Local TS/PGlite & browser auth verified | Isolated Auth & Resend |
+| Unified inbox, web chat, email | Implemented (`inbox`, `inbox-ai`, `widget`, `email-channel`) | Local web chat, Resend intake/reply, Chromium regression verified | Staging host & Resend |
+| WhatsApp Cloud API & voice notes | Implemented (`whatsapp` v25.0 + hardened async voice-note pipeline) | Local Cloud API (17/17), HMAC security (13/13), voice pipeline (3/3) | Meta business assets |
+| Instagram & Messenger | Implemented with workspace-strict credentials (`v25.0` Bearer, `audit_logs`) | Local Meta isolation (6/6), webhook/session security verified | Meta app & page assets |
+| AI fleet, RAG, actions & Playground | Implemented (runtime activation, bounded handoffs, metering, `simulationOnly`) | Local Fleet (5/5), Playground (3/3), Chromium UI acceptance verified | Gemini/NVIDIA staging budget |
+| Automated Lead Finder & CRM/Tasks | Implemented (atomic quota, non-assumed consent, sequences, segmentation) | Local CRM (8/8), PGlite RLS/quota, Chromium CRM acceptance verified | Staging DB & search provider |
+| Scheduling & external calendars | Implemented (atomic reservations, Google/Microsoft sync & cancellation retry) | Local PGlite exclusion, calendar fixtures & browser booking verified | Google/Microsoft test apps |
+| Digital waivers & health intake | Implemented (AES-256-GCM encryption, admin-only RLS, `/intake/[token]`) | Local PGlite RLS/RBAC (4/4) & Chromium E2E signing verified | Lawful Art. 9 DPIA review before real PHI/health intake |
+| Automation, post-visit, Business OS & orders | Implemented (workflow leases, live Business OS cockpit, orders, win-back consent) | Local post-visit, lease recovery, orders & Business OS Chromium verified | Hosted cron & channel receipts |
+| Subscriptions, quotas & GDPR | Implemented (Polar lifecycle/invoices, atomic quotas, scoped GDPR export/erasure) | Local Polar/billing (29/29) & GDPR API/UI checks verified | Separate Polar sandbox |
+| Android operational app & iOS KMP | Implemented (scoped SQLDelight caches, `PendingMutation` outbox, privacy-safe push) | Local Gradle `:shared:testDebugUnitTest` (3/3), `assembleDebug`, API (3/3) | Release keystore & macOS/Xcode for iOS |
+| Platform administration | Implemented (role-gated `audit_logs`, support views, Meta credential audit) | Local 401/403/200 audit & credential health verification passed | Hosted operator accounts |
 
 See the [unchanged 60-row matrix](FEATURE-COMPLETION-MATRIX.md), [execution queue](WORKFLOW-EXECUTION-QUEUE.md), [release gates](RELEASE-GATES.md), [owner actions](OWNER-ACTION-REQUIRED.md), and [Antigravity handover log](../antigravity-handover/HANDOVER-LOG.md).

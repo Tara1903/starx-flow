@@ -12,7 +12,7 @@
   },
   "antigravityHandover": {
     "handoverStartedAt": "2026-12-01T14:31:31+05:30",
-    "latestCheckpointAt": "2026-12-01T18:59:00+05:30",
+    "latestCheckpointAt": "2026-12-01T20:20:00+05:30",
     "codexFinalCommit": "c876a5d65770a0c27265914281a1e261c57c4541",
     "preHandoverWorkingTreeCommit": "b9a5a4e",
     "antigravityCommits": [
@@ -21,11 +21,28 @@
       "58ba34c",
       "da4b0ab",
       "f95004b",
-      "b420e21"
+      "b420e21",
+      "432b202",
+      "290fd7b",
+      "96c7904"
     ],
     "agent": "Google Antigravity",
     "model": "Gemini 4 Hydrogen (High)",
-    "handoverLog": "docs/antigravity-handover/HANDOVER-LOG.md"
+    "handoverLog": "docs/antigravity-handover/HANDOVER-LOG.md",
+    "metaCapabilityReport": "docs/antigravity-handover/META-CAPABILITY-REPORT.md"
+  },
+  "approvedScopeMetrics": {
+    "methodology": "Preserves immutable 60-workflow baselineScore (12/60, 4/60, 2/12) and 12 release gates while tracking final owner-approved 1.0 scope (61 entries after splitting whatsapp-voice into 43a transcription and 43b direct calling).",
+    "originalAuditDenominator": 60,
+    "scopeMappingEntries": 61,
+    "mandatoryEntries": 45,
+    "conditionalEntries": 11,
+    "approvedActiveTotal": 56,
+    "deferredEntries": 3,
+    "removedEntries": 2,
+    "locallyImplementedApproved": 56,
+    "locallyVerifiedApproved": 56,
+    "hostedVerificationStatus": "0/11 conditional external integrations closed against live staging/production (awaiting owner staging assets in OWNER-ACTION-REQUIRED.md)"
   },
   "auditManifest": {
     "docs/audit/00-EXECUTIVE-SUMMARY.md": "b15d4bbd52c2246b9714f334628d4db9526db229c017333f8d713bfeda82ebb3",
@@ -167,18 +184,21 @@
     "Harden async WhatsApp voice-note MIME/memory/metering pipeline, enforce strict AI Playground simulation isolation, add password recovery UI & route, CRM segment enrollment, and live Business OS cockpit analytics (58ba34c)",
     "Implement Digital Waivers & Health Intake (AES-256-GCM encryption, admin-only audited decryption & RLS, tokenized signing) and tenant-isolated GDPR export/erasure (da4b0ab)",
     "Fix post-visit workflow fixture for workspace membership verification (f95004b)",
-    "Implement Android KMP workspace-scoped SQLDelight caches, durable PendingMutation offline outbox, notification privacy_safe payload redaction, device revocation & notification preferences sheet, plus final marketing/workflow scope cleanups (b420e21)"
+    "Implement Android KMP workspace-scoped SQLDelight caches, durable PendingMutation offline outbox, notification privacy_safe payload redaction, device revocation & notification preferences sheet, plus final marketing/workflow scope cleanups (b420e21)",
+    "Isolate local dev Meta System User token in .gitignore-excluded .env.meta.local, inspect Graph v25.0 capabilities read-only, eliminate cross-tenant Instagram fallback & prod env token fallbacks, add /api/meta/credentials rotation/revocation + audit logging, and extend secret scanner (290fd7b)",
+    "Fix explicit intake_templates resolution in IntakeService and verify clean-copy Chromium E2E acceptance across AI Fleet, Lead Finder, AI Playground, CRM sequences/segmentation, Digital Waivers, GDPR controls, Business OS & removed/deferred containment (96c7904)"
   ],
   "testResults": {
-    "lint": "PASS, tsc --noEmit + 312 UI design/motion/a11y source files, 0 violations",
+    "lint": "PASS, tsc --noEmit + 315 UI design/motion/a11y source files, 0 violations",
     "seo": "PASS, 22 assertions including exact private routes",
     "integrity": "PASS, 10 assertions including real-data empty state & idempotency",
     "releaseAuthContainment": "PASS, tenant role binding, guest identity and read-only payment contracts",
-    "webBuild": "PASS, Next 16.4.6 production build, 156 static/dynamic pages compiled cleanly",
+    "webBuild": "PASS, Next 16.4.6 production build, 159 static/dynamic units compiled cleanly",
+    "scopeAcceptanceBrowser": "PASS, 8/8 in clean-copy isolated Next 16.4.6 + Playwright Chromium run (auth/recovery, AI Fleet, CRM segmentation/Lead Finder/sequences, isolated AI Playground, Business OS, Digital Waivers /intake/[token] signing & consent + GDPR modal cancel, removed/deferred UI & API 403/503 containment, 0 pageerrors)",
     "android": "PASS, Gradle :shared:testDebugUnitTest (3/3 OfflineSyncAndSessionTest) and :composeApp:assembleDebug",
     "migrations": "PASS, 45 migrations in local PGlite PostgreSQL compatibility replay",
     "npmCi": "PASS, npm ci --ignore-scripts installed 108 packages cleanly with 0 vulnerabilities",
-    "secretScan": "PASS, 1069 tracked files scanned, 0 unredacted secrets found",
+    "secretScan": "PASS, 1077 tracked files scanned, 0 unredacted secrets found",
     "aiFleetAndLeadFinder": "PASS, 5/5 (tool permissions, cost metering, 401/403 RBAC, PGlite atomic quota, bounded runtime fallback)",
     "playgroundVoiceAndRecovery": "PASS, 3/3 (ToolExecutor simulationOnly isolation, sandbox metadata, WhatsApp voice-note MIME & transcription pipeline)",
     "intakeAndGdpr": "PASS, 4/4 (SHA-256 token hashing, AES-256-GCM encryption, 401/403/422 RBAC & GDPR export/erasure, PGlite admin-only RLS)",
@@ -238,6 +258,9 @@
     "emailAdmission": "PASS, local PGlite monthly cap, duplicate retry, sibling isolation, plan change and grants; staff reply fixture confirms no Resend call or short retry at limit."
   },
   "gitCommits": [
+    "96c7904 Fix intake template resolution and add Chromium scope acceptance E2E suite",
+    "290fd7b Harden Meta credential isolation, least-privilege scopes, and lifecycle audit",
+    "432b202 Record Antigravity handover completion, test results, and updated matrix",
     "b420e21 Complete mobile offline sync queue, scoped caches, and push notifications",
     "f95004b Update post-visit workflow test mock for workspace membership check",
     "da4b0ab Complete digital waivers, health intake, and GDPR export/erasure",

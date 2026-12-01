@@ -33,24 +33,32 @@
    - Upgraded `StarXDatabase.sq` with `organizationId` scoping on `CachedAgent`, `CachedWorkflow`, `CachedDashboardMetrics`, `CachedLead`, `CachedConversation` and added durable `PendingMutation` outbox wiped automatically on logout/workspace switch.
    - Built `OfflineSyncManager` (`commonMain`) with idempotent queuing, server-authoritative conflict rejection (`REJECTED`), bounded retry backoff (`FAILED`), and honest pending/rejected sync inspector UI (`App.kt`), plus `OfflineSyncAndSessionTest` (`commonTest`).
    - Added additive migration `20261201190000_mobile_push_notifications.sql`, `PushNotificationService` (`privacy_safe` default redaction masking customer & health details), `DELETE /api/mobile/v1/notifications/register` revocation on logout, `GET/PATCH /api/mobile/v1/notifications/preferences`, Android deep-link routing & notification channel (`AndroidNotificationBridge.kt`), while removing remaining `Square`/`Clover` comparison claims (`comparisonData.ts`) and deferred SMS action options (`CreateWorkflowWizard.tsx`).
-8. **Meta Development Security Protocol & Credential Architecture Hardening**
+8. **`290fd7b` — `Harden Meta credential isolation, least-privilege scopes, and lifecycle audit`**
    - Isolated local dev Meta System User token strictly in `.gitignore`-excluded `.env.meta.local` (never auto-loaded by `next build` or runtime code).
    - Completed read-only Meta Graph `v25.0` inspection (`scripts/meta-token-inspect.ts`, summarized without secrets in `META-CAPABILITY-REPORT.md`).
    - Implemented `src/lib/meta/metaEnvGuard.ts` + `src/lib/meta/credentialLifecycle.ts`, fixed cross-tenant `igChannels[0]` and global env fallback leakage in `instagramAdapter.ts` and `whatsappCloudProvider.ts`, upgraded Messenger & OAuth calls to `v25.0` Bearer auth + tenant DB lookup + Messenger `connected_accounts` persistence, enforced least-privilege scope selection in `meta/auth/route.ts`, added `/api/meta/credentials` + per-channel disconnect revocation + `audit_logs` tracking, extended `scripts/scan-secrets.cjs`, and verified `test-meta-security-isolation.ts` (`6/6`).
+9. **`96c7904` — `Fix intake template resolution and add Chromium scope acceptance E2E suite`**
+   - Replaced PostgREST relational join in `IntakeService` (`listRequests`, `getPublicRequestByToken`, `submitPublicIntake`) with explicit `intake_templates` lookup + required-template guard so required fields never bypass if relation join is absent.
+   - Added immediate state update on template publish in `SettingsSection.tsx` and added `tests/user-behavior/scope-acceptance.mjs` (`8/8` passed in clean-copy headless Chromium).
 
-## 3. Locally Verified Capabilities (Synthetic / PGlite / Gradle)
+## 3. Approved-Scope Metrics & Locally Verified Capabilities
 
-All retained 1.0 local capabilities (Core Auth & Password Recovery, Unified Inbox & AI Receptionist, AI Agent Fleet, Lead Finder, Voice-Note Transcription Pipeline, AI Playground Simulation, CRM Leads/Deals/Sequences/Segmentation, Scheduling & Bookings, Digital Waivers & Health Intake, GDPR Export/Erasure, Business OS Analytics, Polar Lifecycle & Quotas, Official WhatsApp Cloud API, and Android Offline Outbox & Privacy-Safe Push Notifications) are implemented and pass local component, API route, PGlite PostgreSQL replay, Next.js build, and Android Gradle unit/APK checks.
+- **Immutable 60-Workflow Audit Baseline Preserved:** `12/60` implemented, `4/60` verified, `2/12` release gates passed (`58cc08a`, 42/42 audit SHA-256 checksums intact).
+- **Approved 1.0 Scope Denominator (`APPROVED-1.0-SCOPE.md`, 61 entries across 60 workflow IDs with `whatsapp-voice` split):** `45` Mandatory 1.0 + `11` Conditional production activation (`56` active 1.0 capabilities total); `3` Deferred (`sms-voice`, `pos`, `ios-release`); `2` Permanently Removed (`baileys`, direct WhatsApp calling `43b`).
+- **Local Release Candidate Status:** `56/56` active approved 1.0 capabilities implemented and locally verified against PGlite/Node/Next.js/Chromium/Gradle; hosted verification across external providers remains `0/11` pending owner staging assets in [OWNER-ACTION-REQUIRED.md](../development/OWNER-ACTION-REQUIRED.md).
 
 ## 4. Test Commands & Observed Results
 
 - `Get-FileHash` on `docs/audit/*` (`execution-state.json` `auditManifest`): **42 ok, 0 bad**
+- `node tests/user-behavior/run.mjs scope-acceptance`: **PASS** (`SCOPE ACCEPTANCE BROWSER SUITE: 8 PASSED, 0 FAILED`, clean-copy Next 16.4.6 + Chromium, 0 `pageerror` exceptions)
 - `npm ci --ignore-scripts`: **PASS** (`added 108 packages, and audited 109 packages ... found 0 vulnerabilities`)
-- `npm run lint` (after clearing stale `tsconfig.tsbuildinfo`): **PASS** (`tsc --noEmit` + 312 UI source files, 0 violations)
-- `npm run test:seo`: **PASS** (22/22)
-- `npm run test:integrity`: **PASS** (10/10)
-- `npm run scan:secrets`: **PASS** (1069 tracked files scanned, 0 unredacted secrets)
-- `npm run build`: **PASS** (Next 16.4.6 Webpack build, TypeScript + 156 static/dynamic pages)
+- `npm run lint`: **PASS** (`tsc --noEmit` + `315` UI source files, `0` violations)
+- `npm run test:seo`: **PASS** (`22/22`)
+- `npm run test:integrity`: **PASS** (`10/10`)
+- `npm run scan:secrets`: **PASS** (`1077` tracked files scanned, `0` unredacted secrets)
+- `npm run build`: **PASS** (`Next 16.4.6` Webpack build, TypeScript + `159` static/dynamic pages)
+- `npx tsx tests/test-intake-and-gdpr.ts`: **PASS** (`4/4` post-fix)
+- `npx tsx tests/test-meta-security-isolation.ts`: **PASS** (`6/6`)
 - `node tests/test-migration-replay.mjs`: **PASS** (45 migrations replayed cleanly in PGlite with `btree_gist`)
 - `npx tsx tests/test-whatsapp-cloud-api.ts`: **PASS** (17/17)
 - `npx tsx tests/test-whatsapp-webhook-security.ts`: **PASS** (13/13)
