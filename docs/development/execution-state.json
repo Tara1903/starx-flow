@@ -187,6 +187,7 @@
     "whatsappCloudApi": "PASS, 17/17 (Graph v25.0 text/template/media, 429 retry, OAuth 190 fail-fast, 24h window, batch extraction, GET/POST webhook)",
     "whatsappWebhookSecurity": "PASS, 13/13 (HMAC-SHA256, fail-closed missing secret, alias routes, GET challenge handshake)",
     "metaFinalization": "PASS, 6/6 (Embedded Signup CSRF/origin/RBAC, Meta data deletion HMAC, WebChat consent, WhatsApp STOP/START, prod fail-closed)",
+    "metaSecurityIsolation": "PASS, 6/6 (.env.meta.local gitignored/unreferenced, prod dev-token guard, customer env-fallback block, least-privilege scopes, Messenger Bearer header, /api/meta/credentials RBAC)",
     "billingEntitlements": "PASS, 29/29 (canonical plans, Polar UUID mapping, billing store alignment, server quota checks, currency formatting)",
     "aiFixtures": "PASS, 7 groups with mocked Gemini and isolated database",
     "postgresAssertions": "PASS, 63 assertions including tenant queue scoping and owner onboarding isolation",

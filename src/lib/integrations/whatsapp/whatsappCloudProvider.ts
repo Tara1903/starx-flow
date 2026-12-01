@@ -8,6 +8,10 @@
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { CredentialEncryption } from '@/lib/security/encryption';
 import { isValidUuid, resolveValidOrganizationId } from '@/lib/crm/organizationHelper';
+import {
+  assertNoDevMetaTokenInProduction,
+  isMetaGlobalEnvFallbackAllowed,
+} from '@/lib/meta/metaEnvGuard';
 import type {
   WhatsAppConnectionMode,
   WhatsAppHealthSnapshot,
@@ -367,8 +371,13 @@ export class WhatsAppCloudProvider {
       }
     }
 
-    // 3. Environment fallback: allow only when env phoneNumberId is not exclusively owned by a different tenant
-    if (envCreds.phoneNumberId && envCreds.accessToken) {
+    // 3. Environment fallback: blocked for customer workspaces in production and when
+    // another tenant exclusively owns the env phoneNumberId.
+    if (
+      envCreds.phoneNumberId &&
+      envCreds.accessToken &&
+      isMetaGlobalEnvFallbackAllowed(organizationId, isSupabaseAdminConfigured)
+    ) {
       if (!phoneNumberId || phoneNumberId === envCreds.phoneNumberId) {
         if (isSupabaseAdminConfigured && (organizationId || userId)) {
           let callerOrgId = organizationId && isValidUuid(organizationId) ? organizationId : null;

@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { OAuthStateManager } from '@/lib/security/oauthState';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { getWhatsAppGraphVersion } from '@/lib/integrations/whatsapp/whatsappCloudProvider';
+import {
+  assertNoDevMetaTokenInProduction,
+  getMinimumMetaScopes,
+} from '@/lib/meta/credentialLifecycle';
 
 const ADMIN_SUPPORT_ORG_ID = '215ae89e-80bc-40f8-89e4-5dfd1254ddbe';
 const ADMIN_SUPPORT_OWNER_ID = '230a2984-8c0b-489f-abda-b31fbcddf742';
@@ -65,6 +70,8 @@ export async function GET(request: NextRequest) {
   });
 
   const unifiedConfigId = process.env.META_EMBEDDED_CONFIG_ID || process.env.NEXT_PUBLIC_META_CONFIG_ID;
+  assertNoDevMetaTokenInProduction();
+  const graphVer = getWhatsAppGraphVersion();
 
   let authUrl: string;
   if (channel === 'instagram' && unifiedConfigId) {
@@ -77,17 +84,10 @@ export async function GET(request: NextRequest) {
       `&state=${encodeURIComponent(binding.state)}` +
       `&prompt=login`;
   } else {
-    const scope = [
-      'whatsapp_business_management',
-      'whatsapp_business_messaging',
-      'instagram_basic',
-      'instagram_manage_messages',
-      'pages_show_list',
-      'pages_manage_metadata',
-      'pages_messaging',
-    ].join(',');
+    // Request strictly minimal least-privilege scopes for the requested integration channel
+    const scope = getMinimumMetaScopes(channel).join(',');
 
-    authUrl = `https://www.facebook.com/v19.0/dialog/oauth?client_id=${encodeURIComponent(appId)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(binding.state)}&response_type=code`;
+    authUrl = `https://www.facebook.com/${graphVer}/dialog/oauth?client_id=${encodeURIComponent(appId)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(binding.state)}&response_type=code`;
   }
 
   const response = NextResponse.redirect(authUrl);

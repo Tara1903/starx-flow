@@ -10,6 +10,8 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '../../supabaseAdmin';
 import { supabase } from '../../supabase';
 import { CredentialEncryption } from '../../security/encryption';
 import { UsageService } from '../../usage/usageService';
+import { getWhatsAppGraphVersion } from '../../integrations/whatsapp/whatsappCloudProvider';
+import { assertNoDevMetaTokenInProduction } from '../../meta/metaEnvGuard';
 
 export interface MessengerSendOptions {
   organizationId: string;
@@ -143,12 +145,30 @@ export class FacebookMessengerAdapter implements ChannelAdapter {
     const messageId = message.mid || `fb-msg-${Date.now()}`;
     const text = message.text || '[Attachment or Quick Reply Received]';
 
-    // Resolve tenant by Meta Page ID
+    // Resolve tenant strictly by Meta Page ID (in-memory registry first, then connected_accounts)
     let resolvedOrgId: string | undefined = options?.organizationId;
+    let resolvedUserId: string | undefined = options?.userId;
     if (!resolvedOrgId && pageId) {
       const memPage = FacebookMessengerAdapter.inMemoryConnectedPages.get(pageId);
       if (memPage) {
         resolvedOrgId = memPage.organizationId;
+      } else if (isSupabaseAdminConfigured) {
+        try {
+          const { data: acc } = await supabaseAdmin
+            .from('connected_accounts')
+            .select('organization_id, user_id')
+            .eq('provider', 'messenger')
+            .eq('account_identifier', String(pageId))
+            .eq('status', 'connected')
+            .limit(1)
+            .maybeSingle();
+          if (acc?.organization_id) {
+            resolvedOrgId = acc.organization_id;
+            resolvedUserId = acc.user_id || acc.organization_id;
+          }
+        } catch {
+          // Leave unresolved if DB query fails (never fall back cross-tenant)
+        }
       }
     }
 
@@ -156,7 +176,7 @@ export class FacebookMessengerAdapter implements ChannelAdapter {
       eventId: messageId,
       channel: 'messenger' as any,
       organizationId: resolvedOrgId || null,
-      userId: options?.userId || resolvedOrgId || null,
+      userId: resolvedUserId || resolvedOrgId || null,
       sender: {
         name: `Messenger User (${senderPsid ? senderPsid.slice(-4) : 'Guest'})`,
         identifier: `@fb_${senderPsid}`,
@@ -257,7 +277,8 @@ export class FacebookMessengerAdapter implements ChannelAdapter {
       throw new Error('organizationId and recipientPsid are required.');
     }
 
-    // 1. Resolve Page Access Token
+    // 1. Resolve workspace-scoped Page Access Token (never use global dev/customer fallback)
+    assertNoDevMetaTokenInProduction();
     let pageAccessToken: string | undefined;
     if (isSupabaseAdminConfigured) {
       try {
@@ -319,10 +340,14 @@ export class FacebookMessengerAdapter implements ChannelAdapter {
       return simulatedResult;
     }
 
-    // Real Meta Call
-    const res = await fetch(`https://graph.facebook.com/v19.0/me/messages?access_token=${encodeURIComponent(pageAccessToken)}`, {
+    // Real Meta Call (normalized Graph API version + Bearer Authorization header)
+    const graphVer = getWhatsAppGraphVersion();
+    const res = await fetch(`https://graph.facebook.com/${graphVer}/me/messages`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: `Bearer ${pageAccessToken}`,
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({
         recipient: { id: recipientPsid },
         message: { text },

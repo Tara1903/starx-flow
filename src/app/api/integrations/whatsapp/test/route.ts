@@ -69,12 +69,12 @@ export async function POST(req: NextRequest) {
             requireProvider: true,
           });
 
-    // Record test outbound message in unified inbox if a conversation thread exists for this recipient
-    if (isSupabaseAdminConfigured && isValidUuid(userId) && e164Phone) {
+    // Record test outbound message in unified inbox scoped strictly to this workspace
+    if (isSupabaseAdminConfigured && isValidUuid(orgId) && e164Phone) {
       const { data: convo } = await supabaseAdmin
         .from('conversations')
         .select('id')
-        .eq('user_id', userId)
+        .eq('organization_id', orgId)
         .eq('channel', 'WhatsApp')
         .eq('customer_phone', e164Phone)
         .order('updated_at', { ascending: false })

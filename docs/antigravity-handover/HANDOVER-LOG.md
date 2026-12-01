@@ -33,6 +33,10 @@
    - Upgraded `StarXDatabase.sq` with `organizationId` scoping on `CachedAgent`, `CachedWorkflow`, `CachedDashboardMetrics`, `CachedLead`, `CachedConversation` and added durable `PendingMutation` outbox wiped automatically on logout/workspace switch.
    - Built `OfflineSyncManager` (`commonMain`) with idempotent queuing, server-authoritative conflict rejection (`REJECTED`), bounded retry backoff (`FAILED`), and honest pending/rejected sync inspector UI (`App.kt`), plus `OfflineSyncAndSessionTest` (`commonTest`).
    - Added additive migration `20261201190000_mobile_push_notifications.sql`, `PushNotificationService` (`privacy_safe` default redaction masking customer & health details), `DELETE /api/mobile/v1/notifications/register` revocation on logout, `GET/PATCH /api/mobile/v1/notifications/preferences`, Android deep-link routing & notification channel (`AndroidNotificationBridge.kt`), while removing remaining `Square`/`Clover` comparison claims (`comparisonData.ts`) and deferred SMS action options (`CreateWorkflowWizard.tsx`).
+8. **Meta Development Security Protocol & Credential Architecture Hardening**
+   - Isolated local dev Meta System User token strictly in `.gitignore`-excluded `.env.meta.local` (never auto-loaded by `next build` or runtime code).
+   - Completed read-only Meta Graph `v25.0` inspection (`scripts/meta-token-inspect.ts`, summarized without secrets in `META-CAPABILITY-REPORT.md`).
+   - Implemented `src/lib/meta/metaEnvGuard.ts` + `src/lib/meta/credentialLifecycle.ts`, fixed cross-tenant `igChannels[0]` and global env fallback leakage in `instagramAdapter.ts` and `whatsappCloudProvider.ts`, upgraded Messenger & OAuth calls to `v25.0` Bearer auth + tenant DB lookup + Messenger `connected_accounts` persistence, enforced least-privilege scope selection in `meta/auth/route.ts`, added `/api/meta/credentials` + per-channel disconnect revocation + `audit_logs` tracking, extended `scripts/scan-secrets.cjs`, and verified `test-meta-security-isolation.ts` (`6/6`).
 
 ## 3. Locally Verified Capabilities (Synthetic / PGlite / Gradle)
 

@@ -13,6 +13,11 @@ import { InboxService } from '../../inbox/inboxService';
 import { AIOrchestrator } from '../../ai/orchestrator';
 import { CredentialEncryption } from '../../security/encryption';
 import { isValidUuid, resolveValidOrganizationId } from '../../crm/organizationHelper';
+import { getWhatsAppGraphVersion } from '../whatsapp/whatsappCloudProvider';
+import {
+  assertNoDevMetaTokenInProduction,
+  INTERNAL_PLATFORM_ORG_ID,
+} from '../../meta/metaEnvGuard';
 import {
   InstagramMessagePayload,
   InstagramSendResult,
@@ -224,48 +229,49 @@ export class InstagramAdapter {
 
         if (account && account.encrypted_credentials) {
           const creds = CredentialEncryption.decrypt(account.encrypted_credentials);
-          pageAccessToken = creds.pageAccessToken || creds.accessToken;
+          const requestedIgId = options.accountIdentifier?.trim();
+          const secondary =
+            requestedIgId && creds.secondaryAccounts && typeof creds.secondaryAccounts === 'object'
+              ? (creds.secondaryAccounts[requestedIgId] as Record<string, any> | undefined)
+              : undefined;
+          pageAccessToken =
+            secondary?.pageAccessToken || creds.pageAccessToken || creds.accessToken;
           accountIdForSend =
+            (secondary?.pageId as string | undefined) ||
+            (secondary?.igAccountId as string | undefined) ||
             (account.metadata?.pageId as string | undefined) ||
             (account.metadata?.igAccountId as string | undefined) ||
             account.account_identifier ||
             undefined;
         }
 
-        // Unified channel table lookup (written by /setup/instagram, /api/meta/callback, and Admin Cell)
+        // Unified channel table lookup strictly scoped to this workspace's verified members (never cross-tenant)
         if (!pageAccessToken) {
-          const { data: igChannels } = await client
-            .from('connected_channels')
-            .select('user_id, credentials, last_synced')
-            .eq('channel_key', 'Instagram')
-            .eq('is_connected', true)
-            .order('last_synced', { ascending: false })
-            .limit(10);
+          assertNoDevMetaTokenInProduction();
+          let allowedUserIds: string[] = [];
+          if (isValidUuid(organizationId)) {
+            const { data: members } = await client
+              .from('organization_members')
+              .select('user_id')
+              .eq('organization_id', organizationId);
+            allowedUserIds = Array.from(
+              new Set([organizationId, ...(members || []).map((m: { user_id: string }) => m.user_id)])
+            );
+          }
 
-          if (igChannels && igChannels.length > 0) {
-            let matchedChannel = igChannels.find((c: { user_id?: string }) => c.user_id === organizationId);
+          if (allowedUserIds.length > 0) {
+            const { data: igChannels } = await client
+              .from('connected_channels')
+              .select('user_id, credentials, last_synced')
+              .eq('channel_key', 'Instagram')
+              .eq('is_connected', true)
+              .in('user_id', allowedUserIds)
+              .order('last_synced', { ascending: false })
+              .limit(1);
 
-            if (!matchedChannel && isValidUuid(organizationId)) {
-              const { data: members } = await client
-                .from('organization_members')
-                .select('user_id')
-                .eq('organization_id', organizationId);
-              const memberIds = new Set((members || []).map((m: { user_id: string }) => m.user_id));
-              matchedChannel = igChannels.find((c: { user_id?: string }) => c.user_id && memberIds.has(c.user_id));
-            }
-
-            if (
-              !matchedChannel &&
-              (organizationId === '215ae89e-80bc-40f8-89e4-5dfd1254ddbe' ||
-                organizationId === '230a2984-8c0b-489f-abda-b31fbcddf742')
-            ) {
-              matchedChannel = igChannels[0];
-            }
-
+            const matchedChannel = igChannels?.[0];
             if (matchedChannel?.credentials) {
-              pageAccessToken =
-                matchedChannel.credentials.access_token ||
-                (organizationId === '215ae89e-80bc-40f8-89e4-5dfd1254ddbe' ? process.env.META_ACCESS_TOKEN : undefined);
+              pageAccessToken = matchedChannel.credentials.access_token || undefined;
               accountIdForSend =
                 matchedChannel.credentials.page_id || matchedChannel.credentials.ig_account_id || undefined;
             }
@@ -334,7 +340,8 @@ export class InstagramAdapter {
       return simulatedResult;
     }
 
-    // 2. Real Meta Graph API Call (v19.0 — supports both Unified Login SUAT and Page Access Token)
+    // 2. Real Meta Graph API Call (uses normalized Graph API version + Bearer header)
+    const graphVer = getWhatsAppGraphVersion();
     const payload: Record<string, any> = {
       recipient: { id: recipientIgsid },
       message: { text },
@@ -346,7 +353,7 @@ export class InstagramAdapter {
     }
 
     const postIgGraph = (edgeTarget: string, tokenToUse: string) =>
-      fetch(`https://graph.facebook.com/v19.0/${edgeTarget}/messages`, {
+      fetch(`https://graph.facebook.com/${graphVer}/${edgeTarget}/messages`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${tokenToUse}`,
@@ -366,12 +373,12 @@ export class InstagramAdapter {
         res = await postIgGraph('me', effectiveToken);
         if (!res.ok) errText = await res.text();
       }
-      // Retry Admin org token once if DB token is stale (401 / #190) and META_ACCESS_TOKEN is fresh
+      // Internal platform support workspace ONLY: allow controlled env retry when explicitly opted-in (never customer tenants)
       const envToken = process.env.META_ACCESS_TOKEN;
       if (
         !res.ok &&
-        (organizationId === '215ae89e-80bc-40f8-89e4-5dfd1254ddbe' ||
-          organizationId === '230a2984-8c0b-489f-abda-b31fbcddf742') &&
+        process.env.ALLOW_GLOBAL_WHATSAPP_ENV_FALLBACK === 'true' &&
+        organizationId === INTERNAL_PLATFORM_ORG_ID &&
         (res.status === 401 || errText.includes('"code":190')) &&
         envToken &&
         !envToken.includes('placeholder') &&
@@ -470,8 +477,15 @@ export class InstagramAdapter {
               const matchedAccounts = (accounts || []).filter((acc: any) => {
                 const metaPageId = acc.metadata?.pageId;
                 const metaIgId = acc.metadata?.igAccountId;
+                const secondaryIds = Array.isArray(acc.metadata?.secondaryAccountIds)
+                  ? acc.metadata.secondaryAccountIds.map((id: any) => String(id))
+                  : [];
                 return candidateAccountIds.some(
-                  (cid) => acc.account_identifier === cid || metaPageId === cid || metaIgId === cid
+                  (cid) =>
+                    acc.account_identifier === cid ||
+                    metaPageId === cid ||
+                    metaIgId === cid ||
+                    secondaryIds.includes(cid)
                 );
               });
 

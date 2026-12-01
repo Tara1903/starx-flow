@@ -64,6 +64,21 @@ const SECRET_RULES = [
     regex: /-----BEGIN\s+(?:RSA\s+)?PRIVATE\s+KEY-----/g,
     isPlaceholder: () => false,
   },
+  {
+    name: 'Meta Graph API Access Token',
+    regex: /\bEAA[A-Za-z0-9]{24,}\b/g,
+    isPlaceholder: (match) => /your|placeholder|example|test|dummy|mock|\.\.\./i.test(match),
+  },
+  {
+    name: 'Instagram User Access Token',
+    regex: /\bIGA[A-Za-z0-9]{24,}\b/g,
+    isPlaceholder: (match) => /your|placeholder|example|test|dummy|mock|\.\.\./i.test(match),
+  },
+  {
+    name: 'Local Dev Meta System User Token Variable',
+    regex: /META_DEV_SYSTEM_USER_TOKEN\s*=\s*([^\r\n]+)/g,
+    isPlaceholder: (match) => /your|placeholder|example|^\s*META_DEV_SYSTEM_USER_TOKEN\s*=\s*$/i.test(match),
+  },
 ];
 
 function redact(val) {

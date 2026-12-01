@@ -9,6 +9,11 @@ import {
   maskSecretToken,
   WhatsAppCloudProvider,
 } from '@/lib/integrations/whatsapp/whatsappCloudProvider';
+import {
+  assertNoDevMetaTokenInProduction,
+  INTERNAL_PLATFORM_ORG_ID,
+  recordMetaCredentialAudit,
+} from '@/lib/meta/credentialLifecycle';
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -92,9 +97,12 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    assertNoDevMetaTokenInProduction();
+    const graphVer = getWhatsAppGraphVersion();
+
     // 4. Exchange code for short-lived access token
     const tokenRes = await fetch(
-      `https://graph.facebook.com/v19.0/oauth/access_token?client_id=${encodeURIComponent(appId)}&redirect_uri=${encodeURIComponent(redirectUri)}&client_secret=${encodeURIComponent(appSecret)}&code=${encodeURIComponent(code)}`
+      `https://graph.facebook.com/${graphVer}/oauth/access_token?client_id=${encodeURIComponent(appId)}&redirect_uri=${encodeURIComponent(redirectUri)}&client_secret=${encodeURIComponent(appSecret)}&code=${encodeURIComponent(code)}`
     );
     const tokenData = await tokenRes.json();
 
@@ -106,15 +114,16 @@ export async function GET(request: NextRequest) {
 
     // 5. Exchange for long-lived access token
     const longLivedRes = await fetch(
-      `https://graph.facebook.com/v19.0/oauth/access_token?grant_type=fb_exchange_token&client_id=${encodeURIComponent(appId)}&client_secret=${encodeURIComponent(appSecret)}&fb_exchange_token=${encodeURIComponent(shortLivedToken)}`
+      `https://graph.facebook.com/${graphVer}/oauth/access_token?grant_type=fb_exchange_token&client_id=${encodeURIComponent(appId)}&client_secret=${encodeURIComponent(appSecret)}&fb_exchange_token=${encodeURIComponent(shortLivedToken)}`
     );
     const longLivedData = await longLivedRes.json();
 
     const accessToken = longLivedData.access_token || shortLivedToken;
 
-    // 6. Fetch user's pages and connected Instagram Business / WhatsApp accounts
+    // 6. Fetch user's pages and connected Instagram Business / WhatsApp accounts using Bearer auth
     const pagesRes = await fetch(
-      `https://graph.facebook.com/v19.0/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&access_token=${encodeURIComponent(accessToken)}`
+      `https://graph.facebook.com/${graphVer}/me/accounts?fields=id,name,access_token,tasks,instagram_business_account{id,username}`,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
     );
     const pagesData = await pagesRes.json();
 
@@ -123,6 +132,9 @@ export async function GET(request: NextRequest) {
     let igPageName: string | null = null;
     let igUsername: string | null = null;
     let igPageToken: string = accessToken;
+    let messengerPageId: string | null = null;
+    let messengerPageName: string | null = null;
+    let messengerPageToken: string | null = null;
     let waPhoneNumberId: string | null = null;
     let waWabaId: string | null = null;
     let waDisplayPhone: string | null = null;
@@ -136,12 +148,18 @@ export async function GET(request: NextRequest) {
         igPageName = igPage.name || null;
         igPageToken = igPage.access_token || accessToken;
       }
+      const msgPage = pagesData.data[0];
+      if (msgPage?.id && msgPage?.access_token) {
+        messengerPageId = String(msgPage.id);
+        messengerPageName = msgPage.name || `Page ${msgPage.id}`;
+        messengerPageToken = String(msgPage.access_token);
+      }
     }
 
     // Fetch businesses for WhatsApp (and Unified Login Instagram assets if no Facebook Page was returned)
-    const graphVer = getWhatsAppGraphVersion();
     const businessesRes = await fetch(
-      `https://graph.facebook.com/${graphVer}/me/businesses?fields=id,name,owned_whatsapp_business_accounts{id,name,phone_numbers{display_phone_number,id}},owned_instagram_accounts{id,username}&access_token=${encodeURIComponent(accessToken)}`
+      `https://graph.facebook.com/${graphVer}/me/businesses?fields=id,name,owned_whatsapp_business_accounts{id,name,phone_numbers{display_phone_number,id}},owned_instagram_accounts{id,username}`,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
     );
     const businessesData = await businessesRes.json();
 
@@ -166,7 +184,8 @@ export async function GET(request: NextRequest) {
     if (!igAccountId) {
       try {
         const debugRes = await fetch(
-          `https://graph.facebook.com/v19.0/debug_token?input_token=${encodeURIComponent(accessToken)}&access_token=${encodeURIComponent(`${appId}|${appSecret}`)}`
+          `https://graph.facebook.com/${graphVer}/debug_token?input_token=${encodeURIComponent(accessToken)}`,
+          { headers: { Authorization: `Bearer ${appId}|${appSecret}` } }
         );
         const debugData = await debugRes.json();
         const scopes = Array.isArray(debugData?.data?.granular_scopes)
@@ -184,7 +203,8 @@ export async function GET(request: NextRequest) {
           igAccountId = String(candidateId);
           try {
             const profileRes = await fetch(
-              `https://graph.facebook.com/v19.0/${encodeURIComponent(igAccountId)}?fields=id,username,name,instagram_business_account{id,username}&access_token=${encodeURIComponent(accessToken)}`
+              `https://graph.facebook.com/${graphVer}/${encodeURIComponent(igAccountId)}?fields=id,username,name,instagram_business_account{id,username}`,
+              { headers: { Authorization: `Bearer ${accessToken}` } }
             );
             const profileJson = await profileRes.json();
             if (profileJson?.instagram_business_account?.id) {
@@ -205,17 +225,21 @@ export async function GET(request: NextRequest) {
 
     // 7. Save to database (connected_channels + connected_accounts) using verified tenant identity
     if (igAccountId) {
+      const igTokenMasked = maskSecretToken(igPageToken);
       await supabaseAdmin.from('connected_channels').upsert(
         {
           user_id: userId,
           channel_key: 'Instagram',
           is_connected: true,
           credentials: {
-            access_token: igPageToken,
+            ...(igTokenMasked ? { token_masked: igTokenMasked } : {}),
+            has_access_token: true,
+            encrypted_vault: true,
             ig_account_id: igAccountId,
             page_id: igPageId,
             page_name: igPageName,
             username: igUsername,
+            updated_at: new Date().toISOString(),
           },
           last_synced: new Date().toISOString(),
         },
@@ -250,8 +274,59 @@ export async function GET(request: NextRequest) {
           },
           { onConflict: 'organization_id,provider' }
         );
+        await recordMetaCredentialAudit({
+          organizationId: resolvedOrgId,
+          actorUserId: auth.session.user.id,
+          provider: 'instagram',
+          action: 'meta_credential_connected',
+          accountIdentifier: igAccountId,
+          tokenMask: igTokenMasked,
+          tier: resolvedOrgId === INTERNAL_PLATFORM_ORG_ID ? 'internal_platform' : 'tenant_oauth',
+        });
       } catch (accErr) {
         console.warn('[MetaCallback] connected_accounts sync warning:', accErr);
+      }
+    }
+
+    if (messengerPageId && messengerPageToken) {
+      const resolvedOrgId =
+        verifiedState.organizationId ||
+        (isValidUuid(userId) ? (await resolveValidOrganizationId(userId)) || userId : userId);
+      const fbTokenMasked = maskSecretToken(messengerPageToken);
+      try {
+        const encryptedFb = CredentialEncryption.encrypt({
+          pageAccessToken: messengerPageToken,
+          pageId: messengerPageId,
+        });
+        await supabaseAdmin.from('connected_accounts').upsert(
+          {
+            organization_id: resolvedOrgId,
+            user_id: userId,
+            provider: 'messenger',
+            status: 'connected',
+            account_identifier: messengerPageId,
+            account_name: messengerPageName || `Page ${messengerPageId}`,
+            encrypted_credentials: encryptedFb,
+            metadata: {
+              pageId: messengerPageId,
+              token_masked: fbTokenMasked,
+              has_access_token: true,
+              connectedAt: new Date().toISOString(),
+            },
+          },
+          { onConflict: 'organization_id,provider' }
+        );
+        await recordMetaCredentialAudit({
+          organizationId: resolvedOrgId,
+          actorUserId: auth.session.user.id,
+          provider: 'messenger',
+          action: 'meta_credential_connected',
+          accountIdentifier: messengerPageId,
+          tokenMask: fbTokenMasked,
+          tier: resolvedOrgId === INTERNAL_PLATFORM_ORG_ID ? 'internal_platform' : 'tenant_oauth',
+        });
+      } catch (fbErr) {
+        console.warn('[MetaCallback] Messenger connected_accounts sync warning:', fbErr);
       }
     }
 
