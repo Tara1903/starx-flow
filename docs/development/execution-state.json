@@ -187,6 +187,7 @@
     "migrationReplay": "PASS, 42 local migration files in PostgreSQL compatibility replay, including workspace task and order RLS; not a hosted Supabase migration.",
     "workspaceTasks": "PASS, local PostgreSQL member/personal read isolation and server-only write grants; TypeScript and lint pass. CRM follow-up task inherits validated lead workspace; task board resolves customer name and supports manager reassignment. Hosted task CRUD and full team journey remain open.",
     "calendarCancellation": "PASS, browser fixture for failed-save feedback and cancelled status after reload, local PostgreSQL slot release, synthetic adapter partial failure and targeted retry, and lease-fenced reminder suppression after saved cancellation. Hosted provider confirmation remains open.",
+    "androidAppointmentCache": "PASS, in-memory SQLite checks scoped reads and refresh deletes by user and workspace, plus offline Gradle Android debug build. Device and hosted session verification remain open.",
     "workspaceOrders": "PASS, local PostgreSQL workspace/personal read isolation and server-only write grants; TypeScript and lint pass. Operational API computes totals and disallows manual settlement writes. Hosted order CRUD and authoritative payment/invoice proof remain open.",
     "webChatEmbed": "PASS, local cross-origin Chromium fixture loads the script without an iframe, sends with selected workspace, reuses guest token after reload and displays provider failure honestly. Synthetic HMAC tests reject tamper, expiry and cross-workspace continuation. Hosted installation, inbox readback and verified returning-customer identity remain open.",
     "mobileParity": "PASS, offline Android debug build after scoped CRM, calendar, inbox and dashboard changes; hosted session and iOS remain open.",
@@ -199,6 +200,7 @@
     "emailAdmission": "PASS, local PGlite monthly cap, duplicate retry, sibling isolation, plan change and grants; staff reply fixture confirms no Resend call or short retry at limit."
   },
   "gitCommits": [
+    "dd91fca Preserve appointment cancellation and suppress stale reminders",
     "f5bf803 Connect CRM follow-up tasks to the workspace board",
     "6daea6a Restore embeddable web chat with signed guest continuity",
     "949c519 Bind operational orders to workspace and contain payment claims",

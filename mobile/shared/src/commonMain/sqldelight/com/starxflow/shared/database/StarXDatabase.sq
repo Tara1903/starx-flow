@@ -156,10 +156,10 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?);
 
 -- Queries for CachedAppointment
 selectAllAppointments:
-SELECT * FROM CachedAppointment WHERE userId = ? ORDER BY startTime ASC;
+SELECT * FROM CachedAppointment WHERE userId = :userId AND organizationId = :organizationId ORDER BY startTime ASC;
 
 deleteAllAppointments:
-DELETE FROM CachedAppointment WHERE userId = ?;
+DELETE FROM CachedAppointment WHERE userId = :userId AND organizationId = :organizationId;
 
 insertOrReplaceAppointment:
 INSERT OR REPLACE INTO CachedAppointment (id, userId, organizationId, leadId, customerName, customerPhone, customerEmail, serviceName, startTime, endTime, timezone, status, notes)

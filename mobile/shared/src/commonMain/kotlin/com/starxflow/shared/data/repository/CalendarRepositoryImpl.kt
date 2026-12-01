@@ -20,7 +20,7 @@ class CalendarRepositoryImpl(
 
         val scope = sessions.current()?.scope
         if (scope != null) {
-            val cached = database.starXDatabaseQueries.selectAllAppointments(scope.userId).executeAsList().map { row ->
+            val cached = database.starXDatabaseQueries.selectAllAppointments(scope.userId, scope.organizationId).executeAsList().map { row ->
                 Appointment(
                     id = row.id,
                     userId = row.userId,
@@ -74,23 +74,26 @@ class CalendarRepositoryImpl(
                 }
 
                 val saved = sessions.inScope(scope) {
-                    database.starXDatabaseQueries.deleteAllAppointments(scope.userId)
-                    list.forEach { apt ->
-                    database.starXDatabaseQueries.insertOrReplaceAppointment(
-                        id = apt.id,
-                        userId = apt.userId,
-                        organizationId = apt.organizationId,
-                        leadId = apt.leadId,
-                        customerName = apt.customerName,
-                        customerPhone = apt.customerPhone,
-                        customerEmail = apt.customerEmail,
-                        serviceName = apt.serviceName,
-                        startTime = apt.startTime,
-                        endTime = apt.endTime,
-                        timezone = apt.timezone,
-                        status = apt.status,
-                        notes = apt.notes
-                    )
+                    val queries = database.starXDatabaseQueries
+                    queries.transaction {
+                        queries.deleteAllAppointments(scope.userId, scope.organizationId)
+                        list.filter { it.organizationId == scope.organizationId }.forEach { appointment ->
+                            queries.insertOrReplaceAppointment(
+                                id = appointment.id,
+                                userId = scope.userId,
+                                organizationId = appointment.organizationId,
+                                leadId = appointment.leadId,
+                                customerName = appointment.customerName,
+                                customerPhone = appointment.customerPhone,
+                                customerEmail = appointment.customerEmail,
+                                serviceName = appointment.serviceName,
+                                startTime = appointment.startTime,
+                                endTime = appointment.endTime,
+                                timezone = appointment.timezone,
+                                status = appointment.status,
+                                notes = appointment.notes
+                            )
+                        }
                     }
                 }
                 if (saved == null) StarXResult.Error("Your active session changed.", statusCode = 401)

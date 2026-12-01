@@ -54,7 +54,7 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | sms-voice | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
 | pos | NOT IMPLEMENTED | Baseline evidence still applies. |
 | mobile-session | BROKEN | Android requires a verified session. CRM, calendar, inbox and dashboard requests carry the selected workspace; local Android compilation passed and fabricated dashboard data was removed. Hosted sign-in, switching and release signing still need verification. |
-| mobile-offline | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |
+| mobile-offline | PARTIALLY IMPLEMENTED | Android appointment cache reads and refreshes are scoped by account and workspace, with a transactional refresh. A local SQLite check passed for separate workspaces, accounts and legacy rows. Android debug build passed. Device and hosted offline recovery remain open. |
 | android-release | BLOCKED | The Android debug build passed. Release signing and distribution require owner access. |
 | ios-release | BLOCKED | Baseline evidence still applies. |
 | tasks | PARTIALLY IMPLEMENTED | Task board now uses selected-workspace server CRUD, paged readback, customer context, manager reassignment and explicit storage errors. CRM follow-up tasks inherit their validated lead workspace; automation-created tasks carry a workspace only with creator membership. Local PostgreSQL replay covers tenant/personal read scope and server-only writes; hosted team/CRM handoff remains open. |
