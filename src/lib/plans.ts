@@ -1,10 +1,13 @@
 /**
  * StarX-Flow Canonical Billing Plans & Entitlements Registry
  * Single authoritative source of truth for all StarX-Flow subscription plans,
- * public pricing, Polar product mappings, feature flags, and quota limits.
+ * public pricing, billing cycles, provider catalog mappings, feature flags, and quota limits.
  */
 
 export type PlanTier = 'free' | 'starter' | 'growth' | 'pro';
+export type PaidPlanTier = Exclude<PlanTier, 'free'>;
+export type BillingCycle = 'monthly' | 'annual';
+export type CreemBillingPeriod = 'every-month' | 'every-year';
 
 export interface PlanLimits {
   // Application / CRM quotas
@@ -34,25 +37,47 @@ export interface CanonicalPlan {
   id: PlanTier;
   name: string;
   price: number; // Monthly price in USD dollars (integer)
-  priceInCents: number; // Integer minor units for safe financial accounting
+  priceInCents: number; // Monthly minor units for safe financial accounting
+  annualPrice: number; // Annual price in USD dollars (2 months free)
+  annualPriceInCents: number; // Annual minor units for safe financial accounting
   interval: 'month';
   currency: 'USD';
   description: string;
   popular?: boolean;
-  polarProductId: string;
+  externalProductIds: {
+    monthly: string;
+    annual: string;
+  };
   features: string[];
   limits: PlanLimits;
 }
 
-/**
- * Production & Sandbox Polar Product Identifiers
- * Read from environment variables with verified fallback UUIDs.
- */
-export const POLAR_PRODUCT_IDS = {
-  starter: process.env.POLAR_PRODUCT_STARTER || 'e5050fd1-5a76-4bd4-ab60-b5706f6dd11f',
-  growth: process.env.POLAR_PRODUCT_GROWTH || process.env.POLAR_PRODUCT_PRO || '350dca5f-0c97-45b8-8a75-e1aa506a8d14',
-  pro: process.env.POLAR_PRODUCT_PRO_TIER || process.env.POLAR_PRODUCT_ENTERPRISE || 'b2cf5d17-2199-4c33-a1f6-a0b7e4d608e4',
-} as const;
+export interface PlanBillingSpec {
+  plan: CanonicalPlan;
+  planId: PaidPlanTier;
+  billingCycle: BillingCycle;
+  billingPeriod: CreemBillingPeriod;
+  price: number;
+  priceInCents: number;
+  currency: 'USD';
+  externalProductId: string;
+  configuredProductId?: string;
+}
+
+export const CREEM_EXTERNAL_PRODUCT_IDS: Record<PaidPlanTier, Record<BillingCycle, string>> = {
+  starter: {
+    monthly: 'starx-flow-starter-monthly',
+    annual: 'starx-flow-starter-annual',
+  },
+  growth: {
+    monthly: 'starx-flow-growth-monthly',
+    annual: 'starx-flow-growth-annual',
+  },
+  pro: {
+    monthly: 'starx-flow-pro-monthly',
+    annual: 'starx-flow-pro-annual',
+  },
+};
 
 export const CANONICAL_PLANS: Record<PlanTier, CanonicalPlan> = {
   free: {
@@ -60,10 +85,15 @@ export const CANONICAL_PLANS: Record<PlanTier, CanonicalPlan> = {
     name: 'Free Trial',
     price: 0,
     priceInCents: 0,
+    annualPrice: 0,
+    annualPriceInCents: 0,
     interval: 'month',
     currency: 'USD',
     description: '14-day evaluation with essential receptionist and booking features.',
-    polarProductId: '',
+    externalProductIds: {
+      monthly: '',
+      annual: '',
+    },
     features: [
       '1 WhatsApp AI Receptionist (Trial)',
       'Up to 50 bookings/month',
@@ -97,10 +127,12 @@ export const CANONICAL_PLANS: Record<PlanTier, CanonicalPlan> = {
     name: 'Starter',
     price: 29,
     priceInCents: 2900,
+    annualPrice: 290,
+    annualPriceInCents: 29000,
     interval: 'month',
     currency: 'USD',
     description: 'Ideal for solo wellness, coaching, or beauty practitioners.',
-    polarProductId: POLAR_PRODUCT_IDS.starter,
+    externalProductIds: CREEM_EXTERNAL_PRODUCT_IDS.starter,
     features: [
       '1 WhatsApp AI Receptionist',
       'Up to 150 bookings/month',
@@ -135,11 +167,13 @@ export const CANONICAL_PLANS: Record<PlanTier, CanonicalPlan> = {
     name: 'Growth',
     price: 59,
     priceInCents: 5900,
+    annualPrice: 590,
+    annualPriceInCents: 59000,
     interval: 'month',
     currency: 'USD',
     popular: true,
     description: 'Best for established gyms, clinics, and multi-staff salons/spas.',
-    polarProductId: POLAR_PRODUCT_IDS.growth,
+    externalProductIds: CREEM_EXTERNAL_PRODUCT_IDS.growth,
     features: [
       '3 WhatsApp AI Receptionists',
       'Unlimited bookings/month',
@@ -174,10 +208,12 @@ export const CANONICAL_PLANS: Record<PlanTier, CanonicalPlan> = {
     name: 'Pro',
     price: 99,
     priceInCents: 9900,
+    annualPrice: 990,
+    annualPriceInCents: 99000,
     interval: 'month',
     currency: 'USD',
     description: 'Best for local franchises and multi-location service groups.',
-    polarProductId: POLAR_PRODUCT_IDS.pro,
+    externalProductIds: CREEM_EXTERNAL_PRODUCT_IDS.pro,
     features: [
       'Unlimited AI Receptionists',
       'Multi-location routing rules',
@@ -239,13 +275,97 @@ export function getPlanById(planId?: string | null): CanonicalPlan {
 }
 
 /**
- * Reverse-lookup from a Polar Product ID to the canonical plan.
+ * Normalizes a requested billing cycle string to 'monthly' or 'annual'.
  */
-export function getPlanByPolarProductId(productId?: string | null): CanonicalPlan | undefined {
+export function normalizeBillingCycle(cycle?: string | null): BillingCycle {
+  const cleaned = String(cycle || '').trim().toLowerCase();
+  if (cleaned === 'annual' || cleaned === 'yearly' || cleaned === 'year' || cleaned === 'every-year') {
+    return 'annual';
+  }
+  return 'monthly';
+}
+
+/**
+ * Resolves any explicitly configured Creem product ID from environment variables.
+ * Evaluates dynamically from process.env so tests and runtime rotations apply cleanly.
+ */
+export function getConfiguredCreemProductId(
+  planId: PaidPlanTier,
+  billingCycle: BillingCycle = 'monthly',
+): string | undefined {
+  const upperPlan = planId.toUpperCase();
+  const upperCycle = billingCycle.toUpperCase();
+  const specific = process.env[`CREEM_PRODUCT_${upperPlan}_${upperCycle}`]?.trim();
+  if (specific) return specific;
+  if (billingCycle === 'monthly') {
+    const legacySingle = process.env[`CREEM_PRODUCT_${upperPlan}`]?.trim();
+    if (legacySingle) return legacySingle;
+  }
+  return undefined;
+}
+
+/**
+ * Returns the billing specification for a paid plan and cycle.
+ */
+export function getPlanBillingSpec(
+  planId?: string | null,
+  billingCycleInput?: string | null,
+): PlanBillingSpec | undefined {
+  const normalized = normalizePlanId(planId);
+  if (normalized === 'free') return undefined;
+  const billingCycle = normalizeBillingCycle(billingCycleInput);
+  const plan = CANONICAL_PLANS[normalized];
+  const price = billingCycle === 'annual' ? plan.annualPrice : plan.price;
+  const priceInCents = billingCycle === 'annual' ? plan.annualPriceInCents : plan.priceInCents;
+  return {
+    plan,
+    planId: normalized,
+    billingCycle,
+    billingPeriod: billingCycle === 'annual' ? 'every-year' : 'every-month',
+    price,
+    priceInCents,
+    currency: 'USD',
+    externalProductId: plan.externalProductIds[billingCycle],
+    configuredProductId: getConfiguredCreemProductId(normalized, billingCycle),
+  };
+}
+
+/**
+ * Reverse-lookup from a deterministic Creem external_id (e.g. starx-flow-growth-annual).
+ */
+export function getPlanByExternalId(
+  externalId?: string | null,
+): { plan: CanonicalPlan; billingCycle: BillingCycle } | undefined {
+  if (!externalId) return undefined;
+  const cleaned = externalId.trim().toLowerCase();
+  for (const tier of ['starter', 'growth', 'pro'] as const) {
+    for (const cycle of ['monthly', 'annual'] as const) {
+      if (CREEM_EXTERNAL_PRODUCT_IDS[tier][cycle] === cleaned) {
+        return { plan: CANONICAL_PLANS[tier], billingCycle: cycle };
+      }
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Reverse-lookup from a Creem Product ID or external_id to the canonical plan and cycle.
+ */
+export function getPlanByCreemProductId(
+  productId?: string | null,
+  externalId?: string | null,
+): { plan: CanonicalPlan; billingCycle: BillingCycle } | undefined {
+  const byExternal = getPlanByExternalId(externalId);
+  if (byExternal) return byExternal;
+
   if (!productId) return undefined;
-  for (const plan of Object.values(CANONICAL_PLANS)) {
-    if (plan.polarProductId && plan.polarProductId === productId) {
-      return plan;
+  const cleanedProductId = productId.trim();
+  for (const tier of ['starter', 'growth', 'pro'] as const) {
+    for (const cycle of ['monthly', 'annual'] as const) {
+      const configured = getConfiguredCreemProductId(tier, cycle);
+      if (configured && configured === cleanedProductId) {
+        return { plan: CANONICAL_PLANS[tier], billingCycle: cycle };
+      }
     }
   }
   return undefined;
@@ -260,9 +380,12 @@ export function isPaidPlan(planId?: string | null): boolean {
 }
 
 /**
- * Formats a plan's price for display (e.g. "$29/month").
+ * Formats a plan's price for display (e.g. "$29/month" or "$290/year").
  */
-export function formatPlanPrice(planId?: string | null): string {
+export function formatPlanPrice(planId?: string | null, billingCycle: BillingCycle = 'monthly'): string {
   const plan = getPlanById(planId);
+  if (billingCycle === 'annual' && plan.id !== 'free') {
+    return `$${plan.annualPrice}/year`;
+  }
   return `$${plan.price}/month`;
 }

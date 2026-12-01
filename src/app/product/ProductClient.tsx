@@ -54,7 +54,7 @@ export function ProductClient() {
             </span>
           </h1>
           <p className="text-lg md:text-xl text-zinc-400 leading-relaxed max-w-3xl mx-auto mb-10 font-normal">
-            Manage customer conversations, appointment booking, calendars, CRM, and workflows in one workspace designed for European service businesses.
+            Manage customer conversations, appointment booking, calendars, CRM, and workflows in one workspace designed for service businesses worldwide.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <button 

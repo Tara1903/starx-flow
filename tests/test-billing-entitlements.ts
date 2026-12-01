@@ -20,14 +20,15 @@ if (fs.existsSync('.env')) {
 
 import {
   CANONICAL_PLANS,
-  POLAR_PRODUCT_IDS,
+  CREEM_EXTERNAL_PRODUCT_IDS,
   normalizePlanId,
   getPlanById,
-  getPlanByPolarProductId,
+  getPlanBillingSpec,
+  getPlanByExternalId,
+  getPlanByCreemProductId,
   isPaidPlan,
   formatPlanPrice,
 } from '@/lib/plans';
-import { POLAR_PLANS, POLAR_PRODUCT_TO_PLAN } from '@/lib/polar';
 import { PLANS as BILLING_STORE_PLANS } from '@/store/billingStore';
 import { CONFIGURABLE_PLANS, UsageService } from '@/lib/usage/usageService';
 import { POST as checkoutPOST } from '@/app/api/billing/checkout/route';
@@ -94,30 +95,32 @@ async function runBillingTests() {
   );
 
   // -------------------------------------------------------------
-  // Test 2: Polar Product Mapping Alignment
+  // Test 2: Creem Catalog Mapping Alignment (Monthly & Annual)
   // -------------------------------------------------------------
-  console.log('\n--- Domain 2: Polar Product Mapping Alignment ---');
+  console.log('\n--- Domain 2: Creem Catalog Mapping Alignment ---');
+
+  const starterMonthly = getPlanBillingSpec('starter', 'monthly');
+  const starterAnnual = getPlanBillingSpec('starter', 'annual');
+  const growthMonthly = getPlanBillingSpec('growth', 'monthly');
+  const growthAnnual = getPlanBillingSpec('growth', 'annual');
+  const proMonthly = getPlanBillingSpec('pro', 'monthly');
+  const proAnnual = getPlanBillingSpec('pro', 'annual');
 
   assert(
-    POLAR_PLANS.starter.priceAmount === 29 &&
-    POLAR_PLANS.growth.priceAmount === 59 &&
-    POLAR_PLANS.pro.priceAmount === 99,
-    'POLAR_PLANS matches canonical pricing amounts ($29, $59, $99)'
+    starterMonthly?.priceInCents === 2900 &&
+    growthMonthly?.priceInCents === 5900 &&
+    proMonthly?.priceInCents === 9900 &&
+    starterAnnual?.priceInCents === 29000 &&
+    growthAnnual?.priceInCents === 59000 &&
+    proAnnual?.priceInCents === 99000,
+    'Creem monthly ($29/$59/$99) and annual ($290/$590/$990) specs match canonical pricing'
   );
 
   assert(
-    POLAR_PRODUCT_TO_PLAN[POLAR_PRODUCT_IDS.starter] === 'starter',
-    'Polar Starter product UUID resolves to starter plan key'
-  );
-
-  assert(
-    POLAR_PRODUCT_TO_PLAN[POLAR_PRODUCT_IDS.growth] === 'growth',
-    'Polar Growth product UUID resolves to growth plan key'
-  );
-
-  assert(
-    POLAR_PRODUCT_TO_PLAN[POLAR_PRODUCT_IDS.pro] === 'pro',
-    'Polar Pro product UUID resolves to pro plan key'
+    getPlanByExternalId(CREEM_EXTERNAL_PRODUCT_IDS.starter.monthly)?.plan.id === 'starter' &&
+    getPlanByExternalId(CREEM_EXTERNAL_PRODUCT_IDS.growth.annual)?.billingCycle === 'annual' &&
+    getPlanByCreemProductId(undefined, CREEM_EXTERNAL_PRODUCT_IDS.pro.annual)?.plan.id === 'pro',
+    'Deterministic Creem external_id lookup resolves monthly & annual plan tiers'
   );
 
   // -------------------------------------------------------------

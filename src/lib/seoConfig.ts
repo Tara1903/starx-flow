@@ -6,7 +6,7 @@
 const siteUrl = "https://starx-flow.runs-on.dev";
 const siteName = "StarX Flow";
 const positioning =
-  "StarX Flow is an AI-powered Business Operating System designed for European service businesses.";
+  "StarX Flow is an AI-powered Business Operating System designed for service businesses worldwide.";
 
 export const SEO_CONFIG = {
   siteName,
@@ -39,7 +39,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   "/product": {
     title: "Product",
     description:
-      "See how the StarX Flow Business Operating System connects the AI receptionist, appointment booking, calendar sync, CRM, and workflows for European service teams.",
+      "See how the StarX Flow Business Operating System connects the AI receptionist, appointment booking, calendar sync, CRM, and workflows for service teams worldwide.",
   },
   "/features": {
     title: "Features",
@@ -54,7 +54,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   "/integrations": {
     title: "Verified Integrations Directory",
     description:
-      "Explore StarX Flow integrations with Google Calendar, Microsoft Outlook, Meta WhatsApp Cloud API, Instagram Graph API, and Polar Payments (Merchant of Record).",
+      "Explore StarX Flow integrations with Google Calendar, Microsoft Outlook, Meta WhatsApp Cloud API, Instagram Graph API, and Creem (Merchant of Record).",
   },
   "/how-it-works": {
     title: "How It Works | Technical Architecture & Workflow",
@@ -117,7 +117,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   "/about": {
     title: "About",
     description:
-      "Learn how StarX Flow helps European service businesses bring customer communication, appointment scheduling, CRM, and everyday workflows into one workspace.",
+      "Learn how StarX Flow helps service businesses worldwide bring customer communication, appointment scheduling, CRM, and everyday workflows into one workspace.",
   },
   "/privacy": {
     title: "Privacy Policy",

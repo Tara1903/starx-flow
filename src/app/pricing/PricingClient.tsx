@@ -13,11 +13,12 @@ import {
 } from "lucide-react";
 import { useUIStore } from "../../store/uiStore";
 import { ScrollReveal } from "../../components/ui/ScrollReveal";
-import { CANONICAL_PLANS } from "@/lib/plans";
+import { CANONICAL_PLANS, type BillingCycle } from "@/lib/plans";
 
 export function PricingClient() {
   const openSignup = useUIStore((state) => state.openSignup);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const prefersReduced = useReducedMotion();
 
   const [ticketValue, setTicketValue] = useState<number>(80);
@@ -30,20 +31,29 @@ export function PricingClient() {
   const plans = [
     {
       name: CANONICAL_PLANS.starter.name,
-      price: `$${CANONICAL_PLANS.starter.price}`,
+      price:
+        billingCycle === "annual"
+          ? `$${CANONICAL_PLANS.starter.annualPrice}`
+          : `$${CANONICAL_PLANS.starter.price}`,
       desc: CANONICAL_PLANS.starter.description,
       features: CANONICAL_PLANS.starter.features,
     },
     {
       name: CANONICAL_PLANS.growth.name,
-      price: `$${CANONICAL_PLANS.growth.price}`,
+      price:
+        billingCycle === "annual"
+          ? `$${CANONICAL_PLANS.growth.annualPrice}`
+          : `$${CANONICAL_PLANS.growth.price}`,
       desc: CANONICAL_PLANS.growth.description,
       features: CANONICAL_PLANS.growth.features,
       popular: true,
     },
     {
       name: CANONICAL_PLANS.pro.name,
-      price: `$${CANONICAL_PLANS.pro.price}`,
+      price:
+        billingCycle === "annual"
+          ? `$${CANONICAL_PLANS.pro.annualPrice}`
+          : `$${CANONICAL_PLANS.pro.price}`,
       desc: CANONICAL_PLANS.pro.description,
       features: CANONICAL_PLANS.pro.features,
     },
@@ -223,6 +233,34 @@ export function PricingClient() {
           </div>
         </ScrollReveal>
 
+        {/* Billing Cycle Toggle */}
+        <div className="flex justify-center mb-10">
+          <div className="inline-flex items-center rounded-full bg-[#061911] border border-white/[0.1] p-1">
+            <button
+              type="button"
+              onClick={() => setBillingCycle("monthly")}
+              className={`px-5 py-2 rounded-full text-xs font-mono transition-colors cursor-pointer ${
+                billingCycle === "monthly"
+                  ? "bg-emerald-400 text-[#041f13] font-semibold"
+                  : "text-zinc-300 hover:text-white"
+              }`}
+            >
+              Monthly
+            </button>
+            <button
+              type="button"
+              onClick={() => setBillingCycle("annual")}
+              className={`px-5 py-2 rounded-full text-xs font-mono transition-colors cursor-pointer ${
+                billingCycle === "annual"
+                  ? "bg-emerald-400 text-[#041f13] font-semibold"
+                  : "text-zinc-300 hover:text-white"
+              }`}
+            >
+              Annual · 2 months free
+            </button>
+          </div>
+        </div>
+
         {/* Pricing Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-7 max-w-6xl mx-auto mb-28 items-stretch">
           {plans.map((plan, idx) => (
@@ -249,10 +287,14 @@ export function PricingClient() {
                     <span className="text-5xl font-light tracking-tight text-white font-mono">
                       {plan.price}
                     </span>
-                    <span className="text-zinc-400 font-normal mb-1">/month</span>
+                    <span className="text-zinc-400 font-normal mb-1">
+                      {billingCycle === "annual" ? "/year" : "/month"}
+                    </span>
                   </div>
                   <p className="text-emerald-400 text-xs font-mono">
-                    USD · Billed monthly · Zero commissions
+                    {billingCycle === "annual"
+                      ? "USD · Billed annually (2 months free) · Zero commissions"
+                      : "USD · Billed monthly · Zero commissions"}
                   </p>
                 </div>
 

@@ -904,7 +904,7 @@ StarX Flow Autonomous Operations`;
 }
 
 /**
- * 6. Payment & Subscription Receipt Email (Polar Billing)
+ * 6. Payment & Subscription Receipt Email (Creem Merchant of Record Billing)
  */
 export function renderPaymentReceiptEmail(options: PaymentReceiptOptions): RenderedEmail {
   const {
@@ -942,7 +942,7 @@ export function renderPaymentReceiptEmail(options: PaymentReceiptOptions): Rende
     </h1>
 
     <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 24px; color: #a1a1aa;">
-      Hello ${escapeHtml(customerName)}, thank you for subscribing to StarX Flow. Your payment has been received and processed via Polar.
+      Hello ${escapeHtml(customerName)}, thank you for subscribing to StarX Flow. Your payment has been received and processed via Creem, our Merchant of Record.
     </p>
 
     <!-- Invoice Details Table -->

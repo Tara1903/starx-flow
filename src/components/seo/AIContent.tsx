@@ -44,8 +44,8 @@ export function AIContent() {
           <div itemScope itemType="https://schema.org/Answer" itemProp="acceptedAnswer">
             <div itemProp="text">
               <p className="text-base leading-relaxed font-medium mb-4">
-                StarX Flow is purpose-built for appointment-driven European service
-                businesses, including:
+                StarX Flow is purpose-built for appointment-driven service
+                businesses worldwide, including:
               </p>
               <ul className="space-y-2 text-sm font-medium text-zinc-400">
                 <li className="flex items-center gap-2">

@@ -1,6 +1,6 @@
 # StarX Flow
 
-> StarX Flow is an AI-powered Business Operating System designed for European service businesses.
+> StarX Flow is an AI-powered Business Operating System designed for service businesses worldwide.
 
 ## What is StarX Flow?
 
@@ -16,7 +16,7 @@ StarX Flow brings customer conversations, AI reception, appointment scheduling, 
 
 ## Who is StarX Flow for?
 
-StarX Flow is designed for European appointment-driven and high-inquiry service businesses, including:
+StarX Flow is designed for appointment-driven and high-inquiry service businesses worldwide, including:
 - Dental clinics and private medical practices
 - Hair salons and beauty studios
 - Day spas and aesthetic clinics
@@ -30,12 +30,12 @@ StarX Flow is designed for European appointment-driven and high-inquiry service 
 
 ## Commercial Pricing & Merchant of Record
 
-Three predictable flat-rate monthly plans with zero booking commissions, processed securely via **Polar Payments Inc.** as Merchant of Record:
-- **Starter** ($29/mo): Up to 500 AI conversations, 1,000 contacts, 3 staff seats, full calendar sync
-- **Growth** ($59/mo): Up to 5,000 AI conversations, 5,000 contacts, 10 staff seats, reputation recovery & CRM sequences
-- **Pro** ($99/mo): Up to 25,000 AI conversations and 25,000 contacts
+Three predictable flat-rate plans with monthly or annual billing and zero booking commissions, processed securely via **Creem** as Merchant of Record:
+- **Starter** ($29/mo or $290/yr): Up to 1,000 AI conversations, 1,000 contacts, 3 staff seats, full calendar sync
+- **Growth** ($59/mo or $590/yr): Up to 5,000 AI conversations, 5,000 contacts, 10 staff seats, reputation recovery & CRM sequences
+- **Pro** ($99/mo or $990/yr): Up to 25,000 AI conversations and 25,000 contacts
 
-All plans include a 14-day trial period. International sales tax, VAT calculation, and receipts are handled automatically by Polar.
+All plans include a 14-day trial period. International sales tax, VAT calculation, and receipts are handled automatically by Creem.
 
 ## Key Differentiators
 

@@ -92,12 +92,12 @@ export async function GET(req: NextRequest) {
       rendered = renderPaymentReceiptEmail({
         customerName: 'Sarah Jenkins',
         planName: 'StarX Growth Plan',
-        amount: '$79.00',
+        amount: '$59.00',
         currency: 'USD',
         billingPeriod: 'monthly',
-        transactionId: 'pol_tx_8a92fb4701e9d',
+        transactionId: 'ord_creem_8a92fb4701e9d',
         nextBillingDate: 'December 11, 2026',
-        invoiceUrl: 'https://polar.sh/invoices/inv_demo_8a92',
+        invoiceUrl: 'https://www.creem.io/receipts/demo_8a92',
       });
       break;
 

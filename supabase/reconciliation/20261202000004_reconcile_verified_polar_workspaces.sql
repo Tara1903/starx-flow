@@ -53,10 +53,25 @@ begin
   if exists (
     select 1 from public.subscriptions s
     where s.billing_provider='polar' and s.status in ('active','trialing')
+      and s.polar_subscription_id is not null
       and not exists (select 1 from pg_temp.reviewed_polar_bindings m where m.polar_subscription_id=s.polar_subscription_id)
+  ) or exists (
+    select 1 from public.subscriptions s
+    where s.billing_provider='polar' and s.status in ('active','trialing')
+      and s.polar_subscription_id is null
+      and not exists (
+        select 1 from public.organization_members om
+        join public.organizations o on o.id=om.organization_id
+        where om.user_id=s.user_id and om.role='owner' and o.plan=s.plan_id
+      )
   ) or exists (
     select 1 from public.organizations o where o.plan is distinct from 'free'
       and not exists (select 1 from pg_temp.reviewed_polar_bindings m where m.organization_id=o.id and m.plan_id=o.plan)
+      and not exists (
+        select 1 from public.subscriptions s
+        join public.organization_members om on om.user_id=s.user_id and om.role='owner' and om.organization_id=o.id
+        where s.status in ('active','trialing') and s.plan_id=o.plan
+      )
   ) then
     raise exception 'Provider-verified migration requires complete paid subscription and workspace plan mappings';
   end if;
@@ -66,6 +81,33 @@ begin
   end if;
 end;
 $verify_bindings$;
+
+-- Safeguard unbound legacy entitlements without fabricating provider identifiers:
+-- bind matching owner-level active paid rows cleanly as 'legacy_manual' and mark free trial rows 'none'.
+update public.subscriptions s
+set organization_id = matched.organization_id,
+    billing_provider = 'legacy_manual',
+    updated_at = clock_timestamp()
+from (
+  select distinct on (s2.id) s2.id as sub_id, o.id as organization_id
+  from public.subscriptions s2
+  join public.organization_members om on om.user_id = s2.user_id and om.role = 'owner'
+  join public.organizations o on o.id = om.organization_id and o.plan = s2.plan_id
+  where s2.billing_provider = 'polar'
+    and s2.polar_subscription_id is null
+    and s2.status in ('active', 'trialing')
+    and s2.plan_id in ('starter', 'growth', 'pro')
+  order by s2.id, o.updated_at desc nulls last
+) matched
+where s.id = matched.sub_id;
+
+update public.subscriptions
+set billing_provider = 'none',
+    updated_at = clock_timestamp()
+where billing_provider = 'polar'
+  and polar_subscription_id is null
+  and status = 'trial'
+  and plan_id = 'free';
 
 update public.subscriptions s
 set organization_id=m.organization_id,

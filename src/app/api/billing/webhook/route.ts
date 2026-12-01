@@ -1,5 +1,5 @@
-import { processPolarWebhook } from '@/lib/polarWebhookHandler';
+import { processCreemWebhook } from '@/lib/billing/creemWebhookHandler';
 
 export async function POST(request: Request) {
-  return processPolarWebhook(request);
+  return processCreemWebhook(request);
 }

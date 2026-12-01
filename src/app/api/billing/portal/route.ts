@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import { polar } from '@/lib/polar';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
-import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { BillingAccessError, openWorkspaceBillingPortal } from '@/lib/billing/billingService';
+import { CreemApiError } from '@/lib/billing/creemClient';
 
 export async function POST(request: Request) {
   try {
@@ -13,52 +13,34 @@ export async function POST(request: Request) {
 
     const { user, organizationId, role } = auth.session;
     if (role !== 'owner' || organizationId === user.id) {
-      return NextResponse.json({ error: 'Select a verified owner workspace for billing.' }, { status: 403 });
+      return NextResponse.json(
+        { error: 'A workspace owner must select a verified workspace for billing.' },
+        { status: 403 },
+      );
     }
-    const { data: subscription, error: subscriptionError } = await supabaseAdmin.from('subscriptions')
-      .select('id').eq('organization_id', organizationId).eq('user_id', user.id)
-      .eq('billing_provider', 'polar').order('created_at', { ascending: false }).limit(1).maybeSingle();
-    if (subscriptionError) throw subscriptionError;
-    if (!subscription) return NextResponse.json({ error: 'No billing record for this workspace.' }, { status: 404 });
 
-    const appUrl = (
-      process.env.APP_URL ||
-      process.env.NEXT_PUBLIC_APP_URL ||
-      'https://starx-flow.runs-on.dev'
-    ).replace(/\/+$/, '');
+    const portal = await openWorkspaceBillingPortal({
+      userId: user.id,
+      email: user.email || '',
+      organizationId,
+      role,
+    });
 
-    try {
-      const session = await polar.customerSessions.create({
-        external_customer_id: user.id,
-        return_url: `${appUrl}/dashboard`,
-      });
-
-      return NextResponse.json({ url: session.customer_portal_url });
-    } catch (portalErr: any) {
-      console.warn('[Polar Customer Portal] Session creation notice:', portalErr?.message);
-
-      if (
-        portalErr?.message?.includes('not found') ||
-        portalErr?.message?.includes('does not exist') ||
-        portalErr?.status === 404 ||
-        portalErr?.status === 422
-      ) {
-        return NextResponse.json(
-          {
-            error:
-              'No active billing record found in Polar yet. Please subscribe to a plan first to access the billing portal.',
-          },
-          { status: 404 }
-        );
-      }
-
-      throw portalErr;
-    }
+    return NextResponse.json({ url: portal.url, mode: portal.mode });
   } catch (err: unknown) {
-    console.error('[Polar Customer Portal Error]:', err);
+    if (err instanceof BillingAccessError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    if (err instanceof CreemApiError) {
+      return NextResponse.json(
+        { error: sanitizeClientError(err, 'Failed to open customer billing portal') },
+        { status: err.status >= 400 && err.status < 600 ? err.status : 502 },
+      );
+    }
+    console.error('[Creem Customer Portal Error]:', err);
     return NextResponse.json(
       { error: sanitizeClientError(err, 'Failed to open customer billing portal') },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

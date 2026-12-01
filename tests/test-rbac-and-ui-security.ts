@@ -202,11 +202,11 @@ async function runTests() {
     assert(!leakedBearer.includes('eyJ') && leakedBearer.includes('[redacted]'), 'Redacts Bearer tokens & JWTs');
 
     const leakedKeys = sanitizeClientError(
-      'Upstream error for key sk_live_1234567890abcdef and whsec_supersecret12345'
+      'Upstream error for key sk_live_1234567890abcdef and creem_test_AbCdEfGh12345678 and whsec_supersecret12345'
     );
     assert(
-      !leakedKeys.includes('sk_live_') && !leakedKeys.includes('whsec_'),
-      'Redacts Stripe/Polar/webhook secret keys'
+      !leakedKeys.includes('sk_live_') && !leakedKeys.includes('creem_test_') && !leakedKeys.includes('whsec_'),
+      'Redacts Stripe/Creem/webhook secret keys'
     );
 
     const leakedPostgres = sanitizeClientError(

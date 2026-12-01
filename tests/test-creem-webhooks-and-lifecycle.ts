@@ -1,0 +1,397 @@
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { PGlite } from '@electric-sql/pglite';
+
+const webhookSecret = 'local-disposable-creem-signing-secret';
+process.env.CREEM_WEBHOOK_SECRET = webhookSecret;
+process.env.CREEM_API_KEY = 'creem_test_placeholder_unit_key';
+process.env.CREEM_MODE = 'test';
+process.env.SUPABASE_URL = 'http://127.0.0.1:9';
+process.env.SUPABASE_SERVICE_ROLE_KEY = 'local-disposable-service-role';
+
+const owner1 = '11111111-1111-4111-8111-111111111111';
+const owner2 = '22222222-2222-4222-8222-222222222222';
+const outsider = '33333333-3333-4333-8333-333333333333';
+const workspaceId = '44444444-4444-4444-8444-444444444444';
+const otherWorkspaceId = '55555555-5555-4555-8555-555555555555';
+
+const db = new PGlite();
+const oldFetch = globalThis.fetch;
+
+async function runLifecycleSuite() {
+  try {
+    // 1. Replicate production billing schema state (with 2 unbound legacy active 'pro' rows + 1 free trial row)
+    await db.exec(`
+      create role anon; create role authenticated; create role service_role;
+      create schema if not exists auth;
+      create or replace function auth.role() returns text language sql as $$ select current_user::text; $$;
+      create table public.organizations (
+        id uuid primary key,
+        name text,
+        slug text,
+        plan text default 'free',
+        updated_at timestamptz default now()
+      );
+      create table public.organization_members (
+        organization_id uuid references public.organizations(id),
+        user_id uuid,
+        role text
+      );
+      create table public.subscriptions (
+        id uuid default gen_random_uuid() primary key,
+        user_id uuid not null,
+        billing_provider text default 'polar',
+        polar_customer_id text,
+        polar_subscription_id text,
+        polar_product_id text,
+        polar_price_id text,
+        stripe_customer_id text,
+        stripe_subscription_id text,
+        plan_id text default 'free',
+        status text default 'trial',
+        billing_cycle text default 'monthly',
+        current_period_start timestamptz,
+        current_period_end timestamptz,
+        trial_end timestamptz,
+        cancel_at timestamptz,
+        cancelled_at timestamptz,
+        cancellation_reason text,
+        amount numeric default 0,
+        currency text default 'usd',
+        created_at timestamptz default now(),
+        updated_at timestamptz default now(),
+        constraint subscriptions_user_id_key unique (user_id)
+      );
+      create table public.invoices (
+        id uuid default gen_random_uuid() primary key,
+        user_id uuid,
+        subscription_id uuid,
+        billing_provider text default 'polar',
+        polar_order_id text,
+        polar_invoice_id text,
+        stripe_invoice_id text,
+        amount numeric default 0,
+        currency text default 'usd',
+        status text default 'open',
+        period_start timestamptz,
+        period_end timestamptz,
+        paid_at timestamptz,
+        hosted_invoice_url text,
+        created_at timestamptz default now()
+      );
+      create table public.polar_webhook_events (
+        id uuid default gen_random_uuid() primary key,
+        event_id text not null unique,
+        event_type text not null,
+        status text default 'processing',
+        received_at timestamptz default now(),
+        processed_at timestamptz,
+        error_message text
+      );
+      create unique index invoices_polar_order_unique on public.invoices (polar_order_id) where polar_order_id is not null;
+    `);
+
+    await db.query("insert into public.organizations(id, name, slug, plan) values ($1, 'Legacy Active Org', 'legacy-org', 'pro'), ($2, 'Clean Org', 'clean-org', 'free')", [workspaceId, otherWorkspaceId]);
+    await db.query("insert into public.organization_members values ($1, $2, 'owner'), ($1, $3, 'owner'), ($4, $5, 'owner')", [workspaceId, owner1, owner2, otherWorkspaceId, outsider]);
+
+    // Insert exact mirror of the two unbound legacy 'active' 'pro' records (polar_subscription_id IS NULL) + 1 free trial row
+    await db.query(`
+      insert into public.subscriptions (user_id, billing_provider, polar_subscription_id, plan_id, status)
+      values
+        ($1, 'polar', null, 'pro', 'active'),
+        ($2, 'polar', null, 'pro', 'active'),
+        ($3, 'polar', null, 'free', 'trial')
+    `, [owner1, owner2, outsider]);
+
+    // Verify reconciliation batch 20261202000004 resolves the 2 unbound legacy records safely without fabricating IDs or rolling back!
+    const reconciliationSql = await readFile(
+      new URL('../supabase/reconciliation/20261202000004_reconcile_verified_polar_workspaces.sql', import.meta.url),
+      'utf8',
+    );
+    await db.exec(reconciliationSql);
+
+    // Apply forward-only Creem architecture migration cleanly on top!
+    const creemMigSql = await readFile(
+      new URL('../supabase/migrations/20261202100000_creem_billing_architecture.sql', import.meta.url),
+      'utf8',
+    );
+    await db.exec(creemMigSql);
+
+    // Check legacy records resolution
+    const { rows: legacyRows } = await db.query<{
+      user_id: string;
+      organization_id: string | null;
+      billing_provider: string;
+      polar_subscription_id: string | null;
+      provider_subscription_id: string | null;
+      plan_id: string;
+      status: string;
+    }>('select user_id, organization_id, billing_provider, polar_subscription_id, provider_subscription_id, plan_id, status from public.subscriptions order by user_id');
+
+    assert.equal(legacyRows.length, 3, 'All 3 historical subscription records preserved');
+    const [r1, r2, r3] = legacyRows;
+    assert.equal(r1.billing_provider, 'legacy_manual');
+    assert.equal(r1.organization_id, workspaceId);
+    assert.equal(r1.polar_subscription_id, null, 'Never fabricated external polar_subscription_id');
+    assert.equal(r1.provider_subscription_id, null, 'Never fabricated external provider_subscription_id');
+    assert.equal(r1.plan_id, 'pro');
+
+    assert.equal(r2.billing_provider, 'legacy_manual');
+    assert.equal(r2.organization_id, workspaceId);
+
+    assert.equal(r3.billing_provider, 'none');
+    assert.equal(r3.plan_id, 'free');
+
+    const { rows: [orgAfterMig] } = await db.query<{ plan: string }>('select plan from public.organizations where id = $1', [workspaceId]);
+    assert.equal(orgAfterMig.plan, 'pro', 'Legacy active Pro entitlement preserved on workspace after migration');
+    console.log('  ✓ Unbound legacy billing records resolved to legacy_manual without fabricating IDs or losing entitlements');
+
+    // 2. Wire PGlite REST/RPC bridge for processCreemWebhook
+    globalThis.fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.hostname !== '127.0.0.1') {
+        throw new Error(`Unexpected external HTTP call in webhook test: ${url.href}`);
+      }
+
+      if (url.pathname === '/rest/v1/rpc/claim_billing_webhook_event') {
+        const args = JSON.parse(String(init?.body));
+        const { rows } = await db.query(
+          'select * from public.claim_billing_webhook_event($1, $2, $3)',
+          [args.p_event_id, args.p_provider, args.p_event_type],
+        );
+        return Response.json(rows);
+      }
+
+      if (url.pathname === '/rest/v1/rpc/apply_verified_billing_subscription') {
+        const args = JSON.parse(String(init?.body));
+        const { rows } = await db.query<{ res: string }>(
+          'select public.apply_verified_billing_subscription($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) as res',
+          [
+            args.p_provider, args.p_provider_subscription_id, args.p_organization_id, args.p_user_id,
+            args.p_provider_customer_id, args.p_provider_product_id, args.p_plan_id, args.p_billing_cycle,
+            args.p_status, args.p_amount_minor, args.p_period_start, args.p_period_end,
+            args.p_cancel_at, args.p_cancel_at_period_end, args.p_event_at,
+          ],
+        );
+        return Response.json(rows[0].res);
+      }
+
+      if (url.pathname === '/rest/v1/rpc/record_verified_billing_order') {
+        const args = JSON.parse(String(init?.body));
+        const { rows } = await db.query<{ res: unknown }>(
+          'select public.record_verified_billing_order($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) as res',
+          [
+            args.p_provider, args.p_order_id, args.p_invoice_id, args.p_user_id, args.p_organization_id,
+            args.p_provider_subscription_id, args.p_total_minor, args.p_currency, args.p_paid_at, args.p_receipt_url,
+          ],
+        );
+        return Response.json(rows[0].res);
+      }
+
+      if (url.pathname === '/rest/v1/billing_webhook_events') {
+        const patch = JSON.parse(String(init?.body));
+        const eventIdFilter = url.searchParams.get('event_id')?.replace(/^eq\./, '');
+        await db.query(
+          'update public.billing_webhook_events set status = $1, processed_at = $2, error_message = $3 where event_id = $4',
+          [patch.status, patch.processed_at ?? null, patch.error_message ?? null, eventIdFilter],
+        );
+        return Response.json([]);
+      }
+
+      if (url.pathname === '/rest/v1/subscriptions') {
+        const subIdFilter = url.searchParams.get('provider_subscription_id')?.replace(/^eq\./, '');
+        const { rows } = await db.query(
+          'select organization_id, user_id from public.subscriptions where provider_subscription_id = $1 limit 1',
+          [subIdFilter],
+        );
+        return Response.json(rows[0] ?? null);
+      }
+
+      if (url.pathname === '/rest/v1/invoices') {
+        const patch = JSON.parse(String(init?.body));
+        const orderIdFilter = url.searchParams.get('provider_order_id')?.replace(/^eq\./, '');
+        await db.query(
+          "update public.invoices set status = $1 where provider_order_id = $2 and billing_provider = 'creem'",
+          [patch.status, orderIdFilter],
+        );
+        return Response.json([]);
+      }
+
+      throw new Error(`Unhandled fixture path: ${url.pathname}`);
+    };
+
+    const { processCreemWebhook } = await import('@/lib/billing/creemWebhookHandler');
+
+    const sendSignedWebhook = async (envelope: Record<string, unknown>, sigOverride?: string) => {
+      const body = JSON.stringify(envelope);
+      const signature = sigOverride ?? crypto.createHmac('sha256', webhookSecret).update(body, 'utf8').digest('hex');
+      return processCreemWebhook(
+        new Request('http://127.0.0.1/api/billing/webhook', {
+          method: 'POST',
+          headers: { 'creem-signature': signature, 'Content-Type': 'application/json' },
+          body,
+        }),
+      );
+    };
+
+    // Ownership mismatch test: outsider tries claiming workspaceId
+    const mismatchRes = await sendSignedWebhook({
+      id: 'evt_mismatch',
+      eventType: 'subscription.active',
+      created_at: 1796100000000,
+      object: {
+        id: 'sub_creem_bad_owner',
+        status: 'active',
+        customer: { id: 'cust_bad', email: 'outsider@example.com' },
+        product: { id: 'prod_1', external_id: 'starx-flow-starter-monthly', price: 2900, currency: 'USD' },
+        current_period_start_date: '2026-12-01T00:00:00Z',
+        current_period_end_date: '2027-01-01T00:00:00Z',
+        metadata: { organization_id: workspaceId, user_id: outsider, plan_id: 'starter', billing_cycle: 'monthly' },
+      },
+    });
+    assert.equal(mismatchRes.status, 422, 'Cross-tenant ownership mismatch rejected cleanly');
+
+    // Real clean org checkout + payment lifecycle
+    const subId = 'sub_creem_clean_001';
+    const orderId = 'ord_creem_clean_001';
+
+    const paidCheckout = await sendSignedWebhook({
+      id: 'evt_checkout_001',
+      eventType: 'checkout.completed',
+      created_at: '2026-12-01T10:00:00Z',
+      object: {
+        id: 'ch_001',
+        customer: { id: 'cust_creem_clean_001', email: 'founder@clean.io', name: 'Founder' },
+        product: { id: 'prod_starter_m', external_id: 'starx-flow-starter-monthly', price: 2900, currency: 'USD' },
+        subscription: {
+          id: subId,
+          status: 'active',
+          current_period_start_date: '2026-12-01T10:00:00Z',
+          current_period_end_date: '2027-01-01T10:00:00Z',
+        },
+        order: { id: orderId, amount_paid: 2900, currency: 'USD', receipt_url: 'https://creem.io/receipts/ord_1' },
+        metadata: { referenceId: otherWorkspaceId, organization_id: otherWorkspaceId, user_id: outsider, plan_id: 'starter', billing_cycle: 'monthly' },
+      },
+    });
+    assert.equal(paidCheckout.status, 200);
+
+    // Duplicate delivery replay
+    const dupRes = await sendSignedWebhook({
+      id: 'evt_checkout_001',
+      eventType: 'checkout.completed',
+      created_at: '2026-12-01T10:00:00Z',
+      object: { id: 'ch_001', metadata: { organization_id: otherWorkspaceId, user_id: outsider } },
+    });
+    assert.deepEqual(await dupRes.json(), { received: true, duplicate: true }, 'Duplicate webhook ID idempotently skipped');
+
+    // Stale older event timestamp must NOT regress state
+    const staleRes = await sendSignedWebhook({
+      id: 'evt_stale_001',
+      eventType: 'subscription.canceled',
+      created_at: '2026-12-01T09:00:00Z',
+      object: {
+        id: subId,
+        status: 'canceled',
+        customer: 'cust_creem_clean_001',
+        product: { id: 'prod_starter_m', external_id: 'starx-flow-starter-monthly', price: 2900 },
+        current_period_start_date: '2026-12-01T10:00:00Z',
+        current_period_end_date: '2027-01-01T10:00:00Z',
+        metadata: { organization_id: otherWorkspaceId, user_id: outsider },
+      },
+    });
+    assert.equal(staleRes.status, 200);
+    assert.equal((await db.query<{ plan: string }>('select plan from public.organizations where id=$1', [otherWorkspaceId])).rows[0].plan, 'starter', 'Stale cancellation did not downgrade active workspace');
+
+    // Upgrade to Growth Annual + renewal invoice
+    const upgradeRes = await sendSignedWebhook({
+      id: 'evt_upgrade_002',
+      eventType: 'subscription.paid',
+      created_at: '2026-12-01T11:00:00Z',
+      object: {
+        id: subId,
+        status: 'active',
+        customer: 'cust_creem_clean_001',
+        product: { id: 'prod_growth_a', external_id: 'starx-flow-growth-annual', price: 59000 },
+        current_period_start_date: '2026-12-01T11:00:00Z',
+        current_period_end_date: '2027-12-01T11:00:00Z',
+        last_transaction: { id: 'tx_upgrade_002', order: 'ord_upgrade_002', amount_paid: 56100, currency: 'USD', created_at: '2026-12-01T11:00:00Z' },
+        metadata: { organization_id: otherWorkspaceId, user_id: outsider },
+      },
+    });
+    assert.equal(upgradeRes.status, 200);
+    const { rows: [upgradedSub] } = await db.query<{ plan_id: string; billing_cycle: string }>(
+      'select plan_id, billing_cycle from public.subscriptions where provider_subscription_id = $1',
+      [subId],
+    );
+    assert.deepEqual(upgradedSub, { plan_id: 'growth', billing_cycle: 'annual' }, 'Upgraded workspace to Growth Annual');
+
+    // Scheduled cancellation keeps active access while flagging cancel_at_period_end = true
+    const schedCancelRes = await sendSignedWebhook({
+      id: 'evt_sched_cancel_003',
+      eventType: 'subscription.scheduled_cancel',
+      created_at: '2026-12-01T12:00:00Z',
+      object: {
+        id: subId,
+        status: 'scheduled_cancel',
+        customer: 'cust_creem_clean_001',
+        product: { id: 'prod_growth_a', external_id: 'starx-flow-growth-annual', price: 59000 },
+        current_period_start_date: '2026-12-01T11:00:00Z',
+        current_period_end_date: '2027-12-01T11:00:00Z',
+        canceled_at: '2027-12-01T11:00:00Z',
+        metadata: { organization_id: otherWorkspaceId, user_id: outsider },
+      },
+    });
+    assert.equal(schedCancelRes.status, 200);
+    const { rows: [schedSub] } = await db.query<{ status: string; cancel_at_period_end: boolean }>(
+      'select status, cancel_at_period_end from public.subscriptions where provider_subscription_id = $1',
+      [subId],
+    );
+    assert.deepEqual(schedSub, { status: 'active', cancel_at_period_end: true }, 'Scheduled cancel preserves access until period end');
+
+    // Refund marks invoice refunded
+    const refundRes = await sendSignedWebhook({
+      id: 'evt_refund_004',
+      eventType: 'refund.created',
+      created_at: '2026-12-01T13:00:00Z',
+      object: { id: 'ref_1', order_id: 'ord_upgrade_002', amount: 56100 },
+    });
+    assert.equal(refundRes.status, 200);
+    const { rows: [invRefunded] } = await db.query<{ status: string }>(
+      "select status from public.invoices where provider_order_id = 'ord_upgrade_002'",
+    );
+    assert.equal(invRefunded.status, 'refunded', 'Refund event marks invoice refunded');
+
+    // Final immediate cancel drops workspace back to 'free'
+    const cancelRes = await sendSignedWebhook({
+      id: 'evt_cancel_005',
+      eventType: 'subscription.canceled',
+      created_at: '2026-12-01T14:00:00Z',
+      object: {
+        id: subId,
+        status: 'canceled',
+        customer: 'cust_creem_clean_001',
+        product: { id: 'prod_growth_a', external_id: 'starx-flow-growth-annual', price: 59000 },
+        current_period_start_date: '2026-12-01T11:00:00Z',
+        current_period_end_date: '2027-12-01T11:00:00Z',
+        metadata: { organization_id: otherWorkspaceId, user_id: outsider },
+      },
+    });
+    assert.equal(cancelRes.status, 200);
+    const { rows: [finalOrg] } = await db.query<{ plan: string }>('select plan from public.organizations where id = $1', [otherWorkspaceId]);
+    assert.equal(finalOrg.plan, 'free', 'Cancelled workspace reverts cleanly to free plan');
+
+    console.log('  ✓ Creem webhook lifecycle, upgrade/annual, scheduled cancel, refund, replay, stale guard & tenant isolation passed');
+    console.log('\n================================================================');
+    console.log('CREEM LIFECYCLE & LEGACY RECONCILIATION SUITE PASSED');
+    console.log('================================================================');
+  } finally {
+    globalThis.fetch = oldFetch;
+    await db.close();
+  }
+}
+
+runLifecycleSuite().catch((err) => {
+  console.error('Creem lifecycle suite failed:', err);
+  process.exit(1);
+});

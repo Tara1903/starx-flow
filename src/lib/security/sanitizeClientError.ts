@@ -6,7 +6,7 @@
 const SECRET_PATTERNS: RegExp[] = [
   /Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi,
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}/g,
-  /\b(sk|pk|rk|whsec|re|polar|sb|sbp)_[A-Za-z0-9_-]{8,}\b/gi,
+  /\b(sk|pk|rk|whsec|re|polar|creem|sb|sbp)_[A-Za-z0-9_-]{8,}\b/gi,
   /https?:\/\/[a-z0-9-]+\.supabase\.(co|in)[^\s"']*/gi,
   /postgres(ql)?:\/\/[^\s"']+/gi,
 ];

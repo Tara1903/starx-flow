@@ -34,7 +34,7 @@ function ChatContent() {
         </h1>
 
         <p className="text-[#b8c9bd] text-sm sm:text-base leading-relaxed font-normal">
-          Communicate with our 24/7 AI Receptionist configured for European local businesses. Click the floating chat bubble to inquire about services, opening hours, pricing, or to book an appointment.
+          Communicate with our 24/7 AI Receptionist designed for service businesses worldwide. Click the floating chat bubble to inquire about services, opening hours, pricing, or to book an appointment.
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left pt-2">

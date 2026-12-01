@@ -52,13 +52,21 @@ try {
 
   const { rows: [catalog] } = await db.query(`
     select to_regclass('public.onboarding_progress') is not null as onboarding,
+      to_regclass('public.billing_webhook_events') is not null as billing_webhooks,
       exists(select 1 from pg_constraint where conname = 'no_overlapping_workspace_appointments') as booking_constraint,
       to_regprocedure('public.receive_resend_email_for_staff(uuid,text,text[],text,text)') is not null as email_receipt,
-      to_regprocedure('public.record_verified_polar_paid_order(text,uuid,uuid,uuid,bigint,text,timestamp with time zone)') is not null as polar_receipt,
+      to_regprocedure('public.apply_verified_billing_subscription(text,text,uuid,uuid,text,text,text,text,text,bigint,timestamp with time zone,timestamp with time zone,timestamp with time zone,boolean,timestamp with time zone)') is not null as creem_subscription,
+      to_regprocedure('public.record_verified_billing_order(text,text,text,uuid,uuid,text,bigint,text,timestamp with time zone,text)') is not null as creem_receipt,
       to_regprocedure('public.reserve_team_invitation_seat(uuid,uuid,text,integer,text,text,text,text)') is not null as invitation_seats
   `);
   assert.deepEqual(catalog, {
-    onboarding: true, booking_constraint: true, email_receipt: true, polar_receipt: true, invitation_seats: true,
+    onboarding: true,
+    billing_webhooks: true,
+    booking_constraint: true,
+    email_receipt: true,
+    creem_subscription: true,
+    creem_receipt: true,
+    invitation_seats: true,
   });
   const owner = '11111111-1111-4111-8111-111111111111';
   const org = '22222222-2222-4222-8222-222222222222';

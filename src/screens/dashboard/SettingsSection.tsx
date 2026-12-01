@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/authStore";
 import { useBillingStore } from "../../store/billingStore";
+import { getPlanById, type BillingCycle } from "../../lib/plans";
 import { useToastStore } from "../../store/toastStore";
 import { crmFetch } from "../../lib/crm/crmApi";
 import { PermissionGate, GlassModal, GlassButton } from "../../components/ui";
@@ -32,11 +33,16 @@ import {
 export function SettingsSection() {
   const user = useAuthStore((s) => s.user);
   const subscription = useBillingStore((s) => s.subscription);
+  const invoices = useBillingStore((s) => s.invoices);
   const fetchSubscription = useBillingStore((s) => s.fetchSubscription);
+  const fetchInvoices = useBillingStore((s) => s.fetchInvoices);
   const openCustomerPortal = useBillingStore((s) => s.openCustomerPortal);
-  const createPolarCheckout = useBillingStore((s) => s.createPolarCheckout);
+  const createCheckout = useBillingStore((s) => s.createCheckout);
+  const manageSubscription = useBillingStore((s) => s.manageSubscription);
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [portalLoading, setPortalLoading] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
+  const [subscriptionActionLoading, setSubscriptionActionLoading] = useState<string | null>(null);
   const [name, setName] = useState(user?.name || "");
   const [businessName, setBusinessName] = useState(user?.businessName || "");
   const [businessType, setBusinessType] = useState(user?.businessType || "Salon");
@@ -91,11 +97,31 @@ export function SettingsSection() {
 
   const handleCheckout = async (planId: string) => {
     setCheckoutLoading(planId);
-    const res = await createPolarCheckout(planId);
+    const res = await createCheckout(planId, billingCycle);
     setCheckoutLoading(null);
     if (res.error) {
       notify("error", res.error);
     }
+  };
+
+  const handleSubscriptionMutation = async (
+    action: "upgrade" | "cancel" | "resume",
+    options?: { planId?: string; cancelMode?: "scheduled" | "immediate" },
+  ) => {
+    const key = options?.planId ? `${action}:${options.planId}` : action;
+    setSubscriptionActionLoading(key);
+    const res = await manageSubscription(action, {
+      planId: options?.planId,
+      billingCycle,
+      cancelMode: options?.cancelMode,
+    });
+    setSubscriptionActionLoading(null);
+    if (res.error) {
+      notify("error", res.error);
+      return;
+    }
+    notify("success", action === "cancel" ? "Subscription cancellation updated." : "Subscription updated.");
+    fetchInvoices();
   };
 
   const getAccessHeaders = async (): Promise<Record<string, string>> => {
@@ -117,6 +143,7 @@ export function SettingsSection() {
 
   useEffect(() => {
     fetchSubscription();
+    fetchInvoices();
     async function loadIntegrations() {
       try {
         const headers = await getAccessHeaders();
@@ -497,7 +524,7 @@ export function SettingsSection() {
       <div>
         <h2 className={CONSOLE_HEADING}>Workspace settings</h2>
         <p className="text-xs text-[#8c9890] mt-1">
-          Configure business details, connected channels, billing plans, and European privacy controls.
+          Configure business details, connected channels, billing plans, and privacy controls.
         </p>
       </div>
 
@@ -793,34 +820,69 @@ export function SettingsSection() {
           </div>
 
           {/* Subscription Plan & Commercial Limits */}
+          {(() => {
+            const activePlanId = user?.plan || subscription?.planId || "free";
+            const activePlan = getPlanById(activePlanId);
+            const activeCycle: BillingCycle = subscription?.billingCycle === "annual" ? "annual" : "monthly";
+            const hasActiveCreemSub = Boolean(
+              subscription?.billingProvider === "creem" &&
+              subscription?.providerSubscriptionId &&
+              ["active", "trialing", "paused"].includes(subscription.status),
+            );
+            return (
           <div className={cn(CONSOLE_PANEL, "space-y-4")}>
-            <div className="flex items-center justify-between pb-3 border-b border-[#edf0ee]/[0.08]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#edf0ee]/[0.08]">
               <div className="flex items-center gap-2">
                 <CreditCard className="w-4 h-4 text-[#a1aaa4]" />
                 <h3 className={CONSOLE_SECTION_TITLE}>Subscription plan & limits</h3>
               </div>
-              <span className={CONSOLE_BADGE_LIVE}>
-                {subscription?.status || "Active trial"}
-              </span>
+              <div className="flex items-center gap-2">
+                <div className="inline-flex rounded-lg bg-[#0d1210] border border-[#edf0ee]/[0.08] p-0.5 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setBillingCycle("monthly")}
+                    className={cn(
+                      "px-2.5 py-1 rounded-md transition-colors cursor-pointer",
+                      billingCycle === "monthly" ? "bg-[#19201d] text-[#edf0ee] font-medium" : "text-[#8c9890]",
+                    )}
+                  >
+                    Monthly
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBillingCycle("annual")}
+                    className={cn(
+                      "px-2.5 py-1 rounded-md transition-colors cursor-pointer",
+                      billingCycle === "annual" ? "bg-[#19201d] text-[#34d399] font-medium" : "text-[#8c9890]",
+                    )}
+                  >
+                    Annual (2 mo free)
+                  </button>
+                </div>
+                <span className={CONSOLE_BADGE_LIVE}>
+                  {subscription?.cancelAtPeriodEnd
+                    ? "Cancels at period end"
+                    : subscription?.status || "Active trial"}
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className={cn(CONSOLE_SUBCARD, "p-3.5")}>
                 <span className="text-xs text-[#8c9890]">Current tier</span>
                 <div className="text-sm font-semibold text-[#edf0ee] mt-1 flex items-center gap-2 tabular-nums">
-                  <span>
-                    {user?.plan
-                      ? user.plan.charAt(0).toUpperCase() + user.plan.slice(1)
-                      : subscription?.planId
-                        ? subscription.planId.charAt(0).toUpperCase() + subscription.planId.slice(1)
-                        : "Starter"}{" "}
-                    Plan
-                  </span>
+                  <span>{activePlan.name} Plan</span>
                   <span className="text-xs text-[#a1aaa4] font-normal">
-                    {subscription?.planId === "pro" ? "($99/mo)" : subscription?.planId === "growth" ? "($59/mo)" : "($29/mo)"}
+                    {activePlan.id === "free"
+                      ? "($0 / 14-day trial)"
+                      : activeCycle === "annual"
+                        ? `($${activePlan.annualPrice}/yr)`
+                        : `($${activePlan.price}/mo)`}
                   </span>
                 </div>
-                <p className="text-xs text-[#8c9890] mt-1">Flat monthly billing with zero booking commissions.</p>
+                <p className="text-xs text-[#8c9890] mt-1">
+                  Flat subscription billing processed via Creem Merchant of Record with zero booking commissions.
+                </p>
               </div>
 
               <div className={cn(CONSOLE_SUBCARD, "p-3.5")}>
@@ -828,9 +890,7 @@ export function SettingsSection() {
                 <ul className="text-xs text-[#a1aaa4] mt-1.5 space-y-1.5">
                   <li className="flex items-center gap-1.5 tabular-nums">
                     <CheckCircle2 className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
-                    <span>
-                      {subscription?.planId === "pro" ? "25,000" : subscription?.planId === "growth" ? "5,000" : "500"} AI conversations / month
-                    </span>
+                    <span>{activePlan.limits.ai_conversations.toLocaleString()} AI conversations / month</span>
                   </li>
                   <li className="flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
@@ -892,26 +952,54 @@ export function SettingsSection() {
             >
               <div className={cn("flex flex-wrap items-center justify-between gap-3 pt-3 border-t", CONSOLE_DIVIDER)}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <GlassButton
-                    variant="primary"
-                    size="sm"
-                    onClick={() => handleCheckout("growth")}
-                    isLoading={checkoutLoading === "growth"}
-                    loadingText="Redirecting..."
-                    disabled={!isBillingAdmin || checkoutLoading !== null}
-                  >
-                    Upgrade to Growth ($59/mo)
-                  </GlassButton>
-                  <GlassButton
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => handleCheckout("pro")}
-                    isLoading={checkoutLoading === "pro"}
-                    loadingText="Redirecting..."
-                    disabled={!isBillingAdmin || checkoutLoading !== null}
-                  >
-                    Upgrade to Pro ($99/mo)
-                  </GlassButton>
+                  {(["starter", "growth", "pro"] as const).map((tierId) => {
+                    const tier = getPlanById(tierId);
+                    const priceLabel = billingCycle === "annual" ? `$${tier.annualPrice}/yr` : `$${tier.price}/mo`;
+                    const isSamePlanAndCycle = activePlan.id === tierId && activeCycle === billingCycle;
+                    return (
+                      <GlassButton
+                        key={tierId}
+                        variant={tierId === "growth" ? "primary" : "secondary"}
+                        size="sm"
+                        onClick={() =>
+                          hasActiveCreemSub
+                            ? handleSubscriptionMutation("upgrade", { planId: tierId })
+                            : handleCheckout(tierId)
+                        }
+                        isLoading={
+                          checkoutLoading === tierId || subscriptionActionLoading === `upgrade:${tierId}`
+                        }
+                        loadingText="Processing..."
+                        disabled={!isBillingAdmin || checkoutLoading !== null || subscriptionActionLoading !== null || isSamePlanAndCycle}
+                      >
+                        {hasActiveCreemSub ? `Switch to ${tier.name} (${priceLabel})` : `Upgrade to ${tier.name} (${priceLabel})`}
+                      </GlassButton>
+                    );
+                  })}
+                  {hasActiveCreemSub && !subscription?.cancelAtPeriodEnd && (
+                    <GlassButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleSubscriptionMutation("cancel", { cancelMode: "scheduled" })}
+                      isLoading={subscriptionActionLoading === "cancel"}
+                      loadingText="Cancelling..."
+                      disabled={!isBillingAdmin || subscriptionActionLoading !== null}
+                    >
+                      Cancel at period end
+                    </GlassButton>
+                  )}
+                  {hasActiveCreemSub && subscription?.status === "paused" && (
+                    <GlassButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => handleSubscriptionMutation("resume")}
+                      isLoading={subscriptionActionLoading === "resume"}
+                      loadingText="Resuming..."
+                      disabled={!isBillingAdmin || subscriptionActionLoading !== null}
+                    >
+                      Resume subscription
+                    </GlassButton>
+                  )}
                 </div>
                 <GlassButton
                   variant="ghost"
@@ -927,6 +1015,32 @@ export function SettingsSection() {
               </div>
             </PermissionGate>
 
+            {invoices.length > 0 && (
+              <div className={cn(CONSOLE_SUBCARD, "p-3.5 space-y-2")}>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[#a1aaa4] font-medium">Recent billing receipts</span>
+                  <span className="text-[11px] text-[#8c9890]">{invoices.length} record{invoices.length === 1 ? "" : "s"}</span>
+                </div>
+                <div className="space-y-1.5">
+                  {invoices.slice(0, 5).map((inv) => (
+                    <div key={inv.id} className="flex items-center justify-between text-xs py-1 border-b border-[#edf0ee]/[0.05] last:border-b-0">
+                      <span className="text-[#edf0ee] font-mono">
+                        ${inv.amount.toFixed(2)} {inv.currency} · {inv.status}
+                      </span>
+                      <div className="flex items-center gap-3 text-[#8c9890]">
+                        <span>{new Date(inv.paidAt || inv.createdAt).toLocaleDateString()}</span>
+                        {inv.receiptUrl && (
+                          <a href={inv.receiptUrl} target="_blank" rel="noreferrer" className="text-[#34d399] hover:underline">
+                            Receipt
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className={cn(CONSOLE_SUBCARD, "p-3 text-xs text-[#a1aaa4] flex flex-wrap items-center justify-between gap-2")}>
               <span>Need multi-location SLAs or direct invoicing?</span>
               <a
@@ -937,6 +1051,8 @@ export function SettingsSection() {
               </a>
             </div>
           </div>
+            );
+          })()}
 
           {/* GDPR Article 20 & Article 17 Compliance */}
           <div className={cn(CONSOLE_PANEL, "space-y-4")}>

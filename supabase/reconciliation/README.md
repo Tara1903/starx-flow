@@ -5,7 +5,9 @@ These forward-only SQL batches reconcile existing schema drift. They live outsid
 - 20261202000001 adds intake, mobile push preferences, and onboarding progress.
 - 20261202000002 adds agent workspace scope and durable quota admission.
 - 20261202000003 adds workspace-wide booking exclusion and replay protection.
-- 20261202000004 adds Polar workspace billing. It aborts on unmapped paid records.
+- 20261202000004 adds workspace billing binding, safely converts unbound owner-verified legacy paid rows to `legacy_manual`, and aborts on unmapped external provider records.
+
+Once `20261202000001` through `20261202000007` succeed on target `iotuxpcqewdzvqzncpad`, apply forward-only migration `supabase/migrations/20261202100000_creem_billing_architecture.sql` to activate Creem billing columns, webhook event ledger, and RPCs.
 - 20261202000005 adds tenant-scoped job recovery and Resend intake.
 - 20261202000006 adds workflow revisions, invitation controls, and workspace data policies.
 - 20261202000007 adds guarded CRM writes and usage accounting. It requires 20261202000002.

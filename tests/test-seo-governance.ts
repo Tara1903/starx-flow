@@ -127,13 +127,18 @@ async function runSeoGovernanceTests() {
   );
   assert(
     [CANONICAL_PLANS.starter, CANONICAL_PLANS.growth, CANONICAL_PLANS.pro].every(
-      ({ name, price }) => llmsContent.includes(`**${name}** ($${price}/mo)`)
+      ({ name, price, annualPrice }) =>
+        llmsContent.includes(`**${name}** ($${price}/mo or $${annualPrice}/yr)`)
     ),
-    'llms.txt documents the active Polar plan names and prices'
+    'llms.txt documents the active Creem monthly & annual plan names and prices'
   );
   assert(
-    llmsContent.includes('Polar Payments Inc.'),
-    'llms.txt accurately discloses Polar Payments Inc. as Merchant of Record'
+    llmsContent.includes('Creem') && llmsContent.includes('Merchant of Record'),
+    'llms.txt accurately discloses Creem as Merchant of Record'
+  );
+  assert(
+    llmsContent.includes('service businesses worldwide'),
+    'llms.txt reflects global service business positioning'
   );
   assert(
     llmsContent.includes('/demo'),

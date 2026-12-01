@@ -95,24 +95,25 @@ export const PLANS: Record<string, PlanDefinition> = {
    TYPES
    ────────────────────────────────────────────── */
 
+export type BillingProviderType = 'creem' | 'legacy_manual' | 'polar' | 'none';
+export type BillingCycleType = 'monthly' | 'annual';
+
 export interface Subscription {
   id: string;
   userId: string;
-  billingProvider?: 'polar' | 'stripe';
-  polarCustomerId?: string | null;
-  polarSubscriptionId?: string | null;
-  polarProductId?: string | null;
-  polarPriceId?: string | null;
-  stripeCustomerId: string | null;
-  stripeSubscriptionId: string | null;
+  billingProvider: BillingProviderType;
+  providerCustomerId: string | null;
+  providerSubscriptionId: string | null;
+  providerProductId: string | null;
   planId: string;
-  status: 'trialing' | 'active' | 'past_due' | 'cancelled' | 'paused';
-  billingCycle: string;
+  status: 'trial' | 'trialing' | 'active' | 'past_due' | 'cancelled' | 'expired' | 'paused' | 'unpaid';
+  billingCycle: BillingCycleType;
   currentPeriodStart: string | null;
   currentPeriodEnd: string | null;
   trialEnd: string | null;
   cancelAt: string | null;
   cancelledAt: string | null;
+  cancelAtPeriodEnd: boolean;
   cancellationReason: string | null;
   amount: number;
   currency: string;
@@ -122,19 +123,18 @@ export interface Subscription {
 
 export interface Invoice {
   id: string;
-  userId: string;
+  userId: string | null;
   subscriptionId: string | null;
-  billingProvider?: 'polar' | 'stripe';
-  polarOrderId?: string | null;
-  polarInvoiceId?: string | null;
-  stripeInvoiceId: string | null;
+  billingProvider: BillingProviderType;
+  providerOrderId: string | null;
+  providerInvoiceId: string | null;
   amount: number;
   currency: string;
-  status: 'draft' | 'open' | 'paid' | 'void' | 'uncollectible';
+  status: 'draft' | 'open' | 'paid' | 'void' | 'uncollectible' | 'refunded' | 'disputed';
   periodStart: string | null;
   periodEnd: string | null;
   paidAt: string | null;
-  hostedInvoiceUrl: string | null;
+  receiptUrl: string | null;
   createdAt: string;
 }
 
@@ -157,7 +157,11 @@ interface BillingState {
   fetchSubscription: () => Promise<void>;
   fetchInvoices: () => Promise<void>;
   fetchUsage: () => Promise<void>;
-  createPolarCheckout: (planId: string) => Promise<{ url?: string; error: string | null }>;
+  createCheckout: (planId: string, billingCycle?: BillingCycleType) => Promise<{ url?: string; error: string | null }>;
+  manageSubscription: (
+    action: 'upgrade' | 'cancel' | 'pause' | 'resume',
+    options?: { planId?: string; billingCycle?: BillingCycleType; cancelMode?: 'scheduled' | 'immediate' },
+  ) => Promise<{ error: string | null; status?: string; planId?: string }>;
   openCustomerPortal: () => Promise<{ url?: string; error: string | null }>;
   resetBillingStore: () => void;
 }
@@ -170,24 +174,22 @@ function dbRowToSubscription(row: Record<string, unknown>): Subscription {
   return {
     id: row.id as string,
     userId: row.user_id as string,
-    billingProvider: (row.billing_provider as 'polar' | 'stripe') || 'polar',
-    polarCustomerId: (row.polar_customer_id as string) || null,
-    polarSubscriptionId: (row.polar_subscription_id as string) || null,
-    polarProductId: (row.polar_product_id as string) || null,
-    polarPriceId: (row.polar_price_id as string) || null,
-    stripeCustomerId: (row.stripe_customer_id as string) || null,
-    stripeSubscriptionId: (row.stripe_subscription_id as string) || null,
+    billingProvider: ((row.billing_provider as BillingProviderType) || 'creem'),
+    providerCustomerId: ((row.provider_customer_id as string) || (row.polar_customer_id as string) || null),
+    providerSubscriptionId: ((row.provider_subscription_id as string) || (row.polar_subscription_id as string) || null),
+    providerProductId: ((row.provider_product_id as string) || (row.polar_product_id as string) || null),
     planId: normalizePlanId(row.plan_id as string),
     status: (row.status as Subscription['status']) || 'trialing',
-    billingCycle: (row.billing_cycle as string) || 'monthly',
+    billingCycle: row.billing_cycle === 'annual' ? 'annual' : 'monthly',
     currentPeriodStart: (row.current_period_start as string) || null,
     currentPeriodEnd: (row.current_period_end as string) || null,
     trialEnd: (row.trial_end as string) || null,
     cancelAt: (row.cancel_at as string) || null,
     cancelledAt: (row.cancelled_at as string) || null,
+    cancelAtPeriodEnd: Boolean(row.cancel_at_period_end),
     cancellationReason: (row.cancellation_reason as string) || null,
     amount: Number(row.amount) || 0,
-    currency: (row.currency as string) || 'usd',
+    currency: ((row.currency as string) || 'USD').toUpperCase(),
     createdAt: row.created_at as string,
     updatedAt: row.updated_at as string,
   };
@@ -196,16 +198,18 @@ function dbRowToSubscription(row: Record<string, unknown>): Subscription {
 function dbRowToInvoice(row: Record<string, unknown>): Invoice {
   return {
     id: row.id as string,
-    userId: row.user_id as string,
+    userId: (row.user_id as string) || null,
     subscriptionId: (row.subscription_id as string) || null,
-    stripeInvoiceId: (row.stripe_invoice_id as string) || null,
+    billingProvider: ((row.billing_provider as BillingProviderType) || 'creem'),
+    providerOrderId: ((row.provider_order_id as string) || (row.polar_order_id as string) || null),
+    providerInvoiceId: ((row.provider_invoice_id as string) || (row.polar_invoice_id as string) || null),
     amount: Number(row.amount) || 0,
-    currency: (row.currency as string) || 'usd',
+    currency: ((row.currency as string) || 'USD').toUpperCase(),
     status: (row.status as Invoice['status']) || 'draft',
     periodStart: (row.period_start as string) || null,
     periodEnd: (row.period_end as string) || null,
     paidAt: (row.paid_at as string) || null,
-    hostedInvoiceUrl: (row.hosted_invoice_url as string) || null,
+    receiptUrl: ((row.receipt_url as string) || (row.hosted_invoice_url as string) || null),
     createdAt: row.created_at as string,
   };
 }
@@ -262,10 +266,9 @@ export const useBillingStore = create<BillingState>((set, get) => ({
       const { data, error } = await supabase
         .from('subscriptions')
         .select('*')
-        .eq('user_id', userId)
         .eq('organization_id', organizationId)
-        .in('status', ['trialing', 'active', 'past_due', 'paused'])
-        .order('created_at', { ascending: false })
+        .in('status', ['trial', 'trialing', 'active', 'past_due', 'paused'])
+        .order('updated_at', { ascending: false })
         .limit(1)
         .maybeSingle();
 
@@ -290,26 +293,31 @@ export const useBillingStore = create<BillingState>((set, get) => ({
     if (!isSupabaseConfigured) return;
 
     const { data: { session } } = await supabase.auth.getSession();
-    const userId = session?.user?.id;
-    if (!userId || !session?.access_token) return;
+    if (!session?.access_token) return;
 
     try {
+      const response = await fetch('/api/billing/invoices', {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        cache: 'no-store',
+      });
+      if (response.ok) {
+        const body = await response.json() as { invoices?: Invoice[] };
+        if (Array.isArray(body.invoices)) {
+          set({ invoices: body.invoices });
+          return;
+        }
+      }
+
       const organizationId = await selectedBillingWorkspace(session.access_token);
       if (!organizationId) { set({ invoices: [] }); return; }
       const { data, error } = await supabase
         .from('invoices')
         .select('*')
-        .eq('user_id', userId)
         .eq('organization_id', organizationId)
         .order('created_at', { ascending: false })
         .limit(50);
 
-      if (error) {
-        console.error('[StarX Billing] Fetch invoices error:', error);
-        return;
-      }
-
-      if (data) {
+      if (!error && data) {
         set({ invoices: data.map(dbRowToInvoice) });
       }
     } catch (e) {
@@ -345,8 +353,8 @@ export const useBillingStore = create<BillingState>((set, get) => ({
     }
   },
 
-    /* ─── POLAR CHECKOUT ─── */
-  createPolarCheckout: async (planId: string) => {
+  /* ─── CREEM HOSTED CHECKOUT ─── */
+  createCheckout: async (planId: string, billingCycle: BillingCycleType = 'monthly') => {
     if (!isSupabaseConfigured) return { error: 'Supabase is not configured.' };
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.access_token) return { error: 'Please log in to initiate checkout.' };
@@ -358,23 +366,49 @@ export const useBillingStore = create<BillingState>((set, get) => ({
           'Content-Type': 'application/json',
           Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({ planId }),
+        body: JSON.stringify({ planId, billingCycle }),
       });
       const data = await res.json();
       if (!res.ok) {
-        return { error: data.error || 'Failed to initiate Polar checkout.' };
+        return { error: data.error || 'Failed to initiate checkout.' };
       }
       if (data.url) {
         window.location.href = data.url;
         return { url: data.url, error: null };
       }
       return { error: 'No checkout URL returned.' };
-    } catch (err: any) {
-      return { error: err.message || 'Network error initiating checkout.' };
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err.message : 'Network error initiating checkout.' };
     }
   },
 
-  /* ─── POLAR CUSTOMER PORTAL ─── */
+  /* ─── CREEM SUBSCRIPTION MANAGEMENT ─── */
+  manageSubscription: async (action, options) => {
+    if (!isSupabaseConfigured) return { error: 'Supabase is not configured.' };
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) return { error: 'Please log in to manage subscriptions.' };
+
+    try {
+      const res = await fetch('/api/billing/subscription', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ action, ...options }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        return { error: data.error || 'Failed to update subscription.' };
+      }
+      await get().fetchSubscription();
+      return { error: null, status: data.status, planId: data.planId };
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err.message : 'Network error updating subscription.' };
+    }
+  },
+
+  /* ─── CREEM CUSTOMER PORTAL ─── */
   openCustomerPortal: async () => {
     if (!isSupabaseConfigured) return { error: 'Supabase is not configured.' };
     const { data: { session } } = await supabase.auth.getSession();
@@ -396,8 +430,8 @@ export const useBillingStore = create<BillingState>((set, get) => ({
         return { url: data.url, error: null };
       }
       return { error: 'No customer portal URL returned.' };
-    } catch (err: any) {
-      return { error: err.message || 'Network error opening portal.' };
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err.message : 'Network error opening portal.' };
     }
   },
 

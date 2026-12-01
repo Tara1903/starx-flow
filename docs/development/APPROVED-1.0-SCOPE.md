@@ -2,7 +2,7 @@
 
 Owner direction finalized on 1 December 2026 (incorporating final handover decisions superseding earlier `6e4be00` provisional deferrals). This file supersedes conflicting historical recommendations in `docs/product-finalization/` and earlier provisional deferrals of Autonomous AI Agent Fleet and Automated Lead Finder. It does **not** alter the immutable 60-workflow audit (`docs/audit/`) or 12 release gates (`RELEASE-GATES.md`).
 
-StarX Flow is an AI-powered Business Operating System designed for European service businesses.
+StarX Flow is an AI-powered Business Operating System designed for service businesses worldwide.
 
 ## Final Scope Classification
 
@@ -14,7 +14,7 @@ StarX Flow is an AI-powered Business Operating System designed for European serv
 - Services and staff availability; appointment booking and management; internal calendar, Google Calendar, Microsoft Outlook Calendar; **Digital waivers and health intake** (synthetic test data; real health-data collection gated on lawful special-category safeguards).
 - Automation workflow engine; scheduled and event-based actions; appointment reminders; no-show recovery; reputation recovery; consent-aware customer re-engagement.
 - Business OS overview; orders and fulfillment; operational analytics; business and team management.
-- Existing Polar subscriptions, pricing and trial terms; entitlements, quotas and invoices; GDPR export and erasure.
+- Existing subscription plans, pricing and trial terms via Creem Merchant of Record; entitlements, quotas and invoices; GDPR export and erasure.
 - Comprehensive Android operational application, mobile offline synchronization, mobile push notifications (preserving iOS compatibility in the existing KMP architecture).
 - Platform administration, security, monitoring and recovery infrastructure.
 
@@ -65,7 +65,7 @@ Every original audited workflow ID from [feature-inventory.json](../audit/featur
 | 23 | `calendar-microsoft` | Conditional production activation | Code complete locally; requires Microsoft OAuth staging test assets |
 | 24 | `orders` | Mandatory 1.0 | Workspace-scoped orders and fulfillment |
 | 25 | `booking-payments` | Conditional production activation | Deposit collection disabled until compatible tenant-merchant provider verified |
-| 26 | `subscriptions` | Conditional production activation | Polar subscriptions/invoices; live activation requires Polar sandbox/prod org |
+| 26 | `subscriptions` | Conditional production activation | Creem Merchant of Record subscriptions/invoices (monthly & annual); live activation requires Creem live account & webhook |
 | 27 | `usage-quotas` | Mandatory 1.0 | Atomic workspace entitlements and quota enforcement |
 | 28 | `team-invites` | Mandatory 1.0 | Workspace invitations, seat reservation and acceptance |
 | 29 | `tenant-rbac` | Mandatory 1.0 | Workspace-scoped role enforcement and RLS isolation |
@@ -99,7 +99,7 @@ Every original audited workflow ID from [feature-inventory.json](../audit/featur
 | 56 | `post-visit` | Mandatory 1.0 | Appointment reminders, no-show recovery and neutral reputation recovery |
 | 57 | `public-intake` | Conditional production activation | Digital waivers & health intake implemented & tested with synthetic data; real health-data collection restricted until special-category safeguards are established |
 | 58 | `business-os` | Mandatory 1.0 | Business OS overview connected to real persisted data and consent-aware actions |
-| 59 | `trial` | Mandatory 1.0 | Existing Polar pricing and 14-day trial terms |
+| 59 | `trial` | Mandatory 1.0 | Existing plan pricing and 14-day trial terms |
 | 60 | `admin-audit` | Mandatory 1.0 | Role-gated immutable database audit trail |
 
 ---
@@ -119,7 +119,7 @@ This ledger is **not** a replacement score for the original audit (`12/60`, `4/6
 | Scheduling & external calendars | Implemented (atomic reservations, Google/Microsoft sync & cancellation retry) | Local PGlite exclusion, calendar fixtures & browser booking verified | Google/Microsoft test apps |
 | Digital waivers & health intake | Implemented (AES-256-GCM encryption, admin-only RLS, `/intake/[token]`) | Local PGlite RLS/RBAC (4/4) & Chromium E2E signing verified | Lawful Art. 9 DPIA review before real PHI/health intake |
 | Automation, post-visit, Business OS & orders | Implemented (workflow leases, live Business OS cockpit, orders, win-back consent) | Local post-visit, lease recovery, orders & Business OS Chromium verified | Hosted cron & channel receipts |
-| Subscriptions, quotas & GDPR | Implemented (Polar lifecycle/invoices, atomic quotas, scoped GDPR export/erasure) | Local Polar/billing (29/29) & GDPR API/UI checks verified | Separate Polar sandbox |
+| Subscriptions, quotas & GDPR | Implemented (Creem lifecycle/invoices, monthly & annual plans, atomic quotas, scoped GDPR export/erasure) | Local Creem Test Mode, HMAC webhooks & GDPR API/UI checks verified | Production Creem KYC/live webhook switchover |
 | Android operational app & iOS KMP | Implemented (scoped SQLDelight caches, `PendingMutation` outbox, privacy-safe push) | Local Gradle `:shared:testDebugUnitTest` (3/3), `assembleDebug`, API (3/3) | Release keystore & macOS/Xcode for iOS |
 | Platform administration | Implemented (role-gated `audit_logs`, support views, Meta credential audit) | Local 401/403/200 audit & credential health verification passed | Hosted operator accounts |
 

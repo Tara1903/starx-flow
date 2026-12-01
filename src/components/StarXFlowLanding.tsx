@@ -892,7 +892,7 @@ export function StarXFlowLanding() {
             style={{ '--x': 72, '--y': 368, fontSize: 'calc(18.2 * var(--u))', lineHeight: '1.45', fontWeight: 400, color: 'rgba(216, 236, 225, 0.88)' } as React.CSSProperties}
           >
             StarX Flow is an AI-powered Business Operating System<br/>
-            designed for European service businesses.
+            designed for service businesses worldwide.
           </p>
 
           {/* Hero Primary CTA & Secondary CTA */}
@@ -2285,7 +2285,7 @@ export function StarXFlowLanding() {
         <div className="text-center max-w-3xl mx-auto">
           <div className="text-xs font-mono text-emerald-400">Verified Integrations &amp; Security Architecture</div>
           <p className="text-sm text-zinc-400 mt-2">
-            Direct API integrations with Meta WhatsApp Cloud API, Google Calendar, Microsoft Graph Calendar, Instagram Graph API, Polar, and Supabase.
+            Direct API integrations with Meta WhatsApp Cloud API, Google Calendar, Microsoft Graph Calendar, Instagram Graph API, Creem, and Supabase.
           </p>
         </div>
 
@@ -2295,7 +2295,7 @@ export function StarXFlowLanding() {
           <div className="rounded-xl bg-[#061811] border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Google Calendar</div>
           <div className="rounded-xl bg-[#061811] border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Microsoft Graph</div>
           <div className="rounded-xl bg-[#061811] border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Instagram API</div>
-          <div className="rounded-xl bg-[#061811] border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Polar Subscriptions</div>
+          <div className="rounded-xl bg-[#061811] border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Creem Billing</div>
           <div className="rounded-xl bg-[#061811] border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Supabase RLS</div>
         </div>
 
@@ -2888,7 +2888,7 @@ export function StarXFlowLanding() {
         <div className="spatial-glass-card rounded-2xl p-6">
           <h3 className="text-base font-semibold text-white">What is StarX Flow?</h3>
           <p className="text-sm text-emerald-100/85 mt-2 leading-relaxed">
-            StarX Flow is an AI-powered Business Operating System designed for European service businesses. Its AI receptionist helps teams answer customer questions and book appointments through channels such as WhatsApp. It brings calendars, CRM, and workflow automation into the same workspace.
+            StarX Flow is an AI-powered Business Operating System designed for service businesses worldwide. Its AI receptionist helps teams answer customer questions and book appointments through channels such as WhatsApp. It brings calendars, CRM, and workflow automation into the same workspace.
           </p>
         </div>
 
@@ -2896,7 +2896,7 @@ export function StarXFlowLanding() {
         <div className="spatial-glass-card rounded-2xl p-6">
           <h3 className="text-base font-semibold text-white">Who is StarX Flow designed for?</h3>
           <p className="text-sm text-emerald-100/85 mt-2">
-            StarX Flow is designed for appointment-driven European service businesses, including:
+            StarX Flow is designed for appointment-driven service businesses worldwide, including:
           </p>
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 text-xs text-emerald-200">
             <li className="flex items-center gap-2"><span className="text-emerald-400">•</span><span>Gyms, fitness studios, and personal trainers</span></li>

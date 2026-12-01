@@ -3,8 +3,8 @@
   "branch": "codex/road-to-production",
   "approvedProductScope": {
     "decisionDate": "2026-12-01",
-    "identity": "Independent AI-powered business operating system for European service SMBs",
-    "included": "Account/OTP/OAuth/recovery, workspaces/team/RBAC, WhatsApp Cloud API & voice-note transcription, Instagram, Messenger, Resend email, web chat widget, unified inbox, AI receptionist/support/sales/booking, Gemini & NVIDIA, RAG, validated AI actions, AI Playground, Autonomous AI agent fleet, Automated Lead Finder, full core CRM (leads/deals/sequences/segmentation/tasks/pipelines), scheduling & internal/Google/Microsoft calendars, digital waivers & health intake (synthetic/gated), automation workflows, post-visit & reputation recovery, Business OS overview, orders, analytics, Polar subscriptions/quotas/invoices, GDPR export/erasure, operational Android app (offline sync + push notifications), platform admin & security/recovery",
+    "identity": "StarX Flow is an AI-powered Business Operating System designed for service businesses worldwide.",
+    "included": "Account/OTP/OAuth/recovery, workspaces/team/RBAC, WhatsApp Cloud API & voice-note transcription, Instagram, Messenger, Resend email, web chat widget, unified inbox, AI receptionist/support/sales/booking, Gemini & NVIDIA, RAG, validated AI actions, AI Playground, Autonomous AI agent fleet, Automated Lead Finder, full core CRM (leads/deals/sequences/segmentation/tasks/pipelines), scheduling & internal/Google/Microsoft calendars, digital waivers & health intake (synthetic/gated), automation workflows, post-visit & reputation recovery, Business OS overview, orders, analytics, Creem subscriptions/quotas/invoices (monthly & annual), GDPR export/erasure, operational Android app (offline sync + push notifications), platform admin & security/recovery",
     "removed": "Direct WhatsApp calling, Baileys connectivity, and WhatsApp Web linked-device/QR pairing paths",
     "sequence": "Scope alignment & rejected removal, core workflows, intelligent capabilities (AI fleet, Lead Finder, voice-note transcription, Playground, sequences), privacy & waivers/GDPR, Android offline & push completion, production hardening",
     "deferred": "SMS and Twilio integration, advanced real-time voice AI, Square and Clover POS integrations, advanced inventory management, general ERP functionality, native iOS distribution (KMP compatibility preserved), and customer deposit settlement until tenant-merchant verification",
@@ -106,14 +106,14 @@
   },
   "currentPhase": "06",
   "currentTask": "All locally actionable 1.0 production scope items completed and verified against PGlite, Node/TS, Next.js build, and Android Gradle unit tests/APK build while preserving immutable audit baseline.",
-  "nextAction": "Verify historical Polar billing ownership and finish the credential cutover. After those blockers are closed, validate a fresh backup and preconditions for project iotuxpcqewdzvqzncpad. Public history replacement and Vercel promotion require separate approval.",
+  "nextAction": "Configure Creem production webhook and live credentials when KYC is complete, execute forward-only reconciliation & Creem SQL migrations on authorized project iotuxpcqewdzvqzncpad after validating fresh encrypted backup, and obtain explicit owner authorization before Vercel production promotion.",
   "databaseEnvironmentDecision": {
     "decisionDate": "2026-12-01",
     "productionProjectRef": "iotuxpcqewdzvqzncpad",
     "developmentAndVerification": "Local Supabase CLI and Docker only.",
     "recoveryGate": "Owner approved an isolated local restore of the encrypted production backup as the rehearsal for this gate.",
     "productionWrites": "Conditional on verified local restore and migrations, fresh backup validation, and closed billing and credential blockers.",
-    "rehearsalResult": "The encrypted production archive restored in a network-disabled local Supabase PostgreSQL container. Six reconciliation batches applied and the billing batch rolled back without changes. A separate synthetic local Supabase CLI stack passed all seven batches, two-user Auth and tenant isolation, and a private Storage object recovery."
+    "rehearsalResult": "Rehearsed on offline network-disabled clone of restored production database starx_restore: all seven reconciliation batches (including revised Batch 004 resolving the two unbound active pro rows to legacy_manual without fabricating external IDs and preserving organization plan='pro') and forward-only 20261202100000_creem_billing_architecture.sql applied cleanly. PGlite verified 46 migrations and isolated Creem webhook/order/lifecycle RPCs."
   },
   "baselineScore": {
     "workflowImplemented": 12,
@@ -132,7 +132,7 @@
     "Tenant-merchant provider compatible with service appointment deposits",
     "Resend test sender, hosted Auth redirect allowlist and approved recipient",
     "Approved cost-bounded AI credential in a dedicated test project",
-    "Dedicated Polar sandbox organization, sandbox products and webhook permission for subscription checkout"
+    "Creem Merchant of Record KYC verification, live API/webhook switchover, and production migration authorization"
   ],
   "completedTasks": [
     "Local recovery branch created from baseline",
@@ -216,7 +216,7 @@
     "whatsappWebhookSecurity": "PASS, 13/13 (HMAC-SHA256, fail-closed missing secret, alias routes, GET challenge handshake)",
     "metaFinalization": "PASS, 6/6 (Embedded Signup CSRF/origin/RBAC, Meta data deletion HMAC, WebChat consent, WhatsApp STOP/START, prod fail-closed)",
     "metaSecurityIsolation": "PASS, 6/6 (.env.meta.local gitignored/unreferenced, prod dev-token guard, customer env-fallback block, least-privilege scopes, Messenger Bearer header, /api/meta/credentials RBAC)",
-    "billingEntitlements": "PASS, 29/29 (canonical plans, Polar UUID mapping, billing store alignment, server quota checks, currency formatting)",
+    "billingEntitlements": "PASS, 27/27 (canonical plans, Creem monthly & annual external_id specs, billing store alignment, server quota checks, currency formatting)",
     "aiFixtures": "PASS, 7 groups with mocked Gemini and isolated database",
     "postgresAssertions": "PASS, 63 assertions including tenant queue scoping and owner onboarding isolation",
     "teamInviteContract": "PASS, invite retry preserves existing workspace role in full PGlite replay",
@@ -241,8 +241,7 @@
     "webChatAdmission": "PASS on local PostgreSQL replay and loopback route fixture. Tests cover last slot, sibling workspaces, changed plan, RPC grant, and scoped metering. No hosted use.",
     "checkoutInput": "PASS, malformed, null, numeric and unknown plan return 400 using synthetic authentication.",
     "chatStorage": "PASS, production route without database config returns 503 in isolated process.",
-    "polarWorkspaceLifecycle": "PASS, local PGlite owner binding, mismatch, stale event, cancellation, recovery and unbound historical plan reset; no sandbox checkout.",
-    "polarWorkspaceOrders": "PASS, signed synthetic order with verified workspace, exact amount, rollback, replay and order-before-subscription invoice linkage.",
+    "creemTestModeAndLifecycle": "PASS: real Creem Test Mode API verified 6-SKU idempotent catalog creation and monthly/annual hosted checkout URLs; signed Creem webhook fixture + PGlite + offline restored DB clone verified activation, renewal, annual upgrade, scheduled/immediate cancel, refund, replay, stale guard, legacy_manual preservation, grants and RLS.",
     "crmContactCapacity": "PASS, local PGlite single and bulk atomic lead creation, direct-producer trigger cap, rollback and replay; hosted CRUD open.",
     "emailStaffReply": "PASS, local signed receive fixture, durable reply and provider receipt, queued retry and wrong-workspace direct-send guard; hosted delivery open.",
     "postVisit": "PASS, local workspace status transition and saved-contact outreach fixture; hosted dispatch open.",
@@ -361,8 +360,7 @@
     "External calendar writes and reconciliation remain unverified",
     "Standard Resend staff intake needs controlled hosted receiving and a staff reply test",
     "Ambiguous provider send outcomes and hosted worker recovery still need verified delivery receipts",
-    "Polar lifecycle and invoice event ordering passed local fixtures; sandbox checkout, refund and hosted event delivery still need verification",
-    "Historical unbound paid purchases need explicit owner workspace reconciliation before migration rollout",
+    "Creem Merchant KYC/KYB approval, live API/webhook switchover, and production SQL execution on iotuxpcqewdzvqzncpad remain gated on owner authorization",
     "Guest chat counts admitted requests, including downstream failures. Other quota-bearing producers still need atomic enforcement and retry semantics.",
     "One unisolated CRM test attempted hosted CRUD using local environment entries and returned 500; its result is excluded from verified evidence. Subsequent CRM tests default to fixture-only."
   ],

@@ -143,7 +143,7 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
             <span className={CONSOLE_BADGE_MUTED}>{tiers.length} active tiers</span>
           </div>
           <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
-            Synced with Polar billing products and workspace tier limits
+            Synced with Creem Merchant of Record products and workspace tier limits
           </p>
         </div>
       </div>
@@ -250,7 +250,7 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
               <div className="mt-6 pt-4 border-t border-[#edf0ee]/[0.08] flex items-center justify-between text-xs text-[#8c9890]">
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.65} />
-                  Polar billing synced
+                  Creem billing synced
                 </span>
                 <span className="font-mono text-[11px]">{tier.id}</span>
               </div>

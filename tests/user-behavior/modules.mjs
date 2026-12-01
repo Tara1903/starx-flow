@@ -21,12 +21,14 @@ export async function exerciseModules({run,page,context,base,nav,visit,button}) 
       assert.equal(requests.filter(x=>x.startsWith('POST ')).length,size);
     });
   }
-  await run('five integration setup dialogs close with Escape',async()=>{
+  await run('four available integration setup dialogs close with Escape and deferred SMS stays contained',async()=>{
     await nav('Channels');
+    await work.getByText('SMS / Twilio Gateway',{exact:true}).waitFor();
+    await work.getByText('Deferred',{exact:true}).waitFor();
     const connect = work.getByRole('button',{name:'Connect',exact:true});
     await connect.first().waitFor();
-    assert.equal(await connect.count(),5);
-    for(let i=0;i<5;i++) {
+    assert.equal(await connect.count(),4);
+    for(let i=0;i<4;i++) {
       await connect.nth(i).click();
       await page.locator('form').filter({hasText:/connect|embedded|Meta/i}).first().waitFor();
       await page.keyboard.press('Escape');
