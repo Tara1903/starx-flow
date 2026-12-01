@@ -16,6 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       canonical: getCanonicalUrl(`/resources/${deckId}`),
     },
     openGraph: {
+      siteName: SEO_CONFIG.siteName,
       title: `${pageMeta.title} | ${SEO_CONFIG.siteName}`,
       description: pageMeta.description,
       url: getCanonicalUrl(`/resources/${deckId}`),

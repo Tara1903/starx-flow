@@ -1,7 +1,7 @@
 # STARX FLOW — CUSTOM CURSOR 2.0 QA & VERIFICATION REPORT
 
 **Status:** Completed and verified across Chromium, Firefox, and WebKit on Windows (`next build` + `next start`).  
-**Scope Exclusion Verified:** StarX Alpha Labs and the `/collections` route (`160` business demos) were not modified and explicitly exclude the Custom Cursor 2.0 runtime.
+**Scope Exclusion Verified:** The `/collections` route (160 business demos) was left untouched and excluded from the Custom Cursor 2.0 runtime.
 
 ---
 
@@ -54,7 +54,7 @@ All checks executed against the final production bundle (`npm run build`):
 
 1. **`npm run typecheck` + `npm run build`:** Exit code `0` (`✓ Generating static pages using 11 workers (114/114)`, zero TS or bundler errors).
 2. **`npx tsx tests/test-cursor-2.spec.ts` (Custom Cursor 2.0 Playwright Suite):** **50 passed, 0 failed**
-   - Chromium Desktop (`1440x900`): `/cursor-playground` production restriction enforced when `?qa=verify` omitted; strictly 2 tracking elements (`1` dot, `1` ring); `0.00px` inner dot accuracy; delayed outer ring trail (`lag=560.33px` mid-jump -> `0.17px` settled); direction reversal (`0.00px`); hover enlargement (`52.0px`); contextual label (`VIEW`); zero hover flicker across child spans/icons; `primary`/`secondary`/`outline`/`white`/`danger` + keyboard `:focus-visible` color inversions; click compression & release; subdued disabled cursor; bounded magnetic pull (`13.91px 9.6px`) & origin return (`0`); localized `CursorSpotlight` CSS vars without bleed; native cursor restoration (`text`) on inputs & 8-char OTP typing; Home `/` active; StarX Alpha Labs `/collections` excluded (`0` dots, `0` rings, no `starx-cursor-enabled`); `0` page errors.
+   - Chromium Desktop (`1440x900`): `/cursor-playground` production restriction enforced when `?qa=verify` omitted; strictly 2 tracking elements (`1` dot, `1` ring); `0.00px` inner dot accuracy; delayed outer ring trail (`lag=560.33px` mid-jump -> `0.17px` settled); direction reversal (`0.00px`); hover enlargement (`52.0px`); contextual label (`VIEW`); zero hover flicker across child spans/icons; `primary`/`secondary`/`outline`/`white`/`danger` + keyboard `:focus-visible` color inversions; click compression & release; subdued disabled cursor; bounded magnetic pull (`13.91px 9.6px`) & origin return (`0`); localized `CursorSpotlight` CSS vars without bleed; native cursor restoration (`text`) on inputs & 8-char OTP typing; Home `/` active; `/collections` excluded (`0` dots, `0` rings, no `starx-cursor-enabled`); `0` page errors.
    - Reduced Motion (`reducedMotion: 'reduce'`): outer ring snaps cleanly (`0.00px` trailing lag).
    - Touch & Responsive Viewports (`390x844`, `360x800`, `320x568`, `768x1024`): custom cursor disabled, `0px` horizontal overflow.
    - Firefox Desktop (`1440x900`): all dual-layer physics, direction reversal (`0.00px`), settling (`1.32px`), native cursor hide, and error checks passed (`0` page errors).

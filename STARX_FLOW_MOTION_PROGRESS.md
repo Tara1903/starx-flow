@@ -2,7 +2,7 @@
 
 - **Current Phase:** ALL 9 PHASES COMPLETED AND VERIFIED
 - **Branch:** `feat/master-redesign`
-- **Target Product:** StarX Flow (`https://starx-flow.runs-on.dev`) — StarX Alpha Labs (`/collections` & 160 demos) strictly excluded.
+- **Target Product:** StarX Flow (`https://starx-flow.runs-on.dev`). The `/collections` route and its 160 demos were excluded.
 
 ---
 
@@ -39,7 +39,7 @@
 - **Internal Admin Routes:**
   - `/admin` (`src/app/admin/page.tsx`), `/admin/login`, `/admin/setup`
 - **Strictly Excluded:**
-  - `/collections` & `src/components/collection/*` (StarX Alpha Labs & 160 demos) — untouched.
+  - `/collections` & `src/components/collection/*` (160 demos) were left untouched.
 
 #### 3. Existing Component & Motion Baseline Audit
 - **Custom Cursor 2.0 (`src/cursor/*`):** Verified live in production (`66/66` Playwright tests passing; `6px` `0ms` inner dot, filled translucent emerald outer orb, button color inversion + localized outer-orb button spotlight + magnetic pull + `/collections` exclusion). Preserved verbatim and integrated seamlessly.
@@ -201,7 +201,7 @@ Measured via Chromium CDP against local production build (`next start -p 3099`):
 - **End-to-End Motion Test Suite (`tests/test-motion-1.spec.ts`):**
   - Verified 28/28 assertions across 8 comprehensive suites (Desktop Navbar & Sidebar dock expansion, Mobile floating navigation, Hero preview mode tabs, DualSegmentValue storytelling & Admin tabs, Pricing ROI & Competitor/Industry magnetic CTAs + FAQ accordions, 8-character OTP input typing & celebration wave, Admin login error alert, Reduced Motion safety).
 - **Custom Cursor 2.0 Regression Suite (`tests/test-cursor-2.spec.ts`):**
-  - Verified 66/66 assertions across Chromium Desktop, Firefox Desktop, WebKit Desktop, Touch/Responsive profiles (320, 360, 390, 768), Reduced Motion, 150% Zoom, translucent emerald outer orb, localized button spotlight, and StarX Alpha Labs exclusion.
+  - Verified 66/66 assertions across Chromium Desktop, Firefox Desktop, WebKit Desktop, Touch/Responsive profiles (320, 360, 390, 768), Reduced Motion, 150% Zoom, translucent emerald outer orb, localized button spotlight, and exclusion of the `/collections` route.
 - **Comprehensive Quality & Governance Verifications:**
   - `npm run build`: **PASSED** (114/114 static & dynamic routes compiled in 13.0s).
   - `npm run test:visual`: **PASSED** (92/92 visual regression tests passed with 0px horizontal overflow across all viewports).

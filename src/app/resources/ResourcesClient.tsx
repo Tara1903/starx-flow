@@ -39,14 +39,14 @@ export function ResourcesClient() {
       title: "How Gyms Can Automate Member Onboarding & Retention",
       category: "Member Engagement",
       readTime: "6 min read",
-      desc: "Learn step-by-step how to utilize WhatsApp AI workflows to onboard new gym members, capture waivers, and trigger trial-to-membership conversions automatically.",
+      desc: "Learn step-by-step how to utilize WhatsApp AI workflows to welcome new gym members, confirm trial sessions, and follow up after a visit.",
     },
     {
       slug: "spa-no-shows",
       title: "Reducing Spa & Salon No-Shows by 90% via WhatsApp Chatbots",
       category: "Operations",
       readTime: "5 min read",
-      desc: "Explore how automated deposit collection, double-confirmation WhatsApp threads, and simple click-to-reschedule options secure your daily calendar slots.",
+      desc: "Explore how WhatsApp appointment confirmations, reminders, and rescheduling can reduce empty calendar slots.",
     },
     {
       slug: "clinic-receptionist",
@@ -71,7 +71,7 @@ export function ResourcesClient() {
     },
     {
       slug: "calendar-integration",
-      title: "Square & Clover Calendar Integration: A Guide to Roster Optimization",
+      title: "Google Calendar & Outlook Integration: A Guide to Roster Management",
       category: "Integrations",
       readTime: "5 min read",
       desc: "How to synchronize employee shifts, treatment rooms, and calendar availability across multiple booking tools to ensure zero double-bookings.",

@@ -115,7 +115,7 @@ During visual and console inspection, one notable runtime defect was isolated an
   - Outline: Transparent outline inverts to solid emerald fill.
   - White: White button inverts to deep obsidian dark fill.
   - Destructive: Low-opacity red inverts to high-contrast alert red.
-- **Safety Fallbacks:** Automatically disabled on touch viewports (`320px`, `360px`, `390px`, `768px`); native text cursor (I-beam) restored immediately over text inputs and OTP slots; strictly excluded on StarX Alpha Labs (`/collections`).
+- **Safety Fallbacks:** Automatically disabled on touch viewports (`320px`, `360px`, `390px`, `768px`); native text cursor (I-beam) restored immediately over text inputs and OTP slots; excluded on the `/collections` route.
 
 ---
 

@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
-import Script from 'next/script';
+import { JsonLd, faqPageSchema, softwareApplicationSchema, webPageSchema } from '@/components/seo/SchemaMarkup';
 import { SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
 import { LandingCTAButtons } from '@/components/seo/LandingCTAButtons';
 import { 
@@ -9,12 +9,13 @@ import {
 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'AI Automation for Business | Autonomous Operating System | StarX-Flow',
-  description: 'Deploy AI business automation in under 5 minutes. StarX-Flow unifies 24/7 conversational AI, WhatsApp booking, Google Calendar sync, and operational workflows.',
+  title: 'AI Automation for Business | Autonomous Operating System | StarX Flow',
+  description: 'Deploy AI business automation in under 5 minutes. StarX Flow unifies 24/7 conversational AI, WhatsApp booking, Google Calendar sync, and operational workflows.',
   alternates: {
     canonical: getCanonicalUrl('/ai-automation'),
   },
   openGraph: {
+    siteName: SEO_CONFIG.siteName,
     title: `AI Automation for Business | ${SEO_CONFIG.siteName}`,
     description: 'Deploy AI business automation in under 5 minutes. Unify conversational AI, WhatsApp booking, Google Calendar sync, and workflows.',
     url: getCanonicalUrl('/ai-automation'),
@@ -34,19 +35,19 @@ const faqs = [
     answer: "AI business automation is the application of large language models, generative AI, and autonomous software agents to handle customer communication, appointment booking, CRM updates, and repetitive operational tasks without manual human effort."
   },
   {
-    question: "How does StarX-Flow differ from traditional automation tools like Zapier?",
-    answer: "Traditional tools like Zapier connect APIs via rigid 'if-this-then-that' rules requiring multi-step configurations and separate subscriptions. StarX-Flow is an all-in-one autonomous AI operating system featuring native conversational AI on WhatsApp and Instagram, a RAG knowledge engine, real-time two-way calendar booking, and an omnichannel team inbox."
+    question: "How does StarX Flow differ from traditional automation tools like Zapier?",
+    answer: "Traditional tools like Zapier connect APIs via rigid 'if-this-then-that' rules requiring multi-step configurations and separate subscriptions. StarX Flow is an all-in-one autonomous AI operating system featuring native conversational AI on WhatsApp and Instagram, a RAG knowledge engine, real-time two-way calendar booking, and an omnichannel team inbox."
   },
   {
-    question: "How quickly can my business deploy StarX-Flow?",
+    question: "How quickly can my business deploy StarX Flow?",
     answer: "Most businesses go live in under 5 minutes: connect your calendar (Google Calendar or Outlook), upload your services and FAQs into the knowledge base, and pair your WhatsApp or Instagram account."
   },
   {
-    question: "What language models power StarX-Flow's AI automation?",
-    answer: "StarX-Flow utilizes a resilient multi-tier LLM architecture combining Google Gemini 2.0 Flash for low-latency reasoning with NVIDIA NIM (DeepSeek v4.1 Flash), backed by an autonomous deterministic rule engine to ensure zero downtime."
+    question: "What language models power StarX Flow's AI automation?",
+    answer: "StarX Flow utilizes a resilient multi-tier LLM architecture combining Google Gemini 2.0 Flash for low-latency reasoning with NVIDIA NIM (DeepSeek v4.1 Flash), backed by an autonomous deterministic rule engine to ensure zero downtime."
   },
   {
-    question: "Does StarX-Flow require any software downloads for my clients?",
+    question: "Does StarX Flow require any software downloads for my clients?",
     answer: "No. Your clients interact with your business naturally using the messaging apps they already have on their phones, such as WhatsApp and Instagram, or via your website chat widget."
   }
 ];
@@ -54,11 +55,7 @@ const faqs = [
 export default function AIAutomationPage() {
   const jsonLd = [
     {
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      name: "AI Automation for Business",
-      description: "Autonomous AI business automation platform for modern businesses.",
-      url: getCanonicalUrl('/ai-automation'),
+      ...webPageSchema(getCanonicalUrl('/ai-automation'), "AI Automation for Business", "Autonomous AI business automation platform for modern businesses."),
       breadcrumb: {
         "@type": "BreadcrumbList",
         itemListElement: [
@@ -67,30 +64,8 @@ export default function AIAutomationPage() {
         ]
       }
     },
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      name: SEO_CONFIG.siteName,
-      applicationCategory: "BusinessApplication",
-      operatingSystem: "Web",
-      description: "AI business automation platform automating customer care, calendar scheduling, and business workflows.",
-      offers: {
-        "@type": "AggregateOffer",
-        priceCurrency: "EUR",
-        lowPrice: "49",
-        highPrice: "297",
-        offerCount: "3"
-      }
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: faqs.map(f => ({
-        "@type": "Question",
-        name: f.question,
-        acceptedAnswer: { "@type": "Answer", text: f.answer }
-      }))
-    }
+    softwareApplicationSchema(),
+    faqPageSchema(faqs),
   ];
 
   return (
@@ -114,12 +89,7 @@ export default function AIAutomationPage() {
       />
 
       {jsonLd.map((schema, i) => (
-        <Script
-          key={i}
-          id={`schema-ai-automation-${i}`}
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-        />
+        <JsonLd key={i} data={schema} />
       ))}
 
       <div className="flex-1">

@@ -1,7 +1,7 @@
 # STARX FLOW — FLAGSHIP MOTION & INTERACTION DESIGN SYSTEM 1.0
 
 **Scope:** StarX Flow (`https://starx-flow.runs-on.dev`) across Public Website, Authentication & 8-Character OTP, Authenticated Dashboard Workspace, and Internal Administration.  
-**Exclusions:** StarX Alpha Labs (`/collections` & 160 demos) is completely isolated and never inherits these tokens or wrappers.
+**Exclusions:** The `/collections` route and its 160 demos are isolated from these tokens and wrappers.
 
 ---
 

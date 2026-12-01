@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
-import Script from 'next/script';
+import { JsonLd, faqPageSchema, softwareApplicationSchema, webPageSchema } from '@/components/seo/SchemaMarkup';
 import { SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
 import { LandingCTAButtons } from '@/components/seo/LandingCTAButtons';
 import { 
@@ -9,12 +9,13 @@ import {
 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'AI Agents for Business Automation | Autonomous Workforce | StarX-Flow',
+  title: 'AI Agents for Business Automation | Autonomous Workforce | StarX Flow',
   description: 'Deploy autonomous AI agents that perform real business actions: scheduling appointments, updating CRM records, processing orders, and orchestrating operational workflows.',
   alternates: {
     canonical: getCanonicalUrl('/ai-agents'),
   },
   openGraph: {
+    siteName: SEO_CONFIG.siteName,
     title: `AI Agents for Business Automation | ${SEO_CONFIG.siteName}`,
     description: 'Deploy autonomous AI agents that perform real business actions: scheduling appointments, updating CRM records, and orchestrating workflows.',
     url: getCanonicalUrl('/ai-agents'),
@@ -34,8 +35,8 @@ const faqs = [
     answer: "AI agents for business are autonomous software entities powered by large language models that understand context, evaluate goals, and execute real actions through tool calling and API integrations — such as booking calendar slots, looking up customer history, or updating CRM tags."
   },
   {
-    question: "How do StarX-Flow AI agents differ from standard AI chatbots?",
-    answer: "Standard chatbots only return static text or basic answers. StarX-Flow AI agents possess executable operational tools: they can query live Google Calendar availability, execute ISO-8601 conflict checks, create verified appointments, update customer profiles, and trigger automated event workflows."
+    question: "How do StarX Flow AI agents differ from standard AI chatbots?",
+    answer: "Standard chatbots only return static text or basic answers. StarX Flow AI agents possess executable operational tools: they can query live Google Calendar availability, execute ISO-8601 conflict checks, create verified appointments, update customer profiles, and trigger automated event workflows."
   },
   {
     question: "What tools and actions can the AI agents perform?",
@@ -47,18 +48,14 @@ const faqs = [
   },
   {
     question: "Do I need engineering skills or Python to configure AI agents?",
-    answer: "No. While developer frameworks like LangChain or AutoGen require code, StarX-Flow provides a complete, visual no-code interface where you configure roles, tone, knowledge, and tool permissions in minutes."
+    answer: "No. While developer frameworks like LangChain or AutoGen require code, StarX Flow provides a complete, visual no-code interface where you configure roles, tone, knowledge, and tool permissions in minutes."
   }
 ];
 
 export default function AIAgentsPage() {
   const jsonLd = [
     {
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      name: "AI Agents for Business Automation",
-      description: "Autonomous AI agents and workforce for business operations, scheduling, and customer communication.",
-      url: getCanonicalUrl('/ai-agents'),
+      ...webPageSchema(getCanonicalUrl('/ai-agents'), "AI Agents for Business Automation", "Autonomous AI agents and workforce for business operations, scheduling, and customer communication."),
       breadcrumb: {
         "@type": "BreadcrumbList",
         itemListElement: [
@@ -67,30 +64,8 @@ export default function AIAgentsPage() {
         ]
       }
     },
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      name: "StarX-Flow Autonomous AI Agents",
-      applicationCategory: "BusinessApplication",
-      operatingSystem: "Web",
-      description: "Autonomous AI agents with tool calling capabilities for calendar booking, CRM updates, and workflow execution.",
-      offers: {
-        "@type": "AggregateOffer",
-        priceCurrency: "EUR",
-        lowPrice: "49",
-        highPrice: "297",
-        offerCount: "3"
-      }
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: faqs.map(f => ({
-        "@type": "Question",
-        name: f.question,
-        acceptedAnswer: { "@type": "Answer", text: f.answer }
-      }))
-    }
+    softwareApplicationSchema(),
+    faqPageSchema(faqs),
   ];
 
   return (
@@ -114,12 +89,7 @@ export default function AIAgentsPage() {
       />
 
       {jsonLd.map((schema, i) => (
-        <Script
-          key={i}
-          id={`schema-agents-${i}`}
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-        />
+        <JsonLd key={i} data={schema} />
       ))}
 
       <div className="flex-1">

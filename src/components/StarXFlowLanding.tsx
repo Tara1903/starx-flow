@@ -87,7 +87,7 @@ const capabilityDetails = [
   { title: '24/7 WhatsApp Bookings', subtitle: 'Native conversational booking flow inside WhatsApp with instant slot selection and calendar locking.' },
   { title: 'No-Show Prevention', subtitle: 'Automated 24h and 2h WhatsApp reminders with one-tap confirmation or instant waitlist backfill.' },
   { title: 'Google Review Booster', subtitle: 'Automatically sends a personalized review link via WhatsApp 1 hour after appointment completion.' },
-  { title: 'Staff Calendar Sync', subtitle: 'Two-way real-time sync with Google Calendar, Apple iCloud, and Outlook for every team member.' },
+  { title: 'Staff Calendar Sync', subtitle: 'Two-way real-time sync with Google Calendar and Microsoft Outlook for every team member.' },
   { title: 'WhatsApp Intake Forms', subtitle: 'Collect client preferences, consent forms, and consultation notes right inside the chat thread.' },
   { title: 'Unified Service CRM & Audit Trail', subtitle: 'Complete chronological history of every message, booking, provider note, and visit outcome.' }
 ];
@@ -872,7 +872,7 @@ export function StarXFlowLanding() {
             className="pos-auto font-mono"
             style={{ '--x': 72, '--y': 174, fontSize: 'calc(12 * var(--u))', fontWeight: 500, letterSpacing: 'calc(0.5 * var(--u))', color: '#86efac', whiteSpace: 'nowrap' } as React.CSSProperties}
           >
-            Autonomous WhatsApp Receptionist &amp; Booking Infrastructure
+            AI Business Operating System
           </div>
 
           {/* Editorial Main Headline */}
@@ -891,8 +891,8 @@ export function StarXFlowLanding() {
             className="pos-auto m-0"
             style={{ '--x': 72, '--y': 368, fontSize: 'calc(18.2 * var(--u))', lineHeight: '1.45', fontWeight: 400, color: 'rgba(216, 236, 225, 0.88)' } as React.CSSProperties}
           >
-            AI-powered communication, bookings, and operations<br/>
-            — connected in one intelligent environment.
+            StarX Flow is an AI-powered Business Operating System<br/>
+            designed for European service businesses.
           </p>
 
           {/* Hero Primary CTA & Secondary CTA */}
@@ -2579,7 +2579,7 @@ export function StarXFlowLanding() {
           Engineered for Solo Operators and Growing Practices
         </h2>
         <p className="text-sm sm:text-base text-emerald-100/80 mt-3 leading-relaxed">
-          Whether you operate a solo clinic chair or coordinate a multi-staff wellness center, StarX-Flow provides the exact operational infrastructure you need without commission markups.
+          Whether you operate a solo clinic chair or coordinate a multi-staff wellness center, StarX Flow provides the exact operational infrastructure you need without commission markups.
         </p>
       </div>
 
@@ -2594,7 +2594,7 @@ export function StarXFlowLanding() {
               Small Businesses &amp; Solo Practices
             </h3>
             <p className="text-sm text-emerald-100/80 mt-2 leading-relaxed">
-              Eliminate missed appointments when you are busy treating clients. StarX-Flow acts as your full-time digital front desk with zero setup complexity.
+              Eliminate missed appointments when you are busy treating clients. StarX Flow acts as your full-time digital front desk with zero setup complexity.
             </p>
 
             <ul className="space-y-3.5 mt-6 text-sm text-emerald-100/90">
@@ -2663,7 +2663,7 @@ export function StarXFlowLanding() {
           </div>
 
           <div className="mt-8 pt-5 border-t border-emerald-500/20 flex flex-wrap items-center justify-between gap-4">
-            <span className="text-xs font-medium text-emerald-200">Pro plan from $99/mo (€97/mo) • Enterprise RLS security</span>
+            <span className="text-xs font-medium text-emerald-200">Pro plan at $99/mo • Workspace data isolation</span>
             <a
               href="#scene-guarantees"
               className="px-5 py-2.5 rounded-full text-xs font-semibold text-emerald-100 border border-emerald-400/45 hover:bg-emerald-500/20 transition-colors"
@@ -2687,7 +2687,7 @@ export function StarXFlowLanding() {
           Engineered for trust. Built for operational independence.
         </h2>
         <p className="text-sm sm:text-base text-emerald-100/80 mt-3 leading-relaxed">
-          Independent service businesses depend on precision booking and client trust. Here are the core technical guarantees built into StarX-Flow.
+          Independent service businesses depend on precision booking and client trust. Here are the core technical guarantees built into StarX Flow.
         </p>
       </div>
 
@@ -2720,7 +2720,7 @@ export function StarXFlowLanding() {
             </span>
             <h3 className="text-xl font-semibold text-white mt-4">100% Direct Client Ownership</h3>
             <p className="text-sm text-emerald-100/80 mt-2.5 leading-relaxed">
-              Unlike marketplace directories that pool your clients into public aggregators and cross-sell competitors, StarX-Flow stores your contacts, conversations, and appointments in your private tenant database with Row Level Security.
+              Unlike marketplace directories that pool your clients into public aggregators and cross-sell competitors, StarX Flow stores your contacts, conversations, and appointments in your private tenant database with Row Level Security.
             </p>
           </div>
           <button
@@ -2740,7 +2740,7 @@ export function StarXFlowLanding() {
             </span>
             <h3 className="text-xl font-semibold text-white mt-4">Predictable Flat-Rate Pricing</h3>
             <p className="text-sm text-emerald-100/80 mt-2.5 leading-relaxed">
-              StarX-Flow charges a flat monthly software subscription [$29 to $99/mo] with no per-booking fees or hidden percentages. When your clinic, gym, or salon grows, your software bill remains flat and predictable.
+              StarX Flow charges a flat monthly software subscription [$29 to $99/mo] with no per-booking fees or hidden percentages. When your clinic, gym, or salon grows, your software bill remains flat and predictable.
             </p>
           </div>
           <a
@@ -2879,24 +2879,24 @@ export function StarXFlowLanding() {
       <div className="text-center max-w-3xl mx-auto">
         <div className="eyebrow-emerald">Product Intelligence &amp; FAQs</div>
         <h2 className="font-editorial text-4xl sm:text-5xl font-normal text-white mt-2">
-          Everything you need to know about StarX-Flow.
+          Everything you need to know about StarX Flow.
         </h2>
       </div>
 
       <div className="space-y-4 mt-10">
         {/* FAQ 1 */}
         <div className="spatial-glass-card rounded-2xl p-6">
-          <h3 className="text-base font-semibold text-white">What is StarX-Flow?</h3>
+          <h3 className="text-base font-semibold text-white">What is StarX Flow?</h3>
           <p className="text-sm text-emerald-100/85 mt-2 leading-relaxed">
-            StarX-Flow is an AI-powered workflow automation platform built for local service businesses. It provides a 24/7 WhatsApp AI receptionist that handles bookings, scheduling, client intake, and customer support automatically — replacing the need for traditional front-desk staff. StarX-Flow integrates with Google Calendar and Microsoft Outlook for real-time calendar synchronization.
+            StarX Flow is an AI-powered Business Operating System designed for European service businesses. Its AI receptionist helps teams answer customer questions and book appointments through channels such as WhatsApp. It brings calendars, CRM, and workflow automation into the same workspace.
           </p>
         </div>
 
         {/* FAQ 2 */}
         <div className="spatial-glass-card rounded-2xl p-6">
-          <h3 className="text-base font-semibold text-white">Who is StarX-Flow designed for?</h3>
+          <h3 className="text-base font-semibold text-white">Who is StarX Flow designed for?</h3>
           <p className="text-sm text-emerald-100/85 mt-2">
-            StarX-Flow is purpose-built for appointment-driven local service businesses, including:
+            StarX Flow is designed for appointment-driven European service businesses, including:
           </p>
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 text-xs text-emerald-200">
             <li className="flex items-center gap-2"><span className="text-emerald-400">•</span><span>Gyms, fitness studios, and personal trainers</span></li>
@@ -2909,33 +2909,33 @@ export function StarXFlowLanding() {
 
         {/* FAQ 3 */}
         <div className="spatial-glass-card rounded-2xl p-6">
-          <h3 className="text-base font-semibold text-white">How does StarX-Flow work?</h3>
-          <p className="text-sm text-emerald-100/85 mt-2">StarX-Flow works in three simple steps:</p>
+          <h3 className="text-base font-semibold text-white">How does StarX Flow work?</h3>
+          <p className="text-sm text-emerald-100/85 mt-2">StarX Flow works in three simple steps:</p>
           <ol className="space-y-2 mt-3 text-xs text-emerald-100/90 list-decimal list-inside">
-            <li><strong className="text-white">Connect your calendar</strong> — Sync Google Calendar, Outlook, Square, or Clover in one click.</li>
+            <li><strong className="text-white">Connect your calendar</strong> — Sync Google Calendar or Microsoft Outlook.</li>
             <li><strong className="text-white">Configure your AI receptionist</strong> — Enter your services, staff schedule, pricing, and FAQs into the dashboard.</li>
-            <li><strong className="text-white">Go live on WhatsApp</strong> — Clients message your WhatsApp number. The AI checks availability, books the slot, collects intake details, and sends calendar confirmations — all in under 2 seconds.</li>
+            <li><strong className="text-white">Go live on WhatsApp</strong> — Clients message your WhatsApp number. The AI checks availability, books the slot, and sends calendar confirmations.</li>
           </ol>
         </div>
 
         {/* FAQ 4 */}
         <div className="spatial-glass-card rounded-2xl p-6">
-          <h3 className="text-base font-semibold text-white">Why use StarX-Flow instead of traditional booking systems?</h3>
+          <h3 className="text-base font-semibold text-white">Why use StarX Flow instead of traditional booking systems?</h3>
           <p className="text-sm text-emerald-100/85 mt-2 leading-relaxed">
-            Traditional booking systems require clients to visit external websites, create accounts, and navigate complex calendars — leading to high drop-off rates. StarX-Flow eliminates this friction by meeting clients on WhatsApp, the messaging app they already use daily. With flat monthly pricing (no booking commissions), sub-2-second AI response times, and full client data ownership, StarX-Flow helps businesses recover an estimated 75% of previously missed leads while saving 30+ hours per month on admin tasks.
+            Traditional booking systems require clients to visit external websites, create accounts, and navigate complex calendars — leading to high drop-off rates. StarX Flow eliminates this friction by meeting clients on WhatsApp, the messaging app they already use daily. With flat monthly pricing (no booking commissions), sub-2-second AI response times, and full client data ownership, StarX Flow helps businesses recover an estimated 75% of previously missed leads while saving 30+ hours per month on admin tasks.
           </p>
         </div>
 
         {/* FAQ 5 */}
         <div className="spatial-glass-card rounded-2xl p-6">
-          <h3 className="text-base font-semibold text-white">What makes StarX-Flow different from competitors?</h3>
-          <p className="text-sm text-emerald-100/85 mt-2">StarX-Flow stands apart through five key differentiators:</p>
+          <h3 className="text-base font-semibold text-white">What makes StarX Flow different from competitors?</h3>
+          <p className="text-sm text-emerald-100/85 mt-2">StarX Flow stands apart through five key differentiators:</p>
           <ul className="space-y-2 mt-3 text-xs text-emerald-100/90">
             <li><strong className="text-emerald-300">WhatsApp-native:</strong> No app downloads or account creation required for clients</li>
             <li><strong className="text-emerald-300">Zero commissions:</strong> Flat subscription pricing — you keep 100% of your service revenue</li>
             <li><strong className="text-emerald-300">Sub-2-second response:</strong> AI engages leads at peak intent before they move to competitors</li>
             <li><strong className="text-emerald-300">Direct client ownership:</strong> Full CRM with booking history, unlike marketplace aggregators</li>
-            <li><strong className="text-emerald-300">Enterprise features for SMBs:</strong> Multi-calendar sync, POS integration, and HIPAA compliance</li>
+            <li><strong className="text-emerald-300">Enterprise features for SMBs:</strong> Calendar sync, a shared inbox, and workspace data isolation</li>
           </ul>
         </div>
 

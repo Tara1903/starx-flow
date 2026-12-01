@@ -1,7 +1,8 @@
 import sitemap from '../src/app/sitemap';
 import robots from '../src/app/robots';
 import { SEO_CONFIG, PAGE_META } from '../src/lib/seoConfig';
-import { organizationSchema, websiteSchema, softwareApplicationSchema } from '../src/components/seo/SchemaMarkup';
+import { organizationSchema, websiteSchema, softwareApplicationSchema, productSchema } from '../src/components/seo/SchemaMarkup';
+import { CANONICAL_PLANS } from '../src/lib/plans';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -125,8 +126,10 @@ async function runSeoGovernanceTests() {
     'llms.txt references canonical production domain'
   );
   assert(
-    llmsContent.includes('Starter') && llmsContent.includes('Pro') && llmsContent.includes('Enterprise'),
-    'llms.txt documents active commercial tiers: Starter ($29), Pro ($59), Enterprise ($99)'
+    [CANONICAL_PLANS.starter, CANONICAL_PLANS.growth, CANONICAL_PLANS.pro].every(
+      ({ name, price }) => llmsContent.includes(`**${name}** ($${price}/mo)`)
+    ),
+    'llms.txt documents the active Polar plan names and prices'
   );
   assert(
     llmsContent.includes('Polar Payments Inc.'),
@@ -167,7 +170,7 @@ async function runSeoGovernanceTests() {
   console.log('\n--- Domain F: Structured Data & Schema.org Graph Validity ---');
   const org = organizationSchema();
   assert(
-    org['@type'] === 'Organization' && org.name === 'StarX-Flow' && org.url === 'https://starx-flow.runs-on.dev',
+    org['@type'] === 'Organization' && org.name === 'StarX Flow' && org.url === 'https://starx-flow.runs-on.dev',
     'Organization schema contains accurate name, type, and canonical URL'
   );
   assert(
@@ -177,11 +180,13 @@ async function runSeoGovernanceTests() {
 
   const website = websiteSchema();
   assert(
-    website['@type'] === 'WebSite' && website.name === 'StarX-Flow',
-    'WebSite schema contains valid SearchAction and canonical ID'
+    website['@type'] === 'WebSite' && website.name === 'StarX Flow' &&
+      website['@id'] === `${SEO_CONFIG.siteUrl}/#website` &&
+      website.publisher['@id'] === org['@id'],
+    'WebSite schema references the canonical StarX Flow publisher'
   );
 
-  const software = softwareApplicationSchema();
+  const software = softwareApplicationSchema(true);
   assert(
     software['@type'] === 'SoftwareApplication' && (software as any).applicationCategory === 'BusinessApplication',
     'SoftwareApplication schema defines BusinessApplication category'
@@ -189,6 +194,18 @@ async function runSeoGovernanceTests() {
   assert(
     (software as any).aggregateRating === undefined,
     'SoftwareApplication schema does NOT contain fabricated AggregateRating'
+  );
+  const product = productSchema();
+  assert(
+    software.name === 'StarX Flow' &&
+      software.publisher['@id'] === org['@id'] &&
+      product['@id'] === software['@id'] &&
+      product.brand.name === org.name &&
+      product.offers.seller['@id'] === org['@id'] &&
+      software.offers?.priceCurrency === CANONICAL_PLANS.starter.currency &&
+      software.offers.lowPrice === CANONICAL_PLANS.starter.price &&
+      software.offers.highPrice === CANONICAL_PLANS.pro.price,
+    'Software and product markup identify the same product, organization, and commercial plans'
   );
 
   console.log('\n----------------------------------------------------------------');

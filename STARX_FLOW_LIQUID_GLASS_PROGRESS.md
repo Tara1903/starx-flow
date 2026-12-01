@@ -3,7 +3,7 @@
 - **Current Phase:** COMPLETE (All 9 Phases Verified & Released)
 - **Branch:** `feat/master-redesign`
 - **Target URL:** `https://starx-flow.runs-on.dev`
-- **Exclusion Compliance:** StarX Alpha Labs (`/collections` & 160 demos) strictly untouched.
+- **Exclusion Compliance:** The `/collections` route and its 160 demos were left untouched.
 
 ---
 

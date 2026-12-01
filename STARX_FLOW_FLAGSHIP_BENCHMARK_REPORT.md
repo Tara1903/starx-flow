@@ -131,7 +131,7 @@ StarX Flow’s Custom Cursor 2.0 (`src/cursor/*`) is an integral differentiator 
   - Disabled automatically on touch devices (`(pointer: coarse)` or viewport `<= 1024px`).
   - In reduced-motion mode (`prefers-reduced-motion: reduce`), the outer orb snaps directly to the inner dot (`lag = 0.00px`).
   - Preserves native text I-beam on inputs (`input`, `textarea`, `[contenteditable]`).
-  - Strictly excluded from `/collections` (StarX Alpha Labs).
+  - Strictly excluded from `/collections`.
 - **Verification Status:** **100% Passing (66/66 Playwright assertions across Chromium, Firefox, WebKit, and touch matrices in `tests/test-cursor-2.spec.ts`).**
 
 ---
