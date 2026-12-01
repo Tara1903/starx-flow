@@ -187,6 +187,7 @@
     "migrationReplay": "PASS, 42 local migration files in PostgreSQL compatibility replay, including workspace task and order RLS; not a hosted Supabase migration.",
     "workspaceTasks": "PASS, local PostgreSQL member/personal read isolation and server-only write grants; TypeScript and lint pass. Hosted task CRUD and full team journey remain open.",
     "workspaceOrders": "PASS, local PostgreSQL workspace/personal read isolation and server-only write grants; TypeScript and lint pass. Operational API computes totals and disallows manual settlement writes. Hosted order CRUD and authoritative payment/invoice proof remain open.",
+    "webChatEmbed": "PASS, local cross-origin Chromium fixture loads the script without an iframe, sends with selected workspace, reuses guest token after reload and displays provider failure honestly. Synthetic HMAC tests reject tamper, expiry and cross-workspace continuation. Hosted installation, inbox readback and verified returning-customer identity remain open.",
     "mobileParity": "PASS, offline Android debug build after scoped CRM, calendar, inbox and dashboard changes; hosted session and iOS remain open.",
     "mobileDashboardRevenue": "PASS, local currency grouping fixture, TypeScript and Android debug build; mixed-currency totals withheld.",
     "crmDealStage": "PASS, local PGlite transactional deal stage, lead projection, sequence stop and audit assertion; hosted CRUD open.",

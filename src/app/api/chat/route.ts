@@ -5,6 +5,7 @@ import { getPlanById } from '@/lib/plans';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { isValidUuid, lookupExistingOrganizationId } from '@/lib/crm/organizationHelper';
+import { createOrResumeGuestSession } from '@/lib/chat/guestSession';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -172,6 +173,16 @@ export async function POST(request: Request) {
       );
     }
 
+    // A browser-provided sessionId or conversationId is not customer identity.
+    // Only a signed, workspace-bound token may continue an anonymous thread.
+    const guestSession = createOrResumeGuestSession(
+      workspaceId, body.guestToken,
+      process.env.WEB_CHAT_SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY
+    );
+    canonicalEvent.sender.identifier = guestSession.id;
+    canonicalEvent.sender.externalUserId = guestSession.id;
+    canonicalEvent.metadata = { ...canonicalEvent.metadata, sessionId: guestSession.id };
+
     if (isSupabaseAdminConfigured) {
       const { data, error } = await supabaseAdmin.rpc('admit_workspace_web_chat', {
         p_organization_id: workspaceId, p_owner_id: workspaceOwnerId, p_expected_plan: workspacePlan,
@@ -209,6 +220,7 @@ export async function POST(request: Request) {
       {
         success: true,
         conversationId: result.conversationId,
+        guestToken: guestSession.token,
         leadId: result.leadId,
         reply: result.replyText,
         requiresHandoff: result.requiresHumanHandoff,

@@ -5,7 +5,7 @@ import { X, Key, Save, Loader2, CheckCircle2, ShieldCheck, Shield, Copy, Activit
 import { useAuthStore } from '../store/authStore';
 import { supabase } from '../lib/supabase';
 import { syncAccessTokenCookie } from '../lib/auth/clientCookie';
-import { crmFetch } from '../lib/crm/crmApi';
+import { crmFetch, type WorkspaceSelection } from '../lib/crm/crmApi';
 import { cn } from '../lib/utils';
 
 import { Facebook } from 'lucide-react';
@@ -37,17 +37,25 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
   
   // Snippet Copy State
   const [copied, setCopied] = useState(false);
-  const user = useAuthStore(s => s.user);
-  
-  const chatSnippet = `<script>
-  window.STARX_CONFIG = {
-    clientId: "${user?.id || 'YOUR_WORKSPACE_ID'}",
-    theme: "dark"
-  };
-</script>
-<script src="https://starx-flow.runs-on.dev/widget.js" async></script>`;
+  const [widgetWorkspaceId, setWidgetWorkspaceId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || channelKey !== 'Web') return;
+    let current = true;
+    void crmFetch<WorkspaceSelection>('/api/team/workspaces', { cache: 'no-store' }).then(result => {
+      if (current) setWidgetWorkspaceId(
+        result.ok && !result.data?.selectionRequired ? result.data?.organizationId ?? null : null
+      );
+    });
+    return () => { current = false; };
+  }, [isOpen, channelKey]);
+
+  const chatSnippet = widgetWorkspaceId
+    ? `<script src="https://starx-flow.runs-on.dev/widget.js" data-org-id="${widgetWorkspaceId}" async></script>`
+    : 'Select a verified workspace to generate the embed snippet.';
 
   const handleCopySnippet = () => {
+    if (!widgetWorkspaceId) return;
     navigator.clipboard.writeText(chatSnippet);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -312,6 +320,7 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
                 <button 
                   type="button"
                   onClick={handleCopySnippet}
+                  disabled={!widgetWorkspaceId}
                   className="absolute top-2 right-2 p-2 bg-white/10 hover:bg-white/20 rounded-md transition-colors flex items-center justify-center backdrop-blur-sm border border-white/10"
                 >
                   {copied ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-white" />}

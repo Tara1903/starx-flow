@@ -18,8 +18,7 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
   const [businessName, setBusinessName] = useState("StarX Flow");
   const [isOpenNow, setIsOpenNow] = useState(true);
   const [hoursToday, setHoursToday] = useState("09:00 - 18:00");
-  const [sessionId, setSessionId] = useState("");
-  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [guestToken, setGuestToken] = useState<string | null>(null);
 
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -33,19 +32,14 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Initialize session from localStorage
+  // A signed server token can continue an anonymous workspace chat.
+  // Browser-generated session identifiers are never treated as identity.
   useEffect(() => {
-    let sid = "";
     try {
-      sid = localStorage.getItem("starx_chat_session") || "";
-      if (!sid) {
-        sid = `web-sess-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-        localStorage.setItem("starx_chat_session", sid);
-      }
+      setGuestToken(localStorage.getItem(`starx_chat_guest_${effectiveOrgId}`));
     } catch {
-      sid = `web-sess-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      setGuestToken(null);
     }
-    setSessionId(sid);
 
     // Fetch public business config
     fetch(`/api/chat/config?organizationId=${encodeURIComponent(effectiveOrgId)}`)
@@ -102,16 +96,17 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
         body: JSON.stringify({
           businessId: effectiveOrgId,
           organizationId: effectiveOrgId,
-          sessionId,
-          conversationId,
+          guestToken,
           message: text.trim(),
           visitorName: "Website Visitor",
         }),
       });
 
-      const data = await res.json();
-      if (data.conversationId) {
-        setConversationId(data.conversationId);
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) throw new Error(data?.error || "Message was not delivered");
+      if (typeof data?.guestToken === "string") {
+        setGuestToken(data.guestToken);
+        try { localStorage.setItem(`starx_chat_guest_${effectiveOrgId}`, data.guestToken); } catch {}
       }
 
       if (data.reply) {
@@ -124,26 +119,32 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
         };
         setMessages((prev) => [...prev, aiMsg]);
 
-        if (data.requiresHandoff) {
-          const handoffNotice: ChatMessage = {
-            id: `notice-${Date.now()}`,
-            sender: "ai",
-            text: "🔔 A team member has been notified and will follow up with you personally.",
-            timestamp: "Just now",
-          };
-          setMessages((prev) => [...prev, handoffNotice]);
-        }
-      } else {
-        throw new Error(data.error || "No reply received");
       }
-    } catch (err) {
+      if (data.requiresHandoff) {
+        const handoffNotice: ChatMessage = {
+          id: `notice-${Date.now()}`,
+          sender: "ai",
+          text: "Your message is available to the team for follow-up.",
+          timestamp: "Just now",
+        };
+        setMessages((prev) => [...prev, handoffNotice]);
+      } else if (!data.reply) {
+        setMessages((prev) => [...prev, {
+          id: `ack-${Date.now()}`,
+          sender: "ai",
+          text: "Your message was received.",
+          timestamp: "Just now",
+        }]);
+      }
+    } catch {
+      setInputText(text.trim());
       const errorMsg: ChatMessage = {
         id: `err-${Date.now()}`,
         sender: "ai",
-        text: "Thanks for your message! Our concierge is taking note and a team member will reply shortly.",
+        text: "We could not confirm that your message was delivered. Please try again.",
         timestamp: "Just now",
       };
-      setMessages((prev) => [...prev, errorMsg]);
+      setMessages((prev) => [...prev.filter((message) => message.id !== userMsg.id), errorMsg]);
     } finally {
       setIsLoading(false);
     }

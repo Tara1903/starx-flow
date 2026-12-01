@@ -18,7 +18,7 @@ Scope retains all 60 audited workflows. The classification column stays at the a
 | dashboard-home | PARTIALLY IMPLEMENTED | Native DTO matches populated dashboard response. Selected workspace controls the API scope, actual agent count can be zero, upcoming appointments use current time. |
 | inbox | IMPLEMENTED UNVERIFIED | The local guest handoff produces an inbound message and human-controlled conversation. Signed Resend fixtures use the same staff inbox control state. Live staff reply is open. |
 | inbox-ai | IMPLEMENTED UNVERIFIED | Baseline evidence still applies. |
-| widget | BROKEN | Baseline evidence still applies. |
+| widget | BROKEN | The embed now renders directly in an isolated shadow root, avoiding the frame-deny conflict. A focused cross-origin browser fixture covers workspace ID, anonymous token reuse after reload and honest delivery failure; a pure signing test covers tamper, expiry and cross-workspace rejection. Hosted installation, allowed-origin policy, durable returning-customer identity and full staff readback remain open. |
 | crm-leads | IMPLEMENTED UNVERIFIED | Local fixture covers selected-workspace CRUD, service-only atomic creation and bulk import, database-wide contact caps, rollback and replay. Legacy personal contacts stay personal. Hosted CRUD remains open. |
 | crm-deals | IMPLEMENTED UNVERIFIED | Local fixture covers workspace pipeline, stage and owner validation, atomic lead/deal creation, and transactional stage-to-lead, outreach stop and audit updates. Hosted CRUD remains open. |
 | lead-finder | PARTIALLY IMPLEMENTED | Baseline evidence still applies. |

@@ -18,6 +18,8 @@ The continuation from abe9d12 records provider containment, dependency closure, 
 
 After owner scope approval, the workspace task and operational order paths were moved to selected-workspace staff APIs. Local PostgreSQL compatibility replay asserts member/personal read isolation and server-only writes; TypeScript and lint passed. Operational orders now compute totals server-side and cannot be marked paid through the staff UI or route. These are local engineering checks, not hosted tenant or provider settlement evidence.
 
+The website chat embed was exercised in a separate-origin Chromium fixture after replacing the blocked iframe with a shadow-root widget. A synthetic HMAC test covers anonymous session continuity and rejection across workspaces; the browser fixture checks reload, message transport and failed-delivery UX. Neither fixture proves a hosted customer identity or a live staff inbox path.
+
 Competition eligibility and the timing of prior work against the competition window have not been established. This pack is a development checkpoint. The final release audit and submission package are pending.
 
 ## Evidence index
