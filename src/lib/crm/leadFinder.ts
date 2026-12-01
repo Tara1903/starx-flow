@@ -4,6 +4,7 @@ import { DocumentParser } from '../rag/documentParser';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { CrmService, computeLeadScore } from './crmService';
 import type { LeadFinderCandidate } from '@/types/crm';
+import { getPlanById } from '@/lib/plans';
 
 const OsmElementSchema = z.object({
   type: z.enum(['node', 'way', 'relation']).optional(),
@@ -426,10 +427,19 @@ export class LeadFinderService {
     queryMeta?: Record<string, any>;
   }): Promise<{ importedCount: number; skippedDuplicates: number; leadIds: string[] }> {
     const pipelines = await CrmService.ensureDefaultPipeline(params.organizationId);
-    const defaultPipeline = pipelines.find((p) => p.id === params.pipelineId) || pipelines.find((p) => p.is_default) || pipelines[0];
+    const defaultPipeline = params.pipelineId
+      ? pipelines.find((p) => p.id === params.pipelineId)
+      : pipelines.find((p) => p.is_default) || pipelines[0];
     const targetStage =
       defaultPipeline?.stages?.find((s) => s.id === params.stageId) ||
       defaultPipeline?.stages?.[0];
+    if (!defaultPipeline || !targetStage || (params.stageId && targetStage.id !== params.stageId)) {
+      throw new Error('CRM_PIPELINE_INVALID');
+    }
+    const { data: workspace, error: workspaceError } = await supabaseAdmin.from('organizations')
+      .select('plan').eq('id', params.organizationId).maybeSingle();
+    if (workspaceError || !workspace) throw new Error('CRM_WORKSPACE_UNAVAILABLE');
+    const contactLimit = getPlanById(workspace.plan).limits.contacts;
 
     const dealValue = Math.max(0, Number(params.defaultDealValue || 0));
     const leadIds: string[] = [];
@@ -449,9 +459,8 @@ export class LeadFinderService {
         continue;
       }
 
-      const { data: createdLead, error: leadErr } = await supabaseAdmin
-        .from('leads')
-        .insert({
+      const { data: created, error: leadErr } = await supabaseAdmin.rpc('create_crm_lead_atomic', {
+        p_lead: {
           user_id: params.userId,
           organization_id: params.organizationId,
           owner_id: params.userId,
@@ -467,8 +476,8 @@ export class LeadFinderService {
           source: 'outbound_finder',
           score: candidate.fitScore || 60,
           deal_value: dealValue,
-          pipeline_id: defaultPipeline?.id || null,
-          stage_id: targetStage?.id || null,
+          pipeline_id: defaultPipeline.id,
+          stage_id: targetStage.id,
           ai_summary: candidate.aiSummary,
           tags: ['prospect', candidate.industry.toLowerCase().replace(/\s+/g, '-')],
           notes: candidate.address ? `Address: ${candidate.address}` : null,
@@ -482,41 +491,34 @@ export class LeadFinderService {
           },
           enriched_at: candidate.enrichmentStatus === 'enriched' ? new Date().toISOString() : null,
           idempotency_key: idempotencyKey,
-        })
-        .select('*')
-        .single();
-
-      if (leadErr || !createdLead) {
-        continue;
-      }
-
-      leadIds.push(createdLead.id);
-
-      if (defaultPipeline && targetStage) {
-        await supabaseAdmin.from('crm_deals').insert({
-          organization_id: params.organizationId,
-          user_id: params.userId,
-          pipeline_id: defaultPipeline.id,
-          stage_id: targetStage.id,
-          lead_id: createdLead.id,
-          owner_id: params.userId,
+          activity_type: 'enrichment',
+          activity_title: `Imported from Open Lead Finder (${candidate.city})`,
+          activity_body: candidate.aiSummary || candidate.address || null,
+        },
+        p_deal: {
           title: `${candidate.name} — Outbound Opportunity`,
           value: dealValue,
           currency: 'EUR',
           probability: targetStage.probability,
           status: 'open',
-          idempotency_key: `deal:${idempotencyKey}`,
-        });
-      }
-
-      await CrmService.recordActivity({
-        organizationId: params.organizationId,
-        leadId: createdLead.id,
-        actorId: params.userId,
-        activityType: 'enrichment',
-        title: `Imported from Open Lead Finder (${candidate.city})`,
-        body: candidate.aiSummary || candidate.address || undefined,
+        },
+        p_expected_plan: workspace.plan ?? null,
+        p_contact_limit: contactLimit,
       });
+
+      if (leadErr || created?.code !== 'CREATED' || !created.lead?.id) {
+        if (created?.code === 'PLAN_LIMIT_REACHED' || leadErr?.message?.includes('CRM_CONTACT_LIMIT_REACHED')) {
+          throw new Error('CRM_CONTACT_LIMIT_REACHED');
+        }
+        if (created?.code === 'PLAN_CHANGED') throw new Error('CRM_PLAN_CHANGED');
+        if (leadErr?.code === '23505') {
+          skippedDuplicates++;
+          continue;
+        }
+        throw leadErr || new Error('Could not persist lead finder contact');
+      }
+      if (created.deduplicated) skippedDuplicates++;
+      else leadIds.push(created.lead.id);
     }
 
     if (params.listName && leadIds.length > 0) {

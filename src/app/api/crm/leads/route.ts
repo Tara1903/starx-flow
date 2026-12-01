@@ -5,6 +5,7 @@ import { CrmService, computeLeadScore } from '@/lib/crm/crmService';
 import { isAssignableCrmOwner } from '@/lib/crm/leadScope';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { extractIdempotencyKey } from '@/lib/idempotency';
+import { getPlanById } from '@/lib/plans';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
 const LeadStatusSchema = z.enum(['new', 'contacted', 'qualified', 'converted', 'lost']);
@@ -93,6 +94,12 @@ export async function POST(req: NextRequest) {
       if (!parsedBulk.success) {
         return zodValidationError(parsedBulk.error, 'Invalid CSV bulk import payload');
       }
+      const { data: workspace, error: workspaceError } = await supabaseAdmin.from('organizations')
+        .select('plan').eq('id', organizationId).maybeSingle();
+      if (workspaceError || !workspace) {
+        return apiErrorResponse(503, 'CRM_UNAVAILABLE', 'Could not verify workspace contact capacity');
+      }
+      const contactLimit = getPlanById(workspace.plan).limits.contacts;
 
       const requestedOwners = Array.from(new Set(parsedBulk.data.items.map((item) => item.ownerId).filter((id): id is string => Boolean(id && id !== user.id))));
       if (requestedOwners.length) {
@@ -109,7 +116,7 @@ export async function POST(req: NextRequest) {
 
       for (const item of parsedBulk.data.items) {
         const pipeline = item.pipelineId ? pipelines.find((p) => p.id === item.pipelineId) : defaultPipeline;
-        if (!pipeline || (item.stageId && !pipeline.stages?.some((s) => s.id === item.stageId))) {
+        if (!pipeline || !pipeline.stages?.length || (item.stageId && !pipeline.stages.some((s) => s.id === item.stageId))) {
           return apiErrorResponse(422, 'INVALID_STAGE', 'Every stage must belong to its selected workspace pipeline');
         }
       }
@@ -143,11 +150,19 @@ export async function POST(req: NextRequest) {
         };
       });
 
-      const { data: inserted, error } = await supabaseAdmin.from('leads').insert(rows).select('*');
-      if (error) throw error;
+      const { data: imported, error } = await supabaseAdmin.rpc('import_crm_leads_atomic', {
+        p_organization_id: organizationId,
+        p_actor_id: user.id,
+        p_expected_plan: workspace.plan ?? null,
+        p_contact_limit: contactLimit,
+        p_rows: rows,
+      });
+      if (imported?.code === 'PLAN_LIMIT_REACHED') return apiErrorResponse(402, 'PLAN_LIMIT_REACHED', 'Workspace contact limit reached');
+      if (imported?.code === 'PLAN_CHANGED') return apiErrorResponse(409, 'PLAN_CHANGED', 'Workspace plan changed. Retry the import');
+      if (error || imported?.code !== 'CREATED') throw error || new Error('Could not import CRM contacts');
 
       return NextResponse.json(
-        { success: true, imported: inserted?.length || 0, leads: inserted || [] },
+        { success: true, imported: imported.leads.length, leads: imported.leads },
         { status: 201 }
       );
     }
@@ -157,25 +172,18 @@ export async function POST(req: NextRequest) {
     if (!parsedSingle.success) {
       return zodValidationError(parsedSingle.error, 'Invalid lead payload');
     }
+    const { data: workspace, error: workspaceError } = await supabaseAdmin.from('organizations')
+      .select('plan').eq('id', organizationId).maybeSingle();
+    if (workspaceError || !workspace) {
+      return apiErrorResponse(503, 'CRM_UNAVAILABLE', 'Could not verify workspace contact capacity');
+    }
+    const contactLimit = getPlanById(workspace.plan).limits.contacts;
 
     const input = parsedSingle.data;
     if (!(await isAssignableCrmOwner(organizationId, user.id, input.ownerId))) {
       return apiErrorResponse(422, 'INVALID_OWNER', 'Owner is not a workspace member');
     }
     const idempotencyKey = extractIdempotencyKey(req, body);
-
-    if (idempotencyKey) {
-      const { data: existing } = await supabaseAdmin
-        .from('leads')
-        .select('*')
-        .eq('organization_id', organizationId)
-        .eq('idempotency_key', idempotencyKey)
-        .maybeSingle();
-
-      if (existing) {
-        return NextResponse.json({ success: true, lead: existing, deduplicated: true });
-      }
-    }
 
     const pipeline = input.pipelineId ? pipelines.find((p) => p.id === input.pipelineId) : defaultPipeline;
     if (!pipeline) {
@@ -199,16 +207,16 @@ export async function POST(req: NextRequest) {
         company_name: input.companyName || null,
         status: input.status,
       });
+    if (!targetStage) return apiErrorResponse(503, 'PIPELINE_MISSING', 'Workspace has no active pipeline stage');
 
-    const { data: createdLead, error: createErr } = await supabaseAdmin
-      .from('leads')
-      .insert({
+    const { data, error } = await supabaseAdmin.rpc('create_crm_lead_atomic', {
+      p_lead: {
         user_id: user.id,
         organization_id: organizationId,
         owner_id: input.ownerId || user.id,
         name: input.name,
         phone: input.phone || null,
-        email: input.email ? input.email : null,
+        email: input.email || null,
         status: input.status,
         source: input.source,
         score: computedScore,
@@ -220,53 +228,27 @@ export async function POST(req: NextRequest) {
         city: input.city || null,
         country: input.country || null,
         industry: input.industry || null,
-        deal_value: input.dealValue || 0,
-        currency: input.currency || 'EUR',
-        pipeline_id: pipeline?.id || null,
-        stage_id: targetStage?.id || null,
+        deal_value: input.dealValue,
+        currency: input.currency,
+        pipeline_id: pipeline.id,
+        stage_id: targetStage.id,
         idempotency_key: idempotencyKey,
-        last_contact_at: new Date().toISOString(),
-      })
-      .select('*')
-      .single();
-
-    if (createErr || !createdLead) {
-      throw createErr || new Error('Failed to create lead');
-    }
-
-    let createdDeal: any = null;
-    if ((input.createDeal || input.dealValue > 0) && pipeline && targetStage) {
-      const { data: deal } = await supabaseAdmin
-        .from('crm_deals')
-        .insert({
-          organization_id: organizationId,
-          user_id: user.id,
-          pipeline_id: pipeline.id,
-          stage_id: targetStage.id,
-          lead_id: createdLead.id,
-          owner_id: input.ownerId || user.id,
-          title: input.dealTitle || `${input.companyName || input.name} — Deal`,
-          value: input.dealValue || 0,
-          currency: input.currency || 'EUR',
-          probability: targetStage.probability,
-          status: targetStage.is_won ? 'won' : targetStage.is_lost ? 'lost' : 'open',
-        })
-        .select('*')
-        .maybeSingle();
-      createdDeal = deal;
-    }
-
-    await CrmService.recordActivity({
-      organizationId,
-      leadId: createdLead.id,
-      dealId: createdDeal?.id || null,
-      actorId: user.id,
-      activityType: 'note',
-      title: `Created CRM contact (${input.source.replace('_', ' ')})`,
-      body: input.notes || null,
+      },
+      p_deal: input.createDeal || input.dealValue > 0 ? {
+        title: input.dealTitle || `${input.companyName || input.name} — Deal`,
+        value: input.dealValue,
+        currency: input.currency,
+        probability: targetStage.probability,
+        status: targetStage.is_won ? 'won' : targetStage.is_lost ? 'lost' : 'open',
+      } : null,
+      p_expected_plan: workspace.plan ?? null,
+      p_contact_limit: contactLimit,
     });
+    if (data?.code === 'PLAN_LIMIT_REACHED') return apiErrorResponse(402, 'PLAN_LIMIT_REACHED', 'Workspace contact limit reached');
+    if (data?.code === 'PLAN_CHANGED') return apiErrorResponse(409, 'PLAN_CHANGED', 'Workspace plan changed. Retry the request');
+    if (error || !data?.lead?.id) throw error || new Error('Failed to create CRM contact');
 
-    return NextResponse.json({ success: true, lead: createdLead, deal: createdDeal }, { status: 201 });
+    return NextResponse.json({ success: true, lead: data.lead, deal: data.deal || null, deduplicated: data.deduplicated }, { status: data.deduplicated ? 200 : 201 });
   } catch (err) {
     return internalErrorResponse(err, 'Failed to create lead');
   }

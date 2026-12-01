@@ -160,19 +160,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         return apiErrorResponse(reservation.code === 'SLOT_CONFLICT' ? 409 : reservation.code === 'INVALID_RESERVATION' ? 422 : 503, reservation.code, reservation.error);
       }
       const apt = reservation.appointment;
-      const syncedProviders: string[] = [];
 
       await CrmService.advanceLeadOnEvent({
         organizationId,
         leadId,
         event: 'booking_created',
         title: `Booked ${payload.serviceType}`,
-        body: syncedProviders.length > 0 ? `Synced to ${syncedProviders.join(', ')}` : undefined,
         valueDelta: payload.dealValue,
         actorId: user.id,
       });
 
-      return NextResponse.json({ success: true, appointment: apt, syncedProviders }, { status: 201 });
+      return NextResponse.json({ success: true, appointment: apt }, { status: 201 });
     }
 
     if (payload.action === 'send_message') {

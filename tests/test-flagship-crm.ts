@@ -222,6 +222,7 @@ async function main() {
       '003_commercial_capabilities.sql',
       '004_security_integrity_and_remediation.sql',
       '20261128000000_flagship_full_stack_crm.sql',
+      '20261201063451_atomic_crm_lead_deal_creation.sql',
     ]) {
       const rawSql = fs.readFileSync(path.join(process.cwd(), 'supabase/migrations', mig), 'utf-8');
       const cleanSql = rawSql.replace(/create\s+extension\s+if\s+not\s+exists\s+[^;]+;/gi, '');
@@ -277,6 +278,58 @@ async function main() {
       [orgA]
     );
 
+    const newLead = {
+      user_id: userA, organization_id: orgA, owner_id: userA,
+      pipeline_id: pipeId, stage_id: stageId, name: 'Atomic Contact',
+      status: 'qualified', source: 'manual', score: 50,
+      tags: ['fixture'], deal_value: 125, currency: 'EUR',
+      idempotency_key: 'atomic-crm-fixture',
+    };
+    const newDeal = { title: 'Atomic Deal', value: 125, currency: 'EUR', probability: 50, status: 'open' };
+    const atomic = await db.query('select public.create_crm_lead_atomic($1::jsonb, $2::jsonb, $3, $4) as result', [JSON.stringify(newLead), JSON.stringify(newDeal), 'starter', 2]);
+    const replay = await db.query('select public.create_crm_lead_atomic($1::jsonb, $2::jsonb, $3, $4) as result', [JSON.stringify(newLead), JSON.stringify(newDeal), 'starter', 2]);
+    const result = atomic.rows[0].result;
+    assert(result.lead.id && result.deal.id, 'Atomic create returned contact and deal');
+    assert.equal(replay.rows[0].result.lead.id, result.lead.id, 'Idempotent replay returns one contact');
+    const capped = await db.query('select public.create_crm_lead_atomic($1::jsonb, $2::jsonb, $3, $4) as result', [
+      JSON.stringify({ ...newLead, name: 'Over Limit Contact', idempotency_key: 'atomic-crm-over-limit' }),
+      JSON.stringify(newDeal), 'starter', 2,
+    ]);
+    assert.equal(capped.rows[0].result.code, 'PLAN_LIMIT_REACHED', 'Contact quota prevents new write');
+    const beforeFailure = await db.query("select count(*)::integer as n from public.leads where name = 'Rollback Contact'");
+    await assert.rejects(() => db.query('select public.create_crm_lead_atomic($1::jsonb, $2::jsonb, $3, $4)', [
+      JSON.stringify({ ...newLead, name: 'Rollback Contact', idempotency_key: 'atomic-crm-rollback' }),
+      JSON.stringify({ ...newDeal, title: null }), 'starter', 3,
+    ]));
+    const afterFailure = await db.query("select count(*)::integer as n from public.leads where name = 'Rollback Contact'");
+    assert.equal(afterFailure.rows[0].n, beforeFailure.rows[0].n, 'Deal failure rolled back lead and audit');
+    const bulk = await db.query('select public.import_crm_leads_atomic($1::uuid, $2::uuid, $3, $4, $5::jsonb) as result', [
+      orgA, userA, 'starter', 2, JSON.stringify([{ ...newLead, name: 'Bulk Contact', idempotency_key: null }]),
+    ]);
+    assert.equal(bulk.rows[0].result.code, 'PLAN_LIMIT_REACHED', 'Bulk import obeys same workspace quota');
+    const imported = await db.query('select public.import_crm_leads_atomic($1::uuid, $2::uuid, $3, $4, $5::jsonb) as result', [
+      orgA, userA, 'starter', 3, JSON.stringify([{ ...newLead, name: 'Bulk Contact', idempotency_key: null }]),
+    ]);
+    assert.equal(imported.rows[0].result.leads.length, 1, 'Atomic bulk import persisted one contact');
+    const badImportRows = [
+      { ...newLead, name: 'Should Roll Back', idempotency_key: null },
+      { ...newLead, name: 'Wrong Workspace Stage', stage_id: '50000000-0000-4000-8000-000000000005', idempotency_key: null },
+    ];
+    await assert.rejects(() => db.query('select public.import_crm_leads_atomic($1::uuid, $2::uuid, $3, $4, $5::jsonb)', [
+      orgA, userA, 'starter', 5, JSON.stringify(badImportRows),
+    ]));
+    const rolledBack = await db.query("select count(*)::integer as n from public.leads where name = 'Should Roll Back'");
+    assert.equal(rolledBack.rows[0].n, 0, 'Invalid bulk row rolled back earlier rows');
+    await db.query("update public.organizations set plan = 'free' where id = $1", [orgA]);
+    await assert.rejects(() => db.query(
+      `insert into public.leads(user_id, organization_id, name, status, source)
+       select $1::uuid, $2::uuid, 'Direct Producer ' || n, 'new', 'manual'
+       from generate_series(1, 98) as n`, [userA, orgA]
+    ));
+    const postDirect = await db.query('select count(*)::integer as n from public.leads where organization_id = $1', [orgA]);
+    assert.equal(postDirect.rows[0].n, 3, 'Database trigger rolled back over-limit direct producer batch');
+    await db.query("update public.organizations set plan = 'starter' where id = $1", [orgA]);
+
     // Grant Supabase default public schema privileges to `authenticated` so RLS policies evaluate
     await db.exec('GRANT USAGE ON SCHEMA public TO authenticated; GRANT ALL ON ALL TABLES IN SCHEMA public TO authenticated;');
 
@@ -287,8 +340,8 @@ async function main() {
     const alphaLeads = await db.query('SELECT * FROM public.leads');
     const alphaDeals = await db.query('SELECT * FROM public.crm_deals');
     await db.exec('COMMIT');
-    assert.equal(alphaLeads.rows.length, 1, 'Org Alpha reads its own lead');
-    assert.equal(alphaDeals.rows.length, 1, 'Org Alpha reads its own deal');
+    assert.equal(alphaLeads.rows.length, 3, 'Org Alpha reads its own leads');
+    assert.equal(alphaDeals.rows.length, 2, 'Org Alpha reads its own deals');
 
     // Authenticate as Org Beta under `authenticated` role -> ZERO leakage
     await db.exec('BEGIN');

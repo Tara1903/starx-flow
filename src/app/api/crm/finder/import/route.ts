@@ -80,6 +80,15 @@ export async function POST(req: NextRequest) {
       enrollment: enrollmentResult,
     });
   } catch (err) {
+    if (err instanceof Error && err.message === 'CRM_CONTACT_LIMIT_REACHED') {
+      return apiErrorResponse(402, 'PLAN_LIMIT_REACHED', 'Workspace contact limit reached');
+    }
+    if (err instanceof Error && err.message === 'CRM_PLAN_CHANGED') {
+      return apiErrorResponse(409, 'PLAN_CHANGED', 'Workspace plan changed. Retry the import');
+    }
+    if (err instanceof Error && err.message === 'CRM_PIPELINE_INVALID') {
+      return apiErrorResponse(422, 'INVALID_STAGE', 'Stage is not in the selected workspace pipeline');
+    }
     return internalErrorResponse(err, 'Failed to import leads from Lead Finder');
   }
 }

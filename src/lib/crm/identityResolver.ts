@@ -9,6 +9,7 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { supabase } from '../supabase';
 import { ChannelIdentity, Lead } from '../../types/database';
 import { isValidUuid, newUuid, resolveValidOrganizationId } from './organizationHelper';
+import { leadWorkspaceFilter } from './leadScope';
 
 export interface IdentityLookupInput {
   userId: string;
@@ -237,7 +238,8 @@ export class IdentityResolver {
     if (normalizedPhone) {
       // Check in-memory first
       for (const lead of this.inMemoryLeads.values()) {
-        const isTenantMatch = lead.user_id === userId || lead.organization_id === tenantId;
+        const isTenantMatch = lead.organization_id === tenantId ||
+          (tenantId === userId && !lead.organization_id && lead.user_id === userId);
         if (isTenantMatch && this.isPhoneMatch(lead.phone, normalizedPhone)) {
           await this.linkChannelIdentity({
             userId,
@@ -262,7 +264,7 @@ export class IdentityResolver {
         const { data: phoneLead } = await client
           .from('leads')
           .select('*')
-          .eq('user_id', userId)
+          .or(leadWorkspaceFilter(tenantId, userId))
           .eq('phone', normalizedPhone)
           .maybeSingle();
 
@@ -292,7 +294,8 @@ export class IdentityResolver {
     // ── STEP 3: Match by reliable strong identifier (Email) ──────────────────
     if (normalizedEmail) {
       for (const lead of this.inMemoryLeads.values()) {
-        const isTenantMatch = lead.user_id === userId || lead.organization_id === tenantId;
+        const isTenantMatch = lead.organization_id === tenantId ||
+          (tenantId === userId && !lead.organization_id && lead.user_id === userId);
         if (isTenantMatch && lead.email && lead.email.toLowerCase() === normalizedEmail) {
           await this.linkChannelIdentity({
             userId,
@@ -317,7 +320,7 @@ export class IdentityResolver {
         const { data: emailLead } = await client
           .from('leads')
           .select('*')
-          .eq('user_id', userId)
+          .or(leadWorkspaceFilter(tenantId, userId))
           .eq('email', normalizedEmail)
           .maybeSingle();
 
@@ -364,12 +367,10 @@ export class IdentityResolver {
       updated_at: new Date().toISOString(),
     };
 
-    this.inMemoryLeads.set(newLeadId, newLead);
-
     let persistedOrgId: string | null = null;
     if (isSupabaseAdminConfigured && isValidUuid(userId)) {
-      try {
         persistedOrgId = await resolveValidOrganizationId(userId, organizationId);
+        if (!persistedOrgId) throw new Error('Workspace is unavailable for customer capture');
         const { data: createdLead, error: leadErr } = await client
           .from('leads')
           .insert({
@@ -388,15 +389,12 @@ export class IdentityResolver {
           .select()
           .single();
 
-        if (leadErr) {
-          console.warn('[IdentityResolver] Supabase lead insert failed:', leadErr.message);
-        } else if (createdLead) {
-          newLead.id = createdLead.id;
-        }
-      } catch (err: any) {
-        console.warn('[IdentityResolver] Lead DB exception:', err?.message);
-      }
+        if (leadErr || !createdLead) throw new Error('Could not persist customer capture');
+        newLead.id = createdLead.id;
+    } else if (process.env.NODE_ENV === 'production') {
+      throw new Error('Customer capture requires a configured workspace');
     }
+    this.inMemoryLeads.set(newLeadId, newLead);
 
     // Link channel identity
     await this.linkChannelIdentity({
