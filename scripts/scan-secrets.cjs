@@ -6,18 +6,26 @@
  * - NVIDIA API keys (nvapi-...)
  * - OpenAI API keys (sk-...)
  * - Anthropic API keys (sk-ant-...)
- * - Stripe live secret keys (sk_live_...)
- * - Generic high-entropy private keys and tokens
+ * - Stripe, Gemini, Polar, Resend and Supabase secret keys
+ * - Private key blocks and tracked local credential files
  *
  * Excludes documented safe placeholders (e.g. values containing 'your-', 'here', 'placeholder', 'example', '...').
- * NEVER outputs raw secret values; only redacted fingerprints (e.g. nvapi-...xxxx).
+ * Reports locations and rule names only, including for staged files.
  */
 
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
+const ENV_TEMPLATES = new Set([
+  '.env.example',
+  '.env.backend.example',
+  '.env.frontend.example',
+  '.env.supabase.example',
+]);
+const LOCAL_CREDENTIAL_FILE = /^(?:auth_config|auth_payload)\.json$/i;
+const PLACEHOLDER_VALUE = /your|placeholder|example|dummy|\.\.\./i;
 
 // File extensions or directories to ignore
 const IGNORED_PATHS = [
@@ -64,22 +72,33 @@ const SECRET_RULES = [
     regex: /-----BEGIN\s+(?:RSA\s+)?PRIVATE\s+KEY-----/g,
     isPlaceholder: () => false,
   },
+  {
+    name: 'Gemini API Key',
+    regex: /\bAIza[A-Za-z0-9_-]{35}\b/g,
+    isPlaceholder: (match) => PLACEHOLDER_VALUE.test(match),
+  },
+  {
+    name: 'Polar Access Token or Signing Secret',
+    regex: /\bpolar_(?:oat|pat|whs)_[A-Za-z0-9_-]{20,}\b/g,
+    isPlaceholder: (match) => PLACEHOLDER_VALUE.test(match),
+  },
+  {
+    name: 'Resend API Key or Supabase Secret Key',
+    regex: /\b(?:re_|sb_secret_)[A-Za-z0-9_-]{24,}\b/g,
+    isPlaceholder: (match) => PLACEHOLDER_VALUE.test(match),
+  },
 ];
 
-function redact(val) {
-  if (val.length <= 10) return '***';
-  return val.slice(0, 6) + '...' + val.slice(-4);
+function git(args) {
+  return execFileSync('git', args, { cwd: REPO_ROOT, encoding: 'utf8' });
 }
 
 function getFilesToScan(stagedOnly = false) {
   try {
-    const cmd = stagedOnly
-      ? 'git diff --cached --name-only --diff-filter=ACM'
-      : 'git ls-files';
-    const output = execSync(cmd, { cwd: REPO_ROOT, encoding: 'utf8' });
-    return output
-      .split('\n')
-      .map((f) => f.trim())
+    const args = stagedOnly
+      ? ['diff', '--cached', '--name-only', '--diff-filter=ACMRT', '-z']
+      : ['ls-files', '-z'];
+    return [...new Set(git(args).split('\0'))]
       .filter((f) => f.length > 0)
       .filter((f) => !IGNORED_PATHS.some((rx) => rx.test(f)));
   } catch (err) {
@@ -88,15 +107,20 @@ function getFilesToScan(stagedOnly = false) {
   }
 }
 
-function scanFile(filePath) {
+function scanFile(filePath, stagedOnly) {
+  const basename = path.posix.basename(filePath);
+  if ((/^\.env/i.test(basename) && !ENV_TEMPLATES.has(filePath)) ||
+      LOCAL_CREDENTIAL_FILE.test(basename) || /^supabase\/\.temp\//i.test(filePath)) {
+    return [{ rule: 'Tracked local credential file', file: filePath, line: 1 }];
+  }
   const fullPath = path.join(REPO_ROOT, filePath);
-  if (!fs.existsSync(fullPath)) return [];
 
   let content;
-  try {
+  if (stagedOnly) {
+    content = git(['show', `:${filePath}`]);
+  } else if (fs.existsSync(fullPath)) {
     content = fs.readFileSync(fullPath, 'utf8');
-  } catch {
-    // Binary or unreadable file
+  } else {
     return [];
   }
 
@@ -114,7 +138,6 @@ function scanFile(filePath) {
             rule: rule.name,
             file: filePath,
             line: lineIdx + 1,
-            fingerprint: redact(secretVal),
           });
         }
       }
@@ -136,7 +159,7 @@ function main() {
   const allFindings = [];
 
   for (const file of files) {
-    const findings = scanFile(file);
+    const findings = scanFile(file, stagedOnly);
     if (findings.length > 0) {
       allFindings.push(...findings);
     }
@@ -148,7 +171,7 @@ function main() {
     );
     for (const f of allFindings) {
       console.error(
-        `  - [${f.rule}] ${f.file}:${f.line} -> fingerprint: ${f.fingerprint}`
+        `  - [${f.rule}] ${f.file}:${f.line}`
       );
     }
     console.error(

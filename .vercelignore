@@ -17,8 +17,10 @@ docs/
 .gemini/
 
 # Environment files belong in the deployment environment.
-.env
-.env.*
+.env*
+auth_config.json
+auth_payload.json
+supabase/.temp/
 
 # Mobile and Gradle build artifacts
 /mobile/
