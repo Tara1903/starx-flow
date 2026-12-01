@@ -4,23 +4,14 @@
  * chat session creation, rate limiting, and config security.
  */
 
-import fs from 'fs';
-import path from 'path';
+import { BusinessProfileService } from '../src/lib/ai/businessProfileService';
 
-// 1. Load environment variables before importing app modules
-const envPath = path.join(process.cwd(), '.env.local');
-if (fs.existsSync(envPath)) {
-  const content = fs.readFileSync(envPath, 'utf-8');
-  for (const line of content.split('\n')) {
-    const match = line.match(/^\s*([\w.-]+)\s*=\s*(.*)?\s*$/);
-    if (match) {
-      const key = match[1];
-      let val = match[2] || '';
-      val = val.replace(/^["'](.*)["']$/, '$1').trim();
-      process.env[key] = val;
-    }
-  }
-}
+// 1. Isolate synthetic widget tests strictly from production Supabase / live AI keys
+process.env.NEXT_PUBLIC_SUPABASE_URL = 'http://127.0.0.1:9';
+delete process.env.SUPABASE_URL;
+process.env.SUPABASE_SERVICE_ROLE_KEY = 'placeholder-key';
+delete process.env.GEMINI_API_KEY;
+delete process.env.NVIDIA_API_KEY;
 
 async function runDomainFTests() {
   console.log('================================================================');
@@ -31,6 +22,27 @@ async function runDomainFTests() {
   const { GET: getWidgetJs } = await import('../src/app/widget.js/route');
   const { GET: getChatConfig } = await import('../src/app/api/chat/config/route');
   const { POST: postChat, OPTIONS: optionsChat } = await import('../src/app/api/chat/route') as any;
+
+  // Seed deterministic offline test workspace fixture
+  await BusinessProfileService.updateProfile('org-widget-test', {
+    organizationId: 'org-widget-test',
+    businessName: 'Widget QA Studio',
+    businessType: 'Wellness Studio',
+    services: [{ name: 'Consultation', price: 45, currency: 'EUR', durationMinutes: 30 }],
+    openingHours: {
+      monday: { open: '09:00', close: '18:00', closed: false },
+      tuesday: { open: '09:00', close: '18:00', closed: false },
+      wednesday: { open: '09:00', close: '18:00', closed: false },
+      thursday: { open: '09:00', close: '18:00', closed: false },
+      friday: { open: '09:00', close: '18:00', closed: false },
+      saturday: { closed: true },
+      sunday: { closed: true },
+    },
+    timezone: 'Europe/Berlin',
+    faqs: [{ question: 'What services do you provide?', answer: 'We offer wellness consultations.' }],
+    policies: { cancellation: '24h notice.' },
+    isActive: true,
+  });
 
   interface TestResult {
     name: string;
@@ -57,13 +69,15 @@ async function runDomainFTests() {
     const res = await getWidgetJs();
     const js = await res.text();
     const hasCors = res.headers.get('access-control-allow-origin') === '*';
-    const usesScriptSrc = js.includes('currentScript.src') || js.includes('scriptUrl');
+    const usesScriptSrc =
+      (js.includes('document.currentScript') && (js.includes('source.src') || js.includes('currentScript.src'))) &&
+      !js.includes('window.location.origin');
 
     check('GET /widget.js returns 200 with javascript and CORS header', res.status === 200 && hasCors);
     check(
-      'widget.js derives host from currentScript.src (not window.location.origin)',
+      'widget.js derives host from document.currentScript.src (not window.location.origin)',
       usesScriptSrc,
-      `Script snippet does not use currentScript.src for host resolution`
+      `Script snippet must derive host from document.currentScript src without window.location.origin`
     );
   }
 

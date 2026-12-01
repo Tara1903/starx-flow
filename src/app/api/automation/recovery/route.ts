@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { ReputationRecoveryService } from '@/lib/automation/reputationRecoveryService';
 import { BOOKING_DEPOSIT_UNAVAILABLE_MESSAGE } from '@/lib/booking/bookingPaymentService';
+import { ToolExecutor } from '@/lib/ai/tools/toolExecutor';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 
@@ -77,19 +78,38 @@ export async function POST(req: NextRequest) {
       customer_email: string | null; service_name: string; lead_id: string | null;
     } | null = null;
     if (data.mode === 'review_request' || data.mode === 'noshow_recovery') {
-      if (!isSupabaseAdminConfigured) {
-        return apiErrorResponse(503, 'AUTOMATION_UNAVAILABLE', 'Appointment verification is unavailable.');
-      }
-      const { data: row, error } = await supabaseAdmin.from('appointments')
-        .select('id,status,customer_name,customer_phone,customer_email,service_name,lead_id')
-        .eq('id', data.appointmentId).eq('organization_id', auth.session.organizationId).maybeSingle();
-      if (error) throw error;
-      if (!row) return apiErrorResponse(404, 'APPOINTMENT_NOT_FOUND', 'Appointment not found in this workspace.');
       const requiredStatus = data.mode === 'review_request' ? 'completed' : 'no_show';
-      if (row.status !== requiredStatus) {
-        return apiErrorResponse(409, 'INVALID_APPOINTMENT_STATUS', `Appointment must be ${requiredStatus} before outreach.`);
+      if (!isSupabaseAdminConfigured) {
+        if (process.env.NODE_ENV === 'production') {
+          return apiErrorResponse(503, 'AUTOMATION_UNAVAILABLE', 'Appointment verification is unavailable.');
+        }
+        const memRow = ToolExecutor.getAppointment(data.appointmentId);
+        if (!memRow || (memRow.organization_id && memRow.organization_id !== auth.session.organizationId)) {
+          return apiErrorResponse(404, 'APPOINTMENT_NOT_FOUND', 'Appointment not found in this workspace.');
+        }
+        if (memRow.status !== requiredStatus) {
+          return apiErrorResponse(409, 'INVALID_APPOINTMENT_STATUS', `Appointment must be ${requiredStatus} before outreach.`);
+        }
+        appointment = {
+          id: memRow.id,
+          status: memRow.status,
+          customer_name: memRow.customer_name,
+          customer_phone: memRow.customer_phone || null,
+          customer_email: memRow.customer_email || null,
+          service_name: memRow.service_name,
+          lead_id: memRow.lead_id || null,
+        };
+      } else {
+        const { data: row, error } = await supabaseAdmin.from('appointments')
+          .select('id,status,customer_name,customer_phone,customer_email,service_name,lead_id')
+          .eq('id', data.appointmentId).eq('organization_id', auth.session.organizationId).maybeSingle();
+        if (error) throw error;
+        if (!row) return apiErrorResponse(404, 'APPOINTMENT_NOT_FOUND', 'Appointment not found in this workspace.');
+        if (row.status !== requiredStatus) {
+          return apiErrorResponse(409, 'INVALID_APPOINTMENT_STATUS', `Appointment must be ${requiredStatus} before outreach.`);
+        }
+        appointment = row;
       }
-      appointment = row;
     }
 
     if (data.mode === 'review_request') {

@@ -33,7 +33,7 @@ export function TermsClient() {
           <h1 className="font-editorial text-4xl md:text-6xl font-bold tracking-tight text-white mb-4">
             Terms of <span className="text-gradient-emerald">Service</span>
           </h1>
-          <p className="text-[#b8c9bd] font-mono text-xs">Last updated: November 15, 2026 • Effective upon account creation</p>
+          <p className="text-[#b8c9bd] font-mono text-xs">Last updated: December 1, 2026 • Effective upon account creation</p>
         </div>
 
         <div className="glass-panel p-8 md:p-14 rounded-[2.5rem] border-emerald-400/25 shadow-[0_20px_50px_rgba(0,0,0,0.8),0_0_25px_rgba(40,223,160,0.1)]">
@@ -67,16 +67,16 @@ export function TermsClient() {
             </section>
 
             <section>
-              <h2 className="font-editorial text-2xl md:text-3xl font-bold text-white mb-4">5. Third-Party Messaging Platform Compliance</h2>
+              <h2 className="font-editorial text-2xl md:text-3xl font-bold text-white mb-4">5. Third-Party Messaging Platform, Opt-In &amp; 24-Hour Window Compliance</h2>
               <p className="text-base md:text-lg text-[#b8c9bd] leading-relaxed font-normal">
-                Merchants connecting WhatsApp or Instagram channels agree to operate in strict compliance with Meta Commercial Policies and WhatsApp Business Messaging rules. Automated spamming, unsolicited mass marketing, or deceptive communications are strictly prohibited.
+                Merchants connecting WhatsApp Business Cloud API (including via Meta Embedded Signup) or Instagram channels agree to operate in strict compliance with the Meta Platform Terms, WhatsApp Business Messaging Policy, and applicable anti-spam regulations. You must obtain verifiable recipient opt-in before sending proactive messages, respect the 24-hour customer care window (using Meta-approved templates outside open customer sessions), and honor customer opt-out commands (<span className="font-mono text-emerald-300 text-sm">STOP</span> / <span className="font-mono text-emerald-300 text-sm">UNSUBSCRIBE</span>) immediately. Automated spamming, unsolicited mass marketing, or deceptive communications are strictly prohibited and may result in immediate channel revocation.
               </p>
             </section>
 
             <section>
               <h2 className="font-editorial text-2xl md:text-3xl font-bold text-white mb-4">6. Subscription Cancellation &amp; Data Deletion</h2>
               <p className="text-base md:text-lg text-[#b8c9bd] leading-relaxed font-normal">
-                You may cancel your monthly subscription at any time with one click in your billing settings. Upon cancellation, your OAuth calendar access tokens are revoked immediately, and you may export or trigger permanent deletion of your tenant database records via our GDPR management tools.
+                You may cancel your monthly subscription or disconnect Meta integrations at any time. Upon disconnection or cancellation, encrypted OAuth tokens are revoked/purged from active dispatch, and you or Meta App users may trigger permanent deletion of workspace or Meta-linked records via our GDPR management tools and <span className="font-mono text-emerald-300 text-sm">https://starx-flow.runs-on.dev/api/meta/data-deletion</span>.
               </p>
             </section>
           </div>

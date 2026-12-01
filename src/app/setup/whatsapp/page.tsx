@@ -9,6 +9,7 @@ import { StepCard } from '../../../components/setup/StepCard';
 import { StepHeader } from '../../../components/setup/StepHeader';
 import { syncAccessTokenCookie } from '../../../lib/auth/clientCookie';
 import { crmFetch } from '../../../lib/crm/crmApi';
+import { useMetaEmbeddedSignup } from '../../../lib/integrations/whatsapp/useMetaEmbeddedSignup';
 import { Loader2, ArrowRight, ShieldCheck, Key } from 'lucide-react';
 
 export default function WhatsAppStep() {
@@ -29,12 +30,23 @@ export default function WhatsAppStep() {
   const connectionModeLabel =
     whatsappCreds.mode === 'test' ? 'Meta Cloud API (Test Mode)' : 'Connected via Official Cloud API';
 
+  const embeddedSignup = useMetaEmbeddedSignup({
+    onSuccess: async () => {
+      await fetchChannels();
+    },
+    onError: (msg) => setErrorDetails(msg),
+  });
+
   useEffect(() => {
     fetchChannels();
   }, [fetchChannels]);
 
   const handleFacebookLogin = async () => {
     setErrorDetails('');
+    if (embeddedSignup.enabled) {
+      await embeddedSignup.launch();
+      return;
+    }
     setLoading(true);
     await syncAccessTokenCookie();
     window.location.href = '/api/meta/auth?returnTo=setup';
@@ -146,7 +158,7 @@ export default function WhatsAppStep() {
                   connectionMode === 'meta' ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30 shadow-lg' : 'text-zinc-400 hover:text-zinc-300'
                 }`}
               >
-                Meta OAuth (Official API)
+                {embeddedSignup.enabled ? 'Meta Embedded Signup' : 'Meta OAuth (Official API)'}
               </button>
               <button
                 onClick={() => setConnectionMode('manual')}
@@ -154,29 +166,34 @@ export default function WhatsAppStep() {
                   connectionMode === 'manual' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shadow-lg' : 'text-zinc-400 hover:text-zinc-300'
                 }`}
               >
-                Cloud API Token
+                Dev / Test Credentials
               </button>
             </div>
 
             {connectionMode === 'meta' ? (
               <div className="p-6 mb-6 w-full rounded-2xl border border-blue-500/20 bg-blue-500/[0.02] flex flex-col items-center text-center">
                 <p className="text-sm text-zinc-400 mb-4">
-                  Securely connect your WhatsApp Business Cloud account via signed server OAuth with AES-256-GCM encryption. Supports messaging and inbound voice-note transcription.
+                  {embeddedSignup.enabled
+                    ? 'Onboard your WhatsApp Business Account via Meta Embedded Signup with server-side code exchange, AES-256-GCM encryption, and automatic webhook subscription.'
+                    : 'Securely connect your WhatsApp Business Cloud account via signed server OAuth with AES-256-GCM encryption. Supports messaging and inbound voice-note transcription.'}
                 </p>
+                {embeddedSignup.statusMessage && (
+                  <p className="text-xs text-emerald-300 font-mono mb-3">{embeddedSignup.statusMessage}</p>
+                )}
                 
                 <button
                   onClick={handleFacebookLogin}
-                  disabled={loading}
+                  disabled={loading || embeddedSignup.launching}
                   className="w-full py-3 bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-50 text-white rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-3 shadow-lg shadow-blue-500/20"
                 >
-                  {loading ? (
+                  {loading || embeddedSignup.launching ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
                     <>
                       <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current">
                         <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.469h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.469h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
                       </svg>
-                      <span>Connect with Facebook</span>
+                      <span>{embeddedSignup.enabled ? 'Connect WhatsApp with Meta' : 'Connect with Facebook'}</span>
                     </>
                   )}
                 </button>

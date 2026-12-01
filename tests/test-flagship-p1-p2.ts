@@ -1,20 +1,16 @@
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
 import { PGlite } from '@electric-sql/pglite';
 
-for (const file of ['.env.local', '.env']) {
-  const envPath = path.join(process.cwd(), file);
-  if (fs.existsSync(envPath)) {
-    for (const line of fs.readFileSync(envPath, 'utf-8').split('\n')) {
-      const match = line.match(/^\s*([\w.-]+)\s*=\s*(.*)?\s*$/);
-      if (match && !process.env[match[1]]) {
-        process.env[match[1]] = (match[2] || '').replace(/^["'](.*)["']$/g, '$1').trim();
-      }
-    }
-  }
-}
+// Isolate synthetic route & RLS verification cleanly from production Supabase/AI services
+process.env.NEXT_PUBLIC_SUPABASE_URL = 'http://127.0.0.1:9';
+delete process.env.SUPABASE_URL;
+process.env.SUPABASE_SERVICE_ROLE_KEY = 'placeholder-key';
+delete process.env.GEMINI_API_KEY;
+delete process.env.NVIDIA_API_KEY;
 
 async function main() {
   let passed = 0;
@@ -167,20 +163,22 @@ async function main() {
       }
 
       // Mismatched email cannot accept invite (403 FORBIDDEN)
-      setTestStaffSession({ user: { id: 'wrong-user', email: 'wrong@clinic.de' }, organizationId: 'other', role: 'owner' });
+      setTestStaffSession({ user: { id: 'wrong-user', email: 'wrong@clinic.de', emailConfirmed: true }, organizationId: 'other', role: 'owner' });
       const wrongAccept = await teamAcceptRoute.POST(
         new NextRequest('http://localhost/api/team/accept', {
           method: 'POST',
+          headers: { authorization: 'Bearer test-wrong-token' },
           body: JSON.stringify({ token: inviteJson.token }),
         })
       );
       assert.equal(wrongAccept.status, 403);
 
       // Matching user accepts invite cleanly, and duplicate accept is rejected (409)
-      setTestStaffSession({ user: { id: 'elena-id', email: 'elena@clinic.de' }, organizationId: 'other', role: 'agent' });
+      setTestStaffSession({ user: { id: 'elena-id', email: 'elena@clinic.de', emailConfirmed: true }, organizationId: 'other', role: 'agent' });
       const goodAccept = await teamAcceptRoute.POST(
         new NextRequest('http://localhost/api/team/accept', {
           method: 'POST',
+          headers: { authorization: 'Bearer test-elena-token' },
           body: JSON.stringify({ token: inviteJson.token }),
         })
       );
@@ -191,6 +189,7 @@ async function main() {
       const secondAccept = await teamAcceptRoute.POST(
         new NextRequest('http://localhost/api/team/accept', {
           method: 'POST',
+          headers: { authorization: 'Bearer test-elena-token' },
           body: JSON.stringify({ token: inviteJson.token }),
         })
       );
@@ -269,7 +268,10 @@ async function main() {
       businessName: 'Studio QA Berlin',
       businessType: 'Wellness',
       services: [{ name: 'Facial Session', price: 85, currency: 'EUR', durationMinutes: 60 }],
-      openingHours: { monday: { open: '09:00', close: '18:00', closed: false } },
+      openingHours: {
+        monday: { open: '09:00', close: '18:00', closed: false },
+        thursday: { open: '09:00', close: '18:00', closed: false },
+      } as any,
       timezone: 'Europe/Berlin',
       location: 'Berlin',
       faqs: [],
@@ -389,15 +391,93 @@ async function main() {
   // 5. Post-Visit Review Request, No-Show Recovery, SSRF Webhook Check & Usage/Settings
   await check('Reputation reviews, no-show outreach, SSRF webhook check & usage summary work end-to-end', async () => {
     ReceptionistJobScheduler.clearInMemory();
+    ToolExecutor.clearInMemory();
     try {
       setTestStaffSession({ user: { id: 'owner-rec', email: 'rec@test.io' }, organizationId: 'org-rec', role: 'owner' });
+
+      const aptRecId = crypto.randomUUID();
+      const aptNoShowId = crypto.randomUUID();
+      const aptPendingId = crypto.randomUUID();
+
+      ToolExecutor.seedAppointment({
+        id: aptRecId,
+        user_id: 'owner-rec',
+        organization_id: 'org-rec',
+        lead_id: null,
+        customer_name: 'Lukas Hoffmann',
+        customer_phone: '+491712223344',
+        customer_email: null,
+        service_name: 'Consultation',
+        start_time: new Date(Date.now() - 7200000).toISOString(),
+        end_time: new Date(Date.now() - 3600000).toISOString(),
+        status: 'completed',
+        notes: null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+      ToolExecutor.seedAppointment({
+        id: aptNoShowId,
+        user_id: 'owner-rec',
+        organization_id: 'org-rec',
+        lead_id: null,
+        customer_name: 'Mia Weber',
+        customer_phone: '+491715556677',
+        customer_email: null,
+        service_name: 'Facial Session',
+        start_time: new Date(Date.now() - 7200000).toISOString(),
+        end_time: new Date(Date.now() - 3600000).toISOString(),
+        status: 'no_show',
+        notes: null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+      ToolExecutor.seedAppointment({
+        id: aptPendingId,
+        user_id: 'owner-rec',
+        organization_id: 'org-rec',
+        lead_id: null,
+        customer_name: 'Pending Guest',
+        customer_phone: '+491710000000',
+        customer_email: null,
+        service_name: 'Consultation',
+        start_time: new Date(Date.now() + 7200000).toISOString(),
+        end_time: new Date(Date.now() + 10800000).toISOString(),
+        status: 'confirmed',
+        notes: null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+
+      const invalidIdRes = await recoveryRoute.POST(
+        new NextRequest('http://localhost/api/automation/recovery', {
+          method: 'POST',
+          body: JSON.stringify({
+            mode: 'review_request',
+            appointmentId: 'not-a-uuid',
+            customerName: 'Bad ID',
+          }),
+        })
+      );
+      assert.equal(invalidIdRes.status, 422);
+
+      const wrongStatusRes = await recoveryRoute.POST(
+        new NextRequest('http://localhost/api/automation/recovery', {
+          method: 'POST',
+          body: JSON.stringify({
+            mode: 'review_request',
+            appointmentId: aptPendingId,
+            customerName: 'Pending Guest',
+          }),
+        })
+      );
+      assert.equal(wrongStatusRes.status, 409);
 
       const revRes = await recoveryRoute.POST(
         new NextRequest('http://localhost/api/automation/recovery', {
           method: 'POST',
           body: JSON.stringify({
             mode: 'review_request',
-            appointmentId: 'apt-rec-1',
+            appointmentId: aptRecId,
             customerName: 'Lukas Hoffmann',
             customerPhone: '+491712223344',
             serviceName: 'Consultation',
@@ -414,7 +494,7 @@ async function main() {
           method: 'POST',
           body: JSON.stringify({
             mode: 'noshow_recovery',
-            appointmentId: 'apt-noshow-1',
+            appointmentId: aptNoShowId,
             customerName: 'Mia Weber',
             customerPhone: '+491715556677',
             serviceName: 'Facial Session',
@@ -425,8 +505,8 @@ async function main() {
       assert.equal((await noShowRes.json()).result.scheduled, true);
 
       const memJobs = ReceptionistJobScheduler.getInMemoryJobs();
-      assert.ok(memJobs.some((j) => j.jobType === 'review_request' && j.targetId === 'apt-rec-1'));
-      assert.ok(memJobs.some((j) => j.jobType === 'lead_followup' && j.targetId === 'apt-noshow-1'));
+      assert.ok(memJobs.some((j) => j.jobType === 'review_request' && j.targetId === aptRecId));
+      assert.ok(memJobs.some((j) => j.jobType === 'lead_followup' && j.targetId === aptNoShowId));
 
       // SSRF protection on workflow webhook destination
       await assert.rejects(

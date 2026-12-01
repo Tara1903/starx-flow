@@ -353,11 +353,22 @@ export async function POST(request: Request) {
         }
       }
 
+      const normalizedTextCmd = canonicalEvent.message.text.trim().toLowerCase();
+      const isOptOutKeyword = ['stop', 'unsubscribe', 'opt out', 'opt-out', 'cancel'].includes(normalizedTextCmd);
+      const isOptInKeyword = ['start', 'subscribe', 'opt in', 'opt-in', 'unstop'].includes(normalizedTextCmd);
+      if (isOptOutKeyword && fromDigits) {
+        await WhatsAppCloudProvider.recordOptOutStatus(ws.organizationId, fromDigits, true);
+      } else if (isOptInKeyword && fromDigits) {
+        await WhatsAppCloudProvider.recordOptOutStatus(ws.organizationId, fromDigits, false);
+      }
+
       canonicalEvent.userId = ws.userId || canonicalEvent.userId || null;
       canonicalEvent.organizationId = ws.organizationId || canonicalEvent.organizationId || null;
       canonicalEvent.metadata = {
         ...canonicalEvent.metadata,
-        skipAiReply: !ws.autonomousAiEnabled || voiceNoteTranscriptionFailed,
+        skipAiReply: !ws.autonomousAiEnabled || voiceNoteTranscriptionFailed || isOptOutKeyword,
+        ...(isOptOutKeyword ? { optOutRecorded: true } : {}),
+        ...(isOptInKeyword ? { optInRecorded: true } : {}),
       };
 
       const result = await IngestionGateway.process(canonicalEvent);

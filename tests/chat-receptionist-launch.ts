@@ -15,16 +15,13 @@
  * 10. Journey 10: After-hours conversation test: Out-of-hours detected, opening hours communicated, lead follow-up job queued for morning.
  */
 
+// Isolate launch verification suite cleanly from production Supabase & external AI keys
+process.env.NEXT_PUBLIC_SUPABASE_URL = 'http://127.0.0.1:9';
+delete process.env.SUPABASE_URL;
+process.env.SUPABASE_SERVICE_ROLE_KEY = 'placeholder-key';
+
 import assert from 'assert';
-import { BusinessProfileService, BusinessReceptionistProfile } from '../src/lib/ai/businessProfileService';
-import { AIProvider } from '../src/lib/ai/provider';
-import { AIOrchestrator } from '../src/lib/ai/orchestrator';
-import { OutboundDispatcher } from '../src/lib/inbox/outboundDispatcher';
-import { ReceptionistJobScheduler } from '../src/lib/jobs/receptionistJobScheduler';
-import { FacebookMessengerAdapter } from '../src/lib/ingestion/adapters/facebookMessengerAdapter';
-import { UsageService } from '../src/lib/usage/usageService';
-import { IdentityResolver } from '../src/lib/crm/identityResolver';
-import { ToolExecutor } from '../src/lib/ai/tools/toolExecutor';
+import type { BusinessReceptionistProfile } from '../src/lib/ai/businessProfileService';
 
 let passed = 0;
 let failed = 0;
@@ -41,6 +38,15 @@ function testAssert(condition: boolean, message: string) {
 }
 
 async function runChatReceptionistLaunchTests() {
+  const { BusinessProfileService } = await import('../src/lib/ai/businessProfileService');
+  const { AIProvider } = await import('../src/lib/ai/provider');
+  const { AIOrchestrator } = await import('../src/lib/ai/orchestrator');
+  const { OutboundDispatcher } = await import('../src/lib/inbox/outboundDispatcher');
+  const { ReceptionistJobScheduler } = await import('../src/lib/jobs/receptionistJobScheduler');
+  const { UsageService } = await import('../src/lib/usage/usageService');
+  const { IdentityResolver } = await import('../src/lib/crm/identityResolver');
+  const { ToolExecutor } = await import('../src/lib/ai/tools/toolExecutor');
+
   console.log('========================================================================');
   console.log('STARX-FLOW — 24/7 AI RECEPTIONIST LAUNCH VERIFICATION (10 JOURNEYS)');
   console.log('========================================================================\n');

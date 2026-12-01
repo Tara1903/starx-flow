@@ -1,0 +1,428 @@
+import assert from 'node:assert/strict';
+import crypto from 'crypto';
+import { NextRequest } from 'next/server';
+
+// Strictly isolate synthetic tests from production Supabase / live Meta keys
+process.env.NEXT_PUBLIC_SUPABASE_URL = 'http://127.0.0.1:9';
+delete process.env.SUPABASE_URL;
+process.env.SUPABASE_SERVICE_ROLE_KEY = 'placeholder-key';
+process.env.META_APP_ID = '2498394317357254';
+process.env.META_APP_SECRET = 'test-meta-app-secret-for-hmac-only';
+process.env.NEXT_PUBLIC_META_APP_ID = '2498394317357254';
+process.env.NEXT_PUBLIC_META_CONFIG_ID = '999999999999999';
+process.env.META_EMBEDDED_SIGNUP_ENABLED = 'false';
+process.env.NEXT_PUBLIC_META_EMBEDDED_SIGNUP_ENABLED = 'false';
+
+async function main() {
+  let passed = 0;
+  let failed = 0;
+
+  async function check(name: string, fn: () => Promise<void> | void) {
+    try {
+      await fn();
+      passed++;
+      console.log(`  ✓ ${name}`);
+    } catch (err: any) {
+      failed++;
+      console.error(`  ✗ ${name}: ${err?.message || err}`);
+    }
+  }
+
+  console.log('================================================================');
+  console.log(' META EMBEDDED SIGNUP, DATA DELETION & WEBCHAT CONSENT SUITE');
+  console.log('================================================================');
+
+  const { setTestStaffSession } = await import('../src/lib/auth/serverAuth');
+  const {
+    isAllowedMetaOrigin,
+    parseEmbeddedSignupMessage,
+  } = await import('../src/lib/integrations/whatsapp/embeddedSignupHelpers');
+  const embeddedRoute = await import('../src/app/api/integrations/whatsapp/embedded-signup/route');
+  const deletionRoute = await import('../src/app/api/meta/data-deletion/route');
+  const { base64UrlEncode, parseAndVerifyMetaSignedRequest } = await import('../src/lib/meta/signedRequest');
+  const { WebChatAdapter } = await import('../src/lib/ingestion/adapters/webChatAdapter');
+  const { AIOrchestrator } = await import('../src/lib/ai/orchestrator');
+  const { BusinessProfileService } = await import('../src/lib/ai/businessProfileService');
+  const { IdentityResolver } = await import('../src/lib/crm/identityResolver');
+  const { WhatsAppCloudProvider } = await import('../src/lib/integrations/whatsapp/whatsappCloudProvider');
+
+  await check('Meta Embedded Signup origin & postMessage parser rejects spoofed origins', () => {
+    assert.equal(isAllowedMetaOrigin('https://www.facebook.com'), true);
+    assert.equal(isAllowedMetaOrigin('https://web.facebook.com'), true);
+    assert.equal(isAllowedMetaOrigin('https://evil.facebook.com.attacker.test'), false);
+    assert.equal(isAllowedMetaOrigin('http://www.facebook.com'), false);
+
+    const spoofed = parseEmbeddedSignupMessage('https://evil.test', {
+      type: 'WA_EMBEDDED_SIGNUP',
+      event: 'FINISH',
+      data: { waba_id: '1123185203876500', phone_number_id: '1496185106908509' },
+    });
+    assert.equal(spoofed, null);
+
+    const validFinish = parseEmbeddedSignupMessage(
+      'https://www.facebook.com',
+      JSON.stringify({
+        type: 'WA_EMBEDDED_SIGNUP',
+        event: 'FINISH',
+        data: { waba_id: '1123185203876500', phone_number_id: '1496185106908509', business_id: '998877665544' },
+      })
+    );
+    assert.equal(validFinish?.kind, 'finish');
+    if (validFinish?.kind === 'finish') {
+      assert.equal(validFinish.wabaId, '1123185203876500');
+      assert.equal(validFinish.phoneNumberId, '1496185106908509');
+    }
+
+    const cancelled = parseEmbeddedSignupMessage('https://web.facebook.com', {
+      type: 'WA_EMBEDDED_SIGNUP',
+      event: 'CANCEL',
+      data: { current_step: 'PHONE_NUMBER_VERIFICATION' },
+    });
+    assert.equal(cancelled?.kind, 'cancel');
+  });
+
+  await check('Embedded Signup enforces feature gate, RBAC, CSRF cookie, state session binding & replay protection', async () => {
+    const anon = await embeddedRoute.POST(
+      new NextRequest('http://localhost/api/integrations/whatsapp/embedded-signup', {
+        method: 'POST',
+        body: JSON.stringify({ code: 'meta_code_1234567890', stateToken: 'a'.repeat(30) }),
+      })
+    );
+    assert.equal(anon.status, 401);
+
+    setTestStaffSession({ user: { id: 'agent-1', email: 'a@test.io' }, organizationId: 'org-emb', role: 'agent' });
+    const agentDenied = await embeddedRoute.POST(
+      new NextRequest('http://localhost/api/integrations/whatsapp/embedded-signup', {
+        method: 'POST',
+        body: JSON.stringify({ code: 'meta_code_1234567890', stateToken: 'a'.repeat(30) }),
+      })
+    );
+    assert.equal(agentDenied.status, 403);
+
+    // Strictly disabled for ordinary workspaces until META_EMBEDDED_SIGNUP_ENABLED=true
+    setTestStaffSession({ user: { id: 'owner-1', email: 'o@test.io' }, organizationId: 'org-emb', role: 'owner' });
+    const gatedGet = await embeddedRoute.GET(
+      new NextRequest('http://localhost/api/integrations/whatsapp/embedded-signup', { method: 'GET' })
+    );
+    assert.equal(gatedGet.status, 503);
+
+    process.env.META_EMBEDDED_SIGNUP_ENABLED = 'true';
+    process.env.NEXT_PUBLIC_META_EMBEDDED_SIGNUP_ENABLED = 'true';
+
+    // Issue signed single-use state + HttpOnly CSRF cookie
+    const challengeRes = await embeddedRoute.GET(
+      new NextRequest('http://localhost/api/integrations/whatsapp/embedded-signup', { method: 'GET' })
+    );
+    assert.equal(challengeRes.status, 200);
+    const challengeJson = await challengeRes.json();
+    const stateToken = challengeJson.stateToken as string;
+    const setCookieHeader = challengeRes.headers.get('set-cookie') || '';
+    const cookieMatch = setCookieHeader.match(/wa_es_csrf=([^;]+)/);
+    assert.ok(stateToken && cookieMatch?.[1], 'GET issued signed stateToken and CSRF cookie');
+    const csrfCookieHeader = `wa_es_csrf=${cookieMatch![1]}`;
+
+    // Cross-organization / cross-user replay of stateToken rejected (403)
+    setTestStaffSession({ user: { id: 'other-owner', email: 'other@test.io' }, organizationId: 'org-other', role: 'owner' });
+    const wrongSessionRes = await embeddedRoute.POST(
+      new NextRequest('http://localhost/api/integrations/whatsapp/embedded-signup', {
+        method: 'POST',
+        headers: { cookie: csrfCookieHeader },
+        body: JSON.stringify({
+          code: 'meta_code_1234567890',
+          stateToken,
+          wabaId: '1123185203876500',
+          phoneNumberId: '1496185106908509',
+        }),
+      })
+    );
+    assert.equal(wrongSessionRes.status, 403);
+
+    // Restore matching owner, but omit CSRF cookie -> rejected (403)
+    setTestStaffSession({ user: { id: 'owner-1', email: 'o@test.io' }, organizationId: 'org-emb', role: 'owner' });
+    const missingCsrf = await embeddedRoute.POST(
+      new NextRequest('http://localhost/api/integrations/whatsapp/embedded-signup', {
+        method: 'POST',
+        body: JSON.stringify({
+          code: 'meta_code_1234567890',
+          stateToken,
+          wabaId: '1123185203876500',
+          phoneNumberId: '1496185106908509',
+        }),
+      })
+    );
+    assert.equal(missingCsrf.status, 403);
+
+    const badOrigin = await embeddedRoute.POST(
+      new NextRequest('http://localhost/api/integrations/whatsapp/embedded-signup', {
+        method: 'POST',
+        headers: { cookie: csrfCookieHeader },
+        body: JSON.stringify({
+          code: 'meta_code_1234567890',
+          stateToken,
+          wabaId: '1123185203876500',
+          phoneNumberId: '1496185106908509',
+          eventOrigin: 'https://phishing.example.com',
+        }),
+      })
+    );
+    assert.equal(badOrigin.status, 403);
+
+    const originalFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = (async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/oauth/access_token')) {
+          return new Response(
+            JSON.stringify({ access_token: 'EAA_MOCK_EXCHANGED_TOKEN_123456789', expires_in: 5184000 }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        if (url.includes('/1496185106908509')) {
+          return new Response(
+            JSON.stringify({
+              id: '1496185106908509',
+              display_phone_number: '+1 555-157-2697',
+              verified_name: 'StarX Flow Test',
+              quality_rating: 'GREEN',
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        if (url.includes('/subscribed_apps')) {
+          return new Response(JSON.stringify({ success: true }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        return new Response(JSON.stringify({ error: { message: 'Unexpected URL' } }), { status: 404 });
+      }) as typeof fetch;
+
+      const okRes = await embeddedRoute.POST(
+        new NextRequest('http://localhost/api/integrations/whatsapp/embedded-signup', {
+          method: 'POST',
+          headers: { cookie: csrfCookieHeader },
+          body: JSON.stringify({
+            code: 'meta_code_1234567890',
+            stateToken,
+            wabaId: '1123185203876500',
+            phoneNumberId: '1496185106908509',
+            eventOrigin: 'https://www.facebook.com',
+          }),
+        })
+      );
+      assert.equal(okRes.status, 200);
+      const okJson = await okRes.json();
+      assert.equal(okJson.success, true);
+      assert.equal(okJson.wabaSubscribed, true);
+      assert.equal(okJson.autonomousAiEnabled, false);
+      assert.equal(JSON.stringify(okJson).includes('EAA_MOCK_EXCHANGED_TOKEN_123456789'), false);
+
+      // Replaying the consumed stateToken must be rejected (409 STATE_REPLAYED)
+      const replayRes = await embeddedRoute.POST(
+        new NextRequest('http://localhost/api/integrations/whatsapp/embedded-signup', {
+          method: 'POST',
+          headers: { cookie: csrfCookieHeader },
+          body: JSON.stringify({
+            code: 'meta_code_new_unused_999999',
+            stateToken,
+            wabaId: '1123185203876500',
+            phoneNumberId: '1496185106908509',
+          }),
+        })
+      );
+      assert.equal(replayRes.status, 409);
+    } finally {
+      globalThis.fetch = originalFetch;
+      setTestStaffSession(null);
+      process.env.META_EMBEDDED_SIGNUP_ENABLED = 'false';
+      process.env.NEXT_PUBLIC_META_EMBEDDED_SIGNUP_ENABLED = 'false';
+    }
+  });
+
+  await check('Meta Data Deletion Callback verifies signed_request HMAC & serves non-PII status', async () => {
+    const secret = process.env.META_APP_SECRET!;
+    const badRes = await deletionRoute.POST(
+      new NextRequest('http://localhost/api/meta/data-deletion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'signed_request=invalid.payload',
+      })
+    );
+    assert.equal(badRes.status, 403);
+
+    const payloadJson = JSON.stringify({
+      user_id: 'meta_asid_987654321',
+      algorithm: 'HMAC-SHA256',
+      issued_at: Math.floor(Date.now() / 1000),
+    });
+    const encodedPayload = base64UrlEncode(payloadJson);
+    const sig = crypto.createHmac('sha256', secret).update(encodedPayload).digest();
+    const signedRequest = `${base64UrlEncode(sig)}.${encodedPayload}`;
+
+    const verified = parseAndVerifyMetaSignedRequest(signedRequest, secret);
+    assert.equal(verified.valid, true);
+
+    const okDel = await deletionRoute.POST(
+      new NextRequest('http://localhost/api/meta/data-deletion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ signed_request: signedRequest }).toString(),
+      })
+    );
+    assert.equal(okDel.status, 200);
+    const delJson = await okDel.json();
+    assert.ok(delJson.confirmation_code.startsWith('sf_del_'));
+    assert.ok(delJson.url.includes(`/api/meta/data-deletion?code=${delJson.confirmation_code}`));
+
+    const statusRes = await deletionRoute.GET(
+      new NextRequest(`http://localhost/api/meta/data-deletion?code=${delJson.confirmation_code}`)
+    );
+    assert.equal(statusRes.status, 200);
+    const statusJson = await statusRes.json();
+    assert.equal(statusJson.status, 'completed');
+    assert.equal(JSON.stringify(statusJson).includes('meta_asid_987654321'), false);
+  });
+
+  await check('Web Chat guest-to-lead lifecycle enforces consent and deduplication safely', async () => {
+    const orgWeb = 'org-web-guest-test';
+    await BusinessProfileService.updateProfile(orgWeb, {
+      organizationId: orgWeb,
+      businessName: 'Test Clinic',
+      services: [],
+      openingHours: {
+        monday: { open: '09:00', close: '18:00', closed: false },
+        tuesday: { open: '09:00', close: '18:00', closed: false },
+        wednesday: { open: '09:00', close: '18:00', closed: false },
+        thursday: { open: '09:00', close: '18:00', closed: false },
+        friday: { open: '09:00', close: '18:00', closed: false },
+        saturday: { closed: true },
+        sunday: { closed: true },
+      },
+      timezone: 'Europe/Berlin',
+      faqs: [{ question: 'Opening hours', answer: 'Open 09:00 to 18:00 Mon-Fri.' }],
+      policies: { cancellation: '24h notice.' },
+      isActive: true,
+    });
+
+    const adapter = new WebChatAdapter();
+    // Unconsented email supplied on widget payload must NOT capture CRM lead
+    const noConsentEvt = await adapter.normalize({
+      organizationId: orgWeb,
+      message: 'What are your hours?',
+      visitorEmail: 'noconsent@example.test',
+      consentToContact: false,
+    });
+    assert.ok(noConsentEvt);
+    assert.equal(noConsentEvt.sender.email, null);
+    assert.equal((noConsentEvt.metadata as any).voluntaryLeadCapture, undefined);
+
+    const anonRes = await AIOrchestrator.handleInboundMessage({
+      userId: 'owner-web',
+      organizationId: orgWeb,
+      channel: 'Web',
+      senderName: 'Website Visitor',
+      messageText: 'Hello, what are your hours?',
+      metadata: noConsentEvt.metadata,
+    });
+    assert.ok(anonRes.conversationId);
+    assert.equal(anonRes.leadId, '');
+
+    // Consented visitor follow-up capture upgrades guest session to deduplicated CRM lead
+    const withConsentEvt = await adapter.normalize({
+      organizationId: orgWeb,
+      message: 'Please follow up with me by email.',
+      visitorName: 'Lukas Meyer',
+      visitorEmail: 'lukas.meyer@example.test',
+      consentToContact: true,
+    });
+    assert.ok(withConsentEvt);
+    assert.ok((withConsentEvt.metadata as any).voluntaryLeadCapture);
+
+    const leadRes = await AIOrchestrator.handleInboundMessage({
+      userId: 'owner-web',
+      organizationId: orgWeb,
+      channel: 'Web',
+      senderName: 'Lukas Meyer',
+      messageText: 'Please follow up with me by email.',
+      metadata: {
+        ...withConsentEvt.metadata,
+        sessionId: (noConsentEvt.metadata as any).sessionId,
+      },
+    });
+    assert.equal(leadRes.conversationId, anonRes.conversationId);
+    assert.ok(leadRes.leadId);
+    const savedLead = IdentityResolver.getLead(leadRes.leadId);
+    assert.equal(savedLead?.email, 'lukas.meyer@example.test');
+  });
+
+  await check('WhatsApp STOP opt-out blocks outbound text & template until START re-opt-in', async () => {
+    WhatsAppCloudProvider.clearInMemoryWindows();
+    const orgOpt = 'org-optout-test';
+    const phone = '+918360818034';
+    await WhatsAppCloudProvider.recordOptOutStatus(orgOpt, phone, true);
+
+    await assert.rejects(
+      () =>
+        WhatsAppCloudProvider.sendTextMessage({
+          organizationId: orgOpt,
+          to: phone,
+          text: 'Should be blocked',
+        }),
+      /opted out/i
+    );
+    await assert.rejects(
+      () =>
+        WhatsAppCloudProvider.sendTemplateMessage({
+          organizationId: orgOpt,
+          to: phone,
+          templateName: 'hello_world',
+        }),
+      /opted out/i
+    );
+
+    await WhatsAppCloudProvider.recordOptOutStatus(orgOpt, phone, false);
+    assert.equal(await WhatsAppCloudProvider.isRecipientOptedOut(orgOpt, phone), false);
+  });
+
+  await check('Offline booking & recovery fallbacks strictly refuse to operate in NODE_ENV=production', async () => {
+    const reservationMod = await import('../src/lib/booking/appointmentReservation');
+    const bookingRouteMod = await import('../src/app/api/booking/[orgId]/route');
+    const prevEnv = process.env.NODE_ENV;
+    (process.env as Record<string, string | undefined>).NODE_ENV = 'production';
+    try {
+      const replay = await reservationMod.readAppointmentReplay('org-prod-check', { key: 'k', digest: 'd' });
+      assert.equal(replay, null);
+      const reserve = await reservationMod.reserveAppointment({
+        userId: 'user-prod',
+        organizationId: 'org-prod',
+        customerName: 'Test',
+        serviceName: 'Consult',
+        startTime: new Date(Date.now() + 3600000).toISOString(),
+        endTime: new Date(Date.now() + 7200000).toISOString(),
+        status: 'confirmed',
+      });
+      assert.ok('code' in reserve && reserve.code === 'BOOKING_UNAVAILABLE');
+
+      const getRes = await bookingRouteMod.GET(
+        new NextRequest('http://localhost/api/booking/org-booking-qa?date=2026-12-10'),
+        { params: Promise.resolve({ orgId: 'org-booking-qa' }) }
+      );
+      assert.equal(getRes.status, 404);
+    } finally {
+      (process.env as Record<string, string | undefined>).NODE_ENV = prevEnv;
+    }
+  });
+
+  console.log('----------------------------------------------------------------');
+  console.log(`META FINALIZATION VERIFICATION: ${passed}/${passed + failed} PASSED (${failed} FAILED)`);
+  console.log('================================================================\n');
+
+  if (failed > 0) {
+    process.exit(1);
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

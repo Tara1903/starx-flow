@@ -18,6 +18,7 @@ import {
 import { useAuthStore } from '../store/authStore';
 import { syncAccessTokenCookie } from '../lib/auth/clientCookie';
 import { crmFetch, type WorkspaceSelection } from '../lib/crm/crmApi';
+import { useMetaEmbeddedSignup } from '../lib/integrations/whatsapp/useMetaEmbeddedSignup';
 
 interface IntegrationModalProps {
   channelKey: string | null;
@@ -55,7 +56,7 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [waConnectMode, setWaConnectMode] = useState<'manual' | 'meta'>('manual');
+  const [waConnectMode, setWaConnectMode] = useState<'meta' | 'manual'>('meta');
   const [healthResult, setHealthResult] = useState<{
     healthy: boolean;
     vaultEncrypted: boolean;
@@ -127,6 +128,16 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
     }
     setCheckingHealth(false);
   }, [channelKey]);
+
+  const embeddedSignup = useMetaEmbeddedSignup({
+    onSuccess: async () => {
+      await fetchChannels();
+      await handleVerifyHealth();
+      setSuccess(true);
+      setTimeout(() => setSuccess(false), 1500);
+    },
+    onError: (msg) => setError(msg),
+  });
 
   useEffect(() => {
     if (isOpen && channelKey) {
@@ -343,14 +354,24 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
         </div>
 
         {isExpired && (
-          <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold">Access token expired or invalid</p>
-              <p className="text-[11px] text-amber-200/80">
-                Reconnect or replace your Meta access token below to restore outbound delivery.
-              </p>
+          <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold">Access token expired or invalid</p>
+                <p className="text-[11px] text-amber-200/80">
+                  Reconnect with Meta or update credentials to restore outbound delivery.
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() => void embeddedSignup.launch()}
+              disabled={embeddedSignup.launching}
+              className="px-2.5 py-1.5 rounded-lg bg-amber-400 text-black font-semibold text-[11px] hover:bg-amber-300 shrink-0 cursor-pointer"
+            >
+              {embeddedSignup.launching ? 'Reconnecting...' : 'Reconnect'}
+            </button>
           </div>
         )}
 
@@ -536,21 +557,21 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
             <div className="flex bg-white/[0.03] p-1 rounded-xl border border-white/10 text-xs">
               <button
                 type="button"
-                onClick={() => setWaConnectMode('manual')}
-                className={`flex-1 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
-                  waConnectMode === 'manual' ? 'bg-emerald-500/20 text-emerald-300' : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                Cloud API Credentials
-              </button>
-              <button
-                type="button"
                 onClick={() => setWaConnectMode('meta')}
                 className={`flex-1 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
                   waConnectMode === 'meta' ? 'bg-blue-500/20 text-blue-300' : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                Meta OAuth
+                {embeddedSignup.enabled ? 'Meta Embedded Signup' : 'Meta OAuth'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setWaConnectMode('manual')}
+                className={`flex-1 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
+                  waConnectMode === 'manual' ? 'bg-emerald-500/20 text-emerald-300' : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                Dev / Test Credentials
               </button>
             </div>
 
@@ -592,26 +613,40 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
                   />
                 </div>
                 <p className="text-[11px] text-zinc-400 leading-relaxed">
-                  Validated live against Meta Graph API and encrypted server-side via AES-256-GCM.
+                  Developer / test fallback: validated live against Meta Graph API and encrypted server-side via AES-256-GCM.
                 </p>
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center py-4 space-y-4">
+              <div className="flex flex-col items-center justify-center py-4 space-y-3.5">
                 <p className="text-xs text-zinc-400 text-center leading-relaxed">
-                  Link your WhatsApp Business Cloud API account securely by logging in with Meta.
+                  {embeddedSignup.enabled
+                    ? 'Onboard your WhatsApp Business Account directly via Meta Embedded Signup with automatic webhook subscription.'
+                    : 'Link your WhatsApp Business Cloud API account securely by signing in with Meta.'}
                 </p>
-                <a
-                  href="/api/meta/auth"
-                  onClick={async (e) => {
-                    e.preventDefault();
-                    await syncAccessTokenCookie();
-                    window.location.href = '/api/meta/auth';
-                  }}
-                  className="w-full bg-[#1877F2] hover:bg-[#1864D9] text-white font-semibold text-sm py-3 rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
+                {embeddedSignup.statusMessage && (
+                  <p className="text-[11px] text-emerald-300 font-mono text-center">
+                    {embeddedSignup.statusMessage}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  disabled={embeddedSignup.launching}
+                  onClick={() => void embeddedSignup.launch()}
+                  className="w-full bg-[#1877F2] hover:bg-[#1864D9] disabled:opacity-50 text-white font-semibold text-sm py-3 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <Facebook className="w-5 h-5 fill-current" />
-                  Continue with Facebook
-                </a>
+                  {embeddedSignup.launching ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Facebook className="w-5 h-5 fill-current" />
+                  )}
+                  <span>
+                    {embeddedSignup.launching
+                      ? 'Completing Meta Onboarding...'
+                      : embeddedSignup.enabled
+                        ? 'Connect WhatsApp with Meta'
+                        : 'Continue with Facebook'}
+                  </span>
+                </button>
               </div>
             )}
           </div>
