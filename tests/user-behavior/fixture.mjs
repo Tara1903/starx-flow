@@ -203,9 +203,12 @@ export async function startFixture(port = 3242) {
         rows.some(row => row.provider === body.provider && row.event_id === body.event_id)) {
       return send(409, { code: '23505' });
     }
-    if (req.method === 'POST') {result = (Array.isArray(body) ? body : [body]).map(row => ({id:randomUUID(),created_at:new Date().toISOString(),...(table==='workflows'?{edit_version:0}:{}),...(table==='usage_records'?{recorded_at:new Date().toISOString()}:{}),...row}));rows.push(...result);}
+    if (req.method === 'POST') {result = (Array.isArray(body) ? body : [body]).map(row => ({id:randomUUID(),created_at:new Date().toISOString(),...(table==='workflows'?{edit_version:0}:{}),...(table==='usage_records'?{recorded_at:new Date().toISOString()}:{}),...(table==='messages'?{is_internal:false}:{}),...row}));rows.push(...result);}
     if (req.method === 'PATCH') selected.forEach(row => { Object.assign(row,body); if(table==='workflows') row.edit_version++; });
     if (req.method === 'DELETE') tables.set(table,rows.filter(row => !selected.includes(row)));
+    if (table === 'messages' && url.searchParams.get('order') === 'created_at.desc,id.desc') {
+      result = result.sort((left, right) => right.created_at.localeCompare(left.created_at) || right.id.localeCompare(left.id));
+    }
     if (req.headers.accept?.includes('vnd.pgrst.object')) return result.length === 1 ? send(200,result[0]) : send(406,{code:'PGRST116',message:'Expected one row'});
     return send(req.method === 'POST' ? 201 : 200,result);
   });

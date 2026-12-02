@@ -109,15 +109,15 @@
   "nextAction": "Complete Google and Microsoft booking reschedule reconciliation and the hosted staff workflow using existing authorized identities. Reconcile the production migration ledger and apply the intake retention migration after verifying a recoverable backup. Verify Android push on an owner-authorized Firebase project and device. Activate Creem separately after merchant approval.",
   "productionApplicationCheckpoint": {
     "date": "2026-12-02",
-    "githubMain": "19814c7a3fe0df4749792fef5c2db209f47ec271",
-    "productionDeployment": "dpl_AS3xRxiX4g8kGoi2veMFseVaNY3a",
-    "recoveryDeployment": "dpl_6GeSo9AhCK8dw1PQiGXVMGcjKZus",
-    "fixtureEvidence": "Public booking changes, guest staff-reply readback, consent at dispatch, customer-erasure retries and WhatsApp transcript persistence passed isolated checks. Live provider receipts and attended hosted tenant flows remain open."
+    "githubMain": "5a2b27fb2f6ef067dc7ca559bd32e0d69e6fc361",
+    "productionDeployment": "dpl_6EovqpGadoKXRPz4TzfmJe1yPM4X",
+    "recoveryDeployment": "dpl_AS3xRxiX4g8kGoi2veMFseVaNY3a",
+    "fixtureEvidence": "Booking changes, staff-reply readback, queued consent, customer-erasure retry, WhatsApp voice persistence, Android delivery and voice simulator isolation passed targeted fixtures. Android assembled and passed three shared unit tests. Guest transcript restoration and audited decryption with encrypted signatures passed local checks and remain on the development branch. Hosted provider and tenant flows remain open."
   },
   "productionDatabaseCheckpoint": {
     "date": "2026-12-02",
     "migrationLedger": ["20261111203000"],
-    "catalog": "Production already has the validated booking exclusion and the inspected intake, mobile, queue, billing and guarded usage objects. An absent ledger entry does not establish that SQL is missing.",
+    "catalog": "Verified key objects across all eight prior Antigravity batches: intake/mobile/onboarding, fleet quotas, validated booking exclusion and atomic booking, workspace billing binding, jobs and Resend, workflow revisions and invitations, guarded CRM and usage, and the Creem ledger. This is object-level evidence. The new intake retention RPC is absent.",
     "backup": "Supabase listed no managed recovery point and PITR is disabled. The linked dump attempt failed at temporary database role authentication. No production SQL or migration ledger writes performed.",
     "pendingIntakeRetention": "The service-role-only intake retention RPC and cron integration pass local PostgreSQL checks including rollback and replay. Release the migration and workflow together after verifying a current recoverable backup."
   },

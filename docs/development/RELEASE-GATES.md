@@ -4,7 +4,7 @@
 |---|---|
 | Public site and basic liveness | Production domain health and robots returned 200 after promotion. |
 | Clean web build and configured static checks | Local `npm ci --ignore-scripts` (108 packages, 0 vulnerabilities), Next 16.4.6 production build (156 static/dynamic units), lint (312 UI files, 0 violations), 22 SEO checks, and 10 integrity checks passed. |
-| Working CI and reproducible SHA-linked deploy | GitHub `main` and Vercel production match `19814c7`. Vercel built the GitHub commit. See the deployment evidence. |
+| Working CI and reproducible SHA-linked deploy | GitHub `main` and Vercel production match `5a2b27f`. Vercel built the GitHub commit. See the deployment evidence. |
 | Complete signed-in tenant journey | Two synthetic users signed in through local Supabase Auth. JWT sessions, reciprocal workspace isolation, and CRM, booking, billing, AI quota and mobile push checks passed against the local Data API. External channel verification remains open. |
 | Tenant, identity and secret isolation | Scoped roles, workspace preference and database restrictions checked locally. Hosted policy drift and historical revocation remain open. |
 | Durable primary booking and verified settlement | Local atomic booking, Creem Test Mode catalog/checkout verification, and signed workspace-owned Creem subscription lifecycle and invoice fixtures passed. Live subscription purchases and tenant deposit settlement require production Creem live mode and an approved merchant deposit provider. |

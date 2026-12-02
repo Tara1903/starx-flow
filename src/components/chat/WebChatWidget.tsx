@@ -12,6 +12,15 @@ interface ChatMessage {
   sources?: string[];
 }
 
+type GuestMessage = { id: string; role: 'user' | 'human' | 'ai'; content: string; created_at: string };
+
+const initialMessage: ChatMessage = {
+  id: "msg-init",
+  sender: "ai",
+  text: "Hello! Welcome to our 24/7 AI Receptionist. How can I help you today? Feel free to ask about our services, opening hours, or request an appointment.",
+  timestamp: "Just now",
+};
+
 export function WebChatWidget({ businessId, organizationId }: { businessId?: string; organizationId?: string }) {
   const effectiveOrgId = organizationId || businessId || "default-org";
   const [isOpen, setIsOpen] = useState(false);
@@ -26,21 +35,18 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
   const [consentToContact, setConsentToContact] = useState(false);
   const [contactSaved, setContactSaved] = useState(false);
 
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: "msg-init",
-      sender: "ai",
-      text: "Hello! Welcome to our 24/7 AI Receptionist. How can I help you today? Feel free to ask about our services, opening hours, or request an appointment.",
-      timestamp: "Just now",
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([initialMessage]);
   const [inputText, setInputText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const recoveredGuest = useRef<string | null>(null);
 
   // A signed server token can continue an anonymous workspace chat.
   // Browser-generated session identifiers are never treated as identity.
   useEffect(() => {
+    const controller = new AbortController();
+    recoveredGuest.current = null;
+    setMessages([initialMessage]);
     try {
       setGuestToken(localStorage.getItem(`starx_chat_guest_${effectiveOrgId}`));
     } catch {
@@ -48,26 +54,22 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
     }
 
     // Fetch public business config
-    fetch(`/api/chat/config?organizationId=${encodeURIComponent(effectiveOrgId)}`)
+    fetch(`/api/chat/config?organizationId=${encodeURIComponent(effectiveOrgId)}`, { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data && data.businessName) {
+        if (!controller.signal.aborted && data && data.businessName) {
           setBusinessName(data.businessName);
           if (data.isOpen !== undefined) setIsOpenNow(data.isOpen);
           if (data.hoursToday) setHoursToday(data.hoursToday);
           if (data.greetingMessage) {
-            setMessages([
-              {
-                id: "msg-init",
-                sender: "ai",
-                text: data.greetingMessage,
-                timestamp: "Just now",
-              },
-            ]);
+            setMessages(previous => previous.map(message => message.id === "msg-init"
+              ? { ...message, text: data.greetingMessage }
+              : message));
           }
         }
       })
       .catch(() => {});
+    return () => controller.abort();
   }, [effectiveOrgId]);
 
   useEffect(() => {
@@ -78,23 +80,29 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
       if (document.hidden || inFlight) return;
       inFlight = true;
       try {
-        const response = await fetch(`/api/chat?organizationId=${encodeURIComponent(effectiveOrgId)}`, {
+        const needsHistory = recoveredGuest.current !== guestToken;
+        const response = await fetch(`/api/chat?organizationId=${encodeURIComponent(effectiveOrgId)}${needsHistory ? "&history=true" : ""}`, {
           headers: { "x-chat-guest-token": guestToken },
           cache: "no-store",
           signal: controller.signal,
         });
         if (!response.ok) return;
-        const { replies } = await response.json() as { replies: { id: string; content: string; created_at: string }[] };
-        if (controller.signal.aborted || !replies.length) return;
+        const data = await response.json() as { messages?: GuestMessage[]; replies?: GuestMessage[] };
+        if (controller.signal.aborted) return;
+        const replies = needsHistory ? data.messages : data.replies;
+        if (!Array.isArray(replies)) return;
+        if (needsHistory) recoveredGuest.current = guestToken;
+        if (!replies.length) return;
         setMessages(previous => {
-          const seen = new Set(previous.map(message => message.id));
+          const base = needsHistory ? previous.filter(message => message.id === "msg-init") : previous;
+          const seen = new Set(base.map(message => message.id));
           const arrivals: ChatMessage[] = replies.filter(reply => !seen.has(reply.id)).map(reply => ({
             id: reply.id,
-            sender: "ai",
-            text: `Team: ${reply.content}`,
+            sender: reply.role === "user" ? "user" : "ai",
+            text: reply.role === "human" ? `Team: ${reply.content}` : reply.content,
             timestamp: new Date(reply.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
           }));
-          return arrivals.length ? [...previous, ...arrivals] : previous;
+          return arrivals.length ? [...base, ...arrivals] : previous;
         });
       } catch {
         // Keep the current conversation visible during temporary connection loss.
@@ -162,6 +170,7 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
         setShowContactForm(false);
       }
       if (typeof data?.guestToken === "string") {
+        if (!guestToken) recoveredGuest.current = data.guestToken;
         setGuestToken(data.guestToken);
         try { localStorage.setItem(`starx_chat_guest_${effectiveOrgId}`, data.guestToken); } catch {}
       }

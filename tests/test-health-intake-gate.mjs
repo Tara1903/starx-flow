@@ -10,11 +10,27 @@ const userId = '20850ef4-53a1-4056-adcf-ccc0dc3d1f26';
 const token = 'local-intake-fixture-reference';
 let category = 'health_intake';
 let includesHealthData = false;
+let submission;
+let auditError = false;
+let auditCalls = 0;
 
 globalThis.fetch = async (input, options) => {
   const url = new URL(input);
   assert.equal(url.origin, 'http://127.0.0.1:9');
+  if (url.pathname.endsWith('/intake_audit_logs')) {
+    assert.equal(options.method, 'POST');
+    const audit = JSON.parse(options.body);
+    assert.equal(audit.organization_id, organizationId);
+    assert.equal(audit.action, 'submission_viewed');
+    assert.equal(audit.actor_id, userId);
+    auditCalls++;
+    return auditError ? Response.json({ message: 'simulated audit failure' }, { status: 503 }) : new Response(null, { status: 204 });
+  }
   assert.equal(options.method, 'GET');
+  if (url.pathname.endsWith('/intake_submissions')) {
+    assert.equal(url.searchParams.get('organization_id'), 'eq.' + organizationId);
+    return Response.json([submission]);
+  }
   if (url.pathname.endsWith('/intake_requests')) {
     return Response.json([{
       id: 'fixture-request', organization_id: organizationId, template_id: templateId, template_version: 1,
@@ -40,4 +56,23 @@ await assert.rejects(issue(), HealthIntakeDisabledError);
 await assert.rejects(IntakeService.getPublicRequestByToken(token), HealthIntakeDisabledError);
 includesHealthData = false;
 assert.equal((await IntakeService.getPublicRequestByToken(token)).template.category, 'waiver');
-console.log('Health intake fixture verified default-off issuance, read and submission, plus ordinary waiver availability.');
+
+const { CredentialEncryption } = await import('../src/lib/security/encryption.ts');
+submission = {
+  id: 'fixture-submission', request_id: 'fixture-request', template_version: 1,
+  contains_health_data: true, retain_until: new Date(Date.now() + 600_000).toISOString(),
+  template: { organization_id: organizationId, version: 1 }, request: { organization_id: organizationId },
+  encrypted_responses: CredentialEncryption.encrypt({ payload: JSON.stringify({ synthetic: 'fixture' }) }),
+  signature_value: CredentialEncryption.encrypt({ signature: 'Fixture Signature' }),
+};
+const read = () => IntakeService.getDecryptedSubmission({ organizationId, actorId: userId, submissionId: submission.id });
+auditError = true;
+await assert.rejects(read(), /Could not audit/);
+auditError = false;
+const authorized = await read();
+assert.deepEqual(authorized.responses, { synthetic: 'fixture' });
+assert.equal(authorized.signatureValue, 'Fixture Signature');
+submission.request.organization_id = userId;
+assert.equal(await read(), null);
+assert.equal(auditCalls, 2);
+console.log('Intake fixture verified default-off health collection, waiver access and audited tenant-bound disclosure.');

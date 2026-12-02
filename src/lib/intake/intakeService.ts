@@ -99,10 +99,10 @@ export class IntakeService {
       | 'submission_erased'
       | 'retention_purged';
     metadata?: Record<string, unknown>;
-  }): Promise<void> {
-    if (!isSupabaseAdminConfigured || !isValidUuid(params.organizationId)) return;
+  }): Promise<boolean> {
+    if (!isSupabaseAdminConfigured || !isValidUuid(params.organizationId)) return false;
     try {
-      await supabaseAdmin.from('intake_audit_logs').insert({
+      const { error } = await supabaseAdmin.from('intake_audit_logs').insert({
         organization_id: params.organizationId,
         request_id: params.requestId || null,
         submission_id: params.submissionId || null,
@@ -111,8 +111,9 @@ export class IntakeService {
         action: params.action,
         metadata: params.metadata || {},
       });
+      return !error;
     } catch {
-      // Non-blocking audit logging
+      return false;
     }
   }
 
@@ -499,7 +500,7 @@ export class IntakeService {
         consent_acknowledged: true,
         consent_text_snapshot: String(tpl?.consent_text || ''),
         signature_type: params.signatureType || 'typed_attestation',
-        signature_value: cleanSig.slice(0, 4000),
+        signature_value: CredentialEncryption.encrypt({ signature: cleanSig.slice(0, 4000) }),
         signed_at: signedAt,
         retain_until: retainUntil,
       })
@@ -537,12 +538,13 @@ export class IntakeService {
   }) {
     const { data, error } = await supabaseAdmin
       .from('intake_submissions')
-      .select('*, template:intake_templates(title, category, fields), request:intake_requests(customer_name, customer_email, appointment_id)')
+      .select('*, template:intake_templates(title, category, organization_id, version), request:intake_requests(customer_name, appointment_id, organization_id)')
       .eq('id', params.submissionId)
       .eq('organization_id', params.organizationId)
       .maybeSingle();
 
-    if (error || !data) return null;
+    if (error || !data || data.template?.organization_id !== params.organizationId ||
+        data.request?.organization_id !== params.organizationId || data.template?.version !== data.template_version) return null;
     if (data.erased_at) {
       return {
         id: String(data.id),
@@ -552,15 +554,9 @@ export class IntakeService {
       };
     }
 
-    const decryptedMap = CredentialEncryption.decrypt(String(data.encrypted_responses));
-    let parsedResponses: Record<string, unknown> = {};
-    try {
-      parsedResponses = decryptedMap.payload ? JSON.parse(decryptedMap.payload) : {};
-    } catch {
-      parsedResponses = {};
-    }
+    if (!(Date.parse(data.retain_until) > Date.now())) return null;
 
-    await this.recordAudit({
+    const audited = await this.recordAudit({
       organizationId: params.organizationId,
       requestId: data.request_id,
       submissionId: data.id,
@@ -569,6 +565,16 @@ export class IntakeService {
       action: 'submission_viewed',
       metadata: { containsHealthData: Boolean(data.contains_health_data) },
     });
+    if (!audited) throw new Error('Could not audit access to this intake submission.');
+
+    const encryptedResponses = String(data.encrypted_responses);
+    if (!encryptedResponses.startsWith('enc:v1:')) throw new Error('Intake responses are not encrypted.');
+    const decrypted = CredentialEncryption.decrypt<{ payload: string }>(encryptedResponses);
+    const parsedResponses = JSON.parse(decrypted.payload) as Record<string, unknown>;
+    const storedSignature = String(data.signature_value);
+    const signatureValue = storedSignature.startsWith('enc:v1:')
+      ? CredentialEncryption.decrypt<{ signature: string }>(storedSignature).signature
+      : storedSignature;
 
     return {
       id: String(data.id),
@@ -582,7 +588,7 @@ export class IntakeService {
       consentAcknowledged: Boolean(data.consent_acknowledged),
       consentTextSnapshot: String(data.consent_text_snapshot),
       signatureType: String(data.signature_type),
-      signatureValue: String(data.signature_value),
+      signatureValue,
       signedAt: String(data.signed_at),
       retainUntil: String(data.retain_until),
       responses: parsedResponses,

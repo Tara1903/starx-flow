@@ -81,7 +81,9 @@ function isWidgetOriginPermitted(reqOrigin: string, allowedOrigins: string[]): b
 export async function GET(request: Request) {
   const headers = { ...corsHeaders, 'Cache-Control': 'private, no-store' };
   try {
-    const target = new URL(request.url).searchParams.get('organizationId');
+    const { searchParams } = new URL(request.url);
+    const target = searchParams.get('organizationId');
+    const includeHistory = searchParams.get('history') === 'true';
     const token = request.headers.get('x-chat-guest-token');
     if (!isSupabaseAdminConfigured || !isValidUuid(target) || !token) {
       return NextResponse.json({ error: 'Chat session unavailable.' }, { status: 404, headers });
@@ -113,14 +115,17 @@ export async function GET(request: Request) {
       .contains('metadata', { sessionId: guest.id })
       .order('updated_at', { ascending: false }).limit(1).maybeSingle();
     if (conversationError) throw conversationError;
-    if (!conversation) return NextResponse.json({ replies: [] }, { headers });
+    if (!conversation) return NextResponse.json(includeHistory ? { messages: [] } : { replies: [] }, { headers });
 
-    const { data: replies, error } = await supabaseAdmin.from('messages')
-      .select('id,content,created_at').eq('conversation_id', conversation.id)
-      .eq('role', 'human').eq('direction', 'outbound').eq('is_internal', false)
+    const query = supabaseAdmin.from('messages')
+      .select('id,role,content,created_at').eq('conversation_id', conversation.id).eq('is_internal', false);
+    const { data: rows, error } = await (includeHistory
+      ? query.in('role', ['user', 'ai', 'human'])
+      : query.eq('role', 'human').eq('direction', 'outbound'))
       .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(50);
     if (error) throw error;
-    return NextResponse.json({ replies: (replies ?? []).reverse() }, { headers });
+    const messages = (rows ?? []).reverse();
+    return NextResponse.json(includeHistory ? { messages } : { replies: messages }, { headers });
   } catch (err) {
     console.error('[API /api/chat readback]', err);
     return NextResponse.json({ error: 'Could not check for replies.' }, { status: 503, headers });

@@ -40,18 +40,30 @@ export async function GET() {
   var guestToken = null;
   var receivedReplies = new Set();
   var checkingReplies = false;
+  var recoveredGuest = null;
   try { guestToken = window.localStorage.getItem(storageKey); } catch (_) {}
   function refreshReplies() {
     if (!guestToken || panel.hidden || document.hidden || checkingReplies || send.disabled) return;
     checkingReplies = true;
-    fetch(host + '/api/chat?organizationId=' + encodeURIComponent(workspace), {
+    var needsHistory = recoveredGuest !== guestToken;
+    var requestedToken = guestToken;
+    fetch(host + '/api/chat?organizationId=' + encodeURIComponent(workspace) + (needsHistory ? '&history=true' : ''), {
       credentials:'omit', cache:'no-store', headers:{ 'x-chat-guest-token':guestToken }
     }).then(function (res) { return res.ok ? res.json() : null; }).then(function (data) {
-      if (!data || !Array.isArray(data.replies)) return;
-      data.replies.forEach(function (reply) {
+      if (guestToken !== requestedToken || send.disabled || !data) return;
+      var replies = needsHistory ? data.messages : data.replies;
+      if (!Array.isArray(replies)) return;
+      if (needsHistory) {
+        recoveredGuest = requestedToken;
+        if (replies.length) {
+          receivedReplies.clear();
+          Array.from(messages.children).forEach(function (node) { if (!node.dataset.greeting) node.remove(); });
+        }
+      }
+      replies.forEach(function (reply) {
         if (receivedReplies.has(reply.id)) return;
         receivedReplies.add(reply.id);
-        showMessage('Team: ' + reply.content, false);
+        showMessage(reply.role === 'human' ? 'Team: ' + reply.content : reply.content, reply.role === 'user');
       });
     }).catch(function () {}).finally(function () { checkingReplies = false; });
   }
@@ -59,8 +71,13 @@ export async function GET() {
   fetch(host + '/api/chat/config?organizationId=' + encodeURIComponent(workspace), { credentials: 'omit' })
     .then(function (res) { return res.ok ? res.json() : null; })
     .then(function (data) { if (data && data.businessName) title.textContent = data.businessName;
-      showMessage(data && data.greetingMessage || 'Hello. How can we help you?', false); })
-    .catch(function () { showMessage('Hello. How can we help you?', false); });
+      showGreeting(data && data.greetingMessage || 'Hello. How can we help you?'); })
+    .catch(function () { showGreeting('Hello. How can we help you?'); });
+  function showGreeting(text) {
+    var node = showMessage(text, false);
+    node.dataset.greeting = 'true';
+    messages.prepend(node);
+  }
   form.addEventListener('submit', function (event) {
     event.preventDefault();
     var message = input.value.trim();
@@ -77,6 +94,7 @@ export async function GET() {
     }); }).then(function (data) {
       input.value = '';
       if (typeof data.guestToken === 'string') {
+        if (!guestToken) recoveredGuest = data.guestToken;
         guestToken = data.guestToken;
         try { window.localStorage.setItem(storageKey, guestToken); } catch (_) {}
       }
