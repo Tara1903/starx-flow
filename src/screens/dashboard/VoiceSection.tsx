@@ -25,7 +25,7 @@ import {
 } from "../../lib/consoleSurface";
 
 export function VoiceSection() {
-  const { calls, addCall, fetchCalls } = useVoiceStore();
+  const { calls, fetchCalls } = useVoiceStore();
   const { agentMemories, addMemory } = useAgentStore();
   const leads = useCrmStore((s) => s.leads) || [];
   const fetchLeads = useCrmStore((s) => s.fetchLeads);
@@ -45,7 +45,6 @@ export function VoiceSection() {
   const [simTranscript, setSimTranscript] = useState<{ role: "agent" | "customer"; text: string; timestamp: string }[]>([]);
   const [simTimer, setSimTimer] = useState(0);
   const simIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const [simMemory, setSimMemory] = useState<{ key: string; value: string }[]>([]);
   const [simLeadId, setSimLeadId] = useState("");
   const [simCallerName, setSimCallerName] = useState("Inbound Caller");
   const [simCallerPhone, setSimCallerPhone] = useState("+49 30 982112");
@@ -164,7 +163,6 @@ export function VoiceSection() {
     setSimStep("ringing");
     setSimTranscript([]);
     setSimTimer(0);
-    setSimMemory([]);
     setSimSummary("");
     setSimUtterance("");
   };
@@ -193,14 +191,12 @@ export function VoiceSection() {
 
     const res = await crmFetch<{
       reply: string;
-      extractedMemory?: { key: string; value: string }[];
     }>("/api/voice/simulate", {
       method: "POST",
       body: JSON.stringify({
         message: clean,
         customerName: simCallerName,
         customerPhone: simCallerPhone,
-        leadId: simLeadId || null,
         history: simTranscript.map((t) => ({ role: t.role, text: t.text, timestamp: t.timestamp })),
       }),
     });
@@ -208,7 +204,7 @@ export function VoiceSection() {
     const replyText =
       res.ok && res.data?.reply
         ? res.data.reply
-        : res.error || "Unable to reach live Voice AI pipeline. Please verify sign-in status.";
+        : res.error || "The voice simulation could not respond. Check your sign-in and try again.";
 
     setSimTranscript((prev) => [
       ...prev,
@@ -216,9 +212,6 @@ export function VoiceSection() {
     ]);
     speakText(replyText);
 
-    if (res.ok && Array.isArray(res.data?.extractedMemory) && res.data.extractedMemory.length > 0) {
-      setSimMemory((prev) => [...prev, ...res.data!.extractedMemory!]);
-    }
     setSimTurnLoading(false);
   };
 
@@ -252,39 +245,19 @@ export function VoiceSection() {
         endCall: true,
         customerName: simCallerName,
         customerPhone: simCallerPhone,
-        leadId: simLeadId || null,
         durationSeconds: simTimer,
         history: simTranscript,
-        extractedMemory: simMemory,
       }),
     });
 
     setSimSummary(
       res.data?.call?.summary ||
-        `Completed live AI Voice session with ${simCallerName} (${simTranscript.length} turns).`
+        `Simulation ended after ${simTranscript.length} turns with ${simCallerName}.`
     );
     setSimStep("ended");
   };
 
   const handleDeclineCall = () => {
-    setIsSimulating(false);
-    addCall({
-      leadId: simLeadId || null,
-      customerName: simCallerName || "Unknown Caller",
-      customerPhone: simCallerPhone || "+49 30 000000",
-      direction: "inbound",
-      status: "missed",
-      durationSeconds: 0,
-      recordingUrl: "",
-      transcription: [],
-      summary: "Missed inbound call. Auto-SMS follow-up queued.",
-      sentiment: "neutral",
-      callMemory: [],
-    });
-  };
-
-  const handleSaveSimulatedCall = async () => {
-    await fetchCalls();
     setIsSimulating(false);
   };
 
@@ -742,8 +715,7 @@ export function VoiceSection() {
                   </div>
 
                   <div className="space-y-1">
-                    <h4 className="text-base font-semibold text-[#edf0ee]">Configure live AI Voice call</h4>
-                    <p className="text-xs text-[#a1aaa4]">Grounded in your Business Profile, Hybrid RAG &amp; CRM dossier</p>
+                    <h4 className="text-base font-semibold text-[#edf0ee]">Configure a simulated call</h4>
                   </div>
 
                   <div className="w-full max-w-md space-y-2.5 text-left">
@@ -893,7 +865,6 @@ export function VoiceSection() {
                   <Brain className="w-8 h-8 text-[#34d399]" />
                   <div className="space-y-1">
                     <h4 className="text-sm font-medium text-[#edf0ee]">Processing call wrap-up</h4>
-                    <p className="text-xs text-[#8c9890]">Saving transcript, sentiment tag, and CRM variables...</p>
                   </div>
                 </div>
               )}
@@ -903,8 +874,7 @@ export function VoiceSection() {
                   <div className="bg-[#4cc38a]/10 border border-[#4cc38a]/25 rounded-xl p-4 flex items-center gap-3">
                     <CheckCircle className="w-5 h-5 text-[#4cc38a] shrink-0" />
                     <div>
-                      <h4 className="text-xs font-medium text-[#edf0ee]">Call persisted to workspace log</h4>
-                      <p className="text-xs text-[#a1aaa4] mt-0.5">Summary &amp; extracted CRM signals synced cleanly.</p>
+                      <h4 className="text-xs font-medium text-[#edf0ee]">Simulation complete</h4>
                     </div>
                   </div>
 
@@ -913,23 +883,9 @@ export function VoiceSection() {
                     <p className="text-xs text-[#edf0ee] leading-relaxed">{simSummary}</p>
                   </div>
 
-                  {simMemory.length > 0 && (
-                    <div className={cn(CONSOLE_SUBCARD, "p-4 space-y-2")}>
-                      <span className="text-xs font-medium text-[#8c9890] block">Extracted CRM variables</span>
-                      <div className="grid grid-cols-2 gap-2 mt-2">
-                        {simMemory.map((mem, idx) => (
-                          <div key={idx} className="p-2.5 bg-[#121715] border border-[#edf0ee]/[0.06] rounded-lg text-xs">
-                            <span className="block font-mono text-[11px] text-[#8c9890]">{mem.key}</span>
-                            <span className="font-medium text-[#edf0ee] mt-0.5 block">{mem.value}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
                   <button
                     type="button"
-                    onClick={handleSaveSimulatedCall}
+                    onClick={() => setIsSimulating(false)}
                     className={cn(CONSOLE_BTN_PRIMARY, "w-full py-2.5")}
                   >
                     <span>Done &amp; close</span>
