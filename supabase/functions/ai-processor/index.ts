@@ -57,6 +57,8 @@ If the user speaks in an Indian language (Hindi, Tamil, Telugu, etc.) or uses "H
 
     const nvidiaApiKey = Deno.env.get('NVIDIA_API_KEY');
     const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
+    const nvidiaModel = Deno.env.get('NVIDIA_MODEL') || 'nvidia/nemotron-3.5-bolt-e4b';
+    const geminiModel = Deno.env.get('GEMINI_MODEL') || 'gemini-3.8-flash';
     
     let aiResponseText = '';
     let usedNvidia = false;
@@ -89,7 +91,7 @@ If the user speaks in an Indian language (Hindi, Tamil, Telugu, etc.) or uses "H
             'Authorization': `Bearer ${nvidiaApiKey}`
           },
           body: JSON.stringify({
-            model: Deno.env.get('NVIDIA_MODEL') || "deepseek-ai/deepseek-v4.1-flash",
+            model: nvidiaModel,
             messages: [
               { role: "system", content: systemPrompt },
               { role: "user", content: messageText }
@@ -117,7 +119,7 @@ If the user speaks in an Indian language (Hindi, Tamil, Telugu, etc.) or uses "H
       if (geminiApiKey) {
         console.log("Falling back to GEMINI (Secondary)...");
         try {
-          const geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent?key=${geminiApiKey}`, {
+          const geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
