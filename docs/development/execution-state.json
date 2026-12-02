@@ -109,8 +109,8 @@
   "nextAction": "Complete remaining WhatsApp Cloud API, Instagram, Facebook Messenger, Resend, Gemini/NVIDIA and AI Workforce workflows, then consolidate and deploy the Firebase/mobile work. Activate Creem separately after merchant approval.",
   "productionApplicationCheckpoint": {
     "date": "2026-12-02",
-    "githubMain": "c7e7d5bf9fb2123169b0a134c849c18e03c62c59",
-    "productionDeployment": "Vercel production promotion for c7e7d5b completed; public /api/health returned 200.",
+    "githubMain": "2f53fd63d05b7c0c44de38c84cddbea7c9f2ed50",
+    "productionDeployment": "Vercel production promotion for c7e7d5b completed; Supabase ai-processor deployed with active provider models; public /api/health returned 200.",
     "fixtureEvidence": "The clean production build, lint, SEO, integrity, intake retention and health intake disclosure checks passed for the release line. Guest transcript recovery, audited intake decryption, privacy export restrictions and external calendar rescheduling are deployed. Owner confirmed Google Calendar and Microsoft Outlook verification; no repeat testing is required. Hosted Meta, Resend and live AI provider execution remain open."
   },
   "productionDatabaseCheckpoint": {
@@ -156,6 +156,7 @@
     "Isolate public chat identity and disable tools",
     "Replace mobile local auth fallback",
     "Update active Next Gemini defaults and label new knowledge embeddings with their model. Legacy vectors use lexical search.",
+    "Align the Supabase ai-processor Gemini and NVIDIA defaults with the active provider models and deploy the function.",
     "Persist per-owner onboarding drafts through Supabase RLS and upsert",
     "Accept team invites through one transactional service-only RPC preserving existing membership role",
     "Update remaining vulnerable dependencies",
