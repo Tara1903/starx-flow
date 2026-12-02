@@ -67,3 +67,5 @@ mobile/iosApp/**/GoogleService-Info.plist
 *firebase-adminsdk*.json
 *.jks
 *.keystore
+*.apk
+*.aab
