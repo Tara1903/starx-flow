@@ -79,6 +79,61 @@ async function claimDurableWebhookEvent(params: {
   }
 }
 
+async function claimVoiceNote(organizationId: string, eventId: string, payload: unknown) {
+  const claimedAt = new Date().toISOString();
+  const payloadHash = hashPayload(payload);
+  const { error } = await supabaseAdmin.from('provider_webhook_events').insert({
+    provider: 'whatsapp',
+    event_id: eventId,
+    event_type: 'voice_note',
+    organization_id: organizationId,
+    payload_hash: payloadHash,
+    status: 'received',
+    processed_at: claimedAt,
+  });
+  if (!error) return claimedAt;
+  if (error.code !== '23505') throw error;
+
+  const staleBefore = new Date(Date.now() - 5 * 60_000).toISOString();
+  const { data, error: retryError } = await supabaseAdmin.from('provider_webhook_events')
+    .update({ status: 'received', processed_at: claimedAt, error_message: null })
+    .eq('provider', 'whatsapp').eq('event_id', eventId).eq('organization_id', organizationId)
+    .eq('event_type', 'voice_note').eq('payload_hash', payloadHash)
+    .or(`status.eq.failed,and(status.eq.received,processed_at.lt.${staleBefore})`)
+    .select('id').maybeSingle();
+  if (retryError) throw retryError;
+  if (data) return claimedAt;
+  const { data: existing, error: lookupError } = await supabaseAdmin.from('provider_webhook_events')
+    .select('status').eq('provider', 'whatsapp').eq('event_id', eventId).eq('organization_id', organizationId)
+    .eq('event_type', 'voice_note').eq('payload_hash', payloadHash).maybeSingle();
+  if (lookupError) throw lookupError;
+  // Keep provider retries enabled if the earlier processing attempt is still in flight.
+  if (existing?.status === 'received') throw new Error('Voice note is being processed.');
+  return null;
+}
+
+async function readPersistedVoiceNote(organizationId: string, eventId: string) {
+  const { data, error } = await supabaseAdmin.from('messages')
+    .select('id, conversations!inner(organization_id,channel)')
+    .eq('conversations.organization_id', organizationId).eq('conversations.channel', 'WhatsApp')
+    .eq('external_message_id', eventId).eq('direction', 'inbound').limit(1).maybeSingle();
+  if (error) throw error;
+  return Boolean(data);
+}
+
+async function finishVoiceNote(organizationId: string, eventId: string, claimedAt: string, persisted: boolean) {
+  const { data, error } = await supabaseAdmin.from('provider_webhook_events')
+    .update({
+      status: persisted ? 'processed' : 'failed',
+      error_message: persisted ? null : 'Voice note message was not persisted.',
+      processed_at: new Date().toISOString(),
+    })
+    .eq('provider', 'whatsapp').eq('event_id', eventId).eq('organization_id', organizationId)
+    .eq('event_type', 'voice_note').eq('status', 'received').eq('processed_at', claimedAt)
+    .select('id').maybeSingle();
+  if (error || !data) throw new Error('Could not record the voice note result.');
+}
+
 /**
  * Applies Meta delivery/read/failed status updates with monotonic ordering protection
  * against out-of-order and duplicate webhook deliveries.
@@ -259,16 +314,30 @@ export async function POST(request: Request) {
 
       const ws = await WhatsAppCloudProvider.resolveWebhookWorkspace(phoneNumberId);
 
-      // Durable cross-instance webhook deduplication
-      const { claimed } = await claimDurableWebhookEvent({
-        provider: 'whatsapp',
-        eventId: canonicalEvent.message.messageId,
-        organizationId: ws.organizationId,
-        eventType: 'inbound_message',
-        rawPayload: canonicalEvent.message.rawPayload,
-      });
-      if (!claimed) {
-        continue;
+      const audioAttachment = canonicalEvent.message.attachments?.find(
+        (att) => att.type === 'audio' && String(att.url || '').startsWith('meta-media://')
+      );
+      const eventId = canonicalEvent.message.messageId;
+      let voiceClaim: string | null = null;
+      if (audioAttachment && isSupabaseAdminConfigured) {
+        if (!isValidUuid(ws.organizationId) || !isValidUuid(ws.userId)) {
+          throw new Error('Voice note could not be routed to a connected workspace.');
+        }
+        voiceClaim = await claimVoiceNote(ws.organizationId, eventId, canonicalEvent.message.rawPayload);
+        if (!voiceClaim) continue;
+        if (await readPersistedVoiceNote(ws.organizationId, eventId)) {
+          await finishVoiceNote(ws.organizationId, eventId, voiceClaim, true);
+          continue;
+        }
+      } else {
+        const { claimed } = await claimDurableWebhookEvent({
+          provider: 'whatsapp',
+          eventId,
+          organizationId: ws.organizationId,
+          eventType: 'inbound_message',
+          rawPayload: canonicalEvent.message.rawPayload,
+        });
+        if (!claimed) continue;
       }
 
       if (ws.organizationId) {
@@ -278,12 +347,12 @@ export async function POST(request: Request) {
         });
       }
 
-      // Asynchronous WhatsApp voice-note pipeline: retrieve -> validate -> transcribe -> associate -> AI/handoff
-      const audioAttachment = canonicalEvent.message.attachments?.find(
-        (att) => att.type === 'audio' && String(att.url || '').startsWith('meta-media://')
-      );
+      // Keep audio bytes transient and persist the transcript or review status with the message.
       let voiceNoteTranscriptionFailed = false;
       if (audioAttachment) {
+        audioAttachment.transcriptionStatus = 'failed';
+        voiceNoteTranscriptionFailed = true;
+        canonicalEvent.message.text = '[Voice Note received — staff review required]';
         const mediaId = String(audioAttachment.url).replace('meta-media://', '').trim();
         if (mediaId) {
           try {
@@ -296,7 +365,7 @@ export async function POST(request: Request) {
             });
             const normalizedMime = normalizeAudioMime(metadata.mimeType || audioAttachment.mimeType);
             if (!ALLOWED_VOICE_NOTE_MIMES.has(normalizedMime)) {
-              voiceNoteTranscriptionFailed = true;
+              audioAttachment.transcriptionStatus = 'unsupported_format';
               canonicalEvent.metadata = {
                 ...canonicalEvent.metadata,
                 transcriptionStatus: 'unsupported_format',
@@ -310,6 +379,10 @@ export async function POST(request: Request) {
                 normalizedMime
               );
               if (transcript) {
+                voiceNoteTranscriptionFailed = false;
+                audioAttachment.transcriptionStatus = 'transcribed';
+                audioAttachment.mimeType = normalizedMime;
+                audioAttachment.fileSizeBytes = buffer.length;
                 canonicalEvent.message.text = `[Voice Note Transcript]: ${transcript}`;
                 canonicalEvent.metadata = {
                   ...canonicalEvent.metadata,
@@ -329,7 +402,7 @@ export async function POST(request: Request) {
                   }).catch(() => {});
                 }
               } else {
-                voiceNoteTranscriptionFailed = true;
+                audioAttachment.transcriptionStatus = 'provider_unavailable';
                 canonicalEvent.metadata = {
                   ...canonicalEvent.metadata,
                   transcriptionStatus: 'provider_unavailable',
@@ -372,6 +445,12 @@ export async function POST(request: Request) {
       };
 
       const result = await IngestionGateway.process(canonicalEvent);
+      if (voiceClaim && ws.organizationId) {
+        const persisted = result.organizationId === ws.organizationId && result.success &&
+          await readPersistedVoiceNote(ws.organizationId, eventId);
+        await finishVoiceNote(ws.organizationId, eventId, voiceClaim, persisted);
+        if (!persisted) throw new Error('Voice note could not be persisted.');
+      }
       if (!result.success && result.status !== 'duplicate') {
         console.error('[WhatsApp Webhook] Ingestion failed:', result.error);
       }

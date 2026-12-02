@@ -20,6 +20,7 @@ export interface CanonicalAttachment {
   mimeType?: string;
   fileName?: string;
   fileSizeBytes?: number;
+  transcriptionStatus?: 'transcribed' | 'unsupported_format' | 'provider_unavailable' | 'failed';
 }
 
 export interface CanonicalMessagePayload {

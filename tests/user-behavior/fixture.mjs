@@ -19,7 +19,7 @@ export const delays = new Map();
 const tokenPart = obj => Buffer.from(JSON.stringify(obj)).toString('base64url');
 const token = [tokenPart({alg:'HS256',typ:'JWT'}), tokenPart({sub:owner.id,role:'authenticated',exp:Math.floor(Date.now()/1000)+86400,iat:Math.floor(Date.now()/1000)}), 'bG9jYWw'].join('.');
 export let db;
-export async function startFixture() {
+export async function startFixture(port = 3242) {
   db = new PGlite();
   await db.exec(`create schema auth; create role authenticated; create role anon; create role service_role;
     create table auth.users(id uuid primary key);
@@ -178,6 +178,14 @@ export async function startFixture() {
     const rows = tables.get(table) ?? [];
     tables.set(table, rows);
     const selected = rows.filter(row => [...url.searchParams].every(([key,value]) => {
+      if (key === 'or' && table === 'provider_webhook_events') {
+        const staleBefore = value.match(/processed_at\.lt\.([^)]*)/)?.[1];
+        return row.status === 'failed' || (row.status === 'received' && Date.parse(row.processed_at) < Date.parse(staleBefore));
+      }
+      if (key.startsWith('conversations.') && table === 'messages') {
+        const thread = tables.get('conversations')?.find(thread => thread.id === row.conversation_id);
+        return String(thread?.[key.slice('conversations.'.length)]) === value.slice(3);
+      }
       if (value.startsWith('eq.')) return String(row[key]) === value.slice(3);
       if (value.startsWith('gte.')) return Date.parse(row[key]) >= Date.parse(value.slice(4));
       if (value.startsWith('gt.')) return Date.parse(row[key]) > Date.parse(value.slice(3));
@@ -191,12 +199,16 @@ export async function startFixture() {
     }));
     if (req.method === 'HEAD') {res.setHeader('Content-Range','*/'+selected.length);return send(200);}
     let result = selected;
+    if (table === 'provider_webhook_events' && req.method === 'POST' &&
+        rows.some(row => row.provider === body.provider && row.event_id === body.event_id)) {
+      return send(409, { code: '23505' });
+    }
     if (req.method === 'POST') {result = (Array.isArray(body) ? body : [body]).map(row => ({id:randomUUID(),created_at:new Date().toISOString(),...(table==='workflows'?{edit_version:0}:{}),...(table==='usage_records'?{recorded_at:new Date().toISOString()}:{}),...row}));rows.push(...result);}
     if (req.method === 'PATCH') selected.forEach(row => { Object.assign(row,body); if(table==='workflows') row.edit_version++; });
     if (req.method === 'DELETE') tables.set(table,rows.filter(row => !selected.includes(row)));
     if (req.headers.accept?.includes('vnd.pgrst.object')) return result.length === 1 ? send(200,result[0]) : send(406,{code:'PGRST116',message:'Expected one row'});
     return send(req.method === 'POST' ? 201 : 200,result);
   });
-  await new Promise((resolve,reject) => server.once('error',reject).listen(3242,'127.0.0.1',resolve));
+  await new Promise((resolve,reject) => server.once('error',reject).listen(port,'127.0.0.1',resolve));
   return server;
 }

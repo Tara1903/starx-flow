@@ -190,7 +190,7 @@ export class AIOrchestrator {
 
     if (!anonymousWeb && !unauthenticatedWebSurface && !activeConvo && !conversationId) {
       const phoneFilter = senderPhone || '';
-      const { data: existingConvo } = await supabaseAdmin
+      const matchingThread = supabaseAdmin
         .from('conversations')
         .select('id, status, control_mode, unread_count')
         .eq('user_id', userId)
@@ -201,7 +201,10 @@ export class AIOrchestrator {
             : phoneFilter
               ? { customer_phone: phoneFilter }
               : { customer_name: senderName }
-        )
+        );
+      const { data: existingConvo } = await (isValidUuid(effectiveOrgId)
+        ? matchingThread.eq('organization_id', effectiveOrgId)
+        : matchingThread.is('organization_id', null))
         .order('updated_at', { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -229,7 +232,7 @@ export class AIOrchestrator {
         };
         const { error: msgErr } = await supabaseAdmin.from('messages').insert(inboundInsert);
         if (msgErr) {
-          await supabaseAdmin.from('messages').insert({
+          const { error: fallbackError } = await supabaseAdmin.from('messages').insert({
             conversation_id: conversationId,
             direction: 'inbound',
             role: 'user',
@@ -237,6 +240,7 @@ export class AIOrchestrator {
             attachments: event.metadata?.attachments || [],
             status: 'delivered',
           });
+          if (fallbackError && isSupabaseAdminConfigured) throw new Error('Could not save the inbound message.');
         }
 
         await supabaseAdmin
@@ -330,7 +334,9 @@ export class AIOrchestrator {
           status: 'delivered',
         });
         if (fallbackInboundErr) {
-          if (anonymousWeb) throw new Error('Could not save your message. Try again shortly.');
+          if (anonymousWeb || (channel === 'WhatsApp' && event.metadata?.transcriptionStatus)) {
+            throw new Error('Could not save the inbound message.');
+          }
           console.warn('[AIOrchestrator] Failed to insert inbound message:', fallbackInboundErr.message);
         }
       }
