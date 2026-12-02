@@ -45,6 +45,11 @@ export interface ConnectedCalendarRecord {
   scopes?: string[];
 }
 
+export interface ExternalCalendarEventSummary extends NormalizedCalendarEvent {
+  calendarName: string;
+  accountIdentifier: string;
+}
+
 export class CalendarSyncService {
   private static googleAdapter = new GoogleCalendarAdapter();
   private static outlookAdapter = new OutlookCalendarAdapter();
@@ -205,11 +210,12 @@ export class CalendarSyncService {
 
     try {
       const adapter = this.getAdapter(provider);
+      const token = await this.resolveValidAccessToken(conn);
       const now = new Date();
       const timeMin = new Date(now.getTime() - 7 * 24 * 3600 * 1000).toISOString();
       const timeMax = new Date(now.getTime() + 30 * 24 * 3600 * 1000).toISOString();
 
-      const externalEvents = await adapter.listEvents(conn.accessToken, conn.externalCalendarId, timeMin, timeMax);
+      const externalEvents = await adapter.listEvents(token, conn.externalCalendarId, timeMin, timeMax);
       let syncedCount = 0;
 
       if (isSupabaseAdminConfigured) {
@@ -385,8 +391,11 @@ export class CalendarSyncService {
             );
 
             const calendars = acc.external_calendars || [];
-            const enabled = requireComplete ? calendars.filter((cal: { sync_enabled: boolean }) => cal.sync_enabled) : calendars.slice(0, 1);
-            for (const cal of enabled) {
+            const enabled = calendars
+              .filter((cal: { sync_enabled: boolean }) => cal.sync_enabled)
+              .sort((a: { is_primary?: boolean }, b: { is_primary?: boolean }) => Number(Boolean(b.is_primary)) - Number(Boolean(a.is_primary)));
+            const targetCalendars = requireComplete ? enabled : enabled.slice(0, 1);
+            for (const cal of targetCalendars) {
               if (!cal.sync_enabled) continue;
               if (!creds?.accessToken) {
                 if (requireComplete) throw new Error('Connected calendar credentials are unavailable.');
@@ -826,6 +835,42 @@ export class CalendarSyncService {
         throw new Error(`Could not save selected calendar: ${error.message}`);
       }
     }
+  }
+
+  /**
+   * Lists non-cancelled upcoming external events across active connected calendars for an organization.
+   */
+  static async listUpcomingExternalEvents(
+    organizationId: string,
+    options?: { timeMin?: string; timeMax?: string },
+  ): Promise<{ events: ExternalCalendarEventSummary[]; connections: ConnectedCalendarRecord[]; errors: string[] }> {
+    const connections = await this.getActiveConnections(organizationId);
+    const nowMs = Date.now();
+    const timeMin = options?.timeMin ?? new Date(nowMs - 14 * 24 * 3600 * 1000).toISOString();
+    const timeMax = options?.timeMax ?? new Date(nowMs + 30 * 24 * 3600 * 1000).toISOString();
+    const events: ExternalCalendarEventSummary[] = [];
+    const errors: string[] = [];
+
+    for (const conn of connections) {
+      try {
+        const token = await this.resolveValidAccessToken(conn);
+        const items = await this.getAdapter(conn.provider).listEvents(token, conn.externalCalendarId, timeMin, timeMax);
+        for (const item of items) {
+          if (item.status === 'cancelled') continue;
+          events.push({
+            ...item,
+            calendarName: conn.calendarName,
+            accountIdentifier: conn.accountIdentifier,
+          });
+        }
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : `Failed to load ${conn.provider} events`;
+        errors.push(message);
+      }
+    }
+
+    events.sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime));
+    return { events, connections, errors };
   }
 
   static clearInMemory(): void {

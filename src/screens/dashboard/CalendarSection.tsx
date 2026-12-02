@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import Link from "next/link";
 import {
   Calendar as CalendarIcon,
   Plus,
@@ -14,6 +15,8 @@ import {
   Link2,
   Check,
   Star,
+  RefreshCw,
+  ExternalLink,
 } from "lucide-react";
 import { useCalendarStore } from "../../store/calendarStore";
 import { crmFetch } from "../../lib/crm/crmApi";
@@ -38,6 +41,38 @@ const STATUS_BADGES: Record<Appointment["status"], string> = {
   cancelled: CONSOLE_BADGE_DANGER,
   no_show: CONSOLE_BADGE_MUTED,
 };
+
+interface ExternalCalendarInfo {
+  provider: "google_calendar" | "microsoft_calendar";
+  accountIdentifier: string;
+  accountName?: string;
+  externalCalendarId: string;
+  calendarName: string;
+  syncEnabled: boolean;
+}
+
+interface ExternalCalendarEventItem {
+  id: string;
+  externalEventId: string;
+  calendarId: string;
+  calendarName: string;
+  provider: "google_calendar" | "microsoft_calendar";
+  accountIdentifier: string;
+  title: string;
+  startTime: string;
+  endTime: string;
+  htmlLink?: string;
+}
+
+function formatEventDateTime(value: string) {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return value;
+  const isAllDay = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  if (isAllDay) {
+    return `${date.toLocaleDateString(undefined, { weekday: "short", day: "2-digit", month: "short", year: "numeric" })} · All day`;
+  }
+  return `${date.toLocaleDateString(undefined, { weekday: "short", day: "2-digit", month: "short", year: "numeric" })} · ${date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+}
 
 export function CalendarSection() {
   const {
@@ -65,10 +100,76 @@ export function CalendarSection() {
   const [copiedBooking, setCopiedBooking] = useState(false);
   const [calendarNotice, setCalendarNotice] = useState<string | null>(null);
   const [cancellationPending, setCancellationPending] = useState<string | null>(null);
+  const [localTimeZone, setLocalTimeZone] = useState("UTC");
+  const [connectedCalendars, setConnectedCalendars] = useState<ExternalCalendarInfo[]>([]);
+  const [externalEvents, setExternalEvents] = useState<ExternalCalendarEventItem[]>([]);
+  const [isLoadingExternal, setIsLoadingExternal] = useState(true);
+  const [isSyncingExternal, setIsSyncingExternal] = useState(false);
+  const [externalEventsError, setExternalEventsError] = useState<string | null>(null);
+
+  const loadExternalCalendarEvents = useCallback(async (forceSync = false) => {
+    if (forceSync) {
+      setIsSyncingExternal(true);
+    } else {
+      setIsLoadingExternal(true);
+    }
+    setExternalEventsError(null);
+
+    if (forceSync) {
+      const res = await crmFetch<{
+        success?: boolean;
+        connected?: boolean;
+        events?: ExternalCalendarEventItem[];
+        error?: string;
+      }>("/api/integrations/calendar", {
+        method: "POST",
+        body: JSON.stringify({ action: "sync_external" }),
+      });
+
+      setIsSyncingExternal(false);
+      setIsLoadingExternal(false);
+      if (!res.ok) {
+        setExternalEventsError(res.error || "Could not sync connected calendar events.");
+        return;
+      }
+      setExternalEvents(res.data?.events || []);
+      if (res.data?.error) {
+        setExternalEventsError(res.data.error);
+      } else {
+        setCalendarNotice(
+          `Synced ${(res.data?.events || []).length} external calendar event(s) from your connected calendar.`,
+        );
+      }
+      return;
+    }
+
+    const res = await crmFetch<{
+      connected?: boolean;
+      calendars?: ExternalCalendarInfo[];
+      externalEvents?: ExternalCalendarEventItem[];
+      externalEventsError?: string;
+    }>("/api/integrations/calendar?includeEvents=true");
+
+    setIsLoadingExternal(false);
+    if (!res.ok) {
+      setExternalEventsError(res.error || "Could not load connected calendar status.");
+      return;
+    }
+    setConnectedCalendars(res.data?.calendars || []);
+    setExternalEvents(res.data?.externalEvents || []);
+    if (res.data?.externalEventsError) {
+      setExternalEventsError(res.data.externalEventsError);
+    }
+  }, []);
+
+  useEffect(() => {
+    setLocalTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+  }, []);
 
   useEffect(() => {
     fetchAppointments();
-  }, [fetchAppointments]);
+    void loadExternalCalendarEvents(false);
+  }, [fetchAppointments, loadExternalCalendarEvents, organizationId]);
 
   useEffect(() => {
     if (!isModalOpen || isSubmitting) return;
@@ -136,6 +237,7 @@ export function CalendarSection() {
       setCustomerPhone("");
       setCustomerEmail("");
       setNotes("");
+      void loadExternalCalendarEvents(false);
     }
   };
 
@@ -229,6 +331,17 @@ export function CalendarSection() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {connectedCalendars.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void loadExternalCalendarEvents(true)}
+              disabled={isSyncingExternal}
+              className={CONSOLE_BTN_SECONDARY}
+            >
+              <RefreshCw className={cn("w-3.5 h-3.5", isSyncingExternal && "animate-spin")} />
+              <span>{isSyncingExternal ? "Syncing..." : "Sync calendar"}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={handleCopyBookingLink}
@@ -280,11 +393,99 @@ export function CalendarSection() {
             {tab}
           </button>
         ))}
-        <span className="ml-auto text-xs text-[#8c9890]">Timezone: Europe/Berlin</span>
+        <span className="ml-auto text-xs text-[#8c9890]">Timezone: {localTimeZone}</span>
+      </div>
+
+      {/* Synced Google & Outlook Events */}
+      <div className={cn(CONSOLE_PANEL_FLUSH, "p-5 space-y-4")}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#edf0ee]/[0.08] pb-3.5">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-medium text-[#edf0ee]">Synced Google & Outlook events</h2>
+              <span className={connectedCalendars.length > 0 ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
+                {connectedCalendars.length > 0
+                  ? `${externalEvents.length} busy event${externalEvents.length === 1 ? "" : "s"}`
+                  : "Not connected"}
+              </span>
+            </div>
+            <p className="text-xs text-[#8c9890]">
+              {connectedCalendars.length > 0
+                ? connectedCalendars
+                    .map((cal) => `${cal.provider === "google_calendar" ? "Google" : "Outlook"}: ${cal.accountIdentifier} (${cal.calendarName})`)
+                    .join(" · ")
+                : "Connect Google Calendar or Outlook in Settings to import busy events and prevent double-bookings."}
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {connectedCalendars.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => void loadExternalCalendarEvents(true)}
+                disabled={isSyncingExternal}
+                className={CONSOLE_BTN_SECONDARY}
+              >
+                <RefreshCw className={cn("w-3.5 h-3.5", isSyncingExternal && "animate-spin")} />
+                <span>{isSyncingExternal ? "Syncing..." : "Sync now"}</span>
+              </button>
+            ) : (
+              <Link href="/dashboard?section=settings" className={CONSOLE_BTN_SECONDARY}>
+                <span>Connect Google Calendar</span>
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {externalEventsError && (
+          <p role="alert" className="text-xs text-red-300 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+            {externalEventsError}
+          </p>
+        )}
+
+        {isLoadingExternal ? (
+          <div className="flex items-center gap-2 text-xs text-[#8c9890] py-3">
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <span>Loading synced calendar events...</span>
+          </div>
+        ) : connectedCalendars.length > 0 && externalEvents.length === 0 ? (
+          <div className="text-xs text-[#8c9890] py-3">
+            No upcoming or recent events found in the connected calendar window (-14 to +30 days). Create an event in Google Calendar and click Sync now.
+          </div>
+        ) : externalEvents.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {externalEvents.map((evt) => (
+              <div
+                key={`${evt.provider}-${evt.externalEventId}`}
+                className="rounded-xl bg-[#0d1210] border border-[#edf0ee]/[0.08] px-3.5 py-3 flex items-start justify-between gap-3"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="text-xs font-medium text-[#edf0ee] truncate">{evt.title}</div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-[#8c9890] font-mono">
+                    <Clock className="w-3 h-3 shrink-0" strokeWidth={1.65} />
+                    <span className="truncate">{formatEventDateTime(evt.startTime)}</span>
+                  </div>
+                  <div className="text-[11px] text-[#8c9890] truncate">
+                    {evt.provider === "google_calendar" ? "Google Calendar" : "Outlook Calendar"} · {evt.calendarName}
+                  </div>
+                </div>
+                {evt.htmlLink && (
+                  <a
+                    href={evt.htmlLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Open ${evt.title} in external calendar`}
+                    className="p-1.5 rounded-md text-[#8c9890] hover:text-[#edf0ee] hover:bg-[#19201d] shrink-0"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {/* Appointments Table */}
-      <div className={cn(CONSOLE_PANEL_FLUSH, "flex-1 flex flex-col")}>
+      <div className={cn(CONSOLE_PANEL_FLUSH, "flex flex-col")}>
         <div className="overflow-x-auto flex-1">
           <table className="w-full text-left border-collapse text-xs">
             <thead>

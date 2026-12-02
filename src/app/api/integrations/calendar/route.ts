@@ -4,6 +4,19 @@ import { CalendarSyncService } from '@/lib/integrations/calendar/calendarSyncSer
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { z } from 'zod';
 
+function serializeConnections(
+  connections: Awaited<ReturnType<typeof CalendarSyncService.getActiveConnections>>,
+) {
+  return connections.map((c) => ({
+    provider: c.provider,
+    accountIdentifier: c.accountIdentifier,
+    accountName: c.accountName,
+    externalCalendarId: c.externalCalendarId,
+    calendarName: c.calendarName,
+    syncEnabled: c.syncEnabled,
+  }));
+}
+
 export async function GET(req: NextRequest) {
   const auth = await authenticateStaffRequest(req);
   if (!auth.authenticated) {
@@ -11,18 +24,28 @@ export async function GET(req: NextRequest) {
   }
 
   const { organizationId } = auth.session;
+  const includeEvents = req.nextUrl.searchParams.get('includeEvents') === 'true';
+
+  if (includeEvents) {
+    const timeMin = req.nextUrl.searchParams.get('timeMin') || undefined;
+    const timeMax = req.nextUrl.searchParams.get('timeMax') || undefined;
+    const { events, connections, errors } = await CalendarSyncService.listUpcomingExternalEvents(organizationId, {
+      timeMin,
+      timeMax,
+    });
+    return NextResponse.json({
+      connected: connections.length > 0,
+      calendars: serializeConnections(connections),
+      externalEvents: events,
+      externalEventsError: errors.length > 0 ? errors.join(' | ') : undefined,
+    });
+  }
+
   const connections = await CalendarSyncService.getActiveConnections(organizationId);
 
   return NextResponse.json({
     connected: connections.length > 0,
-    calendars: connections.map((c) => ({
-      provider: c.provider,
-      accountIdentifier: c.accountIdentifier,
-      accountName: c.accountName,
-      externalCalendarId: c.externalCalendarId,
-      calendarName: c.calendarName,
-      syncEnabled: c.syncEnabled,
-    })),
+    calendars: serializeConnections(connections),
   });
 }
 
@@ -34,6 +57,39 @@ export async function POST(req: NextRequest) {
 
   const { organizationId } = auth.session;
   const body = await req.json().catch(() => ({}));
+
+  if (body.action === 'list_events' || body.action === 'sync_external') {
+    const timeMin = typeof body.timeMin === 'string' ? body.timeMin : undefined;
+    const timeMax = typeof body.timeMax === 'string' ? body.timeMax : undefined;
+    const connections = await CalendarSyncService.getActiveConnections(organizationId);
+    const syncedProviders: string[] = [];
+    const syncErrors: string[] = [];
+
+    if (body.action === 'sync_external') {
+      for (const conn of connections) {
+        const res = await CalendarSyncService.syncFromExternal(organizationId, conn.provider);
+        if (res.success) {
+          syncedProviders.push(conn.provider);
+        } else if (res.errors.length > 0) {
+          syncErrors.push(...res.errors);
+        }
+      }
+    }
+
+    const { events, errors } = await CalendarSyncService.listUpcomingExternalEvents(organizationId, {
+      timeMin,
+      timeMax,
+    });
+    const combinedErrors = Array.from(new Set([...syncErrors, ...errors]));
+
+    return NextResponse.json({
+      success: combinedErrors.length === 0,
+      connected: connections.length > 0,
+      syncedProviders,
+      events,
+      error: combinedErrors.length > 0 ? combinedErrors.join(' | ') : undefined,
+    });
+  }
 
   if (body.action === 'list_calendars') {
     const provider = body.provider === 'microsoft_calendar' ? 'microsoft_calendar' : 'google_calendar';

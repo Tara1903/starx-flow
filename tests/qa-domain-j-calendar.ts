@@ -299,6 +299,64 @@ async function runDomainJTests() {
     CalendarSyncService.clearConnectionCache(calOrg, 'google_calendar');
     const afterDisconnect = await CalendarSyncService.getActiveConnections(calOrg);
     check('clearConnectionCache removes disconnected provider connection', afterDisconnect.length === 0);
+
+    // -------------------------------------------------------------
+    // Test 6: Upcoming External Events Feed & Tenant Isolation
+    // -------------------------------------------------------------
+    const feedOrg = `org-cal-feed-${Date.now()}`;
+    const otherFeedOrg = `org-cal-feed-other-${Date.now()}`;
+    const eventDay = new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    await CalendarSyncService.registerConnection({
+      id: `conn-feed-${Date.now()}`,
+      organizationId: feedOrg,
+      provider: 'google_calendar',
+      accountIdentifier: 'owner@clinic.example',
+      accountName: 'Clinic Owner',
+      externalCalendarId: 'primary',
+      calendarName: 'Primary Appointments Calendar',
+      syncEnabled: true,
+      accessToken: 'simulated-gcal-token',
+    });
+
+    GoogleCalendarAdapter.setSimulatedEvents([
+      {
+        id: 'evt-upcoming-active',
+        calendarId: 'primary',
+        provider: 'google_calendar',
+        externalEventId: 'evt-upcoming-active',
+        title: 'VIP Consultation Block',
+        timeZone: 'UTC',
+        startTime: `${eventDay}T11:00:00.000Z`,
+        endTime: `${eventDay}T12:00:00.000Z`,
+        status: 'confirmed',
+        htmlLink: 'https://calendar.google.com/event?eid=evt-upcoming-active',
+      },
+      {
+        id: 'evt-upcoming-cancelled',
+        calendarId: 'primary',
+        provider: 'google_calendar',
+        externalEventId: 'evt-upcoming-cancelled',
+        title: 'Cancelled Follow-up',
+        timeZone: 'UTC',
+        startTime: `${eventDay}T13:00:00.000Z`,
+        endTime: `${eventDay}T14:00:00.000Z`,
+        status: 'cancelled',
+      },
+    ]);
+
+    const feedRes = await CalendarSyncService.listUpcomingExternalEvents(feedOrg);
+    check(
+      'listUpcomingExternalEvents returns active Google event and excludes cancelled events',
+      feedRes.events.length === 1 &&
+        feedRes.events[0].title === 'VIP Consultation Block' &&
+        feedRes.events[0].accountIdentifier === 'owner@clinic.example'
+    );
+
+    const otherFeedRes = await CalendarSyncService.listUpcomingExternalEvents(otherFeedOrg);
+    check(
+      'Multi-tenant: Unconnected workspace receives zero external events',
+      otherFeedRes.events.length === 0
+    );
   }
 
   console.log('----------------------------------------------------------------');
