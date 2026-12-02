@@ -111,7 +111,7 @@
     "date": "2026-12-02",
     "githubMain": "2f53fd63d05b7c0c44de38c84cddbea7c9f2ed50",
     "productionDeployment": "Vercel production promotion for c7e7d5b completed; Supabase ai-processor deployed with active provider models; public /api/health returned 200.",
-    "fixtureEvidence": "The clean production build, lint, SEO, integrity, intake retention and health intake disclosure checks passed for the release line. Guest transcript recovery, audited intake decryption, privacy export restrictions and external calendar rescheduling are deployed. Owner confirmed Google Calendar and Microsoft Outlook verification; no repeat testing is required. Hosted Meta, Resend and live AI provider execution remain open."
+    "fixtureEvidence": "The clean production build, lint, SEO, integrity, intake retention and health intake disclosure checks passed for the release line. Guest transcript recovery, audited intake decryption, privacy export restrictions and external calendar rescheduling are deployed. Owner confirmed Google Calendar and Microsoft Outlook verification; no repeat testing is required. Live synthetic probes: Resend outbound accepted with provider receipt 01a237fc-7b3a-7c01; NVIDIA inference returned chat completion receipt chatcmpl-3e1953dd-. Meta rejected the configured token as expired and Gemini rejected the configured key as invalid."
   },
   "productionDatabaseCheckpoint": {
     "date": "2026-12-02",
@@ -142,8 +142,8 @@
     "macOS Xcode and release signing",
     "Production publication approval",
     "Tenant-merchant provider compatible with service appointment deposits",
-    "Resend test sender, hosted Auth redirect allowlist and approved recipient",
-    "Approved cost-bounded AI credential in a dedicated test project",
+    "Refresh the expired Meta System User access token and update WHATSAPP_ACCESS_TOKEN/META_ACCESS_TOKEN (the current token expired 2026-12-01 01:00 PST), then re-run one authorized WhatsApp/Instagram/Messenger synthetic send.",
+    "Replace GEMINI_API_KEY with a valid authorized key (current key returns Google INVALID_ARGUMENT), then run one bounded Gemini inference through the deployed AI path.",
     "Creem Merchant of Record KYC verification, live API/webhook switchover, and production migration authorization"
   ],
   "completedTasks": [
@@ -157,6 +157,7 @@
     "Replace mobile local auth fallback",
     "Update active Next Gemini defaults and label new knowledge embeddings with their model. Legacy vectors use lexical search.",
     "Align the Supabase ai-processor Gemini and NVIDIA defaults with the active provider models and deploy the function.",
+    "Run bounded live synthetic provider probes: Resend outbound accepted with a provider receipt and NVIDIA inference returned a chat completion; Meta token expiry and Gemini key rejection recorded as exact owner actions.",
     "Persist per-owner onboarding drafts through Supabase RLS and upsert",
     "Accept team invites through one transactional service-only RPC preserving existing membership role",
     "Update remaining vulnerable dependencies",
