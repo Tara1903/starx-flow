@@ -8,6 +8,7 @@ import android.os.Build
 
 object AndroidNotificationBridge {
     const val CHANNEL_ID = "starx_ops_alerts"
+    const val EXTRA_WORKSPACE_ID = "com.starxflow.mobile.NOTIFICATION_WORKSPACE"
     private const val CHANNEL_NAME = "StarX Operational Alerts"
     private val ALLOWED_TABS = setOf("dashboard", "inbox", "calendar", "crm", "agents", "automation")
 

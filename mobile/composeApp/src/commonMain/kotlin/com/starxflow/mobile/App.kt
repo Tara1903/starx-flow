@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.Icon
@@ -123,7 +124,7 @@ enum class NavigationTab(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun App(initialRouteTab: String? = null) {
+fun App(initialRouteTab: String? = null, initialRouteWorkspace: String? = null) {
     StarXTheme {
         // Resolve Repositories and Services from Koin
         val authRepo: AuthRepository = koinInject()
@@ -142,6 +143,7 @@ fun App(initialRouteTab: String? = null) {
         val currentUser by authViewModel.currentUser.collectAsState()
         val syncStatus by offlineSyncManager.status.collectAsState()
         val notificationPrefs by notificationController.preferences.collectAsState()
+        val registerDevice = rememberDevicePushRegistration(currentUser?.organizationId, notificationController)
         LaunchedEffect(authRepo) { authRepo.restoreSession() }
 
         Box(
@@ -180,7 +182,8 @@ fun App(initialRouteTab: String? = null) {
                     notificationController.loadPreferences()
                 }
 
-                LaunchedEffect(initialRouteTab, currentUser?.id) {
+                LaunchedEffect(initialRouteTab, initialRouteWorkspace, currentUser?.id) {
+                    if (initialRouteWorkspace != null && initialRouteWorkspace != currentUser?.organizationId) return@LaunchedEffect
                     when (initialRouteTab) {
                         "inbox" -> currentTab = NavigationTab.INBOX
                         "calendar" -> currentTab = NavigationTab.CALENDAR
@@ -654,6 +657,9 @@ fun App(initialRouteTab: String? = null) {
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text("Push Alerts Enabled", color = StarXTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                                 Text("Linked devices: ${notificationPrefs.activeDevicesCount}", color = StarXTextMuted, fontSize = 11.sp)
+                                                if (registerDevice != null) {
+                                                    TextButton(onClick = registerDevice) { Text("Link this device") }
+                                                }
                                             }
                                             Switch(
                                                 checked = notificationPrefs.enabled,

@@ -46,13 +46,20 @@ export async function POST(req: NextRequest) {
         ? auth.session.organizationId
         : null;
 
+    const { data: existing, error: lookupError } = await supabaseAdmin.from('mobile_push_devices')
+      .select('user_id,organization_id,enabled,revoked_at')
+      .eq('platform', platform).eq('token', token).maybeSingle();
+    if (lookupError) return NextResponse.json({ error: 'Could not verify this device.' }, { status: 503 });
+    const existingScope = existing?.user_id === auth.session.user.id && existing.organization_id === orgId;
+
     const { error } = await supabaseAdmin.from('mobile_push_devices').upsert(
       {
         platform,
         token,
         user_id: auth.session.user.id,
         organization_id: orgId,
-        enabled: true,
+        enabled: existingScope && !existing?.revoked_at ? existing?.enabled !== false : true,
+        ...(!existingScope ? { preview_mode: 'privacy_safe', notify_inbox: true, notify_handoffs: true, notify_bookings: true } : {}),
         revoked_at: null,
         updated_at: new Date().toISOString(),
       },

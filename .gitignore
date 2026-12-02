@@ -61,3 +61,5 @@ mobile/.kotlin/
 mobile/build/
 mobile/app/build/
 supabase/.temp/
+# Owner-provided Android Firebase configuration
+mobile/composeApp/google-services.json

@@ -26,7 +26,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       return apiErrorResponse(404, 'NOT_FOUND', 'Intake submission not found in selected workspace');
     }
 
-    return NextResponse.json({ success: true, submission });
+    return NextResponse.json({ success: true, submission }, {
+      headers: { 'Cache-Control': 'private, no-store' },
+    });
   } catch (err) {
     return internalErrorResponse(err, 'Failed to retrieve intake submission');
   }

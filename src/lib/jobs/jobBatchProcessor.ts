@@ -4,6 +4,7 @@ import { OutboundDispatcher } from '../inbox/outboundDispatcher';
 import { CrmSequenceService } from '../crm/sequenceService';
 import { isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { canDispatchQueuedMarketing } from './queuedMarketingConsent';
+import { sendAndroidAlert } from '../mobile/androidPushDelivery';
 
 export const DEFAULT_MAX_DURATION_MS = 25000;
 export const DEFAULT_BATCH_SIZE = 25;
@@ -95,6 +96,7 @@ export async function processDueJobBatch(options?: {
           if (Date.parse(job.claimExpiresAt ?? '') <= Date.now()) {
             return { success: false, error: 'Job lease expired before dispatch.' };
           }
+          if (job.jobType === 'delayed_notification' && payload.androidAlertType) return sendAndroidAlert(job);
           if (
             [
               'appointment_reminder',

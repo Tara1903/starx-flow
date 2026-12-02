@@ -4,6 +4,7 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { CalendarSyncService } from '@/lib/integrations/calendar/calendarSyncService';
+import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
 
 const StatusChange = z.object({
   status: z.enum(['scheduled', 'confirmed', 'completed', 'cancelled', 'no_show']),
@@ -49,6 +50,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       .eq('status', current.status).select('*').maybeSingle();
     if (writeError) throw writeError;
     if (!updated) return apiErrorResponse(409, 'APPOINTMENT_CHANGED', 'Appointment changed while you were editing it. Refresh and try again.');
+    await queueAndroidAlert({ organizationId: auth.session.organizationId, entityId: id, eventId: `${id}:${nextStatus}`,
+      eventType: 'appointment_update' }).catch(() => console.warn('[Booking] Could not queue an Android alert.'));
     return NextResponse.json({ appointment: updated, externalCancellationComplete: await reconcileCancellation() });
   } catch (error) {
     return internalErrorResponse(error, 'Could not update appointment status');

@@ -5,6 +5,7 @@ import { reserveAppointment } from '@/lib/booking/appointmentReservation';
 import { resolveValidOrganizationId } from '@/lib/crm/organizationHelper';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
+import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
 
 const StaffAppointmentSchema = z.object({
   customer_name: z.string().trim().min(1).max(120),
@@ -72,6 +73,9 @@ export async function POST(req: Request) {
       const status = result.code === 'SLOT_CONFLICT' ? 409 : result.code === 'INVALID_RESERVATION' ? 422 : 503;
       return apiErrorResponse(status, result.code, result.error);
     }
+    await queueAndroidAlert({ organizationId, entityId: result.appointment.id,
+      eventId: result.appointment.id, eventType: 'appointment_update' })
+      .catch(() => console.warn('[Booking] Could not queue an Android calendar alert.'));
     return NextResponse.json({ appointment: result.appointment }, { status: 201 });
   } catch (error) {
     return internalErrorResponse(error, 'Failed to reserve appointment');

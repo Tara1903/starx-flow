@@ -17,12 +17,14 @@ import com.starxflow.shared.di.sharedModule
 
 class MainActivity : ComponentActivity() {
     private var initialRouteTab by mutableStateOf<String?>(null)
+    private var initialRouteWorkspace by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         AndroidNotificationBridge.ensureNotificationChannel(this)
         initialRouteTab = AndroidNotificationBridge.extractSafeRouteTab(intent)
+        initialRouteWorkspace = intent.getStringExtra(AndroidNotificationBridge.EXTRA_WORKSPACE_ID)
 
         if (GlobalContext.getOrNull() == null) {
             startKoin {
@@ -38,7 +40,7 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            App(initialRouteTab = initialRouteTab)
+            App(initialRouteTab = initialRouteTab, initialRouteWorkspace = initialRouteWorkspace)
         }
     }
 
@@ -46,5 +48,6 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         initialRouteTab = AndroidNotificationBridge.extractSafeRouteTab(intent)
+        initialRouteWorkspace = intent.getStringExtra(AndroidNotificationBridge.EXTRA_WORKSPACE_ID)
     }
 }

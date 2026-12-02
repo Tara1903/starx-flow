@@ -106,7 +106,14 @@
   },
   "currentPhase": "06",
   "currentTask": "All locally actionable 1.0 production scope items completed and verified against PGlite, Node/TS, Next.js build, and Android Gradle unit tests/APK build while preserving immutable audit baseline.",
-  "nextAction": "Complete Google and Microsoft booking reschedule reconciliation, WhatsApp voice-note durability and Android push delivery. Reconcile the production migration ledger after verifying a recoverable backup and comparing the restored schema to the eight Antigravity SQL batches. Activate Creem separately after merchant approval.",
+  "nextAction": "Complete Google and Microsoft booking reschedule reconciliation and the hosted staff workflow using existing authorized identities. Reconcile the production migration ledger and apply the intake retention migration after verifying a recoverable backup. Verify Android push on an owner-authorized Firebase project and device. Activate Creem separately after merchant approval.",
+  "productionApplicationCheckpoint": {
+    "date": "2026-12-02",
+    "githubMain": "19814c7a3fe0df4749792fef5c2db209f47ec271",
+    "productionDeployment": "dpl_AS3xRxiX4g8kGoi2veMFseVaNY3a",
+    "recoveryDeployment": "dpl_6GeSo9AhCK8dw1PQiGXVMGcjKZus",
+    "fixtureEvidence": "Public booking changes, guest staff-reply readback, consent at dispatch, customer-erasure retries and WhatsApp transcript persistence passed isolated checks. Live provider receipts and attended hosted tenant flows remain open."
+  },
   "productionDatabaseCheckpoint": {
     "date": "2026-12-02",
     "migrationLedger": ["20261111203000"],

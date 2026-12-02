@@ -13,6 +13,11 @@ globalThis.fetch = async (input, options) => {
   const url = new URL(input);
   assert.equal(url.origin, 'http://127.0.0.1:9');
   const table = url.pathname.split('/').at(-1);
+  if (table === 'organization_members') {
+    assert.equal(url.searchParams.get('organization_id'), `in.(${orgId})`);
+    assert.equal(url.searchParams.get('user_id'), `neq.${userId}`);
+    return Response.json([{ organization_id: orgId }]);
+  }
   if (table !== 'consent_logs') assert.equal(url.searchParams.get('organization_id'), `eq.${orgId}`);
   assert.equal(url.searchParams.get(table === 'leads' ? 'id' : 'lead_id'), `eq.${leadId}`);
   if (options.method === 'GET') {
@@ -49,4 +54,13 @@ const retried = await POST(request());
 assert.equal(retried.status, 200);
 assert.equal((await retried.json()).success, true);
 assert.equal(mutations.at(-1), 'leads');
+const beforeAccountRequest = mutations.length;
+setTestStaffSession({ organizationId: orgId, user: { id: userId }, role: 'owner',
+  memberships: [{ organization_id: orgId, role: 'owner' }] });
+const accountRequest = new Request('http://127.0.0.1:9/api/gdpr/delete', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ confirmErasure: true, scope: 'account' }),
+});
+assert.equal((await POST(accountRequest)).status, 409);
+assert.equal(mutations.length, beforeAccountRequest);
 console.log('Customer erasure permission and retry fixture passed.');

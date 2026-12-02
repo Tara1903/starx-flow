@@ -117,22 +117,25 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Scope 2: Full authenticated account erasure
-    // Clean up knowledge storage objects owned by user if present
-    try {
-      const { data: docs } = await supabaseAdmin
-        .from('knowledge_documents')
-        .select('storage_path')
-        .eq('user_id', userId);
-      const paths = (docs || [])
-        .map((d: any) => d.storage_path)
-        .filter((p: any): p is string => typeof p === 'string' && p.length > 0);
-      if (paths.length > 0) {
-        await supabaseAdmin.storage.from('knowledge').remove(paths);
+    const workspaceIds = auth.session.memberships?.map(membership => membership.organization_id) ?? [];
+    if (workspaceIds.length) {
+      const { data: collaborators, error } = await supabaseAdmin.from('organization_members')
+        .select('organization_id').in('organization_id', workspaceIds).neq('user_id', userId).limit(1);
+      if (error) throw new Error('Could not verify accounts sharing workspace data');
+      if (collaborators?.length) {
+        return NextResponse.json({
+          error: 'This account has shared workspace records. Contact support to preserve workspace data during erasure.',
+        }, { status: 409 });
       }
-    } catch {
-      // Non-blocking storage bucket cleanup when bucket is unconfigured
     }
+
+    const { error: invoiceError } = await supabaseAdmin.from('invoices').update({ user_id: null }).eq('user_id', userId);
+    if (invoiceError?.code === '23502') {
+      return NextResponse.json({
+        error: 'This account has retained invoices. Contact support to preserve them during erasure.',
+      }, { status: 409 });
+    }
+    if (invoiceError) throw new Error('Could not unlink retained invoice records');
 
     const userOwnedTables = [
       'calls',
@@ -170,9 +173,6 @@ export async function POST(request: NextRequest) {
     if (failedDelete?.error) {
       throw new Error(`Failed deleting user data from ${failedDelete.table}: ${failedDelete.error.message}`);
     }
-
-    // Preserve statutory invoice ledger while unlinking user_id if invoices exist
-    await supabaseAdmin.from('invoices').update({ user_id: null }).eq('user_id', userId).then(() => {});
 
     const { error: profileDeleteErr } = await supabaseAdmin.from('profiles').delete().eq('id', userId);
     if (profileDeleteErr) {

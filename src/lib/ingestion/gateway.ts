@@ -17,6 +17,7 @@ import { EmailAdapter } from './adapters/emailAdapter';
 import { InstagramAdapter } from './adapters/instagramAdapter';
 import { FacebookMessengerAdapter } from './adapters/facebookMessengerAdapter';
 import { AIOrchestrator } from '../ai/orchestrator';
+import { queueAndroidAlert } from '../mobile/androidPushDelivery';
 import { supabaseAdmin } from '../supabaseAdmin';
 import { isValidUuid, resolveValidOrganizationId } from '../crm/organizationHelper';
 import { CrmService } from '../crm/crmService';
@@ -134,6 +135,14 @@ export class IngestionGateway {
       if (this.latencyHistory.length > 100) this.latencyHistory.shift();
 
       const crmOrgId = targetOrgId || event.organizationId;
+      if (crmOrgId && orchestratorResult.conversationId) {
+        await queueAndroidAlert({
+          organizationId: crmOrgId,
+          entityId: orchestratorResult.conversationId,
+          eventId: `${channel}:${eventId}`,
+          eventType: orchestratorResult.aiResponse.requiresHumanHandoff ? 'human_handoff' : 'inbox_message',
+        }).catch(() => console.warn('[Ingestion] Could not queue Android inbox alert.'));
+      }
       if (crmOrgId && orchestratorResult.leadId) {
         try {
           await CrmService.advanceLeadOnEvent({

@@ -486,7 +486,7 @@ export class ReceptionistJobScheduler {
         jobId: job.id, channel: job.channel, recipient: job.recipient, payload: job.payload, sentAt: completedAt,
       });
     }
-    if (!suppressed) await UsageService.recordUsage({
+    if (!suppressed && !(job.jobType === 'delayed_notification' && job.payload?.androidAlertType)) await UsageService.recordUsage({
       userId: job.organizationId, organizationId: job.organizationId, metricType: 'workflow_executions',
       quantity: 1, idempotencyKey: `usage:job:${job.id}`,
     }).catch(() => console.warn('[ReceptionistJobScheduler] Could not record completed job usage.'));

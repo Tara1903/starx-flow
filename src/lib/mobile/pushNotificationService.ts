@@ -147,9 +147,9 @@ export class PushNotificationService {
       .eq('user_id', params.userId)
       .is('revoked_at', null);
 
-    if (isValidUuid(params.organizationId) && params.organizationId !== params.userId) {
-      query = query.or(`organization_id.eq.${params.organizationId},organization_id.is.null`);
-    }
+    query = isValidUuid(params.organizationId) && params.organizationId !== params.userId
+      ? query.eq('organization_id', params.organizationId)
+      : query.is('organization_id', null);
 
     const { data, error } = await query;
     if (error || !data || data.length === 0) {
@@ -194,11 +194,14 @@ export class PushNotificationService {
     if (params.notifyHandoffs !== undefined) patch.notify_handoffs = params.notifyHandoffs;
     if (params.notifyBookings !== undefined) patch.notify_bookings = params.notifyBookings;
 
-    const { error } = await supabaseAdmin
+    const update = supabaseAdmin
       .from('mobile_push_devices')
       .update(patch)
       .eq('user_id', params.userId)
       .is('revoked_at', null);
+    const { error } = await (isValidUuid(params.organizationId) && params.organizationId !== params.userId
+      ? update.eq('organization_id', params.organizationId)
+      : update.is('organization_id', null));
 
     if (error) {
       throw new Error('Could not update notification preferences.');

@@ -26,7 +26,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ tok
       privacyNotice: item.template.containsHealthData
         ? 'Special-category health responses are encrypted at rest and restricted to authorized staff only. Use synthetic details when testing.'
         : 'Responses are encrypted at rest and bound to your appointment record.',
-    });
+    }, { headers: { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' } });
   } catch (err) {
     if (err instanceof HealthIntakeDisabledError) return apiErrorResponse(403, 'HEALTH_INTAKE_DISABLED', err.message);
     return internalErrorResponse(err, 'Failed to load intake form');
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
       success: true,
       submissionId: result.submissionId,
       signedAt: result.signedAt,
-    });
+    }, { headers: { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' } });
   } catch (err: any) {
     if (err instanceof HealthIntakeDisabledError) return apiErrorResponse(403, 'HEALTH_INTAKE_DISABLED', err.message);
     const msg = String(err?.message || '');

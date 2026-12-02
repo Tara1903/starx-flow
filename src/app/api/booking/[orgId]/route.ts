@@ -11,6 +11,7 @@ import { appointmentConfirmationCode, readAppointmentReplay } from '@/lib/bookin
 import { isValidCalendarDate, nextWorkspaceDate, publicSchedule, serviceDuration } from '@/lib/booking/publicSchedule';
 import { CalendarSyncService } from '@/lib/integrations/calendar/calendarSyncService';
 import { authorizedBookingId, bookingManagementToken } from '@/lib/booking/managementToken';
+import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
 import {
   canonicalPayloadDigest,
   extractIdempotencyKey,
@@ -204,6 +205,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ org
     const confirmedService = booking.data.serviceName as string;
 
     if (!deduplicated) {
+      await queueAndroidAlert({ organizationId: resolvedOrg, entityId: appointmentId, eventId: appointmentId,
+        eventType: 'appointment_update' }).catch(() => console.warn('[Booking] Could not queue an Android alert.'));
       try {
         const identity = await IdentityResolver.resolveCustomer({
           userId,
@@ -342,6 +345,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ or
       if (error?.code === '23P01') return apiErrorResponse(409, 'BOOKING_CONFLICT', 'Choose another available time.');
       if (error) throw error;
       if (!updated) return apiErrorResponse(409, 'BOOKING_CHANGED', 'This appointment changed. Reload and try again.');
+      await queueAndroidAlert({ organizationId, entityId: updated.id, eventId: `${updated.id}:${slot.startTime}`,
+        eventType: 'appointment_update' }).catch(() => console.warn('[Booking] Could not queue an Android alert.'));
       if (updated.customer_phone || updated.customer_email) {
         await ReceptionistJobScheduler.scheduleAppointmentReminder({
           organizationId, appointmentId: updated.id, customerName: updated.customer_name,
@@ -364,6 +369,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ or
       .select(managedFields).maybeSingle();
     if (error) throw error;
     if (!data) return apiErrorResponse(409, 'BOOKING_CHANGED', 'This appointment changed. Reload and try again.');
+    await queueAndroidAlert({ organizationId, entityId: data.id, eventId: `${data.id}:cancelled`,
+      eventType: 'appointment_update' }).catch(() => console.warn('[Booking] Could not queue an Android alert.'));
     return managedResponse(data, await CalendarSyncService.cancelExternalAppointment(current.id, organizationId).catch(() => false));
   } catch (err) {
     return internalErrorResponse(err, 'Failed to update appointment');
