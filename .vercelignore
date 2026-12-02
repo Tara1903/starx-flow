@@ -6,6 +6,9 @@ scratch/
 scripts/
 starx_flow.html
 *.zip
+.firebaserc
+firebase.json
+remote_config.json
 
 # Documentation and planning artifacts
 *.md

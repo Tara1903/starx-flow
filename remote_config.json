@@ -1,0 +1,55 @@
+{
+  "conditions": [],
+  "parameters": {
+    "min_supported_version_code": {
+      "defaultValue": { "value": "1" },
+      "description": "Minimum supported Android versionCode",
+      "valueType": "NUMBER"
+    },
+    "recommended_version_code": {
+      "defaultValue": { "value": "1" },
+      "description": "Recommended Android versionCode for update prompt banner",
+      "valueType": "NUMBER"
+    },
+    "maintenance_active": {
+      "defaultValue": { "value": "false" },
+      "description": "Shows a non-blocking maintenance banner in mobile app",
+      "valueType": "BOOLEAN"
+    },
+    "maintenance_notice": {
+      "defaultValue": { "value": "" },
+      "description": "Notice text shown when maintenance_active is true",
+      "valueType": "STRING"
+    },
+    "ui_glass_intensity": {
+      "defaultValue": { "value": "standard" },
+      "description": "UI visual glass intensity tier",
+      "valueType": "STRING"
+    },
+    "enable_ai_suggestion_chips": {
+      "defaultValue": { "value": "true" },
+      "description": "Toggle AI quick reply suggestion chips in inbox",
+      "valueType": "BOOLEAN"
+    },
+    "enable_experimental_fleet_insights": {
+      "defaultValue": { "value": "false" },
+      "description": "Non-critical experimental UI insights toggle",
+      "valueType": "BOOLEAN"
+    },
+    "update_banner_enabled": {
+      "defaultValue": { "value": "true" },
+      "description": "Controls recommended update banner visibility",
+      "valueType": "BOOLEAN"
+    },
+    "update_title": {
+      "defaultValue": { "value": "Update available" },
+      "description": "Recommended update banner title",
+      "valueType": "STRING"
+    },
+    "update_message": {
+      "defaultValue": { "value": "A newer version of StarX Flow is available with reliability and security updates." },
+      "description": "Recommended update banner body",
+      "valueType": "STRING"
+    }
+  }
+}
