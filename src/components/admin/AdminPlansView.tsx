@@ -82,10 +82,10 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
       features: [
         "Unlimited AI receptionists",
         "Dedicated isolated VPC nodes",
-        "99.99% uptime SLA",
+        "Custom uptime targets",
         "Dedicated technical account manager",
         "Custom fine-tuned agent models",
-        "SOC2 & HIPAA compliant security",
+        "Row Level Security & encrypted data storage",
       ],
       activePlanKey: "enterprise",
     },

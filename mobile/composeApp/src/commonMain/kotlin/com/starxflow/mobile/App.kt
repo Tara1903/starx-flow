@@ -98,6 +98,7 @@ import com.starxflow.mobile.ui.viewmodel.CrmViewModel
 import com.starxflow.mobile.ui.viewmodel.DashboardViewModel
 import com.starxflow.mobile.ui.viewmodel.InboxViewModel
 import com.starxflow.mobile.ui.viewmodel.WorkflowViewModel
+import com.starxflow.shared.core.Constants
 import com.starxflow.shared.data.notifications.MobileNotificationController
 import com.starxflow.shared.data.sync.MutationStatus
 import com.starxflow.shared.data.sync.OfflineSyncManager
@@ -709,6 +710,17 @@ fun App(initialRouteTab: String? = null) {
                                                 }
                                             )
                                         }
+                                    }
+                                }
+
+                                StarXCard(tier = GlassTier.SUBTLE) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text("Support & Help", color = StarXTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(
+                                            text = "Contact: ${Constants.SUPPORT_EMAIL}",
+                                            color = StarXTextMuted,
+                                            fontSize = 11.sp
+                                        )
                                     }
                                 }
                             }

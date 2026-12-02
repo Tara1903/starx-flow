@@ -1,5 +1,6 @@
 import { getCanonicalUrl, SEO_CONFIG } from "../../lib/seoConfig";
 import { CANONICAL_PLANS } from "../../lib/plans";
+import { SUPPORT_EMAIL } from "../../lib/support";
 
 export const organizationEntity = { "@id": `${SEO_CONFIG.siteUrl}/#organization` };
 export const websiteEntity = { "@id": `${SEO_CONFIG.siteUrl}/#website` };
@@ -27,7 +28,7 @@ export function organizationSchema() {
       caption: `${SEO_CONFIG.siteName} Logo`,
     },
     description: SEO_CONFIG.defaultDescription,
-    email: "support@starx-flow.runs-on.dev",
+    email: SUPPORT_EMAIL,
     knowsAbout: [
       "WhatsApp AI Automation",
       "Instagram Lead Automation",

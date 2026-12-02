@@ -12,6 +12,7 @@ import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/authStore";
 import { useBillingStore } from "../../store/billingStore";
 import { getPlanById, type BillingCycle } from "../../lib/plans";
+import { getSupportMailto } from "../../lib/support";
 import { useToastStore } from "../../store/toastStore";
 import { crmFetch } from "../../lib/crm/crmApi";
 import { PermissionGate, GlassModal, GlassButton } from "../../components/ui";
@@ -1128,7 +1129,7 @@ export function SettingsSection() {
             <div className={cn(CONSOLE_SUBCARD, "p-3 text-xs text-[#a1aaa4] flex flex-wrap items-center justify-between gap-2")}>
               <span>Need multi-location SLAs or direct invoicing?</span>
               <a
-                href="mailto:support@starx-flow.runs-on.dev?subject=Plan%20Upgrade%20Inquiry"
+                href={getSupportMailto("Plan Upgrade Inquiry")}
                 className="text-[#34d399] hover:text-[#4cc38a] font-medium transition-colors"
               >
                 Contact enterprise sales
@@ -1325,7 +1326,7 @@ export function SettingsSection() {
               <h3 className={CONSOLE_SECTION_TITLE}>Data localization</h3>
             </div>
             <p className="text-xs text-[#8c9890] leading-relaxed">
-              Your database records, vector indexes, and telemetry reside in European Union infrastructure under ISO 27001 controls.
+              Your database records, vector indexes, and telemetry reside on managed cloud infrastructure with TLS 1.3 transport and AES-256 storage encryption.
             </p>
             <div className="space-y-2 text-xs pt-1">
               <div className="flex items-center justify-between border-b border-[#edf0ee]/[0.06] pb-1.5">

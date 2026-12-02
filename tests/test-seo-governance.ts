@@ -179,7 +179,7 @@ async function runSeoGovernanceTests() {
     'Organization schema contains accurate name, type, and canonical URL'
   );
   assert(
-    (org as any).email === 'support@starx-flow.runs-on.dev',
+    (org as any).email === 'starx-flow@aisilalune.resend.app',
     'Organization schema specifies official support email'
   );
 

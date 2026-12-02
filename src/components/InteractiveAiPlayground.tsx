@@ -15,6 +15,7 @@ import {
   BookOpen,
   MessageSquare,
 } from "lucide-react";
+import { AI_NSFW_POLICY_REFUSAL, evaluateProhibitedSexualContent } from "../lib/ai/contentSafety";
 
 type BusinessId = "salon" | "dental" | "restaurant";
 
@@ -167,6 +168,16 @@ function buildPlaygroundResponse(
 } {
   const q = query.toLowerCase();
   const remainingSlots = preset.slots.filter((s) => !bookedSlots.includes(s));
+
+  if (evaluateProhibitedSexualContent(query).blocked) {
+    return {
+      text: AI_NSFW_POLICY_REFUSAL,
+      activityDetail: {
+        knowledge: `${preset.studioName} AI acceptable use policy enforced`,
+        availability: "Blocked prohibited content",
+      },
+    };
+  }
 
   // Explicit attempt to pick an already confirmed slot in text -> duplicate-booking guard
   const matchedBookedSlot = bookedSlots.find((s) => q.includes(s.toLowerCase()));

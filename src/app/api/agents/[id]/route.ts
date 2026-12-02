@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { AgentFleetService } from '@/lib/ai/agentFleetService';
+import { evaluateProhibitedSexualContent } from '@/lib/ai/contentSafety';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
 const UpdateAgentSchema = z
@@ -37,6 +38,18 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const parsed = UpdateAgentSchema.safeParse(body);
     if (!parsed.success) {
       return zodValidationError(parsed.error, 'Invalid agent update payload');
+    }
+
+    if (
+      evaluateProhibitedSexualContent(parsed.data.name).blocked ||
+      evaluateProhibitedSexualContent(parsed.data.description).blocked ||
+      evaluateProhibitedSexualContent(parsed.data.systemPrompt).blocked
+    ) {
+      return apiErrorResponse(
+        400,
+        'POLICY_VIOLATION',
+        'Sexually explicit, pornographic, or NSFW agent instructions are prohibited under StarX Flow AI Acceptable Use Policy.',
+      );
     }
 
     const updated = await AgentFleetService.updateAgent({

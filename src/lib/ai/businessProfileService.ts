@@ -6,6 +6,7 @@
 
 import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { supabase } from '../supabase';
+import { SUPPORT_EMAIL } from '../support';
 import { isValidUuid, lookupExistingOrganizationId, resolveValidOrganizationId } from '../crm/organizationHelper';
 
 export interface BusinessServiceItem {
@@ -376,8 +377,8 @@ MANDATORY ACCURACY DIRECTIVES:
       businessType: 'AI Receptionist, Omnichannel Inbox & Revenue CRM Platform',
       description:
         'All-in-one AI front-desk automation, WhatsApp/Instagram/Email/Web reception, calendar sync, automated workflows, and Revenue CRM with Lead Finder.',
-      location: 'Cloud Platform (Europe / Global SaaS)',
-      contactEmail: 'support@starxflow.com',
+      location: 'Cloud Platform (Global SaaS)',
+      contactEmail: SUPPORT_EMAIL,
       timezone: 'Europe/Berlin',
       services: [
         {

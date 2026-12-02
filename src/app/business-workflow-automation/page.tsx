@@ -202,7 +202,7 @@ export default function BusinessWorkflowAutomationPage() {
                 Automate Your Daily Business Workflows
               </h2>
               <p className="text-lg text-[#b8c9bd] max-w-2xl mx-auto mb-8 font-normal">
-                Save 15+ hours every week and eliminate human error. Start your 14-day free trial today.
+                Streamline daily follow-ups and booking coordination cleanly. Start your 14-day free trial today.
               </p>
               <LandingCTAButtons primaryText="Start Free Automation Trial" secondaryText="Compare With Make" secondaryHref="/compare/starx-flow-vs-make" />
             </div>

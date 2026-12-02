@@ -60,7 +60,7 @@ export function ResourcesClient() {
       title: "Google Reviews On Autopilot: How To Boost Your Local Service SEO",
       category: "Local SEO",
       readTime: "4 min read",
-      desc: "Discover how text-to-review automated check-out follow-ups double your five-star ratings, pushing your salon or repair shop to the top of Google Maps.",
+      desc: "Learn how post-visit check-out follow-ups invite client feedback and help strengthen your local Google Business discoverability.",
     },
     {
       slug: "scaling-failures",
@@ -164,7 +164,7 @@ export function ResourcesClient() {
             <div className="flex flex-col gap-1">
               <h3 className="font-editorial text-white font-bold text-xl">Weekly Operations Digest</h3>
               <p className="text-[#b8c9bd] text-xs font-normal">
-                Join 10,000+ local service founders scaling on autopilot.
+                Operational guides and templates built for modern service businesses worldwide.
               </p>
             </div>
             

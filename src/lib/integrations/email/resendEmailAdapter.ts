@@ -16,6 +16,7 @@ import { UsageService } from '../../usage/usageService';
 import { IdentityResolver } from '../../crm/identityResolver';
 import { InboxService } from '../../inbox/inboxService';
 import { AIOrchestrator } from '../../ai/orchestrator';
+import { SUPPORT_EMAIL } from '@/lib/support';
 import {
   OutboundEmailOptions,
   EmailDeliveryResult,
@@ -188,7 +189,7 @@ export class ResendEmailAdapter {
     };
     if (html) payload.html = html;
     if (text) payload.text = text;
-    const effectiveReplyTo = replyTo || process.env.RESEND_INBOUND_EMAIL || 'starx-flow@aisilalune.resend.app';
+    const effectiveReplyTo = replyTo || process.env.RESEND_INBOUND_EMAIL || SUPPORT_EMAIL;
     if (effectiveReplyTo) payload.reply_to = effectiveReplyTo;
 
     const providerIdempotencyKey = idempotencyKey || messageId;

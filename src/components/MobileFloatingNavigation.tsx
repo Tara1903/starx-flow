@@ -861,7 +861,7 @@ export function MobileFloatingNavigation() {
                 </Link>
                 <span>•</span>
                 <Link href="/security" onClick={() => setIsMasterMenuOpen(false)} className="hover:text-zinc-300 transition-colors">
-                  Security (SOC-2)
+                  Security &amp; Privacy
                 </Link>
               </div>
             </div>

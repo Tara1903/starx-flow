@@ -95,26 +95,26 @@ export function SpatialProblemScene() {
             />
 
             <span className="px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-mono uppercase tracking-widest mb-6">
-              AVERAGE LEAKAGE AUDIT
+              FLAT SUBSCRIPTION MODEL
             </span>
 
             <span className="text-xs text-zinc-400 font-semibold uppercase tracking-wider mb-2">
-              Annual Revenue Lost to Delayed Replies
+              Per-Booking Marketplace Fees
             </span>
 
             <div className="text-5xl sm:text-6xl lg:text-7xl font-extrabold text-white tracking-tight mb-4 tabular-nums">
-              $48,590
+              0%
             </div>
 
             <div className="w-16 h-1 bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full mb-6" />
 
             <p className="text-sm text-zinc-300 leading-relaxed max-w-sm mb-6">
-              Based on 20+ missed calls and delayed evening inquiries per month for an average independent practice ($120 average booking value).
+              Built for modern service businesses worldwide — answer inbound inquiries 24/7 and sync appointments directly to your calendar without commission cuts.
             </p>
 
             <div className="w-full pt-4 border-t border-white/10 text-xs font-mono text-emerald-300 flex items-center justify-between">
-              <span>StarX Autonomous Recovery:</span>
-              <span className="font-bold text-white">&lt; 1.4s Instant Reply</span>
+              <span>Booking Channels:</span>
+              <span className="font-bold text-white">WhatsApp • IG • Web</span>
             </div>
           </SpatialGlassCard>
         </div>

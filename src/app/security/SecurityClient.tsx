@@ -14,6 +14,7 @@ import {
   Mail,
   Sparkles,
 } from "lucide-react";
+import { SUPPORT_EMAIL, getSupportMailto } from "@/lib/support";
 
 export function SecurityClient() {
   const securityControls = [
@@ -94,10 +95,10 @@ export function SecurityClient() {
   const subProcessors = [
     { name: "Supabase, Inc.", role: "Managed PostgreSQL Database & Authentication", cert: "SOC 2 Type II Certified" },
     { name: "Vercel, Inc.", role: "Edge Application Hosting & Serverless Execution", cert: "SOC 2 Type II / ISO 27001" },
-    { name: "Meta Platforms, Inc.", role: "WhatsApp Cloud API & Instagram Messaging", cert: "Enterprise Privacy Shield" },
-    { name: "Google LLC", role: "Google Calendar API & Gemini AI Inference", cert: "SOC 2 / ISO 27001 / HIPAA" },
+    { name: "Meta Platforms, Inc.", role: "WhatsApp Cloud API & Instagram Messaging", cert: "Platform Data Protection Controls" },
+    { name: "Google LLC", role: "Google Calendar API & Gemini AI Inference", cert: "SOC 2 / ISO 27001" },
     { name: "Microsoft Corporation", role: "Microsoft Graph Calendar API", cert: "SOC 2 / ISO 27001" },
-    { name: "Stripe, Inc.", role: "Payment Processing & Billing Subscriptions", cert: "PCI-DSS Level 1 Service Provider" },
+    { name: "Creem", role: "Merchant of Record Billing & Tax Compliance", cert: "Merchant of Record Checkout" },
   ];
 
   return (
@@ -245,9 +246,9 @@ export function SecurityClient() {
             We welcome responsible security research. If you believe you have discovered a potential vulnerability in StarX Flow, please contact our security engineering team directly. We commit to acknowledging all submissions within 24 hours.
           </p>
           <div className="inline-flex items-center gap-3 bg-[#010804] border border-emerald-500/25 px-6 py-3 rounded-full text-sm font-semibold text-white">
-            <span className="text-[#b8c9bd] font-normal">Direct Security Contact:</span>
-            <a href="mailto:security@starx-flow.runs-on.dev" className="text-emerald-400 hover:text-emerald-300 transition-colors font-mono">
-              security@starx-flow.runs-on.dev
+            <span className="text-[#b8c9bd] font-normal">Direct Security &amp; Support Contact:</span>
+            <a href={getSupportMailto("Security Inquiry")} className="text-emerald-400 hover:text-emerald-300 transition-colors font-mono">
+              {SUPPORT_EMAIL}
             </a>
           </div>
         </div>

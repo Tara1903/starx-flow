@@ -381,7 +381,7 @@ export function ProductClient() {
             Ready to scale your business capacity?
           </h2>
           <p className="text-lg text-zinc-400 mb-9 max-w-2xl mx-auto leading-relaxed font-normal">
-            Join thousands of service businesses who have automated their scheduling and front desk workflows.
+            Built for modern service businesses worldwide looking to automate scheduling and front-desk workflows.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <button

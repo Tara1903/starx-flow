@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { AgentFleetService } from '@/lib/ai/agentFleetService';
+import { evaluateProhibitedSexualContent } from '@/lib/ai/contentSafety';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
 const CreateAgentSchema = z.object({
@@ -49,6 +50,18 @@ export async function POST(req: NextRequest) {
     const parsed = CreateAgentSchema.safeParse(body);
     if (!parsed.success) {
       return zodValidationError(parsed.error, 'Invalid agent configuration payload');
+    }
+
+    if (
+      evaluateProhibitedSexualContent(parsed.data.name).blocked ||
+      evaluateProhibitedSexualContent(parsed.data.description).blocked ||
+      evaluateProhibitedSexualContent(parsed.data.systemPrompt).blocked
+    ) {
+      return apiErrorResponse(
+        400,
+        'POLICY_VIOLATION',
+        'Sexually explicit, pornographic, or NSFW agent instructions are prohibited under StarX Flow AI Acceptable Use Policy.',
+      );
     }
 
     const agent = await AgentFleetService.createAgent({

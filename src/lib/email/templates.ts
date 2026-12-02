@@ -12,6 +12,8 @@
  * 7. Security Verification / Password Reset
  */
 
+import { SUPPORT_EMAIL } from '../support';
+
 export interface BaseTemplateOptions {
   brandName?: string;
   supportEmail?: string;
@@ -112,7 +114,7 @@ export interface RenderedEmail {
 
 const DEFAULT_BRAND = 'StarX Flow';
 const DEFAULT_URL = 'https://starx-flow.runs-on.dev';
-const DEFAULT_SUPPORT = 'support@starx-flow.runs-on.dev';
+const DEFAULT_SUPPORT = SUPPORT_EMAIL;
 
 /**
  * Wraps content in the unified StarX Flow email shell.

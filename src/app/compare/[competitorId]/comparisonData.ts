@@ -213,7 +213,7 @@ export const comparisonData: Record<string, ComparisonData> = {
         answer: 'When a customer messages on WhatsApp or Instagram asking "Can I book a facial this Friday?", replying with a cold link forces them out of their messaging app to navigate a calendar grid. Many abandon. StarX Flow checks availability and confirms the appointment in the same conversation.'
       }
     ],
-    verdict: 'If you schedule corporate Zoom demos, Calendly is fantastic. But if you run an appointment-based business where customers reach out via WhatsApp or social media, StarX Flow delivers 3x higher conversion by eliminating friction.',
+    verdict: 'If you schedule corporate Zoom demos, Calendly is fantastic. But if you run an appointment-based business where customers reach out via WhatsApp or social media, StarX Flow reduces booking friction by keeping scheduling inside the conversation.',
     relatedIndustryIds: ['dental-clinics', 'wellness-therapy', 'education', 'real-estate']
   },
 
@@ -770,7 +770,7 @@ export const comparisonData: Record<string, ComparisonData> = {
       'Production-ready with native WhatsApp, Instagram, and calendar integrations',
       'Includes front-desk CRM dashboard, appointment analytics, and connected messaging',
       'Zero servers, Docker containers, or Python environments to manage',
-      'Guaranteed two-way calendar conflict booking and automated review boosters'
+      'Two-way calendar conflict checks and automated post-visit review follow-ups'
     ],
     competitorCons: [
       'Developer experimentation tool; not a customer-facing business software',

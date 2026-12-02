@@ -107,3 +107,10 @@ All plans include a 14-day trial period. International sales tax, VAT calculatio
 - Automating Member Onboarding for Gyms: https://starx-flow.runs-on.dev/resources/articles/gym-onboarding
 - Reducing Spa & Salon No-Shows via WhatsApp: https://starx-flow.runs-on.dev/resources/articles/spa-no-shows
 - Why Local Service Businesses Fail to Scale: https://starx-flow.runs-on.dev/resources/articles/scaling-failures
+
+## Support & Legal
+
+- Official Customer Support Email: starx-flow@aisilalune.resend.app
+- Terms of Service & AI Acceptable Use Policy: https://starx-flow.runs-on.dev/terms
+- Privacy Policy: https://starx-flow.runs-on.dev/privacy
+- Security Architecture: https://starx-flow.runs-on.dev/security

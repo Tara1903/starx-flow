@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
+import { SUPPORT_EMAIL, getSupportMailto } from "@/lib/support";
 
 export function PrivacyClient() {
   return (
@@ -133,9 +134,9 @@ export function PrivacyClient() {
             <section>
               <h2 className="font-editorial text-2xl md:text-3xl font-bold text-white mb-4">7. Contact Security &amp; Privacy Engineering</h2>
               <p className="text-base md:text-lg text-[#b8c9bd] leading-relaxed font-normal">
-                For questions regarding this Privacy Policy or to submit compliance requests, please email our security officer at{" "}
-                <a href="mailto:privacy@starx-flow.runs-on.dev" className="text-emerald-400 underline font-mono">
-                  privacy@starx-flow.runs-on.dev
+                For questions regarding this Privacy Policy or to submit compliance or support requests, please email our team at{" "}
+                <a href={getSupportMailto("Privacy & Compliance Inquiry")} className="text-emerald-400 underline font-mono">
+                  {SUPPORT_EMAIL}
                 </a>
                 .
               </p>

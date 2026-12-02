@@ -57,7 +57,7 @@ export function SpatialScaleScene() {
             <div className="space-y-3 pt-4 border-t border-white/10 mb-8">
               {[
                 "Under 10-minute setup with zero coding",
-                "Reclaim 15+ hours of weekly admin time",
+                "Automate routine scheduling and intake follow-ups",
                 "Starts at just $29/mo flat — no booking commissions",
                 "Two-way Google Calendar & Outlook synchronization",
               ].map((item, idx) => (

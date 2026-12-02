@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { BusinessProfileService } from '@/lib/ai/businessProfileService';
+import { evaluateProhibitedSexualContent } from '@/lib/ai/contentSafety';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
@@ -120,6 +121,20 @@ export async function PUT(req: NextRequest) {
     const parsed = ReceptionistSettingsUpdateSchema.safeParse(rawBody);
     if (!parsed.success) {
       return zodValidationError(parsed.error, 'Invalid receptionist profile configuration');
+    }
+
+    const unsafeText = [
+      parsed.data.description,
+      parsed.data.customInstructions,
+      parsed.data.greeting,
+      parsed.data.handoffRules,
+    ].some((field) => evaluateProhibitedSexualContent(field).blocked);
+    if (unsafeText) {
+      return apiErrorResponse(
+        400,
+        'POLICY_VIOLATION',
+        'Sexually explicit, pornographic, or NSFW instructions are prohibited under StarX Flow AI Acceptable Use Policy.',
+      );
     }
 
     const orgId = auth.session.organizationId || auth.session.user.id;

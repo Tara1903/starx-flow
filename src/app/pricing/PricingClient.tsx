@@ -14,6 +14,7 @@ import {
 import { useUIStore } from "../../store/uiStore";
 import { ScrollReveal } from "../../components/ui/ScrollReveal";
 import { CANONICAL_PLANS, type BillingCycle } from "@/lib/plans";
+import { SUPPORT_EMAIL, getSupportMailto } from "@/lib/support";
 
 export function PricingClient() {
   const openSignup = useUIStore((state) => state.openSignup);
@@ -405,6 +406,12 @@ export function PricingClient() {
             Get in touch with an engineer
             <ArrowRight size={18} />
           </button>
+          <p className="mt-5 text-xs text-[#b8c9bd]">
+            Billing or plan support:{" "}
+            <a href={getSupportMailto("Billing & Plan Support")} className="text-emerald-400 underline font-mono">
+              {SUPPORT_EMAIL}
+            </a>
+          </p>
         </div>
       </div>
     </div>

@@ -74,7 +74,7 @@ export function FeaturesClient() {
         name: "Elena Rostova",
         tag: "VIP Member • 14 Sessions",
         history: "Deep Tissue • Hydro-Facial • Reflexology",
-        satisfaction: "100% On-Time • 5★ Google Review",
+        satisfaction: "On-Time Visits • Post-Visit Feedback Active",
       },
     },
   ];
@@ -83,7 +83,7 @@ export function FeaturesClient() {
     {
       icon: <Star className="text-emerald-400" size={22} />,
       title: "Google Review Booster",
-      desc: "Automatically message happy clients post-session to request 5-star ratings and scale local SEO rankings.",
+      desc: "Automatically message clients post-session to invite Google reviews and support local discoverability.",
     },
     {
       icon: <ClipboardCheck className="text-emerald-400" size={22} />,

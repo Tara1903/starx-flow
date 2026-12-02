@@ -2201,16 +2201,11 @@ export function StarXFlowLanding() {
             </a>
           </div>
 
-          {/* Social Proof Strip: Trusted by 3,000+ service businesses */}
-          <div className="flex items-center gap-3.5 pt-3">
-            <div className="flex -space-x-2.5">
-              <div className="w-9 h-9 rounded-full border-2 border-[#03120c] bg-zinc-800 flex items-center justify-center text-xs font-medium text-emerald-300">SK</div>
-              <div className="w-9 h-9 rounded-full border-2 border-[#03120c] bg-zinc-800 flex items-center justify-center text-xs font-medium text-emerald-300">MR</div>
-              <div className="w-9 h-9 rounded-full border-2 border-[#03120c] bg-zinc-800 flex items-center justify-center text-xs font-medium text-emerald-300">AL</div>
-              <div className="w-9 h-9 rounded-full border-2 border-[#03120c] bg-zinc-800 flex items-center justify-center text-xs font-medium text-emerald-300">JD</div>
-            </div>
+          {/* Product Focus Strip */}
+          <div className="flex items-center gap-3 pt-3">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_8px_#34d399]" aria-hidden="true" />
             <div>
-              <div className="text-sm font-medium text-white">Trusted by 3,000+ service businesses</div>
+              <div className="text-sm font-medium text-white">Built for modern service businesses worldwide.</div>
               <div className="text-xs text-zinc-400">Clinics, salons, gyms, spas &amp; solo practitioners worldwide</div>
             </div>
           </div>
@@ -2320,7 +2315,7 @@ export function StarXFlowLanding() {
     <div className="spatial-pedestal-line max-w-5xl mx-auto"></div>
 
     {/* ========================================================================= */}
-    {/* SCENE 02B: BUSINESS PROBLEMS, $48,590 REVENUE LEAKAGE & ROI CALCULATOR    */}
+    {/* SCENE 02B: BUSINESS PROBLEMS, ZERO-COMMISSION PRICING & ROI CALCULATOR */}
     {/* ========================================================================= */}
     <section id="scene-revenue-leakage"  className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -2362,23 +2357,22 @@ export function StarXFlowLanding() {
               <div>
                 <h3 className="text-base font-semibold text-white">Leaked Leads</h3>
                 <p className="text-sm text-emerald-100/75 mt-1.5 leading-relaxed">
-                  No automated follow-ups to convert class trial signups, rescue no-shows, or consistently gather 5-star Google reviews.
+                  No automated follow-ups to convert trial signups, rescue no-shows, or request post-visit Google reviews.
                 </p>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Right 5 Cols: $48,590 Monument Card + Interactive ROI Recovery Calculator */}
+        {/* Right 5 Cols: Zero-Commission Card + Interactive ROI Recovery Calculator */}
         <div className="lg:col-span-5 space-y-6">
-          {/* $48,590 Verified Statistic Monument */}
           <div className="rounded-3xl p-7 text-center border border-white/[0.1] surface-card-emerald shadow-xl relative overflow-hidden">
-            <div className="text-xs font-mono text-emerald-400">Industry Loss Metric</div>
+            <div className="text-xs font-mono text-emerald-400">Flat Software Pricing</div>
             <div className="font-editorial text-6xl sm:text-7xl font-light text-white mt-2 tracking-tight tabular-nums">
-              $48,590
+              0%
             </div>
             <p className="text-sm text-zinc-400 mt-2 font-normal">
-              Average annual revenue lost to missed inquiries and unconfirmed bookings
+              Per-booking commissions — keep every dollar of service revenue while automating inquiries around the clock
             </p>
           </div>
 
@@ -2537,7 +2531,7 @@ export function StarXFlowLanding() {
           <div className="text-xs font-mono font-medium text-emerald-400">03 / REPUTATION</div>
           <h3 className="text-lg font-semibold text-white mt-2">Google Review Booster</h3>
           <p className="text-sm text-emerald-100/75 mt-2 leading-relaxed">
-            Automatically follow up with clients post-session to request 5-star reviews and increase search rankings.
+            Automatically follow up with clients post-session to invite feedback and strengthen local search visibility.
           </p>
         </div>
 
@@ -2922,7 +2916,7 @@ export function StarXFlowLanding() {
         <div className="spatial-glass-card rounded-2xl p-6">
           <h3 className="text-base font-semibold text-white">Why use StarX Flow instead of traditional booking systems?</h3>
           <p className="text-sm text-emerald-100/85 mt-2 leading-relaxed">
-            Traditional booking systems require clients to visit external websites, create accounts, and navigate complex calendars — leading to high drop-off rates. StarX Flow eliminates this friction by meeting clients on WhatsApp, the messaging app they already use daily. With flat monthly pricing (no booking commissions), sub-2-second AI response times, and full client data ownership, StarX Flow helps businesses recover an estimated 75% of previously missed leads while saving 30+ hours per month on admin tasks.
+            Traditional booking systems require clients to visit external websites, create accounts, and navigate complex calendars — leading to drop-off between inquiry and confirmation. StarX Flow reduces that friction by answering clients on WhatsApp, the messaging app they already use daily. With flat monthly pricing (no booking commissions), responsive AI replies, and full client data ownership, StarX Flow helps service businesses capture after-hours inquiries and streamline scheduling workflows.
           </p>
         </div>
 

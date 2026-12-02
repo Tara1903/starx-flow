@@ -352,7 +352,7 @@ export default function AIAutomationPage() {
                 Ready to Automate Your Business Operations?
               </h2>
               <p className="text-lg text-[#b8c9bd] max-w-2xl mx-auto mb-8 font-normal">
-                Join thousands of modern businesses capturing more bookings and saving 15+ hours weekly with StarX Flow.
+                Built for modern service businesses worldwide to capture bookings and streamline front-desk workflows with StarX Flow.
               </p>
               <LandingCTAButtons primaryText="Claim Your 14-Day Free Trial" secondaryText="Talk With Our AI" />
             </div>

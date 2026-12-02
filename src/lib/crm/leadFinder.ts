@@ -1,4 +1,5 @@
 import { getGeminiModel } from '../ai/geminiModels';
+import { GEMINI_SAFETY_SETTINGS, evaluateProhibitedSexualContent } from '../ai/contentSafety';
 import { z } from 'zod';
 import { DocumentParser } from '../rag/documentParser';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
@@ -124,6 +125,13 @@ async function generateAiProspectBrief(params: {
 }): Promise<{ summary: string; bonusScore: number } | null> {
   const geminiKey = process.env.GEMINI_API_KEY;
   if (!geminiKey || geminiKey.includes('your-')) return null;
+  if (
+    evaluateProhibitedSexualContent(params.name).blocked ||
+    evaluateProhibitedSexualContent(params.niche).blocked ||
+    evaluateProhibitedSexualContent(params.websiteText).blocked
+  ) {
+    return null;
+  }
 
   try {
     const prompt = `Summarize this business in 1 concise sentence (max 24 words) for B2B sales outreach, highlighting services they offer or booking needs. Return plain JSON {"summary":"...","bonusScore":0-15}.
@@ -140,6 +148,7 @@ Website excerpt: ${params.websiteText.slice(0, 1200)}`;
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          safetySettings: GEMINI_SAFETY_SETTINGS,
           generationConfig: { temperature: 0.2, maxOutputTokens: 120, responseMimeType: 'application/json' },
         }),
       }

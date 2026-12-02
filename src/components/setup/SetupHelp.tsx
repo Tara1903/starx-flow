@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { HelpCircle, X, MessageSquare, BookOpen, ExternalLink, ChevronDown, Sparkles } from 'lucide-react';
+import { SUPPORT_EMAIL } from '@/lib/support';
 
 interface FAQ {
   q: string;
@@ -133,7 +134,7 @@ export function SetupHelp() {
                       {supportRequested ? "Support Queued" : "Live Support"}
                     </div>
                     <span className="text-[9px] text-zinc-400 leading-tight block mt-0.5">
-                      {supportRequested ? "support@starx-flow.runs-on.dev" : "Get live human chat"}
+                      {supportRequested ? SUPPORT_EMAIL : "Get live human chat"}
                     </span>
                   </div>
                 </button>

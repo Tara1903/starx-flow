@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
+import { SUPPORT_EMAIL, getSupportMailto } from "@/lib/support";
 
 export function Footer() {
   return (
@@ -23,10 +24,10 @@ export function Footer() {
                   Support &amp; Inquiries:
                 </span>
                 <a
-                  href="mailto:support@starx-flow.runs-on.dev"
+                  href={getSupportMailto()}
                   className="inline-flex items-center py-1.5 min-h-[30px] text-sm text-emerald-400 hover:text-emerald-300 transition-colors font-medium"
                 >
-                  support@starx-flow.runs-on.dev
+                  {SUPPORT_EMAIL}
                 </a>
               </div>
             </div>

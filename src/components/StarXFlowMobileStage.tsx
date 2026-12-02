@@ -88,7 +88,7 @@ const workflowTabsData: Record<string, {
 const challengeList = [
   {
     title: 'Missed enquiries',
-    desc: 'StarX Flow responds on WhatsApp in under 2 seconds, 24/7—capturing 100% of leads.',
+    desc: 'StarX Flow responds on WhatsApp automatically around the clock to engage inbound leads promptly.',
     nodeIdx: 2
   },
   {
@@ -98,7 +98,7 @@ const challengeList = [
   },
   {
     title: 'Scheduling conflicts',
-    desc: 'Real-time multi-provider calendar locking guarantees zero double-bookings.',
+    desc: 'Real-time multi-provider calendar locking helps prevent double-bookings across connected calendars.',
     nodeIdx: 4
   },
   {

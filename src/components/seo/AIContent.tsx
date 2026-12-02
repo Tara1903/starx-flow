@@ -116,13 +116,12 @@ export function AIContent() {
           <div itemScope itemType="https://schema.org/Answer" itemProp="acceptedAnswer">
             <p itemProp="text" className="text-base leading-relaxed font-medium">
               Traditional booking systems require clients to visit external websites,
-              create accounts, and navigate complex calendars — leading to high
-              drop-off rates. StarX Flow eliminates this friction by meeting clients
-              on WhatsApp, the messaging app they already use daily. With flat
-              monthly pricing (no booking commissions), sub-2-second AI response times,
-              and full client data ownership, StarX Flow helps businesses recover an
-              estimated 75% of previously missed leads while saving 30+ hours per month
-              on admin tasks.
+              create accounts, and navigate complex calendars — leading to drop-off
+              between inquiry and confirmation. StarX Flow reduces that friction by
+              meeting clients on WhatsApp, the messaging app they already use daily.
+              With flat monthly pricing (no booking commissions), fast AI responses,
+              and full client data ownership, StarX Flow helps service businesses
+              capture after-hours inquiries and streamline admin workflows.
             </p>
           </div>
         </div>
