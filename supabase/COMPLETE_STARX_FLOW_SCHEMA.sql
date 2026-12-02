@@ -607,7 +607,7 @@ CREATE POLICY "Users can manage own channels"
 CREATE TABLE IF NOT EXISTS public.subscriptions (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL UNIQUE,
-  billing_provider TEXT DEFAULT 'polar',
+  billing_provider TEXT DEFAULT 'none',
   stripe_customer_id TEXT,
   stripe_subscription_id TEXT,
   polar_customer_id TEXT,
@@ -640,7 +640,7 @@ CREATE TABLE IF NOT EXISTS public.invoices (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
   subscription_id UUID REFERENCES public.subscriptions(id) ON DELETE SET NULL,
-  billing_provider TEXT DEFAULT 'polar',
+  billing_provider TEXT DEFAULT 'none',
   stripe_invoice_id TEXT,
   polar_invoice_id TEXT,
   polar_order_id TEXT,

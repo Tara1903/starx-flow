@@ -141,7 +141,7 @@ async function main() {
     await supabaseAdmin.from('subscriptions').upsert(
       {
         user_id: userId,
-        billing_provider: 'polar',
+        billing_provider: 'legacy_manual',
         plan_id: 'pro',
         status: 'active',
         billing_cycle: 'monthly',

@@ -33,7 +33,10 @@ jobs:
       - run: node --import tsx tests/test-resend-staff-intake.ts
       - run: node --import tsx tests/test-job-batch-recovery.ts
       - run: node --import tsx tests/test-job-lease-recovery.ts
-      - run: node --import tsx tests/test-verified-polar-orders.ts
+      - run: node --import tsx tests/test-creem-billing.ts
+      - run: node --import tsx tests/test-creem-webhooks-and-lifecycle.ts
+      - run: node --import tsx tests/test-billing-entitlements.ts
+      - run: node --import tsx tests/test-creem-compliance.ts
       - run: node --import tsx tests/test-scoped-usage-totals.ts
       - run: node --import tsx tests/test-durable-usage-events.ts
       - run: node --import tsx tests/test-team-invitation-seats.ts

@@ -59,7 +59,7 @@ BEGIN
       current_period_end
     ) VALUES (
       target_user_id,
-      'polar',
+      'legacy_manual',
       'pro',
       'active',
       'monthly',

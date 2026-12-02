@@ -194,7 +194,8 @@
     "Fix post-visit workflow fixture for workspace membership verification (f95004b)",
     "Implement Android KMP workspace-scoped SQLDelight caches, durable PendingMutation offline outbox, notification privacy_safe payload redaction, device revocation & notification preferences sheet, plus final marketing/workflow scope cleanups (b420e21)",
     "Isolate local dev Meta System User token in .gitignore-excluded .env.meta.local, inspect Graph v25.0 capabilities read-only, eliminate cross-tenant Instagram fallback & prod env token fallbacks, add /api/meta/credentials rotation/revocation + audit logging, and extend secret scanner (290fd7b)",
-    "Fix explicit intake_templates resolution in IntakeService and verify clean-copy Chromium E2E acceptance across AI Fleet, Lead Finder, AI Playground, CRM sequences/segmentation, Digital Waivers, GDPR controls, Business OS & removed/deferred containment (96c7904)"
+    "Fix explicit intake_templates resolution in IntakeService and verify clean-copy Chromium E2E acceptance across AI Fleet, Lead Finder, AI Playground, CRM sequences/segmentation, Digital Waivers, GDPR controls, Business OS & removed/deferred containment (96c7904)",
+    "Complete Creem Merchant of Record subscription migration, fail-closed Polar webhook retirement (/api/webhook/polar -> 410 + SQL RPC revocation), Terms NSFW & AI safety enforcement, unsupported claims removal, official Resend support email standardization, and Google OAuth/Calendar fixes"
   ],
   "testResults": {
     "lint": "PASS, tsc --noEmit + 315 UI design/motion/a11y source files, 0 violations",
@@ -364,5 +365,5 @@
     "Guest chat counts admitted requests, including downstream failures. Other quota-bearing producers still need atomic enforcement and retry semantics.",
     "One unisolated CRM test attempted hosted CRUD using local environment entries and returned 500; its result is excluded from verified evidence. Subsequent CRM tests default to fixture-only."
   ],
-  "lastSuccessfulCheckpoint": "At updated Creem release candidate: real Creem Test Mode browser purchase with card 4111111111111111, creem listen webhook delivery, portal access, and immediate cancellation passed end-to-end against local Supabase; read-only preflight on iotuxpcqewdzvqzncpad and e235f93 compatibility sequence verified in CREEM-ACTIVATION-RUNBOOK.md. Production SQL, live Creem KYC/KYB, remote Git publication, and Vercel promotion await owner authorization."
+  "lastSuccessfulCheckpoint": "Consolidated production release candidate on codex/road-to-production: active Polar paths retired (410 /api/webhook/polar, SQL RPC revocations, CI & seed scripts updated, historical legacy_manual entitlements & invoices preserved), Creem established as sole subscription billing provider (fail-closed 503 while live keys await Creem KYC approval), compliance & Google Calendar fixes integrated. Production SQL batches (001, 002, 004-007, 20261202100000, 20261202110000; skipping already-applied 003), Vercel env cleanup/config, remote branch sync, and production promotion await explicit owner authorization."
 }

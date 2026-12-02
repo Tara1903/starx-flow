@@ -156,43 +156,58 @@ async function runCreemTests() {
     const txList = await listCreemTransactions({ pageSize: 5 });
     assert.ok(Array.isArray(txList), 'Creem Test Mode transaction search returns array cleanly');
     console.log('  ✓ Live Creem Test Mode 6-SKU catalog, monthly/annual checkouts, readback, and transaction search passed');
-
-    // Verify Customer Portal & Refund API contract shapes (simulated upstream response since test checkouts are uncharged)
-    const origFetch = globalThis.fetch;
-    try {
-      await assert.rejects(() => createCreemCustomerPortal('   '), /Customer ID is required/i);
-      globalThis.fetch = async (url, init) => {
-        const u = new URL(String(url));
-        const body = init?.body ? JSON.parse(String(init.body)) : {};
-        if (u.pathname === '/v1/customers/billing') {
-          assert.equal(body.customer_id, 'cust_test_portal_1');
-          return Response.json({ customer_portal_link: 'https://creem.io/test/portal/sess_123' });
-        }
-        if (u.pathname === '/v1/refunds') {
-          assert.equal(body.transaction_id, 'tx_test_refund_1');
-          return Response.json({ id: 'ref_test_1', status: 'succeeded', amount: 5900 });
-        }
-        if (u.pathname === '/v1/subscriptions/sub_test_cancel_1/cancel') {
-          assert.ok(body.mode === 'immediate' || body.mode === 'scheduled');
-          assert.equal(body.onExecute, 'cancel', 'Creem cancel payload must send onExecute=cancel');
-          return Response.json({ id: 'sub_test_cancel_1', status: body.mode === 'immediate' ? 'canceled' : 'scheduled_cancel' });
-        }
-        throw new Error(`Unexpected path in contract test: ${u.pathname}`);
-      };
-      const portal = await createCreemCustomerPortal('cust_test_portal_1');
-      assert.equal(portal.url, 'https://creem.io/test/portal/sess_123');
-      const refund = await createCreemRefund('tx_test_refund_1');
-      assert.equal(refund.status, 'succeeded');
-      const immediateCancel = await cancelCreemSubscription('sub_test_cancel_1', 'immediate');
-      assert.equal(immediateCancel.status, 'canceled');
-      const scheduledCancel = await cancelCreemSubscription('sub_test_cancel_1', 'scheduled');
-      assert.equal(scheduledCancel.status, 'scheduled_cancel');
-      console.log('  ✓ Creem customer portal, cancel (onExecute=cancel), & refund client API contracts passed');
-    } finally {
-      globalThis.fetch = origFetch;
-    }
   } else {
-    throw new Error('Expected CREEM_API_KEY (creem_test_*) in local test environment');
+    console.log('  - Live Creem Test Mode network checks skipped (CREEM_API_KEY creem_test_* not configured)');
+  }
+
+  // 5. Customer Portal, Cancel, Refund & Unconfigured Fail-Closed Contract Checks (always offline-safe)
+  const prevKeyForFailClosed = process.env.CREEM_API_KEY;
+  delete process.env.CREEM_API_KEY;
+  assert.throws(
+    () => resolveCreemConfig(),
+    (err: unknown) => (err as { status?: number })?.status === 503,
+    'Unconfigured CREEM_API_KEY fails closed with HTTP 503',
+  );
+  if (prevKeyForFailClosed !== undefined) process.env.CREEM_API_KEY = prevKeyForFailClosed;
+
+  const origFetch = globalThis.fetch;
+  process.env.CREEM_API_KEY = 'creem_test_placeholder_contract_key';
+  process.env.CREEM_MODE = 'test';
+  try {
+    await assert.rejects(() => createCreemCustomerPortal('   '), /Customer ID is required/i);
+    globalThis.fetch = async (url, init) => {
+      const u = new URL(String(url));
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+      if (u.pathname === '/v1/customers/billing') {
+        assert.equal(body.customer_id, 'cust_test_portal_1');
+        return Response.json({ customer_portal_link: 'https://creem.io/test/portal/sess_123' });
+      }
+      if (u.pathname === '/v1/refunds') {
+        assert.equal(body.transaction_id, 'tx_test_refund_1');
+        return Response.json({ id: 'ref_test_1', status: 'succeeded', amount: 5900 });
+      }
+      if (u.pathname === '/v1/subscriptions/sub_test_cancel_1/cancel') {
+        assert.ok(body.mode === 'immediate' || body.mode === 'scheduled');
+        assert.equal(body.onExecute, 'cancel', 'Creem cancel payload must send onExecute=cancel');
+        return Response.json({ id: 'sub_test_cancel_1', status: body.mode === 'immediate' ? 'canceled' : 'scheduled_cancel' });
+      }
+      throw new Error(`Unexpected path in contract test: ${u.pathname}`);
+    };
+    const portal = await createCreemCustomerPortal('cust_test_portal_1');
+    assert.equal(portal.url, 'https://creem.io/test/portal/sess_123');
+    const refund = await createCreemRefund('tx_test_refund_1');
+    assert.equal(refund.status, 'succeeded');
+    const immediateCancel = await cancelCreemSubscription('sub_test_cancel_1', 'immediate');
+    assert.equal(immediateCancel.status, 'canceled');
+    const scheduledCancel = await cancelCreemSubscription('sub_test_cancel_1', 'scheduled');
+    assert.equal(scheduledCancel.status, 'scheduled_cancel');
+    console.log('  ✓ Creem customer portal, cancel (onExecute=cancel), refund & fail-closed client contracts passed');
+  } finally {
+    globalThis.fetch = origFetch;
+    if (origKey !== undefined) process.env.CREEM_API_KEY = origKey;
+    else delete process.env.CREEM_API_KEY;
+    if (origMode !== undefined) process.env.CREEM_MODE = origMode;
+    else delete process.env.CREEM_MODE;
   }
 
   console.log('\n================================================================');

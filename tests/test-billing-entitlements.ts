@@ -1,7 +1,7 @@
 /**
  * StarX-Flow Stage 1: Comprehensive Billing Entitlement & Canonical Plan Test Suite
  * Validates single source of truth across canonical plans, public pricing,
- * Polar product IDs, store consistency, server-authoritative entitlements,
+ * Creem product IDs, store consistency, server-authoritative entitlements,
  * and legacy tier normalization.
  */
 

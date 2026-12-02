@@ -111,12 +111,17 @@ async function runLifecycleSuite() {
     );
     await db.exec(reconciliationSql);
 
-    // Apply forward-only Creem architecture migration cleanly on top!
+    // Apply forward-only Creem architecture & Polar retirement migrations cleanly on top!
     const creemMigSql = await readFile(
       new URL('../supabase/migrations/20261202100000_creem_billing_architecture.sql', import.meta.url),
       'utf8',
     );
     await db.exec(creemMigSql);
+    const polarRetireSql = await readFile(
+      new URL('../supabase/migrations/20261202110000_retire_polar_provider_paths.sql', import.meta.url),
+      'utf8',
+    );
+    await db.exec(polarRetireSql);
 
     // Check legacy records resolution
     const { rows: legacyRows } = await db.query<{
@@ -381,7 +386,56 @@ async function runLifecycleSuite() {
     const { rows: [finalOrg] } = await db.query<{ plan: string }>('select plan from public.organizations where id = $1', [otherWorkspaceId]);
     assert.equal(finalOrg.plan, 'free', 'Cancelled workspace reverts cleanly to free plan');
 
-    console.log('  ✓ Creem webhook lifecycle, upgrade/annual, scheduled cancel, refund, replay, stale guard & tenant isolation passed');
+    // Verify retired Polar paths cannot execute or mutate state
+    const { rows: [polarSubReject] } = await db.query<{ res: string }>(
+      `select public.apply_verified_billing_subscription(
+        'polar', 'sub_polar_forged', $1, $2, 'cust_p', 'prod_p', 'pro', 'monthly',
+        'active', 9900, '2026-12-01T00:00:00Z', '2027-01-01T00:00:00Z', null, false, '2026-12-02T00:00:00Z'
+      ) as res`,
+      [otherWorkspaceId, outsider],
+    );
+    assert.equal(polarSubReject.res, 'invalid', 'Retired Polar provider rejected by apply_verified_billing_subscription');
+
+    const { rows: [polarOrderReject] } = await db.query<{ res: { status: string } }>(
+      `select public.record_verified_billing_order(
+        'polar', 'ord_polar_forged', 'inv_p', $2, $1, 'sub_polar_forged',
+        9900, 'USD', '2026-12-02T00:00:00Z', null
+      ) as res`,
+      [otherWorkspaceId, outsider],
+    );
+    assert.equal(polarOrderReject.res.status, 'invalid', 'Retired Polar provider rejected by record_verified_billing_order');
+
+    const { rows: [privs] } = await db.query<{ can_apply_polar: boolean; can_order_polar: boolean }>(
+      `select
+        has_function_privilege('service_role', 'public.apply_verified_polar_subscription(uuid,uuid,uuid,text,text,text,text,bigint,timestamp with time zone,timestamp with time zone,timestamp with time zone,timestamp with time zone)', 'execute') as can_apply_polar,
+        has_function_privilege('service_role', 'public.record_verified_polar_workspace_order(text,uuid,uuid,uuid,uuid,bigint,text,timestamp with time zone)', 'execute') as can_order_polar`,
+    );
+    assert.deepEqual(privs, { can_apply_polar: false, can_order_polar: false }, 'Legacy Polar RPCs revoked from service_role');
+
+    const { POST: polarWebhookPOST } = await import('@/app/api/webhook/polar/route');
+    const polarHttpRes = await polarWebhookPOST();
+    assert.equal(polarHttpRes.status, 410, 'Retired /api/webhook/polar returns 410 Gone');
+    const polarHttpBody = await polarHttpRes.json() as { retired?: boolean; received?: boolean };
+    assert.equal(polarHttpBody.retired, true);
+    assert.equal(polarHttpBody.received, false);
+
+    // Verify fail-closed Creem state without live keys preserves existing legacy_manual entitlement
+    const prevCreemKey = process.env.CREEM_API_KEY;
+    delete process.env.CREEM_API_KEY;
+    const { resolveCreemConfig, CreemApiError } = await import('@/lib/billing/creemClient');
+    assert.throws(
+      () => resolveCreemConfig(),
+      (err: unknown) => err instanceof CreemApiError && err.status === 503,
+      'Missing CREEM_API_KEY fails closed with 503',
+    );
+    if (prevCreemKey !== undefined) process.env.CREEM_API_KEY = prevCreemKey;
+    const { rows: [legacyStillActive] } = await db.query<{ plan: string }>(
+      'select plan from public.organizations where id = $1',
+      [workspaceId],
+    );
+    assert.equal(legacyStillActive.plan, 'pro', 'Legacy active Pro entitlement remains preserved while live Creem checkout is disabled');
+
+    console.log('  ✓ Creem webhook lifecycle, Polar retirement guards, upgrade/annual, scheduled cancel, refund, replay, stale guard & tenant isolation passed');
     console.log('\n================================================================');
     console.log('CREEM LIFECYCLE & LEGACY RECONCILIATION SUITE PASSED');
     console.log('================================================================');
