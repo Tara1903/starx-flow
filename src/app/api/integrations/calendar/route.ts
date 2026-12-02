@@ -85,6 +85,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: combinedErrors.length === 0,
       connected: connections.length > 0,
+      calendars: serializeConnections(connections),
       syncedProviders,
       events,
       error: combinedErrors.length > 0 ? combinedErrors.join(' | ') : undefined,

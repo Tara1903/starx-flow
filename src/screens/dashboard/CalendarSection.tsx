@@ -119,6 +119,7 @@ export function CalendarSection() {
       const res = await crmFetch<{
         success?: boolean;
         connected?: boolean;
+        calendars?: ExternalCalendarInfo[];
         events?: ExternalCalendarEventItem[];
         error?: string;
       }>("/api/integrations/calendar", {
@@ -131,6 +132,9 @@ export function CalendarSection() {
       if (!res.ok) {
         setExternalEventsError(res.error || "Could not sync connected calendar events.");
         return;
+      }
+      if (res.data?.calendars) {
+        setConnectedCalendars(res.data.calendars);
       }
       setExternalEvents(res.data?.events || []);
       if (res.data?.error) {
@@ -169,7 +173,7 @@ export function CalendarSection() {
   useEffect(() => {
     fetchAppointments();
     void loadExternalCalendarEvents(false);
-  }, [fetchAppointments, loadExternalCalendarEvents, organizationId]);
+  }, [fetchAppointments, loadExternalCalendarEvents]);
 
   useEffect(() => {
     if (!isModalOpen || isSubmitting) return;
@@ -331,17 +335,6 @@ export function CalendarSection() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {connectedCalendars.length > 0 && (
-            <button
-              type="button"
-              onClick={() => void loadExternalCalendarEvents(true)}
-              disabled={isSyncingExternal}
-              className={CONSOLE_BTN_SECONDARY}
-            >
-              <RefreshCw className={cn("w-3.5 h-3.5", isSyncingExternal && "animate-spin")} />
-              <span>{isSyncingExternal ? "Syncing..." : "Sync calendar"}</span>
-            </button>
-          )}
           <button
             type="button"
             onClick={handleCopyBookingLink}
@@ -441,14 +434,14 @@ export function CalendarSection() {
           </p>
         )}
 
-        {isLoadingExternal ? (
+        {isLoadingExternal && externalEvents.length === 0 ? (
           <div className="flex items-center gap-2 text-xs text-[#8c9890] py-3">
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
             <span>Loading synced calendar events...</span>
           </div>
         ) : connectedCalendars.length > 0 && externalEvents.length === 0 ? (
           <div className="text-xs text-[#8c9890] py-3">
-            No upcoming or recent events found in the connected calendar window (-14 to +30 days). Create an event in Google Calendar and click Sync now.
+            No upcoming or recent events found in the connected calendar window (-30 to +60 days). Create an event in Google Calendar and click Sync now.
           </div>
         ) : externalEvents.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">

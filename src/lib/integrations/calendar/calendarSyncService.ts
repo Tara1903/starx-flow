@@ -212,8 +212,8 @@ export class CalendarSyncService {
       const adapter = this.getAdapter(provider);
       const token = await this.resolveValidAccessToken(conn);
       const now = new Date();
-      const timeMin = new Date(now.getTime() - 7 * 24 * 3600 * 1000).toISOString();
-      const timeMax = new Date(now.getTime() + 30 * 24 * 3600 * 1000).toISOString();
+      const timeMin = new Date(now.getTime() - 30 * 24 * 3600 * 1000).toISOString();
+      const timeMax = new Date(now.getTime() + 60 * 24 * 3600 * 1000).toISOString();
 
       const externalEvents = await adapter.listEvents(token, conn.externalCalendarId, timeMin, timeMax);
       let syncedCount = 0;
@@ -228,6 +228,7 @@ export class CalendarSyncService {
                 .upsert(
                   {
                     organization_id: organizationId,
+                    external_calendar_id: conn.calendarRecordId || null,
                     provider,
                     external_event_id: evt.externalEventId,
                     external_event_url: evt.htmlLink,
@@ -846,8 +847,8 @@ export class CalendarSyncService {
   ): Promise<{ events: ExternalCalendarEventSummary[]; connections: ConnectedCalendarRecord[]; errors: string[] }> {
     const connections = await this.getActiveConnections(organizationId);
     const nowMs = Date.now();
-    const timeMin = options?.timeMin ?? new Date(nowMs - 14 * 24 * 3600 * 1000).toISOString();
-    const timeMax = options?.timeMax ?? new Date(nowMs + 30 * 24 * 3600 * 1000).toISOString();
+    const timeMin = options?.timeMin ?? new Date(nowMs - 30 * 24 * 3600 * 1000).toISOString();
+    const timeMax = options?.timeMax ?? new Date(nowMs + 60 * 24 * 3600 * 1000).toISOString();
     const events: ExternalCalendarEventSummary[] = [];
     const errors: string[] = [];
 

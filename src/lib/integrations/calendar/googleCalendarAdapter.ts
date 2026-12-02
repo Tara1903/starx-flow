@@ -237,6 +237,7 @@ export class GoogleCalendarAdapter implements CalendarProviderAdapter {
       timeMax,
       singleEvents: 'true',
       orderBy: 'startTime',
+      maxResults: '100',
     });
 
     const res = await fetch(
