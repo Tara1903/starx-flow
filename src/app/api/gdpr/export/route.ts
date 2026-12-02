@@ -20,6 +20,9 @@ export async function GET(request: NextRequest) {
     const userId = auth.session.user.id;
     const orgId = auth.session.organizationId;
     const scopeOrg = isValidUuid(orgId) && orgId !== userId ? orgId : null;
+    if (scopeOrg && auth.session.role === 'agent') {
+      return NextResponse.json({ error: 'A workspace administrator is required for this export.' }, { status: 403 });
+    }
 
     if (!isSupabaseAdminConfigured || !isValidUuid(userId)) {
       return NextResponse.json({
@@ -50,18 +53,21 @@ export async function GET(request: NextRequest) {
           : supabaseAdmin.from('leads').select('*').eq('user_id', userId).is('organization_id', null).limit(1000),
         scopeOrg
           ? supabaseAdmin.from('conversations').select('*, messages(*)').eq('organization_id', scopeOrg).limit(500)
-          : supabaseAdmin.from('conversations').select('*, messages(*)').eq('user_id', userId).limit(500),
+          : supabaseAdmin.from('conversations').select('*, messages(*)').eq('user_id', userId).is('organization_id', null).limit(500),
         scopeOrg
           ? supabaseAdmin.from('appointments').select('*').eq('organization_id', scopeOrg).limit(1000)
-          : supabaseAdmin.from('appointments').select('*').eq('user_id', userId).limit(1000),
+          : supabaseAdmin.from('appointments').select('*').eq('user_id', userId).is('organization_id', null).limit(1000),
         scopeOrg
           ? supabaseAdmin.from('tasks').select('*').eq('organization_id', scopeOrg).limit(1000)
-          : supabaseAdmin.from('tasks').select('*').eq('user_id', userId).limit(1000),
+          : supabaseAdmin.from('tasks').select('*').eq('user_id', userId).is('organization_id', null).limit(1000),
         supabaseAdmin.from('workflows').select('*').eq('user_id', userId).limit(200),
         scopeOrg
           ? supabaseAdmin.from('orders').select('*').eq('organization_id', scopeOrg).limit(1000)
-          : supabaseAdmin.from('orders').select('*').eq('user_id', userId).limit(1000),
-        supabaseAdmin.from('consent_logs').select('*').eq('user_id', userId).limit(1000),
+          : supabaseAdmin.from('orders').select('*').eq('user_id', userId).is('organization_id', null).limit(1000),
+        scopeOrg
+          ? supabaseAdmin.from('consent_logs').select('*, leads!inner(organization_id)').eq('leads.organization_id', scopeOrg).limit(1000)
+          : supabaseAdmin.from('consent_logs').select('*, leads!inner(organization_id)').eq('user_id', userId)
+              .is('leads.organization_id', null).limit(1000),
         scopeOrg
           ? supabaseAdmin
               .from('intake_requests')
@@ -71,6 +77,10 @@ export async function GET(request: NextRequest) {
           : Promise.resolve({ data: [] as any[], error: null }),
         supabaseAdmin.from('execution_logs').select('*').eq('user_id', userId).limit(500),
       ]);
+
+    if ([profile, leads, convos, appointments, tasks, workflows, orders, consentLogs, intakeRequests, logs].some(result => result.error)) {
+      return NextResponse.json({ error: 'The export could not read all required records. Try again.' }, { status: 503 });
+    }
 
     // Sanitize conversations to strictly exclude staff-only internal commentary (GDPR privacy isolation)
     const sanitizedConvos = (convos.data || []).map((c: any) => ({
@@ -92,7 +102,7 @@ export async function GET(request: NextRequest) {
       tasks: tasks.data || [],
       workflows: workflows.data || [],
       orders: orders.data || [],
-      consent_logs: consentLogs.data || [],
+      consent_logs: (consentLogs.data || []).map(({ leads: _scope, ...consent }) => consent),
       intake_requests: intakeRequests.data || [],
       execution_logs: logs.data || [],
     };
@@ -101,6 +111,7 @@ export async function GET(request: NextRequest) {
       status: 200,
       headers: {
         'Content-Type': 'application/json',
+        'Cache-Control': 'private, no-store',
         'Content-Disposition': `attachment; filename="starx_gdpr_export_${userId}.json"`,
       },
     });

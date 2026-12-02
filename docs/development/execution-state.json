@@ -106,20 +106,18 @@
   },
   "currentPhase": "06",
   "currentTask": "All locally actionable 1.0 production scope items completed and verified against PGlite, Node/TS, Next.js build, and Android Gradle unit tests/APK build while preserving immutable audit baseline.",
-  "nextAction": "Complete Google and Microsoft booking reschedule reconciliation and the hosted staff workflow using existing authorized identities. Reconcile the production migration ledger and apply the intake retention migration after verifying a recoverable backup. Verify Android push on an owner-authorized Firebase project and device. Activate Creem separately after merchant approval.",
+  "nextAction": "Complete Google and Microsoft booking reschedule reconciliation and the hosted staff workflow using existing authorized identities. Verify Android push on an owner-authorized Firebase project and device. Activate Creem separately after merchant approval.",
   "productionApplicationCheckpoint": {
     "date": "2026-12-02",
-    "githubMain": "5a2b27fb2f6ef067dc7ca559bd32e0d69e6fc361",
-    "productionDeployment": "dpl_6EovqpGadoKXRPz4TzfmJe1yPM4X",
-    "recoveryDeployment": "dpl_AS3xRxiX4g8kGoi2veMFseVaNY3a",
-    "fixtureEvidence": "Booking changes, staff-reply readback, queued consent, customer-erasure retry, WhatsApp voice persistence, Android delivery and voice simulator isolation passed targeted fixtures. Android assembled and passed three shared unit tests. Guest transcript restoration and audited decryption with encrypted signatures passed local checks and remain on the development branch. Hosted provider and tenant flows remain open."
+    "githubMain": "187ee155fbf3145ae76b10e0d4b8cfe14bc73a99",
+    "productionDeployment": "dpl_BxMsxMWtvHEfzt2WwLPj3Juf1YR3",
+    "fixtureEvidence": "The clean production build, lint, SEO, integrity, intake retention and health intake disclosure checks passed for 187ee15. Guest transcript recovery and audited intake decryption are deployed. Hosted provider and tenant flows remain open."
   },
   "productionDatabaseCheckpoint": {
     "date": "2026-12-02",
-    "migrationLedger": ["20261111203000"],
-    "catalog": "Verified key objects across all eight prior Antigravity batches: intake/mobile/onboarding, fleet quotas, validated booking exclusion and atomic booking, workspace billing binding, jobs and Resend, workflow revisions and invitations, guarded CRM and usage, and the Creem ledger. This is object-level evidence. The new intake retention RPC is absent.",
-    "backup": "Supabase listed no managed recovery point and PITR is disabled. The linked dump attempt failed at temporary database role authentication. No production SQL or migration ledger writes performed.",
-    "pendingIntakeRetention": "The service-role-only intake retention RPC and cron integration pass local PostgreSQL checks including rollback and replay. Release the migration and workflow together after verifying a current recoverable backup."
+    "migrationLedger": ["20261111203000", "20261202000001", "20261202000002", "20261202000003", "20261202000004", "20261202000005", "20261202000006", "20261202000007", "20261202100000", "20261202202000"],
+    "catalog": "Verified key production objects across all eight prior Antigravity batches and recorded them as baseline references with no SQL replay. Applied 20261202202000 in the same transaction. Verified service-role-only execution and enabled intake RLS with MCP. Counts of accounts, workspaces, appointments and subscriptions matched the backup.",
+    "backup": "Fresh encrypted PostgreSQL archive verified by SHA-256, decode, and successful restore in matching Supabase Postgres with networking disabled. The retained archive and checksum stay in the private local recovery directory. Storage object inventory was empty."
   },
   "databaseEnvironmentDecision": {
     "decisionDate": "2026-12-01",
