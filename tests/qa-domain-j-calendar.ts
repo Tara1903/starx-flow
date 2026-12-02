@@ -239,6 +239,68 @@ async function runDomainJTests() {
     );
   }
 
+  // -------------------------------------------------------------
+  // Test 5: Least-Privilege Google Scopes & Calendar Selection
+  // -------------------------------------------------------------
+  {
+    const prevId = process.env.GOOGLE_CALENDAR_CLIENT_ID;
+    const prevSecret = process.env.GOOGLE_CALENDAR_CLIENT_SECRET;
+    process.env.GOOGLE_CALENDAR_CLIENT_ID = 'google-client-id-test';
+    process.env.GOOGLE_CALENDAR_CLIENT_SECRET = 'google-client-secret-test';
+    try {
+      const adapter = new GoogleCalendarAdapter();
+      const authUrl = adapter.getAuthUrl({
+        organizationId: testOrgId,
+        redirectUri: 'https://starx-flow.runs-on.dev/api/integrations/google/oauth/callback',
+        state: 'signed-state-sample',
+      });
+      const scopeParam = new URL(authUrl).searchParams.get('scope') || '';
+      const scopes = scopeParam.split(/\s+/);
+
+      check('Google OAuth requests calendar.events scope', scopes.includes('https://www.googleapis.com/auth/calendar.events'));
+      check(
+        'Google OAuth requests narrower calendar.calendarlist.readonly scope',
+        scopes.includes('https://www.googleapis.com/auth/calendar.calendarlist.readonly')
+      );
+      check(
+        'Google OAuth does NOT request broad calendar.readonly scope',
+        !scopes.includes('https://www.googleapis.com/auth/calendar.readonly')
+      );
+    } finally {
+      if (prevId !== undefined) process.env.GOOGLE_CALENDAR_CLIENT_ID = prevId;
+      else delete process.env.GOOGLE_CALENDAR_CLIENT_ID;
+      if (prevSecret !== undefined) process.env.GOOGLE_CALENDAR_CLIENT_SECRET = prevSecret;
+      else delete process.env.GOOGLE_CALENDAR_CLIENT_SECRET;
+    }
+
+    const calOrg = `org-cal-select-${Date.now()}`;
+    await CalendarSyncService.registerConnection({
+      id: `conn-sel-${Date.now()}`,
+      organizationId: calOrg,
+      provider: 'google_calendar',
+      accountIdentifier: 'owner@clinic.example',
+      accountName: 'Clinic Owner',
+      externalCalendarId: 'primary',
+      calendarName: 'Primary Appointments Calendar',
+      syncEnabled: true,
+      accessToken: 'simulated-gcal-token',
+    });
+
+    const available = await CalendarSyncService.listProviderCalendars(calOrg, 'google_calendar');
+    check('listProviderCalendars returns user calendars for switching', available.length >= 2);
+
+    await CalendarSyncService.selectPrimaryCalendar(calOrg, 'google_calendar', 'staff-on-call', 'Staff On-Call Schedule');
+    const updatedConns = await CalendarSyncService.getActiveConnections(calOrg);
+    check(
+      'selectPrimaryCalendar updates active target Google calendar',
+      updatedConns[0]?.externalCalendarId === 'staff-on-call' && updatedConns[0]?.calendarName === 'Staff On-Call Schedule'
+    );
+
+    CalendarSyncService.clearConnectionCache(calOrg, 'google_calendar');
+    const afterDisconnect = await CalendarSyncService.getActiveConnections(calOrg);
+    check('clearConnectionCache removes disconnected provider connection', afterDisconnect.length === 0);
+  }
+
   console.log('----------------------------------------------------------------');
   console.log(`DOMAIN J RESULTS: ${passedChecks}/${totalChecks} PASSED (${failedChecks} FAILED)`);
   console.log('================================================================\n');

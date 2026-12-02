@@ -57,6 +57,8 @@ export function SettingsSection() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [activeCalendars, setActiveCalendars] = useState<any[]>([]);
+  const [googleCalendarOptions, setGoogleCalendarOptions] = useState<Array<{ id: string; name: string; isPrimary?: boolean }>>([]);
+  const [googleCalendarsLoading, setGoogleCalendarsLoading] = useState(false);
   const [loadingIntegrations, setLoadingIntegrations] = useState(false);
   const [instagramConnected, setInstagramConnected] = useState(false);
   const [instagramPageId, setInstagramPageId] = useState("");
@@ -271,8 +273,54 @@ export function SettingsSection() {
         body: JSON.stringify({ provider }),
       });
       setActiveCalendars((prev) => prev.filter((c) => c.provider !== provider));
+      if (provider === "google_calendar") {
+        setGoogleCalendarOptions([]);
+      }
     } catch {
       // Continue
+    }
+  };
+
+  const handleLoadGoogleCalendars = async () => {
+    setGoogleCalendarsLoading(true);
+    try {
+      const res = await crmFetch<{ calendars?: Array<{ id: string; name: string; isPrimary?: boolean }> }>(
+        "/api/integrations/calendar",
+        {
+          method: "POST",
+          body: JSON.stringify({ action: "list_calendars", provider: "google_calendar" }),
+        }
+      );
+      if (res.ok && Array.isArray(res.data?.calendars)) {
+        setGoogleCalendarOptions(res.data.calendars);
+        notify("success", `Loaded ${res.data.calendars.length} Google Calendar(s).`);
+      } else {
+        notify("error", res.error || "Could not load Google Calendars.");
+      }
+    } finally {
+      setGoogleCalendarsLoading(false);
+    }
+  };
+
+  const handleSelectGoogleCalendar = async (externalCalendarId: string) => {
+    const selected = googleCalendarOptions.find((c) => c.id === externalCalendarId);
+    const calendarName = selected?.name || externalCalendarId;
+    const res = await crmFetch<{ success?: boolean }>("/api/integrations/calendar", {
+      method: "POST",
+      body: JSON.stringify({
+        action: "select_calendar",
+        provider: "google_calendar",
+        externalCalendarId,
+        calendarName,
+      }),
+    });
+    if (res.ok) {
+      setActiveCalendars((prev) =>
+        prev.map((c) => (c.provider === "google_calendar" ? { ...c, externalCalendarId, calendarName } : c))
+      );
+      notify("success", `Booking sync calendar set to "${calendarName}".`);
+    } else {
+      notify("error", res.error || "Could not switch synced Google Calendar.");
     }
   };
 
@@ -516,7 +564,8 @@ export function SettingsSection() {
     }
   };
 
-  const hasGoogleCalendar = activeCalendars.some((c) => c.provider === "google_calendar");
+  const googleCalendarConn = activeCalendars.find((c) => c.provider === "google_calendar");
+  const hasGoogleCalendar = Boolean(googleCalendarConn);
   const hasMicrosoftCalendar = activeCalendars.some((c) => c.provider === "microsoft_calendar");
 
   return (
@@ -676,42 +725,77 @@ export function SettingsSection() {
 
             <div className="space-y-2.5">
               {/* Google Calendar */}
-              <div className={cn(CONSOLE_SUBCARD, "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5")}>
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] shrink-0">
-                    <Calendar className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h4 className="text-xs font-medium text-[#edf0ee]">Google Calendar</h4>
-                      <span className={hasGoogleCalendar ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
-                        {hasGoogleCalendar ? "Connected" : "Ready"}
-                      </span>
+              <div className={cn(CONSOLE_SUBCARD, "p-3.5 space-y-3")}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] shrink-0">
+                      <Calendar className="w-4 h-4" />
                     </div>
-                    <p className="text-xs text-[#8c9890] mt-0.5 truncate">
-                      Two-way event sync and busy slot reservation
-                    </p>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h4 className="text-xs font-medium text-[#edf0ee]">Google Calendar</h4>
+                        <span className={hasGoogleCalendar ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
+                          {hasGoogleCalendar ? "Connected" : "Ready"}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#8c9890] mt-0.5 truncate">
+                        {googleCalendarConn
+                          ? `${googleCalendarConn.accountIdentifier || "Google account"} • Synced: ${googleCalendarConn.calendarName || "Primary"}`
+                          : "Two-way event sync and busy slot reservation"}
+                      </p>
+                    </div>
                   </div>
+                  {hasGoogleCalendar ? (
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={handleLoadGoogleCalendars}
+                        disabled={googleCalendarsLoading}
+                        className={CONSOLE_BTN_SECONDARY}
+                      >
+                        <RefreshCw className={cn("w-3.5 h-3.5", googleCalendarsLoading && "animate-spin")} />
+                        <span>{googleCalendarsLoading ? "Loading..." : "Switch calendar"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDisconnectProvider("google_calendar")}
+                        className={CONSOLE_BTN_DANGER}
+                      >
+                        <Unlink className="w-3.5 h-3.5" />
+                        <span>Disconnect</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleConnectProvider("google")}
+                      disabled={loadingIntegrations}
+                      className={cn(CONSOLE_BTN_SECONDARY, "shrink-0")}
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Connect Google</span>
+                    </button>
+                  )}
                 </div>
-                {hasGoogleCalendar ? (
-                  <button
-                    type="button"
-                    onClick={() => handleDisconnectProvider("google_calendar")}
-                    className={cn(CONSOLE_BTN_DANGER, "shrink-0")}
-                  >
-                    <Unlink className="w-3.5 h-3.5" />
-                    <span>Disconnect</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => handleConnectProvider("google")}
-                    disabled={loadingIntegrations}
-                    className={cn(CONSOLE_BTN_SECONDARY, "shrink-0")}
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    <span>Connect Google</span>
-                  </button>
+
+                {hasGoogleCalendar && googleCalendarOptions.length > 0 && (
+                  <div className="pt-2 border-t border-[#edf0ee]/[0.06] flex flex-col sm:flex-row sm:items-center gap-2">
+                    <label htmlFor="google-cal-select" className="text-[11px] text-[#a1aaa4] shrink-0">
+                      Target Google Calendar:
+                    </label>
+                    <select
+                      id="google-cal-select"
+                      value={googleCalendarConn?.externalCalendarId || googleCalendarOptions[0]?.id || ""}
+                      onChange={(e) => void handleSelectGoogleCalendar(e.target.value)}
+                      className={cn(CONSOLE_INPUT, "text-xs px-2.5 py-1.5 w-full sm:max-w-xs cursor-pointer")}
+                    >
+                      {googleCalendarOptions.map((cal) => (
+                        <option key={cal.id} value={cal.id} className="bg-[#0c100e] text-[#edf0ee]">
+                          {cal.name}{cal.isPrimary ? " (Primary)" : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 )}
               </div>
 

@@ -19,6 +19,7 @@ export async function GET(req: NextRequest) {
       provider: c.provider,
       accountIdentifier: c.accountIdentifier,
       accountName: c.accountName,
+      externalCalendarId: c.externalCalendarId,
       calendarName: c.calendarName,
       syncEnabled: c.syncEnabled,
     })),
@@ -33,6 +34,37 @@ export async function POST(req: NextRequest) {
 
   const { organizationId } = auth.session;
   const body = await req.json().catch(() => ({}));
+
+  if (body.action === 'list_calendars') {
+    const provider = body.provider === 'microsoft_calendar' ? 'microsoft_calendar' : 'google_calendar';
+    try {
+      const availableCalendars = await CalendarSyncService.listProviderCalendars(organizationId, provider);
+      return NextResponse.json({ success: true, provider, calendars: availableCalendars });
+    } catch (err: unknown) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : 'Failed to list provider calendars' },
+        { status: 502 },
+      );
+    }
+  }
+
+  if (body.action === 'select_calendar') {
+    const provider = body.provider === 'microsoft_calendar' ? 'microsoft_calendar' : 'google_calendar';
+    const externalCalendarId = typeof body.externalCalendarId === 'string' ? body.externalCalendarId.trim() : '';
+    const calendarName = typeof body.calendarName === 'string' ? body.calendarName.trim() : externalCalendarId;
+    if (!externalCalendarId) {
+      return NextResponse.json({ error: 'externalCalendarId is required' }, { status: 400 });
+    }
+    try {
+      await CalendarSyncService.selectPrimaryCalendar(organizationId, provider, externalCalendarId, calendarName);
+      return NextResponse.json({ success: true, provider, externalCalendarId, calendarName });
+    } catch (err: unknown) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : 'Failed to update selected calendar' },
+        { status: 400 },
+      );
+    }
+  }
 
   if (body.action === 'sync_appointment') {
     const appointmentId = body.appointment?.id;

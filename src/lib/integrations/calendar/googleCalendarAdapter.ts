@@ -52,7 +52,7 @@ export class GoogleCalendarAdapter implements CalendarProviderAdapter {
       response_type: 'code',
       scope: [
         'https://www.googleapis.com/auth/calendar.events',
-        'https://www.googleapis.com/auth/calendar.readonly',
+        'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
         'openid',
         'email',
         'profile',
@@ -78,7 +78,12 @@ export class GoogleCalendarAdapter implements CalendarProviderAdapter {
         tokenType: 'Bearer',
         accountIdentifier: 'business-owner@localclinic.de',
         accountName: 'Dr. Müller Clinic Calendar',
-        scopes: ['https://www.googleapis.com/auth/calendar.events', 'openid', 'email'],
+        scopes: [
+          'https://www.googleapis.com/auth/calendar.events',
+          'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
+          'openid',
+          'email',
+        ],
       };
     }
 

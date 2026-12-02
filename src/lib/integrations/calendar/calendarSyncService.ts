@@ -13,6 +13,7 @@ import {
   CalendarProvider,
   CalendarProviderAdapter,
   CalendarSlot,
+  CalendarSummary,
   NormalizedCalendarEvent,
   CreateCalendarEventInput,
 } from './types';
@@ -41,6 +42,7 @@ export interface ConnectedCalendarRecord {
   accessToken: string;
   refreshToken?: string;
   tokenExpiresAt?: string;
+  scopes?: string[];
 }
 
 export class CalendarSyncService {
@@ -300,6 +302,7 @@ export class CalendarSyncService {
               account_name: record.accountName,
               encrypted_credentials: encrypted,
               token_expires_at: record.tokenExpiresAt || new Date(Date.now() + 3600 * 1000).toISOString(),
+              ...(record.scopes?.length ? { scopes: record.scopes } : {}),
             },
             { onConflict: 'organization_id,provider' }
           )
@@ -475,13 +478,7 @@ export class CalendarSyncService {
         const adapter = this.getAdapter(conn.provider);
         activeProvider = conn.provider;
 
-        // Auto-refresh token if expired
-        let token = conn.accessToken;
-        if (conn.refreshToken && conn.tokenExpiresAt && new Date(conn.tokenExpiresAt).getTime() < Date.now()) {
-          const refreshed = await adapter.refreshAccessToken(conn.refreshToken);
-          token = refreshed.accessToken;
-        }
-
+        const token = await this.resolveValidAccessToken(conn);
         const externalEvents = await adapter.listEvents(token, conn.externalCalendarId, dayStart, dayEnd);
 
         for (const evt of externalEvents) {
@@ -549,7 +546,8 @@ export class CalendarSyncService {
     for (const conn of connections) {
       try {
         const adapter = this.getAdapter(conn.provider);
-        const externalEvent = await adapter.createEvent(conn.accessToken, conn.externalCalendarId, eventInput);
+        const token = await this.resolveValidAccessToken(conn);
+        const externalEvent = await adapter.createEvent(token, conn.externalCalendarId, eventInput);
 
         syncedProviders.push(conn.provider);
         externalEventIds.push(externalEvent.externalEventId);
@@ -655,8 +653,9 @@ export class CalendarSyncService {
       let cancelled = false;
       if (connection) {
         try {
+          const token = await this.resolveValidAccessToken(connection);
           cancelled = await this.getAdapter(mapping.provider).deleteEvent(
-            connection.accessToken,
+            token,
             mapping.externalCalendarId || connection.externalCalendarId,
             mapping.externalEventId,
           );
@@ -693,6 +692,140 @@ export class CalendarSyncService {
       }
     }
     return allCancelled;
+  }
+
+  /**
+   * Refreshes an expired connection access token when needed and persists the update.
+   */
+  static async resolveValidAccessToken(conn: ConnectedCalendarRecord): Promise<string> {
+    if (!conn.refreshToken || !conn.tokenExpiresAt) {
+      return conn.accessToken;
+    }
+    const expiresMs = new Date(conn.tokenExpiresAt).getTime();
+    if (!Number.isFinite(expiresMs) || expiresMs > Date.now() + 60_000) {
+      return conn.accessToken;
+    }
+
+    const adapter = this.getAdapter(conn.provider);
+    const refreshed = await adapter.refreshAccessToken(conn.refreshToken);
+    conn.accessToken = refreshed.accessToken;
+    conn.tokenExpiresAt = new Date(Date.now() + refreshed.expiresIn * 1000).toISOString();
+
+    if (isSupabaseAdminConfigured) {
+      try {
+        const encrypted = CredentialEncryption.encrypt({
+          accessToken: conn.accessToken,
+          refreshToken: conn.refreshToken,
+        });
+        await supabaseAdmin
+          .from('connected_accounts')
+          .update({
+            encrypted_credentials: encrypted,
+            token_expires_at: conn.tokenExpiresAt,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('organization_id', conn.organizationId)
+          .eq('provider', conn.provider);
+      } catch {
+        // Token refresh succeeds in memory even if metadata update skips
+      }
+    }
+
+    return refreshed.accessToken;
+  }
+
+  /**
+   * Clears cached in-memory credentials when disconnecting a calendar provider.
+   */
+  static clearConnectionCache(organizationId: string, provider?: CalendarProvider): void {
+    if (provider) {
+      this.inMemoryConnections.delete(`${organizationId}:${provider}`);
+      return;
+    }
+    for (const key of Array.from(this.inMemoryConnections.keys())) {
+      if (key.startsWith(`${organizationId}:`)) {
+        this.inMemoryConnections.delete(key);
+      }
+    }
+  }
+
+  /**
+   * Fetches available calendars from a connected calendar provider using calendarlist.readonly / Calendars.Read.
+   */
+  static async listProviderCalendars(
+    organizationId: string,
+    provider: CalendarProvider,
+  ): Promise<CalendarSummary[]> {
+    const connections = await this.getActiveConnections(organizationId);
+    const conn = connections.find((c) => c.provider === provider);
+    if (!conn) {
+      throw new Error(`No active ${provider} connection found for this workspace.`);
+    }
+    const token = await this.resolveValidAccessToken(conn);
+    return this.getAdapter(provider).listCalendars(token);
+  }
+
+  /**
+   * Switches which external calendar receives workspace appointments for a connected provider.
+   */
+  static async selectPrimaryCalendar(
+    organizationId: string,
+    provider: CalendarProvider,
+    externalCalendarId: string,
+    calendarName: string,
+  ): Promise<void> {
+    const cleanCalId = externalCalendarId.trim();
+    const cleanName = calendarName.trim() || cleanCalId;
+    if (!cleanCalId) {
+      throw new Error('Calendar identifier is required.');
+    }
+
+    const memKey = `${organizationId}:${provider}`;
+    const existingMem = this.inMemoryConnections.get(memKey);
+    if (existingMem) {
+      existingMem.externalCalendarId = cleanCalId;
+      existingMem.calendarName = cleanName;
+    }
+
+    if (isSupabaseAdminConfigured) {
+      const { data: account } = await supabaseAdmin
+        .from('connected_accounts')
+        .select('id')
+        .eq('organization_id', organizationId)
+        .eq('provider', provider)
+        .maybeSingle();
+
+      if (!account?.id) {
+        throw new Error(`No connected ${provider} account found for this workspace.`);
+      }
+
+      await supabaseAdmin
+        .from('external_calendars')
+        .update({ is_primary: false, sync_enabled: false, updated_at: new Date().toISOString() })
+        .eq('organization_id', organizationId)
+        .eq('provider', provider);
+
+      const { error } = await supabaseAdmin
+        .from('external_calendars')
+        .upsert(
+          {
+            organization_id: organizationId,
+            connected_account_id: account.id,
+            provider,
+            external_calendar_id: cleanCalId,
+            name: cleanName,
+            is_primary: true,
+            sync_enabled: true,
+            last_synced_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'organization_id,provider,external_calendar_id' },
+        );
+
+      if (error) {
+        throw new Error(`Could not save selected calendar: ${error.message}`);
+      }
+    }
   }
 
   static clearInMemory(): void {

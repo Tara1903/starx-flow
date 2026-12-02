@@ -86,6 +86,7 @@ export async function GET(req: NextRequest) {
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
       tokenExpiresAt: new Date(Date.now() + tokens.expiresIn * 1000).toISOString(),
+      scopes: tokens.scopes,
     });
 
     const successRes = NextResponse.redirect(new URL('/dashboard/settings?connected=google_calendar', req.url));
