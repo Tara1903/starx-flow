@@ -63,14 +63,33 @@ export async function GET(req: NextRequest) {
     const adapter = new GoogleCalendarAdapter();
     const tokens = await adapter.exchangeCode(code, redirectUri);
 
-    // List available calendars to select primary
-    const calendars = await adapter.listCalendars(tokens.accessToken);
-    const primaryCal = calendars.find((c) => c.isPrimary) || calendars[0] || {
+    const grantedScopes = new Set(tokens.scopes || []);
+    const hasEventsScope =
+      grantedScopes.has('https://www.googleapis.com/auth/calendar.events') ||
+      grantedScopes.has('https://www.googleapis.com/auth/calendar');
+    if (adapter.isConfigured && grantedScopes.size > 0 && !hasEventsScope) {
+      throw new Error(
+        'Google Calendar permissions were not granted on the consent screen. Please check the calendar permission boxes and try again.',
+      );
+    }
+
+    // List available calendars via calendarlist.readonly; fall back cleanly to 'primary' when events scope is present
+    let primaryCal = {
       id: 'primary',
       name: 'Primary Calendar',
       isPrimary: true,
-      timeZone: 'Europe/Berlin',
+      timeZone: 'UTC',
     };
+    try {
+      const calendars = await adapter.listCalendars(tokens.accessToken);
+      primaryCal = calendars.find((c) => c.isPrimary) || calendars[0] || primaryCal;
+    } catch (listErr: unknown) {
+      const listMsg = listErr instanceof Error ? listErr.message : String(listErr);
+      if (!hasEventsScope || !listMsg.includes('(403)')) {
+        throw listErr;
+      }
+      console.warn('[Google OAuth Callback] calendarList unavailable (using primary calendar):', listMsg);
+    }
 
     // Register connected account with encrypted tokens
     await CalendarSyncService.registerConnection({

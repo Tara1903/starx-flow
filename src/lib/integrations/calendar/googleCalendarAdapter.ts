@@ -196,7 +196,8 @@ export class GoogleCalendarAdapter implements CalendarProviderAdapter {
     });
 
     if (!res.ok) {
-      throw new Error(`Google Calendar list failed (${res.status})`);
+      const err = await responseError(res);
+      throw new Error(`Google Calendar list failed (${res.status}): ${err}`);
     }
 
     const data = await res.json();
@@ -244,7 +245,8 @@ export class GoogleCalendarAdapter implements CalendarProviderAdapter {
     );
 
     if (!res.ok) {
-      throw new Error(`Google Calendar event list failed (${res.status})`);
+      const err = await responseError(res);
+      throw new Error(`Google Calendar event list failed (${res.status}): ${err}`);
     }
 
     const data = await res.json();
@@ -387,7 +389,8 @@ export class GoogleCalendarAdapter implements CalendarProviderAdapter {
     );
 
     if (!res.ok) {
-      throw new Error(`Google Calendar update event failed (${res.status})`);
+      const err = await responseError(res);
+      throw new Error(`Google Calendar update event failed (${res.status}): ${err}`);
     }
 
     const data = await res.json();
