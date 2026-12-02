@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { InviteCreationError, TeamService } from '@/lib/team/teamService';
+import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import {
   canonicalPayloadDigest,
@@ -143,6 +144,13 @@ export async function DELETE(req: NextRequest) {
       organizationId: auth.session.organizationId,
       kind: parsedKind.data,
     });
+
+    await queueAndroidAlert({
+      organizationId: auth.session.organizationId,
+      entityId: auth.session.organizationId,
+      eventId: `team-revoke:${id}:${Date.now()}`,
+      eventType: 'security_alert',
+    }).catch(() => {});
 
     return NextResponse.json({ success: true });
   } catch (err) {

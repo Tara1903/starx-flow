@@ -107,6 +107,8 @@ class AuthRepositoryImpl(
                 runCatching { apiClient.unregisterPushToken(allForUser = true) }
             }
         }
+        secureStorage?.remove(KEY_PUSH_TOKEN)
+        secureStorage?.remove(KEY_PUSH_PLATFORM)
         val token = sessions.serialized {
             val accessToken = sessions.current()?.credentials?.accessToken
             sessions.clear()

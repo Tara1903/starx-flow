@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
 import {
   canonicalPayloadDigest, extractIdempotencyKey, IdempotencyConflictError, runWithIdempotency,
 } from '@/lib/idempotency';
@@ -101,6 +102,14 @@ export async function POST(req: NextRequest) {
       if (error || !data) throw error || new Error('Order was not saved.');
       return { order: data, dbDeduplicated: false };
     }, { requestDigest: scopedKey ? canonicalPayloadDigest(parsed.data) : null });
+    if (!deduplicated && !result.dbDeduplicated && organizationId && result.order?.id) {
+      await queueAndroidAlert({
+        organizationId,
+        entityId: result.order.id,
+        eventId: `order-created:${result.order.id}`,
+        eventType: 'order_update',
+      }).catch(() => {});
+    }
     return NextResponse.json({ order: result.order, deduplicated: deduplicated || result.dbDeduplicated },
       { status: deduplicated || result.dbDeduplicated ? 200 : 201, headers: noStore });
   } catch (error) {
@@ -125,5 +134,13 @@ export async function PATCH(req: NextRequest) {
     : query.is('organization_id', null).eq('user_id', userId)).select('*').maybeSingle();
   if (error) return internalErrorResponse(error, 'Could not update order');
   if (!data) return apiErrorResponse(404, 'ORDER_NOT_FOUND', 'Order not found in this workspace.');
+  if (organizationId) {
+    await queueAndroidAlert({
+      organizationId,
+      entityId: parsed.data.orderId,
+      eventId: `order-status:${parsed.data.orderId}:${parsed.data.status}`,
+      eventType: 'order_update',
+    }).catch(() => {});
+  }
   return NextResponse.json({ order: data }, { headers: noStore });
 }

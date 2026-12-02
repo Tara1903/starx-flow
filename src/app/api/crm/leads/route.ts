@@ -6,6 +6,7 @@ import { isAssignableCrmOwner } from '@/lib/crm/leadScope';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { extractIdempotencyKey } from '@/lib/idempotency';
 import { getPlanById } from '@/lib/plans';
+import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
 const LeadStatusSchema = z.enum(['new', 'contacted', 'qualified', 'converted', 'lost']);
@@ -247,6 +248,16 @@ export async function POST(req: NextRequest) {
     if (data?.code === 'PLAN_LIMIT_REACHED') return apiErrorResponse(402, 'PLAN_LIMIT_REACHED', 'Workspace contact limit reached');
     if (data?.code === 'PLAN_CHANGED') return apiErrorResponse(409, 'PLAN_CHANGED', 'Workspace plan changed. Retry the request');
     if (error || !data?.lead?.id) throw error || new Error('Failed to create CRM contact');
+
+    if (!data.deduplicated) {
+      await queueAndroidAlert({
+        organizationId,
+        entityId: data.lead.id,
+        eventId: data.lead.id,
+        eventType: 'lead_created',
+        channel: input.source,
+      }).catch(() => {});
+    }
 
     return NextResponse.json({ success: true, lead: data.lead, deal: data.deal || null, deduplicated: data.deduplicated }, { status: data.deduplicated ? 200 : 201 });
   } catch (err) {

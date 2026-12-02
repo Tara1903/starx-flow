@@ -141,6 +141,7 @@ export class IngestionGateway {
           entityId: orchestratorResult.conversationId,
           eventId: `${channel}:${eventId}`,
           eventType: orchestratorResult.aiResponse.requiresHumanHandoff ? 'human_handoff' : 'inbox_message',
+          channel: orchestratorChannelMap[channel] || 'Web',
         }).catch(() => console.warn('[Ingestion] Could not queue Android inbox alert.'));
       }
       if (crmOrgId && orchestratorResult.leadId) {

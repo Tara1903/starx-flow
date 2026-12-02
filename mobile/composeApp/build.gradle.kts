@@ -4,10 +4,14 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.googleServices) apply false
+    alias(libs.plugins.firebaseCrashlytics) apply false
+    alias(libs.plugins.firebasePerf) apply false
 }
 
 if (file("google-services.json").isFile) {
     apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+    apply(plugin = "com.google.firebase.firebase-perf")
 }
 
 kotlin {
@@ -18,7 +22,7 @@ kotlin {
             }
         }
     }
-    
+
     listOf(
         iosX64(),
         iosArm64(),
@@ -29,7 +33,7 @@ kotlin {
             isStatic = true
         }
     }
-    
+
     sourceSets {
         commonMain.dependencies {
             implementation(libs.kotlinx.datetime)
@@ -47,7 +51,7 @@ kotlin {
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor)
         }
-        
+
         androidMain.dependencies {
             implementation(compose.preview)
             implementation(compose.uiTooling)
@@ -55,18 +59,29 @@ kotlin {
             implementation(libs.androidx.core.ktx)
             implementation(libs.androidx.appcompat)
             implementation(libs.koin.android)
+            implementation(project.dependencies.platform(libs.firebase.bom))
             implementation(libs.firebase.messaging)
+            implementation(libs.firebase.crashlytics)
+            implementation(libs.firebase.analytics)
+            implementation(libs.firebase.perf)
+            implementation(libs.firebase.config)
+            implementation(libs.firebase.appcheck.playintegrity)
         }
-        
+
         iosMain.dependencies {
         }
     }
 }
 
+dependencies {
+    debugImplementation(platform(libs.firebase.bom))
+    debugImplementation(libs.firebase.appcheck.debug)
+}
+
 android {
     namespace = "com.starxflow.mobile"
     compileSdk = 35
-    
+
     defaultConfig {
         applicationId = "com.starxflow.mobile"
         minSdk = 26
@@ -74,19 +89,23 @@ android {
         versionCode = 1
         versionName = "1.0.0"
     }
-    
+
+    buildFeatures {
+        buildConfig = true
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
-    
+
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
         }
     }
-    
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

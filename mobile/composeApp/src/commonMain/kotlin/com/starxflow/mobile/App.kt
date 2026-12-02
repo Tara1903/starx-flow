@@ -25,8 +25,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Bolt
@@ -110,6 +112,9 @@ import com.starxflow.shared.domain.repository.CrmRepository
 import com.starxflow.shared.domain.repository.DashboardRepository
 import com.starxflow.shared.domain.repository.InboxRepository
 import com.starxflow.shared.domain.repository.WorkflowRepository
+import com.starxflow.shared.telemetry.RemoteConfigProvider
+import com.starxflow.shared.telemetry.StarXTelemetry
+import com.starxflow.shared.telemetry.traceSuspend
 
 enum class NavigationTab(val label: String, val icon: ImageVector) {
     DASHBOARD("Home", Icons.Default.Dashboard),
@@ -124,7 +129,13 @@ enum class NavigationTab(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun App(initialRouteTab: String? = null, initialRouteWorkspace: String? = null) {
+fun App(
+    initialRouteTab: String? = null,
+    initialRouteWorkspace: String? = null,
+    initialRouteEntityId: String? = null,
+    initialRouteEventType: String? = null,
+    appVersionCode: Long = 1L
+) {
     StarXTheme {
         // Resolve Repositories and Services from Koin
         val authRepo: AuthRepository = koinInject()
@@ -136,6 +147,8 @@ fun App(initialRouteTab: String? = null, initialRouteWorkspace: String? = null) 
         val workflowRepo: WorkflowRepository = koinInject()
         val offlineSyncManager: OfflineSyncManager = koinInject()
         val notificationController: MobileNotificationController = koinInject()
+        val telemetry: StarXTelemetry = koinInject()
+        val remoteConfigProvider: RemoteConfigProvider = koinInject()
         val appScope = rememberCoroutineScope()
 
         // Remember ViewModels with repository bindings
@@ -143,8 +156,14 @@ fun App(initialRouteTab: String? = null, initialRouteWorkspace: String? = null) 
         val currentUser by authViewModel.currentUser.collectAsState()
         val syncStatus by offlineSyncManager.status.collectAsState()
         val notificationPrefs by notificationController.preferences.collectAsState()
-        val registerDevice = rememberDevicePushRegistration(currentUser?.organizationId, notificationController)
-        LaunchedEffect(authRepo) { authRepo.restoreSession() }
+        val notificationFeed by notificationController.feed.collectAsState()
+        val remoteConfig by remoteConfigProvider.config.collectAsState()
+        val telemetryConsent by telemetry.consentEnabled.collectAsState()
+        val pushState = rememberDevicePushRegistration(currentUser?.organizationId, notificationController)
+        LaunchedEffect(authRepo) {
+            authRepo.restoreSession()
+            remoteConfigProvider.refresh()
+        }
 
         Box(
             modifier = Modifier
@@ -177,20 +196,66 @@ fun App(initialRouteTab: String? = null, initialRouteWorkspace: String? = null) 
                 var showNotificationsSheet by remember(currentUser?.id, currentUser?.organizationId) { mutableStateOf(false) }
 
                 LaunchedEffect(currentUser?.id, currentUser?.organizationId) {
+                    telemetry.setWorkspaceContext(currentUser?.organizationId)
+                    currentUser?.organizationId?.let {
+                        telemetry.logEvent("workspace_selected")
+                    }
                     offlineSyncManager.refreshStatus()
-                    offlineSyncManager.syncPending()
+                    val syncSummary = telemetry.traceSuspend("offline_sync") {
+                        offlineSyncManager.syncPending()
+                    }
+                    if (!syncSummary.skippedDueToSession && (syncSummary.syncedCount > 0 || syncSummary.failedCount > 0)) {
+                        telemetry.logEvent(
+                            "offline_sync_completed",
+                            mapOf(
+                                "synced" to syncSummary.syncedCount.toString(),
+                                "failed" to syncSummary.failedCount.toString()
+                            )
+                        )
+                    }
                     notificationController.loadPreferences()
+                    notificationController.loadFeed()
+                    remoteConfigProvider.refresh()
                 }
 
-                LaunchedEffect(initialRouteTab, initialRouteWorkspace, currentUser?.id) {
+                LaunchedEffect(currentTab, currentUser?.id) {
+                    val event = when (currentTab) {
+                        NavigationTab.DASHBOARD -> "dashboard_opened"
+                        NavigationTab.INBOX -> "inbox_opened"
+                        NavigationTab.CRM -> "crm_opened"
+                        NavigationTab.CALENDAR -> "calendar_opened"
+                        NavigationTab.AGENTS -> "agents_opened"
+                        NavigationTab.AUTOMATION -> "automation_opened"
+                        NavigationTab.ANALYTICS -> "analytics_opened"
+                        NavigationTab.MORE -> null
+                    }
+                    if (event != null) telemetry.logEvent(event)
+                }
+
+                LaunchedEffect(initialRouteTab, initialRouteWorkspace, initialRouteEntityId, initialRouteEventType, currentUser?.id) {
                     if (initialRouteWorkspace != null && initialRouteWorkspace != currentUser?.organizationId) return@LaunchedEffect
-                    when (initialRouteTab) {
-                        "inbox" -> currentTab = NavigationTab.INBOX
-                        "calendar" -> currentTab = NavigationTab.CALENDAR
-                        "crm" -> currentTab = NavigationTab.CRM
-                        "agents" -> currentTab = NavigationTab.AGENTS
-                        "automation" -> currentTab = NavigationTab.AUTOMATION
-                        "dashboard" -> currentTab = NavigationTab.DASHBOARD
+                    val targetTab = when (initialRouteTab) {
+                        "inbox" -> NavigationTab.INBOX
+                        "calendar" -> NavigationTab.CALENDAR
+                        "crm" -> NavigationTab.CRM
+                        "agents" -> NavigationTab.AGENTS
+                        "automation" -> NavigationTab.AUTOMATION
+                        "analytics" -> NavigationTab.ANALYTICS
+                        "dashboard" -> NavigationTab.DASHBOARD
+                        else -> null
+                    }
+                    if (targetTab != null) {
+                        val navTrace = telemetry.startTrace("notification_navigation")
+                        navTrace.putAttribute("target_tab", targetTab.name.lowercase())
+                        currentTab = targetTab
+                        telemetry.logEvent(
+                            "notification_opened",
+                            mapOf(
+                                "target_tab" to targetTab.name.lowercase(),
+                                "event_type" to (initialRouteEventType ?: "push")
+                            )
+                        )
+                        navTrace.stop()
                     }
                 }
 
@@ -231,7 +296,7 @@ fun App(initialRouteTab: String? = null, initialRouteWorkspace: String? = null) 
                                         )
                                         Spacer(modifier = Modifier.width(5.dp))
                                         Text(
-                                            text = "${currentUser?.name ?: "Leader"} Ã¢â‚¬Â¢ ${currentUser?.role?.uppercase() ?: "OWNER"}",
+                                            text = "${currentUser?.name ?: "Leader"} • ${currentUser?.role?.uppercase() ?: "OWNER"}",
                                             color = StarXTextSecondary,
                                             fontSize = 11.sp
                                         )
@@ -239,11 +304,14 @@ fun App(initialRouteTab: String? = null, initialRouteWorkspace: String? = null) 
                                 }
                             }
 
-                            val alertBadgeCount = unreadTotal + syncStatus.pendingCount + syncStatus.failedCount + syncStatus.rejectedCount
+                            val alertBadgeCount = unreadTotal + notificationFeed.unreadCount + syncStatus.pendingCount + syncStatus.failedCount + syncStatus.rejectedCount
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 StarXIconButton(
                                     icon = Icons.Default.Notifications,
-                                    onClick = { showNotificationsSheet = true },
+                                    onClick = {
+                                        showNotificationsSheet = true
+                                        appScope.launch { notificationController.loadFeed() }
+                                    },
                                     contentDescription = "Notifications and Offline Sync",
                                     badgeCount = alertBadgeCount
                                 )
@@ -256,6 +324,33 @@ fun App(initialRouteTab: String? = null, initialRouteWorkspace: String? = null) 
                                     },
                                     contentDescription = "Sign Out",
                                     tint = StarXTextSecondary
+                                )
+                            }
+                        }
+                    }
+
+                    // Remote Config maintenance or app update notice (non-intrusive Emerald Glass banner)
+                    val requiresMinUpdate = appVersionCode < remoteConfig.minSupportedVersionCode
+                    val hasRecommendedUpdate = remoteConfig.updateBannerEnabled && appVersionCode < remoteConfig.recommendedVersionCode
+                    if ((remoteConfig.maintenanceActive && remoteConfig.maintenanceNotice.isNotBlank()) || requiresMinUpdate || hasRecommendedUpdate) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(if (requiresMinUpdate || remoteConfig.maintenanceActive) Color(0x2EF59E0B) else Color(0x1810B981))
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = when {
+                                        remoteConfig.maintenanceActive && remoteConfig.maintenanceNotice.isNotBlank() -> remoteConfig.maintenanceNotice
+                                        requiresMinUpdate -> "Update required: Please install the latest StarX Flow build."
+                                        else -> remoteConfig.updateMessage
+                                    },
+                                    color = StarXTextPrimary,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
                         }
@@ -546,6 +641,7 @@ fun App(initialRouteTab: String? = null, initialRouteWorkspace: String? = null) 
                         ) {
                             Column(
                                 modifier = Modifier
+                                    .verticalScroll(rememberScrollState())
                                     .padding(22.dp)
                                     .navigationBarsPadding()
                                     .padding(bottom = 70.dp),
@@ -558,13 +654,13 @@ fun App(initialRouteTab: String? = null, initialRouteWorkspace: String? = null) 
                                 ) {
                                     Column {
                                         Text(
-                                            text = "Alerts & Offline Sync",
+                                            text = "Notification Center & Sync",
                                             color = StarXTextPrimary,
                                             fontSize = 18.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
-                                            text = "Privacy-safe push notifications and local mutation outbox",
+                                            text = "Workspace alerts, delivery preferences, privacy & offline outbox",
                                             color = StarXTextMuted,
                                             fontSize = 11.sp
                                         )
@@ -573,6 +669,164 @@ fun App(initialRouteTab: String? = null, initialRouteWorkspace: String? = null) 
                                         icon = Icons.Default.Close,
                                         onClick = { showNotificationsSheet = false }
                                     )
+                                }
+
+                                // In-App Notification Feed
+                                StarXCard(tier = GlassTier.PREMIUM) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "Recent Alerts (${notificationFeed.unreadCount} unread)",
+                                                color = StarXTextPrimary,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            if (notificationFeed.unreadCount > 0) {
+                                                Text(
+                                                    text = "Mark all read",
+                                                    color = StarXGreen,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.clickable {
+                                                        appScope.launch { notificationController.markFeedRead(markAll = true) }
+                                                    }
+                                                )
+                                            }
+                                        }
+                                        if (notificationFeed.isLoading && notificationFeed.items.isEmpty()) {
+                                            Text(
+                                                text = "Loading recent workspace alerts...",
+                                                color = StarXTextMuted,
+                                                fontSize = 11.sp
+                                            )
+                                        } else if (notificationFeed.lastError != null && notificationFeed.items.isEmpty()) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = "Could not load alert feed.",
+                                                    color = Color(0xFFF59E0B),
+                                                    fontSize = 11.sp
+                                                )
+                                                Text(
+                                                    text = "Retry",
+                                                    color = StarXGreen,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.clickable {
+                                                        appScope.launch { notificationController.loadFeed() }
+                                                    }
+                                                )
+                                            }
+                                        } else if (notificationFeed.items.isEmpty()) {
+                                            Text(
+                                                text = "No recent alerts in this workspace yet.",
+                                                color = StarXTextMuted,
+                                                fontSize = 11.sp
+                                            )
+                                        } else {
+                                            notificationFeed.items.take(5).forEach { alert ->
+                                                val isUnread = alert.readAt == null
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clip(RoundedCornerShape(10.dp))
+                                                        .background(if (isUnread) Color(0x1810B981) else StarXDarkSurface)
+                                                        .clickable {
+                                                            appScope.launch { notificationController.markFeedRead(notificationId = alert.id) }
+                                                            val routeHost = alert.deepLinkRoute
+                                                                .removePrefix("starxflow://")
+                                                                .substringBefore("/")
+                                                                .lowercase()
+                                                            currentTab = when (routeHost) {
+                                                                "inbox" -> NavigationTab.INBOX
+                                                                "calendar" -> NavigationTab.CALENDAR
+                                                                "crm" -> NavigationTab.CRM
+                                                                "agents" -> NavigationTab.AGENTS
+                                                                "automation" -> NavigationTab.AUTOMATION
+                                                                "analytics" -> NavigationTab.ANALYTICS
+                                                                else -> NavigationTab.DASHBOARD
+                                                            }
+                                                            telemetry.logEvent(
+                                                                "notification_opened",
+                                                                mapOf("source" to "in_app_feed", "event_type" to alert.eventType)
+                                                            )
+                                                            showNotificationsSheet = false
+                                                        }
+                                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = alert.title,
+                                                            color = StarXTextPrimary,
+                                                            fontSize = 12.sp,
+                                                            fontWeight = if (isUnread) FontWeight.Bold else FontWeight.Medium
+                                                        )
+                                                        Text(
+                                                            text = alert.body,
+                                                            color = StarXTextSecondary,
+                                                            fontSize = 10.sp
+                                                        )
+                                                    }
+                                                    if (isUnread) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .padding(start = 8.dp)
+                                                                .size(8.dp)
+                                                                .clip(CircleShape)
+                                                                .background(StarXGreen)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Permission rationale / recovery banner if Android 13+ permission denied or Firebase not linked
+                                if (!pushState.firebaseConfigured) {
+                                    StarXCard(tier = GlassTier.SUBTLE) {
+                                        Text(
+                                            text = "Push transport status: Firebase google-services.json not present in this build. In-app feed remains active.",
+                                            color = StarXTextMuted,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                } else if (!pushState.permissionGranted) {
+                                    StarXCard(tier = GlassTier.PREMIUM) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = "Notifications Permission Needed",
+                                                    color = StarXTextPrimary,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                                Text(
+                                                    text = "Allow notifications for real-time WhatsApp/Instagram handoffs and booking alerts.",
+                                                    color = StarXTextMuted,
+                                                    fontSize = 10.sp
+                                                )
+                                            }
+                                            pushState.requestOrSyncAction?.let { ask ->
+                                                TextButton(onClick = ask) {
+                                                    Text("Enable", color = StarXGreen, fontWeight = FontWeight.Bold)
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
 
                                 // Offline Sync Queue Controls
@@ -646,9 +900,9 @@ fun App(initialRouteTab: String? = null, initialRouteWorkspace: String? = null) 
                                     }
                                 }
 
-                                // Privacy-Safe Push Notification Controls
+                                // Privacy-Safe Push Notification & Category Preferences
                                 StarXCard(tier = GlassTier.SUBTLE) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -657,8 +911,8 @@ fun App(initialRouteTab: String? = null, initialRouteWorkspace: String? = null) 
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text("Push Alerts Enabled", color = StarXTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                                 Text("Linked devices: ${notificationPrefs.activeDevicesCount}", color = StarXTextMuted, fontSize = 11.sp)
-                                                if (registerDevice != null) {
-                                                    TextButton(onClick = registerDevice) { Text("Link this device") }
+                                                pushState.requestOrSyncAction?.let { registerDevice ->
+                                                    TextButton(onClick = registerDevice) { Text("Sync this device") }
                                                 }
                                             }
                                             Switch(
@@ -675,7 +929,7 @@ fun App(initialRouteTab: String? = null, initialRouteWorkspace: String? = null) 
                                         ) {
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text("Privacy-Safe Previews", color = StarXTextPrimary, fontSize = 12.sp)
-                                                Text("Hide message & health intake details on lock screen", color = StarXTextMuted, fontSize = 10.sp)
+                                                Text("Mask customer details & health intake data on lock screen", color = StarXTextMuted, fontSize = 10.sp)
                                             }
                                             Switch(
                                                 checked = notificationPrefs.previewMode == "privacy_safe",
@@ -693,7 +947,7 @@ fun App(initialRouteTab: String? = null, initialRouteWorkspace: String? = null) 
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text("Inbox & Human Handoff Alerts", color = StarXTextSecondary, fontSize = 12.sp)
+                                            Text("Inbox & Human Handoffs", color = StarXTextSecondary, fontSize = 12.sp)
                                             Switch(
                                                 checked = notificationPrefs.notifyInbox && notificationPrefs.notifyHandoffs,
                                                 onCheckedChange = { v ->
@@ -708,12 +962,76 @@ fun App(initialRouteTab: String? = null, initialRouteWorkspace: String? = null) 
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text("Appointment Booking Alerts", color = StarXTextSecondary, fontSize = 12.sp)
+                                            Text("Appointments & Reminders", color = StarXTextSecondary, fontSize = 12.sp)
                                             Switch(
                                                 checked = notificationPrefs.notifyBookings,
                                                 onCheckedChange = { v ->
                                                     appScope.launch { notificationController.updatePreferences(notifyBookings = v) }
                                                 }
+                                            )
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text("Leads, Tasks & Orders", color = StarXTextSecondary, fontSize = 12.sp)
+                                            Switch(
+                                                checked = notificationPrefs.notifyLeads && notificationPrefs.notifyTasks && notificationPrefs.notifyOrders,
+                                                onCheckedChange = { v ->
+                                                    appScope.launch {
+                                                        notificationController.updatePreferences(
+                                                            notifyLeads = v,
+                                                            notifyTasks = v,
+                                                            notifyOrders = v
+                                                        )
+                                                    }
+                                                }
+                                            )
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text("Workflows & AI Workforce", color = StarXTextSecondary, fontSize = 12.sp)
+                                            Switch(
+                                                checked = notificationPrefs.notifyWorkflows && notificationPrefs.notifyAgents,
+                                                onCheckedChange = { v ->
+                                                    appScope.launch {
+                                                        notificationController.updatePreferences(
+                                                            notifyWorkflows = v,
+                                                            notifyAgents = v
+                                                        )
+                                                    }
+                                                }
+                                            )
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text("Account & Security Alerts", color = StarXTextSecondary, fontSize = 12.sp)
+                                            Switch(
+                                                checked = notificationPrefs.notifySecurity,
+                                                onCheckedChange = { v ->
+                                                    appScope.launch { notificationController.updatePreferences(notifySecurity = v) }
+                                                }
+                                            )
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text("Diagnostics & Product Analytics", color = StarXTextPrimary, fontSize = 12.sp)
+                                                Text("Crashlytics & anonymized performance metrics (zero PII)", color = StarXTextMuted, fontSize = 10.sp)
+                                            }
+                                            Switch(
+                                                checked = telemetryConsent,
+                                                onCheckedChange = { v -> telemetry.setConsent(v) }
                                             )
                                         }
                                     }

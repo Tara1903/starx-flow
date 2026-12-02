@@ -7,24 +7,28 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.starxflow.shared.auth.SecureStorage
+import com.starxflow.shared.database.DriverFactory
+import com.starxflow.shared.di.sharedModule
+import com.starxflow.shared.security.AppCheckTokenProvider
+import com.starxflow.shared.telemetry.RemoteConfigProvider
+import com.starxflow.shared.telemetry.StarXTelemetry
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
-import com.starxflow.shared.auth.SecureStorage
-import com.starxflow.shared.database.DriverFactory
-import com.starxflow.shared.di.sharedModule
 
 class MainActivity : ComponentActivity() {
     private var initialRouteTab by mutableStateOf<String?>(null)
     private var initialRouteWorkspace by mutableStateOf<String?>(null)
+    private var initialRouteEntityId by mutableStateOf<String?>(null)
+    private var initialRouteEventType by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         AndroidNotificationBridge.ensureNotificationChannel(this)
-        initialRouteTab = AndroidNotificationBridge.extractSafeRouteTab(intent)
-        initialRouteWorkspace = intent.getStringExtra(AndroidNotificationBridge.EXTRA_WORKSPACE_ID)
+        handleIncomingIntent(intent)
 
         if (GlobalContext.getOrNull() == null) {
             startKoin {
@@ -34,20 +38,51 @@ class MainActivity : ComponentActivity() {
                     module {
                         single { DriverFactory(this@MainActivity) }
                         single { SecureStorage(this@MainActivity) }
+                        single<AppCheckTokenProvider> { AndroidAppCheckTokenProvider(this@MainActivity) }
+                        single<StarXTelemetry> {
+                            AndroidStarXTelemetry(
+                                context = this@MainActivity,
+                                secureStorage = get()
+                            ).apply {
+                                initialize(
+                                    appVersion = BuildConfig.VERSION_NAME,
+                                    buildType = if (BuildConfig.DEBUG) "debug" else "release"
+                                )
+                            }
+                        }
+                        single<RemoteConfigProvider> { AndroidRemoteConfigProvider(this@MainActivity) }
                     }
                 )
             }
         }
 
+        val telemetry = GlobalContext.get().get<StarXTelemetry>()
+        val startupTrace = telemetry.startTrace("app_startup")
+        startupTrace.putAttribute("app_version", BuildConfig.VERSION_NAME)
+
         setContent {
-            App(initialRouteTab = initialRouteTab, initialRouteWorkspace = initialRouteWorkspace)
+            App(
+                initialRouteTab = initialRouteTab,
+                initialRouteWorkspace = initialRouteWorkspace,
+                initialRouteEntityId = initialRouteEntityId,
+                initialRouteEventType = initialRouteEventType,
+                appVersionCode = BuildConfig.VERSION_CODE.toLong()
+            )
         }
+
+        startupTrace.stop()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
         initialRouteTab = AndroidNotificationBridge.extractSafeRouteTab(intent)
-        initialRouteWorkspace = intent.getStringExtra(AndroidNotificationBridge.EXTRA_WORKSPACE_ID)
+        initialRouteWorkspace = intent?.getStringExtra(AndroidNotificationBridge.EXTRA_WORKSPACE_ID)
+        initialRouteEntityId = AndroidNotificationBridge.extractSafeEntityId(intent)
+        initialRouteEventType = intent?.getStringExtra(AndroidNotificationBridge.EXTRA_EVENT_TYPE)
     }
 }

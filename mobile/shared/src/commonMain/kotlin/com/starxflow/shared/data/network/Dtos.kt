@@ -321,6 +321,12 @@ data class NotificationPreferencesDto(
     val notifyInbox: Boolean = true,
     val notifyHandoffs: Boolean = true,
     val notifyBookings: Boolean = true,
+    val notifyLeads: Boolean = true,
+    val notifyTasks: Boolean = true,
+    val notifyOrders: Boolean = true,
+    val notifyWorkflows: Boolean = true,
+    val notifyAgents: Boolean = true,
+    val notifySecurity: Boolean = true,
     val activeDevicesCount: Int = 0
 )
 
@@ -330,7 +336,13 @@ data class UpdateNotificationPreferencesRequest(
     val previewMode: String? = null,
     val notifyInbox: Boolean? = null,
     val notifyHandoffs: Boolean? = null,
-    val notifyBookings: Boolean? = null
+    val notifyBookings: Boolean? = null,
+    val notifyLeads: Boolean? = null,
+    val notifyTasks: Boolean? = null,
+    val notifyOrders: Boolean? = null,
+    val notifyWorkflows: Boolean? = null,
+    val notifyAgents: Boolean? = null,
+    val notifySecurity: Boolean? = null
 )
 
 @Serializable
@@ -340,9 +352,45 @@ data class NotificationPreferencesResponse(
 )
 
 @Serializable
+data class MobileNotificationFeedItemDto(
+    val id: String,
+    val organizationId: String,
+    val eventType: String,
+    val category: String = "operations",
+    val channel: String? = null,
+    val title: String,
+    val body: String,
+    val deepLinkRoute: String,
+    val entityId: String? = null,
+    val redacted: Boolean = true,
+    val readAt: String? = null,
+    val createdAt: String
+)
+
+@Serializable
+data class MobileNotificationFeedResponse(
+    val success: Boolean = true,
+    val items: List<MobileNotificationFeedItemDto> = emptyList(),
+    val unreadCount: Int = 0
+)
+
+@Serializable
+data class MarkNotificationReadRequest(
+    val notificationId: String? = null,
+    val markAll: Boolean = false
+)
+
+@Serializable
+data class MarkNotificationReadResponse(
+    val success: Boolean = true,
+    val updatedCount: Int = 0
+)
+
+@Serializable
 data class RegisterPushTokenRequest(
     val token: String,
-    val platform: String
+    val platform: String,
+    val deviceLabel: String? = null
 )
 
 @Serializable

@@ -29,19 +29,24 @@ async function main() {
   console.log('================================================================\n');
 
   const { formatSafeNotificationPayload } = await import('../src/lib/mobile/pushNotificationService');
+  const { allowAndroidAlertRate } = await import('../src/lib/mobile/androidPushDelivery');
+  const { verifyAppCheckTokenString } = await import('../src/lib/firebase/appCheckVerifier');
   const { setTestStaffSession } = await import('../src/lib/auth/serverAuth');
   const registerRoute = await import('../src/app/api/mobile/v1/notifications/register/route');
   const prefsRoute = await import('../src/app/api/mobile/v1/notifications/preferences/route');
+  const feedRoute = await import('../src/app/api/mobile/v1/notifications/feed/route');
 
-  await check('formatSafeNotificationPayload enforces privacy_safe defaults & redacts health intake', () => {
+  await check('formatSafeNotificationPayload enforces privacy_safe defaults & redacts health/security alerts', () => {
     const safeMsg = formatSafeNotificationPayload({
       eventType: 'inbox_message',
+      channel: 'WhatsApp',
       organizationId: 'org-1',
       entityId: 'conv_123',
       customerName: 'Alice Patient',
       previewText: 'Private appointment message body',
     });
     assert.equal(safeMsg.redacted, true);
+    assert.equal(safeMsg.channel, 'WhatsApp');
     assert(!safeMsg.title.includes('Alice'));
     assert(!safeMsg.body.includes('Private appointment'));
     assert.equal(safeMsg.deepLinkRoute, 'starxflow://inbox/conv_123');
@@ -58,6 +63,45 @@ async function main() {
     assert(!intakeEvenInStandard.title.includes('Alice'));
     assert(!intakeEvenInStandard.body.includes('penicillin'));
     assert.equal(intakeEvenInStandard.deepLinkRoute, 'starxflow://calendar/apt_999');
+
+    const securityAlert = formatSafeNotificationPayload({
+      eventType: 'security_alert',
+      previewMode: 'standard',
+      organizationId: 'org-1',
+      entityId: 'org-1',
+      customerName: 'Secret Staff Name',
+      previewText: 'Bearer secret-token-123',
+    });
+    assert.equal(securityAlert.redacted, true);
+    assert.equal(securityAlert.category, 'security');
+    assert(!securityAlert.body.includes('secret-token-123'));
+
+    const fleetAlert = formatSafeNotificationPayload({
+      eventType: 'agent_fleet_alert',
+      organizationId: 'org-1',
+      entityId: 'agent_1',
+    });
+    assert.equal(fleetAlert.deepLinkRoute, 'starxflow://agents/agent_1');
+
+    const workflowFailure = formatSafeNotificationPayload({
+      eventType: 'automation_failure',
+      organizationId: 'org-1',
+      entityId: 'wf_1',
+    });
+    assert.equal(workflowFailure.deepLinkRoute, 'starxflow://automation/wf_1');
+  });
+
+  await check('App Check verifier handles monitor/enforce modes and bounded rate limiter works', async () => {
+    const monitorMissing = await verifyAppCheckTokenString(null, { projectNumber: '123456', mode: 'monitor' });
+    assert.equal(monitorMissing.status, 'missing');
+    const enforceMissing = await verifyAppCheckTokenString(null, { projectNumber: '123456', mode: 'enforce' });
+    assert.equal(enforceMissing.status, 'missing');
+    const enforceMalformed = await verifyAppCheckTokenString('bad.jwt', { projectNumber: '123456', mode: 'enforce' });
+    assert.equal(enforceMalformed.status, 'invalid');
+
+    const testOrg = 'rate-org-' + Date.now();
+    for (let i = 0; i < 4; i++) assert.equal(allowAndroidAlertRate(testOrg, 'unread_inbox_activity'), true);
+    assert.equal(allowAndroidAlertRate(testOrg, 'unread_inbox_activity'), false);
   });
 
   await check('/api/mobile/v1/notifications/register & /preferences fail closed (401/400/422)', async () => {
@@ -116,12 +160,28 @@ async function main() {
     const okPrefs = await prefsRoute.PATCH(
       new NextRequest('http://localhost/api/mobile/v1/notifications/preferences', {
         method: 'PATCH',
-        body: JSON.stringify({ previewMode: 'privacy_safe', notifyHandoffs: true }),
+        body: JSON.stringify({
+          previewMode: 'privacy_safe',
+          notifyHandoffs: true,
+          notifyLeads: false,
+          notifyAgents: true,
+          notifySecurity: true,
+        }),
       })
     );
     assert.equal(okPrefs.status, 200);
     const prefsBody = await okPrefs.json();
     assert.equal(prefsBody.preferences.previewMode, 'privacy_safe');
+    assert.equal(prefsBody.preferences.notifyLeads, false);
+    assert.equal(prefsBody.preferences.notifyAgents, true);
+
+    const feedGet = await feedRoute.GET(
+      new NextRequest('http://localhost/api/mobile/v1/notifications/feed')
+    );
+    assert.equal(feedGet.status, 200);
+    const feedJson = await feedGet.json();
+    assert.equal(feedJson.success, true);
+    assert(Array.isArray(feedJson.items));
 
     setTestStaffSession(null);
   });
@@ -187,7 +247,23 @@ async function main() {
     assert(names.includes('notify_inbox'));
     assert(names.includes('notify_handoffs'));
     assert(names.includes('notify_bookings'));
+    assert(names.includes('notify_leads'));
+    assert(names.includes('notify_tasks'));
+    assert(names.includes('notify_orders'));
+    assert(names.includes('notify_workflows'));
+    assert(names.includes('notify_agents'));
+    assert(names.includes('notify_security'));
     assert(names.includes('revoked_at'));
+
+    const feedCols = await db.query<{ column_name: string }>(
+      `select column_name from information_schema.columns where table_schema='public' and table_name='mobile_notification_feed'`
+    );
+    assert(feedCols.rows.some((r) => r.column_name === 'dedupe_key'));
+
+    const logCols = await db.query<{ column_name: string }>(
+      `select column_name from information_schema.columns where table_schema='public' and table_name='mobile_push_delivery_logs'`
+    );
+    assert(logCols.rows.some((r) => r.column_name === 'delivered_count'));
     await db.close();
   });
 

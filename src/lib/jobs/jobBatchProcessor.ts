@@ -4,7 +4,7 @@ import { OutboundDispatcher } from '../inbox/outboundDispatcher';
 import { CrmSequenceService } from '../crm/sequenceService';
 import { isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { canDispatchQueuedMarketing } from './queuedMarketingConsent';
-import { sendAndroidAlert } from '../mobile/androidPushDelivery';
+import { sendAndroidAlert, queueAndroidAlert } from '../mobile/androidPushDelivery';
 
 export const DEFAULT_MAX_DURATION_MS = 25000;
 export const DEFAULT_BATCH_SIZE = 25;
@@ -152,6 +152,14 @@ export async function processDueJobBatch(options?: {
       if (processResult.success && processResult.completed) {
         succeeded++;
         results.push({ jobId: job.id, jobType: job.jobType, status: processResult.suppressed ? 'suppressed' : 'completed' });
+        if (job.jobType === 'appointment_reminder' && !processResult.suppressed) {
+          await queueAndroidAlert({
+            organizationId: job.organizationId,
+            entityId: job.targetId || job.id,
+            eventId: `reminder:${job.id}`,
+            eventType: 'appointment_reminder',
+          }).catch(() => {});
+        }
       } else {
         failed++;
         results.push({
@@ -160,6 +168,14 @@ export async function processDueJobBatch(options?: {
           status: 'failed',
           error: processResult.error || 'Job execution failed',
         });
+        if (processResult.terminalFailure && !job.payload?.androidAlertType) {
+          await queueAndroidAlert({
+            organizationId: job.organizationId,
+            entityId: job.targetId || job.id,
+            eventId: `job-fail:${job.id}`,
+            eventType: 'automation_failure',
+          }).catch(() => {});
+        }
       }
     } catch (jobErr: any) {
       failed++;

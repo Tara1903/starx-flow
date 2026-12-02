@@ -26,6 +26,12 @@ import com.starxflow.shared.domain.repository.CrmRepository
 import com.starxflow.shared.domain.repository.DashboardRepository
 import com.starxflow.shared.domain.repository.InboxRepository
 import com.starxflow.shared.domain.repository.WorkflowRepository
+import com.starxflow.shared.security.AppCheckTokenProvider
+import com.starxflow.shared.security.NoOpAppCheckTokenProvider
+import com.starxflow.shared.telemetry.DefaultRemoteConfigProvider
+import com.starxflow.shared.telemetry.NoOpStarXTelemetry
+import com.starxflow.shared.telemetry.RemoteConfigProvider
+import com.starxflow.shared.telemetry.StarXTelemetry
 
 val sharedModule = module {
     single<StarXDatabase> {
@@ -40,7 +46,17 @@ val sharedModule = module {
         }
     }
 
-    single { StarXApiClient(sessions = get()) }
+    single<AppCheckTokenProvider> { NoOpAppCheckTokenProvider }
+    single<StarXTelemetry> { NoOpStarXTelemetry() }
+    single<RemoteConfigProvider> { DefaultRemoteConfigProvider() }
+
+    single {
+        StarXApiClient(
+            sessions = get(),
+            appCheckProvider = getOrNull() ?: NoOpAppCheckTokenProvider,
+            telemetry = getOrNull() ?: NoOpStarXTelemetry()
+        )
+    }
 
     single<MutationQueueStorage> { SqlDelightMutationQueueStorage(database = get()) }
     single<MutationDispatcher> { ApiMutationDispatcher(apiClient = get(), database = get()) }

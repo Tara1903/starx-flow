@@ -7,4 +7,8 @@ import com.starxflow.shared.data.notifications.MobileNotificationController
 actual fun rememberDevicePushRegistration(
     workspaceId: String?,
     controller: MobileNotificationController
-): (() -> Unit)? = null
+): PushRegistrationState = PushRegistrationState(
+    firebaseConfigured = false,
+    permissionGranted = false,
+    requestOrSyncAction = null
+)

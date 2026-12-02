@@ -6,6 +6,11 @@ import com.starxflow.shared.auth.StoredSession
 import com.starxflow.shared.core.Constants
 import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.domain.model.User
+import com.starxflow.shared.security.AppCheckTokenProvider
+import com.starxflow.shared.security.NoOpAppCheckTokenProvider
+import com.starxflow.shared.telemetry.NoOpStarXTelemetry
+import com.starxflow.shared.telemetry.StarXTelemetry
+import com.starxflow.shared.telemetry.traceSuspend
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.call.body
@@ -34,7 +39,9 @@ class StarXApiClient(
     private val baseUrl: String = Constants.DEFAULT_API_BASE_URL,
     private val supabaseUrl: String = Constants.SUPABASE_URL,
     private val supabaseAnonKey: String = Constants.SUPABASE_ANON_KEY,
-    engine: HttpClientEngine? = null
+    engine: HttpClientEngine? = null,
+    private val appCheckProvider: AppCheckTokenProvider = NoOpAppCheckTokenProvider,
+    private val telemetry: StarXTelemetry = NoOpStarXTelemetry()
 ) {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -161,25 +168,29 @@ class StarXApiClient(
     ): StarXResult<List<ConversationDto>> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
-        return try {
-            val response = httpClient.get("$baseUrl/api/conversations") {
-                header("Authorization", "Bearer $token")
-                header("x-organization-id", scope.organizationId)
-                channel?.let { parameter("channel", it) }
-                status?.let { parameter("status", it) }
-                search?.let { parameter("search", it) }
+        return telemetry.traceSuspend("inbox_load") {
+            try {
+                val response = httpClient.get("$baseUrl/api/conversations") {
+                    header("Authorization", "Bearer $token")
+                    header("x-organization-id", scope.organizationId)
+                    channel?.let { parameter("channel", it) }
+                    status?.let { parameter("status", it) }
+                    search?.let { parameter("search", it) }
+                }
+                if (response.status.isSuccess()) {
+                    val body: ConversationsResponse = response.body()
+                    if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                    else if (body.conversations.any { it.organizationId != null && it.organizationId != scope.organizationId })
+                        StarXResult.Error("Inbox response did not match the selected workspace.", statusCode = 403)
+                    else StarXResult.Success(body.conversations)
+                } else {
+                    if (response.status.value >= 500) telemetry.recordNonFatal("inbox_load", "Server ${response.status.value}")
+                    StarXResult.Error("Failed to fetch conversations", statusCode = response.status.value)
+                }
+            } catch (e: Exception) {
+                telemetry.recordNonFatal("inbox_load", e.message ?: "Network error", e)
+                StarXResult.Error(e.message ?: "Network error fetching conversations", e)
             }
-            if (response.status.isSuccess()) {
-                val body: ConversationsResponse = response.body()
-                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
-                else if (body.conversations.any { it.organizationId != null && it.organizationId != scope.organizationId })
-                    StarXResult.Error("Inbox response did not match the selected workspace.", statusCode = 403)
-                else StarXResult.Success(body.conversations)
-            } else {
-                StarXResult.Error("Failed to fetch conversations", statusCode = response.status.value)
-            }
-        } catch (e: Exception) {
-            StarXResult.Error(e.message ?: "Network error fetching conversations", e)
         }
     }
 
@@ -307,45 +318,53 @@ class StarXApiClient(
     suspend fun getLeads(): StarXResult<List<LeadDto>> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
-        return try {
-            val response = httpClient.get("$baseUrl/api/crm/leads") {
-                header("Authorization", "Bearer $token")
-                header("x-organization-id", scope.organizationId)
+        return telemetry.traceSuspend("crm_load") {
+            try {
+                val response = httpClient.get("$baseUrl/api/crm/leads") {
+                    header("Authorization", "Bearer $token")
+                    header("x-organization-id", scope.organizationId)
+                }
+                if (response.status.isSuccess()) {
+                    val body: CrmLeadsResponse = response.body()
+                    if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                    else if (body.success) StarXResult.Success(body.leads)
+                    else StarXResult.Error("CRM snapshot was not confirmed")
+                } else {
+                    if (response.status.value >= 500) telemetry.recordNonFatal("crm_load", "Server ${response.status.value}")
+                    StarXResult.Error("Failed to load leads directory", statusCode = response.status.value)
+                }
+            } catch (e: Exception) {
+                telemetry.recordNonFatal("crm_load", e.message ?: "Network error", e)
+                StarXResult.Error(e.message ?: "Network error loading leads", e)
             }
-            if (response.status.isSuccess()) {
-                val body: CrmLeadsResponse = response.body()
-                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
-                else if (body.success) StarXResult.Success(body.leads)
-                else StarXResult.Error("CRM snapshot was not confirmed")
-            } else {
-                StarXResult.Error("Failed to load leads directory", statusCode = response.status.value)
-            }
-        } catch (e: Exception) {
-            StarXResult.Error(e.message ?: "Network error loading leads", e)
         }
     }
 
     suspend fun getAppointments(): StarXResult<List<AppointmentDto>> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
-        return try {
-            val response = httpClient.get("$baseUrl/api/appointments") {
-                header("Authorization", "Bearer $token")
-                header("x-organization-id", scope.organizationId)
+        return telemetry.traceSuspend("appointment_load") {
+            try {
+                val response = httpClient.get("$baseUrl/api/appointments") {
+                    header("Authorization", "Bearer $token")
+                    header("x-organization-id", scope.organizationId)
+                }
+                if (response.status.isSuccess()) {
+                    val appointments = response.body<AppointmentsResponse>().appointments
+                    if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                    else if (appointments.any { it.organizationId != null && it.organizationId != scope.organizationId })
+                        StarXResult.Error("Calendar response did not match the selected workspace.", statusCode = 403)
+                    else StarXResult.Success(appointments)
+                } else {
+                    if (response.status.value >= 500) telemetry.recordNonFatal("appointment_load", "Server ${response.status.value}")
+                    StarXResult.Error("Failed to load appointments", statusCode = response.status.value)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                telemetry.recordNonFatal("appointment_load", e.message ?: "Network error", e)
+                StarXResult.Error(e.message ?: "Network error loading appointments", e)
             }
-            if (response.status.isSuccess()) {
-                val appointments = response.body<AppointmentsResponse>().appointments
-                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
-                else if (appointments.any { it.organizationId != null && it.organizationId != scope.organizationId })
-                    StarXResult.Error("Calendar response did not match the selected workspace.", statusCode = 403)
-                else StarXResult.Success(appointments)
-            } else {
-                StarXResult.Error("Failed to load appointments", statusCode = response.status.value)
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            StarXResult.Error(e.message ?: "Network error loading appointments", e)
         }
     }
 
@@ -476,25 +495,31 @@ class StarXApiClient(
     suspend fun getDashboardSummary(): StarXResult<DashboardSummaryDto> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
-        return try {
-            val response = httpClient.get("$baseUrl/api/mobile/v1/dashboard/summary") {
-                header("Authorization", "Bearer $token")
-                header("x-organization-id", scope.organizationId)
-            }
-            if (response.status.isSuccess()) {
-                val body: DashboardSummaryResponse = response.body()
-                if (sessions.current()?.scope !== scope) {
-                    StarXResult.Error("Your active session changed.", statusCode = 401)
-                } else if (body.summary != null) {
-                    StarXResult.Success(body.summary)
-                } else {
-                    StarXResult.Error(body.error ?: "Empty dashboard summary payload")
+        val appCheckToken = runCatching { appCheckProvider.getToken() }.getOrNull()
+        return telemetry.traceSuspend("dashboard_load") {
+            try {
+                val response = httpClient.get("$baseUrl/api/mobile/v1/dashboard/summary") {
+                    header("Authorization", "Bearer $token")
+                    header("x-organization-id", scope.organizationId)
+                    appCheckToken?.let { header("X-Firebase-AppCheck", it) }
                 }
-            } else {
-                StarXResult.Error("Failed to load dashboard summary", statusCode = response.status.value)
+                if (response.status.isSuccess()) {
+                    val body: DashboardSummaryResponse = response.body()
+                    if (sessions.current()?.scope !== scope) {
+                        StarXResult.Error("Your active session changed.", statusCode = 401)
+                    } else if (body.summary != null) {
+                        StarXResult.Success(body.summary)
+                    } else {
+                        StarXResult.Error(body.error ?: "Empty dashboard summary payload")
+                    }
+                } else {
+                    if (response.status.value >= 500) telemetry.recordNonFatal("dashboard_load", "Server ${response.status.value}")
+                    StarXResult.Error("Failed to load dashboard summary", statusCode = response.status.value)
+                }
+            } catch (e: Exception) {
+                telemetry.recordNonFatal("dashboard_load", e.message ?: "Network error", e)
+                StarXResult.Error(e.message ?: "Network error loading dashboard summary", e)
             }
-        } catch (e: Exception) {
-            StarXResult.Error(e.message ?: "Network error loading dashboard summary", e)
         }
     }
 
@@ -563,7 +588,10 @@ class StarXApiClient(
                 if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
                 else if (appointment.organizationId != scope.organizationId)
                     StarXResult.Error("The appointment was saved outside the selected workspace.", statusCode = 403)
-                else StarXResult.Success(appointment)
+                else {
+                    telemetry.logEvent("appointment_created")
+                    StarXResult.Success(appointment)
+                }
             } else {
                 val message = if (response.status.value == 409) "An appointment already occupies this time."
                 else "Could not save the appointment. Please try again."
@@ -599,27 +627,39 @@ class StarXApiClient(
         }
     }
 
-    suspend fun registerPushToken(token: String, platform: String): StarXResult<NotificationPreferencesDto?> {
+    suspend fun registerPushToken(
+        token: String,
+        platform: String,
+        deviceLabel: String? = null
+    ): StarXResult<NotificationPreferencesDto?> {
         val authToken = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         val scope = sessions.current()?.scope
-        return try {
-            val response = httpClient.post("$baseUrl/api/mobile/v1/notifications/register") {
-                contentType(ContentType.Application.Json)
-                header("Authorization", "Bearer $authToken")
-                scope?.let { header("x-organization-id", it.organizationId) }
-                setBody(RegisterPushTokenRequest(token = token, platform = platform))
+        val appCheckToken = runCatching { appCheckProvider.getToken() }.getOrNull()
+        return telemetry.traceSuspend("api_latency", mapOf("endpoint" to "notifications_register")) {
+            try {
+                val response = httpClient.post("$baseUrl/api/mobile/v1/notifications/register") {
+                    contentType(ContentType.Application.Json)
+                    header("Authorization", "Bearer $authToken")
+                    scope?.let { header("x-organization-id", it.organizationId) }
+                    appCheckToken?.let { header("X-Firebase-AppCheck", it) }
+                    setBody(RegisterPushTokenRequest(token = token, platform = platform, deviceLabel = deviceLabel))
+                }
+                if (response.status.isSuccess()) {
+                    val body: RegisterPushTokenResponse = response.body()
+                    if (body.success) StarXResult.Success(body.preferences)
+                    else StarXResult.Error(body.error ?: "Push registration failed")
+                } else {
+                    if (response.status.value >= 500) {
+                        telemetry.recordNonFatal("push_register", "Server ${response.status.value}")
+                    }
+                    StarXResult.Error("Failed to register push token", statusCode = response.status.value)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                telemetry.recordNonFatal("push_register", e.message ?: "Network failure", e)
+                StarXResult.Error(e.message ?: "Network error registering push token", e)
             }
-            if (response.status.isSuccess()) {
-                val body: RegisterPushTokenResponse = response.body()
-                if (body.success) StarXResult.Success(body.preferences)
-                else StarXResult.Error(body.error ?: "Push registration failed")
-            } else {
-                StarXResult.Error("Failed to register push token", statusCode = response.status.value)
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            StarXResult.Error(e.message ?: "Network error registering push token", e)
         }
     }
 
@@ -629,10 +669,12 @@ class StarXApiClient(
         allForUser: Boolean = false
     ): StarXResult<Boolean> {
         val authToken = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val appCheckToken = runCatching { appCheckProvider.getToken() }.getOrNull()
         return try {
             val response = httpClient.delete("$baseUrl/api/mobile/v1/notifications/register") {
                 contentType(ContentType.Application.Json)
                 header("Authorization", "Bearer $authToken")
+                appCheckToken?.let { header("X-Firebase-AppCheck", it) }
                 setBody(RevokePushTokenRequest(platform = platform, token = token, allForUser = allForUser))
             }
             if (response.status.isSuccess()) {
@@ -651,10 +693,12 @@ class StarXApiClient(
     suspend fun getNotificationPreferences(): StarXResult<NotificationPreferencesDto> {
         val authToken = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val appCheckToken = runCatching { appCheckProvider.getToken() }.getOrNull()
         return try {
             val response = httpClient.get("$baseUrl/api/mobile/v1/notifications/preferences") {
                 header("Authorization", "Bearer $authToken")
                 header("x-organization-id", scope.organizationId)
+                appCheckToken?.let { header("X-Firebase-AppCheck", it) }
             }
             if (response.status.isSuccess()) {
                 val body: NotificationPreferencesResponse = response.body()
@@ -674,11 +718,13 @@ class StarXApiClient(
     ): StarXResult<NotificationPreferencesDto> {
         val authToken = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val appCheckToken = runCatching { appCheckProvider.getToken() }.getOrNull()
         return try {
             val response = httpClient.patch("$baseUrl/api/mobile/v1/notifications/preferences") {
                 contentType(ContentType.Application.Json)
                 header("Authorization", "Bearer $authToken")
                 header("x-organization-id", scope.organizationId)
+                appCheckToken?.let { header("X-Firebase-AppCheck", it) }
                 setBody(request)
             }
             if (response.status.isSuccess()) {
@@ -691,6 +737,59 @@ class StarXApiClient(
             throw e
         } catch (e: Exception) {
             StarXResult.Error(e.message ?: "Network error updating notification preferences", e)
+        }
+    }
+
+    suspend fun getNotificationFeed(): StarXResult<MobileNotificationFeedResponse> {
+        val authToken = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val appCheckToken = runCatching { appCheckProvider.getToken() }.getOrNull()
+        return telemetry.traceSuspend("api_latency", mapOf("endpoint" to "notifications_feed")) {
+            try {
+                val response = httpClient.get("$baseUrl/api/mobile/v1/notifications/feed") {
+                    header("Authorization", "Bearer $authToken")
+                    header("x-organization-id", scope.organizationId)
+                    appCheckToken?.let { header("X-Firebase-AppCheck", it) }
+                }
+                if (response.status.isSuccess()) {
+                    val body: MobileNotificationFeedResponse = response.body()
+                    StarXResult.Success(body)
+                } else {
+                    StarXResult.Error("Failed to load notification feed", statusCode = response.status.value)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                StarXResult.Error(e.message ?: "Network error loading notification feed", e)
+            }
+        }
+    }
+
+    suspend fun markNotificationsRead(
+        notificationId: String? = null,
+        markAll: Boolean = false
+    ): StarXResult<Int> {
+        val authToken = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val appCheckToken = runCatching { appCheckProvider.getToken() }.getOrNull()
+        return try {
+            val response = httpClient.patch("$baseUrl/api/mobile/v1/notifications/feed") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer $authToken")
+                header("x-organization-id", scope.organizationId)
+                appCheckToken?.let { header("X-Firebase-AppCheck", it) }
+                setBody(MarkNotificationReadRequest(notificationId = notificationId, markAll = markAll))
+            }
+            if (response.status.isSuccess()) {
+                val body: MarkNotificationReadResponse = response.body()
+                StarXResult.Success(body.updatedCount)
+            } else {
+                StarXResult.Error("Failed to mark notifications read", statusCode = response.status.value)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error updating notification feed", e)
         }
     }
 }

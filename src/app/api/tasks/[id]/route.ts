@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
+import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
 
 const PatchTask = z.object({
   status: z.enum(['todo', 'in_progress', 'completed']).optional(),
@@ -54,6 +55,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     .select('*').maybeSingle();
   if (error) return internalErrorResponse(error, 'Could not update task');
   if (!data) return apiErrorResponse(404, 'TASK_NOT_FOUND', 'Task not found in this workspace.');
+  if (isWorkspace && parsed.data.assigneeId && parsed.data.assigneeId !== task.assignee_id) {
+    await queueAndroidAlert({
+      organizationId: auth.organizationId,
+      entityId: id,
+      eventId: `${id}:${parsed.data.assigneeId}`,
+      eventType: 'task_assigned',
+      targetUserId: parsed.data.assigneeId,
+    }).catch(() => {});
+  }
   return NextResponse.json({ task: data }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 

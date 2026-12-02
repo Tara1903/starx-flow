@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<defaultsMap>
+    <entry>
+        <key>min_supported_version_code</key>
+        <value>1</value>
+    </entry>
+    <entry>
+        <key>recommended_version_code</key>
+        <value>1</value>
+    </entry>
+    <entry>
+        <key>maintenance_active</key>
+        <value>false</value>
+    </entry>
+    <entry>
+        <key>maintenance_notice</key>
+        <value></value>
+    </entry>
+    <entry>
+        <key>ui_glass_intensity</key>
+        <value>standard</value>
+    </entry>
+    <entry>
+        <key>enable_ai_suggestion_chips</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>enable_experimental_fleet_insights</key>
+        <value>false</value>
+    </entry>
+    <entry>
+        <key>update_banner_enabled</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>update_title</key>
+        <value>Update available</value>
+    </entry>
+    <entry>
+        <key>update_message</key>
+        <value>A newer version of StarX Flow is available with reliability and security updates.</value>
+    </entry>
+</defaultsMap>

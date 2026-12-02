@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { AgentFleetService } from '@/lib/ai/agentFleetService';
 import { evaluateProhibitedSexualContent } from '@/lib/ai/contentSafety';
+import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
 const UpdateAgentSchema = z
@@ -61,6 +62,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     if (!updated) {
       return apiErrorResponse(404, 'NOT_FOUND', 'Agent not found in selected workspace');
+    }
+
+    if (parsed.data.isActive !== undefined && auth.session.organizationId) {
+      await queueAndroidAlert({
+        organizationId: auth.session.organizationId,
+        entityId: id,
+        eventId: `agent:${id}:${parsed.data.isActive ? 'on' : 'off'}:${Date.now()}`,
+        eventType: 'agent_fleet_alert',
+      }).catch(() => {});
     }
 
     return NextResponse.json({ success: true, agent: updated });

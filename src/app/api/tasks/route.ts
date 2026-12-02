@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
+import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
 
 const CreateTask = z.object({
   title: z.string().trim().min(1).max(180),
@@ -100,5 +101,14 @@ export async function POST(req: NextRequest) {
     status: 'todo',
   }).select('*').single();
   if (error) return internalErrorResponse(error, 'Could not create task');
+  if (isWorkspace && assigneeId && data?.id) {
+    await queueAndroidAlert({
+      organizationId,
+      entityId: data.id,
+      eventId: `${data.id}:${assigneeId}`,
+      eventType: 'task_assigned',
+      targetUserId: assigneeId,
+    }).catch(() => {});
+  }
   return NextResponse.json({ task: data }, { status: 201, headers: noStore });
 }

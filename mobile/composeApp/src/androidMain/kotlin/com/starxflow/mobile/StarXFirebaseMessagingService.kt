@@ -14,7 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -22,13 +25,18 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import com.starxflow.shared.auth.SecureStorage
+import com.starxflow.shared.core.Constants
 import com.starxflow.shared.data.notifications.MobileNotificationController
+import com.starxflow.shared.telemetry.StarXTelemetry
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
+import org.koin.compose.koinInject
+import kotlin.coroutines.resume
 
 private val refreshedToken = MutableStateFlow<String?>(null)
+private val permissionGrantedFlow = MutableStateFlow<Boolean?>(null)
 
 private fun canShowNotifications(context: Context): Boolean {
     if (Build.VERSION.SDK_INT >= 33 &&
@@ -42,32 +50,67 @@ private fun canShowNotifications(context: Context): Boolean {
 actual fun rememberDevicePushRegistration(
     workspaceId: String?,
     controller: MobileNotificationController
-): (() -> Unit)? {
+): PushRegistrationState {
     val context = LocalContext.current
+    val telemetry: StarXTelemetry = koinInject()
     val tokenUpdate by refreshedToken.collectAsState()
+    val permFlow by permissionGrantedFlow.collectAsState()
     val scope = rememberCoroutineScope()
-    val configured = FirebaseApp.getApps(context).isNotEmpty()
+    val configured = remember(context) {
+        runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
+    }
+    var hasPermission by remember(permFlow) { mutableStateOf(canShowNotifications(context)) }
+    val deviceLabel = remember {
+        "${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE})".take(120)
+    }
+
     suspend fun register() {
-        if (!configured || workspaceId.isNullOrBlank() || !canShowNotifications(context)) return
+        hasPermission = canShowNotifications(context)
+        if (!configured || workspaceId.isNullOrBlank() || !hasPermission) return
         val token: String? = tokenUpdate ?: suspendCancellableCoroutine { continuation ->
-            FirebaseMessaging.getInstance().token.addOnCompleteListener { result ->
-                if (continuation.isActive) continuation.resume(if (result.isSuccessful) result.result else null)
+            runCatching {
+                FirebaseMessaging.getInstance().token.addOnCompleteListener { result ->
+                    if (continuation.isActive) {
+                        continuation.resume(if (result.isSuccessful) result.result else null)
+                    }
+                }
+            }.onFailure {
+                if (continuation.isActive) continuation.resume(null)
             }
         }
-        if (!token.isNullOrBlank()) controller.registerDeviceToken(token, "android")
+        if (!token.isNullOrBlank()) {
+            controller.registerDeviceToken(token = token, platform = "android", deviceLabel = deviceLabel)
+        }
     }
+
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        hasPermission = granted && canShowNotifications(context)
+        permissionGrantedFlow.value = hasPermission
+        telemetry.logEvent("push_permission_result", mapOf("granted" to granted.toString()))
         if (granted) scope.launch { register() }
     }
-    LaunchedEffect(workspaceId, tokenUpdate, configured) { register() }
-    if (!configured || workspaceId.isNullOrBlank()) return null
-    return {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else scope.launch { register() }
+
+    LaunchedEffect(workspaceId, tokenUpdate, configured) {
+        hasPermission = canShowNotifications(context)
+        register()
     }
+
+    return PushRegistrationState(
+        firebaseConfigured = configured,
+        permissionGranted = hasPermission,
+        requestOrSyncAction = if (!configured || workspaceId.isNullOrBlank()) null else {
+            {
+                if (Build.VERSION.SDK_INT >= 33 &&
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    telemetry.logEvent("push_permission_prompted")
+                    permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    scope.launch { register() }
+                }
+            }
+        }
+    )
 }
 
 class StarXFirebaseMessagingService : FirebaseMessagingService() {
@@ -80,25 +123,72 @@ class StarXFirebaseMessagingService : FirebaseMessagingService() {
         val workspaceId = message.data["organizationId"] ?: return
         val alertId = message.data["alertId"] ?: return
         val route = message.data["route"] ?: return
+        val eventType = message.data["eventType"] ?: return
+        val channelName = message.data["channel"]
         val uri = Uri.parse(route)
+
         if (!WORKSPACE_ID.matches(workspaceId) || !ALERT_ID.matches(alertId)) return
-        if (uri.scheme != "starxflow" || uri.host !in setOf("calendar", "inbox")) return
-        val title = when (message.data["eventType"]) {
-            "inbox_message" -> "New customer message"
-            "human_handoff" -> "Human handoff requested"
-            "appointment_update" -> "Calendar update"
+        if (uri.scheme != "starxflow" || uri.host !in ALLOWED_HOSTS) return
+
+        // Enforce workspace isolation on device before rendering notification
+        val storedOrgId = runCatching { SecureStorage(this).getString(Constants.KEY_ORG_ID) }.getOrNull()
+        if (!storedOrgId.isNullOrBlank() && !storedOrgId.equals(workspaceId, ignoreCase = true)) {
+            return
+        }
+
+        // Deduplicate rapid/redelivered notifications by alertId
+        if (!markAlertSeen(alertId)) return
+
+        val (defaultTitle, defaultBody) = when (eventType) {
+            "inbox_message" -> {
+                val ch = channelName?.takeIf { it.isNotBlank() }?.let { "$it " } ?: ""
+                "New ${ch}customer message" to "Open StarX Flow to view the conversation in your workspace inbox."
+            }
+            "human_handoff" -> "Human handoff requested" to "An AI agent escalated a conversation for staff review."
+            "unread_inbox_activity" -> "Unread inbox activity" to "Pending customer messages await staff attention."
+            "appointment_update" -> "Calendar update" to "An appointment in your workspace schedule was updated."
+            "appointment_reminder" -> "Upcoming appointment reminder" to "You have an upcoming scheduled appointment."
+            "intake_submitted" -> "Pre-visit intake received" to "Open StarX Flow on an authorized admin session to review status."
+            "lead_created" -> "New lead captured" to "A new lead was added to your workspace pipeline."
+            "task_assigned" -> "Task assigned to you" to "A workspace task requires your follow-up."
+            "order_update" -> "Order status updated" to "An order in your workspace was updated."
+            "workflow_event" -> "Automation workflow event" to "An active workflow triggered an update."
+            "automation_failure" -> "Automation alert" to "A workspace automation step needs attention."
+            "agent_fleet_alert" -> "AI Workforce alert" to "An autonomous AI agent reported an event."
+            "security_alert" -> "Workspace security update" to "Review recent account or workspace security activity."
             else -> return
         }
+
+        val safeTitle = message.data["title"]?.takeIf { it.isNotBlank() }?.take(80) ?: defaultTitle
+        val safeBody = message.data["body"]?.takeIf { it.isNotBlank() }?.take(160) ?: defaultBody
+
+        val channelId = AndroidNotificationBridge.channelForEventType(eventType)
         AndroidNotificationBridge.ensureNotificationChannel(this)
-        val intent = Intent(this, MainActivity::class.java).apply {
-            data = Uri.Builder().scheme("starxflow").authority(uri.host).fragment(alertId).build()
-            putExtra(AndroidNotificationBridge.EXTRA_WORKSPACE_ID, workspaceId)
+
+        val deepUriBuilder = Uri.Builder().scheme("starxflow").authority(uri.host)
+        uri.pathSegments.firstOrNull()?.takeIf { ALERT_ID.matches(it) }?.let { entitySeg ->
+            deepUriBuilder.appendPath(entitySeg)
         }
-        val open = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val notification = NotificationCompat.Builder(this, AndroidNotificationBridge.CHANNEL_ID)
+        deepUriBuilder.fragment(alertId)
+
+        val intent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            data = deepUriBuilder.build()
+            putExtra(AndroidNotificationBridge.EXTRA_WORKSPACE_ID, workspaceId)
+            putExtra(AndroidNotificationBridge.EXTRA_EVENT_TYPE, eventType)
+            uri.pathSegments.firstOrNull()?.let { putExtra(AndroidNotificationBridge.EXTRA_ENTITY_ID, it) }
+        }
+        val requestCode = alertId.hashCode()
+        val open = PendingIntent.getActivity(
+            this,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(android.R.drawable.stat_notify_chat)
-            .setContentTitle(title)
-            .setContentText("Open StarX Flow to see the update in your workspace.")
+            .setContentTitle(safeTitle)
+            .setContentText(safeBody)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(open)
@@ -108,6 +198,22 @@ class StarXFirebaseMessagingService : FirebaseMessagingService() {
 
     private companion object {
         val WORKSPACE_ID = Regex("^[0-9a-f-]{36}$", RegexOption.IGNORE_CASE)
-        val ALERT_ID = Regex("^[a-zA-Z0-9-]{1,80}$")
+        val ALERT_ID = Regex("^[a-zA-Z0-9_-]{1,80}$")
+        val ALLOWED_HOSTS = setOf("calendar", "inbox", "crm", "agents", "automation", "analytics", "dashboard")
+        val seenAlerts = LinkedHashSet<String>()
+
+        @Synchronized
+        fun markAlertSeen(alertId: String): Boolean {
+            if (seenAlerts.contains(alertId)) return false
+            seenAlerts.add(alertId)
+            if (seenAlerts.size > 200) {
+                val it = seenAlerts.iterator()
+                if (it.hasNext()) {
+                    it.next()
+                    it.remove()
+                }
+            }
+            return true
+        }
     }
 }

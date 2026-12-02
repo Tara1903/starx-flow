@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
+import { verifyAppCheckRequest } from '@/lib/firebase/appCheckVerifier';
 import { PushNotificationService } from '@/lib/mobile/pushNotificationService';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 
@@ -14,6 +15,11 @@ const RevokePushSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
+    const appCheck = await verifyAppCheckRequest(req);
+    if (!appCheck.allowed) {
+      return NextResponse.json({ error: 'App attestation required' }, { status: 403 });
+    }
+
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
@@ -22,6 +28,10 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const token = typeof body?.token === 'string' ? body.token.trim() : '';
     const platform = typeof body?.platform === 'string' ? body.platform.toLowerCase() : '';
+    const deviceLabel =
+      typeof body?.deviceLabel === 'string'
+        ? body.deviceLabel.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 120)
+        : null;
 
     if (!token || /\s/.test(token) || token.startsWith('device_token_') || Buffer.byteLength(token) > 2048) {
       return NextResponse.json(
@@ -46,11 +56,15 @@ export async function POST(req: NextRequest) {
         ? auth.session.organizationId
         : null;
 
-    const { data: existing, error: lookupError } = await supabaseAdmin.from('mobile_push_devices')
+    const { data: existing, error: lookupError } = await supabaseAdmin
+      .from('mobile_push_devices')
       .select('user_id,organization_id,enabled,revoked_at')
-      .eq('platform', platform).eq('token', token).maybeSingle();
+      .eq('platform', platform)
+      .eq('token', token)
+      .maybeSingle();
     if (lookupError) return NextResponse.json({ error: 'Could not verify this device.' }, { status: 503 });
     const existingScope = existing?.user_id === auth.session.user.id && existing.organization_id === orgId;
+    const nowIso = new Date().toISOString();
 
     const { error } = await supabaseAdmin.from('mobile_push_devices').upsert(
       {
@@ -59,9 +73,24 @@ export async function POST(req: NextRequest) {
         user_id: auth.session.user.id,
         organization_id: orgId,
         enabled: existingScope && !existing?.revoked_at ? existing?.enabled !== false : true,
-        ...(!existingScope ? { preview_mode: 'privacy_safe', notify_inbox: true, notify_handoffs: true, notify_bookings: true } : {}),
+        ...(!existingScope
+          ? {
+              preview_mode: 'privacy_safe',
+              notify_inbox: true,
+              notify_handoffs: true,
+              notify_bookings: true,
+              notify_leads: true,
+              notify_tasks: true,
+              notify_orders: true,
+              notify_workflows: true,
+              notify_agents: true,
+              notify_security: true,
+            }
+          : {}),
+        ...(deviceLabel ? { device_label: deviceLabel } : {}),
+        last_seen_at: nowIso,
         revoked_at: null,
-        updated_at: new Date().toISOString(),
+        updated_at: nowIso,
       },
       { onConflict: 'platform,token' }
     );
@@ -90,6 +119,11 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
+    const appCheck = await verifyAppCheckRequest(req);
+    if (!appCheck.allowed) {
+      return NextResponse.json({ error: 'App attestation required' }, { status: 403 });
+    }
+
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });

@@ -3,6 +3,7 @@ import { isValidUuid, lookupExistingOrganizationId } from '../crm/organizationHe
 import { BusinessProfileService, BusinessReceptionistProfile } from '../ai/businessProfileService';
 import { DocumentParser } from '../rag/documentParser';
 import { resolveTaskWorkspace } from '../tasks/taskWorkspace';
+import { queueAndroidAlert } from '../mobile/androidPushDelivery';
 
 export interface WorkflowStepNode {
   id: string;
@@ -226,6 +227,15 @@ export class WorkflowExecutionEngine {
               action: 'notify_team',
               detail: String(props.channel || 'Operations'),
             });
+            if (isValidUuid(orgId) && isValidUuid(wf.id)) {
+              await queueAndroidAlert({
+                organizationId: orgId,
+                entityId: wf.id,
+                eventId: `wf:${wf.id}:${input.conversationId || input.leadId || referenceDate.toISOString()}`,
+                eventType: 'workflow_event',
+                channel: input.channel,
+              }).catch(() => {});
+            }
           } else if (
             act.nodeType === 'update_lead' &&
             isValidUuid(input.leadId) &&
@@ -274,6 +284,15 @@ export class WorkflowExecutionEngine {
               });
             } catch (hookErr: any) {
               console.warn('[WorkflowExecutionEngine] Blocked/failed webhook_post:', hookErr?.message);
+              if (isValidUuid(orgId) && isValidUuid(wf.id)) {
+                await queueAndroidAlert({
+                  organizationId: orgId,
+                  entityId: wf.id,
+                  eventId: `wf-fail:${wf.id}:${referenceDate.toISOString()}`,
+                  eventType: 'automation_failure',
+                  channel: input.channel,
+                }).catch(() => {});
+              }
             }
           }
         }

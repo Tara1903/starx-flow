@@ -61,5 +61,9 @@ mobile/.kotlin/
 mobile/build/
 mobile/app/build/
 supabase/.temp/
-# Owner-provided Android Firebase configuration
+# Owner-provided Android Firebase configuration & privileged keys
 mobile/composeApp/google-services.json
+mobile/iosApp/**/GoogleService-Info.plist
+*firebase-adminsdk*.json
+*.jks
+*.keystore

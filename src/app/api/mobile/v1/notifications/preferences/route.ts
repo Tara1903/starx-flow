@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
+import { verifyAppCheckRequest } from '@/lib/firebase/appCheckVerifier';
 import { PushNotificationService } from '@/lib/mobile/pushNotificationService';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
@@ -11,11 +12,22 @@ const UpdatePreferencesSchema = z
     notifyInbox: z.boolean().optional(),
     notifyHandoffs: z.boolean().optional(),
     notifyBookings: z.boolean().optional(),
+    notifyLeads: z.boolean().optional(),
+    notifyTasks: z.boolean().optional(),
+    notifyOrders: z.boolean().optional(),
+    notifyWorkflows: z.boolean().optional(),
+    notifyAgents: z.boolean().optional(),
+    notifySecurity: z.boolean().optional(),
   })
   .strict();
 
 export async function GET(req: NextRequest) {
   try {
+    const appCheck = await verifyAppCheckRequest(req);
+    if (!appCheck.allowed) {
+      return apiErrorResponse(403, 'APP_CHECK_FAILED', 'App attestation required');
+    }
+
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
@@ -34,6 +46,11 @@ export async function GET(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
+    const appCheck = await verifyAppCheckRequest(req);
+    if (!appCheck.allowed) {
+      return apiErrorResponse(403, 'APP_CHECK_FAILED', 'App attestation required');
+    }
+
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
