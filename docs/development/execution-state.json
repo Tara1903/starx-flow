@@ -105,13 +105,13 @@
     "09": "PARTIALLY COMPLETE"
   },
   "currentPhase": "06",
-  "currentTask": "All locally actionable 1.0 production scope items completed and verified against PGlite, Node/TS, Next.js build, and Android Gradle unit tests/APK build while preserving immutable audit baseline.",
-  "nextAction": "Complete Google and Microsoft booking reschedule reconciliation and the hosted staff workflow using existing authorized identities. Verify Android push on an owner-authorized Firebase project and device. Activate Creem separately after merchant approval.",
+  "currentTask": "Owner-confirmed Google Calendar and Microsoft Outlook verification recorded; external customer rescheduling reconciliation is deployed while preserving the existing provider implementations.",
+  "nextAction": "Complete remaining WhatsApp Cloud API, Instagram, Facebook Messenger, Resend, Gemini/NVIDIA and AI Workforce workflows, then consolidate and deploy the Firebase/mobile work. Activate Creem separately after merchant approval.",
   "productionApplicationCheckpoint": {
     "date": "2026-12-02",
-    "githubMain": "187ee155fbf3145ae76b10e0d4b8cfe14bc73a99",
-    "productionDeployment": "dpl_BxMsxMWtvHEfzt2WwLPj3Juf1YR3",
-    "fixtureEvidence": "The clean production build, lint, SEO, integrity, intake retention and health intake disclosure checks passed for 187ee15. Guest transcript recovery and audited intake decryption are deployed. Hosted provider and tenant flows remain open."
+    "githubMain": "c7e7d5bf9fb2123169b0a134c849c18e03c62c59",
+    "productionDeployment": "Vercel production promotion for c7e7d5b completed; public /api/health returned 200.",
+    "fixtureEvidence": "The clean production build, lint, SEO, integrity, intake retention and health intake disclosure checks passed for the release line. Guest transcript recovery, audited intake decryption, privacy export restrictions and external calendar rescheduling are deployed. Owner confirmed Google Calendar and Microsoft Outlook verification; no repeat testing is required. Hosted Meta, Resend and live AI provider execution remain open."
   },
   "productionDatabaseCheckpoint": {
     "date": "2026-12-02",
@@ -370,7 +370,6 @@
     "Existing knowledge vectors need reindexing before semantic ranking",
     "Legacy Edge AI processor still needs deployment inventory and retirement or hardening",
     "New hosted signup invite delivery and OAuth require separate Resend/Auth validation",
-    "External calendar writes and reconciliation remain unverified",
     "Standard Resend staff intake needs controlled hosted receiving and a staff reply test",
     "Ambiguous provider send outcomes and hosted worker recovery still need verified delivery receipts",
     "Creem Merchant KYC/KYB approval, live API/webhook switchover, and production SQL execution on iotuxpcqewdzvqzncpad remain gated on owner authorization",
