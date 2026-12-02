@@ -59,7 +59,39 @@ try {
   assert.equal(retry.status, 200);
   assert.equal((await retry.json()).appointmentId, appointment.appointmentId);
   assert.equal((await create({ ...payload, customerName: 'Different Guest' }, 'valid-reservation')).status, 422);
-  console.log('Public booking fixture passed: browser service selection, tenant scoping, overlap, duration, UTC persistence and replay.');
+  assert.ok(appointment.managementToken);
+  assert.equal(response.headers.get('cache-control'), 'private, no-store');
+  assert.equal((await fetch(`${origin}/api/booking/${other}`, {
+    headers: { 'x-booking-management-token': appointment.managementToken },
+  })).status, 404);
+  assert.equal((await fetch(endpoint, {
+    headers: { 'x-booking-management-token': appointment.confirmationCode },
+  })).status, 404);
+  profiles[0].opening_hours = schedule;
+  await page.goto(`${origin}/book/${workspace}#manage=${appointment.managementToken}`);
+  await page.getByRole('heading', { name: 'Appointment Confirmed' }).waitFor();
+  const nextDate = new Date(Date.parse(date) + 7 * 86400000).toISOString().slice(0, 10);
+  await page.getByLabel('New appointment date').fill(nextDate);
+  await page.getByRole('button', { name: 'Find available times' }).click();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: '09:30 - 11:00', exact: true }).click();
+  await page.getByRole('status').filter({ hasText: 'Your appointment was rescheduled.' }).waitFor();
+  const moved = tables.get('appointments').find(row => row.id === appointment.appointmentId);
+  assert.equal(moved.start_time, `${nextDate}T04:00:00.000Z`);
+  assert.equal(moved.end_time, `${nextDate}T05:30:00.000Z`);
+  assert.equal((await fetch(endpoint, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', 'x-booking-management-token': appointment.managementToken },
+    body: JSON.stringify({ action: 'reschedule', date: nextDate, startHour: '10:30', expectedStartTime: appointment.startTime }),
+  })).status, 409);
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Cancel appointment' }).click();
+  await page.getByRole('heading', { name: 'Appointment Cancelled' }).waitFor();
+  await page.reload();
+  await page.getByRole('heading', { name: 'Appointment Cancelled' }).waitFor();
+  assert.deepEqual((await (await fetch(`${endpoint}?date=${date}&service=Full%20Treatment`)).json()).availableSlots, ['10:30 - 12:00']);
+  assert.equal((await create(payload, 'valid-reservation')).status, 409);
+  console.log('Public booking fixture passed: tenant scoping, overlap, UTC persistence, booking changes and replay.');
 } finally {
   await browser?.close();
   fixture.closeAllConnections();

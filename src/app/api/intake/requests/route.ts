@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
-import { IntakeService } from '@/lib/intake/intakeService';
+import { HealthIntakeDisabledError, IntakeService } from '@/lib/intake/intakeService';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
 const CreateRequestSchema = z.object({
@@ -57,6 +57,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (err: any) {
+    if (err instanceof HealthIntakeDisabledError) return apiErrorResponse(403, 'HEALTH_INTAKE_DISABLED', err.message);
     if (String(err?.message || '').includes('not found')) {
       return apiErrorResponse(404, 'NOT_FOUND', err.message);
     }

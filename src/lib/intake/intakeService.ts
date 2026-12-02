@@ -61,6 +61,19 @@ export function hashIntakeToken(rawToken: string): string {
   return crypto.createHash('sha256').update(rawToken.trim()).digest('hex');
 }
 
+export class HealthIntakeDisabledError extends Error {
+  constructor() {
+    super('Health intake is unavailable. Contact the business directly.');
+  }
+}
+
+function assertHealthIntakeAllowed(template: { contains_health_data?: boolean; category?: string }) {
+  if ((template.contains_health_data || template.category === 'health_intake') &&
+      process.env.ENABLE_HEALTH_INTAKE !== 'true') {
+    throw new HealthIntakeDisabledError();
+  }
+}
+
 function slugify(input: string): string {
   return (
     input
@@ -295,6 +308,7 @@ export class IntakeService {
     if (tplErr || !template) {
       throw new Error('Intake template not found in selected workspace');
     }
+    assertHealthIntakeAllowed(template);
 
     const rawToken = crypto.randomBytes(24).toString('base64url');
     const tokenHash = hashIntakeToken(rawToken);
@@ -377,8 +391,11 @@ export class IntakeService {
       .from('intake_templates')
       .select('id, title, description, category, requires_signature, contains_health_data, fields, consent_text')
       .eq('id', data.template_id)
+      .eq('organization_id', data.organization_id)
+      .eq('version', data.template_version)
       .maybeSingle();
     if (!tpl) return null;
+    assertHealthIntakeAllowed(tpl);
 
     const expired = Date.parse(data.expires_at) < Date.now();
 
@@ -432,15 +449,21 @@ export class IntakeService {
 
     const { data: tpl, error: tplErr } = await supabaseAdmin
       .from('intake_templates')
-      .select('id, version, requires_signature, contains_health_data, retention_days, fields, consent_text')
+      .select('id, version, category, requires_signature, contains_health_data, retention_days, fields, consent_text')
       .eq('id', reqRow.template_id)
+      .eq('organization_id', reqRow.organization_id)
+      .eq('version', reqRow.template_version)
       .maybeSingle();
 
     if (tplErr || !tpl) {
       throw new Error('Associated intake template could not be loaded.');
     }
+    assertHealthIntakeAllowed(tpl);
 
     const fields: IntakeFieldDefinition[] = Array.isArray(tpl.fields) ? tpl.fields : [];
+    if (Object.keys(params.responses).some(key => !fields.some(field => field.key === key))) {
+      throw new Error('Intake responses contain an unknown field.');
+    }
     for (const f of fields) {
       if (f.required) {
         const val = params.responses[f.key];

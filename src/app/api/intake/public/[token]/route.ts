@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { IntakeService } from '@/lib/intake/intakeService';
+import { HealthIntakeDisabledError, IntakeService } from '@/lib/intake/intakeService';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
 const SubmitPublicIntakeSchema = z.object({
@@ -28,6 +28,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ tok
         : 'Responses are encrypted at rest and bound to your appointment record.',
     });
   } catch (err) {
+    if (err instanceof HealthIntakeDisabledError) return apiErrorResponse(403, 'HEALTH_INTAKE_DISABLED', err.message);
     return internalErrorResponse(err, 'Failed to load intake form');
   }
 }
@@ -52,11 +53,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
       signedAt: result.signedAt,
     });
   } catch (err: any) {
+    if (err instanceof HealthIntakeDisabledError) return apiErrorResponse(403, 'HEALTH_INTAKE_DISABLED', err.message);
     const msg = String(err?.message || '');
     if (msg.includes('already been submitted') || msg.includes('expired') || msg.includes('not found')) {
       return apiErrorResponse(400, 'INTAKE_UNAVAILABLE', msg);
     }
-    if (msg.includes('Required field missing') || msg.includes('Signature') || msg.includes('Consent')) {
+    if (msg.includes('Required field missing') || msg.includes('unknown field') || msg.includes('Signature') || msg.includes('Consent')) {
       return apiErrorResponse(422, 'VALIDATION_ERROR', msg);
     }
     return internalErrorResponse(err, 'Failed to submit intake form');

@@ -9,8 +9,8 @@ import { createOrResumeGuestSession } from '@/lib/chat/guestSession';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-chat-guest-token',
 };
 
 export async function OPTIONS() {
@@ -76,6 +76,55 @@ function isWidgetOriginPermitted(reqOrigin: string, allowedOrigins: string[]): b
     }
   }
   return false;
+}
+
+export async function GET(request: Request) {
+  const headers = { ...corsHeaders, 'Cache-Control': 'private, no-store' };
+  try {
+    const target = new URL(request.url).searchParams.get('organizationId');
+    const token = request.headers.get('x-chat-guest-token');
+    if (!isSupabaseAdminConfigured || !isValidUuid(target) || !token) {
+      return NextResponse.json({ error: 'Chat session unavailable.' }, { status: 404, headers });
+    }
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'anonymous';
+    if (!checkRateLimit(`chat-reads:${ip}`)) {
+      return NextResponse.json({ error: 'Please wait before checking for replies.' }, { status: 429, headers });
+    }
+    const workspaceId = (await lookupExistingOrganizationId(target, target)) || target;
+    const guest = createOrResumeGuestSession(
+      workspaceId, token, process.env.WEB_CHAT_SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY,
+    );
+    if (!guest.resumed) {
+      return NextResponse.json({ error: 'Chat session unavailable.' }, { status: 404, headers });
+    }
+    const { data: organization, error: workspaceError } = await supabaseAdmin.from('organizations')
+      .select('settings').eq('id', workspaceId).maybeSingle();
+    if (workspaceError) throw workspaceError;
+    if (!organization) {
+      return NextResponse.json({ error: 'Chat session unavailable.' }, { status: 404, headers });
+    }
+    const allowedOrigins = organization.settings?.allowedWidgetOrigins;
+    if (Array.isArray(allowedOrigins) && allowedOrigins.length &&
+        !isWidgetOriginPermitted(request.headers.get('origin') || request.headers.get('referer') || '', allowedOrigins)) {
+      return NextResponse.json({ error: 'Widget origin not authorized for this workspace.' }, { status: 403, headers });
+    }
+    const { data: conversation, error: conversationError } = await supabaseAdmin.from('conversations')
+      .select('id').eq('organization_id', workspaceId).eq('channel', 'Web')
+      .contains('metadata', { sessionId: guest.id })
+      .order('updated_at', { ascending: false }).limit(1).maybeSingle();
+    if (conversationError) throw conversationError;
+    if (!conversation) return NextResponse.json({ replies: [] }, { headers });
+
+    const { data: replies, error } = await supabaseAdmin.from('messages')
+      .select('id,content,created_at').eq('conversation_id', conversation.id)
+      .eq('role', 'human').eq('direction', 'outbound').eq('is_internal', false)
+      .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(50);
+    if (error) throw error;
+    return NextResponse.json({ replies: (replies ?? []).reverse() }, { headers });
+  } catch (err) {
+    console.error('[API /api/chat readback]', err);
+    return NextResponse.json({ error: 'Could not check for replies.' }, { status: 503, headers });
+  }
 }
 
 export async function POST(request: Request) {

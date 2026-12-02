@@ -183,6 +183,8 @@ export async function startFixture() {
       if (value.startsWith('gt.')) return Date.parse(row[key]) > Date.parse(value.slice(3));
       if (value.startsWith('lt.')) return Date.parse(row[key]) < Date.parse(value.slice(3));
       if (value.startsWith('neq.')) return String(row[key]) !== value.slice(4);
+      if (value.startsWith('cs.')) return Object.entries(JSON.parse(value.slice(3)))
+        .every(([field, expected]) => row[key]?.[field] === expected);
       if (value === 'is.null') return row[key] == null;
       if (value.startsWith('in.(')) return value.slice(4,-1).split(',').includes(String(row[key]));
       return true;

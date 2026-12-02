@@ -34,11 +34,28 @@ export async function GET() {
   function showMessage(text, mine) {
     var node = document.createElement('div'); node.className = mine ? 'bubble mine' : 'bubble'; node.textContent = text; messages.appendChild(node); messages.scrollTop = messages.scrollHeight; return node;
   }
-  toggle.addEventListener('click', function () { panel.hidden = !panel.hidden; toggle.setAttribute('aria-expanded', String(!panel.hidden)); if (!panel.hidden) input.focus(); });
+  toggle.addEventListener('click', function () { panel.hidden = !panel.hidden; toggle.setAttribute('aria-expanded', String(!panel.hidden)); if (!panel.hidden) { input.focus(); refreshReplies(); } });
   close.addEventListener('click', function () { panel.hidden = true; toggle.setAttribute('aria-expanded','false'); toggle.focus(); });
   var storageKey = 'starx-chat-guest:' + workspace;
   var guestToken = null;
+  var receivedReplies = new Set();
+  var checkingReplies = false;
   try { guestToken = window.localStorage.getItem(storageKey); } catch (_) {}
+  function refreshReplies() {
+    if (!guestToken || panel.hidden || document.hidden || checkingReplies || send.disabled) return;
+    checkingReplies = true;
+    fetch(host + '/api/chat?organizationId=' + encodeURIComponent(workspace), {
+      credentials:'omit', cache:'no-store', headers:{ 'x-chat-guest-token':guestToken }
+    }).then(function (res) { return res.ok ? res.json() : null; }).then(function (data) {
+      if (!data || !Array.isArray(data.replies)) return;
+      data.replies.forEach(function (reply) {
+        if (receivedReplies.has(reply.id)) return;
+        receivedReplies.add(reply.id);
+        showMessage('Team: ' + reply.content, false);
+      });
+    }).catch(function () {}).finally(function () { checkingReplies = false; });
+  }
+  window.setInterval(refreshReplies, 15000);
   fetch(host + '/api/chat/config?organizationId=' + encodeURIComponent(workspace), { credentials: 'omit' })
     .then(function (res) { return res.ok ? res.json() : null; })
     .then(function (data) { if (data && data.businessName) title.textContent = data.businessName;
@@ -69,7 +86,7 @@ export async function GET() {
     }).catch(function (error) {
       pending.remove();
       status.textContent = error && error.message || 'Message delivery could not be confirmed. Please retry.';
-    }).finally(function () { send.disabled = false; input.focus(); });
+    }).finally(function () { send.disabled = false; input.focus(); refreshReplies(); });
   });
 })();`;
   return new NextResponse(script, {

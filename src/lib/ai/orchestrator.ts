@@ -167,11 +167,12 @@ export class AIOrchestrator {
     // Resume signed Web guest thread by verified sessionId when available
     if (!activeConvo && !conversationId && isWebChannel && typeof event.metadata?.sessionId === 'string') {
       const sessionIdKey = event.metadata.sessionId;
-      if (isSupabaseAdminConfigured && isValidUuid(userId)) {
+      if (isSupabaseAdminConfigured && isValidUuid(userId) && isValidUuid(effectiveOrgId)) {
         const { data: guestConvo } = await supabaseAdmin
           .from('conversations')
           .select('id, status, control_mode, unread_count, lead_id')
           .eq('user_id', userId)
+          .eq('organization_id', effectiveOrgId)
           .eq('channel', 'Web')
           .contains('metadata', { sessionId: sessionIdKey })
           .order('updated_at', { ascending: false })

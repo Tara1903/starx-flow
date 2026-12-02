@@ -37,12 +37,101 @@ export default function PublicBookingPage() {
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [managementToken, setManagementToken] = useState<string | null>(null);
+  const [managementNotice, setManagementNotice] = useState<string | null>(null);
+  const [rescheduleDate, setRescheduleDate] = useState("");
+  const [rescheduleSlots, setRescheduleSlots] = useState<{ startHour: string; label: string; timezone: string }[]>([]);
   const { choice, resolvedTheme, setChoice } = usePublicSurfaceTheme();
   const [confirmed, setConfirmed] = useState<{
     confirmationCode: string;
     serviceName: string;
     startTime: string;
+    status?: string;
+    timezone?: string;
   } | null>(null);
+
+  useEffect(() => {
+    let activeRequest: AbortController | undefined;
+    const readLink = () => {
+      activeRequest?.abort();
+      const token = new URLSearchParams(window.location.hash.slice(1)).get("manage");
+      setManagementToken(token);
+      setConfirmed(null);
+      setManagementNotice(null);
+      setRescheduleDate("");
+      setRescheduleSlots([]);
+      if (!token) return;
+      const controller = new AbortController();
+      activeRequest = controller;
+      void fetch(`/api/booking/${encodeURIComponent(orgId)}`, {
+        headers: { "x-booking-management-token": token },
+        cache: "no-store",
+        signal: controller.signal,
+      }).then(async response => {
+        if (!response.ok) throw new Error("Booking management link is unavailable.");
+        const booking = await response.json();
+        if (!controller.signal.aborted) setConfirmed(booking);
+      }).catch(() => {
+        if (!controller.signal.aborted) setManagementNotice("Booking management link is unavailable. Contact the business for help.");
+      });
+    };
+    readLink();
+    window.addEventListener("hashchange", readLink);
+    return () => {
+      activeRequest?.abort();
+      window.removeEventListener("hashchange", readLink);
+    };
+  }, [orgId]);
+
+  const loadRescheduleSlots = async () => {
+    if (!managementToken || !rescheduleDate || submitting) return;
+    setSubmitting(true);
+    setManagementNotice(null);
+    setRescheduleSlots([]);
+    try {
+      const response = await fetch(`/api/booking/${encodeURIComponent(orgId)}?rescheduleDate=${encodeURIComponent(rescheduleDate)}`, {
+        headers: { "x-booking-management-token": managementToken },
+        cache: "no-store",
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error?.message || "Could not load available times.");
+      setRescheduleSlots(result.slots);
+      if (!result.slots.length) setManagementNotice("No other times are available on this date.");
+    } catch (err) {
+      setManagementNotice(err instanceof Error ? err.message : "Could not load available times.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const updateBooking = async (change: { action: "cancel" } |
+    { action: "reschedule"; date: string; startHour: string; expectedStartTime: string }) => {
+    if (!managementToken || submitting) return;
+    if (!window.confirm(change.action === "cancel" ? "Cancel this appointment?" : "Move this appointment to the selected time?")) return;
+    setSubmitting(true);
+    setManagementNotice(null);
+    try {
+      const response = await fetch(`/api/booking/${encodeURIComponent(orgId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "x-booking-management-token": managementToken },
+        body: JSON.stringify(change),
+      });
+      const booking = await response.json();
+      if (!response.ok) throw new Error(booking.error?.message || "Could not update this appointment.");
+      setConfirmed(booking);
+      setRescheduleDate("");
+      setRescheduleSlots([]);
+      if (booking.externalCancellationComplete === false) {
+        setManagementNotice("Your booking is cancelled. Contact the business if the external calendar still shows it.");
+      } else if (change.action === "reschedule") {
+        setManagementNotice("Your appointment was rescheduled.");
+      }
+    } catch (err) {
+      setManagementNotice(err instanceof Error ? err.message : "Could not confirm the update. Reload and try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -111,6 +200,10 @@ export default function PublicBookingPage() {
       if (!res.ok || !json.success) {
         setError(json?.error?.message || json?.error || "Could not complete booking.");
       } else {
+        if (typeof json.managementToken === "string") {
+          setManagementToken(json.managementToken);
+          window.history.replaceState(window.history.state, "", `#manage=${json.managementToken}`);
+        }
         setConfirmed({
           confirmationCode: json.confirmationCode,
           serviceName: json.serviceName,
@@ -154,16 +247,55 @@ export default function PublicBookingPage() {
           </div>
         </div>
 
+        {managementNotice && <p role="status" className="text-sm">{managementNotice}</p>}
         {confirmed ? (
           <div className="rounded-2xl bg-[var(--pub-surface)] border border-[var(--pub-accent-solid)] p-7 space-y-5 shadow-md">
             <div className="flex items-center gap-3">
               <CheckCircle2 className="w-7 h-7 text-[var(--pub-accent-text)]" aria-hidden="true" />
               <div>
-                <h2 className="text-lg font-semibold text-[var(--pub-text)]">Appointment Confirmed</h2>
+                <h2 className="text-lg font-semibold text-[var(--pub-text)]">
+                  {confirmed.status === "cancelled" ? "Appointment Cancelled"
+                    : confirmed.status === "completed" ? "Appointment Completed"
+                    : confirmed.status === "no_show" ? "Appointment Recorded as No-Show"
+                    : "Appointment Confirmed"}
+                </h2>
                 <p className="text-xs text-[var(--pub-secondary)] font-mono">Code: {confirmed.confirmationCode}</p>
               </div>
             </div>
 
+            {managementToken && Date.parse(confirmed.startTime) > Date.now() &&
+              (!confirmed.status || ["scheduled", "confirmed"].includes(confirmed.status)) && (
+              <div className="space-y-2 text-xs">
+                <p>Save this page address to manage your booking. Keep it private.</p>
+                <label className="block">
+                  New appointment date
+                  <input type="date" value={rescheduleDate} disabled={submitting}
+                    onChange={event => { setRescheduleDate(event.target.value); setRescheduleSlots([]); }}
+                    className="ml-2 rounded-lg border border-[var(--pub-border)] bg-[var(--pub-surface)] px-2 py-1" />
+                </label>
+                <button type="button" disabled={submitting || !rescheduleDate} onClick={() => void loadRescheduleSlots()}
+                  className="rounded-lg border border-[var(--pub-border)] px-3 py-2 font-medium disabled:opacity-50">
+                  Find available times
+                </button>
+                {rescheduleSlots.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span>{rescheduleSlots[0].timezone}</span>
+                    {rescheduleSlots.map(slot => (
+                      <button key={slot.startHour} type="button" disabled={submitting}
+                        onClick={() => void updateBooking({ action: "reschedule", date: rescheduleDate,
+                          startHour: slot.startHour, expectedStartTime: confirmed.startTime })}
+                        className="rounded-lg border border-[var(--pub-border)] px-3 py-2 font-medium disabled:opacity-50">
+                        {slot.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <button type="button" disabled={submitting} onClick={() => void updateBooking({ action: "cancel" })}
+                  className="rounded-lg border border-[var(--pub-border)] px-3 py-2 font-medium disabled:opacity-50">
+                  Cancel appointment
+                </button>
+              </div>
+            )}
             <div className="rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] p-4 text-xs space-y-1.5">
               <div className="flex justify-between gap-2">
                 <span className="text-[var(--pub-muted)]">Service</span>
@@ -171,7 +303,7 @@ export default function PublicBookingPage() {
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-[var(--pub-muted)]">Scheduled Time</span>
-                <span className="text-[var(--pub-text)] font-mono">{new Date(confirmed.startTime).toLocaleString(undefined, { timeZone: timezone })}</span>
+                <span className="text-[var(--pub-text)] font-mono">{new Date(confirmed.startTime).toLocaleString(undefined, { timeZone: confirmed.timezone || timezone })}</span>
               </div>
             </div>
 

@@ -15,6 +15,7 @@ const buildDir = await mkdtemp(path.join(tmpdir(),'starx-ux-build-'));
 const systemKeys = /^(path|pathext|systemroot|windir|temp|tmp|tmpdir|home|userprofile|appdata|localappdata|programfiles.*|systemdrive|comspec|number_of_processors|processor_architecture|lang|ssl_cert_file|node_extra_ca_certs|https?_proxy|no_proxy)$/i;
 const env = Object.fromEntries(Object.entries(process.env).filter(([k])=>systemKeys.test(k)));
 Object.assign(env,{NEXT_TELEMETRY_DISABLED:'1',NEXT_PUBLIC_SUPABASE_URL:'http://127.0.0.1:3242',SUPABASE_URL:'http://127.0.0.1:3242',NEXT_PUBLIC_SUPABASE_ANON_KEY:'local-test-anon',SUPABASE_SERVICE_ROLE_KEY:'local-test-server'});
+env.BOOKING_MANAGEMENT_SECRET = 'local-booking-fixture';
 function launch(args,cwd) {
   const child=spawn(process.execPath,args,{cwd,env,stdio:'inherit',windowsHide:true});
   const done=new Promise((resolve,reject)=>{child.on('error',reject);child.on('exit',code=>resolve(code));});

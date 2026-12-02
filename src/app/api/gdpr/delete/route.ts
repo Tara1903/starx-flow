@@ -55,13 +55,17 @@ export async function POST(request: NextRequest) {
       if (!isValidUuid(orgId)) {
         return NextResponse.json({ error: 'Verified workspace required for customer erasure' }, { status: 403 });
       }
+      if (auth.session.role !== 'owner' && auth.session.role !== 'admin') {
+        return NextResponse.json({ error: 'An administrator must authorize customer erasure' }, { status: 403 });
+      }
 
-      const { data: leadRow } = await supabaseAdmin
+      const { data: leadRow, error: lookupError } = await supabaseAdmin
         .from('leads')
         .select('id, organization_id')
         .eq('id', leadId)
         .eq('organization_id', orgId)
         .maybeSingle();
+      if (lookupError) throw new Error('Customer erasure could not verify the selected record');
 
       if (!leadRow) {
         return NextResponse.json(
@@ -70,21 +74,29 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // Erase special-category intake submissions & requests, memories, consents, conversations & lead
-      await supabaseAdmin
-        .from('intake_submissions')
-        .update({ encrypted_responses: '[ERASED]', signature_value: '[ERASED]', erased_at: new Date().toISOString() })
-        .eq('organization_id', orgId)
-        .eq('lead_id', leadId);
-      await supabaseAdmin.from('intake_requests').delete().eq('organization_id', orgId).eq('lead_id', leadId);
-      await supabaseAdmin.from('agent_memories').delete().eq('organization_id', orgId).eq('lead_id', leadId);
-      await supabaseAdmin.from('consent_logs').delete().eq('lead_id', leadId);
-      await supabaseAdmin.from('crm_sequence_enrollments').delete().eq('organization_id', orgId).eq('lead_id', leadId);
-      await supabaseAdmin.from('crm_activities').delete().eq('organization_id', orgId).eq('lead_id', leadId);
-      await supabaseAdmin.from('conversations').delete().eq('organization_id', orgId).eq('lead_id', leadId);
+      // Keep the lead available for a retry until each dependent operation succeeds.
+      const steps = [
+        ['sequence enrollments', supabaseAdmin.from('crm_sequence_enrollments').delete().eq('organization_id', orgId).eq('lead_id', leadId)],
+        ['consent records', supabaseAdmin.from('consent_logs').delete().eq('lead_id', leadId)],
+        ['intake submissions', supabaseAdmin.from('intake_submissions').delete().eq('organization_id', orgId).eq('lead_id', leadId)],
+        ['intake requests', supabaseAdmin.from('intake_requests').delete().eq('organization_id', orgId).eq('lead_id', leadId)],
+        ['agent memories', supabaseAdmin.from('agent_memories').delete().eq('organization_id', orgId).eq('lead_id', leadId)],
+        ['CRM activities', supabaseAdmin.from('crm_activities').delete().eq('organization_id', orgId).eq('lead_id', leadId)],
+        ['conversations', supabaseAdmin.from('conversations').delete().eq('organization_id', orgId).eq('lead_id', leadId)],
+        ['order anonymization', supabaseAdmin.from('orders')
+          .update({ lead_id: null, customer_name: 'Erased Customer', customer_phone: null, customer_email: null })
+          .eq('organization_id', orgId).eq('lead_id', leadId)],
+      ] as const;
 
-      // Retain statutory financial order/invoice rows while unlinking customer PII reference
-      await supabaseAdmin.from('orders').update({ lead_id: null, customer_name: 'Erased Customer', customer_phone: null, customer_email: null }).eq('organization_id', orgId).eq('lead_id', leadId);
+      for (const [step, request] of steps) {
+        const { error } = await request;
+        if (error) {
+          console.error('[Customer erasure] Incomplete step', step, error.code);
+          return NextResponse.json({
+            error: 'Customer erasure is incomplete. Retry from the same workspace.',
+          }, { status: 503 });
+        }
+      }
 
       const { error: leadDelErr } = await supabaseAdmin
         .from('leads')
@@ -100,8 +112,8 @@ export async function POST(request: NextRequest) {
         success: true,
         scope: 'customer',
         erasedLeadId: leadId,
-        retentionException: 'Statutory order/invoice totals preserved without customer PII.',
-        message: 'Customer personal records and encrypted intake submissions permanently erased.',
+        retentionException: 'Order totals preserved with the customer contact fields cleared.',
+        message: 'The customer record, linked conversations and intake submissions were erased.',
       });
     }
 

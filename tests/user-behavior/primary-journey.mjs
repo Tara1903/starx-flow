@@ -1,6 +1,6 @@
 // Uses only the disposable Supabase HTTP fixture and a local Next production build.
 import assert from 'node:assert/strict';
-import { email, failures, password, personalWorkspace, startFixture, tables } from './fixture.mjs';
+import { email, failures, invitedWorkspace, password, personalWorkspace, startFixture, tables } from './fixture.mjs';
 
 const origin = 'http://127.0.0.1:3243';
 const fixture = await startFixture();
@@ -44,6 +44,24 @@ try {
   const stored = tables.get('conversations')?.find(row => row.id === conversation.conversationId);
   assert.equal(stored?.organization_id, personalWorkspace.id);
   assert.equal(stored?.control_mode, 'human');
+  const reply = (content, isInternal) => fetch(origin + `/api/conversations/${conversation.conversationId}/messages`, {
+    method: 'POST', headers, body: JSON.stringify({ content, isInternal }),
+  });
+  assert.equal((await reply('Private staff note', true)).status, 200);
+  assert.equal((await reply('We can help with your appointment.', false)).status, 200);
+  const readReplies = (organizationId, guestToken, referer) => fetch(origin + '/api/chat?organizationId=' + organizationId, {
+    headers: { 'x-chat-guest-token': guestToken, ...(referer ? { referer } : {}) },
+  });
+  assert.ok(conversation.guestToken);
+  const inbox = await readReplies(personalWorkspace.id, conversation.guestToken);
+  assert.equal(inbox.status, 200);
+  assert.equal(inbox.headers.get('cache-control'), 'private, no-store');
+  assert.deepEqual((await inbox.json()).replies.map(message => message.content), ['We can help with your appointment.']);
+  assert.equal((await readReplies(invitedWorkspace.id, conversation.guestToken)).status, 404);
+  assert.equal((await readReplies(personalWorkspace.id, conversation.guestToken + 'invalid')).status, 404);
+  tables.get('organizations').find(row => row.id === personalWorkspace.id).settings = { allowedWidgetOrigins: ['company.example.test'] };
+  assert.equal((await readReplies(personalWorkspace.id, conversation.guestToken, 'https://other.example.test/')).status, 403);
+  assert.equal((await readReplies(personalWorkspace.id, conversation.guestToken, 'https://company.example.test/')).status, 200);
   const usage = await fetch(origin + '/api/usage/summary', { headers });
   assert.equal(usage.status, 200);
   assert.equal((await usage.json()).summary.metrics.web_chat_messages.currentUsage, 1);

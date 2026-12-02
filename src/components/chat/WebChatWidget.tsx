@@ -70,6 +70,46 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
       .catch(() => {});
   }, [effectiveOrgId]);
 
+  useEffect(() => {
+    if (!isOpen || !guestToken || isLoading) return;
+    const controller = new AbortController();
+    let inFlight = false;
+    const refreshReplies = async () => {
+      if (document.hidden || inFlight) return;
+      inFlight = true;
+      try {
+        const response = await fetch(`/api/chat?organizationId=${encodeURIComponent(effectiveOrgId)}`, {
+          headers: { "x-chat-guest-token": guestToken },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const { replies } = await response.json() as { replies: { id: string; content: string; created_at: string }[] };
+        if (controller.signal.aborted || !replies.length) return;
+        setMessages(previous => {
+          const seen = new Set(previous.map(message => message.id));
+          const arrivals: ChatMessage[] = replies.filter(reply => !seen.has(reply.id)).map(reply => ({
+            id: reply.id,
+            sender: "ai",
+            text: `Team: ${reply.content}`,
+            timestamp: new Date(reply.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          }));
+          return arrivals.length ? [...previous, ...arrivals] : previous;
+        });
+      } catch {
+        // Keep the current conversation visible during temporary connection loss.
+      } finally {
+        inFlight = false;
+      }
+    };
+    void refreshReplies();
+    const timer = window.setInterval(refreshReplies, 15000);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+    };
+  }, [effectiveOrgId, guestToken, isLoading, isOpen]);
+
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };

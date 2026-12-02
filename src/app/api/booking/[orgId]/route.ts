@@ -10,6 +10,7 @@ import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/l
 import { appointmentConfirmationCode, readAppointmentReplay } from '@/lib/booking/appointmentReservation';
 import { isValidCalendarDate, nextWorkspaceDate, publicSchedule, serviceDuration } from '@/lib/booking/publicSchedule';
 import { CalendarSyncService } from '@/lib/integrations/calendar/calendarSyncService';
+import { authorizedBookingId, bookingManagementToken } from '@/lib/booking/managementToken';
 import {
   canonicalPayloadDigest,
   extractIdempotencyKey,
@@ -56,6 +57,19 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ orgI
     const workspace = await resolveBookingWorkspace(orgId);
     if (!workspace) return apiErrorResponse(404, 'BOOKING_NOT_FOUND', 'This booking calendar is unavailable.');
     const { organizationId: resolvedOrg, userId } = workspace;
+    const manageToken = req.headers.get('x-booking-management-token');
+    if (manageToken) {
+      const appointment = await readManagedAppointment(resolvedOrg, manageToken);
+      if (!appointment) return apiErrorResponse(404, 'BOOKING_NOT_FOUND', 'Booking management link is unavailable.');
+      const rescheduleDate = new URL(req.url).searchParams.get('rescheduleDate');
+      if (rescheduleDate) {
+        if (!isValidCalendarDate(rescheduleDate)) return apiErrorResponse(422, 'VALIDATION_ERROR', 'Choose a valid date.');
+        const slots = await bookingChangeSlots(workspace, appointment, rescheduleDate);
+        if (!slots) return rescheduleUnavailable();
+        return NextResponse.json({ slots }, { headers: privateBookingHeaders });
+      }
+      return managedResponse(appointment);
+    }
     const profile = await BusinessProfileService.getProfile(resolvedOrg, userId, true);
 
     const { searchParams } = new URL(req.url);
@@ -144,8 +158,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ org
         success: true, appointmentId: appointment.id, confirmationCode: appointmentConfirmationCode(appointment.id),
         startTime: new Date(appointment.start_time).toISOString(), endTime: new Date(appointment.end_time).toISOString(),
         serviceName: appointment.service_name,
+        managementToken: bookingManagementToken(resolvedOrg, appointment.id),
         amountEur: verifiedPriceEur, paymentLink: null, deduplicated: true,
-      });
+      }, { headers: privateBookingHeaders });
     }
     if (!matchedService && (profile.services?.length || serviceName.toLowerCase() !== 'consultation')) {
       return apiErrorResponse(422, 'INVALID_SERVICE', 'Choose an available service.');
@@ -227,11 +242,130 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ org
       startTime,
       endTime,
       serviceName: confirmedService,
+      managementToken: bookingManagementToken(resolvedOrg, appointmentId),
       amountEur: verifiedPriceEur,
       paymentLink: null,
       deduplicated,
-    }, { status: deduplicated ? 200 : 201 });
+    }, { status: deduplicated ? 200 : 201, headers: privateBookingHeaders });
   } catch (err) {
     return internalErrorResponse(err, 'Failed to confirm public booking');
+  }
+}
+
+const managedFields = 'id,status,start_time,end_time,service_name,timezone,customer_name,customer_phone,customer_email';
+const privateBookingHeaders = { 'Cache-Control': 'private, no-store' };
+
+async function readManagedAppointment(organizationId: string, token: string) {
+  const id = authorizedBookingId(organizationId, token);
+  if (!id) return null;
+  const { data, error } = await supabaseAdmin.from('appointments').select(managedFields)
+    .eq('organization_id', organizationId).eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+function managedResponse(appointment: { id: string; status: string; start_time: string; service_name: string; timezone: string }, externalCancellationComplete?: boolean) {
+  return NextResponse.json({
+    success: true, status: appointment.status, startTime: appointment.start_time,
+    serviceName: appointment.service_name, timezone: appointment.timezone,
+    confirmationCode: appointmentConfirmationCode(appointment.id), externalCancellationComplete,
+  }, { headers: privateBookingHeaders });
+}
+
+const BookingChangeSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('cancel') }).strict(),
+  z.object({
+    action: z.literal('reschedule'),
+    date: z.string().refine(isValidCalendarDate),
+    startHour: z.string().regex(/^\d{2}:\d{2}$/),
+    expectedStartTime: z.iso.datetime({ offset: true }),
+  }).strict(),
+]);
+
+function rescheduleUnavailable() {
+  return apiErrorResponse(409, 'RESCHEDULE_UNAVAILABLE', 'Contact the business to reschedule this appointment.');
+}
+
+async function bookingChangeSlots(
+  workspace: { organizationId: string; userId: string },
+  appointment: { id: string; status: string; start_time: string; end_time: string },
+  date: string,
+) {
+  if (!['scheduled', 'confirmed'].includes(appointment.status) || Date.parse(appointment.start_time) <= Date.now()) return null;
+  const { organizationId, userId } = workspace;
+  const [{ data: mappings, error }, connections, profile] = await Promise.all([
+    supabaseAdmin.from('external_calendar_events').select('appointment_id')
+      .eq('organization_id', organizationId).eq('appointment_id', appointment.id).neq('status', 'cancelled').limit(1),
+    CalendarSyncService.getActiveConnections(organizationId, true),
+    BusinessProfileService.getProfile(organizationId, userId, true),
+  ]);
+  if (error) throw error;
+  // Connected calendars need a coordinated provider change to keep both reservations correct.
+  if (mappings?.length || connections.length) return null;
+  const duration = (Date.parse(appointment.end_time) - Date.parse(appointment.start_time)) / 60_000;
+  if (!Number.isInteger(duration) || duration <= 0) return null;
+  const candidates = publicSchedule(profile, date, duration)
+    .filter(slot => Date.parse(slot.startTime) !== Date.parse(appointment.start_time));
+  const availability = await CalendarSyncService.checkAvailability({
+    organizationId, date, requestedSlots: candidates, excludeAppointmentId: appointment.id,
+  });
+  if (availability.hasConnectedCalendar) return null;
+  return candidates.filter((_, index) => availability.slots[index].available)
+    .map(slot => ({ ...slot, timezone: profile.timezone }));
+}
+
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ orgId: string }> }) {
+  try {
+    const { orgId } = await params;
+    const token = req.headers.get('x-booking-management-token') || '';
+    const body = BookingChangeSchema.safeParse(await req.json().catch(() => null));
+    if (!body.success) return zodValidationError(body.error, 'Invalid booking action');
+    const workspace = await resolveBookingWorkspace(orgId);
+    const current = workspace && await readManagedAppointment(workspace.organizationId, token);
+    if (!workspace || !current) return apiErrorResponse(404, 'BOOKING_NOT_FOUND', 'Booking management link is unavailable.');
+    const { organizationId } = workspace;
+    const action = body.data;
+    if (action.action === 'reschedule') {
+      if (Date.parse(action.expectedStartTime) !== Date.parse(current.start_time)) {
+        return apiErrorResponse(409, 'BOOKING_CHANGED', 'This appointment changed. Reload and try again.');
+      }
+      const slots = await bookingChangeSlots(workspace, current, action.date);
+      if (!slots) return rescheduleUnavailable();
+      const slot = slots.find(candidate => candidate.startHour === action.startHour);
+      if (!slot) return apiErrorResponse(409, 'BOOKING_CONFLICT', 'Choose another available time.');
+
+      const { data: updated, error } = await supabaseAdmin.from('appointments')
+        .update({ start_time: slot.startTime, end_time: slot.endTime, timezone: slot.timezone, updated_at: new Date().toISOString() })
+        .eq('organization_id', organizationId).eq('id', current.id).eq('status', current.status)
+        .eq('start_time', current.start_time).eq('end_time', current.end_time).gt('start_time', new Date().toISOString())
+        .select(managedFields).maybeSingle();
+      if (error?.code === '23P01') return apiErrorResponse(409, 'BOOKING_CONFLICT', 'Choose another available time.');
+      if (error) throw error;
+      if (!updated) return apiErrorResponse(409, 'BOOKING_CHANGED', 'This appointment changed. Reload and try again.');
+      if (updated.customer_phone || updated.customer_email) {
+        await ReceptionistJobScheduler.scheduleAppointmentReminder({
+          organizationId, appointmentId: updated.id, customerName: updated.customer_name,
+          customerPhone: updated.customer_phone, customerEmail: updated.customer_email,
+          serviceName: updated.service_name, startTime: updated.start_time,
+        }).catch(() => console.warn('[Booking] Could not queue rescheduled appointment reminder.'));
+      }
+      return managedResponse(updated);
+    }
+    if (current.status === 'cancelled') {
+      return managedResponse(current, await CalendarSyncService.cancelExternalAppointment(current.id, organizationId).catch(() => false));
+    }
+    if (!['scheduled', 'confirmed'].includes(current.status) || Date.parse(current.start_time) <= Date.now()) {
+      return apiErrorResponse(409, 'BOOKING_CLOSED', 'This appointment can no longer be cancelled online.');
+    }
+    const { data, error } = await supabaseAdmin.from('appointments')
+      .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+      .eq('organization_id', organizationId).eq('id', current.id).eq('status', current.status)
+      .eq('start_time', current.start_time).gt('start_time', new Date().toISOString())
+      .select(managedFields).maybeSingle();
+    if (error) throw error;
+    if (!data) return apiErrorResponse(409, 'BOOKING_CHANGED', 'This appointment changed. Reload and try again.');
+    return managedResponse(data, await CalendarSyncService.cancelExternalAppointment(current.id, organizationId).catch(() => false));
+  } catch (err) {
+    return internalErrorResponse(err, 'Failed to update appointment');
   }
 }

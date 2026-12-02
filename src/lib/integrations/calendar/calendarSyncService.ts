@@ -25,6 +25,7 @@ export interface AvailabilityCheckOptions {
   date: string; // YYYY-MM-DD
   durationMinutes?: number;
   timeZone?: string;
+  excludeAppointmentId?: string;
   requestedSlots?: Array<Pick<CalendarSlot, 'startTime' | 'endTime'>>;
 }
 
@@ -436,7 +437,7 @@ export class CalendarSyncService {
     hasConnectedCalendar: boolean;
     activeProvider?: CalendarProvider;
   }> {
-    const { organizationId, date, durationMinutes = 60, requestedSlots } = options;
+    const { organizationId, date, durationMinutes = 60, requestedSlots, excludeAppointmentId } = options;
 
     // Define standard business hour slots: 09:00 - 18:00
     const slotTimes = ['09:00', '10:00', '11:00', '12:00', '14:00', '15:00', '16:00', '17:00'];
@@ -462,6 +463,7 @@ export class CalendarSyncService {
           .lt('start_time', dayEnd)
           .gt('end_time', dayStart);
         query = requestedSlots ? query.in('status', ['scheduled', 'confirmed']) : query.neq('status', 'cancelled');
+        if (excludeAppointmentId) query = query.neq('id', excludeAppointmentId);
         const { data: dbApts, error } = await query;
         if (error && requestedSlots) throw error;
 

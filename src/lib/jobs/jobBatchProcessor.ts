@@ -3,6 +3,7 @@ import { ReceptionistJobScheduler } from './receptionistJobScheduler';
 import { OutboundDispatcher } from '../inbox/outboundDispatcher';
 import { CrmSequenceService } from '../crm/sequenceService';
 import { isSupabaseAdminConfigured } from '../supabaseAdmin';
+import { canDispatchQueuedMarketing } from './queuedMarketingConsent';
 
 export const DEFAULT_MAX_DURATION_MS = 25000;
 export const DEFAULT_BATCH_SIZE = 25;
@@ -12,7 +13,7 @@ export const DEFAULT_LEASE_SECONDS = 60;
 export interface ProcessedJobOutcome {
   jobId: string;
   jobType: string;
-  status: 'completed' | 'failed';
+  status: 'completed' | 'failed' | 'suppressed';
   error?: string;
 }
 
@@ -90,6 +91,10 @@ export async function processDueJobBatch(options?: {
         job,
         workerId,
         async (channel: string, recipient: string, payload: any) => {
+          if (!await canDispatchQueuedMarketing(job)) return { success: true, suppressed: true };
+          if (Date.parse(job.claimExpiresAt ?? '') <= Date.now()) {
+            return { success: false, error: 'Job lease expired before dispatch.' };
+          }
           if (
             [
               'appointment_reminder',
@@ -133,7 +138,7 @@ export async function processDueJobBatch(options?: {
         }
       );
 
-      if (job.jobType === 'lead_followup' && job.payload?.enrollmentId &&
+      if (!processResult.suppressed && job.jobType === 'lead_followup' && job.payload?.enrollmentId &&
         (processResult.completed || processResult.terminalFailure)) {
         await CrmSequenceService.onSequenceJobOutcome(
           job,
@@ -144,7 +149,7 @@ export async function processDueJobBatch(options?: {
 
       if (processResult.success && processResult.completed) {
         succeeded++;
-        results.push({ jobId: job.id, jobType: job.jobType, status: 'completed' });
+        results.push({ jobId: job.id, jobType: job.jobType, status: processResult.suppressed ? 'suppressed' : 'completed' });
       } else {
         failed++;
         results.push({

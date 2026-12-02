@@ -228,7 +228,7 @@ export class ReceptionistJobScheduler {
     // If appointment is sooner than notice window, schedule immediately (in 1 minute)
     const effectiveScheduledFor = reminderTime.getTime() > Date.now() ? reminderTime : new Date(Date.now() + 60000);
 
-    const idempotencyKey = `reminder:${appointmentId}:${hoursNotice}h:${recipient}`;
+    const idempotencyKey = `reminder:${appointmentId}:${apptDate.toISOString()}:${hoursNotice}h:${recipient}`;
 
     return await this.scheduleJob({
       organizationId,
@@ -409,8 +409,8 @@ export class ReceptionistJobScheduler {
   static async processJob(
     job: ReceptionistJob,
     workerId: string = job.workerId || 'default-worker',
-    dispatcher?: (channel: string, recipient: string, payload: any) => Promise<{ success: boolean; messageId?: string; error?: string }>
-  ): Promise<{ success: boolean; completed: boolean; terminalFailure?: boolean; error?: string }> {
+    dispatcher?: (channel: string, recipient: string, payload: any) => Promise<{ success: boolean; suppressed?: boolean; messageId?: string; error?: string }>
+  ): Promise<{ success: boolean; completed: boolean; suppressed?: boolean; terminalFailure?: boolean; error?: string }> {
     // 1. Verify lease ownership prior to dispatch (Lease Fencing)
     const now = Date.now();
     if (job.workerId !== workerId) {
@@ -420,23 +420,28 @@ export class ReceptionistJobScheduler {
       return { success: false, completed: false, error: 'FENCING VIOLATION: Lease expired before dispatch' };
     }
 
-    let suppressReminder = false;
+    let suppressed = false;
     try {
       // 2. Execute side effect
       if (dispatcher && isSupabaseAdminConfigured && job.jobType === 'appointment_reminder') {
         const { data: appointment, error } = await supabaseAdmin.from('appointments')
-          .select('status').eq('id', job.targetId).eq('organization_id', job.organizationId).maybeSingle();
+          .select('status,start_time').eq('id', job.targetId).eq('organization_id', job.organizationId).maybeSingle();
         if (error) throw new Error('Could not verify the appointment before sending its reminder');
-        suppressReminder = appointment?.status !== 'confirmed' && appointment?.status !== 'scheduled';
+        suppressed = appointment?.status !== 'confirmed' && appointment?.status !== 'scheduled';
+        if (appointment) {
+          const scheduledStart = Date.parse(appointment.start_time);
+          suppressed ||= scheduledStart <= Date.now() || scheduledStart !== Date.parse(job.payload?.startTime);
+        }
         if (Date.parse(job.claimExpiresAt) <= Date.now()) {
           return { success: false, completed: false, error: 'Job lease expired while verifying the appointment' };
         }
       }
-      if (dispatcher && !suppressReminder) {
+      if (dispatcher && !suppressed) {
         const dispatchRes = await dispatcher(job.channel, job.recipient, job.payload);
         if (!dispatchRes.success) {
           throw new Error(dispatchRes.error || 'Outbound dispatch failed');
         }
+        suppressed = dispatchRes.suppressed === true;
       }
 
     } catch (error) {
@@ -477,15 +482,15 @@ export class ReceptionistJobScheduler {
       this.inMemoryJobs.set(job.id, {
         ...job, status: 'completed', completedAt, claimExpiresAt: null, updatedAt: completedAt,
       });
-      this.executedJobOutbox.push({
+      if (!suppressed) this.executedJobOutbox.push({
         jobId: job.id, channel: job.channel, recipient: job.recipient, payload: job.payload, sentAt: completedAt,
       });
     }
-    if (!suppressReminder) await UsageService.recordUsage({
+    if (!suppressed) await UsageService.recordUsage({
       userId: job.organizationId, organizationId: job.organizationId, metricType: 'workflow_executions',
       quantity: 1, idempotencyKey: `usage:job:${job.id}`,
     }).catch(() => console.warn('[ReceptionistJobScheduler] Could not record completed job usage.'));
-    return { success: true, completed: true };
+    return { success: true, completed: true, suppressed };
   }
 
   private static mapDbRowToJob(row: any): ReceptionistJob {
