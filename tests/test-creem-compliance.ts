@@ -152,7 +152,7 @@ async function run() {
 
   ResendEmailAdapter.clearSimulated();
   const prevResendKey = process.env.RESEND_API_KEY;
-  process.env.RESEND_API_KEY = 're_simulated_compliance_test';
+  process.env.RESEND_API_KEY = 're_simulated';
   try {
     const adapter = new ResendEmailAdapter();
     const simDelivery = await adapter.sendEmail({
