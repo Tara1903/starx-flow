@@ -2,8 +2,45 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ResendEmailAdapter } from '@/lib/integrations/email/resendEmailAdapter';
 import { receiveResendEmail } from '@/lib/integrations/email/receiveResendEmail';
 import { readEmailPayload } from '@/lib/integrations/email/readEmailPayload';
+import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 
 const maxNotificationBytes = 256 * 1024;
+
+const deliveryRank: Record<string, number> = { sent: 1, delivered: 2, failed: 3 };
+
+async function reconcileDeliveryStatus(payload: any) {
+  if (!isSupabaseAdminConfigured) return 0;
+  const emailId = typeof payload?.data?.email_id === 'string'
+    ? payload.data.email_id
+    : typeof payload?.data?.id === 'string' ? payload.data.id : '';
+  if (!emailId) return 0;
+  const nextStatus = payload.type === 'email.delivered'
+    ? 'delivered'
+    : payload.type === 'email.bounced' || payload.type === 'email.complained'
+      ? 'failed'
+      : 'sent';
+  const { data: rows, error } = await supabaseAdmin.from('messages')
+    .select('id,status').eq('external_message_id', emailId).limit(25);
+  // Delivery webhooks are acknowledgements from Resend; an unavailable inbox
+  // projection must not cause repeated provider retries. The next status event
+  // can reconcile the row once the database is available again.
+  if (error) {
+    console.warn('[Resend Webhook] Delivery status could not be reconciled.');
+    return 0;
+  }
+  let updated = 0;
+  for (const row of rows ?? []) {
+    if ((deliveryRank[nextStatus] || 0) <= (deliveryRank[String(row.status)] || 0)) continue;
+    const { error: updateError } = await supabaseAdmin.from('messages').update({ status: nextStatus })
+      .eq('id', row.id).eq('external_message_id', emailId);
+    if (updateError) {
+      console.warn('[Resend Webhook] Delivery status update failed.');
+      continue;
+    }
+    updated++;
+  }
+  return updated;
+}
 
 export async function POST(req: NextRequest) {
   if (!['svix-id', 'svix-timestamp', 'svix-signature'].every(header => req.headers.get(header))) {
@@ -36,7 +73,12 @@ export async function POST(req: NextRequest) {
       if (status === 'quarantined') console.warn('[Resend Webhook] Received email did not pass intake validation.');
       return NextResponse.json({ status }, { status: status === 'quarantined' ? 202 : 200 });
     }
+    if (payload?.type === 'email.sent' || payload?.type === 'email.delivered' || payload?.type === 'email.delivery_delayed') {
+      const updated = await reconcileDeliveryStatus(payload);
+      return NextResponse.json({ status: 'delivery_reconciled', updated });
+    }
     if (payload?.type === 'email.bounced' || payload?.type === 'email.complained') {
+      await reconcileDeliveryStatus(payload);
       const result = await adapter.processInboundWebhook(payload);
       return NextResponse.json({ status: result.status }, { status: result.status === 'quarantined' ? 202 : 200 });
     }
