@@ -82,6 +82,25 @@ export function SignupModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const storeOauthError = useAuthStore((state) => state.oauthError);
+  const clearOAuthError = useAuthStore((state) => state.clearOAuthError);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const search = new URLSearchParams(window.location.search);
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const urlError =
+      search.get("oauth_error") ||
+      hash.get("error_description") ||
+      search.get("error_description") ||
+      hash.get("error") ||
+      search.get("error") ||
+      storeOauthError;
+    if (urlError) {
+      setSubmitError(urlError.replace(/\+/g, " ").trim());
+      clearOAuthError();
+    }
+  }, [storeOauthError, clearOAuthError]);
   const [isSuccess, setIsSuccess] = useState(false);
 
   // 8-Digit OTP States

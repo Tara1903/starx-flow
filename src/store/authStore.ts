@@ -112,6 +112,7 @@ export interface UserProfile {
 interface AuthState {
   isLoggedIn: boolean;
   isLoading: boolean;
+  oauthError: string | null;
   user: UserProfile | null;
   workflows: Workflow[];
   connectedChannels: ConnectedChannel[];
@@ -157,6 +158,7 @@ interface AuthState {
   ) => Promise<{ error: string | null; user?: UserProfile; isNewUser?: boolean; confirmationRequired?: boolean }>;
   logout: () => Promise<void>;
   initSession: () => Promise<void>;
+  clearOAuthError: () => void;
   requestPasswordReset: (email: string, redirectTo?: string) => Promise<{ error: string | null }>;
   completePasswordReset: (newPassword: string) => Promise<{ error: string | null }>;
 
@@ -350,7 +352,104 @@ const DEFAULT_WORKFLOWS: Workflow[] = [
 ];
 
 let isInitSessionRunning = false;
+let pendingInitSession = false;
 let sessionGeneration = 0;
+
+function readOAuthParamsFromWindow(): { hasCallbackToken: boolean; oauthError: string | null } {
+  if (typeof window === 'undefined') {
+    return { hasCallbackToken: false, oauthError: null };
+  }
+  const search = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const rawErr =
+    hash.get('error_description') ||
+    search.get('error_description') ||
+    search.get('oauth_error') ||
+    hash.get('error') ||
+    search.get('error');
+  const hasCallbackToken = Boolean(
+    hash.get('access_token') ||
+    hash.get('refresh_token') ||
+    search.get('code')
+  );
+  return {
+    hasCallbackToken,
+    oauthError: rawErr ? rawErr.replace(/\+/g, ' ').trim() : null,
+  };
+}
+
+async function applyAuthenticatedSession(session: { user?: any } | null, generation: number): Promise<boolean> {
+  if (!session?.user) return false;
+  syncAccessTokenCookie().catch(() => {});
+
+  let profile: any = null;
+  for (let i = 0; i < 3; i++) {
+    const { data } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', session.user.id)
+      .single();
+
+    if (data) {
+      profile = data;
+      break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  }
+
+  if (generation !== sessionGeneration) return false;
+
+  if (profile) {
+    const onboardingComplete = !!profile.onboarding_complete;
+    useAuthStore.setState({
+      isLoggedIn: true,
+      isLoading: false,
+      oauthError: null,
+      user: {
+        id: profile.id,
+        name: profile.owner_name,
+        email: profile.email || session.user.email || '',
+        businessName: profile.business_name,
+        businessType: profile.business_type,
+        role: profile.role,
+        onboardingComplete,
+      },
+    });
+
+    const state = useAuthStore.getState();
+    state.fetchWorkflows().catch(console.error);
+    state.fetchChannels().catch(console.error);
+    state.fetchLogs().catch(console.error);
+    state.fetchChartData().catch(console.error);
+    useAgentStore.getState().fetchAgents().catch(console.error);
+    useAgentStore.getState().fetchMemories().catch(console.error);
+    useVoiceStore.getState().fetchCalls().catch(console.error);
+    useBusinessStore.getState().fetchBusinessMemories().catch(console.error);
+    useBusinessStore.getState().fetchBusinessGoals().catch(console.error);
+    return true;
+  }
+
+  const metaName =
+    session.user.user_metadata?.full_name ||
+    session.user.user_metadata?.name ||
+    session.user.user_metadata?.owner_name ||
+    'User';
+  useAuthStore.setState({
+    isLoggedIn: true,
+    isLoading: false,
+    oauthError: null,
+    user: {
+      id: session.user.id,
+      name: String(metaName),
+      email: session.user.email || '',
+      businessName: 'My Business',
+      businessType: 'Other',
+      role: 'owner',
+      onboardingComplete: false,
+    },
+  });
+  return true;
+}
 function clearSignedOutSession() {
   sessionGeneration++;
   // Clear potentially cached onboarding state to avoid cross-account contamination
@@ -387,7 +486,9 @@ function clearSignedOutSession() {
 export const useAuthStore = create<AuthState>((set, get) => ({
   isLoggedIn: false,
   isLoading: true,
+  oauthError: null,
   user: null,
+  clearOAuthError: () => set({ oauthError: null }),
   workflows: DEFAULT_WORKFLOWS,
   connectedChannels: DEFAULT_CHANNELS,
   chartData: [
@@ -405,6 +506,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   /* ─── INIT SESSION (call on app mount) ─── */
   initSession: async () => {
+    const initialUrl = readOAuthParamsFromWindow();
+    if (initialUrl.oauthError) {
+      set({ oauthError: initialUrl.oauthError });
+    }
+
     // Check if cached or test user profile is stored locally
     try {
       if (typeof window !== 'undefined') {
@@ -426,99 +532,55 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return;
     }
 
-    if (isInitSessionRunning) return;
+    if (isInitSessionRunning) {
+      pendingInitSession = true;
+      return;
+    }
     isInitSessionRunning = true;
     const generation = sessionGeneration;
 
     try {
-      // Add a 15 second timeout to getSession to prevent deadlocks
-      const sessionPromise = supabase.auth.getSession();
-      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 15000));
-      
-      const result = await Promise.race([sessionPromise, timeoutPromise]) as any;
-      const session = result?.data?.session;
+      const urlAfter = readOAuthParamsFromWindow();
+      const timeoutMs = initialUrl.hasCallbackToken || urlAfter.hasCallbackToken ? 15000 : 12000;
+      const result = await Promise.race([
+        supabase.auth.getSession(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs)),
+      ]) as { data?: { session?: { user?: any } | null } };
+      let session = result?.data?.session ?? null;
 
-      if (session?.user) {
-        syncAccessTokenCookie().catch(() => {});
-        // Fetch profile with a short retry mechanism to handle race condition with DB trigger
-        let profile: any = null;
-        for (let i = 0; i < 3; i++) {
-          const { data } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', session.user.id)
-            .single();
-          
-          if (data) {
-            profile = data;
-            break;
-          }
-          // wait 500ms before retrying
-          await new Promise(resolve => setTimeout(resolve, 500));
+      // In PKCE or hash callback flows, give Supabase client one extra tick if URL code/token was detected
+      if (!session?.user && (initialUrl.hasCallbackToken || urlAfter.hasCallbackToken)) {
+        const code = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('code') : null;
+        if (code) {
+          const exchanged = await supabase.auth.exchangeCodeForSession(code).catch(() => null);
+          session = exchanged?.data?.session ?? null;
         }
-
-        if (generation !== sessionGeneration) return;
-        if (profile) {
-          const onboardingComplete = !!profile.onboarding_complete;
-
-          set({
-            isLoggedIn: true,
-            isLoading: false,
-            user: {
-              id: profile.id,
-              name: profile.owner_name,
-              email: profile.email || session.user.email || '',
-              businessName: profile.business_name,
-              businessType: profile.business_type,
-              role: profile.role,
-              onboardingComplete,
-            },
-          });
-
-          // Fetch workflows, channels, and logs asynchronously without awaiting to prevent UI blocking
-          get().fetchWorkflows().catch(console.error);
-          get().fetchChannels().catch(console.error);
-          get().fetchLogs().catch(console.error);
-          get().fetchChartData().catch(console.error);
-          useAgentStore.getState().fetchAgents().catch(console.error);
-          useAgentStore.getState().fetchMemories().catch(console.error);
-          useVoiceStore.getState().fetchCalls().catch(console.error);
-          useBusinessStore.getState().fetchBusinessMemories().catch(console.error);
-          useBusinessStore.getState().fetchBusinessGoals().catch(console.error);
-          return;
-        } else {
-          // If profile fetch completely failed but we have a valid auth session,
-          // don't log the user out! Provide a fallback so they stay logged in.
-          console.warn('[StarX Auth] Profile fetch failed after 3 retries, but auth session is valid. Using fallback profile.');
-          set({
-            isLoggedIn: true,
-            isLoading: false,
-            user: {
-              id: session.user.id,
-              name: 'User',
-              email: session.user.email || '',
-              businessName: 'My Business',
-              businessType: 'Other',
-              role: 'user',
-              onboardingComplete: false,
-            },
-          });
-          return;
+        if (!session?.user) {
+          await new Promise((resolve) => setTimeout(resolve, 350));
+          const retry = await supabase.auth.getSession().catch(() => null);
+          session = retry?.data?.session ?? null;
         }
+      }
+
+      if (await applyAuthenticatedSession(session, generation)) {
+        return;
       }
     } catch (e) {
       console.error('[StarX Auth] Session init error:', e);
     } finally {
       isInitSessionRunning = false;
+      if (pendingInitSession) {
+        pendingInitSession = false;
+        void get().initSession();
+      }
     }
 
-    // Only set logged out if we don't already have a session active
-    if (!get().user) {
+    // Only set logged out if we don't already have a session active and aren't waiting for queued re-init
+    if (!pendingInitSession && !get().user) {
       set({ isLoggedIn: false, isLoading: false });
-    } else {
+    } else if (!pendingInitSession) {
       set({ isLoading: false });
     }
-
   },
 
   /* ─── 8-CHARACTER OTP AUTHENTICATION ─── */
@@ -1163,11 +1225,12 @@ export function setupAuthListener() {
 
   const { data: { subscription } } = supabase.auth.onAuthStateChange(
     (event, session) => {
-      if (event === 'SIGNED_IN' && session?.user && useAuthStore.getState().user?.id !== session.user.id) {
-        // Let Supabase release its auth lock before reading the new session.
+      if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') && session?.user && useAuthStore.getState().user?.id !== session.user.id) {
         const generation = sessionGeneration;
         setTimeout(() => {
-          if (generation === sessionGeneration) void useAuthStore.getState().initSession();
+          if (generation === sessionGeneration) {
+            void applyAuthenticatedSession(session, generation);
+          }
         }, 0);
       } else if (event === 'SIGNED_OUT') {
         clearSignedOutSession();

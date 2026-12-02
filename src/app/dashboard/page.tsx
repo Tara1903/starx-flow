@@ -15,6 +15,7 @@ export default function Dashboard() {
   const router = useRouter();
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
   const isLoading = useAuthStore((s) => s.isLoading);
+  const oauthError = useAuthStore((s) => s.oauthError);
   const user = useAuthStore((s) => s.user);
   const [scope, setScope] = useState<WorkspaceSelection | null>(null);
   const [error, setError] = useState('');
@@ -38,9 +39,30 @@ export default function Dashboard() {
     (!activeScope.organizationId || activeScope.role === 'owner');
   useEffect(() => {
     if (isLoading) return;
-    if (!isLoggedIn) router.replace("/login?returnUrl=/dashboard");
-    else if (needsOnboarding) router.replace("/setup/welcome");
-  }, [isLoading, isLoggedIn, needsOnboarding, router]);
+    if (!isLoggedIn) {
+      if (typeof window !== 'undefined') {
+        const search = new URLSearchParams(window.location.search);
+        const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+        const pendingOAuthToken = Boolean(hash.get('access_token') || hash.get('refresh_token') || search.get('code'));
+        if (pendingOAuthToken && !oauthError && !hash.get('error') && !search.get('error')) {
+          return;
+        }
+        const errMsg =
+          oauthError ||
+          hash.get('error_description') ||
+          search.get('error_description') ||
+          hash.get('error') ||
+          search.get('error');
+        if (errMsg) {
+          router.replace(`/login?returnUrl=/dashboard&oauth_error=${encodeURIComponent(errMsg.replace(/\+/g, ' '))}`);
+          return;
+        }
+      }
+      router.replace("/login?returnUrl=/dashboard");
+    } else if (needsOnboarding) {
+      router.replace("/setup/welcome");
+    }
+  }, [isLoading, isLoggedIn, needsOnboarding, oauthError, router]);
 
   const switchWorkspace = async (organizationId: string) => {
     setSwitching(true);
