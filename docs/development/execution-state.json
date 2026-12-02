@@ -106,12 +106,12 @@
   },
   "currentPhase": "06",
   "currentTask": "Owner-confirmed Google Calendar and Microsoft Outlook verification recorded; external customer rescheduling reconciliation is deployed while preserving the existing provider implementations.",
-  "nextAction": "Complete remaining WhatsApp Cloud API, Instagram, Facebook Messenger, Resend, Gemini/NVIDIA and AI Workforce workflows, then consolidate and deploy the Firebase/mobile work. Activate Creem separately after merchant approval.",
+  "nextAction": "Continue NVIDIA-backed AI Workforce, Agent Fleet, Lead Finder, knowledge retrieval and business automation completion; keep Meta paused, replace Gemini credentials later, and consolidate Firebase/mobile work. Activate Creem separately after merchant approval.",
   "productionApplicationCheckpoint": {
     "date": "2026-12-02",
-    "githubMain": "2f53fd63d05b7c0c44de38c84cddbea7c9f2ed50",
-    "productionDeployment": "Vercel production promotion for c7e7d5b completed; Supabase ai-processor deployed with active provider models; public /api/health returned 200.",
-    "fixtureEvidence": "The clean production build, lint, SEO, integrity, intake retention and health intake disclosure checks passed for the release line. Guest transcript recovery, audited intake decryption, privacy export restrictions and external calendar rescheduling are deployed. Owner confirmed Google Calendar and Microsoft Outlook verification; no repeat testing is required. Live synthetic probes: Resend outbound accepted with provider receipt 01a237fc-7b3a-7c01; NVIDIA inference returned chat completion receipt chatcmpl-3e1953dd-. Meta rejected the configured token as expired and Gemini rejected the configured key as invalid."
+    "githubMain": "2daeb0f",
+    "productionDeployment": "Vercel production promotion for e481350 completed; Supabase ai-processor deployed with active provider models; public /api/health returned 200.",
+    "fixtureEvidence": "The clean production build, lint, SEO, integrity, intake retention and health intake disclosure checks passed for the release line. Guest transcript recovery, audited intake decryption, privacy export restrictions and external calendar rescheduling are deployed. Owner confirmed Google Calendar and Microsoft Outlook verification; no repeat testing is required. Production Resend evidence: email.received event received:78f34a45-44cb-4424-bd2a-a970aba38af0 is processed for organization 215ae89e-80bc-40f8-89e4-5dfd1254ddbe, and the resulting Email conversation/message is persisted in human handoff mode. Full AIProvider.executeAgent execution through NVIDIA succeeded with appointment tool execution (checkCalendarAvailability) and an operational trace."
   },
   "productionDatabaseCheckpoint": {
     "date": "2026-12-02",
@@ -158,6 +158,8 @@
     "Update active Next Gemini defaults and label new knowledge embeddings with their model. Legacy vectors use lexical search.",
     "Align the Supabase ai-processor Gemini and NVIDIA defaults with the active provider models and deploy the function.",
     "Run bounded live synthetic provider probes: Resend outbound accepted with a provider receipt and NVIDIA inference returned a chat completion; Meta token expiry and Gemini key rejection recorded as exact owner actions.",
+    "Verify owner-sent Resend email.received webhook, production tenant routing, durable Email inbox persistence and human handoff synchronization.",
+    "Execute AIProvider Workforce path through NVIDIA with appointment-role tool calling and trace evidence.",
     "Persist per-owner onboarding drafts through Supabase RLS and upsert",
     "Accept team invites through one transactional service-only RPC preserving existing membership role",
     "Update remaining vulnerable dependencies",
@@ -371,9 +373,7 @@
     "Supported Gemini project access and provider tool behavior have fixture evidence only",
     "Existing knowledge vectors need reindexing before semantic ranking",
     "Legacy Edge AI processor still needs deployment inventory and retirement or hardening",
-    "New hosted signup invite delivery and OAuth require separate Resend/Auth validation",
-    "Standard Resend staff intake needs controlled hosted receiving and a staff reply test",
-    "Ambiguous provider send outcomes and hosted worker recovery still need verified delivery receipts",
+    "Hosted signup OAuth callback allowlist and recovery identity validation still require owner confirmation",
     "Creem Merchant KYC/KYB approval, live API/webhook switchover, and production SQL execution on iotuxpcqewdzvqzncpad remain gated on owner authorization",
     "Guest chat counts admitted requests, including downstream failures. Other quota-bearing producers still need atomic enforcement and retry semantics.",
     "One unisolated CRM test attempted hosted CRUD using local environment entries and returned 500; its result is excluded from verified evidence. Subsequent CRM tests default to fixture-only."
