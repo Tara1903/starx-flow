@@ -5,6 +5,7 @@
 
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
+import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import {
   DEFAULT_BATCH_SIZE,
   DEFAULT_MAX_DURATION_MS,
@@ -66,12 +67,15 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
     requestedMaxDuration > 0 ? Math.min(requestedMaxDuration, DEFAULT_MAX_DURATION_MS) : DEFAULT_MAX_DURATION_MS;
 
   try {
-    const summary = await processDueJobBatch({
-      batchSize,
-      maxDurationMs,
-      workerPrefix: 'cron-worker',
-    });
-    return NextResponse.json(summary, { status: 200 });
+    const [summary, retention] = await Promise.all([
+      processDueJobBatch({ batchSize, maxDurationMs, workerPrefix: 'cron-worker' }),
+      supabaseAdmin.rpc('purge_expired_intake_submissions', { p_limit: 100 }),
+    ]);
+    if (retention.error || typeof retention.data !== 'number') {
+      console.error('[Cron] Intake retention cleanup failed.', retention.error?.code);
+      return NextResponse.json({ ...summary, success: false, intakeRetention: 'failed' }, { status: 503 });
+    }
+    return NextResponse.json({ ...summary, intakeSubmissionsPurged: retention.data }, { status: 200 });
   } catch {
     return NextResponse.json(
       {

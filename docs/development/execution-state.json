@@ -118,7 +118,8 @@
     "date": "2026-12-02",
     "migrationLedger": ["20261111203000"],
     "catalog": "Production already has the validated booking exclusion and the inspected intake, mobile, queue, billing and guarded usage objects. An absent ledger entry does not establish that SQL is missing.",
-    "backup": "Supabase listed no managed recovery point and PITR is disabled. The linked dump attempt failed at temporary database role authentication. No production SQL or migration ledger writes performed."
+    "backup": "Supabase listed no managed recovery point and PITR is disabled. The linked dump attempt failed at temporary database role authentication. No production SQL or migration ledger writes performed.",
+    "pendingIntakeRetention": "The service-role-only intake retention RPC and cron integration pass local PostgreSQL checks including rollback and replay. Release the migration and workflow together after verifying a current recoverable backup."
   },
   "databaseEnvironmentDecision": {
     "decisionDate": "2026-12-01",
