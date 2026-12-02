@@ -291,20 +291,17 @@ function rescheduleUnavailable() {
 
 async function bookingChangeSlots(
   workspace: { organizationId: string; userId: string },
-  appointment: { id: string; status: string; start_time: string; end_time: string },
+  appointment: { id: string; status: string; start_time: string; end_time: string; customer_name?: string | null; customer_email?: string | null; customer_phone?: string | null },
   date: string,
 ) {
   if (!['scheduled', 'confirmed'].includes(appointment.status) || Date.parse(appointment.start_time) <= Date.now()) return null;
   const { organizationId, userId } = workspace;
-  const [{ data: mappings, error }, connections, profile] = await Promise.all([
+  const [{ error }, profile] = await Promise.all([
     supabaseAdmin.from('external_calendar_events').select('appointment_id')
       .eq('organization_id', organizationId).eq('appointment_id', appointment.id).neq('status', 'cancelled').limit(1),
-    CalendarSyncService.getActiveConnections(organizationId, true),
     BusinessProfileService.getProfile(organizationId, userId, true),
   ]);
   if (error) throw error;
-  // Connected calendars need a coordinated provider change to keep both reservations correct.
-  if (mappings?.length || connections.length) return null;
   const duration = (Date.parse(appointment.end_time) - Date.parse(appointment.start_time)) / 60_000;
   if (!Number.isInteger(duration) || duration <= 0) return null;
   const candidates = publicSchedule(profile, date, duration)
@@ -312,7 +309,6 @@ async function bookingChangeSlots(
   const availability = await CalendarSyncService.checkAvailability({
     organizationId, date, requestedSlots: candidates, excludeAppointmentId: appointment.id,
   });
-  if (availability.hasConnectedCalendar) return null;
   return candidates.filter((_, index) => availability.slots[index].available)
     .map(slot => ({ ...slot, timezone: profile.timezone }));
 }
@@ -337,14 +333,26 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ or
       const slot = slots.find(candidate => candidate.startHour === action.startHour);
       if (!slot) return apiErrorResponse(409, 'BOOKING_CONFLICT', 'Choose another available time.');
 
+      const externalUpdated = await CalendarSyncService.rescheduleExternalAppointment(current, organizationId, slot.startTime, slot.endTime, slot.timezone);
+      if (!externalUpdated) return apiErrorResponse(502, 'CALENDAR_SYNC_FAILED', 'The connected calendar could not be updated. Your appointment was not changed.');
+
       const { data: updated, error } = await supabaseAdmin.from('appointments')
         .update({ start_time: slot.startTime, end_time: slot.endTime, timezone: slot.timezone, updated_at: new Date().toISOString() })
         .eq('organization_id', organizationId).eq('id', current.id).eq('status', current.status)
         .eq('start_time', current.start_time).eq('end_time', current.end_time).gt('start_time', new Date().toISOString())
         .select(managedFields).maybeSingle();
-      if (error?.code === '23P01') return apiErrorResponse(409, 'BOOKING_CONFLICT', 'Choose another available time.');
-      if (error) throw error;
-      if (!updated) return apiErrorResponse(409, 'BOOKING_CHANGED', 'This appointment changed. Reload and try again.');
+      if (error?.code === '23P01') {
+        await CalendarSyncService.rescheduleExternalAppointment(current, organizationId, current.start_time, current.end_time, current.timezone).catch(() => undefined);
+        return apiErrorResponse(409, 'BOOKING_CONFLICT', 'Choose another available time.');
+      }
+      if (error) {
+        await CalendarSyncService.rescheduleExternalAppointment(current, organizationId, current.start_time, current.end_time, current.timezone).catch(() => undefined);
+        throw error;
+      }
+      if (!updated) {
+        await CalendarSyncService.rescheduleExternalAppointment(current, organizationId, current.start_time, current.end_time, current.timezone).catch(() => undefined);
+        return apiErrorResponse(409, 'BOOKING_CHANGED', 'This appointment changed. Reload and try again.');
+      }
       await queueAndroidAlert({ organizationId, entityId: updated.id, eventId: `${updated.id}:${slot.startTime}`,
         eventType: 'appointment_update' }).catch(() => console.warn('[Booking] Could not queue an Android alert.'));
       if (updated.customer_phone || updated.customer_email) {

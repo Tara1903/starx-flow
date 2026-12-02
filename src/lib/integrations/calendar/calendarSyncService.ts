@@ -706,6 +706,70 @@ export class CalendarSyncService {
     return allCancelled;
   }
 
+  /** Updates every provider event mapped to an appointment before the internal booking moves. */
+  static async rescheduleExternalAppointment(
+    appointment: Pick<Appointment, 'id' | 'customer_name' | 'customer_email' | 'customer_phone'>,
+    organizationId: string,
+    startTime: string,
+    endTime: string,
+    timeZone?: string,
+  ): Promise<boolean> {
+    const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
+    const mappings: Array<{ provider: CalendarProvider; externalEventId: string; externalCalendarId?: string | null }> = [];
+    if (isSupabaseAdminConfigured) {
+      const { data, error } = await client.from('external_calendar_events')
+        .select('provider,external_event_id,external_calendar_id')
+        .eq('organization_id', organizationId).eq('appointment_id', appointment.id).neq('status', 'cancelled');
+      if (error) return false;
+      mappings.push(...(data ?? []).map(row => ({
+        provider: row.provider as CalendarProvider,
+        externalEventId: row.external_event_id,
+        externalCalendarId: row.external_calendar_id,
+      })));
+    }
+    const memory = this.inMemoryExternalEvents.get(`${organizationId}:${appointment.id}`) ?? [];
+    for (const event of memory) {
+      if (event.status !== 'cancelled' && !mappings.some(m => m.provider === event.provider && m.externalEventId === event.externalEventId)) {
+        mappings.push(event);
+      }
+    }
+    if (!mappings.length) return true;
+    const connections = await this.getActiveConnections(organizationId, true).catch((): ConnectedCalendarRecord[] => []);
+    const event: Partial<CreateCalendarEventInput> = {
+      title: `StarX: ${appointment.customer_name || 'Customer'} Consultation`,
+      description: `Appointment confirmed via StarX-Flow.\nCustomer: ${appointment.customer_name}\nPhone: ${appointment.customer_phone || 'N/A'}\nEmail: ${appointment.customer_email || 'N/A'}`,
+      startTime, endTime, timeZone,
+      attendees: appointment.customer_email ? [{ email: appointment.customer_email, name: appointment.customer_name || undefined }] : [],
+    };
+    let allUpdated = true;
+    for (const mapping of mappings) {
+      const connection = connections.find(conn => conn.provider === mapping.provider &&
+        (!mapping.externalCalendarId || conn.calendarRecordId === mapping.externalCalendarId) &&
+        (!mapping.externalCalendarId || conn.externalCalendarId === mapping.externalCalendarId));
+      let updated = false;
+      try {
+        if (!connection) throw new Error('Calendar connection not found');
+        const token = await this.resolveValidAccessToken(connection);
+        await this.getAdapter(mapping.provider).updateEvent(token, mapping.externalCalendarId || connection.externalCalendarId, mapping.externalEventId, event);
+        updated = true;
+      } catch (error) {
+        console.warn('[CalendarSyncService] Failed to reschedule external event:', error);
+      }
+      if (updated && isSupabaseAdminConfigured) {
+        const { error } = await client.from('external_calendar_events').update({ sync_status: 'synced', last_synced_at: new Date().toISOString() })
+          .eq('organization_id', organizationId).eq('appointment_id', appointment.id)
+          .eq('provider', mapping.provider).eq('external_event_id', mapping.externalEventId);
+        if (error) updated = false;
+      }
+      if (isSupabaseAdminConfigured) {
+        await client.from('integration_sync_logs').insert({ organization_id: organizationId, provider: mapping.provider,
+          action: 'calendar_reschedule', status: updated ? 'success' : 'error', details: { appointmentId: appointment.id, externalEventId: mapping.externalEventId, startTime, endTime } });
+      }
+      allUpdated = allUpdated && updated;
+    }
+    return allUpdated;
+  }
+
   /**
    * Refreshes an expired connection access token when needed and persists the update.
    */
