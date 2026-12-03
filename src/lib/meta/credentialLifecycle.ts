@@ -85,6 +85,66 @@ export function evaluateMetaPermissionLeastPrivilege(
   };
 }
 
+/**
+ * Subscribes a Facebook Page (used for Messenger and/or linked Instagram DMs) to the StarX Flow Meta App
+ * so page webhook events (`messages`, `messaging_postbacks`, `message_deliveries`, `message_reads`) are delivered.
+ */
+export async function subscribeMetaPageToApp(params: {
+  pageId: string;
+  pageAccessToken: string;
+  fields?: string[];
+}): Promise<{ subscribed: boolean; error?: string }> {
+  const pageId = String(params.pageId || '').trim();
+  const pageAccessToken = String(params.pageAccessToken || '').trim();
+  if (!/^\d+$/.test(pageId) || !pageAccessToken) {
+    return { subscribed: false, error: 'Valid numeric Page ID and Page Access Token required' };
+  }
+
+  // Skip upstream Graph API calls for simulated or unit-test tokens
+  if (
+    pageAccessToken.startsWith('test_') ||
+    pageAccessToken.startsWith('EAA_test') ||
+    pageAccessToken.includes('simulated')
+  ) {
+    return { subscribed: false, error: 'Skipped for non-production test credential' };
+  }
+
+  const subscribedFields = (
+    params.fields && params.fields.length > 0
+      ? params.fields
+      : ['messages', 'messaging_postbacks', 'messaging_optins', 'message_deliveries', 'message_reads']
+  ).join(',');
+
+  try {
+    const graphVer = getWhatsAppGraphVersion();
+    const res = await fetch(
+      `https://graph.facebook.com/${graphVer}/${encodeURIComponent(pageId)}/subscribed_apps`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${pageAccessToken}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({ subscribed_fields: subscribedFields }).toString(),
+        signal: AbortSignal.timeout(8000),
+      }
+    );
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      return {
+        subscribed: false,
+        error: errData?.error?.message || `HTTP ${res.status}`,
+      };
+    }
+
+    const data = await res.json().catch(() => ({}));
+    return { subscribed: data?.success !== false };
+  } catch (err: any) {
+    return { subscribed: false, error: err?.message || 'Page subscription request failed' };
+  }
+}
+
 export async function recordMetaCredentialAudit(params: {
   organizationId: string;
   actorUserId?: string | null;

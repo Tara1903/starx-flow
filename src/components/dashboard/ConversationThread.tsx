@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import {
   MessageCircle,
+  MessageSquare,
   Phone,
   Instagram,
   Globe,
@@ -47,6 +48,7 @@ const CHANNEL_ICON: Record<string, React.ReactNode> = {
   WhatsApp: <MessageCircle className="w-3.5 h-3.5" strokeWidth={1.65} />,
   SMS: <Phone className="w-3.5 h-3.5" strokeWidth={1.65} />,
   Instagram: <Instagram className="w-3.5 h-3.5" strokeWidth={1.65} />,
+  Messenger: <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.65} />,
   Email: <Mail className="w-3.5 h-3.5" strokeWidth={1.65} />,
   Web: <Globe className="w-3.5 h-3.5" strokeWidth={1.65} />,
 };
@@ -127,7 +129,7 @@ function renderStatusIndicator(msg: Message, channel?: string) {
     );
   }
   return (
-    <span className="inline-flex items-center gap-0.5 text-[#8c9890]" title={channel === "Email" ? "Sent to email provider" : "Sent to WhatsApp"}>
+    <span className="inline-flex items-center gap-0.5 text-[#8c9890]" title={channel === "Email" ? "Sent to email provider" : `Sent to ${channel || "WhatsApp"}`}>
       <Check className="w-3.5 h-3.5" />
       {channel === "Email" && <span>Sent</span>}
     </span>

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { MessageCircle, Phone, Instagram, Globe, Mail, Search } from "lucide-react";
+import { MessageCircle, MessageSquare, Phone, Instagram, Globe, Mail, Search } from "lucide-react";
 import { useDashboardStore, type ConversationThread } from "../../store/dashboardStore";
 import {
   CONSOLE_INPUT,
@@ -13,6 +13,7 @@ const CHANNEL_ICON: Record<string, React.ReactNode> = {
   WhatsApp: <MessageCircle className="w-3.5 h-3.5" strokeWidth={1.65} />,
   SMS: <Phone className="w-3.5 h-3.5" strokeWidth={1.65} />,
   Instagram: <Instagram className="w-3.5 h-3.5" strokeWidth={1.65} />,
+  Messenger: <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.65} />,
   Email: <Mail className="w-3.5 h-3.5" strokeWidth={1.65} />,
   Web: <Globe className="w-3.5 h-3.5" strokeWidth={1.65} />,
 };
@@ -23,7 +24,7 @@ export function ConversationList() {
   const selectConversation = useDashboardStore((s) => s.selectConversation);
 
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"All" | "WhatsApp" | "Instagram" | "SMS" | "Email" | "Web">("All");
+  const [filter, setFilter] = useState<"All" | "WhatsApp" | "Instagram" | "Messenger" | "SMS" | "Email" | "Web">("All");
 
   const filteredThreads = conversations.filter((thread) => {
     const matchesFilter = filter === "All" || thread.channel?.toLowerCase() === filter.toLowerCase();
@@ -78,8 +79,8 @@ export function ConversationList() {
           />
         </div>
 
-        <div className="grid grid-cols-3 gap-1 bg-[#080a09] border border-[#edf0ee]/[0.06] rounded-lg p-1 text-[11px]">
-          {(["All", "WhatsApp", "Instagram", "SMS", "Email", "Web"] as const).map((opt) => (
+        <div className="flex flex-wrap gap-1 bg-[#080a09] border border-[#edf0ee]/[0.06] rounded-lg p-1 text-[11px]">
+          {(["All", "WhatsApp", "Instagram", "Messenger", "SMS", "Email", "Web"] as const).map((opt) => (
             <button
               type="button"
               key={opt}

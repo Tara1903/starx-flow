@@ -121,6 +121,7 @@ val StarXStatusInfo = Color(0xFF3B82F6)       // Informational / Scheduled
 // Channel Identity Colors
 val StarXChannelWhatsApp = Color(0xFF25D366)
 val StarXChannelInstagram = Color(0xFFE1306C)
+val StarXChannelMessenger = Color(0xFF0084FF)
 val StarXChannelEmail = Color(0xFF3B82F6)
 val StarXChannelSMS = Color(0xFF8B5CF6)
 val StarXChannelWeb = Color(0xFF10B981)

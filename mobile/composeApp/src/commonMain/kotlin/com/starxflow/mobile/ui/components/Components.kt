@@ -55,6 +55,7 @@ import com.starxflow.mobile.ui.theme.StarXBorderActive
 import com.starxflow.mobile.ui.theme.StarXBorderEmerald
 import com.starxflow.mobile.ui.theme.StarXChannelEmail
 import com.starxflow.mobile.ui.theme.StarXChannelInstagram
+import com.starxflow.mobile.ui.theme.StarXChannelMessenger
 import com.starxflow.mobile.ui.theme.StarXChannelSMS
 import com.starxflow.mobile.ui.theme.StarXChannelWeb
 import com.starxflow.mobile.ui.theme.StarXChannelWhatsApp
@@ -501,6 +502,7 @@ fun StatusIndicator(
             StarXStatusError to status.replaceFirstChar { it.uppercase() }
         "whatsapp" -> StarXChannelWhatsApp to "WhatsApp"
         "instagram" -> StarXChannelInstagram to "Instagram"
+        "messenger" -> StarXChannelMessenger to "Messenger"
         "email" -> StarXChannelEmail to "Email"
         "sms" -> StarXChannelSMS to "SMS"
         "web" -> StarXChannelWeb to "Web Chat"
@@ -575,6 +577,7 @@ fun StarXAvatar(
             val channelColor = when (channel.lowercase()) {
                 "whatsapp" -> StarXChannelWhatsApp
                 "instagram" -> StarXChannelInstagram
+                "messenger" -> StarXChannelMessenger
                 "email" -> StarXChannelEmail
                 "sms" -> StarXChannelSMS
                 else -> StarXGreen

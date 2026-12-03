@@ -413,6 +413,106 @@ async function main() {
     }
   });
 
+  await check('subscribeMetaPageToApp & Messenger connect enforce auth, Page subscription, and webhook receipts', async () => {
+    const lifecycleMod = await import('../src/lib/meta/credentialLifecycle');
+    const messengerConnectMod = await import('../src/app/api/integrations/messenger/connect/route');
+    const fbWebhookMod = await import('../src/app/api/integrations/facebook/webhook/route');
+
+    const badSub = await lifecycleMod.subscribeMetaPageToApp({ pageId: 'not-numeric', pageAccessToken: 'tok' });
+    assert.equal(badSub.subscribed, false);
+
+    const skippedSub = await lifecycleMod.subscribeMetaPageToApp({
+      pageId: '102938475610293',
+      pageAccessToken: 'test_simulated_token_1234',
+    });
+    assert.equal(skippedSub.subscribed, false);
+
+    setTestStaffSession(null);
+    const unauthGet = await messengerConnectMod.GET(
+      new NextRequest('http://localhost/api/integrations/messenger/connect')
+    );
+    assert.equal(unauthGet.status, 401);
+
+    setTestStaffSession({ user: { id: 'staff-1', email: 's@test.io' }, organizationId: 'org-msg', role: 'staff' });
+    const staffPost = await messengerConnectMod.POST(
+      new NextRequest('http://localhost/api/integrations/messenger/connect', {
+        method: 'POST',
+        body: JSON.stringify({ pageId: '102938475610293', pageAccessToken: 'EAA_MOCK_FB_PAGE_TOKEN_123456' }),
+      })
+    );
+    assert.equal(staffPost.status, 403);
+
+    setTestStaffSession({ user: { id: 'admin-1', email: 'a@test.io' }, organizationId: 'org-msg', role: 'admin' });
+    const badPost = await messengerConnectMod.POST(
+      new NextRequest('http://localhost/api/integrations/messenger/connect', {
+        method: 'POST',
+        body: JSON.stringify({ pageId: '' }),
+      })
+    );
+    assert.equal(badPost.status, 400);
+
+    const originalFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = (async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/102938475610293/subscribed_apps')) {
+          return new Response(JSON.stringify({ success: true }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        return new Response(JSON.stringify({ error: { message: 'Unexpected URL' } }), { status: 404 });
+      }) as typeof fetch;
+
+      const okPost = await messengerConnectMod.POST(
+        new NextRequest('http://localhost/api/integrations/messenger/connect', {
+          method: 'POST',
+          body: JSON.stringify({
+            pageId: '102938475610293',
+            pageAccessToken: 'EAA_MOCK_FB_PAGE_TOKEN_123456',
+            pageName: 'StarX Flow Official',
+          }),
+        })
+      );
+      assert.equal(okPost.status, 200);
+      const okJson = await okPost.json();
+      assert.equal(okJson.success, true);
+      assert.equal(okJson.pageSubscribed, true);
+    } finally {
+      globalThis.fetch = originalFetch;
+      setTestStaffSession(null);
+    }
+
+    const secret = process.env.META_APP_SECRET!;
+    const deliveryPayload = JSON.stringify({
+      object: 'page',
+      entry: [
+        {
+          id: '102938475610293',
+          time: Date.now(),
+          messaging: [
+            {
+              sender: { id: 'psid_999' },
+              recipient: { id: '102938475610293' },
+              delivery: { mids: ['m_delivery_1'], watermark: Date.now() },
+            },
+          ],
+        },
+      ],
+    });
+    const sig = 'sha256=' + crypto.createHmac('sha256', secret).update(deliveryPayload).digest('hex');
+    const webhookRes = await fbWebhookMod.POST(
+      new NextRequest('http://localhost/api/integrations/facebook/webhook', {
+        method: 'POST',
+        headers: { 'x-hub-signature-256': sig },
+        body: deliveryPayload,
+      })
+    );
+    assert.equal(webhookRes.status, 200);
+    const webhookJson = await webhookRes.json();
+    assert.equal(webhookJson.ok, true);
+  });
+
   console.log('----------------------------------------------------------------');
   console.log(`META FINALIZATION VERIFICATION: ${passed}/${passed + failed} PASSED (${failed} FAILED)`);
   console.log('================================================================\n');

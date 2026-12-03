@@ -5,6 +5,11 @@ import { CredentialEncryption } from '@/lib/security/encryption';
 import { InstagramAdapter } from '@/lib/integrations/instagram/instagramAdapter';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { maskSecretToken } from '@/lib/integrations/whatsapp/whatsappCloudProvider';
+import {
+  INTERNAL_PLATFORM_ORG_ID,
+  recordMetaCredentialAudit,
+  subscribeMetaPageToApp,
+} from '@/lib/meta/credentialLifecycle';
 
 /**
  * Returns active Instagram Business connection status for the authenticated organization.
@@ -162,11 +167,31 @@ export async function POST(req: NextRequest) {
     pageAccessToken,
   });
 
+  const subTargetPageId = pageId || (igAccountId ? '' : primaryAccountId);
+  const pageSub = subTargetPageId
+    ? await subscribeMetaPageToApp({
+        pageId: subTargetPageId,
+        pageAccessToken,
+      })
+    : { subscribed: false, error: 'Instagram Business ID provided without Page ID' };
+
+  await recordMetaCredentialAudit({
+    organizationId,
+    actorUserId: userId,
+    provider: 'instagram',
+    action: 'meta_credential_connected',
+    accountIdentifier: primaryAccountId,
+    tokenMask: maskSecretToken(pageAccessToken),
+    tier: organizationId === INTERNAL_PLATFORM_ORG_ID ? 'internal_platform' : 'tenant_oauth',
+    details: { pageId: pageId || null, pageSubscribed: pageSub.subscribed },
+  });
+
   return NextResponse.json({
     success: true,
     pageId: pageId || primaryAccountId,
     igAccountId: igAccountId || primaryAccountId,
     pageName: resolvedName,
+    pageSubscribed: pageSub.subscribed,
     status: 'connected',
   });
 }

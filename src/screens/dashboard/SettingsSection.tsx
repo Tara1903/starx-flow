@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import {
   User, Building, Mail, Check, RefreshCw,
   Key, LogOut, Download, Trash2, ShieldCheck, Globe, AlertTriangle,
-  Calendar, Instagram, CheckCircle2, ExternalLink, Layers, Unlink, CreditCard,
+  Calendar, Instagram, MessageCircle, MessageSquare, CheckCircle2, ExternalLink, Layers, Unlink, CreditCard,
   FileSignature, Plus, Copy
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -69,6 +69,16 @@ export function SettingsSection() {
   const [igInputPageId, setIgInputPageId] = useState("");
   const [igInputToken, setIgInputToken] = useState("");
   const [igConnecting, setIgConnecting] = useState(false);
+  const [messengerConnected, setMessengerConnected] = useState(false);
+  const [messengerPageId, setMessengerPageId] = useState("");
+  const [messengerPageName, setMessengerPageName] = useState("");
+  const [showMessengerModal, setShowMessengerModal] = useState(false);
+  const [fbInputPageId, setFbInputPageId] = useState("");
+  const [fbInputPageName, setFbInputPageName] = useState("");
+  const [fbInputToken, setFbInputToken] = useState("");
+  const [fbConnecting, setFbConnecting] = useState(false);
+  const [whatsappConnected, setWhatsappConnected] = useState(false);
+  const [whatsappLabel, setWhatsappLabel] = useState("");
   const [actionNotice, setActionNotice] = useState<{ type: "success" | "error" | "info"; message: string } | null>(null);
   const [intakeTemplates, setIntakeTemplates] = useState<any[]>([]);
   const [intakeRequests, setIntakeRequests] = useState<any[]>([]);
@@ -228,22 +238,53 @@ export function SettingsSection() {
 
       try {
         const headers = await getAccessHeaders();
-        const igRes = await fetch("/api/integrations/instagram/connect", { headers });
-        if (igRes.ok) {
+        const [igRes, fbRes, metaCredsRes] = await Promise.all([
+          fetch("/api/integrations/instagram/connect", { headers }).catch(() => null),
+          fetch("/api/integrations/messenger/connect", { headers }).catch(() => null),
+          fetch("/api/meta/credentials", { headers }).catch(() => null),
+        ]);
+
+        if (igRes?.ok) {
           const igData = await igRes.json();
           if (igData?.connected) {
             const label = igData.username || igData.pageId || igData.igAccountId || "connected";
             setInstagramConnected(true);
             setInstagramPageId(label);
-            return;
+          } else {
+            setInstagramConnected(false);
+            setInstagramPageId("");
           }
-          setInstagramConnected(false);
-          setInstagramPageId("");
-          return;
+        }
+
+        if (fbRes?.ok) {
+          const fbData = await fbRes.json();
+          if (fbData?.connected) {
+            setMessengerConnected(true);
+            setMessengerPageId(fbData.pageId || "");
+            setMessengerPageName(fbData.pageName || fbData.accountName || fbData.pageId || "Connected");
+          } else {
+            setMessengerConnected(false);
+            setMessengerPageId("");
+            setMessengerPageName("");
+          }
+        }
+
+        if (metaCredsRes?.ok) {
+          const metaData = await metaCredsRes.json();
+          const wa = Array.isArray(metaData?.credentials)
+            ? metaData.credentials.find((c: any) => c.provider === "whatsapp")
+            : null;
+          if (wa?.connected) {
+            setWhatsappConnected(true);
+            setWhatsappLabel(wa.accountName || wa.accountIdentifier || "Configured");
+          }
         }
       } catch {
         setInstagramConnected(false);
         setInstagramPageId("");
+        setMessengerConnected(false);
+        setMessengerPageId("");
+        setMessengerPageName("");
       }
     }
     loadIntegrations();
@@ -383,6 +424,63 @@ export function SettingsSection() {
     setInstagramConnected(false);
     setInstagramPageId("");
     notify("info", "Instagram disconnected.");
+  };
+
+  const handleConnectMessenger = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const pageId = fbInputPageId.trim();
+    const token = fbInputToken.trim();
+    if (!pageId || !token) {
+      notify("error", "Both Facebook Page ID and Page Access Token are required.");
+      return;
+    }
+
+    setFbConnecting(true);
+    try {
+      const headers = await getAccessHeaders();
+      const pageName = fbInputPageName.trim() || `Facebook Page ${pageId}`;
+      const res = await fetch("/api/integrations/messenger/connect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify({
+          pageId,
+          pageAccessToken: token,
+          pageName,
+        }),
+      });
+
+      if (res.ok) {
+        setMessengerConnected(true);
+        setMessengerPageId(pageId);
+        setMessengerPageName(pageName);
+        setShowMessengerModal(false);
+        notify("success", `Facebook Messenger connected (${pageName}).`);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        notify("error", "Failed to connect Messenger: " + (err.error || "Unknown error"));
+      }
+    } catch (err: any) {
+      notify("error", "Error connecting Messenger: " + err.message);
+    } finally {
+      setFbConnecting(false);
+    }
+  };
+
+  const handleDisconnectMessenger = async () => {
+    if (!confirm("Are you sure you want to disconnect Facebook Messenger?")) return;
+    try {
+      const headers = await getAccessHeaders();
+      await fetch("/api/integrations/messenger/disconnect", {
+        method: "POST",
+        headers,
+      });
+    } catch {
+      // Continue
+    }
+    setMessengerConnected(false);
+    setMessengerPageId("");
+    setMessengerPageName("");
+    notify("info", "Facebook Messenger disconnected.");
   };
 
   const logout = useAuthStore((s) => s.logout);
@@ -904,6 +1002,77 @@ export function SettingsSection() {
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>Connect Instagram</span>
+                  </button>
+                )}
+              </div>
+
+              {/* WhatsApp Business Cloud API */}
+              <div className={cn(CONSOLE_SUBCARD, "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5")}>
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] shrink-0">
+                    <MessageCircle className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className="text-xs font-medium text-[#edf0ee]">WhatsApp Business Cloud API</h4>
+                      <span className={whatsappConnected ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
+                        {whatsappConnected ? "Connected" : "Configure"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#8c9890] mt-0.5 truncate">
+                      {whatsappConnected
+                        ? `${whatsappLabel} — official Cloud API webhooks & template messaging active`
+                        : "Connect or manage your official Meta WhatsApp Business phone number and templates"}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => router.push("/setup/whatsapp")}
+                  className={cn(CONSOLE_BTN_SECONDARY, "shrink-0")}
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>{whatsappConnected ? "Manage WhatsApp" : "Setup WhatsApp"}</span>
+                </button>
+              </div>
+
+              {/* Facebook Messenger API */}
+              <div className={cn(CONSOLE_SUBCARD, "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5")}>
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] shrink-0">
+                    <MessageSquare className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className="text-xs font-medium text-[#edf0ee]">Facebook Messenger</h4>
+                      <span className={messengerConnected ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
+                        {messengerConnected ? "Connected" : "Ready"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#8c9890] mt-0.5 truncate">
+                      {messengerConnected
+                        ? `${messengerPageName || `Page ${messengerPageId}`} — 24h messaging & delivery receipts active`
+                        : "Official Meta Page Messaging API, HMAC verification, and inbox sync"}
+                    </p>
+                  </div>
+                </div>
+                {messengerConnected ? (
+                  <button
+                    type="button"
+                    onClick={handleDisconnectMessenger}
+                    className={cn(CONSOLE_BTN_DANGER, "shrink-0")}
+                  >
+                    <Unlink className="w-3.5 h-3.5" />
+                    <span>Disconnect</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowMessengerModal(true)}
+                    className={cn(CONSOLE_BTN_SECONDARY, "shrink-0")}
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Connect Messenger</span>
                   </button>
                 )}
               </div>
@@ -1516,6 +1685,103 @@ export function SettingsSection() {
               Connect page
             </GlassButton>
           </div>
+          </form>
+        </div>
+      </GlassModal>
+
+      {/* Facebook Messenger Page Onboarding Modal */}
+      <GlassModal
+        open={showMessengerModal}
+        onClose={() => !fbConnecting && setShowMessengerModal(false)}
+        disableClose={fbConnecting}
+        maxWidth="md"
+        title={
+          <span className="flex items-center gap-2.5 text-[#edf0ee] text-sm font-semibold">
+            <MessageSquare className="w-4 h-4 text-[#a1aaa4] flex-shrink-0" />
+            <span>Connect Facebook Messenger</span>
+          </span>
+        }
+        subtitle="Meta Graph API Page Messaging Integration"
+      >
+        <div className="space-y-4 pt-1">
+          <button
+            type="button"
+            onClick={async () => {
+              await getAccessHeaders();
+              window.location.href = "/api/meta/auth?channel=messenger";
+            }}
+            className="w-full py-2.5 px-4 rounded-xl bg-[#1877F2] hover:bg-[#166fe5] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>Continue with Facebook Messenger OAuth</span>
+          </button>
+
+          <div className="flex items-center gap-2 text-[11px] text-[#8c9890]">
+            <div className="h-px flex-1 bg-[#edf0ee]/[0.08]" />
+            <span>or enter Page credentials manually</span>
+            <div className="h-px flex-1 bg-[#edf0ee]/[0.08]" />
+          </div>
+
+          <form onSubmit={handleConnectMessenger} className="space-y-3.5">
+            <div>
+              <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">
+                Facebook Page ID
+              </label>
+              <input
+                type="text"
+                value={fbInputPageId}
+                onChange={(e) => setFbInputPageId(e.target.value)}
+                placeholder="e.g. 102938475610293"
+                className={cn(CONSOLE_INPUT, "w-full px-3.5 py-2.5 text-xs font-mono")}
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">
+                Page Display Name (optional)
+              </label>
+              <input
+                type="text"
+                value={fbInputPageName}
+                onChange={(e) => setFbInputPageName(e.target.value)}
+                placeholder="e.g. StarX Flow Official"
+                className={cn(CONSOLE_INPUT, "w-full px-3.5 py-2.5 text-xs")}
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">
+                Page Access Token (AES-256 encrypted)
+              </label>
+              <input
+                type="password"
+                value={fbInputToken}
+                onChange={(e) => setFbInputToken(e.target.value)}
+                placeholder="EAAG... (Meta Page Access Token)"
+                className={cn(CONSOLE_INPUT, "w-full px-3.5 py-2.5 text-xs font-mono")}
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-4 border-t border-[#edf0ee]/[0.08]">
+              <GlassButton
+                variant="ghost"
+                size="sm"
+                type="button"
+                disabled={fbConnecting}
+                onClick={() => setShowMessengerModal(false)}
+              >
+                Cancel
+              </GlassButton>
+              <GlassButton
+                variant="primary"
+                type="submit"
+                size="sm"
+                isLoading={fbConnecting}
+                loadingText="Connecting..."
+              >
+                Connect Page
+              </GlassButton>
+            </div>
           </form>
         </div>
       </GlassModal>

@@ -13,6 +13,7 @@ import {
   assertNoDevMetaTokenInProduction,
   INTERNAL_PLATFORM_ORG_ID,
   recordMetaCredentialAudit,
+  subscribeMetaPageToApp,
 } from '@/lib/meta/credentialLifecycle';
 
 export async function GET(request: NextRequest) {
@@ -283,6 +284,15 @@ export async function GET(request: NextRequest) {
           tokenMask: igTokenMasked,
           tier: resolvedOrgId === INTERNAL_PLATFORM_ORG_ID ? 'internal_platform' : 'tenant_oauth',
         });
+        if (igPageId && (igPageToken || accessToken)) {
+          const igPageSub = await subscribeMetaPageToApp({
+            pageId: igPageId,
+            pageAccessToken: igPageToken || accessToken,
+          });
+          if (!igPageSub.subscribed) {
+            console.warn('[MetaCallback] Instagram page webhook subscription warning:', igPageSub.error);
+          }
+        }
       } catch (accErr) {
         console.warn('[MetaCallback] connected_accounts sync warning:', accErr);
       }
@@ -325,6 +335,13 @@ export async function GET(request: NextRequest) {
           tokenMask: fbTokenMasked,
           tier: resolvedOrgId === INTERNAL_PLATFORM_ORG_ID ? 'internal_platform' : 'tenant_oauth',
         });
+        const fbPageSub = await subscribeMetaPageToApp({
+          pageId: messengerPageId,
+          pageAccessToken: messengerPageToken,
+        });
+        if (!fbPageSub.subscribed) {
+          console.warn('[MetaCallback] Messenger page webhook subscription warning:', fbPageSub.error);
+        }
       } catch (fbErr) {
         console.warn('[MetaCallback] Messenger connected_accounts sync warning:', fbErr);
       }

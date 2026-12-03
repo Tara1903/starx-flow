@@ -128,7 +128,7 @@ private fun ConversationListView(
     onSearchChange: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val channels = listOf("All", "WhatsApp", "Instagram", "Email", "Web")
+    val channels = listOf("All", "WhatsApp", "Instagram", "Messenger", "Email", "Web")
     val totalUnread = state.conversations.sumOf { it.unreadCount }
 
     Column(
