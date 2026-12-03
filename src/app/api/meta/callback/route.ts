@@ -127,6 +127,8 @@ export async function GET(request: NextRequest) {
 
     const accessToken = longLivedData.access_token || shortLivedToken;
     const requestedChannel = String(verifiedState.metadata?.channel || '').toLowerCase();
+    const settingsReturn = returnPath === '/dashboard' ? '/dashboard?section=settings' : returnPath;
+    const settingsJoin = settingsReturn.includes('?') ? '&' : '?';
 
     if (requestedChannel === 'catalog') {
       const resolvedOrgId =
@@ -141,7 +143,7 @@ export async function GET(request: NextRequest) {
         accessToken,
         tokenExpiresAt,
       });
-      return clearCookieAndRedirect(`${appUrl}${returnPath}?connected=catalog`);
+      return clearCookieAndRedirect(`${appUrl}${settingsReturn}${settingsJoin}connected=catalog`);
     }
 
     // 6. Fetch user's pages and connected Instagram Business / WhatsApp accounts using Bearer auth
@@ -175,7 +177,9 @@ export async function GET(request: NextRequest) {
 
     const redirectWithMessengerSelection = (resolvedOrgId: string) => {
       const destSuffix = candidateMessengerPages.length === 0 ? '&messengerPages=0' : '';
-      const res = clearCookieAndRedirect(`${appUrl}${returnPath}?selectMessengerPage=1${destSuffix}`);
+      const res = clearCookieAndRedirect(
+        `${appUrl}${settingsReturn}${settingsJoin}selectMessengerPage=1${destSuffix}`
+      );
       if (candidateMessengerPages.length > 0) {
         const encryptedChoices = encryptMessengerPageSelection({
           userId: auth.session.user.id,
@@ -423,9 +427,10 @@ export async function GET(request: NextRequest) {
       return redirectWithMessengerSelection(resolvedOrgId);
     }
 
-    return clearCookieAndRedirect(`${appUrl}${returnPath}?connected=meta`);
+    return clearCookieAndRedirect(`${appUrl}${settingsReturn}${settingsJoin}connected=meta`);
   } catch (err: any) {
     console.error('Meta callback error:', err);
-    return clearCookieAndRedirect(`${appUrl}${returnPath}?error=meta_callback_failed`);
+    const errReturn = returnPath === '/dashboard' ? '/dashboard?section=settings&error=meta_callback_failed' : `${returnPath}?error=meta_callback_failed`;
+    return clearCookieAndRedirect(`${appUrl}${errReturn}`);
   }
 }
