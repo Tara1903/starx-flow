@@ -40,6 +40,7 @@ export async function GET(req: NextRequest) {
       pageId,
       pageName: account.account_name || `Page ${pageId}`,
       accountName: account.account_name,
+      ...(account.metadata?.pageEngagement ? { pageEngagement: account.metadata.pageEngagement } : {}),
     });
   }
 
@@ -60,6 +61,7 @@ export async function GET(req: NextRequest) {
         pageId,
         pageName: creds.page_name || creds.pageName || 'Facebook Messenger',
         accountName: creds.page_name || creds.pageName || 'Facebook Messenger',
+        ...(creds.pageEngagement ? { pageEngagement: creds.pageEngagement } : {}),
       });
     }
   }
