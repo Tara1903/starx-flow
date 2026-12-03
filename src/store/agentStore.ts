@@ -65,7 +65,8 @@ export const useAgentStore = create<AgentState>((set) => ({
     }>('/api/agents', { cache: 'no-store' });
 
     if (!res.ok || !res.data) {
-      set({ fleetLoading: false, fleetError: res.error || 'Failed to load AI agent fleet' });
+      set({ agents: [], executionHistory: [], fleetAnalytics: null, fleetLoading: false,
+        fleetError: res.error || 'Failed to load AI agent fleet' });
       return;
     }
 
@@ -93,18 +94,12 @@ export const useAgentStore = create<AgentState>((set) => ({
   },
 
   updateAgent: async (id, updates) => {
-    const prevSnapshot = useAgentStore.getState().agents;
-    set((state) => ({
-      agents: state.agents.map((a) => (a.id === id ? { ...a, ...updates } : a)),
-    }));
-
     const res = await crmFetch<{ success: boolean; agent: Agent }>(`/api/agents/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(updates),
     });
 
     if (!res.ok || !res.data?.agent) {
-      set({ agents: prevSnapshot, fleetError: res.error || 'Failed to update agent' });
       return { ok: false, error: res.error || 'Failed to update agent' };
     }
 

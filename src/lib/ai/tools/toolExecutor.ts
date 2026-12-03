@@ -10,6 +10,7 @@ import { Appointment, Order, Lead } from '../../../types/database';
 import {
   ToolName,
   TOOL_SCHEMAS,
+  DURABLE_FLEET_TOOLS,
   CheckCalendarAvailabilityInput,
   BookAppointmentInput,
   ModifyAppointmentInput,
@@ -44,6 +45,7 @@ export interface ToolExecutionContext {
   bookingRequest?: { key: string; digest: string };
   bookingTimezone?: string;
   simulationOnly?: boolean;
+  durableFleet?: { signal: AbortSignal };
 }
 
 export interface ToolExecutionResponse {
@@ -78,6 +80,10 @@ export class ToolExecutor {
         tool: toolName,
         error: 'Security Violation: Execution context requires an authenticated userId.',
       };
+    }
+
+    if (context.durableFleet && !DURABLE_FLEET_TOOLS.has(toolName)) {
+      return { success: false, tool: toolName, error: 'This tool requires an interactive workflow.', errorCode: 'FLEET_TOOL_DENIED' };
     }
 
     // 1. Zod schema validation
@@ -154,6 +160,9 @@ export class ToolExecutor {
           };
       }
     } catch (err: any) {
+      if (context.durableFleet) {
+        return { success: false, tool: toolName, error: 'Tool execution failed.' };
+      }
       console.error(`[ToolExecutor] Error executing ${toolName}:`, err);
       return {
         success: false,
@@ -177,12 +186,12 @@ export class ToolExecutor {
     const dayStart = `${date}T00:00:00.000Z`;
     const dayEnd = `${date}T23:59:59.999Z`;
 
-    let activeAppointments: Appointment[] = [];
+    let activeAppointments: Pick<Appointment, 'start_time' | 'end_time'>[] = [];
 
     // Query in-memory first
     for (const apt of this.inMemoryAppointments.values()) {
       if (
-        apt.user_id === userId &&
+        !context.durableFleet && apt.user_id === userId &&
         apt.status !== 'cancelled' &&
         apt.start_time >= dayStart &&
         apt.start_time <= dayEnd
@@ -204,12 +213,24 @@ export class ToolExecutor {
         .neq('status', 'cancelled')
         .gte('start_time', dayStart)
         .lte('start_time', dayEnd);
-      const { data } = orgScope ? await query.or(orgScope) : await query.eq('user_id', userId);
+      if (context.durableFleet) {
+        if (!isValidUuid(organizationId) || !isSupabaseAdminConfigured) throw new Error('Fleet workspace unavailable.');
+        const { data, error } = await client.from('appointments')
+          .select('start_time,end_time')
+          .eq('organization_id', organizationId)
+          .neq('status', 'cancelled')
+          .lt('start_time', dayEnd)
+          .gt('end_time', dayStart)
+          .abortSignal(context.durableFleet.signal);
+        if (error) throw error;
+        activeAppointments = data || [];
+      } else {
+        const { data } = orgScope ? await query.or(orgScope) : await query.eq('user_id', userId);
 
-      if (data && data.length > 0) {
-        activeAppointments = data as Appointment[];
+        if (data && data.length > 0) activeAppointments = data as Appointment[];
       }
-    } catch {
+    } catch (error) {
+      if (context.durableFleet) throw error;
       // In-memory fallback
     }
 
@@ -225,6 +246,19 @@ export class ToolExecutor {
         return `${String(d.getUTCHours()).padStart(2, '0')}:00`;
       })
     );
+
+    if (context.durableFleet) {
+      const availableSlots = standardSlots.filter((slot) => {
+        const start = Date.parse(`${date}T${slot}:00.000Z`);
+        return !activeAppointments.some((appointment) =>
+          Date.parse(appointment.start_time) < start + 3600000 && Date.parse(appointment.end_time) > start);
+      });
+      return {
+        success: true,
+        tool: 'checkCalendarAvailability',
+        data: { date, availableSlots, timezone: 'UTC', scope: 'Workspace appointments only' },
+      };
+    }
 
     // Cross-check connected external calendars (Google & Outlook)
     try {
@@ -561,6 +595,7 @@ export class ToolExecutor {
         success: false,
         tool: 'lookupCustomer',
         error: 'Security Notice: Customer directory search is restricted to authenticated staff.',
+        ...(context.durableFleet ? { errorCode: 'FLEET_TOOL_DENIED' } : {}),
       };
     }
 
@@ -787,6 +822,10 @@ export class ToolExecutor {
     const reason = input.reason.trim();
     const urgency = input.urgency || 'medium';
     const summary = input.summary?.trim() || reason;
+    if (context.durableFleet) {
+      // The fenced Fleet settlement records the handoff once alongside the draft.
+      return { success: true, tool: 'escalateToHuman', data: { requiresReview: true } };
+    }
     const effectiveOrgId = await resolveValidOrganizationId(userId, organizationId);
 
     if (isSupabaseAdminConfigured) {

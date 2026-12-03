@@ -93,6 +93,12 @@ export type ToolName =
   | 'saveCustomerPreference'
   | 'createBookingPaymentLink';
 
+export const DURABLE_FLEET_TOOLS: ReadonlySet<ToolName> = new Set([
+  'checkCalendarAvailability',
+  'lookupCustomer',
+  'escalateToHuman',
+]);
+
 export const TOOL_SCHEMAS: Record<ToolName, z.ZodTypeAny> = {
   checkCalendarAvailability: checkCalendarAvailabilitySchema,
   bookAppointment: bookAppointmentSchema,

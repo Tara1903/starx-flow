@@ -43,7 +43,8 @@ export class KnowledgeEngine {
     userId: string,
     query: string,
     limit = 5,
-    organizationId?: string | null
+    organizationId?: string | null,
+    persistedLexicalOnly = false,
   ): Promise<KnowledgeMatch[]> {
     try {
       const result = await MultiTenantRAG.retrieveContext({
@@ -51,6 +52,7 @@ export class KnowledgeEngine {
         organizationId,
         query,
         limit,
+        persistedLexicalOnly,
       });
 
       return result.matches.map((m) => ({
@@ -61,6 +63,7 @@ export class KnowledgeEngine {
         sourceUrl: m.sourceUrl,
       }));
     } catch (err) {
+      if (persistedLexicalOnly) throw err;
       console.warn('[KnowledgeEngine] Retrieval failed:', err);
       return [];
     }
