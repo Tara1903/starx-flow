@@ -20,10 +20,6 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!user.emailConfirmed) {
-      return NextResponse.json({ error: 'Verify your account email before opening checkout.' }, { status: 403 });
-    }
-
     const body: unknown = await request.json().catch(() => null);
     const bodyObj = body && typeof body === 'object' && !Array.isArray(body)
       ? (body as Record<string, unknown>)
@@ -36,6 +32,10 @@ export async function POST(request: Request) {
         { error: 'Invalid plan selected. Must be one of: starter, growth, pro' },
         { status: 400 },
       );
+    }
+
+    if (!user.emailConfirmed) {
+      return NextResponse.json({ error: 'Verify your account email before opening checkout.' }, { status: 403 });
     }
 
     const billingCycleRaw = typeof bodyObj.billingCycle === 'string' ? bodyObj.billingCycle : 'monthly';

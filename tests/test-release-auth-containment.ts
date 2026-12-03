@@ -40,6 +40,12 @@ async function run() {
       }));
       assert.equal(invalid.status, 400);
     }
+    const unverified = await checkout(new Request('http://localhost/api/billing/checkout', {
+      method: 'POST',
+      headers: { authorization: 'Bearer synthetic-staff-session' },
+      body: '{"planId":"starter"}',
+    }));
+    assert.equal(unverified.status, 403);
   } finally {
     supabaseAdmin.auth.getUser = originalGetUser;
     supabaseAdmin.from = originalFrom;
