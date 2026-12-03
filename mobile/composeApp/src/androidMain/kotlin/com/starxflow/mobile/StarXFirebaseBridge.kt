@@ -157,6 +157,20 @@ class AndroidRemoteConfigProvider(
             .build()
         rc.setConfigSettingsAsync(settings)
         rc.setDefaultsAsync(R.xml.remote_config_defaults)
+        rc.setDefaultsAsync(
+            mapOf(
+                "min_supported_version_code" to 1L,
+                "recommended_version_code" to 1L,
+                "maintenance_active" to false,
+                "maintenance_notice" to "",
+                "ui_glass_intensity" to "standard",
+                "enable_ai_suggestion_chips" to true,
+                "enable_experimental_fleet_insights" to false,
+                "update_banner_enabled" to true,
+                "update_title" to "Update available",
+                "update_message" to "A newer version of StarX Flow is available with reliability and security updates."
+            )
+        )
     }
 
     override suspend fun refresh(force: Boolean) {

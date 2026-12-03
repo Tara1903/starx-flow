@@ -55,6 +55,8 @@ fun StarXTheme(
     val palette = if (useDark) DarkStarXColors else LightStarXColors
     val colorScheme = if (useDark) DarkColorScheme else LightColorScheme
 
+    ApplyPlatformSystemBars(isDark = useDark)
+
     CompositionLocalProvider(LocalStarXColors provides palette) {
         MaterialTheme(
             colorScheme = colorScheme,
