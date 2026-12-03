@@ -146,6 +146,12 @@ class AuthRepositoryImpl(
     override suspend fun exportGdprData(): StarXResult<GdprExportSummary> =
         apiClient.exportGdprData()
 
+    override suspend fun getMetaCatalogStatus() =
+        apiClient.getMetaCatalogStatus()
+
+    override suspend fun syncMetaCatalog() =
+        apiClient.syncMetaCatalog()
+
     companion object {
         const val KEY_PUSH_TOKEN = "${Constants.KEY_ACCESS_TOKEN}_push_token"
         const val KEY_PUSH_PLATFORM = "${Constants.KEY_ACCESS_TOKEN}_push_platform"

@@ -31,16 +31,18 @@ export {
 };
 
 export type MetaCredentialTier = 'development_local' | 'internal_platform' | 'tenant_oauth';
-export type MetaIntegrationProvider = 'whatsapp' | 'instagram' | 'messenger';
+export type MetaIntegrationProvider = 'whatsapp' | 'instagram' | 'messenger' | 'catalog';
 
 /**
  * Minimal least-privilege Meta permissions required per channel integration.
- * Excludes commerce catalog, insights, ads, posts, comments, and event permissions.
+ * Messaging channels exclude commerce catalog, insights, ads, posts, comments, and event permissions.
+ * Catalog integration is strictly read-only (`catalog_management` + `business_management`) and isolated under provider='catalog'.
  */
 export const LEAST_PRIVILEGE_META_SCOPES: Record<MetaIntegrationProvider, readonly string[]> = {
   whatsapp: ['whatsapp_business_management', 'whatsapp_business_messaging'],
   instagram: ['instagram_basic', 'instagram_manage_messages', 'pages_show_list', 'pages_manage_metadata'],
   messenger: ['pages_show_list', 'pages_messaging', 'pages_manage_metadata'],
+  catalog: ['catalog_management', 'business_management'],
 };
 
 export function getMinimumMetaScopes(channel?: string | null): string[] {
@@ -48,6 +50,7 @@ export function getMinimumMetaScopes(channel?: string | null): string[] {
   if (normalized === 'whatsapp') return [...LEAST_PRIVILEGE_META_SCOPES.whatsapp];
   if (normalized === 'instagram') return [...LEAST_PRIVILEGE_META_SCOPES.instagram];
   if (normalized === 'messenger' || normalized === 'facebook') return [...LEAST_PRIVILEGE_META_SCOPES.messenger];
+  if (normalized === 'catalog' || normalized === 'commerce') return [...LEAST_PRIVILEGE_META_SCOPES.catalog];
 
   return Array.from(
     new Set([
@@ -192,7 +195,7 @@ export async function getWorkspaceMetaCredentialStatus(organizationId: string): 
     updatedAt: string | null;
   }>
 > {
-  const providers: MetaIntegrationProvider[] = ['whatsapp', 'instagram', 'messenger'];
+  const providers: MetaIntegrationProvider[] = ['whatsapp', 'instagram', 'messenger', 'catalog'];
   if (!isSupabaseAdminConfigured || !isValidUuid(organizationId)) {
     return providers.map((provider) => ({
       provider,
@@ -402,14 +405,29 @@ export async function revokeWorkspaceMetaConnection(params: {
       ? 'WhatsApp'
       : params.provider === 'instagram'
         ? 'Instagram'
-        : 'Messenger';
+        : params.provider === 'messenger'
+          ? 'Messenger'
+          : null;
 
-  if (isValidUuid(params.actorUserId)) {
+  if (channelKey && isValidUuid(params.actorUserId)) {
     await supabaseAdmin
       .from('connected_channels')
       .update({ is_connected: false, credentials: {}, last_synced: new Date().toISOString() })
       .eq('user_id', params.actorUserId)
       .eq('channel_key', channelKey);
+  }
+
+  if (params.provider === 'catalog') {
+    await supabaseAdmin
+      .from('meta_catalogs')
+      .update({
+        sync_enabled: false,
+        is_selected: false,
+        sync_status: 'idle',
+        next_sync_at: null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('organization_id', params.organizationId);
   }
 
   await recordMetaCredentialAudit({

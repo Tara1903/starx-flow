@@ -70,6 +70,18 @@ export const createBookingPaymentLinkSchema = z.object({
   appointmentId: z.string().optional().nullable(),
 });
 
+export const searchCatalogProductsSchema = z.object({
+  query: z.string().trim().max(200).optional(),
+  category: z.string().trim().max(120).optional(),
+  inStockOnly: z.boolean().optional().default(false),
+  maxPrice: z.number().nonnegative().max(1000000).optional(),
+  limit: z.number().int().min(1).max(15).optional().default(8),
+});
+
+export const compareCatalogProductsSchema = z.object({
+  identifiers: z.array(z.string().trim().min(1).max(200)).min(2).max(4),
+});
+
 export type CheckCalendarAvailabilityInput = z.infer<typeof checkCalendarAvailabilitySchema>;
 export type BookAppointmentInput = z.infer<typeof bookAppointmentSchema>;
 export type ModifyAppointmentInput = z.infer<typeof modifyAppointmentSchema>;
@@ -80,6 +92,8 @@ export type GetOrderStatusInput = z.infer<typeof getOrderStatusSchema>;
 export type EscalateToHumanInput = z.infer<typeof escalateToHumanSchema>;
 export type SaveCustomerPreferenceInput = z.infer<typeof saveCustomerPreferenceSchema>;
 export type CreateBookingPaymentLinkInput = z.infer<typeof createBookingPaymentLinkSchema>;
+export type SearchCatalogProductsInput = z.infer<typeof searchCatalogProductsSchema>;
+export type CompareCatalogProductsInput = z.infer<typeof compareCatalogProductsSchema>;
 
 export type ToolName =
   | 'checkCalendarAvailability'
@@ -91,12 +105,16 @@ export type ToolName =
   | 'getOrderStatus'
   | 'escalateToHuman'
   | 'saveCustomerPreference'
-  | 'createBookingPaymentLink';
+  | 'createBookingPaymentLink'
+  | 'searchCatalogProducts'
+  | 'compareCatalogProducts';
 
 export const DURABLE_FLEET_TOOLS: ReadonlySet<ToolName> = new Set([
   'checkCalendarAvailability',
   'lookupCustomer',
   'escalateToHuman',
+  'searchCatalogProducts',
+  'compareCatalogProducts',
 ]);
 
 export const TOOL_SCHEMAS: Record<ToolName, z.ZodTypeAny> = {
@@ -110,6 +128,8 @@ export const TOOL_SCHEMAS: Record<ToolName, z.ZodTypeAny> = {
   escalateToHuman: escalateToHumanSchema,
   saveCustomerPreference: saveCustomerPreferenceSchema,
   createBookingPaymentLink: createBookingPaymentLinkSchema,
+  searchCatalogProducts: searchCatalogProductsSchema,
+  compareCatalogProducts: compareCatalogProductsSchema,
 };
 
 /**
@@ -233,6 +253,35 @@ export const GEMINI_TOOL_DECLARATIONS = [
         value: { type: 'STRING', description: 'Concise preference value shared by the customer' },
       },
       required: ['key', 'value'],
+    },
+  },
+  {
+    name: 'searchCatalogProducts',
+    description: 'Read-only search of the workspace synchronized Meta Product Catalog for verified product pricing, currency, stock availability, variants, descriptions, and authorized product URLs. Never fabricate product facts outside results.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        query: { type: 'STRING', description: 'Product name, keyword, brand, variant attribute, or customer requirement' },
+        category: { type: 'STRING', description: 'Optional category filter' },
+        inStockOnly: { type: 'BOOLEAN', description: 'Set true when customer only wants in-stock items' },
+        maxPrice: { type: 'NUMBER', description: 'Optional maximum budget constraint' },
+        limit: { type: 'NUMBER', description: 'Maximum number of products to return (1-15)' },
+      },
+    },
+  },
+  {
+    name: 'compareCatalogProducts',
+    description: 'Read-only side-by-side comparison of 2 to 4 synchronized Meta Product Catalog items using only verified prices, currencies, availability, brands, variants, and links.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        identifiers: {
+          type: 'ARRAY',
+          items: { type: 'STRING' },
+          description: 'List of 2 to 4 product titles, SKUs/retailer_ids, or external product IDs to compare',
+        },
+      },
+      required: ['identifiers'],
     },
   },
 ];

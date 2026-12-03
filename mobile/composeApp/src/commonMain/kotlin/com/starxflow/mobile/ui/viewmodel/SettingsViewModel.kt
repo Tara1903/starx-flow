@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.data.network.UpdateSettingsProfileRequest
 import com.starxflow.shared.domain.model.GdprExportSummary
+import com.starxflow.shared.domain.model.MetaCatalogStatusSnapshot
 import com.starxflow.shared.domain.model.WorkspaceOption
 import com.starxflow.shared.domain.model.WorkspaceSettingsProfile
 import com.starxflow.shared.domain.repository.AuthRepository
@@ -21,6 +22,8 @@ data class SettingsUiState(
     val isSaving: Boolean = false,
     val isSwitchingWorkspace: Boolean = false,
     val isExportingGdpr: Boolean = false,
+    val isSyncingCatalog: Boolean = false,
+    val catalogStatus: MetaCatalogStatusSnapshot? = null,
     val gdprSummary: GdprExportSummary? = null,
     val statusMessage: String? = null,
     val error: String? = null
@@ -45,10 +48,12 @@ class SettingsViewModel(
         loadJob = viewModelScope.launch {
             val profileRes = authRepository.getSettingsProfile()
             val workspacesRes = authRepository.listWorkspaces()
+            val catalogRes = authRepository.getMetaCatalogStatus()
             _uiState.value = _uiState.value.copy(
                 isLoading = false,
                 profile = (profileRes as? StarXResult.Success)?.data ?: _uiState.value.profile,
                 workspaces = (workspacesRes as? StarXResult.Success)?.data ?: _uiState.value.workspaces,
+                catalogStatus = (catalogRes as? StarXResult.Success)?.data ?: _uiState.value.catalogStatus,
                 error = (profileRes as? StarXResult.Error)?.message
                     ?: (workspacesRes as? StarXResult.Error)?.message
             )
@@ -125,6 +130,25 @@ class SettingsViewModel(
                 }
                 is StarXResult.Error -> {
                     _uiState.value = _uiState.value.copy(isExportingGdpr = false, error = res.message)
+                }
+                StarXResult.Loading -> Unit
+            }
+        }
+    }
+
+    fun syncCatalogNow() {
+        _uiState.value = _uiState.value.copy(isSyncingCatalog = true, error = null, statusMessage = null)
+        viewModelScope.launch {
+            when (val res = authRepository.syncMetaCatalog()) {
+                is StarXResult.Success -> {
+                    _uiState.value = _uiState.value.copy(
+                        isSyncingCatalog = false,
+                        statusMessage = "Synchronized ${res.data} Meta Catalog products."
+                    )
+                    loadAll()
+                }
+                is StarXResult.Error -> {
+                    _uiState.value = _uiState.value.copy(isSyncingCatalog = false, error = res.message)
                 }
                 StarXResult.Loading -> Unit
             }

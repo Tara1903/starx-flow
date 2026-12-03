@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -286,6 +287,54 @@ fun SettingsScreen(
                     isLoading = state.isSaving,
                     modifier = Modifier.fillMaxWidth()
                 )
+            }
+        }
+
+        // Meta Product Catalog (Read-Only AI Knowledge Source)
+        StarXCard(tier = GlassTier.SUBTLE) {
+            val catState = state.catalogStatus
+            val selectedCats = catState?.catalogs?.filter { it.isSelected }.orEmpty()
+            val errorCat = selectedCats.firstOrNull { !it.lastSyncError.isNullOrBlank() || it.syncStatus == "error" }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Meta Product Catalog", color = StarXTextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = when {
+                            errorCat != null -> "Sync Error"
+                            catState?.connected == true && selectedCats.isNotEmpty() -> "Synced · ${catState.activeProductCount} items"
+                            catState?.connected == true -> "Connected"
+                            else -> "Not Connected"
+                        },
+                        color = if (errorCat != null) StarXStatusError else if (selectedCats.isNotEmpty()) StarXGreen else StarXTextMuted,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                Text(
+                    text = when {
+                        errorCat != null -> "Error on ${errorCat.name}: ${errorCat.lastSyncError.orEmpty()}"
+                        selectedCats.isNotEmpty() -> "Active: ${selectedCats.joinToString { it.name }}"
+                        catState?.connected == true -> "${catState.catalogs.size} catalog(s) discovered. Select one on the web dashboard to enable sync."
+                        else -> "Connect a Meta Commerce Catalog on web settings for read-only AI product pricing, stock, and links."
+                    },
+                    color = if (errorCat != null) StarXStatusError else StarXTextMuted,
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp
+                )
+                if (catState?.connected == true && selectedCats.isNotEmpty()) {
+                    StarXButton(
+                        text = if (state.isSyncingCatalog) "Syncing Catalog…" else "Sync Catalog Now",
+                        onClick = { viewModel.syncCatalogNow() },
+                        isLoading = state.isSyncingCatalog,
+                        isSecondary = true,
+                        leadingIcon = Icons.Default.Sync,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
 

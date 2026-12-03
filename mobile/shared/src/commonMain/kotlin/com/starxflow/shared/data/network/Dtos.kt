@@ -673,3 +673,33 @@ data class UpdateSettingsProfileRequest(
     val widgetGreeting: String? = null
 )
 
+@Serializable
+data class MetaCatalogSummaryDto(
+    val id: String,
+    val externalCatalogId: String,
+    val name: String,
+    val isSelected: Boolean = false,
+    val syncStatus: String = "idle",
+    val lastSyncedAt: String? = null,
+    val lastSyncCount: Int = 0,
+    val lastSyncError: String? = null
+)
+
+@Serializable
+data class MetaCatalogStatusResponse(
+    val success: Boolean = false,
+    val connected: Boolean = false,
+    val activeProductCount: Int = 0,
+    val catalogs: List<MetaCatalogSummaryDto> = emptyList(),
+    val error: String? = null
+)
+
+@Serializable
+data class MetaCatalogSyncResponse(
+    val success: Boolean = false,
+    val syncedCatalogs: Int = 0,
+    val importedProducts: Int = 0,
+    val errors: List<String> = emptyList(),
+    val error: String? = null
+)
+

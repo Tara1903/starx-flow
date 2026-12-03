@@ -180,7 +180,8 @@ async function main() {
       const bodyText = await ownerGet.text();
       assert(!bodyText.includes('EAA'), 'Response must never expose live EAA token');
       const parsed = JSON.parse(bodyText);
-      assert.equal(parsed.credentials.length, 3);
+      assert.equal(parsed.credentials.length, 4);
+      assert.ok(parsed.credentials.some((c: any) => c.provider === 'catalog'));
 
       setTestStaffSession(null);
     });

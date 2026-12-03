@@ -12,6 +12,7 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { isValidUuid, lookupExistingOrganizationId } from '../crm/organizationHelper';
 import { BusinessProfileService, BusinessReceptionistProfile } from './businessProfileService';
 import { KnowledgeEngine, KnowledgeMatch } from './knowledgeEngine';
+import { MetaCatalogService, MetaCatalogProductRecord } from '../meta/catalogService';
 
 export interface AssembledCrmDossier {
   leadId: string;
@@ -43,6 +44,8 @@ export interface AssembledAIContext {
   agentPersonaOverrides: Array<{ name: string; role: string; system_prompt: string }>;
   activeWorkflows: Array<{ name: string; channel: string; trigger: string; custom_prompt?: string | null }>;
   ragMatches: KnowledgeMatch[];
+  catalogProducts: MetaCatalogProductRecord[];
+  catalogSyncInfo: { hasSelectedCatalog: boolean; staleWarning: boolean; lastSyncedAt: string | null };
   contextSourcesUsed: string[];
 }
 
@@ -81,7 +84,7 @@ export class AIContextAssembler {
     const validLeadUuid = isValidUuid(params.leadId) ? params.leadId : null;
 
     const loadCore = async (): Promise<AssembledAIContext> => {
-      const [baseProfile, rawRagMatches, dbContext] = await Promise.all([
+      const [baseProfile, rawRagMatches, dbContext, catalogRes] = await Promise.all([
         BusinessProfileService.getProfile(resolvedOrg, params.verifiedWorkspace ? resolvedOrg : params.userId, params.verifiedWorkspace),
         params.publicContextOnly ? Promise.resolve([]) : KnowledgeEngine.retrieveRelevantContext(params.userId, params.query, 6, resolvedOrg, params.verifiedWorkspace),
         !params.publicContextOnly && isSupabaseAdminConfigured && (validOrgUuid || validUserUuid)
@@ -100,6 +103,16 @@ export class AIContextAssembler {
               agentPersonaOverrides: [],
               activeWorkflows: [],
             }),
+        MetaCatalogService.searchProducts({
+          organizationId: resolvedOrg,
+          query: params.query,
+          limit: 6,
+        }).catch(() => ({
+          hasSelectedCatalog: false,
+          staleWarning: false,
+          lastSyncedAt: null,
+          products: [] as MetaCatalogProductRecord[],
+        })),
       ]);
 
       const scopedCats = (params.knowledgeCategories || [])
@@ -131,6 +144,9 @@ export class AIContextAssembler {
       }
       if (dbContext.crmDossier) contextSourcesUsed.push('CRM 360 Dossier');
       if (ragMatches.length > 0) contextSourcesUsed.push(`Knowledge Base (${ragMatches.length})`);
+      if (catalogRes.products.length > 0) {
+        contextSourcesUsed.push(`Meta Catalog (${catalogRes.products.length})`);
+      }
       if (dbContext.businessMemories.length > 0 || dbContext.customerMemories.length > 0) {
         contextSourcesUsed.push('Workspace & Customer Memory');
       }
@@ -148,6 +164,12 @@ export class AIContextAssembler {
         agentPersonaOverrides: dbContext.agentPersonaOverrides,
         activeWorkflows: dbContext.activeWorkflows,
         ragMatches,
+        catalogProducts: catalogRes.products,
+        catalogSyncInfo: {
+          hasSelectedCatalog: catalogRes.hasSelectedCatalog,
+          staleWarning: catalogRes.staleWarning,
+          lastSyncedAt: catalogRes.lastSyncedAt,
+        },
         contextSourcesUsed,
       };
     };
@@ -174,6 +196,8 @@ export class AIContextAssembler {
         agentPersonaOverrides: [],
         activeWorkflows: [],
         ragMatches: [],
+        catalogProducts: [],
+        catalogSyncInfo: { hasSelectedCatalog: false, staleWarning: false, lastSyncedAt: null },
         contextSourcesUsed: merged.isConfigured ? ['Business Profile'] : [],
       };
     };
@@ -464,11 +488,45 @@ export class AIContextAssembler {
 
     if (assembled.ragMatches.length > 0) {
       sections.push(
-        `\n[OFFICIAL BUSINESS KNOWLEDGE BASE â€” VERIFIED EXCERPTS]:\n` +
+        `\n[OFFICIAL BUSINESS KNOWLEDGE BASE — VERIFIED EXCERPTS]:\n` +
           assembled.ragMatches
             .map((c) => `- (${c.documentTitle}, relevance ${Math.round(c.score * 100)}%): ${c.content}`)
             .join('\n')
       );
+    }
+
+    if (assembled.catalogSyncInfo?.hasSelectedCatalog) {
+      const freshnessNote = assembled.catalogSyncInfo.staleWarning
+        ? `WARNING: Catalog sync may be outdated (last synced: ${assembled.catalogSyncInfo.lastSyncedAt || 'never'}). If customer asks for real-time confirmation and sync is stale, state the timestamp or escalate via escalateToHuman.`
+        : `Last synchronized: ${assembled.catalogSyncInfo.lastSyncedAt}`;
+
+      if (assembled.catalogProducts.length > 0) {
+        sections.push(
+          `\n[SYNCHRONIZED META PRODUCT CATALOG — VERIFIED READ-ONLY INVENTORY (${freshnessNote})]:\n` +
+            assembled.catalogProducts
+              .map((p) => {
+                const priceDisplay =
+                  p.formattedPrice ||
+                  (p.salePriceAmount !== null
+                    ? `${p.salePriceAmount} ${p.currency || ''}`.trim()
+                    : p.priceAmount !== null
+                      ? `${p.priceAmount} ${p.currency || ''}`.trim()
+                      : 'Price not listed');
+                const variantStr =
+                  p.variants.length > 0
+                    ? ` | Variants: ${p.variants.map((v) => `${v.attribute}=${v.value}`).join(', ')}`
+                    : '';
+                const urlStr = p.productUrl ? ` | URL: ${p.productUrl}` : '';
+                const brandStr = p.brand ? ` (${p.brand})` : '';
+                return `- ${p.title}${brandStr} | Price: ${priceDisplay} | Availability: ${p.availability}${variantStr}${urlStr}${p.description ? ` — ${p.description.slice(0, 180)}` : ''}`;
+              })
+              .join('\n')
+        );
+      } else {
+        sections.push(
+          `\n[SYNCHRONIZED META PRODUCT CATALOG — ${freshnessNote}]: No close product match found in initial search; call searchCatalogProducts before concluding unavailability.`
+        );
+      }
     }
 
     return sections.join('\n');

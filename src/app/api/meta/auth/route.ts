@@ -65,6 +65,7 @@ export async function GET(request: NextRequest) {
     redirectUri,
     metadata: {
       returnTo,
+      channel: channel || 'default',
       initiatedByUserId: auth.session.user.id,
     },
   });

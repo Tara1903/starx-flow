@@ -258,3 +258,22 @@ data class GdprExportSummary(
     val legalNotice: String? = null
 )
 
+@Serializable
+data class MetaCatalogItemSummary(
+    val id: String,
+    val externalCatalogId: String,
+    val name: String,
+    val isSelected: Boolean = false,
+    val syncStatus: String = "idle",
+    val lastSyncedAt: String? = null,
+    val lastSyncCount: Int = 0,
+    val lastSyncError: String? = null
+)
+
+@Serializable
+data class MetaCatalogStatusSnapshot(
+    val connected: Boolean = false,
+    val activeProductCount: Int = 0,
+    val catalogs: List<MetaCatalogItemSummary> = emptyList()
+)
+

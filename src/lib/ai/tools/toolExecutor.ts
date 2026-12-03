@@ -20,7 +20,10 @@ import {
   GetOrderStatusInput,
   EscalateToHumanInput,
   SaveCustomerPreferenceInput,
+  SearchCatalogProductsInput,
+  CompareCatalogProductsInput,
 } from './schemas';
+import { MetaCatalogService } from '../../meta/catalogService';
 import { IdentityResolver } from '../../crm/identityResolver';
 import { CrmService } from '../../crm/crmService';
 import { CalendarSyncService } from '../../integrations/calendar/calendarSyncService';
@@ -150,6 +153,10 @@ export class ToolExecutor {
           return await this.escalateToHuman(params as EscalateToHumanInput, context);
         case 'saveCustomerPreference':
           return await this.saveCustomerPreference(params as SaveCustomerPreferenceInput, context);
+        case 'searchCatalogProducts':
+          return await this.searchCatalogProducts(params as SearchCatalogProductsInput, context);
+        case 'compareCatalogProducts':
+          return await this.compareCatalogProducts(params as CompareCatalogProductsInput, context);
         case 'createBookingPaymentLink':
           return { success: false, tool: toolName, error: BOOKING_DEPOSIT_UNAVAILABLE_MESSAGE };
         default:
@@ -1043,5 +1050,107 @@ export class ToolExecutor {
     this.inMemoryCustomerPreferences.clear();
     this.inMemoryAuditLogs = [];
     clearOfflineReservations();
+  }
+
+  /**
+   * Read-only Meta Product Catalog search scoped strictly to the active tenant workspace.
+   */
+  private static async searchCatalogProducts(
+    params: SearchCatalogProductsInput,
+    context: ToolExecutionContext
+  ): Promise<ToolExecutionResponse> {
+    const resolvedOrgId =
+      (await resolveValidOrganizationId(context.userId, context.organizationId)) ||
+      context.organizationId ||
+      context.userId;
+
+    const searchRes = await MetaCatalogService.searchProducts({
+      organizationId: resolvedOrgId,
+      query: params.query,
+      category: params.category,
+      inStockOnly: params.inStockOnly,
+      maxPrice: params.maxPrice,
+      limit: params.limit,
+    });
+
+    const formatted = searchRes.products.map((p) => ({
+      externalProductId: p.externalProductId,
+      retailerId: p.retailerId,
+      itemGroupId: p.itemGroupId,
+      title: p.title,
+      brand: p.brand,
+      category: p.category,
+      availability: p.availability,
+      priceAmount: p.priceAmount,
+      salePriceAmount: p.salePriceAmount,
+      currency: p.currency,
+      formattedPrice: p.formattedPrice,
+      variants: p.variants,
+      productUrl: p.productUrl,
+      imageUrl: p.imageUrl,
+      description: p.description?.slice(0, 320) || null,
+      lastSyncedAt: p.lastSyncedAt,
+    }));
+
+    return {
+      success: true,
+      tool: 'searchCatalogProducts',
+      data: {
+        readOnly: true,
+        hasSelectedCatalog: searchRes.hasSelectedCatalog,
+        staleWarning: searchRes.staleWarning,
+        lastSyncedAt: searchRes.lastSyncedAt,
+        count: formatted.length,
+        escalationRecommended: !searchRes.hasSelectedCatalog || searchRes.staleWarning || formatted.length === 0,
+        products: formatted,
+      },
+    };
+  }
+
+  /**
+   * Read-only side-by-side Meta Product Catalog comparison scoped strictly to the active tenant workspace.
+   */
+  private static async compareCatalogProducts(
+    params: CompareCatalogProductsInput,
+    context: ToolExecutionContext
+  ): Promise<ToolExecutionResponse> {
+    const resolvedOrgId =
+      (await resolveValidOrganizationId(context.userId, context.organizationId)) ||
+      context.organizationId ||
+      context.userId;
+
+    const cmp = await MetaCatalogService.compareProducts({
+      organizationId: resolvedOrgId,
+      identifiers: params.identifiers,
+    });
+
+    return {
+      success: true,
+      tool: 'compareCatalogProducts',
+      data: {
+        readOnly: true,
+        hasSelectedCatalog: cmp.hasSelectedCatalog,
+        staleWarning: cmp.staleWarning,
+        lastSyncedAt: cmp.lastSyncedAt,
+        unmatchedQueries: cmp.unmatchedQueries,
+        escalationRecommended:
+          !cmp.hasSelectedCatalog || cmp.staleWarning || cmp.unmatchedQueries.length > 0 || cmp.matchedProducts.length < 2,
+        products: cmp.matchedProducts.map((p) => ({
+          externalProductId: p.externalProductId,
+          retailerId: p.retailerId,
+          title: p.title,
+          brand: p.brand,
+          category: p.category,
+          availability: p.availability,
+          priceAmount: p.priceAmount,
+          salePriceAmount: p.salePriceAmount,
+          currency: p.currency,
+          formattedPrice: p.formattedPrice,
+          variants: p.variants,
+          productUrl: p.productUrl,
+          description: p.description?.slice(0, 280) || null,
+        })),
+      },
+    };
   }
 }

@@ -39,6 +39,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import com.starxflow.shared.domain.model.GdprExportSummary
+import com.starxflow.shared.domain.model.MetaCatalogItemSummary
+import com.starxflow.shared.domain.model.MetaCatalogStatusSnapshot
 import com.starxflow.shared.domain.model.SuggestReplyResult
 import com.starxflow.shared.domain.model.WorkspaceOption
 import com.starxflow.shared.domain.model.WorkspaceSettingsProfile
@@ -1256,6 +1258,67 @@ class StarXApiClient(
             }
         } catch (e: Exception) {
             StarXResult.Error(e.message ?: "Network error deleting task", e)
+        }
+    }
+
+    suspend fun getMetaCatalogStatus(): StarXResult<MetaCatalogStatusSnapshot> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.get("$baseUrl/api/integrations/catalog") {
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+            }
+            if (response.status.isSuccess()) {
+                val body: MetaCatalogStatusResponse = response.body()
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else StarXResult.Success(
+                    MetaCatalogStatusSnapshot(
+                        connected = body.connected,
+                        activeProductCount = body.activeProductCount,
+                        catalogs = body.catalogs.map { c ->
+                            MetaCatalogItemSummary(
+                                id = c.id,
+                                externalCatalogId = c.externalCatalogId,
+                                name = c.name,
+                                isSelected = c.isSelected,
+                                syncStatus = c.syncStatus,
+                                lastSyncedAt = c.lastSyncedAt,
+                                lastSyncCount = c.lastSyncCount,
+                                lastSyncError = c.lastSyncError
+                            )
+                        }
+                    )
+                )
+            } else {
+                StarXResult.Error("Could not load Meta catalog status", statusCode = response.status.value)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error loading Meta catalog", e)
+        }
+    }
+
+    suspend fun syncMetaCatalog(): StarXResult<Int> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.post("$baseUrl/api/integrations/catalog/sync") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+                setBody("{}")
+            }
+            if (response.status.isSuccess()) {
+                val body: MetaCatalogSyncResponse = response.body()
+                if (body.success) StarXResult.Success(body.importedProducts)
+                else StarXResult.Error(body.errors.firstOrNull() ?: body.error ?: "Catalog sync failed")
+            } else {
+                StarXResult.Error("Catalog sync failed (${response.status.value})", statusCode = response.status.value)
+            }
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error syncing Meta catalog", e)
         }
     }
 }

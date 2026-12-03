@@ -10,7 +10,7 @@ import {
 
 const RotateCredentialSchema = z
   .object({
-    provider: z.enum(['whatsapp', 'instagram', 'messenger']),
+    provider: z.enum(['whatsapp', 'instagram', 'messenger', 'catalog']),
     newAccessToken: z.string().trim().min(16).max(2048),
     tokenExpiresAt: z.string().datetime().optional().nullable(),
   })
@@ -18,7 +18,7 @@ const RotateCredentialSchema = z
 
 const RevokeCredentialSchema = z
   .object({
-    provider: z.enum(['whatsapp', 'instagram', 'messenger']),
+    provider: z.enum(['whatsapp', 'instagram', 'messenger', 'catalog']),
     revokeUpstream: z.boolean().optional().default(false),
   })
   .strict();

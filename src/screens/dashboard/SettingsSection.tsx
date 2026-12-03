@@ -79,6 +79,14 @@ export function SettingsSection() {
   const [fbConnecting, setFbConnecting] = useState(false);
   const [whatsappConnected, setWhatsappConnected] = useState(false);
   const [whatsappLabel, setWhatsappLabel] = useState("");
+  const [catalogConnected, setCatalogConnected] = useState(false);
+  const [catalogList, setCatalogList] = useState<any[]>([]);
+  const [catalogProductCount, setCatalogProductCount] = useState(0);
+  const [catalogPreviewProducts, setCatalogPreviewProducts] = useState<any[]>([]);
+  const [showCatalogModal, setShowCatalogModal] = useState(false);
+  const [catalogInputToken, setCatalogInputToken] = useState("");
+  const [catalogBusy, setCatalogBusy] = useState(false);
+  const [catalogSyncing, setCatalogSyncing] = useState(false);
   const [actionNotice, setActionNotice] = useState<{ type: "success" | "error" | "info"; message: string } | null>(null);
   const [intakeTemplates, setIntakeTemplates] = useState<any[]>([]);
   const [intakeRequests, setIntakeRequests] = useState<any[]>([]);
@@ -238,10 +246,11 @@ export function SettingsSection() {
 
       try {
         const headers = await getAccessHeaders();
-        const [igRes, fbRes, metaCredsRes] = await Promise.all([
+        const [igRes, fbRes, metaCredsRes, catRes] = await Promise.all([
           fetch("/api/integrations/instagram/connect", { headers }).catch(() => null),
           fetch("/api/integrations/messenger/connect", { headers }).catch(() => null),
           fetch("/api/meta/credentials", { headers }).catch(() => null),
+          fetch("/api/integrations/catalog", { headers }).catch(() => null),
         ]);
 
         if (igRes?.ok) {
@@ -278,6 +287,14 @@ export function SettingsSection() {
             setWhatsappConnected(true);
             setWhatsappLabel(wa.accountName || wa.accountIdentifier || "Configured");
           }
+        }
+
+        if (catRes?.ok) {
+          const catData = await catRes.json();
+          setCatalogConnected(Boolean(catData?.connected));
+          setCatalogList(Array.isArray(catData?.catalogs) ? catData.catalogs : []);
+          setCatalogProductCount(Number(catData?.activeProductCount || 0));
+          setCatalogPreviewProducts(Array.isArray(catData?.recentProducts) ? catData.recentProducts : []);
         }
       } catch {
         setInstagramConnected(false);
@@ -481,6 +498,124 @@ export function SettingsSection() {
     setMessengerPageId("");
     setMessengerPageName("");
     notify("info", "Facebook Messenger disconnected.");
+  };
+
+  const refreshCatalogStatus = async () => {
+    const headers = await getAccessHeaders();
+    const res = await fetch("/api/integrations/catalog", { headers });
+    if (res.ok) {
+      const catData = await res.json();
+      setCatalogConnected(Boolean(catData?.connected));
+      setCatalogList(Array.isArray(catData?.catalogs) ? catData.catalogs : []);
+      setCatalogProductCount(Number(catData?.activeProductCount || 0));
+      setCatalogPreviewProducts(Array.isArray(catData?.recentProducts) ? catData.recentProducts : []);
+    }
+  };
+
+  const handleConnectCatalogToken = async (e?: React.FormEvent, discoverOnly = false) => {
+    if (e) e.preventDefault();
+    const token = catalogInputToken.trim();
+    if (!discoverOnly && token.length < 16) {
+      notify("error", "Enter a valid Meta access token with catalog_management permission.");
+      return;
+    }
+
+    setCatalogBusy(true);
+    try {
+      const headers = await getAccessHeaders();
+      const res = await fetch("/api/integrations/catalog/connect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify(discoverOnly ? { discoverOnly: true } : { accessToken: token }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.success) {
+        setCatalogConnected(true);
+        setCatalogInputToken("");
+        await refreshCatalogStatus();
+        notify("success", `Discovered ${data.discoveredCount || 0} Meta Product Catalog(s).`);
+      } else {
+        notify("error", data?.error || "Failed to connect Meta Product Catalog.");
+      }
+    } catch (err: any) {
+      notify("error", "Catalog connection failed: " + err.message);
+    } finally {
+      setCatalogBusy(false);
+    }
+  };
+
+  const handleToggleCatalogSelection = async (catalog: any) => {
+    setCatalogSyncing(true);
+    try {
+      const headers = await getAccessHeaders();
+      const nextSelected = !catalog.isSelected;
+      const res = await fetch("/api/integrations/catalog/select", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify({
+          catalogId: catalog.id,
+          isSelected: nextSelected,
+          syncEnabled: nextSelected,
+          triggerInitialSync: nextSelected,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      await refreshCatalogStatus();
+      if (res.ok && data?.success) {
+        const synced = data?.syncSummary?.importedProducts;
+        notify(
+          "success",
+          nextSelected
+            ? `Catalog "${catalog.name}" selected${typeof synced === "number" ? ` (${synced} products synced)` : ""}.`
+            : `Catalog "${catalog.name}" deselected.`
+        );
+      } else {
+        notify("error", data?.error || "Failed to update catalog selection.");
+      }
+    } catch (err: any) {
+      notify("error", "Catalog selection failed: " + err.message);
+    } finally {
+      setCatalogSyncing(false);
+    }
+  };
+
+  const handleSyncCatalogNow = async (catalogId?: string) => {
+    setCatalogSyncing(true);
+    try {
+      const headers = await getAccessHeaders();
+      const res = await fetch("/api/integrations/catalog/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify(catalogId ? { catalogId } : {}),
+      });
+      const data = await res.json().catch(() => ({}));
+      await refreshCatalogStatus();
+      if (res.ok && data?.success) {
+        notify("success", `Synchronized ${data.importedProducts || 0} active product(s).`);
+      } else {
+        notify("error", data?.errors?.[0] || data?.error || "Catalog sync encountered an error.");
+      }
+    } catch (err: any) {
+      notify("error", "Failed to sync catalog: " + err.message);
+    } finally {
+      setCatalogSyncing(false);
+    }
+  };
+
+  const handleDisconnectCatalog = async () => {
+    if (!confirm("Disconnect Meta Product Catalog access? Synced read-only sync schedules will be disabled.")) return;
+    setCatalogBusy(true);
+    try {
+      const headers = await getAccessHeaders();
+      await fetch("/api/integrations/catalog/disconnect", { method: "POST", headers });
+      setCatalogConnected(false);
+      await refreshCatalogStatus();
+      notify("info", "Meta Product Catalog disconnected.");
+    } catch {
+      notify("error", "Could not disconnect Meta Product Catalog.");
+    } finally {
+      setCatalogBusy(false);
+    }
   };
 
   const logout = useAuthStore((s) => s.logout);
@@ -1076,6 +1211,76 @@ export function SettingsSection() {
                   </button>
                 )}
               </div>
+
+              {/* Meta Product Catalog */}
+              {(() => {
+                const selectedCatalogs = catalogList.filter((c) => c.isSelected);
+                const erroredCatalog = selectedCatalogs.find((c) => c.syncStatus === "error" || c.lastSyncError);
+                const lastSynced = selectedCatalogs
+                  .map((c) => c.lastSyncedAt)
+                  .filter(Boolean)
+                  .sort()
+                  .pop();
+                return (
+                  <div className={cn(CONSOLE_SUBCARD, "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5")}>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] shrink-0">
+                        <Layers className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className="text-xs font-medium text-[#edf0ee]">Meta Product Catalog</h4>
+                          <span
+                            className={
+                              erroredCatalog
+                                ? "text-[10px] font-medium px-2 py-0.5 rounded-full bg-red-500/10 text-red-300 border border-red-500/20"
+                                : catalogConnected && selectedCatalogs.length > 0
+                                  ? CONSOLE_BADGE_LIVE
+                                  : CONSOLE_BADGE_MUTED
+                            }
+                          >
+                            {erroredCatalog
+                              ? "Sync Error"
+                              : catalogConnected && selectedCatalogs.length > 0
+                                ? `Synced · ${catalogProductCount} products`
+                                : catalogConnected
+                                  ? `${catalogList.length} discovered`
+                                  : "Ready"}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#8c9890] mt-0.5 truncate">
+                          {erroredCatalog
+                            ? `Sync error on ${erroredCatalog.name}: ${erroredCatalog.lastSyncError}`
+                            : selectedCatalogs.length > 0
+                              ? `${selectedCatalogs.map((c) => c.name).join(", ")}${lastSynced ? ` · Last synced ${new Date(lastSynced).toLocaleString()}` : ""}`
+                              : "Read-only Commerce Catalog sync for verified AI product Q&A, pricing, and links"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {catalogConnected && selectedCatalogs.length > 0 && (
+                        <button
+                          type="button"
+                          disabled={catalogSyncing}
+                          onClick={() => handleSyncCatalogNow()}
+                          className={cn(CONSOLE_BTN_SECONDARY, "shrink-0")}
+                        >
+                          <RefreshCw className={cn("w-3.5 h-3.5", catalogSyncing && "animate-spin")} />
+                          <span>{catalogSyncing ? "Syncing..." : "Sync Now"}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setShowCatalogModal(true)}
+                        className={cn(CONSOLE_BTN_SECONDARY, "shrink-0")}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>{catalogConnected ? "Manage Catalogs" : "Connect Catalog"}</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
@@ -1783,6 +1988,170 @@ export function SettingsSection() {
               </GlassButton>
             </div>
           </form>
+        </div>
+      </GlassModal>
+
+      {/* Meta Product Catalog Modal */}
+      <GlassModal
+        open={showCatalogModal}
+        onClose={() => !catalogBusy && setShowCatalogModal(false)}
+        disableClose={catalogBusy}
+        maxWidth="lg"
+        title={
+          <span className="flex items-center gap-2.5 text-[#edf0ee] text-sm font-semibold">
+            <Layers className="w-4 h-4 text-[#a1aaa4] flex-shrink-0" />
+            <span>Meta Product Catalog (Read-Only AI Knowledge)</span>
+          </span>
+        }
+        subtitle="Connect & synchronize authorized Meta Commerce Catalogs for verified product answers"
+      >
+        <div className="space-y-4 pt-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                await getAccessHeaders();
+                window.location.href = "/api/meta/auth?channel=catalog";
+              }}
+              className="flex-1 min-w-[210px] py-2.5 px-4 rounded-xl bg-[#1877F2] hover:bg-[#166fe5] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>Authorize via Meta OAuth (`catalog_management`)</span>
+            </button>
+
+            {catalogConnected && (
+              <>
+                <button
+                  type="button"
+                  disabled={catalogBusy}
+                  onClick={() => handleConnectCatalogToken(undefined, true)}
+                  className={cn(CONSOLE_BTN_SECONDARY, "py-2")}
+                >
+                  <RefreshCw className={cn("w-3.5 h-3.5", catalogBusy && "animate-spin")} />
+                  <span>Rediscover Catalogs</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={catalogBusy}
+                  onClick={handleDisconnectCatalog}
+                  className={cn(CONSOLE_BTN_DANGER, "py-2")}
+                >
+                  <Unlink className="w-3.5 h-3.5" />
+                  <span>Disconnect</span>
+                </button>
+              </>
+            )}
+          </div>
+
+          <form onSubmit={(e) => handleConnectCatalogToken(e, false)} className="space-y-2">
+            <label className="block text-xs font-medium text-[#a1aaa4]">
+              {catalogConnected ? "Rotate Access Token (AES-256 encrypted)" : "Or enter Meta Access Token manually"}
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="password"
+                value={catalogInputToken}
+                onChange={(e) => setCatalogInputToken(e.target.value)}
+                placeholder="EAA... (token with catalog_management)"
+                className={cn(CONSOLE_INPUT, "flex-1 px-3 py-2 text-xs font-mono")}
+              />
+              <GlassButton variant="secondary" type="submit" size="sm" isLoading={catalogBusy}>
+                {catalogConnected ? "Update" : "Connect"}
+              </GlassButton>
+            </div>
+          </form>
+
+          {/* Discovered Catalogs */}
+          <div className="space-y-2 border-t border-[#edf0ee]/[0.08] pt-3">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-medium text-[#edf0ee]">
+                Discovered Catalogs ({catalogList.length})
+              </h4>
+              <span className="text-[11px] text-[#8c9890]">
+                Active items indexed: {catalogProductCount}
+              </span>
+            </div>
+
+            {catalogList.length === 0 ? (
+              <p className="text-xs text-[#8c9890] py-2">
+                No Meta Product Catalogs discovered yet. Authorize a Meta Business account with `catalog_management` to browse your catalogs.
+              </p>
+            ) : (
+              <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                {catalogList.map((cat) => (
+                  <div
+                    key={cat.id}
+                    className="p-3 rounded-lg bg-[#0d110f] border border-[#edf0ee]/[0.08] flex flex-col gap-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-medium text-[#edf0ee] truncate">{cat.name}</span>
+                          <span className="text-[10px] font-mono text-[#8c9890]">ID: {cat.externalCatalogId}</span>
+                          <span className={cat.syncStatus === "error" ? "text-[10px] text-red-400" : cat.isSelected ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
+                            {cat.syncStatus === "error" ? "Error" : cat.isSelected ? `${cat.syncStatus} (${cat.lastSyncCount})` : "Unselected"}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#8c9890] mt-0.5">
+                          {cat.businessName ? `${cat.businessName} · ` : ""}
+                          {cat.vertical || "Commerce"}
+                          {cat.lastSyncedAt ? ` · Last synced: ${new Date(cat.lastSyncedAt).toLocaleString()}` : ""}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {cat.isSelected && (
+                          <button
+                            type="button"
+                            disabled={catalogSyncing}
+                            onClick={() => handleSyncCatalogNow(cat.id)}
+                            className={cn(CONSOLE_BTN_SECONDARY, "text-[11px] px-2.5 py-1")}
+                          >
+                            Sync
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={catalogSyncing}
+                          onClick={() => handleToggleCatalogSelection(cat)}
+                          className={cn(cat.isSelected ? CONSOLE_BTN_DANGER : CONSOLE_BTN_PRIMARY, "text-[11px] px-2.5 py-1")}
+                        >
+                          {cat.isSelected ? "Disable" : "Select & Sync"}
+                        </button>
+                      </div>
+                    </div>
+                    {cat.lastSyncError && (
+                      <p className="text-[11px] text-red-300 bg-red-500/10 border border-red-500/20 rounded px-2 py-1">
+                        {cat.lastSyncError}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {catalogPreviewProducts.length > 0 && (
+            <div className="space-y-1.5 border-t border-[#edf0ee]/[0.08] pt-3">
+              <h4 className="text-xs font-medium text-[#edf0ee]">Sample Synced Products (Read-Only)</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-1">
+                {catalogPreviewProducts.slice(0, 6).map((p) => (
+                  <div key={p.id} className="p-2 rounded bg-[#0d110f] border border-[#edf0ee]/[0.06] text-[11px]">
+                    <div className="font-medium text-[#edf0ee] truncate">{p.title}</div>
+                    <div className="text-[#8c9890] flex items-center justify-between gap-2 mt-0.5">
+                      <span>{p.formattedPrice || `${p.priceAmount ?? ""} ${p.currency || ""}`.trim() || "—"}</span>
+                      <span className="capitalize">{p.availability}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="flex justify-end pt-2 border-t border-[#edf0ee]/[0.08]">
+            <GlassButton variant="ghost" size="sm" type="button" onClick={() => setShowCatalogModal(false)}>
+              Close
+            </GlassButton>
+          </div>
         </div>
       </GlassModal>
     </div>

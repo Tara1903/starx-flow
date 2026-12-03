@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.StateFlow
 import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.data.network.UpdateSettingsProfileRequest
 import com.starxflow.shared.domain.model.GdprExportSummary
+import com.starxflow.shared.domain.model.MetaCatalogStatusSnapshot
 import com.starxflow.shared.domain.model.User
 import com.starxflow.shared.domain.model.WorkspaceOption
 import com.starxflow.shared.domain.model.WorkspaceSettingsProfile
@@ -22,4 +23,6 @@ interface AuthRepository {
     suspend fun getSettingsProfile(): StarXResult<WorkspaceSettingsProfile>
     suspend fun updateSettingsProfile(request: UpdateSettingsProfileRequest): StarXResult<Boolean>
     suspend fun exportGdprData(): StarXResult<GdprExportSummary>
+    suspend fun getMetaCatalogStatus(): StarXResult<MetaCatalogStatusSnapshot>
+    suspend fun syncMetaCatalog(): StarXResult<Int>
 }

@@ -15,6 +15,7 @@ import {
   recordMetaCredentialAudit,
   subscribeMetaPageToApp,
 } from '@/lib/meta/credentialLifecycle';
+import { MetaCatalogService } from '@/lib/meta/catalogService';
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -120,6 +121,23 @@ export async function GET(request: NextRequest) {
     const longLivedData = await longLivedRes.json();
 
     const accessToken = longLivedData.access_token || shortLivedToken;
+    const requestedChannel = String(verifiedState.metadata?.channel || '').toLowerCase();
+
+    if (requestedChannel === 'catalog') {
+      const resolvedOrgId =
+        verifiedState.organizationId ||
+        (isValidUuid(userId) ? (await resolveValidOrganizationId(userId)) || userId : userId);
+      const tokenExpiresAt = longLivedData?.expires_in
+        ? new Date(Date.now() + Number(longLivedData.expires_in) * 1000).toISOString()
+        : null;
+      await MetaCatalogService.connectWithToken({
+        organizationId: resolvedOrgId,
+        actorUserId: auth.session.user.id,
+        accessToken,
+        tokenExpiresAt,
+      });
+      return clearCookieAndRedirect(`${appUrl}${returnPath}?connected=catalog`);
+    }
 
     // 6. Fetch user's pages and connected Instagram Business / WhatsApp accounts using Bearer auth
     const pagesRes = await fetch(

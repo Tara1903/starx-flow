@@ -12,6 +12,7 @@ import {
   MAX_BATCH_SIZE,
   processDueJobBatch,
 } from '@/lib/jobs/jobBatchProcessor';
+import { MetaCatalogService } from '@/lib/meta/catalogService';
 
 function verifyCronSecret(request: Request): { authorized: boolean; reason?: string } {
   const cronSecret = process.env.CRON_SECRET;
@@ -67,15 +68,21 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
     requestedMaxDuration > 0 ? Math.min(requestedMaxDuration, DEFAULT_MAX_DURATION_MS) : DEFAULT_MAX_DURATION_MS;
 
   try {
-    const [summary, retention] = await Promise.all([
+    const [summary, retention, catalogSync] = await Promise.all([
       processDueJobBatch({ batchSize, maxDurationMs, workerPrefix: 'cron-worker' }),
       supabaseAdmin.rpc('purge_expired_intake_submissions', { p_limit: 100 }),
+      MetaCatalogService.syncDueCatalogs(5).catch((err: any) => ({
+        checked: 0,
+        synced: 0,
+        failed: 1,
+        error: err?.message || 'Catalog scheduled sync failed',
+      })),
     ]);
     if (retention.error || typeof retention.data !== 'number') {
       console.error('[Cron] Intake retention cleanup failed.', retention.error?.code);
-      return NextResponse.json({ ...summary, success: false, intakeRetention: 'failed' }, { status: 503 });
+      return NextResponse.json({ ...summary, catalogSync, success: false, intakeRetention: 'failed' }, { status: 503 });
     }
-    return NextResponse.json({ ...summary, intakeSubmissionsPurged: retention.data }, { status: 200 });
+    return NextResponse.json({ ...summary, catalogSync, intakeSubmissionsPurged: retention.data }, { status: 200 });
   } catch {
     return NextResponse.json(
       {
