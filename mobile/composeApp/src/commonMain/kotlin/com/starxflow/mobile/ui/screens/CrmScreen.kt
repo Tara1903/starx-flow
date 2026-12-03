@@ -14,16 +14,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Phone
@@ -33,6 +38,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,14 +49,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.starxflow.mobile.PlatformBackHandler
 import com.starxflow.mobile.ui.components.EmptyState
 import com.starxflow.mobile.ui.components.GlassSurface
 import com.starxflow.mobile.ui.components.GlassTier
 import com.starxflow.mobile.ui.components.StarXAvatar
+import com.starxflow.mobile.ui.components.StarXButton
 import com.starxflow.mobile.ui.components.StarXCard
 import com.starxflow.mobile.ui.components.StarXFilterChip
 import com.starxflow.mobile.ui.components.StarXIconButton
 import com.starxflow.mobile.ui.components.StarXSearchBar
+import com.starxflow.mobile.ui.components.StarXTextField
 import com.starxflow.mobile.ui.components.StatusIndicator
 import com.starxflow.mobile.ui.theme.StarXBlack
 import com.starxflow.mobile.ui.theme.StarXBorder
@@ -73,6 +84,16 @@ fun CrmScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val selected = state.selectedLead
+    var showCreateLeadDialog by remember { mutableStateOf(false) }
+
+    PlatformBackHandler(enabled = selected != null || showCreateLeadDialog) {
+        if (showCreateLeadDialog) {
+            showCreateLeadDialog = false
+            viewModel.clearCreateLeadError()
+        } else if (selected != null) {
+            viewModel.selectLead(null)
+        }
+    }
 
     if (selected != null) {
         LeadDetailSheet(
@@ -84,6 +105,16 @@ fun CrmScreen(
     } else {
         LeadListView(
             state = state,
+            showCreateLeadDialog = showCreateLeadDialog,
+            onToggleCreateDialog = { open ->
+                showCreateLeadDialog = open
+                if (!open) viewModel.clearCreateLeadError()
+            },
+            onCreateLead = { name, phone, email, notes ->
+                viewModel.createLead(name, phone, email, notes) {
+                    showCreateLeadDialog = false
+                }
+            },
             onSelectLead = { viewModel.selectLead(it) },
             onSelectStatus = { viewModel.setStatusFilter(it) },
             onSearchChange = { viewModel.setSearchQuery(it) },
@@ -95,17 +126,25 @@ fun CrmScreen(
 @Composable
 private fun LeadListView(
     state: com.starxflow.mobile.ui.viewmodel.CrmUiState,
+    showCreateLeadDialog: Boolean,
+    onToggleCreateDialog: (Boolean) -> Unit,
+    onCreateLead: (String, String?, String?, String?) -> Unit,
     onSelectLead: (Lead) -> Unit,
     onSelectStatus: (String) -> Unit,
     onSearchChange: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val statuses = listOf("All", "new", "contacted", "qualified", "converted", "lost")
+    var leadName by remember { mutableStateOf("") }
+    var leadPhone by remember { mutableStateOf("") }
+    var leadEmail by remember { mutableStateOf("") }
+    var leadNotes by remember { mutableStateOf("") }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(StarXBlack)
+            .imePadding()
             .padding(horizontal = 20.dp)
     ) {
         Spacer(modifier = Modifier.height(14.dp))
@@ -115,7 +154,7 @@ private fun LeadListView(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Customer CRM & Leads",
                     color = StarXTextPrimary,
@@ -123,25 +162,69 @@ private fun LeadListView(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Lead Qualification & Contact Intelligence",
+                    text = "${state.leads.size} contacts in pipeline",
                     color = StarXTextMuted,
                     fontSize = 12.sp
                 )
             }
 
-            Box(
+            StarXButton(
+                text = "New Lead",
+                onClick = { onToggleCreateDialog(!showCreateLeadDialog) },
+                leadingIcon = Icons.Default.Add
+            )
+        }
+
+        AnimatedVisibility(
+            visible = showCreateLeadDialog,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            GlassSurface(
+                tier = GlassTier.FOCAL,
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0x2610B981))
-                    .border(1.dp, StarXBorderEmerald, RoundedCornerShape(12.dp))
-                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
             ) {
-                Text(
-                    text = "${state.leads.size} Contacts",
-                    color = StarXGreen,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Add Customer Lead",
+                            color = StarXTextPrimary,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        StarXIconButton(
+                            icon = Icons.Default.Close,
+                            onClick = { onToggleCreateDialog(false) },
+                            contentDescription = "Close add lead dialog"
+                        )
+                    }
+                    StarXTextField(value = leadName, onValueChange = { leadName = it }, placeholder = "Customer full name")
+                    StarXTextField(value = leadPhone, onValueChange = { leadPhone = it }, placeholder = "Phone (+1 555 0100, optional)")
+                    StarXTextField(value = leadEmail, onValueChange = { leadEmail = it }, placeholder = "Email (optional)")
+                    StarXTextField(value = leadNotes, onValueChange = { leadNotes = it }, placeholder = "Notes or inquiry summary (optional)")
+                    state.createLeadError?.let { err ->
+                        Text(text = err, color = StarXStatusError, fontSize = 12.sp)
+                    }
+                    StarXButton(
+                        text = if (state.isCreatingLead) "Saving Lead…" else "Save Lead",
+                        onClick = {
+                            onCreateLead(leadName, leadPhone, leadEmail, leadNotes)
+                            leadName = ""
+                            leadPhone = ""
+                            leadEmail = ""
+                            leadNotes = ""
+                        },
+                        isLoading = state.isCreatingLead,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
 
@@ -276,6 +359,7 @@ private fun LeadDetailSheet(
         modifier = modifier
             .fillMaxSize()
             .background(StarXBlack)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
     ) {
         Spacer(modifier = Modifier.height(14.dp))

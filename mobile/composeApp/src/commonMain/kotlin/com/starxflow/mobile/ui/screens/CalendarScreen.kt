@@ -14,14 +14,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarToday
@@ -43,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.starxflow.mobile.PlatformBackHandler
 import com.starxflow.mobile.ui.components.EmptyState
 import com.starxflow.mobile.ui.components.GlassSurface
 import com.starxflow.mobile.ui.components.GlassTier
@@ -73,6 +77,7 @@ import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Duration.Companion.hours
 
 @Composable
 fun CalendarScreen(
@@ -81,11 +86,26 @@ fun CalendarScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     var showBookingDialog by remember { mutableStateOf(false) }
+    var expandedAppointmentId by remember { mutableStateOf<String?>(null) }
+    var localValidationError by remember { mutableStateOf<String?>(null) }
+
+    val now = Clock.System.now()
+    fun defaultSlot(offsetHours: Long): Pair<String, String> {
+        val start = now + offsetHours.hours
+        val end = start + 1.hours
+        return start.toString() to end.toString()
+    }
 
     var customerNameInput by remember { mutableStateOf("") }
     var serviceNameInput by remember { mutableStateOf("") }
-    var startTimeInput by remember { mutableStateOf("") }
-    var endTimeInput by remember { mutableStateOf("") }
+    var startTimeInput by remember { mutableStateOf(defaultSlot(1).first) }
+    var endTimeInput by remember { mutableStateOf(defaultSlot(1).second) }
+
+    PlatformBackHandler(enabled = showBookingDialog) {
+        showBookingDialog = false
+        viewModel.clearBookingError()
+        localValidationError = null
+    }
 
     val days = listOf("Today", "Tomorrow", "Next 7 Days", "Days 8–14")
     var selectedDayFilter by remember { mutableStateOf("Today") }
@@ -101,7 +121,7 @@ fun CalendarScreen(
             }
         }
     }
-    val today = Clock.System.now().toLocalDateTime(TimeZone.UTC).date.toEpochDays()
+    val today = now.toLocalDateTime(TimeZone.UTC).date.toEpochDays()
     val displayedAppointments = state.appointments.filter { appointment ->
         val day = runCatching { Instant.parse(appointment.startTime).toLocalDateTime(TimeZone.UTC).date.toEpochDays() }.getOrNull()
         day != null && when (selectedDayFilter) {
@@ -116,6 +136,7 @@ fun CalendarScreen(
         modifier = modifier
             .fillMaxSize()
             .background(StarXBlack)
+            .imePadding()
             .padding(horizontal = 20.dp)
     ) {
         Spacer(modifier = Modifier.height(14.dp))
@@ -174,7 +195,11 @@ fun CalendarScreen(
                     .fillMaxWidth()
                     .padding(bottom = 16.dp)
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -190,6 +215,29 @@ fun CalendarScreen(
                             icon = Icons.Default.Close,
                             onClick = { showBookingDialog = false }
                         )
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val presets = listOf(
+                            "+1h (60m)" to 1L,
+                            "+3h (60m)" to 3L,
+                            "Tomorrow" to 24L,
+                            "Next Week" to 168L
+                        )
+                        items(presets) { (label, offset) ->
+                            StarXFilterChip(
+                                label = label,
+                                isSelected = false,
+                                onClick = {
+                                    val (s, e) = defaultSlot(offset)
+                                    startTimeInput = s
+                                    endTimeInput = e
+                                    localValidationError = null
+                                }
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -228,22 +276,32 @@ fun CalendarScreen(
                     )
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    state.bookingError?.let { error ->
+                    (localValidationError ?: state.bookingError)?.let { error ->
                         Text(text = error, color = StarXStatusError, fontSize = 12.sp)
                         Spacer(modifier = Modifier.height(8.dp))
                     }
                     StarXButton(
                         text = if (submitting) "Saving appointment…" else "Save appointment",
                         onClick = {
-                            if (!submitting && customerNameInput.isNotBlank() && serviceNameInput.isNotBlank() &&
-                                startTimeInput.isNotBlank() && endTimeInput.isNotBlank()) {
+                            if (customerNameInput.isBlank() || serviceNameInput.isBlank()) {
+                                localValidationError = "Customer and service names are required."
+                                return@StarXButton
+                            }
+                            val parsedStart = runCatching { Instant.parse(startTimeInput.trim()) }.getOrNull()
+                            val parsedEnd = runCatching { Instant.parse(endTimeInput.trim()) }.getOrNull()
+                            if (parsedStart == null || parsedEnd == null || parsedEnd <= parsedStart) {
+                                localValidationError = "Enter valid UTC timestamps with end time after start time."
+                                return@StarXButton
+                            }
+                            localValidationError = null
+                            if (!submitting) {
                                 submitting = true
                                 viewModel.createBooking(
                                     customerName = customerNameInput,
                                     customerPhone = null,
                                     serviceName = serviceNameInput,
-                                    startTime = startTimeInput,
-                                    endTime = endTimeInput
+                                    startTime = startTimeInput.trim(),
+                                    endTime = endTimeInput.trim()
                                 )
                             }
                         },
@@ -270,58 +328,95 @@ fun CalendarScreen(
                 modifier = Modifier.fillMaxSize()
             ) {
                 items(displayedAppointments) { appt ->
-                    StarXCard(tier = GlassTier.SUBTLE) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                    val isExpanded = expandedAppointmentId == appt.id
+                    val canUpdate = appt.status in setOf("scheduled", "confirmed")
+                    StarXCard(
+                        tier = GlassTier.SUBTLE,
+                        onClick = {
+                            expandedAppointmentId = if (isExpanded) null else appt.id
+                        }
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(42.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(Color(0x1F10B981))
-                                        .border(1.dp, StarXBorderEmerald, RoundedCornerShape(10.dp)),
-                                    contentAlignment = Alignment.Center
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Schedule,
-                                        contentDescription = null,
-                                        tint = StarXGreen,
-                                        modifier = Modifier.size(20.dp)
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(42.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(Color(0x1F10B981))
+                                            .border(1.dp, StarXBorderEmerald, RoundedCornerShape(10.dp)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Schedule,
+                                            contentDescription = null,
+                                            tint = StarXGreen,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+
+                                    Spacer(modifier = Modifier.width(12.dp))
+
+                                    Column {
+                                        Text(
+                                            text = appt.customerName,
+                                            color = StarXTextPrimary,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = appt.serviceName,
+                                            color = StarXTextSecondary,
+                                            fontSize = 12.sp
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = appt.startTime.take(16).replace("T", " "),
+                                            color = StarXGreen,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
                                 }
 
-                                Spacer(modifier = Modifier.width(12.dp))
-
-                                Column {
-                                    Text(
-                                        text = appt.customerName,
-                                        color = StarXTextPrimary,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = appt.serviceName,
-                                        color = StarXTextSecondary,
-                                        fontSize = 12.sp
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = appt.startTime.take(16).replace("T", " "),
-                                        color = StarXGreen,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
+                                StatusIndicator(appt.status)
                             }
 
-                            StatusIndicator(appt.status)
+                            if (isExpanded && canUpdate) {
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (appt.status == "scheduled") {
+                                        item {
+                                            StarXFilterChip(
+                                                label = "Confirm",
+                                                isSelected = true,
+                                                onClick = { viewModel.updateAppointmentStatus(appt.id, "confirmed") }
+                                            )
+                                        }
+                                    }
+                                    item {
+                                        StarXFilterChip(
+                                            label = "Complete",
+                                            isSelected = false,
+                                            onClick = { viewModel.updateAppointmentStatus(appt.id, "completed") }
+                                        )
+                                    }
+                                    item {
+                                        StarXFilterChip(
+                                            label = "Cancel",
+                                            isSelected = false,
+                                            onClick = { viewModel.updateAppointmentStatus(appt.id, "cancelled") }
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }

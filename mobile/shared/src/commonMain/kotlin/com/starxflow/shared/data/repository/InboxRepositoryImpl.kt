@@ -9,6 +9,7 @@ import com.starxflow.shared.data.network.StarXApiClient
 import com.starxflow.shared.data.sync.OfflineSyncManager
 import com.starxflow.shared.domain.model.Conversation
 import com.starxflow.shared.domain.model.Message
+import com.starxflow.shared.domain.model.SuggestReplyResult
 import com.starxflow.shared.domain.repository.InboxRepository
 
 class InboxRepositoryImpl(
@@ -226,4 +227,7 @@ class InboxRepositoryImpl(
         }
         return result
     }
+
+    override suspend fun suggestReply(conversationId: String, hint: String?): StarXResult<SuggestReplyResult> =
+        apiClient.suggestReply(conversationId = conversationId, hint = hint)
 }

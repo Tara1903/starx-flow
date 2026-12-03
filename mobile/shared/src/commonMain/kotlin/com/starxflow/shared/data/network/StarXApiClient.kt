@@ -25,6 +25,7 @@ import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
@@ -32,7 +33,15 @@ import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.Clock
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
+import com.starxflow.shared.domain.model.GdprExportSummary
+import com.starxflow.shared.domain.model.SuggestReplyResult
+import com.starxflow.shared.domain.model.WorkspaceOption
+import com.starxflow.shared.domain.model.WorkspaceSettingsProfile
 
 class StarXApiClient(
     private val sessions: MobileSessionStore,
@@ -43,10 +52,12 @@ class StarXApiClient(
     private val appCheckProvider: AppCheckTokenProvider = NoOpAppCheckTokenProvider,
     private val telemetry: StarXTelemetry = NoOpStarXTelemetry()
 ) {
+    @OptIn(ExperimentalSerializationApi::class)
     private val json = Json {
         ignoreUnknownKeys = true
         isLenient = true
         encodeDefaults = true
+        explicitNulls = false
     }
 
     private val httpClient = engine?.let { HttpClient(it) { configure() } } ?: HttpClient { configure() }
@@ -102,11 +113,15 @@ class StarXApiClient(
 
     /* â”€â”€â”€ 8-DIGIT OTP AUTHENTICATION â”€â”€â”€ */
 
-    suspend fun sendOtp(email: String, purpose: String = "login"): StarXResult<SendOtpResponse> {
+    suspend fun sendOtp(
+        email: String,
+        purpose: String = "login",
+        metadata: Map<String, String>? = null
+    ): StarXResult<SendOtpResponse> {
         return try {
             val response = httpClient.post("$baseUrl/api/auth/otp/send") {
                 contentType(ContentType.Application.Json)
-                setBody(SendOtpRequest(email = email, purpose = purpose))
+                setBody(SendOtpRequest(email = email, purpose = purpose, metadata = metadata))
             }
             if (response.status.isSuccess()) {
                 val body: SendOtpResponse = response.body()
@@ -280,13 +295,16 @@ class StarXApiClient(
 
     suspend fun getOrders(): StarXResult<List<OrderDto>> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         return try {
             val response = httpClient.get("$baseUrl/api/orders") {
                 header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
             }
             if (response.status.isSuccess()) {
                 val body: OrdersResponse = response.body()
-                StarXResult.Success(body.orders)
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else StarXResult.Success(body.orders)
             } else {
                 StarXResult.Error("Failed to load workspace orders", statusCode = response.status.value)
             }
@@ -295,21 +313,51 @@ class StarXApiClient(
         }
     }
 
-    suspend fun createOrder(request: CreateOrderRequest): StarXResult<Boolean> {
+    suspend fun createOrder(request: CreateOrderRequest): StarXResult<OrderDto> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         return try {
             val response = httpClient.post("$baseUrl/api/orders") {
                 contentType(ContentType.Application.Json)
                 header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
                 setBody(request)
             }
             if (response.status.isSuccess()) {
-                StarXResult.Success(true)
+                val body: CreateOrderResponse = response.body()
+                val order = body.order
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else if (order != null) StarXResult.Success(order)
+                else StarXResult.Error(body.error ?: "Order was not returned by server")
             } else {
-                StarXResult.Error("Failed to create order", statusCode = response.status.value)
+                StarXResult.Error("Failed to create order (${response.status.value})", statusCode = response.status.value)
             }
         } catch (e: Exception) {
             StarXResult.Error(e.message ?: "Network error creating order", e)
+        }
+    }
+
+    suspend fun patchOrderStatus(orderId: String, status: String): StarXResult<OrderDto> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.patch("$baseUrl/api/orders") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+                setBody(PatchOrderRequest(orderId = orderId, status = status))
+            }
+            if (response.status.isSuccess()) {
+                val body: PatchOrderResponse = response.body()
+                val updated = body.order
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else if (updated != null) StarXResult.Success(updated)
+                else StarXResult.Error(body.error ?: "Order status update was not confirmed")
+            } else {
+                StarXResult.Error("Failed to update order status", statusCode = response.status.value)
+            }
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error updating order", e)
         }
     }
 
@@ -425,7 +473,12 @@ class StarXApiClient(
 
     internal suspend fun renewSession(stored: StoredSession): StarXResult<StoredSession> =
         when (val tokens = refreshToken(stored.refreshToken)) {
-            is StarXResult.Success -> verifySession(tokens.data, stored.user.id, stored.user.onboardingComplete)
+            is StarXResult.Success -> verifySession(
+                tokens = tokens.data,
+                userId = stored.user.id,
+                onboardingComplete = stored.user.onboardingComplete,
+                targetOrganizationId = stored.user.organizationId
+            )
             is StarXResult.Error -> tokens
             StarXResult.Loading -> StarXResult.Loading
         }
@@ -433,7 +486,8 @@ class StarXApiClient(
     internal suspend fun verifySession(
         tokens: SupabaseTokenResponse,
         userId: String,
-        onboardingComplete: Boolean
+        onboardingComplete: Boolean,
+        targetOrganizationId: String? = null
     ): StarXResult<StoredSession> {
         val accessToken = tokens.accessToken?.takeIf { it.isNotBlank() }
         val refreshToken = tokens.refreshToken?.takeIf { it.isNotBlank() }
@@ -446,6 +500,9 @@ class StarXApiClient(
         return try {
             val response = httpClient.get("$baseUrl/api/settings/profile") {
                 header("Authorization", "Bearer $accessToken")
+                if (!targetOrganizationId.isNullOrBlank()) {
+                    header("x-organization-id", targetOrganizationId)
+                }
             }
             if (!response.status.isSuccess()) {
                 return StarXResult.Error("Could not verify your workspace session.", statusCode = response.status.value)
@@ -790,6 +847,351 @@ class StarXApiClient(
             throw e
         } catch (e: Exception) {
             StarXResult.Error(e.message ?: "Network error updating notification feed", e)
+        }
+    }
+
+    /* ─── WORKSPACES, SETTINGS, COPILOT SUGGEST, CRM CREATE, APPOINTMENTS PATCH, TASKS & PRIVACY ─── */
+
+    suspend fun listWorkspaces(): StarXResult<List<WorkspaceOption>> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.get("$baseUrl/api/team/workspaces") {
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+            }
+            if (response.status.isSuccess()) {
+                val body: WorkspacesListResponse = response.body()
+                StarXResult.Success(body.workspaces.map { WorkspaceOption(id = it.id, name = it.name, role = it.role) })
+            } else {
+                StarXResult.Error("Could not load workspaces", statusCode = response.status.value)
+            }
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error loading workspaces", e)
+        }
+    }
+
+    suspend fun switchWorkspace(workspace: WorkspaceOption): StarXResult<User> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.post("$baseUrl/api/team/workspaces") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer $token")
+                setBody(SwitchWorkspaceRequest(organizationId = workspace.id))
+            }
+            if (!response.status.isSuccess()) {
+                return StarXResult.Error("Could not switch to selected workspace", statusCode = response.status.value)
+            }
+            val body: SwitchWorkspaceResponse = response.body()
+            if (!body.success || body.organizationId != workspace.id) {
+                return StarXResult.Error(body.error ?: "Workspace selection was not confirmed")
+            }
+            val profileResponse = httpClient.get("$baseUrl/api/settings/profile") {
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", workspace.id)
+            }
+            sessions.serialized {
+                val active = sessions.current()
+                    ?: return@serialized StarXResult.Error("Session ended during workspace switch", statusCode = 401)
+                val nextUser = if (profileResponse.status.isSuccess()) {
+                    val prof = runCatching { profileResponse.body<FullSettingsProfileResponse>().profile }.getOrNull()
+                    active.credentials.user.copy(
+                        organizationId = workspace.id,
+                        businessName = prof?.businessName?.ifBlank { workspace.name } ?: workspace.name,
+                        businessType = prof?.businessType ?: active.credentials.user.businessType,
+                        role = prof?.role ?: workspace.role
+                    )
+                } else {
+                    active.credentials.user.copy(
+                        organizationId = workspace.id,
+                        businessName = workspace.name,
+                        role = workspace.role
+                    )
+                }
+                val updated = active.credentials.copy(user = nextUser)
+                sessions.activate(updated)
+                StarXResult.Success(nextUser)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error switching workspace", e)
+        }
+    }
+
+    suspend fun getFullSettingsProfile(): StarXResult<WorkspaceSettingsProfile> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.get("$baseUrl/api/settings/profile") {
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+            }
+            if (response.status.isSuccess()) {
+                val body: FullSettingsProfileResponse = response.body()
+                val dto = body.profile ?: return StarXResult.Error("Missing workspace profile")
+                StarXResult.Success(
+                    WorkspaceSettingsProfile(
+                        userId = dto.userId,
+                        organizationId = dto.organizationId,
+                        role = dto.role,
+                        email = dto.email,
+                        name = dto.name,
+                        businessName = dto.businessName,
+                        businessType = dto.businessType,
+                        autonomyMode = dto.autonomyMode,
+                        leadEnrichment = dto.leadEnrichment,
+                        selfTuning = dto.selfTuning,
+                        googleReviewUrl = dto.googleReviewUrl.orEmpty(),
+                        widgetGreeting = dto.widgetGreeting.orEmpty()
+                    )
+                )
+            } else {
+                StarXResult.Error("Could not load workspace settings", statusCode = response.status.value)
+            }
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error loading settings", e)
+        }
+    }
+
+    suspend fun updateSettingsProfile(request: UpdateSettingsProfileRequest): StarXResult<Boolean> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.put("$baseUrl/api/settings/profile") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+                setBody(request)
+            }
+            if (response.status.isSuccess()) {
+                sessions.serialized {
+                    val active = sessions.current()
+                    if (active != null && active.scope === scope) {
+                        val updatedUser = active.credentials.user.copy(
+                            name = request.name ?: active.credentials.user.name,
+                            businessName = request.businessName ?: active.credentials.user.businessName,
+                            businessType = request.businessType ?: active.credentials.user.businessType
+                        )
+                        sessions.activate(active.credentials.copy(user = updatedUser))
+                    }
+                }
+                StarXResult.Success(true)
+            } else {
+                StarXResult.Error("Could not save workspace settings (${response.status.value})", statusCode = response.status.value)
+            }
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error saving settings", e)
+        }
+    }
+
+    suspend fun exportGdprData(): StarXResult<GdprExportSummary> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.get("$baseUrl/api/gdpr/export") {
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+            }
+            if (response.status.isSuccess()) {
+                val root = response.body<JsonObject>()
+                fun arrCount(key: String) = root[key]?.jsonArray?.size ?: 0
+                StarXResult.Success(
+                    GdprExportSummary(
+                        exportedAt = root["exported_at"]?.jsonPrimitive?.content ?: "",
+                        email = root["email"]?.jsonPrimitive?.content,
+                        leadsCount = arrCount("leads"),
+                        conversationsCount = arrCount("conversations"),
+                        appointmentsCount = arrCount("appointments"),
+                        tasksCount = arrCount("tasks"),
+                        ordersCount = arrCount("orders"),
+                        workflowsCount = arrCount("workflows"),
+                        legalNotice = root["legal_notice"]?.jsonPrimitive?.content
+                    )
+                )
+            } else {
+                val msg = if (response.status.value == 403) "Workspace administrator access required for GDPR export."
+                else "Could not export workspace data (${response.status.value})"
+                StarXResult.Error(msg, statusCode = response.status.value)
+            }
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error exporting privacy archive", e)
+        }
+    }
+
+    suspend fun suggestReply(
+        conversationId: String,
+        hint: String? = null,
+        role: String? = null
+    ): StarXResult<SuggestReplyResult> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.post("$baseUrl/api/conversations/$conversationId/suggest") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+                setBody(SuggestReplyRequest(hint = hint?.takeIf { it.isNotBlank() }, role = role))
+            }
+            if (response.status.isSuccess()) {
+                val body: SuggestReplyResponse = response.body()
+                val draft = body.draft?.takeIf { it.isNotBlank() }
+                if (body.success && draft != null) {
+                    StarXResult.Success(
+                        SuggestReplyResult(
+                            draft = draft,
+                            provider = body.provider ?: "ai",
+                            requiresHumanHandoff = body.requiresHumanHandoff
+                        )
+                    )
+                } else {
+                    StarXResult.Error(body.error ?: "No AI draft generated")
+                }
+            } else {
+                StarXResult.Error("AI copilot unavailable (${response.status.value})", statusCode = response.status.value)
+            }
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error requesting AI suggestion", e)
+        }
+    }
+
+    suspend fun createLead(request: CreateLeadRequest): StarXResult<LeadDto> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.post("$baseUrl/api/crm/leads") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+                setBody(request)
+            }
+            if (response.status.isSuccess()) {
+                val body: CrmLeadResponse = response.body()
+                val lead = body.lead
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else if (body.success && lead != null) StarXResult.Success(lead)
+                else StarXResult.Error("Lead creation was not confirmed")
+            } else {
+                StarXResult.Error("Failed to create customer lead (${response.status.value})", statusCode = response.status.value)
+            }
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error creating lead", e)
+        }
+    }
+
+    suspend fun updateAppointmentStatus(appointmentId: String, status: String): StarXResult<AppointmentDto> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.patch("$baseUrl/api/appointments/$appointmentId") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+                setBody(PatchAppointmentRequest(status = status))
+            }
+            if (response.status.isSuccess()) {
+                val body: PatchAppointmentResponse = response.body()
+                val updated = body.appointment
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else if (updated != null) StarXResult.Success(updated)
+                else StarXResult.Error(body.error ?: "Appointment status update was not confirmed")
+            } else {
+                val msg = if (response.status.value == 409) "Appointment status transition not allowed or changed remotely."
+                else "Failed to update appointment (${response.status.value})"
+                StarXResult.Error(msg, statusCode = response.status.value)
+            }
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error updating appointment", e)
+        }
+    }
+
+    suspend fun getTasks(): StarXResult<List<TaskDto>> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.get("$baseUrl/api/tasks") {
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+            }
+            if (response.status.isSuccess()) {
+                val body: TasksResponse = response.body()
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else StarXResult.Success(body.tasks)
+            } else {
+                StarXResult.Error("Failed to load tasks", statusCode = response.status.value)
+            }
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error loading tasks", e)
+        }
+    }
+
+    suspend fun createTask(request: CreateTaskRequest): StarXResult<TaskDto> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.post("$baseUrl/api/tasks") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+                setBody(request)
+            }
+            if (response.status.isSuccess()) {
+                val body: TaskSingleResponse = response.body()
+                val task = body.task
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else if (task != null) StarXResult.Success(task)
+                else StarXResult.Error(body.error ?: "Task was not returned by server")
+            } else {
+                StarXResult.Error("Failed to create task (${response.status.value})", statusCode = response.status.value)
+            }
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error creating task", e)
+        }
+    }
+
+    suspend fun updateTaskStatus(taskId: String, status: String): StarXResult<TaskDto> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.patch("$baseUrl/api/tasks/$taskId") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+                setBody(PatchTaskRequest(status = status))
+            }
+            if (response.status.isSuccess()) {
+                val body: TaskSingleResponse = response.body()
+                val task = body.task
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else if (task != null) {
+                    if (status == "completed") telemetry.logEvent("task_completed")
+                    StarXResult.Success(task)
+                } else {
+                    StarXResult.Error(body.error ?: "Task status update was not confirmed")
+                }
+            } else {
+                StarXResult.Error("Failed to update task (${response.status.value})", statusCode = response.status.value)
+            }
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error updating task", e)
+        }
+    }
+
+    suspend fun deleteTask(taskId: String): StarXResult<Boolean> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.delete("$baseUrl/api/tasks/$taskId") {
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+            }
+            if (response.status.isSuccess()) {
+                StarXResult.Success(true)
+            } else {
+                StarXResult.Error("Failed to delete task (${response.status.value})", statusCode = response.status.value)
+            }
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error deleting task", e)
         }
     }
 }

@@ -5,8 +5,12 @@ import com.starxflow.shared.auth.SecureStorage
 import com.starxflow.shared.core.Constants
 import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.data.network.StarXApiClient
+import com.starxflow.shared.data.network.UpdateSettingsProfileRequest
 import com.starxflow.shared.data.sync.OfflineSyncManager
+import com.starxflow.shared.domain.model.GdprExportSummary
 import com.starxflow.shared.domain.model.User
+import com.starxflow.shared.domain.model.WorkspaceOption
+import com.starxflow.shared.domain.model.WorkspaceSettingsProfile
 import com.starxflow.shared.domain.repository.AuthRepository
 
 class AuthRepositoryImpl(
@@ -65,8 +69,12 @@ class AuthRepositoryImpl(
         }
     }
 
-    override suspend fun sendOtp(email: String, purpose: String): StarXResult<String?> =
-        when (val result = apiClient.sendOtp(email, purpose)) {
+    override suspend fun sendOtp(
+        email: String,
+        purpose: String,
+        metadata: Map<String, String>?
+    ): StarXResult<String?> =
+        when (val result = apiClient.sendOtp(email, purpose, metadata)) {
             is StarXResult.Success -> StarXResult.Success(result.data.expiresAt)
             is StarXResult.Error -> result
             StarXResult.Loading -> StarXResult.Loading
@@ -117,6 +125,26 @@ class AuthRepositoryImpl(
         }
         if (token != null) apiClient.revokeSession(token)
     }
+
+    override suspend fun listWorkspaces(): StarXResult<List<WorkspaceOption>> =
+        apiClient.listWorkspaces()
+
+    override suspend fun switchWorkspace(workspace: WorkspaceOption): StarXResult<User> {
+        val res = apiClient.switchWorkspace(workspace)
+        if (res is StarXResult.Success) {
+            offlineSyncManager?.refreshStatus()
+        }
+        return res
+    }
+
+    override suspend fun getSettingsProfile(): StarXResult<WorkspaceSettingsProfile> =
+        apiClient.getFullSettingsProfile()
+
+    override suspend fun updateSettingsProfile(request: UpdateSettingsProfileRequest): StarXResult<Boolean> =
+        apiClient.updateSettingsProfile(request)
+
+    override suspend fun exportGdprData(): StarXResult<GdprExportSummary> =
+        apiClient.exportGdprData()
 
     companion object {
         const val KEY_PUSH_TOKEN = "${Constants.KEY_ACCESS_TOKEN}_push_token"

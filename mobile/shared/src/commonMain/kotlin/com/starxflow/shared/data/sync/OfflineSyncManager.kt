@@ -28,6 +28,9 @@ object MutationEntityTypes {
     const val WORKFLOW_TOGGLE = "workflow_toggle"
     const val CONVERSATION_MODE = "conversation_mode"
     const val APPOINTMENT_CREATE = "appointment_create"
+    const val APPOINTMENT_STATUS = "appointment_status"
+    const val ORDER_STATUS = "order_status"
+    const val TASK_STATUS = "task_status"
 }
 
 @Serializable
@@ -239,6 +242,54 @@ class ApiMutationDispatcher(
                     StarXResult.Loading -> StarXResult.Loading
                 }
             }
+            MutationEntityTypes.APPOINTMENT_STATUS -> {
+                val payload = json.decodeFromString<LeadStatusMutationPayload>(mutation.payloadJson)
+                when (val res = apiClient.updateAppointmentStatus(mutation.entityId, payload.status)) {
+                    is StarXResult.Success -> {
+                        val dto = res.data
+                        database?.starXDatabaseQueries?.insertOrReplaceAppointment(
+                            id = dto.id,
+                            userId = mutation.userId,
+                            organizationId = dto.organizationId,
+                            leadId = dto.leadId,
+                            customerName = dto.customerName,
+                            customerPhone = dto.customerPhone,
+                            customerEmail = dto.customerEmail,
+                            serviceName = dto.serviceName,
+                            startTime = dto.startTime,
+                            endTime = dto.endTime,
+                            timezone = dto.timezone,
+                            status = dto.status,
+                            notes = dto.notes
+                        )
+                        StarXResult.Success(true)
+                    }
+                    is StarXResult.Error -> res
+                    StarXResult.Loading -> StarXResult.Loading
+                }
+            }
+            MutationEntityTypes.ORDER_STATUS -> {
+                val payload = json.decodeFromString<LeadStatusMutationPayload>(mutation.payloadJson)
+                when (val res = apiClient.patchOrderStatus(mutation.entityId, payload.status)) {
+                    is StarXResult.Success -> {
+                        database?.starXDatabaseQueries?.updateOrderStatus(res.data.status, mutation.entityId)
+                        StarXResult.Success(true)
+                    }
+                    is StarXResult.Error -> res
+                    StarXResult.Loading -> StarXResult.Loading
+                }
+            }
+            MutationEntityTypes.TASK_STATUS -> {
+                val payload = json.decodeFromString<LeadStatusMutationPayload>(mutation.payloadJson)
+                when (val res = apiClient.updateTaskStatus(mutation.entityId, payload.status)) {
+                    is StarXResult.Success -> {
+                        database?.starXDatabaseQueries?.updateTaskStatus(res.data.status, mutation.entityId)
+                        StarXResult.Success(true)
+                    }
+                    is StarXResult.Error -> res
+                    StarXResult.Loading -> StarXResult.Loading
+                }
+            }
             else -> StarXResult.Error("Unsupported offline mutation type: ${mutation.entityType}", statusCode = 400)
         }
     }
@@ -297,6 +348,21 @@ class OfflineSyncManager internal constructor(
     ): QueuedMutation? {
         val payload = json.encodeToString(request)
         return enqueue(MutationEntityTypes.APPOINTMENT_CREATE, tempId, payload, reason)
+    }
+
+    suspend fun enqueueAppointmentStatus(appointmentId: String, status: String, reason: String? = null): QueuedMutation? {
+        val payload = json.encodeToString(LeadStatusMutationPayload(status))
+        return enqueue(MutationEntityTypes.APPOINTMENT_STATUS, appointmentId, payload, reason)
+    }
+
+    suspend fun enqueueOrderStatus(orderId: String, status: String, reason: String? = null): QueuedMutation? {
+        val payload = json.encodeToString(LeadStatusMutationPayload(status))
+        return enqueue(MutationEntityTypes.ORDER_STATUS, orderId, payload, reason)
+    }
+
+    suspend fun enqueueTaskStatus(taskId: String, status: String, reason: String? = null): QueuedMutation? {
+        val payload = json.encodeToString(LeadStatusMutationPayload(status))
+        return enqueue(MutationEntityTypes.TASK_STATUS, taskId, payload, reason)
     }
 
     suspend fun enqueue(

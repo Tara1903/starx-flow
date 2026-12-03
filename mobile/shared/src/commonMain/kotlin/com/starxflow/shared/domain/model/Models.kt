@@ -168,3 +168,65 @@ data class DashboardSummary(
     val channelDistribution: List<ChannelShare> = emptyList(),
     val recentConversations: List<Conversation> = emptyList()
 )
+
+@Serializable
+data class TaskItem(
+    val id: String,
+    val userId: String,
+    val organizationId: String? = null,
+    val assigneeId: String? = null,
+    val leadId: String? = null,
+    val dealId: String? = null,
+    val customerName: String? = null,
+    val title: String,
+    val description: String? = null,
+    val status: String = "todo", // todo, in_progress, completed
+    val priority: String = "medium", // low, medium, high, urgent
+    val dueDate: String? = null,
+    val createdAt: String? = null,
+    val updatedAt: String? = null
+)
+
+@Serializable
+data class WorkspaceOption(
+    val id: String,
+    val name: String,
+    val role: String = "owner"
+)
+
+@Serializable
+data class WorkspaceSettingsProfile(
+    val userId: String,
+    val organizationId: String,
+    val role: String,
+    val email: String,
+    val name: String,
+    val businessName: String,
+    val businessType: String,
+    val autonomyMode: String = "human",
+    val leadEnrichment: Boolean = true,
+    val selfTuning: Boolean = true,
+    val googleReviewUrl: String = "",
+    val widgetGreeting: String = ""
+)
+
+@Serializable
+data class SuggestReplyResult(
+    val draft: String,
+    val provider: String = "ai",
+    val requiresHumanHandoff: Boolean = false
+)
+
+@Serializable
+data class GdprExportSummary(
+    val exportedAt: String,
+    val email: String? = null,
+    val leadsCount: Int = 0,
+    val conversationsCount: Int = 0,
+    val appointmentsCount: Int = 0,
+    val tasksCount: Int = 0,
+    val ordersCount: Int = 0,
+    val workflowsCount: Int = 0,
+    val legalNotice: String? = null
+)
+

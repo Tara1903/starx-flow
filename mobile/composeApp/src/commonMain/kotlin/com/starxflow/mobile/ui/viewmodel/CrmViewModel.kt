@@ -17,6 +17,8 @@ data class CrmUiState(
     val selectedStatus: String = "All", // All, new, contacted, qualified, converted, lost
     val searchQuery: String = "",
     val selectedLead: Lead? = null,
+    val isCreatingLead: Boolean = false,
+    val createLeadError: String? = null,
     val error: String? = null
 )
 
@@ -78,6 +80,42 @@ class CrmViewModel(
                 else -> Unit
             }
         }
+    }
+
+    fun createLead(
+        name: String,
+        phone: String?,
+        email: String?,
+        notes: String?,
+        onSuccess: () -> Unit = {}
+    ) {
+        if (name.trim().isEmpty()) {
+            _uiState.value = _uiState.value.copy(createLeadError = "Customer name is required.")
+            return
+        }
+        _uiState.value = _uiState.value.copy(isCreatingLead = true, createLeadError = null)
+        viewModelScope.launch {
+            when (val res = crmRepository.createLead(name, phone, email, "new", notes)) {
+                is StarXResult.Success -> {
+                    val updated = listOf(res.data) + _uiState.value.leads.filterNot { it.id == res.data.id }
+                    _uiState.value = _uiState.value.copy(
+                        isCreatingLead = false,
+                        createLeadError = null,
+                        leads = updated,
+                        filteredLeads = filterLeads(updated, _uiState.value.selectedStatus, _uiState.value.searchQuery)
+                    )
+                    onSuccess()
+                }
+                is StarXResult.Error -> {
+                    _uiState.value = _uiState.value.copy(isCreatingLead = false, createLeadError = res.message)
+                }
+                StarXResult.Loading -> Unit
+            }
+        }
+    }
+
+    fun clearCreateLeadError() {
+        _uiState.value = _uiState.value.copy(createLeadError = null)
     }
 
     fun setStatusFilter(status: String) {

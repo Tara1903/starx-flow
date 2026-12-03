@@ -113,6 +113,23 @@ CREATE TABLE CachedDashboardMetrics (
     updatedAt TEXT NOT NULL
 );
 
+CREATE TABLE CachedTask (
+    id TEXT NOT NULL PRIMARY KEY,
+    userId TEXT NOT NULL,
+    organizationId TEXT,
+    assigneeId TEXT,
+    leadId TEXT,
+    dealId TEXT,
+    customerName TEXT,
+    title TEXT NOT NULL,
+    description TEXT,
+    status TEXT NOT NULL,
+    priority TEXT NOT NULL,
+    dueDate TEXT,
+    createdAt TEXT,
+    updatedAt TEXT
+);
+
 CREATE TABLE PendingMutation (
     id TEXT NOT NULL PRIMARY KEY,
     idempotencyKey TEXT NOT NULL UNIQUE,
@@ -193,13 +210,46 @@ insertOrReplaceAppointment:
 INSERT OR REPLACE INTO CachedAppointment (id, userId, organizationId, leadId, customerName, customerPhone, customerEmail, serviceName, startTime, endTime, timezone, status, notes)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
--- Queries for CachedOrder
+-- Queries for CachedOrder (workspace + user scoped)
 selectAllOrders:
-SELECT * FROM CachedOrder WHERE userId = ? ORDER BY createdAt DESC;
+SELECT * FROM CachedOrder
+WHERE userId = :userId
+  AND COALESCE(organizationId, '') = COALESCE(:organizationId, '')
+ORDER BY createdAt DESC;
+
+deleteAllOrders:
+DELETE FROM CachedOrder
+WHERE userId = :userId
+  AND COALESCE(organizationId, '') = COALESCE(:organizationId, '');
 
 insertOrReplaceOrder:
 INSERT OR REPLACE INTO CachedOrder (id, userId, organizationId, orderNumber, customerName, customerPhone, customerEmail, status, paymentStatus, totalAmount, currency, itemsJson, createdAt)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateOrderStatus:
+UPDATE CachedOrder SET status = ? WHERE id = ?;
+
+-- Queries for CachedTask (workspace + user scoped)
+selectAllTasks:
+SELECT * FROM CachedTask
+WHERE userId = :userId
+  AND COALESCE(organizationId, '') = COALESCE(:organizationId, '')
+ORDER BY createdAt DESC;
+
+deleteAllTasks:
+DELETE FROM CachedTask
+WHERE userId = :userId
+  AND COALESCE(organizationId, '') = COALESCE(:organizationId, '');
+
+insertOrReplaceTask:
+INSERT OR REPLACE INTO CachedTask (id, userId, organizationId, assigneeId, leadId, dealId, customerName, title, description, status, priority, dueDate, createdAt, updatedAt)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateTaskStatus:
+UPDATE CachedTask SET status = ? WHERE id = ?;
+
+deleteTaskById:
+DELETE FROM CachedTask WHERE id = ?;
 
 -- Queries for CachedAgent (workspace + user scoped)
 selectAllAgents:
@@ -281,6 +331,7 @@ DELETE FROM CachedLead;
 DELETE FROM CachedConversation;
 DELETE FROM CachedAppointment;
 DELETE FROM CachedOrder;
+DELETE FROM CachedTask;
 DELETE FROM CachedAgent;
 DELETE FROM CachedWorkflow;
 DELETE FROM CachedDashboardMetrics;

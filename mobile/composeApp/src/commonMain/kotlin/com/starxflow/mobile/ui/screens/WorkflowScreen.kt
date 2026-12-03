@@ -49,6 +49,7 @@ import com.starxflow.mobile.ui.theme.StarXDarkSurface
 import com.starxflow.mobile.ui.theme.StarXElevatedSurface
 import com.starxflow.mobile.ui.theme.StarXFreshGreen
 import com.starxflow.mobile.ui.theme.StarXGreen
+import com.starxflow.mobile.ui.theme.StarXOnPrimary
 import com.starxflow.mobile.ui.theme.StarXStatusActive
 import com.starxflow.mobile.ui.theme.StarXTextMuted
 import com.starxflow.mobile.ui.theme.StarXTextPrimary
@@ -187,7 +188,7 @@ private fun WorkflowFlowCard(
                     checked = workflow.isActive,
                     onCheckedChange = onToggle,
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = StarXBlack,
+                        checkedThumbColor = StarXOnPrimary,
                         checkedTrackColor = StarXGreen,
                         uncheckedThumbColor = StarXTextMuted,
                         uncheckedTrackColor = StarXDarkSurface

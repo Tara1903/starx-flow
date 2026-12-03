@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.starxflow.mobile.ui.theme.LocalStarXColors
 import com.starxflow.mobile.ui.theme.StarXAccentGlow
 import com.starxflow.mobile.ui.theme.StarXBlack
 import com.starxflow.mobile.ui.theme.StarXBorder
@@ -63,6 +64,7 @@ import com.starxflow.mobile.ui.theme.StarXDarkGreen
 import com.starxflow.mobile.ui.theme.StarXElevatedSurface
 import com.starxflow.mobile.ui.theme.StarXFreshGreen
 import com.starxflow.mobile.ui.theme.StarXGreen
+import com.starxflow.mobile.ui.theme.StarXOnPrimary
 import com.starxflow.mobile.ui.theme.StarXSecondaryBg
 import com.starxflow.mobile.ui.theme.StarXStatusActive
 import com.starxflow.mobile.ui.theme.StarXStatusError
@@ -89,28 +91,11 @@ fun GlassSurface(
     shape: Shape = RoundedCornerShape(16.dp),
     content: @Composable () -> Unit
 ) {
+    val palette = LocalStarXColors.current
     val backgroundBrush = when (tier) {
-        GlassTier.SUBTLE -> Brush.linearGradient(
-            colors = listOf(
-                Color(0x0FFFFFFF),
-                Color(0x0A10B981),
-                Color(0x550F1713)
-            )
-        )
-        GlassTier.PREMIUM -> Brush.linearGradient(
-            colors = listOf(
-                Color(0x1F10B981),
-                Color(0x2E14221A),
-                Color(0x8A0F1713)
-            )
-        )
-        GlassTier.FOCAL -> Brush.linearGradient(
-            colors = listOf(
-                Color(0x3810B981),
-                Color(0x3D14221A),
-                Color(0x9E0B120E)
-            )
-        )
+        GlassTier.SUBTLE -> Brush.linearGradient(colors = palette.glassSubtle)
+        GlassTier.PREMIUM -> Brush.linearGradient(colors = palette.glassPremium)
+        GlassTier.FOCAL -> Brush.linearGradient(colors = palette.glassFocal)
     }
 
     val borderColor = when (tier) {
@@ -140,6 +125,7 @@ fun StarXButton(
     leadingIcon: ImageVector? = null,
     trailingIcon: ImageVector? = null
 ) {
+    val palette = LocalStarXColors.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -151,10 +137,10 @@ fun StarXButton(
     val backgroundBrush = if (isSecondary) {
         Brush.linearGradient(listOf(StarXElevatedSurface, StarXCharcoal))
     } else {
-        Brush.horizontalGradient(listOf(StarXGreen, StarXFreshGreen))
+        Brush.horizontalGradient(listOf(StarXGreen, palette.freshGreen))
     }
 
-    val contentColor = if (isSecondary) StarXTextPrimary else StarXBlack
+    val contentColor = if (isSecondary) StarXTextPrimary else StarXOnPrimary
 
     Box(
         modifier = modifier
@@ -167,7 +153,10 @@ fun StarXButton(
                     Modifier
                 }
             )
-            .background(if (enabled) backgroundBrush else Brush.linearGradient(listOf(Color(0xFF1E2822), Color(0xFF161F1A))))
+            .background(
+                if (enabled) backgroundBrush
+                else Brush.linearGradient(listOf(palette.disabledButtonStart, palette.disabledButtonEnd))
+            )
             .clickable(
                 enabled = enabled && !isLoading,
                 interactionSource = interactionSource,
@@ -238,7 +227,7 @@ fun StarXIconButton(
             .scale(scale)
             .size(40.dp)
             .clip(CircleShape)
-            .background(Color(0x14FFFFFF))
+            .background(LocalStarXColors.current.iconButtonFill)
             .border(1.dp, StarXBorder, CircleShape)
             .clickable(
                 interactionSource = interactionSource,
@@ -265,7 +254,7 @@ fun StarXIconButton(
             ) {
                 Text(
                     text = if (badgeCount > 9) "9+" else "$badgeCount",
-                    color = StarXBlack,
+                    color = StarXOnPrimary,
                     fontSize = 8.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -550,14 +539,17 @@ fun StarXAvatar(
     modifier: Modifier = Modifier
 ) {
     val initial = name.trim().take(1).uppercase().ifEmpty { "S" }
-    val avatarBg = remember(name) {
-        val hash = name.hashCode()
-        when (hash % 3) {
+    val elevated = StarXElevatedSurface
+    val card = StarXCharcoal
+    val bucket = (name.hashCode() and 0x7FFFFFFF) % 3
+    val avatarBg = remember(name, elevated, card) {
+        when (bucket) {
             0 -> Brush.linearGradient(listOf(StarXGreen, StarXDarkGreen))
-            1 -> Brush.linearGradient(listOf(StarXElevatedSurface, StarXCharcoal))
+            1 -> Brush.linearGradient(listOf(elevated, card))
             else -> Brush.linearGradient(listOf(Color(0xFF1E3A2F), Color(0xFF11221B)))
         }
     }
+    val initialColor = if (bucket == 1) StarXTextPrimary else Color.White
 
     Box(modifier = modifier.size(size)) {
         Box(
@@ -571,7 +563,7 @@ fun StarXAvatar(
         ) {
             Text(
                 text = initial,
-                color = StarXTextPrimary,
+                color = initialColor,
                 fontSize = (size.value * 0.4f).sp,
                 fontWeight = FontWeight.Bold
             )
@@ -629,7 +621,7 @@ fun StarXFilterChip(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = label,
-                color = if (isSelected) StarXBlack else StarXTextSecondary,
+                color = if (isSelected) StarXOnPrimary else StarXTextSecondary,
                 fontSize = 12.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
             )
@@ -638,12 +630,12 @@ fun StarXFilterChip(
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(if (isSelected) StarXBlack.copy(alpha = 0.2f) else StarXGreen.copy(alpha = 0.2f))
+                        .background(if (isSelected) StarXOnPrimary.copy(alpha = 0.2f) else StarXGreen.copy(alpha = 0.2f))
                         .padding(horizontal = 5.dp, vertical = 1.dp)
                 ) {
                     Text(
                         text = "$badgeCount",
-                        color = if (isSelected) StarXBlack else StarXGreen,
+                        color = if (isSelected) StarXOnPrimary else StarXGreen,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
                     )

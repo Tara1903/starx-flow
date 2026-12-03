@@ -168,10 +168,26 @@ data class CreateOrderRequest(
     val customerName: String,
     val customerPhone: String? = null,
     val customerEmail: String? = null,
-    val items: List<OrderItem>,
-    val totalAmount: Double? = null,
-    val status: String = "pending",
-    val paymentStatus: String = "unpaid"
+    val items: List<OrderItem>
+)
+
+@Serializable
+data class CreateOrderResponse(
+    val order: OrderDto? = null,
+    val deduplicated: Boolean = false,
+    val error: String? = null
+)
+
+@Serializable
+data class PatchOrderRequest(
+    val orderId: String,
+    val status: String
+)
+
+@Serializable
+data class PatchOrderResponse(
+    val order: OrderDto? = null,
+    val error: String? = null
 )
 
 @Serializable
@@ -424,3 +440,153 @@ data class UpdateActiveRequest(
 data class UpdateLeadStatusRequest(
     val status: String
 )
+
+@Serializable
+data class CreateLeadRequest(
+    val name: String,
+    val phone: String? = null,
+    val email: String? = null,
+    val status: String = "new",
+    val source: String = "manual",
+    val notes: String? = null
+)
+
+@Serializable
+data class PatchAppointmentRequest(
+    val status: String
+)
+
+@Serializable
+data class PatchAppointmentResponse(
+    val appointment: AppointmentDto? = null,
+    val unchanged: Boolean = false,
+    val error: String? = null
+)
+
+@Serializable
+data class SuggestReplyRequest(
+    val hint: String? = null,
+    val role: String? = null
+)
+
+@Serializable
+data class SuggestReplyResponse(
+    val success: Boolean = false,
+    val draft: String? = null,
+    val provider: String? = null,
+    val requiresHumanHandoff: Boolean = false,
+    val error: String? = null
+)
+
+@Serializable
+data class TaskDto(
+    val id: String,
+    @SerialName("user_id") val userId: String,
+    @SerialName("organization_id") val organizationId: String? = null,
+    @SerialName("assignee_id") val assigneeId: String? = null,
+    @SerialName("lead_id") val leadId: String? = null,
+    @SerialName("deal_id") val dealId: String? = null,
+    @SerialName("customer_name") val customerName: String? = null,
+    val title: String,
+    val description: String? = null,
+    val status: String = "todo",
+    val priority: String = "medium",
+    @SerialName("due_date") val dueDate: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("updated_at") val updatedAt: String? = null
+)
+
+@Serializable
+data class TasksResponse(
+    val tasks: List<TaskDto> = emptyList(),
+    val total: Int = 0
+)
+
+@Serializable
+data class CreateTaskRequest(
+    val title: String,
+    val description: String? = null,
+    val priority: String = "medium",
+    val dueDate: String? = null
+)
+
+@Serializable
+data class PatchTaskRequest(
+    val status: String
+)
+
+@Serializable
+data class TaskSingleResponse(
+    val task: TaskDto? = null,
+    val error: String? = null
+)
+
+@Serializable
+data class SuccessFlagResponse(
+    val success: Boolean = false,
+    val error: String? = null
+)
+
+@Serializable
+data class WorkspaceOptionDto(
+    val id: String,
+    val name: String,
+    val role: String = "owner"
+)
+
+@Serializable
+data class WorkspacesListResponse(
+    val userId: String? = null,
+    val organizationId: String? = null,
+    val role: String? = null,
+    val selectionRequired: Boolean = false,
+    val workspaces: List<WorkspaceOptionDto> = emptyList()
+)
+
+@Serializable
+data class SwitchWorkspaceRequest(
+    val organizationId: String
+)
+
+@Serializable
+data class SwitchWorkspaceResponse(
+    val success: Boolean = false,
+    val organizationId: String? = null,
+    val error: String? = null
+)
+
+@Serializable
+data class FullSettingsProfileDto(
+    val userId: String,
+    val organizationId: String,
+    val role: String,
+    val email: String,
+    val name: String = "",
+    val businessName: String = "",
+    val businessType: String = "General",
+    val autonomyMode: String = "human",
+    val leadEnrichment: Boolean = true,
+    val selfTuning: Boolean = true,
+    val googleReviewUrl: String? = null,
+    val widgetGreeting: String? = null
+)
+
+@Serializable
+data class FullSettingsProfileResponse(
+    val success: Boolean = false,
+    val profile: FullSettingsProfileDto? = null,
+    val error: String? = null
+)
+
+@Serializable
+data class UpdateSettingsProfileRequest(
+    val name: String? = null,
+    val businessName: String? = null,
+    val businessType: String? = null,
+    val autonomyMode: String? = null,
+    val leadEnrichment: Boolean? = null,
+    val selfTuning: Boolean? = null,
+    val googleReviewUrl: String? = null,
+    val widgetGreeting: String? = null
+)
+

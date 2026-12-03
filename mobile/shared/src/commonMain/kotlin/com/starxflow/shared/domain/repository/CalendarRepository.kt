@@ -8,4 +8,5 @@ interface CalendarRepository {
     fun getAppointments(): Flow<StarXResult<List<Appointment>>>
     suspend fun refreshAppointments(): StarXResult<List<Appointment>>
     suspend fun createAppointment(appointment: Appointment): StarXResult<Appointment>
+    suspend fun updateAppointmentStatus(appointmentId: String, status: String): StarXResult<Appointment>
 }

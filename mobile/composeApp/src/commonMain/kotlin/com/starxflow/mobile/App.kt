@@ -40,9 +40,12 @@ import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.TaskAlt
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -80,6 +83,9 @@ import com.starxflow.mobile.ui.screens.CalendarScreen
 import com.starxflow.mobile.ui.screens.CrmScreen
 import com.starxflow.mobile.ui.screens.DashboardScreen
 import com.starxflow.mobile.ui.screens.InboxScreen
+import com.starxflow.mobile.ui.screens.OrdersScreen
+import com.starxflow.mobile.ui.screens.SettingsScreen
+import com.starxflow.mobile.ui.screens.TasksScreen
 import com.starxflow.mobile.ui.screens.WorkflowScreen
 import com.starxflow.mobile.ui.theme.StarXBlack
 import com.starxflow.mobile.ui.theme.StarXBorder
@@ -88,19 +94,25 @@ import com.starxflow.mobile.ui.theme.StarXCharcoal
 import com.starxflow.mobile.ui.theme.StarXDarkSurface
 import com.starxflow.mobile.ui.theme.StarXElevatedSurface
 import com.starxflow.mobile.ui.theme.StarXGreen
+import com.starxflow.mobile.ui.theme.StarXScrim
 import com.starxflow.mobile.ui.theme.StarXSecondaryBg
 import com.starxflow.mobile.ui.theme.StarXStatusActive
 import com.starxflow.mobile.ui.theme.StarXTextMuted
 import com.starxflow.mobile.ui.theme.StarXTextPrimary
 import com.starxflow.mobile.ui.theme.StarXTextSecondary
 import com.starxflow.mobile.ui.theme.StarXTheme
+import com.starxflow.mobile.ui.theme.StarXThemeMode
 import com.starxflow.mobile.ui.viewmodel.AgentViewModel
 import com.starxflow.mobile.ui.viewmodel.AuthViewModel
 import com.starxflow.mobile.ui.viewmodel.CalendarViewModel
 import com.starxflow.mobile.ui.viewmodel.CrmViewModel
 import com.starxflow.mobile.ui.viewmodel.DashboardViewModel
 import com.starxflow.mobile.ui.viewmodel.InboxViewModel
+import com.starxflow.mobile.ui.viewmodel.OrdersViewModel
+import com.starxflow.mobile.ui.viewmodel.SettingsViewModel
+import com.starxflow.mobile.ui.viewmodel.TasksViewModel
 import com.starxflow.mobile.ui.viewmodel.WorkflowViewModel
+import com.starxflow.shared.auth.SecureStorage
 import com.starxflow.shared.core.Constants
 import com.starxflow.shared.data.notifications.MobileNotificationController
 import com.starxflow.shared.data.sync.MutationStatus
@@ -111,6 +123,8 @@ import com.starxflow.shared.domain.repository.CalendarRepository
 import com.starxflow.shared.domain.repository.CrmRepository
 import com.starxflow.shared.domain.repository.DashboardRepository
 import com.starxflow.shared.domain.repository.InboxRepository
+import com.starxflow.shared.domain.repository.OrdersRepository
+import com.starxflow.shared.domain.repository.TasksRepository
 import com.starxflow.shared.domain.repository.WorkflowRepository
 import com.starxflow.shared.telemetry.RemoteConfigProvider
 import com.starxflow.shared.telemetry.StarXTelemetry
@@ -124,8 +138,11 @@ enum class NavigationTab(val label: String, val icon: ImageVector) {
     MORE("More", Icons.Default.MoreHoriz),
     // Sub-screens routed through More
     CRM("Leads", Icons.Default.Group),
+    ORDERS("Orders", Icons.Default.ShoppingBag),
+    TASKS("Tasks", Icons.Default.TaskAlt),
     AUTOMATION("Flows", Icons.Default.Bolt),
-    ANALYTICS("Analytics", Icons.Default.BarChart)
+    ANALYTICS("Analytics", Icons.Default.BarChart),
+    SETTINGS("Settings", Icons.Default.Settings)
 }
 
 @Composable
@@ -136,7 +153,12 @@ fun App(
     initialRouteEventType: String? = null,
     appVersionCode: Long = 1L
 ) {
-    StarXTheme {
+    val secureStorage: SecureStorage = koinInject()
+    var themeMode by remember {
+        mutableStateOf(StarXThemeMode.fromStorage(secureStorage.getString("starx_theme_mode")))
+    }
+
+    StarXTheme(themeMode = themeMode) {
         // Resolve Repositories and Services from Koin
         val authRepo: AuthRepository = koinInject()
         val dashboardRepo: DashboardRepository = koinInject()
@@ -145,6 +167,8 @@ fun App(
         val calendarRepo: CalendarRepository = koinInject()
         val agentRepo: AgentRepository = koinInject()
         val workflowRepo: WorkflowRepository = koinInject()
+        val ordersRepo: OrdersRepository = koinInject()
+        val tasksRepo: TasksRepository = koinInject()
         val offlineSyncManager: OfflineSyncManager = koinInject()
         val notificationController: MobileNotificationController = koinInject()
         val telemetry: StarXTelemetry = koinInject()
@@ -152,7 +176,7 @@ fun App(
         val appScope = rememberCoroutineScope()
 
         // Remember ViewModels with repository bindings
-        val authViewModel = remember { AuthViewModel(authRepo) }
+        val authViewModel = remember { AuthViewModel(authRepo, telemetry) }
         val currentUser by authViewModel.currentUser.collectAsState()
         val syncStatus by offlineSyncManager.status.collectAsState()
         val notificationPrefs by notificationController.preferences.collectAsState()
@@ -180,20 +204,55 @@ fun App(
                 val calendarViewModel = remember(currentUser?.id, currentUser?.organizationId) { CalendarViewModel(calendarRepo) }
                 val agentViewModel = remember(currentUser?.id, currentUser?.organizationId) { AgentViewModel(agentRepo) }
                 val workflowViewModel = remember(currentUser?.id, currentUser?.organizationId) { WorkflowViewModel(workflowRepo) }
+                val ordersViewModel = remember(currentUser?.id, currentUser?.organizationId) { OrdersViewModel(ordersRepo) }
+                val tasksViewModel = remember(currentUser?.id, currentUser?.organizationId) { TasksViewModel(tasksRepo) }
+                val settingsViewModel = remember(currentUser?.id, currentUser?.organizationId) { SettingsViewModel(authRepo) }
 
-                DisposableEffect(dashboardViewModel, inboxViewModel, crmViewModel, calendarViewModel, agentViewModel, workflowViewModel) {
+                DisposableEffect(
+                    dashboardViewModel,
+                    inboxViewModel,
+                    crmViewModel,
+                    calendarViewModel,
+                    agentViewModel,
+                    workflowViewModel,
+                    ordersViewModel,
+                    tasksViewModel,
+                    settingsViewModel
+                ) {
                     onDispose {
-                        listOf(dashboardViewModel, inboxViewModel, crmViewModel, calendarViewModel, agentViewModel, workflowViewModel)
-                            .forEach { it.viewModelScope.cancel() }
+                        listOf(
+                            dashboardViewModel,
+                            inboxViewModel,
+                            crmViewModel,
+                            calendarViewModel,
+                            agentViewModel,
+                            workflowViewModel,
+                            ordersViewModel,
+                            tasksViewModel,
+                            settingsViewModel
+                        ).forEach { it.viewModelScope.cancel() }
                     }
                 }
 
                 val inboxState by inboxViewModel.uiState.collectAsState()
+                val settingsState by settingsViewModel.uiState.collectAsState()
                 val unreadTotal = inboxState.conversations.sumOf { it.unreadCount }
 
                 var currentTab by remember(currentUser?.id, currentUser?.organizationId) { mutableStateOf(NavigationTab.DASHBOARD) }
                 var showMoreSheet by remember(currentUser?.id, currentUser?.organizationId) { mutableStateOf(false) }
                 var showNotificationsSheet by remember(currentUser?.id, currentUser?.organizationId) { mutableStateOf(false) }
+                var showWorkspaceSheet by remember(currentUser?.id, currentUser?.organizationId) { mutableStateOf(false) }
+
+                PlatformBackHandler(
+                    enabled = showWorkspaceSheet || showNotificationsSheet || showMoreSheet || currentTab != NavigationTab.DASHBOARD
+                ) {
+                    when {
+                        showWorkspaceSheet -> showWorkspaceSheet = false
+                        showNotificationsSheet -> showNotificationsSheet = false
+                        showMoreSheet -> showMoreSheet = false
+                        currentTab != NavigationTab.DASHBOARD -> currentTab = NavigationTab.DASHBOARD
+                    }
+                }
 
                 LaunchedEffect(currentUser?.id, currentUser?.organizationId) {
                     telemetry.setWorkspaceContext(currentUser?.organizationId)
@@ -227,7 +286,7 @@ fun App(
                         NavigationTab.AGENTS -> "agents_opened"
                         NavigationTab.AUTOMATION -> "automation_opened"
                         NavigationTab.ANALYTICS -> "analytics_opened"
-                        NavigationTab.MORE -> null
+                        NavigationTab.ORDERS, NavigationTab.TASKS, NavigationTab.SETTINGS, NavigationTab.MORE -> null
                     }
                     if (event != null) telemetry.logEvent(event)
                 }
@@ -238,6 +297,9 @@ fun App(
                         "inbox" -> NavigationTab.INBOX
                         "calendar" -> NavigationTab.CALENDAR
                         "crm" -> NavigationTab.CRM
+                        "orders" -> NavigationTab.ORDERS
+                        "tasks" -> NavigationTab.TASKS
+                        "settings" -> NavigationTab.SETTINGS
                         "agents" -> NavigationTab.AGENTS
                         "automation" -> NavigationTab.AUTOMATION
                         "analytics" -> NavigationTab.ANALYTICS
@@ -274,19 +336,37 @@ fun App(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        showWorkspaceSheet = true
+                                        settingsViewModel.loadAll()
+                                    }
+                                    .padding(vertical = 2.dp, horizontal = 4.dp)
+                            ) {
                                 StarXAvatar(
                                     name = currentUser?.businessName ?: "StarX",
                                     size = 36.dp
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column {
-                                    Text(
-                                        text = currentUser?.businessName ?: "StarX Enterprise",
-                                        color = StarXTextPrimary,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = currentUser?.businessName ?: "StarX Enterprise",
+                                            color = StarXTextPrimary,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Icon(
+                                            imageVector = Icons.Default.SwapHoriz,
+                                            contentDescription = "Switch workspace",
+                                            tint = StarXGreen,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Box(
                                             modifier = Modifier
@@ -399,21 +479,51 @@ fun App(
                                     onNavigateToInbox = { currentTab = NavigationTab.INBOX },
                                     onNavigateToCrm = { currentTab = NavigationTab.CRM },
                                     onNavigateToCalendar = { currentTab = NavigationTab.CALENDAR },
-                                    onNavigateToAgents = { currentTab = NavigationTab.AGENTS }
+                                    onNavigateToAgents = { currentTab = NavigationTab.AGENTS },
+                                    onNavigateToOrders = { currentTab = NavigationTab.ORDERS },
+                                    onNavigateToTasks = { currentTab = NavigationTab.TASKS },
+                                    onNavigateToAnalytics = { currentTab = NavigationTab.ANALYTICS },
+                                    onNavigateToSettings = { currentTab = NavigationTab.SETTINGS }
                                 )
                                 NavigationTab.INBOX -> InboxScreen(viewModel = inboxViewModel)
                                 NavigationTab.AGENTS -> AgentScreen(viewModel = agentViewModel)
                                 NavigationTab.CALENDAR -> CalendarScreen(viewModel = calendarViewModel)
                                 NavigationTab.CRM -> CrmScreen(viewModel = crmViewModel)
+                                NavigationTab.ORDERS -> OrdersScreen(viewModel = ordersViewModel)
+                                NavigationTab.TASKS -> TasksScreen(viewModel = tasksViewModel)
                                 NavigationTab.AUTOMATION -> WorkflowScreen(viewModel = workflowViewModel)
                                 NavigationTab.ANALYTICS -> AnalyticsScreen(viewModel = dashboardViewModel)
+                                NavigationTab.SETTINGS -> SettingsScreen(
+                                    user = currentUser,
+                                    viewModel = settingsViewModel,
+                                    themeMode = themeMode,
+                                    onChangeThemeMode = { next ->
+                                        themeMode = next
+                                        secureStorage.putString("starx_theme_mode", next.name.lowercase())
+                                    },
+                                    telemetryConsent = telemetryConsent,
+                                    onChangeTelemetryConsent = { telemetry.setConsent(it) },
+                                    onOpenNotificationsCenter = { showNotificationsSheet = true },
+                                    onOpenWorkspacePicker = {
+                                        showWorkspaceSheet = true
+                                        settingsViewModel.loadAll()
+                                    },
+                                    onLogout = {
+                                        notificationController.reset()
+                                        authViewModel.logout()
+                                    }
+                                )
                                 NavigationTab.MORE -> DashboardScreen(
                                     user = currentUser,
                                     viewModel = dashboardViewModel,
                                     onNavigateToInbox = { currentTab = NavigationTab.INBOX },
                                     onNavigateToCrm = { currentTab = NavigationTab.CRM },
                                     onNavigateToCalendar = { currentTab = NavigationTab.CALENDAR },
-                                    onNavigateToAgents = { currentTab = NavigationTab.AGENTS }
+                                    onNavigateToAgents = { currentTab = NavigationTab.AGENTS },
+                                    onNavigateToOrders = { currentTab = NavigationTab.ORDERS },
+                                    onNavigateToTasks = { currentTab = NavigationTab.TASKS },
+                                    onNavigateToAnalytics = { currentTab = NavigationTab.ANALYTICS },
+                                    onNavigateToSettings = { currentTab = NavigationTab.SETTINGS }
                                 )
                             }
                         }
@@ -449,8 +559,11 @@ fun App(
                                 val isSelected = when (tab) {
                                     NavigationTab.MORE -> showMoreSheet || currentTab in listOf(
                                         NavigationTab.CRM,
+                                        NavigationTab.ORDERS,
+                                        NavigationTab.TASKS,
                                         NavigationTab.AUTOMATION,
-                                        NavigationTab.ANALYTICS
+                                        NavigationTab.ANALYTICS,
+                                        NavigationTab.SETTINGS
                                     )
                                     else -> currentTab == tab && !showMoreSheet
                                 }
@@ -516,7 +629,7 @@ fun App(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color(0x8A060B08))
+                            .background(StarXScrim)
                             .clickable { showMoreSheet = false },
                         contentAlignment = Alignment.BottomCenter
                     ) {
@@ -529,6 +642,7 @@ fun App(
                         ) {
                             Column(
                                 modifier = Modifier
+                                    .verticalScroll(rememberScrollState())
                                     .padding(24.dp)
                                     .navigationBarsPadding()
                                     .padding(bottom = 70.dp)
@@ -557,7 +671,7 @@ fun App(
                                     )
                                 }
 
-                                Spacer(modifier = Modifier.height(20.dp))
+                                Spacer(modifier = Modifier.height(16.dp))
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -569,6 +683,34 @@ fun App(
                                         icon = Icons.Default.Group,
                                         onClick = {
                                             currentTab = NavigationTab.CRM
+                                            showMoreSheet = false
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    MoreItemCard(
+                                        title = "Orders",
+                                        subtitle = "Sales & fulfillment",
+                                        icon = Icons.Default.ShoppingBag,
+                                        onClick = {
+                                            currentTab = NavigationTab.ORDERS
+                                            showMoreSheet = false
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    MoreItemCard(
+                                        title = "Tasks",
+                                        subtitle = "Staff action items",
+                                        icon = Icons.Default.TaskAlt,
+                                        onClick = {
+                                            currentTab = NavigationTab.TASKS
                                             showMoreSheet = false
                                         },
                                         modifier = Modifier.weight(1f)
@@ -602,16 +744,127 @@ fun App(
                                         modifier = Modifier.weight(1f)
                                     )
                                     MoreItemCard(
-                                        title = "Sign Out",
-                                        subtitle = "Revoke alerts & end session",
-                                        icon = Icons.Default.ExitToApp,
+                                        title = "Settings",
+                                        subtitle = "Workspace & privacy",
+                                        icon = Icons.Default.Settings,
                                         onClick = {
+                                            currentTab = NavigationTab.SETTINGS
                                             showMoreSheet = false
-                                            notificationController.reset()
-                                            authViewModel.logout()
                                         },
                                         modifier = Modifier.weight(1f)
                                     )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Workspace Switcher Sheet
+                AnimatedVisibility(
+                    visible = showWorkspaceSheet,
+                    enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                    exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(StarXScrim)
+                            .clickable { showWorkspaceSheet = false },
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        GlassSurface(
+                            tier = GlassTier.FOCAL,
+                            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = false) {}
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(22.dp)
+                                    .navigationBarsPadding()
+                                    .padding(bottom = 70.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column {
+                                        Text(
+                                            text = "Switch Workspace",
+                                            color = StarXTextPrimary,
+                                            fontSize = 18.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "Data & alerts bind strictly to the active organization",
+                                            color = StarXTextMuted,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                    StarXIconButton(
+                                        icon = Icons.Default.Close,
+                                        onClick = { showWorkspaceSheet = false }
+                                    )
+                                }
+
+                                if (settingsState.isLoading && settingsState.workspaces.isEmpty()) {
+                                    Text("Loading workspaces...", color = StarXTextMuted, fontSize = 12.sp)
+                                } else if (settingsState.workspaces.isEmpty()) {
+                                    StarXCard(tier = GlassTier.SUBTLE) {
+                                        Text(
+                                            text = "${currentUser?.businessName ?: "Active Workspace"} (${currentUser?.role ?: "owner"})",
+                                            color = StarXTextPrimary,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                } else {
+                                    settingsState.workspaces.forEach { ws ->
+                                        val isCurrent = ws.id == currentUser?.organizationId
+                                        StarXCard(
+                                            tier = if (isCurrent) GlassTier.PREMIUM else GlassTier.SUBTLE,
+                                            onClick = {
+                                                if (!isCurrent && !settingsState.isSwitchingWorkspace) {
+                                                    settingsViewModel.switchWorkspace(ws) {
+                                                        showWorkspaceSheet = false
+                                                    }
+                                                } else {
+                                                    showWorkspaceSheet = false
+                                                }
+                                            }
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = ws.name,
+                                                        color = StarXTextPrimary,
+                                                        fontSize = 14.sp,
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                    Text(
+                                                        text = "Role: ${ws.role.uppercase()}",
+                                                        color = StarXTextSecondary,
+                                                        fontSize = 11.sp
+                                                    )
+                                                }
+                                                Text(
+                                                    text = if (isCurrent) "Active" else if (settingsState.isSwitchingWorkspace) "..." else "Select",
+                                                    color = StarXGreen,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -628,7 +881,7 @@ fun App(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color(0x8A060B08))
+                            .background(StarXScrim)
                             .clickable { showNotificationsSheet = false },
                         contentAlignment = Alignment.BottomCenter
                     ) {
@@ -748,6 +1001,9 @@ fun App(
                                                                 "inbox" -> NavigationTab.INBOX
                                                                 "calendar" -> NavigationTab.CALENDAR
                                                                 "crm" -> NavigationTab.CRM
+                                                                "orders" -> NavigationTab.ORDERS
+                                                                "tasks" -> NavigationTab.TASKS
+                                                                "settings" -> NavigationTab.SETTINGS
                                                                 "agents" -> NavigationTab.AGENTS
                                                                 "automation" -> NavigationTab.AUTOMATION
                                                                 "analytics" -> NavigationTab.ANALYTICS

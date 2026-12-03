@@ -1,0 +1,129 @@
+package com.starxflow.mobile.ui.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import com.starxflow.shared.core.StarXResult
+import com.starxflow.shared.data.network.UpdateSettingsProfileRequest
+import com.starxflow.shared.domain.model.GdprExportSummary
+import com.starxflow.shared.domain.model.WorkspaceOption
+import com.starxflow.shared.domain.model.WorkspaceSettingsProfile
+import com.starxflow.shared.domain.repository.AuthRepository
+
+data class SettingsUiState(
+    val isLoading: Boolean = false,
+    val profile: WorkspaceSettingsProfile? = null,
+    val workspaces: List<WorkspaceOption> = emptyList(),
+    val isSaving: Boolean = false,
+    val isSwitchingWorkspace: Boolean = false,
+    val isExportingGdpr: Boolean = false,
+    val gdprSummary: GdprExportSummary? = null,
+    val statusMessage: String? = null,
+    val error: String? = null
+)
+
+class SettingsViewModel(
+    private val authRepository: AuthRepository
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(SettingsUiState(isLoading = true))
+    val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+
+    init {
+        loadAll()
+    }
+
+    fun loadAll() {
+        _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+        viewModelScope.launch {
+            val profileRes = authRepository.getSettingsProfile()
+            val workspacesRes = authRepository.listWorkspaces()
+            _uiState.value = _uiState.value.copy(
+                isLoading = false,
+                profile = (profileRes as? StarXResult.Success)?.data ?: _uiState.value.profile,
+                workspaces = (workspacesRes as? StarXResult.Success)?.data ?: _uiState.value.workspaces,
+                error = (profileRes as? StarXResult.Error)?.message
+                    ?: (workspacesRes as? StarXResult.Error)?.message
+            )
+        }
+    }
+
+    fun saveProfile(
+        name: String,
+        businessName: String,
+        businessType: String,
+        autonomyMode: String,
+        leadEnrichment: Boolean,
+        selfTuning: Boolean,
+        googleReviewUrl: String,
+        widgetGreeting: String
+    ) {
+        _uiState.value = _uiState.value.copy(isSaving = true, statusMessage = null, error = null)
+        viewModelScope.launch {
+            val req = UpdateSettingsProfileRequest(
+                name = name.trim().takeIf { it.isNotEmpty() },
+                businessName = businessName.trim().takeIf { it.isNotEmpty() },
+                businessType = businessType.trim().takeIf { it.isNotEmpty() },
+                autonomyMode = autonomyMode,
+                leadEnrichment = leadEnrichment,
+                selfTuning = selfTuning,
+                googleReviewUrl = googleReviewUrl.trim(),
+                widgetGreeting = widgetGreeting.trim().takeIf { it.isNotEmpty() }
+            )
+            when (val res = authRepository.updateSettingsProfile(req)) {
+                is StarXResult.Success -> {
+                    _uiState.value = _uiState.value.copy(
+                        isSaving = false,
+                        statusMessage = "Workspace profile & AI settings saved."
+                    )
+                    loadAll()
+                }
+                is StarXResult.Error -> {
+                    _uiState.value = _uiState.value.copy(isSaving = false, error = res.message)
+                }
+                StarXResult.Loading -> Unit
+            }
+        }
+    }
+
+    fun switchWorkspace(workspace: WorkspaceOption, onSwitched: () -> Unit = {}) {
+        _uiState.value = _uiState.value.copy(isSwitchingWorkspace = true, error = null, statusMessage = null)
+        viewModelScope.launch {
+            when (val res = authRepository.switchWorkspace(workspace)) {
+                is StarXResult.Success -> {
+                    _uiState.value = _uiState.value.copy(
+                        isSwitchingWorkspace = false,
+                        statusMessage = "Switched to ${workspace.name}."
+                    )
+                    onSwitched()
+                }
+                is StarXResult.Error -> {
+                    _uiState.value = _uiState.value.copy(isSwitchingWorkspace = false, error = res.message)
+                }
+                StarXResult.Loading -> Unit
+            }
+        }
+    }
+
+    fun requestGdprExport() {
+        _uiState.value = _uiState.value.copy(isExportingGdpr = true, error = null, statusMessage = null)
+        viewModelScope.launch {
+            when (val res = authRepository.exportGdprData()) {
+                is StarXResult.Success -> {
+                    _uiState.value = _uiState.value.copy(
+                        isExportingGdpr = false,
+                        gdprSummary = res.data,
+                        statusMessage = "GDPR Article 20 workspace export snapshot ready."
+                    )
+                }
+                is StarXResult.Error -> {
+                    _uiState.value = _uiState.value.copy(isExportingGdpr = false, error = res.message)
+                }
+                StarXResult.Loading -> Unit
+            }
+        }
+    }
+}

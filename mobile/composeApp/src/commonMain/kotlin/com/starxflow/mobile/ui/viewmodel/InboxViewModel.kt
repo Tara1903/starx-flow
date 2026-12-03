@@ -19,6 +19,9 @@ data class InboxUiState(
     val messages: List<Message> = emptyList(),
     val isMessagesLoading: Boolean = false,
     val isSending: Boolean = false,
+    val isSuggestingDraft: Boolean = false,
+    val suggestedDraft: String? = null,
+    val suggestedProvider: String? = null,
     val selectedChannel: String = "All", // All, WhatsApp, Instagram, Email, Web
     val searchQuery: String = "",
     val error: String? = null
@@ -124,6 +127,34 @@ class InboxViewModel(
                 _uiState.value = _uiState.value.copy(error = result.message)
             }
         }
+    }
+
+    fun requestAiSuggestedDraft(hint: String? = null) {
+        val convo = _uiState.value.selectedConversation ?: return
+        if (_uiState.value.isSuggestingDraft) return
+        _uiState.value = _uiState.value.copy(isSuggestingDraft = true, error = null)
+        viewModelScope.launch {
+            when (val res = inboxRepository.suggestReply(convo.id, hint)) {
+                is StarXResult.Success -> {
+                    _uiState.value = _uiState.value.copy(
+                        isSuggestingDraft = false,
+                        suggestedDraft = res.data.draft,
+                        suggestedProvider = res.data.provider
+                    )
+                }
+                is StarXResult.Error -> {
+                    _uiState.value = _uiState.value.copy(
+                        isSuggestingDraft = false,
+                        error = res.message
+                    )
+                }
+                StarXResult.Loading -> Unit
+            }
+        }
+    }
+
+    fun consumeSuggestedDraft() {
+        _uiState.value = _uiState.value.copy(suggestedDraft = null)
     }
 
     fun setChannelFilter(channel: String) {

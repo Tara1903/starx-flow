@@ -1,26 +1,116 @@
 package com.starxflow.mobile.ui.theme
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// StarX Emerald Glass Brand Palette (Strict Specification)
-val StarXBlack = Color(0xFF060B08)            // Primary background
-val StarXSecondaryBg = Color(0xFF0B120E)      // Secondary background
-val StarXCharcoal = Color(0xFF0F1713)         // Card surface
-val StarXElevatedSurface = Color(0xFF14221A)  // Elevated surface
-val StarXDarkSurface = Color(0xFF101C16)      // Recessed / input surface
+enum class StarXThemeMode {
+    SYSTEM, DARK, LIGHT;
 
+    companion object {
+        fun fromStorage(raw: String?): StarXThemeMode = when (raw?.lowercase()) {
+            "dark" -> DARK
+            "light" -> LIGHT
+            else -> SYSTEM
+        }
+    }
+}
+
+@Immutable
+data class StarXColors(
+    val isDark: Boolean,
+    val background: Color,
+    val secondaryBg: Color,
+    val cardSurface: Color,
+    val elevatedSurface: Color,
+    val recessedSurface: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val textMuted: Color,
+    val freshGreen: Color,
+    val border: Color,
+    val borderEmerald: Color,
+    val borderActive: Color,
+    val scrim: Color,
+    val iconButtonFill: Color,
+    val disabledButtonStart: Color,
+    val disabledButtonEnd: Color,
+    val glassSubtle: List<Color>,
+    val glassPremium: List<Color>,
+    val glassFocal: List<Color>
+)
+
+val DarkStarXColors = StarXColors(
+    isDark = true,
+    background = Color(0xFF060B08),
+    secondaryBg = Color(0xFF0B120E),
+    cardSurface = Color(0xFF0F1713),
+    elevatedSurface = Color(0xFF14221A),
+    recessedSurface = Color(0xFF101C16),
+    textPrimary = Color(0xFFF5F7F5),
+    textSecondary = Color(0xFFA0AAA4),
+    textMuted = Color(0xFF69766E),
+    freshGreen = Color(0xFF34D399),
+    border = Color(0x1FFFFFFF),
+    borderEmerald = Color(0x3310B981),
+    borderActive = Color(0x6634D399),
+    scrim = Color(0x8A060B08),
+    iconButtonFill = Color(0x14FFFFFF),
+    disabledButtonStart = Color(0xFF1E2822),
+    disabledButtonEnd = Color(0xFF161F1A),
+    glassSubtle = listOf(Color(0x0FFFFFFF), Color(0x0A10B981), Color(0x550F1713)),
+    glassPremium = listOf(Color(0x1F10B981), Color(0x2E14221A), Color(0x8A0F1713)),
+    glassFocal = listOf(Color(0x3810B981), Color(0x3D14221A), Color(0x9E0B120E))
+)
+
+val LightStarXColors = StarXColors(
+    isDark = false,
+    background = Color(0xFFF4F8F6),
+    secondaryBg = Color(0xFFEAF2EE),
+    cardSurface = Color(0xFFFFFFFF),
+    elevatedSurface = Color(0xFFF0F7F3),
+    recessedSurface = Color(0xFFE4EFE9),
+    textPrimary = Color(0xFF0D1912),
+    textSecondary = Color(0xFF425449),
+    textMuted = Color(0xFF66786D),
+    freshGreen = Color(0xFF059669),
+    border = Color(0x1A0D1912),
+    borderEmerald = Color(0x4510B981),
+    borderActive = Color(0x80059669),
+    scrim = Color(0x660D1912),
+    iconButtonFill = Color(0x0D0D1912),
+    disabledButtonStart = Color(0xFFD6E2DC),
+    disabledButtonEnd = Color(0xFFC8D6CF),
+    glassSubtle = listOf(Color(0xD9FFFFFF), Color(0x1410B981), Color(0xEEF4F8F6)),
+    glassPremium = listOf(Color(0xE8FFFFFF), Color(0x2410B981), Color(0xFFF0F7F3)),
+    glassFocal = listOf(Color(0xF5FFFFFF), Color(0x3010B981), Color(0xFFEAF4EE))
+)
+
+val LocalStarXColors = staticCompositionLocalOf { DarkStarXColors }
+
+// Brand Constants (Shared Across Themes)
 val StarXGreen = Color(0xFF10B981)            // Primary Emerald
-val StarXFreshGreen = Color(0xFF34D399)       // Fresh Green Accent
 val StarXDarkGreen = Color(0xFF059669)        // Deep Emerald
+val StarXOnPrimary = Color(0xFF04140C)        // High-contrast ink on Primary Emerald
 val StarXAccentGlow = Color(0x3310B981)       // Subtle Emerald Glow
 
-val StarXTextPrimary = Color(0xFFF5F7F5)      // Primary text
-val StarXTextSecondary = Color(0xFFA0AAA4)    // Secondary text
-val StarXTextMuted = Color(0xFF69766E)        // Muted text
+// Theme-Aware Surface & Ink Tokens
+val StarXBlack: Color @Composable get() = LocalStarXColors.current.background
+val StarXSecondaryBg: Color @Composable get() = LocalStarXColors.current.secondaryBg
+val StarXCharcoal: Color @Composable get() = LocalStarXColors.current.cardSurface
+val StarXElevatedSurface: Color @Composable get() = LocalStarXColors.current.elevatedSurface
+val StarXDarkSurface: Color @Composable get() = LocalStarXColors.current.recessedSurface
+val StarXFreshGreen: Color @Composable get() = LocalStarXColors.current.freshGreen
 
-val StarXBorder = Color(0x1FFFFFFF)           // Subtle translucent border
-val StarXBorderEmerald = Color(0x3310B981)    // Emerald glass border
-val StarXBorderActive = Color(0x6634D399)     // Highlight active border
+val StarXTextPrimary: Color @Composable get() = LocalStarXColors.current.textPrimary
+val StarXTextSecondary: Color @Composable get() = LocalStarXColors.current.textSecondary
+val StarXTextMuted: Color @Composable get() = LocalStarXColors.current.textMuted
+
+val StarXBorder: Color @Composable get() = LocalStarXColors.current.border
+val StarXBorderEmerald: Color @Composable get() = LocalStarXColors.current.borderEmerald
+val StarXBorderActive: Color @Composable get() = LocalStarXColors.current.borderActive
+val StarXScrim: Color @Composable get() = LocalStarXColors.current.scrim
 
 // Operational Status Colors
 val StarXStatusActive = Color(0xFF10B981)     // Confirmed / Active
@@ -39,4 +129,3 @@ val StarXChannelWeb = Color(0xFF10B981)
 val GlassSubtleTint = Color(0x0AFFFFFF)
 val GlassPremiumTint = Color(0x1814221A)
 val GlassFocalTint = Color(0x3010B981)
-

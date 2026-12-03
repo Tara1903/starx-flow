@@ -13,6 +13,8 @@ import com.starxflow.shared.data.repository.CalendarRepositoryImpl
 import com.starxflow.shared.data.repository.CrmRepositoryImpl
 import com.starxflow.shared.data.repository.DashboardRepositoryImpl
 import com.starxflow.shared.data.repository.InboxRepositoryImpl
+import com.starxflow.shared.data.repository.OrdersRepositoryImpl
+import com.starxflow.shared.data.repository.TasksRepositoryImpl
 import com.starxflow.shared.data.repository.WorkflowRepositoryImpl
 import com.starxflow.shared.data.sync.ApiMutationDispatcher
 import com.starxflow.shared.data.sync.MutationDispatcher
@@ -25,6 +27,8 @@ import com.starxflow.shared.domain.repository.CalendarRepository
 import com.starxflow.shared.domain.repository.CrmRepository
 import com.starxflow.shared.domain.repository.DashboardRepository
 import com.starxflow.shared.domain.repository.InboxRepository
+import com.starxflow.shared.domain.repository.OrdersRepository
+import com.starxflow.shared.domain.repository.TasksRepository
 import com.starxflow.shared.domain.repository.WorkflowRepository
 import com.starxflow.shared.security.AppCheckTokenProvider
 import com.starxflow.shared.security.NoOpAppCheckTokenProvider
@@ -118,6 +122,24 @@ val sharedModule = module {
 
     single<WorkflowRepository> {
         WorkflowRepositoryImpl(
+            apiClient = get(),
+            sessions = get(),
+            database = get(),
+            offlineSyncManager = get()
+        )
+    }
+
+    single<OrdersRepository> {
+        OrdersRepositoryImpl(
+            apiClient = get(),
+            sessions = get(),
+            database = get(),
+            offlineSyncManager = get()
+        )
+    }
+
+    single<TasksRepository> {
+        TasksRepositoryImpl(
             apiClient = get(),
             sessions = get(),
             database = get(),

@@ -165,4 +165,59 @@ class CalendarRepositoryImpl(
 
         return StarXResult.Success(finalAppointment)
     }
+
+    override suspend fun updateAppointmentStatus(appointmentId: String, status: String): StarXResult<Appointment> {
+        val scope = sessions.current()?.scope
+            ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return when (val res = apiClient.updateAppointmentStatus(appointmentId, status)) {
+            is StarXResult.Success -> {
+                val dto = res.data
+                val updated = Appointment(
+                    id = dto.id,
+                    userId = dto.userId,
+                    organizationId = dto.organizationId,
+                    leadId = dto.leadId,
+                    customerName = dto.customerName,
+                    customerPhone = dto.customerPhone,
+                    customerEmail = dto.customerEmail,
+                    serviceName = dto.serviceName,
+                    startTime = dto.startTime,
+                    endTime = dto.endTime,
+                    timezone = dto.timezone,
+                    status = dto.status,
+                    notes = dto.notes
+                )
+                sessions.inScope(scope) {
+                    database.starXDatabaseQueries.insertOrReplaceAppointment(
+                        id = updated.id,
+                        userId = scope.userId,
+                        organizationId = updated.organizationId,
+                        leadId = updated.leadId,
+                        customerName = updated.customerName,
+                        customerPhone = updated.customerPhone,
+                        customerEmail = updated.customerEmail,
+                        serviceName = updated.serviceName,
+                        startTime = updated.startTime,
+                        endTime = updated.endTime,
+                        timezone = updated.timezone,
+                        status = updated.status,
+                        notes = updated.notes
+                    )
+                }
+                StarXResult.Success(updated)
+            }
+            is StarXResult.Error -> {
+                if (offlineSyncManager?.isRetryableError(res) == true) {
+                    offlineSyncManager.enqueueAppointmentStatus(appointmentId, status, res.message)
+                    return StarXResult.Error(
+                        message = "Queued offline — status update pending sync",
+                        statusCode = res.statusCode,
+                        queuedOffline = true
+                    )
+                }
+                res
+            }
+            StarXResult.Loading -> StarXResult.Loading
+        }
+    }
 }

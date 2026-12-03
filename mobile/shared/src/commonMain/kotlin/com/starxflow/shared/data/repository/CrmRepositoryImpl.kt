@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.flow
 import com.starxflow.shared.auth.MobileSessionStore
 import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.database.StarXDatabase
+import com.starxflow.shared.data.network.CreateLeadRequest
 import com.starxflow.shared.data.network.StarXApiClient
 import com.starxflow.shared.data.sync.OfflineSyncManager
 import com.starxflow.shared.domain.model.Lead
@@ -121,5 +122,64 @@ class CrmRepositoryImpl(
             )
         }
         return result
+    }
+
+    override suspend fun createLead(
+        name: String,
+        phone: String?,
+        email: String?,
+        status: String,
+        notes: String?
+    ): StarXResult<Lead> {
+        val scope = sessions.current()?.scope
+            ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val req = CreateLeadRequest(
+            name = name.trim(),
+            phone = phone?.trim()?.takeIf { it.isNotEmpty() },
+            email = email?.trim()?.takeIf { it.isNotEmpty() },
+            status = status,
+            source = "manual",
+            notes = notes?.trim()?.takeIf { it.isNotEmpty() }
+        )
+        return when (val res = apiClient.createLead(req)) {
+            is StarXResult.Success -> {
+                val dto = res.data
+                val lead = Lead(
+                    id = dto.id,
+                    userId = dto.userId,
+                    organizationId = dto.organizationId ?: scope.organizationId,
+                    name = dto.name,
+                    phone = dto.phone,
+                    email = dto.email,
+                    status = dto.status,
+                    source = dto.source,
+                    score = dto.score,
+                    tags = dto.tags,
+                    notes = dto.notes,
+                    lastContactAt = dto.lastContactAt,
+                    createdAt = dto.createdAt
+                )
+                sessions.inScope(scope) {
+                    database.starXDatabaseQueries.insertOrReplaceLead(
+                        id = lead.id,
+                        userId = scope.userId,
+                        organizationId = scope.organizationId,
+                        name = lead.name,
+                        phone = lead.phone,
+                        email = lead.email,
+                        status = lead.status,
+                        source = lead.source,
+                        score = lead.score.toLong(),
+                        tags = lead.tags.joinToString(","),
+                        notes = lead.notes,
+                        lastContactAt = lead.lastContactAt,
+                        createdAt = lead.createdAt
+                    )
+                }
+                StarXResult.Success(lead)
+            }
+            is StarXResult.Error -> res
+            StarXResult.Loading -> StarXResult.Loading
+        }
     }
 }

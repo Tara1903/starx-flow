@@ -15,7 +15,7 @@ object AndroidNotificationBridge {
     const val EXTRA_ENTITY_ID = "com.starxflow.mobile.NOTIFICATION_ENTITY"
     const val EXTRA_EVENT_TYPE = "com.starxflow.mobile.NOTIFICATION_EVENT_TYPE"
 
-    private val ALLOWED_TABS = setOf("dashboard", "inbox", "calendar", "crm", "agents", "automation", "analytics")
+    private val ALLOWED_TABS = setOf("dashboard", "inbox", "calendar", "crm", "orders", "tasks", "settings", "agents", "automation", "analytics")
 
     fun ensureNotificationChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

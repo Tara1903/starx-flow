@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.starxflow.mobile.PlatformBackHandler
 import com.starxflow.mobile.ui.components.GlassSurface
 import com.starxflow.mobile.ui.components.GlassTier
 import com.starxflow.mobile.ui.components.StarXCard
@@ -62,6 +63,7 @@ import com.starxflow.mobile.ui.theme.StarXDarkSurface
 import com.starxflow.mobile.ui.theme.StarXElevatedSurface
 import com.starxflow.mobile.ui.theme.StarXFreshGreen
 import com.starxflow.mobile.ui.theme.StarXGreen
+import com.starxflow.mobile.ui.theme.StarXOnPrimary
 import com.starxflow.mobile.ui.theme.StarXStatusActive
 import com.starxflow.mobile.ui.theme.StarXTextMuted
 import com.starxflow.mobile.ui.theme.StarXTextPrimary
@@ -77,6 +79,10 @@ fun AgentScreen(
     val state by viewModel.uiState.collectAsState()
     val selected = state.selectedAgent
     val activeCount = state.agents.count { it.isActive }
+
+    PlatformBackHandler(enabled = selected != null) {
+        viewModel.selectAgent(null)
+    }
 
     // Subtle breathing pulse for active agents
     val infiniteTransition = rememberInfiniteTransition()
@@ -329,7 +335,7 @@ fun AgentScreen(
                                 viewModel.toggleAgent(agent.id, isActive)
                             },
                             colors = SwitchDefaults.colors(
-                                checkedThumbColor = StarXBlack,
+                                checkedThumbColor = StarXOnPrimary,
                                 checkedTrackColor = StarXGreen,
                                 uncheckedThumbColor = StarXTextMuted,
                                 uncheckedTrackColor = StarXDarkSurface

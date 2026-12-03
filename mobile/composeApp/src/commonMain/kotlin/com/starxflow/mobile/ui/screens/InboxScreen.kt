@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +35,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.starxflow.mobile.PlatformBackHandler
 import com.starxflow.mobile.ui.components.AIResponseSuggestionChip
 import com.starxflow.mobile.ui.components.EmptyState
 import com.starxflow.mobile.ui.components.GlassSurface
@@ -67,6 +70,7 @@ import com.starxflow.mobile.ui.theme.StarXDarkSurface
 import com.starxflow.mobile.ui.theme.StarXElevatedSurface
 import com.starxflow.mobile.ui.theme.StarXFreshGreen
 import com.starxflow.mobile.ui.theme.StarXGreen
+import com.starxflow.mobile.ui.theme.StarXOnPrimary
 import com.starxflow.mobile.ui.theme.StarXStatusActive
 import com.starxflow.mobile.ui.theme.StarXStatusWarning
 import com.starxflow.mobile.ui.theme.StarXTextMuted
@@ -84,14 +88,23 @@ fun InboxScreen(
     val state by viewModel.uiState.collectAsState()
     val selected = state.selectedConversation
 
+    PlatformBackHandler(enabled = selected != null) {
+        viewModel.selectConversation(null)
+    }
+
     if (selected != null) {
         ChatDetailView(
             conversation = selected,
             messages = state.messages,
             isSending = state.isSending,
+            isSuggestingDraft = state.isSuggestingDraft,
+            suggestedDraft = state.suggestedDraft,
+            suggestedProvider = state.suggestedProvider,
             error = state.error,
             onBack = { viewModel.selectConversation(null) },
             onSendMessage = { viewModel.sendMessage(it) },
+            onRequestAiDraft = { viewModel.requestAiSuggestedDraft(it) },
+            onConsumeDraft = { viewModel.consumeSuggestedDraft() },
             onToggleTakeover = { mode, reason -> viewModel.toggleControlMode(mode, reason) },
             modifier = modifier
         )
@@ -282,7 +295,7 @@ private fun ConversationListView(
                                             .background(StarXGreen),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text("${convo.unreadCount}", color = StarXBlack, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text("${convo.unreadCount}", color = StarXOnPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -303,16 +316,27 @@ private fun ChatDetailView(
     conversation: Conversation,
     messages: List<Message>,
     isSending: Boolean,
+    isSuggestingDraft: Boolean,
+    suggestedDraft: String?,
+    suggestedProvider: String?,
     error: String?,
     onBack: () -> Unit,
     onSendMessage: (String) -> Unit,
+    onRequestAiDraft: (String?) -> Unit,
+    onConsumeDraft: () -> Unit,
     onToggleTakeover: (String, String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var messageText by remember { mutableStateOf("") }
     val isHumanMode = conversation.controlMode == "human"
 
-    // AI suggestions for rapid response
+    LaunchedEffect(suggestedDraft) {
+        if (!suggestedDraft.isNullOrBlank()) {
+            messageText = suggestedDraft
+            onConsumeDraft()
+        }
+    }
+
     val quickSuggestions = listOf(
         "Confirm your booking",
         "Send service catalog",
@@ -323,6 +347,7 @@ private fun ChatDetailView(
         modifier = modifier
             .fillMaxSize()
             .background(StarXBlack)
+            .imePadding()
     ) {
         // Chat Header with Channel & Mode
         GlassSurface(
@@ -451,7 +476,7 @@ private fun ChatDetailView(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
                                         text = if (msg.role == "ai") "🤖 AI Agent" else "👤 Staff Response",
-                                        color = if (msg.role == "ai") StarXFreshGreen else StarXBlack.copy(alpha = 0.8f),
+                                        color = if (msg.role == "ai") StarXFreshGreen else StarXOnPrimary.copy(alpha = 0.85f),
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -462,7 +487,7 @@ private fun ChatDetailView(
                                             "failed" -> "Delivery failed"
                                             else -> "Saved"
                                         },
-                                        color = if (msg.role == "ai") StarXFreshGreen else StarXBlack.copy(alpha = 0.8f),
+                                        color = if (msg.role == "ai") StarXFreshGreen else StarXOnPrimary.copy(alpha = 0.85f),
                                         fontSize = 10.sp
                                     )
                                 }
@@ -470,7 +495,7 @@ private fun ChatDetailView(
                             }
                             Text(
                                 text = msg.content,
-                                color = if (isInbound) StarXTextPrimary else if (msg.role == "ai") StarXTextPrimary else StarXBlack,
+                                color = if (isInbound) StarXTextPrimary else if (msg.role == "ai") StarXTextPrimary else StarXOnPrimary,
                                 fontSize = 13.sp,
                                 lineHeight = 18.sp
                             )
@@ -481,16 +506,28 @@ private fun ChatDetailView(
         }
 
         error?.let { message ->
-            Text(text = message, color = StarXStatusWarning, modifier = Modifier.padding(horizontal = 14.dp))
+            Text(text = message, color = StarXStatusWarning, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp))
         }
 
-        // Staff response suggestions
+        // Staff AI Copilot & quick suggestions
         LazyRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            item {
+                AIResponseSuggestionChip(
+                    text = when {
+                        isSuggestingDraft -> "Drafting AI reply…"
+                        !suggestedProvider.isNullOrBlank() -> "Regenerate AI Draft ($suggestedProvider)"
+                        else -> "AI Copilot Draft"
+                    },
+                    onClick = {
+                        if (!isSuggestingDraft) onRequestAiDraft(messageText.takeIf { it.isNotBlank() })
+                    }
+                )
+            }
             items(quickSuggestions) { suggestion ->
                 AIResponseSuggestionChip(
                     text = suggestion,
@@ -535,12 +572,12 @@ private fun ChatDetailView(
                     contentAlignment = Alignment.Center
                 ) {
                     if (isSending) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = StarXBlack, strokeWidth = 2.dp)
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = StarXOnPrimary, strokeWidth = 2.dp)
                     } else {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Send,
                             contentDescription = "Send",
-                            tint = if (messageText.isNotBlank()) StarXBlack else StarXTextMuted,
+                            tint = if (messageText.isNotBlank()) StarXOnPrimary else StarXTextMuted,
                             modifier = Modifier.size(18.dp)
                         )
                     }

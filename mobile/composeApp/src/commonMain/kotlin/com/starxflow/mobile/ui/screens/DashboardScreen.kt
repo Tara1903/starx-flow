@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachMoney
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.ChevronRight
@@ -27,7 +28,10 @@ import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -60,6 +64,7 @@ import com.starxflow.mobile.ui.theme.StarXDarkSurface
 import com.starxflow.mobile.ui.theme.StarXElevatedSurface
 import com.starxflow.mobile.ui.theme.StarXFreshGreen
 import com.starxflow.mobile.ui.theme.StarXGreen
+import com.starxflow.mobile.ui.theme.StarXOnPrimary
 import com.starxflow.mobile.ui.theme.StarXStatusActive
 import com.starxflow.mobile.ui.theme.StarXStatusInfo
 import com.starxflow.mobile.ui.theme.StarXTextMuted
@@ -76,6 +81,10 @@ fun DashboardScreen(
     onNavigateToCrm: () -> Unit,
     onNavigateToCalendar: () -> Unit,
     onNavigateToAgents: () -> Unit,
+    onNavigateToOrders: () -> Unit = {},
+    onNavigateToTasks: () -> Unit = {},
+    onNavigateToAnalytics: () -> Unit = {},
+    onNavigateToSettings: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -215,6 +224,18 @@ fun DashboardScreen(
                 QuickActionPill("Calendar", Icons.Default.CalendarToday, onNavigateToCalendar, Modifier.weight(1f))
                 QuickActionPill("AI Fleet", Icons.Default.SmartToy, onNavigateToAgents, Modifier.weight(1f))
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                QuickActionPill("Orders", Icons.Default.ShoppingBag, onNavigateToOrders, Modifier.weight(1f))
+                QuickActionPill("Tasks", Icons.Default.TaskAlt, onNavigateToTasks, Modifier.weight(1f))
+                QuickActionPill("Analytics", Icons.Default.BarChart, onNavigateToAnalytics, Modifier.weight(1f))
+                QuickActionPill("Settings", Icons.Default.Settings, onNavigateToSettings, Modifier.weight(1f))
+            }
         }
 
         // Section D: Recent Omnichannel Conversations
@@ -317,7 +338,7 @@ fun DashboardScreen(
                             ) {
                                 Text(
                                     text = "${convo.unreadCount}",
-                                    color = StarXBlack,
+                                    color = StarXOnPrimary,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold
                                 )

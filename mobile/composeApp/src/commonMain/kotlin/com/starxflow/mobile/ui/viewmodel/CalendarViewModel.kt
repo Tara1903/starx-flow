@@ -14,6 +14,7 @@ data class CalendarUiState(
     val isLoading: Boolean = false,
     val appointments: List<Appointment> = emptyList(),
     val isCreatingBooking: Boolean = false,
+    val isUpdatingStatus: Boolean = false,
     val bookingError: String? = null,
     val error: String? = null
 )
@@ -86,6 +87,37 @@ class CalendarViewModel(
                     _uiState.value = _uiState.value.copy(
                         isCreatingBooking = false,
                         bookingError = result.message
+                    )
+                }
+                StarXResult.Loading -> Unit
+            }
+        }
+    }
+
+    fun updateAppointmentStatus(appointmentId: String, status: String) {
+        _uiState.value = _uiState.value.copy(isUpdatingStatus = true, error = null)
+        viewModelScope.launch {
+            when (val res = calendarRepository.updateAppointmentStatus(appointmentId, status)) {
+                is StarXResult.Success -> {
+                    val updatedList = _uiState.value.appointments.map {
+                        if (it.id == appointmentId) res.data else it
+                    }
+                    _uiState.value = _uiState.value.copy(
+                        isUpdatingStatus = false,
+                        appointments = updatedList,
+                        error = null
+                    )
+                }
+                is StarXResult.Error -> {
+                    val updatedList = if (res.queuedOffline) {
+                        _uiState.value.appointments.map {
+                            if (it.id == appointmentId) it.copy(status = status) else it
+                        }
+                    } else _uiState.value.appointments
+                    _uiState.value = _uiState.value.copy(
+                        isUpdatingStatus = false,
+                        appointments = updatedList,
+                        error = res.message
                     )
                 }
                 StarXResult.Loading -> Unit
