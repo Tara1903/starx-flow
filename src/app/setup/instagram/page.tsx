@@ -33,7 +33,7 @@ export default function InstagramStep() {
         appId,
         autoLogAppEvents: false,
         xfbml: false,
-        version: 'v19.0'
+        version: 'v25.0'
       });
     };
 
@@ -156,7 +156,10 @@ export default function InstagramStep() {
         setErrorDetails('Meta connection cancelled by user.');
       }
     }, {
-      config_id: process.env.NEXT_PUBLIC_META_CONFIG_ID || undefined,
+      config_id:
+        process.env.NEXT_PUBLIC_META_INSTAGRAM_CONFIG_ID ||
+        process.env.NEXT_PUBLIC_META_CONFIG_ID ||
+        undefined,
       response_type: 'code',
       override_default_response_type: true,
       extras: {

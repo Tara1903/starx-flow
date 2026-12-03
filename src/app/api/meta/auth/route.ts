@@ -69,7 +69,11 @@ export async function GET(request: NextRequest) {
     },
   });
 
-  const unifiedConfigId = process.env.META_EMBEDDED_CONFIG_ID || process.env.NEXT_PUBLIC_META_CONFIG_ID;
+  const unifiedConfigId =
+    process.env.META_INSTAGRAM_CONFIG_ID ||
+    process.env.NEXT_PUBLIC_META_INSTAGRAM_CONFIG_ID ||
+    process.env.META_EMBEDDED_CONFIG_ID ||
+    process.env.NEXT_PUBLIC_META_CONFIG_ID;
   assertNoDevMetaTokenInProduction();
   const graphVer = getWhatsAppGraphVersion();
 
