@@ -68,7 +68,7 @@ export function ChannelGrid({ onOpenIntegration }: ChannelGridProps) {
       <div className="flex items-center justify-between">
         <div>
           <h2 className={CONSOLE_SECTION_TITLE}>Connected channels</h2>
-          <p className="text-xs text-[#8c9890] mt-0.5">
+          <p className="text-xs text-ink-muted mt-0.5">
             Manage integration credentials and webhook status
           </p>
         </div>
@@ -90,12 +90,12 @@ export function ChannelGrid({ onOpenIntegration }: ChannelGridProps) {
               className={cn(
                 CONSOLE_PANEL,
                 "flex flex-col justify-between min-h-[196px] transition-colors",
-                isConnected && "border-[#34d399]/30",
+                isConnected && "border-action-hover/30",
                 isDeferred && !isConnected && "opacity-75"
               )}
             >
               <div className="flex items-start justify-between gap-3">
-                <div className="w-10 h-10 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4]">
+                <div className="w-10 h-10 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink-secondary">
                   <Icon className="w-5 h-5" strokeWidth={1.65} />
                 </div>
 
@@ -108,7 +108,7 @@ export function ChannelGrid({ onOpenIntegration }: ChannelGridProps) {
                     className={isConnected ? CONSOLE_BTN_SECONDARY : CONSOLE_BTN_PRIMARY}
                   >
                     {isConnected ? (
-                      <Wifi className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.65} />
+                      <Wifi className="w-3.5 h-3.5 text-selected" strokeWidth={1.65} />
                     ) : (
                       <Settings className="w-3.5 h-3.5" strokeWidth={1.65} />
                     )}
@@ -119,15 +119,15 @@ export function ChannelGrid({ onOpenIntegration }: ChannelGridProps) {
 
               <div className="mt-4 flex-1">
                 <div className="flex items-center gap-2 mb-1">
-                  <h3 className="text-sm font-medium text-[#edf0ee]">{ch.name}</h3>
-                  {isConnected && <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]" />}
+                  <h3 className="text-sm font-medium text-ink">{ch.name}</h3>
+                  {isConnected && <span className="w-1.5 h-1.5 rounded-full bg-selected" />}
                 </div>
-                <p className="text-xs text-[#a1aaa4] leading-relaxed">{ch.desc}</p>
+                <p className="text-xs text-ink-secondary leading-relaxed">{ch.desc}</p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-[#edf0ee]/[0.06] flex items-center justify-between text-xs text-[#8c9890]">
+              <div className="mt-4 pt-3 border-t border-divider flex items-center justify-between text-xs text-ink-muted">
                 {isConnected ? (
-                  <div className="flex items-center gap-1.5 text-[#4cc38a]">
+                  <div className="flex items-center gap-1.5 text-selected">
                     <Shield className="w-3.5 h-3.5" strokeWidth={1.65} />
                     {ch.key === "WhatsApp" ? (
                       connectedState?.credentials?.display_phone_number ? (

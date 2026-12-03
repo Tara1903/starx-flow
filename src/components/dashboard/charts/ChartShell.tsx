@@ -40,14 +40,14 @@ export function ChartShell({
         className
       )}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#edf0ee]/[0.08] mb-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-divider mb-5">
         <div className="min-w-0">
-          <h2 className="text-sm font-medium text-[#edf0ee] flex items-center gap-2">
+          <h2 className="text-sm font-medium text-ink flex items-center gap-2">
             {icon}
             <span>{title}</span>
           </h2>
           {subtitle && (
-            <p className="text-xs text-[#8c9890] mt-0.5">{subtitle}</p>
+            <p className="text-xs text-ink-muted mt-0.5">{subtitle}</p>
           )}
         </div>
         {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}

@@ -53,22 +53,22 @@ export function DashboardNotifications() {
       <div className={cn(CONSOLE_PANEL, "p-4 flex flex-col justify-between min-h-[104px]")}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <ShieldCheck className="w-4 h-4 text-[#4cc38a] flex-shrink-0" strokeWidth={1.65} />
-            <h2 className="text-xs font-medium text-[#edf0ee] truncate">Credentials guard</h2>
+            <ShieldCheck className="w-4 h-4 text-selected flex-shrink-0" strokeWidth={1.65} />
+            <h2 className="text-xs font-medium text-ink truncate">Credentials guard</h2>
           </div>
-          <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a] flex-shrink-0" aria-hidden="true" />
+          <span className="w-1.5 h-1.5 rounded-full bg-selected flex-shrink-0" aria-hidden="true" />
         </div>
 
-        <p className="text-xs text-[#a1aaa4] my-2 line-clamp-1">
+        <p className="text-xs text-ink-secondary my-2 line-clamp-1">
           Tenant row security and keys active
         </p>
 
-        <div className="flex items-center justify-between pt-2 border-t border-[#edf0ee]/[0.06] text-xs">
-          <span className="text-[#4cc38a]">Operational</span>
+        <div className="flex items-center justify-between pt-2 border-t border-divider text-xs">
+          <span className="text-selected">Operational</span>
           <button
             type="button"
             onClick={() => setActiveSection("settings")}
-            className="inline-flex items-center gap-1 text-[#edf0ee] hover:text-[#4cc38a] transition-colors cursor-pointer font-medium"
+            className="inline-flex items-center gap-1 text-ink hover:text-selected transition-colors cursor-pointer font-medium"
           >
             <span>Settings</span>
             <ArrowRight className="w-3 h-3" />
@@ -82,26 +82,26 @@ export function DashboardNotifications() {
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <AlertTriangle className="w-4 h-4 text-amber-300 flex-shrink-0" strokeWidth={1.65} />
-              <h2 className="text-xs font-medium text-[#edf0ee] truncate">
+              <h2 className="text-xs font-medium text-ink truncate">
                 Workspace setup ({percent}%)
               </h2>
             </div>
             <button
               type="button"
               onClick={() => setOnboardingDismissed(true)}
-              className="text-[#8c9890] hover:text-[#edf0ee] p-0.5 rounded transition-colors cursor-pointer"
+              className="text-ink-muted hover:text-ink p-0.5 rounded transition-colors cursor-pointer"
               aria-label="Dismiss onboarding alert"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <p className="text-xs text-[#a1aaa4] my-2 line-clamp-1">
+          <p className="text-xs text-ink-secondary my-2 line-clamp-1">
             {completedCount} of {totalCount} steps complete
           </p>
 
-          <div className="flex items-center justify-between gap-3 pt-2 border-t border-[#edf0ee]/[0.06]">
-            <div className="h-1 flex-1 max-w-[96px] rounded-full bg-[#0d1210] overflow-hidden">
+          <div className="flex items-center justify-between gap-3 pt-2 border-t border-divider">
+            <div className="h-1 flex-1 max-w-[96px] rounded-full bg-surface overflow-hidden">
               <div
                 style={{ width: `${Math.max(percent, 6)}%` }}
                 className="h-full rounded-full bg-amber-300"
@@ -125,28 +125,28 @@ export function DashboardNotifications() {
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <AlertTriangle className="w-4 h-4 text-amber-300 flex-shrink-0" strokeWidth={1.65} />
-              <h2 className="text-xs font-medium text-[#edf0ee] truncate">Instagram DM</h2>
+              <h2 className="text-xs font-medium text-ink truncate">Instagram DM</h2>
             </div>
             <button
               type="button"
               onClick={() => dismissNudge(instagramNudge.id)}
-              className="text-[#8c9890] hover:text-[#edf0ee] p-0.5 rounded transition-colors cursor-pointer"
+              className="text-ink-muted hover:text-ink p-0.5 rounded transition-colors cursor-pointer"
               aria-label="Dismiss Instagram notification"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <p className="text-xs text-[#a1aaa4] my-2 line-clamp-1">
+          <p className="text-xs text-ink-secondary my-2 line-clamp-1">
             Connect account to automate DM replies
           </p>
 
-          <div className="flex items-center justify-between pt-2 border-t border-[#edf0ee]/[0.06] text-xs">
-            <span className="text-[#8c9890]">Disconnected</span>
+          <div className="flex items-center justify-between pt-2 border-t border-divider text-xs">
+            <span className="text-ink-muted">Disconnected</span>
             <button
               type="button"
               onClick={() => setActiveSection(instagramNudge.ctaSection)}
-              className="inline-flex items-center gap-1 text-[#edf0ee] hover:text-[#4cc38a] transition-colors cursor-pointer font-medium"
+              className="inline-flex items-center gap-1 text-ink hover:text-selected transition-colors cursor-pointer font-medium"
             >
               <span>Connect</span>
               <ArrowRight className="w-3 h-3" />
@@ -161,28 +161,28 @@ export function DashboardNotifications() {
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <Info className="w-4 h-4 text-sky-300 flex-shrink-0" strokeWidth={1.65} />
-              <h2 className="text-xs font-medium text-[#edf0ee] truncate">Knowledge coverage</h2>
+              <h2 className="text-xs font-medium text-ink truncate">Knowledge coverage</h2>
             </div>
             <button
               type="button"
               onClick={() => dismissNudge(aiNudge.id)}
-              className="text-[#8c9890] hover:text-[#edf0ee] p-0.5 rounded transition-colors cursor-pointer"
+              className="text-ink-muted hover:text-ink p-0.5 rounded transition-colors cursor-pointer"
               aria-label="Dismiss AI model notification"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <p className="text-xs text-[#a1aaa4] my-2 line-clamp-1">
+          <p className="text-xs text-ink-secondary my-2 line-clamp-1">
             Add business FAQs to improve reply precision
           </p>
 
-          <div className="flex items-center justify-between pt-2 border-t border-[#edf0ee]/[0.06] text-xs">
+          <div className="flex items-center justify-between pt-2 border-t border-divider text-xs">
             <span className="text-sky-300">98.2% evaluated</span>
             <button
               type="button"
               onClick={() => setActiveSection(aiNudge.ctaSection)}
-              className="inline-flex items-center gap-1 text-[#edf0ee] hover:text-[#4cc38a] transition-colors cursor-pointer font-medium"
+              className="inline-flex items-center gap-1 text-ink hover:text-selected transition-colors cursor-pointer font-medium"
             >
               <span>Train</span>
               <ArrowRight className="w-3 h-3" />

@@ -77,13 +77,13 @@ export default function LaunchStep() {
           Review your <span className="text-gradient-emerald">workspace setup</span>
         </h1>
         
-        <p className="text-[#b8c9bd] text-xs md:text-sm leading-relaxed mb-8 max-w-md font-normal">
+        <p className="text-ink-secondary text-xs md:text-sm leading-relaxed mb-8 max-w-md font-normal">
           Save your workspace settings and open the dashboard. Check each channel with a live test before relying on it for customer messages.
         </p>
 
         {/* Milestone Cards Summary */}
         <div className="w-full space-y-3 mb-8 text-left">
-          <h4 className="text-[11px] font-mono font-bold text-[#b8c9bd]/70 uppercase tracking-wider block px-1">
+          <h4 className="text-[11px] font-mono font-bold text-ink-secondary/70 uppercase tracking-wider block px-1">
             Setup Summary & Accomplishments
           </h4>
           
@@ -97,7 +97,7 @@ export default function LaunchStep() {
                 </div>
                 <div>
                   <h5 className="text-xs font-bold text-white">Business Profile Active</h5>
-                  <p className="text-[10px] text-[#b8c9bd] mt-0.5 font-normal">Profile personalization configured for {user?.name || 'Owner'}.</p>
+                  <p className="text-[10px] text-ink-secondary mt-0.5 font-normal">Profile personalization configured for {user?.name || 'Owner'}.</p>
                 </div>
               </div>
             </div>
@@ -110,7 +110,7 @@ export default function LaunchStep() {
                 </div>
                 <div>
                   <h5 className="text-xs font-bold text-white">Channel configuration</h5>
-                  <p className="text-[10px] text-[#b8c9bd] mt-0.5 font-normal">
+                  <p className="text-[10px] text-ink-secondary mt-0.5 font-normal">
                     {connectedCount === 0 
                       ? 'No channels marked connected.'
                       : `${connectedCount} channel(s) marked connected: ${activeChannels.map(c => c.channelKey).join(', ')}.`}
@@ -127,7 +127,7 @@ export default function LaunchStep() {
                 </div>
                 <div>
                   <h5 className="text-xs font-bold text-white">Assistant configuration</h5>
-                  <p className="text-[10px] text-[#b8c9bd] mt-0.5 font-normal">{completedSteps.includes('ai') ? aiConfig.tone + ' tone with ' + aiConfig.faqs.length + ' FAQ entries.' : 'Assistant configuration skipped.'}</p>
+                  <p className="text-[10px] text-ink-secondary mt-0.5 font-normal">{completedSteps.includes('ai') ? aiConfig.tone + ' tone with ' + aiConfig.faqs.length + ' FAQ entries.' : 'Assistant configuration skipped.'}</p>
                 </div>
               </div>
             </div>

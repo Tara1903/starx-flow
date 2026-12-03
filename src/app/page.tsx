@@ -52,7 +52,7 @@ export default function Home() {
   ];
 
   return (
-    <div className="bg-[#020b08] min-h-screen flex flex-col relative overflow-hidden">
+    <div className="bg-canvas min-h-screen flex flex-col relative overflow-hidden">
       {jsonLd.map((schema, i) => (
         <JsonLd key={i} data={schema} />
       ))}

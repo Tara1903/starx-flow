@@ -78,7 +78,7 @@ export default function Dashboard() {
   const workspaceSelector = isLoggedIn && activeScope && (activeScope.selectionRequired || activeScope.workspaces.length > 1) ? (
     <label className="flex items-center justify-end gap-2 bg-[#08120d] p-2 text-sm">
       Workspace
-      <select aria-label="Workspace" disabled={switching} value={activeScope.organizationId ?? ''} onChange={event => switchWorkspace(event.target.value)} className="rounded border border-emerald-800 bg-[#101c17] px-2 py-1">
+      <select aria-label="Workspace" disabled={switching} value={activeScope.organizationId ?? ''} onChange={event => switchWorkspace(event.target.value)} className="rounded border border-emerald-800 bg-surface px-2 py-1">
         {activeScope.selectionRequired && <option value="" disabled>Choose a workspace</option>}
         {activeScope.workspaces.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select>
@@ -94,9 +94,9 @@ export default function Dashboard() {
   if (activeScope?.selectionRequired) return workspaceSelector;
   if (isLoading || !isLoggedIn || !activeScope || needsOnboarding) {
     return (
-      <div className="min-h-screen bg-[#080a09] text-[#edf0ee] flex flex-col items-center justify-center font-sans">
-        <div className="w-8 h-8 rounded-full border-2 border-[#edf0ee]/20 border-t-[#34d399] animate-spin mb-3" />
-        <p className="text-xs font-medium text-[#a1aaa4]">Loading StarX Flow workspace</p>
+      <div className="min-h-screen bg-canvas text-ink flex flex-col items-center justify-center font-sans">
+        <div className="w-8 h-8 rounded-full border-2 border-divider/20 border-t-action-hover animate-spin mb-3" />
+        <p className="text-xs font-medium text-ink-secondary">Loading StarX Flow workspace</p>
       </div>
     );
   }

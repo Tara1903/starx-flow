@@ -18,7 +18,7 @@ export function SmartNudges() {
       case "warning":
         return <AlertTriangle className="w-4 h-4 text-amber-300 flex-shrink-0" strokeWidth={1.65} />;
       case "success":
-        return <CheckCircle className="w-4 h-4 text-[#4cc38a] flex-shrink-0" strokeWidth={1.65} />;
+        return <CheckCircle className="w-4 h-4 text-selected flex-shrink-0" strokeWidth={1.65} />;
       default:
         return <Info className="w-4 h-4 text-sky-300 flex-shrink-0" strokeWidth={1.65} />;
     }
@@ -39,7 +39,7 @@ export function SmartNudges() {
             <div className={cn(CONSOLE_PANEL, "p-4 flex items-center justify-between gap-4")}>
               <div className="flex items-start gap-3 min-w-0">
                 <div className="mt-0.5">{getIcon(nudge.type)}</div>
-                <p className="text-xs text-[#a1aaa4] leading-relaxed">{nudge.message}</p>
+                <p className="text-xs text-ink-secondary leading-relaxed">{nudge.message}</p>
               </div>
 
               <div className="flex items-center gap-2 flex-shrink-0">
@@ -54,7 +54,7 @@ export function SmartNudges() {
                 <button
                   type="button"
                   onClick={() => dismissNudge(nudge.id)}
-                  className="text-[#8c9890] hover:text-[#edf0ee] p-1.5 rounded-lg hover:bg-[#19201d] transition-colors cursor-pointer"
+                  className="text-ink-muted hover:text-ink p-1.5 rounded-lg hover:bg-raised transition-colors cursor-pointer"
                   aria-label="Dismiss recommendation"
                 >
                   <X className="w-4 h-4" />

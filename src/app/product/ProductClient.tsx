@@ -21,7 +21,7 @@ export function ProductClient() {
   const openDemo = useUIStore((state) => state.openDemo);
 
   return (
-    <div className="pt-32 lg:pt-40 pb-20 lg:pb-28 min-h-screen relative overflow-hidden bg-[#020a07] text-[#f0f5ef]">
+    <div className="pt-32 lg:pt-40 pb-20 lg:pb-28 min-h-screen relative overflow-hidden bg-canvas text-ink">
       {/* Background Emerald Ambient Glow */}
       <div
         aria-hidden="true"
@@ -84,7 +84,7 @@ export function ProductClient() {
               <div className="w-3 h-3 rounded-full bg-yellow-500/70" />
               <div className="w-3 h-3 rounded-full bg-emerald-500/70" />
             </div>
-            <div className="bg-[#061a12] border border-white/[0.08] text-zinc-400 font-mono text-xs px-4 py-1 rounded-full flex items-center gap-2">
+            <div className="bg-surface border border-white/[0.08] text-zinc-400 font-mono text-xs px-4 py-1 rounded-full flex items-center gap-2">
               <Lock className="w-3 h-3 text-emerald-400" /> starx-flow.runs-on.dev/dashboard
             </div>
             <div className="w-12 text-right">
@@ -95,7 +95,7 @@ export function ProductClient() {
           {/* Interactive UI for Dashboard Mockup */}
           <div className="flex flex-col md:flex-row h-auto md:h-[500px] bg-[#020d08]">
             {/* Sidebar */}
-            <div className="w-full md:w-60 border-r border-white/[0.06] p-5 flex flex-col gap-2 bg-[#010804]">
+            <div className="w-full md:w-60 border-r border-white/[0.06] p-5 flex flex-col gap-2 bg-canvas">
               <div className="w-full h-9 bg-emerald-500/10 border border-white/[0.08] rounded-xl mb-4 flex items-center px-3 gap-2">
                 <span className="w-2 h-2 bg-emerald-400 rounded-full" />
                 <span className="text-xs text-white font-mono font-medium">StarX Flow OS</span>
@@ -103,13 +103,13 @@ export function ProductClient() {
               <div className="w-full h-9 bg-emerald-500/20 border border-emerald-400/40 rounded-xl text-xs font-semibold text-emerald-300 flex items-center px-3 gap-2.5">
                 <Calendar size={14} className="text-emerald-400" /> Bookings &amp; Schedule
               </div>
-              <div className="w-full h-9 rounded-xl text-xs font-medium text-[#b8c9bd] hover:bg-emerald-500/10 hover:text-white flex items-center px-3 gap-2.5 transition-colors">
+              <div className="w-full h-9 rounded-xl text-xs font-medium text-ink-secondary hover:bg-emerald-500/10 hover:text-white flex items-center px-3 gap-2.5 transition-colors">
                 <Users size={14} /> Client CRM &amp; History
               </div>
-              <div className="w-full h-9 rounded-xl text-xs font-medium text-[#b8c9bd] hover:bg-emerald-500/10 hover:text-white flex items-center px-3 gap-2.5 transition-colors">
+              <div className="w-full h-9 rounded-xl text-xs font-medium text-ink-secondary hover:bg-emerald-500/10 hover:text-white flex items-center px-3 gap-2.5 transition-colors">
                 <BarChart2 size={14} /> Recovery Analytics
               </div>
-              <div className="w-full h-9 rounded-xl text-xs font-medium text-[#b8c9bd] hover:bg-emerald-500/10 hover:text-white flex items-center px-3 gap-2.5 transition-colors">
+              <div className="w-full h-9 rounded-xl text-xs font-medium text-ink-secondary hover:bg-emerald-500/10 hover:text-white flex items-center px-3 gap-2.5 transition-colors">
                 <RefreshCw size={14} /> Connected Calendars
               </div>
             </div>
@@ -119,7 +119,7 @@ export function ProductClient() {
               <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
                 <div>
                   <h3 className="font-editorial text-xl font-bold text-white">Live Operations Dashboard</h3>
-                  <p className="text-xs text-[#b8c9bd]">Automated front desk active across WhatsApp &amp; Instagram</p>
+                  <p className="text-xs text-ink-secondary">Automated front desk active across WhatsApp &amp; Instagram</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-mono">
@@ -140,7 +140,7 @@ export function ProductClient() {
                 </div>
                 <div className="glass-panel p-5 rounded-2xl flex flex-col justify-between border-white/[0.08] shadow-lg">
                   <span className="text-xs text-emerald-400 font-mono">No-Show Prevention</span>
-                  <span className="text-3xl font-light text-[#8fffd0] font-mono mt-2">98.8%</span>
+                  <span className="text-3xl font-light text-selected font-mono mt-2">98.8%</span>
                 </div>
               </div>
 
@@ -183,7 +183,7 @@ export function ProductClient() {
                 <h3 className="font-editorial text-2xl font-bold text-white mb-3">
                   WhatsApp AI Receptionist
                 </h3>
-                <p className="text-[#b8c9bd] leading-relaxed mb-6 font-normal text-sm sm:text-base">
+                <p className="text-ink-secondary leading-relaxed mb-6 font-normal text-sm sm:text-base">
                   Put scheduling on autopilot. Our 24/7 AI Receptionist chats naturally over WhatsApp to book clients, reschedule appointments, and answer service questions.
                 </p>
                 <ul className="space-y-3 mb-2 text-sm">
@@ -261,7 +261,7 @@ export function ProductClient() {
                 <h3 className="font-editorial text-2xl font-bold text-white mb-3">
                   Staff Calendar Sync
                 </h3>
-                <p className="text-[#b8c9bd] leading-relaxed mb-6 font-normal text-sm sm:text-base">
+                <p className="text-ink-secondary leading-relaxed mb-6 font-normal text-sm sm:text-base">
                   Two-way sync that never fails. Instantly lock and update calendar availability across Google Calendar and Microsoft Outlook across your entire provider team.
                 </p>
                 <ul className="space-y-3 mb-2 text-sm">
@@ -306,13 +306,13 @@ export function ProductClient() {
                   ].map((n, i) => (
                     <div
                       key={i}
-                      className="flex items-center justify-between p-5 bg-[#010804] rounded-2xl border border-emerald-500/20 hover:border-emerald-400/40 transition-colors"
+                      className="flex items-center justify-between p-5 bg-canvas rounded-2xl border border-emerald-500/20 hover:border-emerald-400/40 transition-colors"
                     >
                       <div className="flex flex-col">
                         <span className="text-white font-semibold text-sm">
                           {n.title}
                         </span>
-                        <span className="text-[#b8c9bd] text-xs mt-1 font-mono">{n.time}</span>
+                        <span className="text-ink-secondary text-xs mt-1 font-mono">{n.time}</span>
                       </div>
                       <span className="text-emerald-300 font-mono text-xs font-bold bg-emerald-500/15 px-3 py-1 rounded-full border border-emerald-400/30">
                         {n.val}

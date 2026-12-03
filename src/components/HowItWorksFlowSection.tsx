@@ -21,7 +21,7 @@ function StarXCoreTile({ size = "md" }: { size?: "md" | "sm" }) {
           "0 0 28px rgba(40, 223, 160, 0.48), inset 0 1.5px 2px rgba(255, 255, 255, 0.65)",
       }}
     >
-      <svg className={`${iconDim} text-[#032114]`} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <svg className={`${iconDim} text-on-action`} viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path
           d="M12 3V21M3 12H21M5.6 5.6L18.4 18.4M18.4 5.6L5.6 18.4"
           stroke="currentColor"
@@ -77,7 +77,7 @@ export function HowItWorksFlowSection() {
             className="text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.04] text-white"
           >
             <span className="block">Three steps.</span>
-            <span className="block text-[#28DFA0]">One smooth flow.</span>
+            <span className="block text-selected">One smooth flow.</span>
           </h2>
 
           <p className="mt-3.5 text-sm sm:text-base text-zinc-300/85 leading-relaxed">
@@ -127,7 +127,7 @@ export function HowItWorksFlowSection() {
               <div
                 aria-label="WhatsApp integration"
                 title="WhatsApp"
-                className="sx-hiw-orbit-node sx-hiw-orbit-0 absolute w-8 h-8 rounded-xl bg-[#072418]/90 border border-emerald-400/40 flex items-center justify-center text-[#34d399] shadow-[0_0_14px_rgba(40,223,160,0.22)]"
+                className="sx-hiw-orbit-node sx-hiw-orbit-0 absolute w-8 h-8 rounded-xl bg-glass/90 border border-emerald-400/40 flex items-center justify-center text-action-hover shadow-[0_0_14px_rgba(40,223,160,0.22)]"
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 6.45 17.5 2 12.04 2Z" />
@@ -138,7 +138,7 @@ export function HowItWorksFlowSection() {
               <div
                 aria-label="Instagram integration"
                 title="Instagram"
-                className="sx-hiw-orbit-node sx-hiw-orbit-1 absolute w-8 h-8 rounded-xl bg-[#072418]/90 border border-emerald-400/40 flex items-center justify-center text-[#6ee7b7] shadow-[0_0_14px_rgba(40,223,160,0.2)]"
+                className="sx-hiw-orbit-node sx-hiw-orbit-1 absolute w-8 h-8 rounded-xl bg-glass/90 border border-emerald-400/40 flex items-center justify-center text-selected shadow-[0_0_14px_rgba(40,223,160,0.2)]"
               >
                 <Instagram className="w-3.5 h-3.5" />
               </div>
@@ -147,7 +147,7 @@ export function HowItWorksFlowSection() {
               <div
                 aria-label="Email integration"
                 title="Email"
-                className="sx-hiw-orbit-node sx-hiw-orbit-2 absolute w-8 h-8 rounded-xl bg-[#072418]/90 border border-emerald-400/40 flex items-center justify-center text-emerald-200 shadow-[0_0_14px_rgba(40,223,160,0.18)]"
+                className="sx-hiw-orbit-node sx-hiw-orbit-2 absolute w-8 h-8 rounded-xl bg-glass/90 border border-emerald-400/40 flex items-center justify-center text-emerald-200 shadow-[0_0_14px_rgba(40,223,160,0.18)]"
               >
                 <Mail className="w-3.5 h-3.5" />
               </div>
@@ -156,7 +156,7 @@ export function HowItWorksFlowSection() {
               <div
                 aria-label="Calendar integration"
                 title="Calendar"
-                className="sx-hiw-orbit-node sx-hiw-orbit-3 absolute w-8 h-8 rounded-xl bg-[#072418]/90 border border-emerald-400/40 flex items-center justify-center text-[#34d399] shadow-[0_0_14px_rgba(40,223,160,0.22)]"
+                className="sx-hiw-orbit-node sx-hiw-orbit-3 absolute w-8 h-8 rounded-xl bg-glass/90 border border-emerald-400/40 flex items-center justify-center text-action-hover shadow-[0_0_14px_rgba(40,223,160,0.22)]"
               >
                 <Calendar className="w-3.5 h-3.5" />
               </div>
@@ -186,7 +186,7 @@ export function HowItWorksFlowSection() {
                 {WAVEFORM_HEIGHTS.slice(0, 8).map((h, i) => (
                   <span
                     key={`wl-${i}`}
-                    className="sx-hiw-wave-bar w-1 rounded-full bg-gradient-to-b from-[#6ee7b7] via-[#28DFA0] to-[#059669]"
+                    className="sx-hiw-wave-bar w-1 rounded-full bg-gradient-to-b from-selected via-action to-[#059669]"
                     style={{
                       height: `${h}px`,
                       animationDelay: `${i * 0.11}s`,
@@ -203,7 +203,7 @@ export function HowItWorksFlowSection() {
                 {WAVEFORM_HEIGHTS.slice(8).map((h, i) => (
                   <span
                     key={`wr-${i}`}
-                    className="sx-hiw-wave-bar w-1 rounded-full bg-gradient-to-b from-[#6ee7b7] via-[#28DFA0] to-[#059669]"
+                    className="sx-hiw-wave-bar w-1 rounded-full bg-gradient-to-b from-selected via-action to-[#059669]"
                     style={{
                       height: `${h}px`,
                       animationDelay: `${(i + 8) * 0.11}s`,
@@ -233,11 +233,11 @@ export function HowItWorksFlowSection() {
 
             {/* Animated Booking Confirmed Glass Sub-Card */}
             <div className="relative z-10 h-36 flex items-center justify-center my-2">
-              <div className="sx-hiw-confirm-card w-full max-w-[235px] rounded-2xl px-5 py-4 bg-[#051a11]/85 border border-emerald-400/30 shadow-[0_14px_32px_rgba(0,0,0,0.55),0_0_24px_rgba(40,223,160,0.14)] text-center">
-                <div className="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#28DFA0] text-[#032014] mb-2.5 shadow-[0_0_20px_rgba(40,223,160,0.55)]">
+              <div className="sx-hiw-confirm-card w-full max-w-[235px] rounded-2xl px-5 py-4 bg-surface/85 border border-emerald-400/30 shadow-[0_14px_32px_rgba(0,0,0,0.55),0_0_24px_rgba(40,223,160,0.14)] text-center">
+                <div className="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-action text-on-action mb-2.5 shadow-[0_0_20px_rgba(40,223,160,0.55)]">
                   <span
                     aria-hidden="true"
-                    className="sx-hiw-pulse-ring absolute inset-0 rounded-full border border-[#6ee7b7]"
+                    className="sx-hiw-pulse-ring absolute inset-0 rounded-full border border-selected"
                   />
                   <Check className="w-4 h-4 stroke-[2.8]" />
                 </div>

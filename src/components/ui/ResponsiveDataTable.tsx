@@ -41,17 +41,17 @@ export function ResponsiveDataTable<T>({
   return (
     <div className={cn("w-full", className)}>
       {/* Desktop & Tablet Table */}
-      <div className="hidden md:block bg-[#121715] border border-[#edf0ee]/[0.08] rounded-2xl overflow-hidden">
+      <div className="hidden md:block bg-surface border border-divider rounded-2xl overflow-hidden">
         <div className="overflow-x-auto console-scroll">
           <table aria-label={tableLabel} className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#edf0ee]/[0.08] bg-[#0c100e]">
+              <tr className="border-b border-divider bg-canvas-alt">
                 {columns.map((col) => (
                   <th
                     key={col.key}
                     scope="col"
                     className={cn(
-                      "px-5 py-3 text-xs font-medium text-[#8c9890] whitespace-nowrap",
+                      "px-5 py-3 text-xs font-medium text-ink-muted whitespace-nowrap",
                       col.align === "right" && "text-right",
                       col.className
                     )}
@@ -61,11 +61,11 @@ export function ResponsiveDataTable<T>({
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#edf0ee]/[0.06] text-xs tabular-nums">
+            <tbody className="divide-y divide-divider text-xs tabular-nums">
               {data.map((row) => (
                 <tr
                   key={getRowKey(row)}
-                  className="hover:bg-[#19201d]/75 transition-colors"
+                  className="hover:bg-raised/75 transition-colors"
                 >
                   {columns.map((col) => (
                     <td
@@ -92,7 +92,7 @@ export function ResponsiveDataTable<T>({
           <div
             key={getRowKey(row)}
             role="listitem"
-            className="bg-[#121715] border border-[#edf0ee]/[0.08] rounded-2xl p-4 space-y-3 tabular-nums"
+            className="bg-surface border border-divider rounded-2xl p-4 space-y-3 tabular-nums"
           >
             {renderMobileCard(row)}
           </div>

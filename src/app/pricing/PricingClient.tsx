@@ -84,7 +84,7 @@ export function PricingClient() {
   ];
 
   return (
-    <div className="pt-32 lg:pt-40 pb-20 lg:pb-28 px-4 sm:px-6 min-h-screen relative overflow-hidden bg-[#020a07] text-[#f0f5ef]">
+    <div className="pt-32 lg:pt-40 pb-20 lg:pb-28 px-4 sm:px-6 min-h-screen relative overflow-hidden bg-canvas text-ink">
       {/* Emerald Ambient Glows */}
       <div
         aria-hidden="true"
@@ -146,7 +146,7 @@ export function PricingClient() {
                     <span className="text-zinc-400 text-xs font-mono">
                       Average Ticket Value
                     </span>
-                    <span className="text-emerald-300 bg-[#061911] border border-white/[0.08] px-3 py-1 rounded-full text-xs font-mono">
+                    <span className="text-emerald-300 bg-surface border border-white/[0.08] px-3 py-1 rounded-full text-xs font-mono">
                       ${ticketValue}
                     </span>
                   </div>
@@ -158,7 +158,7 @@ export function PricingClient() {
                     aria-label="Average Ticket Value"
                     value={ticketValue}
                     onChange={(e) => setTicketValue(Number(e.target.value))}
-                    className="w-full h-2 bg-emerald-950/60 border border-emerald-500/20 rounded-lg appearance-none cursor-pointer accent-[#28dfa0]"
+                    className="w-full h-2 bg-emerald-950/60 border border-emerald-500/20 rounded-lg appearance-none cursor-pointer accent-action"
                   />
                   <div className="flex justify-between text-xs text-emerald-200/50 font-mono">
                     <span>$30</span>
@@ -172,7 +172,7 @@ export function PricingClient() {
                     <span className="text-zinc-400 text-xs font-mono">
                       Est. Missed Calls / Month
                     </span>
-                    <span className="text-emerald-300 bg-[#061911] border border-white/[0.08] px-3 py-1 rounded-full text-xs font-mono">
+                    <span className="text-emerald-300 bg-surface border border-white/[0.08] px-3 py-1 rounded-full text-xs font-mono">
                       {missedLeads} inquiries
                     </span>
                   </div>
@@ -184,7 +184,7 @@ export function PricingClient() {
                     aria-label="Estimated Missed Calls per Month"
                     value={missedLeads}
                     onChange={(e) => setMissedLeads(Number(e.target.value))}
-                    className="w-full h-2 bg-emerald-950/60 border border-emerald-500/20 rounded-lg appearance-none cursor-pointer accent-[#28dfa0]"
+                    className="w-full h-2 bg-emerald-950/60 border border-emerald-500/20 rounded-lg appearance-none cursor-pointer accent-action"
                   />
                   <div className="flex justify-between text-xs text-emerald-200/50 font-mono">
                     <span>5 leads</span>
@@ -196,7 +196,7 @@ export function PricingClient() {
 
               {/* Right Outputs */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 h-full">
-                <div className="rounded-2xl bg-[#061911] border border-white/[0.08] p-6 flex flex-col justify-between shadow-lg">
+                <div className="rounded-2xl bg-surface border border-white/[0.08] p-6 flex flex-col justify-between shadow-lg">
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <p className="text-xs text-emerald-400 font-mono">
                       Est. Monthly Recovery
@@ -205,7 +205,7 @@ export function PricingClient() {
                       <DollarSign size={18} />
                     </div>
                   </div>
-                  <p className="text-4xl font-normal text-[#8fffd0] tracking-tight tabular-nums mb-2 font-mono">
+                  <p className="text-4xl font-normal text-selected tracking-tight tabular-nums mb-2 font-mono">
                     ${revenueRecovered.toLocaleString()}
                   </p>
                   <span className="text-xs text-zinc-400 font-normal leading-relaxed">
@@ -213,7 +213,7 @@ export function PricingClient() {
                   </span>
                 </div>
 
-                <div className="rounded-2xl bg-[#061a12]/60 border border-white/[0.06] p-6 flex flex-col justify-between">
+                <div className="rounded-2xl bg-surface/60 border border-white/[0.06] p-6 flex flex-col justify-between">
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <p className="text-xs text-zinc-400 font-mono">
                       Staff Hours Saved
@@ -236,13 +236,13 @@ export function PricingClient() {
 
         {/* Billing Cycle Toggle */}
         <div className="flex justify-center mb-10">
-          <div className="inline-flex items-center rounded-full bg-[#061911] border border-white/[0.1] p-1">
+          <div className="inline-flex items-center rounded-full bg-surface border border-white/[0.1] p-1">
             <button
               type="button"
               onClick={() => setBillingCycle("monthly")}
               className={`px-5 py-2 rounded-full text-xs font-mono transition-colors cursor-pointer ${
                 billingCycle === "monthly"
-                  ? "bg-emerald-400 text-[#041f13] font-semibold"
+                  ? "bg-emerald-400 text-on-action font-semibold"
                   : "text-zinc-300 hover:text-white"
               }`}
             >
@@ -253,7 +253,7 @@ export function PricingClient() {
               onClick={() => setBillingCycle("annual")}
               className={`px-5 py-2 rounded-full text-xs font-mono transition-colors cursor-pointer ${
                 billingCycle === "annual"
-                  ? "bg-emerald-400 text-[#041f13] font-semibold"
+                  ? "bg-emerald-400 text-on-action font-semibold"
                   : "text-zinc-300 hover:text-white"
               }`}
             >
@@ -274,7 +274,7 @@ export function PricingClient() {
                 }`}
               >
                 {plan.popular && (
-                  <div className="inline-flex w-fit mb-4 px-3 py-1 rounded-full bg-emerald-400 text-[#041f13] text-xs font-medium shadow-sm">
+                  <div className="inline-flex w-fit mb-4 px-3 py-1 rounded-full bg-emerald-400 text-on-action text-xs font-medium shadow-sm">
                     Most Popular
                   </div>
                 )}
@@ -340,7 +340,7 @@ export function PricingClient() {
             <h2 className="font-editorial text-3xl md:text-4xl font-bold text-white mb-3">
               Frequently asked questions
             </h2>
-            <p className="text-[#b8c9bd] font-normal text-base sm:text-lg">
+            <p className="text-ink-secondary font-normal text-base sm:text-lg">
               Everything you need to know about subscriptions, calendars, and setup.
             </p>
           </div>
@@ -364,7 +364,7 @@ export function PricingClient() {
                     className={`w-8 h-8 rounded-full border border-emerald-400/25 flex items-center justify-center flex-shrink-0 transition-colors ${
                       openFaq === i
                         ? "bg-emerald-500/25 border-emerald-400/50 text-emerald-200"
-                        : "bg-[#061a12] text-[#b8c9bd]"
+                        : "bg-surface text-ink-secondary"
                     }`}
                   >
                     {openFaq === i ? <Minus size={16} /> : <Plus size={16} />}
@@ -379,7 +379,7 @@ export function PricingClient() {
                       transition={{ duration: 0.22 }}
                       className="overflow-hidden"
                     >
-                      <div className="px-5 sm:px-6 pb-5 sm:pb-6 text-[#b8c9bd] text-sm sm:text-base leading-relaxed font-normal">
+                      <div className="px-5 sm:px-6 pb-5 sm:pb-6 text-ink-secondary text-sm sm:text-base leading-relaxed font-normal">
                         {faq.a}
                       </div>
                     </motion.div>
@@ -395,7 +395,7 @@ export function PricingClient() {
           <h2 className="font-editorial text-3xl sm:text-5xl font-bold text-white mb-5 tracking-tight leading-tight">
             Still have questions?
           </h2>
-          <p className="text-lg text-[#b8c9bd] mb-9 max-w-2xl mx-auto leading-relaxed font-normal">
+          <p className="text-lg text-ink-secondary mb-9 max-w-2xl mx-auto leading-relaxed font-normal">
             Need to double-check custom calendar flows or complex vertical configurations? Get in touch with our solutions engineers.
           </p>
           <button
@@ -406,7 +406,7 @@ export function PricingClient() {
             Get in touch with an engineer
             <ArrowRight size={18} />
           </button>
-          <p className="mt-5 text-xs text-[#b8c9bd]">
+          <p className="mt-5 text-xs text-ink-secondary">
             Billing or plan support:{" "}
             <a href={getSupportMailto("Billing & Plan Support")} className="text-emerald-400 underline font-mono">
               {SUPPORT_EMAIL}

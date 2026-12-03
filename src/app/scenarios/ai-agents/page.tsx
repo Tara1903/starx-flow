@@ -36,7 +36,7 @@ export default function AIAgentsScenario() {
   return (
     <>
       <JsonLd data={webPageSchema(getCanonicalUrl('/scenarios/ai-agents'), "AI Agents Scenarios", "Explore how AI Agents automate workflows, customer support, and sales with StarX Flow.")} />
-      <div className="min-h-screen bg-[#020a07] text-[#f0f5ef] flex flex-col font-sans selection:bg-emerald-500/30 pt-32 lg:pt-40 pb-24 relative overflow-hidden">
+      <div className="min-h-screen bg-canvas text-ink flex flex-col font-sans selection:bg-emerald-500/30 pt-32 lg:pt-40 pb-24 relative overflow-hidden">
         {/* Background Emerald Ambient Glow */}
         <div
           aria-hidden="true"
@@ -59,7 +59,7 @@ export default function AIAgentsScenario() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
             {/* Breadcrumbs */}
             <nav aria-label="Breadcrumb" className="mb-8">
-              <ol className="flex items-center gap-2 text-xs font-mono text-[#b8c9bd]/70 uppercase tracking-widest">
+              <ol className="flex items-center gap-2 text-xs font-mono text-ink-secondary/70 uppercase tracking-widest">
                 <li><Link href="/" className="hover:text-emerald-400 transition-colors">Home</Link></li>
                 <li>/</li>
                 <li><Link href="/ai-agents" className="hover:text-emerald-400 transition-colors">AI Agents</Link></li>
@@ -79,7 +79,7 @@ export default function AIAgentsScenario() {
                 AI Agents for <br />
                 <span className="text-gradient-emerald">Workflow Automation</span>
               </h1>
-              <p className="text-lg md:text-xl text-[#b8c9bd] leading-relaxed font-normal mb-8 max-w-3xl mx-auto">
+              <p className="text-lg md:text-xl text-ink-secondary leading-relaxed font-normal mb-8 max-w-3xl mx-auto">
                 StarX Flow is an autonomous AI workflow automation platform that lets businesses create, deploy, and manage AI-powered agents and integrations from a single dashboard.
               </p>
             </div>
@@ -88,7 +88,7 @@ export default function AIAgentsScenario() {
             <div className="grid md:grid-cols-2 gap-8 mb-16 max-w-5xl mx-auto">
               <div className="glass-panel glass-panel-hover p-8 border-emerald-500/20">
                 <h2 className="font-editorial text-2xl font-bold mb-4 text-white">Key Benefits</h2>
-                <ul className="space-y-3 text-[#b8c9bd] text-sm">
+                <ul className="space-y-3 text-ink-secondary text-sm">
                   <li className="flex items-start gap-2">
                     <span className="text-emerald-400">✓</span>
                     <span><strong>24/7 Automated Customer Support</strong> across WhatsApp, Instagram, and Web</span>
@@ -109,7 +109,7 @@ export default function AIAgentsScenario() {
               </div>
               <div className="glass-panel glass-panel-hover p-8 border-emerald-500/20">
                 <h2 className="font-editorial text-2xl font-bold mb-4 text-white">Real Business Scenarios</h2>
-                <ul className="space-y-3 text-[#b8c9bd] text-sm">
+                <ul className="space-y-3 text-ink-secondary text-sm">
                   <li className="flex items-start gap-2">
                     <span className="text-emerald-400 font-mono text-xs">01.</span>
                     <span><strong>Appointment Scheduling:</strong> Automatically checking Google Calendar and locking client slots</span>
@@ -133,7 +133,7 @@ export default function AIAgentsScenario() {
             {/* CTA Container */}
             <div className="glass-panel p-8 sm:p-12 border-emerald-400/30 max-w-3xl mx-auto text-center shadow-[0_20px_50px_rgba(0,0,0,0.9),0_0_30px_rgba(40,223,160,0.12)]">
               <h2 className="font-editorial text-2xl sm:text-3xl font-bold mb-4 text-white">Deploy Autonomous AI Agents Today</h2>
-              <p className="text-[#b8c9bd] mb-8 text-sm sm:text-base max-w-xl mx-auto font-normal">
+              <p className="text-ink-secondary mb-8 text-sm sm:text-base max-w-xl mx-auto font-normal">
                 Ready to see how AI agents can transform your customer communication and operations?
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">

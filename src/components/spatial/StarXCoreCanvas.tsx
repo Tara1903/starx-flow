@@ -31,8 +31,10 @@ export function StarXCoreCanvas() {
     const width = container.clientWidth || 800;
     const height = container.clientHeight || 700;
 
+    const palette = getComputedStyle(container);
+    const color = (token: string) => palette.getPropertyValue(token).trim();
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x020b08, 0.002);
+    scene.fog = new THREE.FogExp2(color("--obsidian-black"), 0.002);
 
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
     camera.position.set(0, 0.8, 24);
@@ -61,8 +63,8 @@ export function StarXCoreCanvas() {
     // 1. Refined Ambient Crystalline Gem (Physical Optical Glass with IOR 1.52 & Chromatic Dispersion)
     const coreGeometry = new THREE.IcosahedronGeometry(1.6, 0);
     const coreMaterial = new THREE.MeshPhysicalMaterial({
-      color: 0x10b981,
-      emissive: 0x064e3b,
+      color: color("--signature-emerald"),
+      emissive: color("--dark-jade"),
       emissiveIntensity: 0.18,
       roughness: 0.08,
       metalness: 0.1,
@@ -80,7 +82,7 @@ export function StarXCoreCanvas() {
     // Core Faint Wireframe Facet
     const wireGeo = new THREE.IcosahedronGeometry(1.61, 0);
     const wireMat = new THREE.MeshBasicMaterial({
-      color: 0x86efac,
+      color: color("--silver-mint"),
       wireframe: true,
       transparent: true,
       opacity: 0.1,
@@ -91,8 +93,8 @@ export function StarXCoreCanvas() {
     // 2. Concentric Emerald Architectural Framing Rings
     // Kept hairline thin (tube: 0.018) and angled horizontally to wrap BEHIND the pedestal
     const ringMaterial = new THREE.MeshStandardMaterial({
-      color: 0x34d399,
-      emissive: 0x059669,
+      color: color("--metallic-emerald"),
+      emissive: color("--royal-jade"),
       emissiveIntensity: 0.16,
       roughness: 0.35,
       metalness: 0.8,
@@ -134,7 +136,7 @@ export function StarXCoreCanvas() {
 
     particleGeometry.setAttribute("position", new THREE.BufferAttribute(particlePositions, 3));
     const particleMaterial = new THREE.PointsMaterial({
-      color: 0xa7f3d0,
+      color: color("--crystal-mint"),
       size: 0.08,
       transparent: true,
       opacity: 0.12,
@@ -146,19 +148,19 @@ export function StarXCoreCanvas() {
     // ==========================================
     // LIGHTING SYSTEM
     // ==========================================
-    const ambientLight = new THREE.AmbientLight(0x061e13, 1.2);
+    const ambientLight = new THREE.AmbientLight(color("--deep-emerald"), 1.2);
     scene.add(ambientLight);
 
-    const keyLight = new THREE.DirectionalLight(0xa7f3d0, 1.5);
+    const keyLight = new THREE.DirectionalLight(color("--crystal-mint"), 1.5);
     keyLight.position.set(12, 18, 15);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0x064e3b, 1.0);
+    const fillLight = new THREE.DirectionalLight(color("--dark-jade"), 1.0);
     fillLight.position.set(-15, -10, -10);
     scene.add(fillLight);
 
     // Subtle pointer light with soft, controlled illumination
-    const pointerLight = new THREE.PointLight(0x34d399, 0.75, 30);
+    const pointerLight = new THREE.PointLight(color("--metallic-emerald"), 0.75, 30);
     pointerLight.position.set(0, 0, 10);
     scene.add(pointerLight);
 

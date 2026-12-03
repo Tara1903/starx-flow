@@ -142,7 +142,7 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
             <h1 className={CONSOLE_HEADING}>Subscription plans</h1>
             <span className={CONSOLE_BADGE_MUTED}>{tiers.length} active tiers</span>
           </div>
-          <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
+          <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
             Synced with Creem Merchant of Record products and workspace tier limits
           </p>
         </div>
@@ -151,35 +151,35 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
       {/* 4 Summary Stat Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className={CONSOLE_PANEL}>
-          <p className="text-xs font-medium text-[#a1aaa4]">Total clients</p>
-          <p className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
+          <p className="text-xs font-medium text-ink-secondary">Total clients</p>
+          <p className="text-[28px] font-semibold text-ink tracking-[-0.02em] mt-2 leading-none">
             {clients.length}
           </p>
-          <p className="text-xs text-[#8c9890] mt-2">Across all tiers</p>
+          <p className="text-xs text-ink-muted mt-2">Across all tiers</p>
         </div>
 
         <div className={CONSOLE_PANEL}>
-          <p className="text-xs font-medium text-[#a1aaa4]">Monthly MRR</p>
-          <p className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
+          <p className="text-xs font-medium text-ink-secondary">Monthly MRR</p>
+          <p className="text-[28px] font-semibold text-ink tracking-[-0.02em] mt-2 leading-none">
             ${actualMRR.toLocaleString()}
           </p>
-          <p className="text-xs text-[#8c9890] mt-2">${annualARR.toLocaleString()} ARR run-rate</p>
+          <p className="text-xs text-ink-muted mt-2">${annualARR.toLocaleString()} ARR run-rate</p>
         </div>
 
         <div className={CONSOLE_PANEL}>
-          <p className="text-xs font-medium text-[#a1aaa4]">Paid subscriptions</p>
-          <p className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
+          <p className="text-xs font-medium text-ink-secondary">Paid subscriptions</p>
+          <p className="text-[28px] font-semibold text-ink tracking-[-0.02em] mt-2 leading-none">
             {activePaidCount}
           </p>
-          <p className="text-xs text-[#8c9890] mt-2">{freeTrialCount} in 14-day trials</p>
+          <p className="text-xs text-ink-muted mt-2">{freeTrialCount} in 14-day trials</p>
         </div>
 
         <div className={CONSOLE_PANEL}>
-          <p className="text-xs font-medium text-[#a1aaa4]">Average ARPU</p>
-          <p className="text-[28px] font-semibold text-[#4cc38a] tracking-[-0.02em] mt-2 leading-none">
+          <p className="text-xs font-medium text-ink-secondary">Average ARPU</p>
+          <p className="text-[28px] font-semibold text-selected tracking-[-0.02em] mt-2 leading-none">
             ${arpu}
           </p>
-          <p className="text-xs text-[#8c9890] mt-2">Per paid workspace</p>
+          <p className="text-xs text-ink-muted mt-2">Per paid workspace</p>
         </div>
       </div>
 
@@ -196,7 +196,7 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
               className={cn(
                 CONSOLE_PANEL_LG,
                 "flex flex-col justify-between transition-colors",
-                tier.popular && "border-[#34d399]/35"
+                tier.popular && "border-action-hover/35"
               )}
             >
               <div>
@@ -204,52 +204,52 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
                   <span className={tier.popular ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
                     {tier.badge}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-xs text-[#a1aaa4]">
-                    <Users className="w-3.5 h-3.5 text-[#8c9890]" strokeWidth={1.65} />
+                  <span className="inline-flex items-center gap-1.5 text-xs text-ink-secondary">
+                    <Users className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.65} />
                     {subscriberCount} client{subscriberCount === 1 ? "" : "s"}
                   </span>
                 </div>
 
-                <h2 className="text-base font-semibold text-[#edf0ee]">{tier.name}</h2>
-                <p className="text-xs text-[#8c9890] mt-1 mb-4 leading-relaxed">
+                <h2 className="text-base font-semibold text-ink">{tier.name}</h2>
+                <p className="text-xs text-ink-muted mt-1 mb-4 leading-relaxed">
                   {tier.description}
                 </p>
 
-                <div className="flex items-baseline gap-1.5 pb-4 border-b border-[#edf0ee]/[0.08]">
-                  <span className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em]">
+                <div className="flex items-baseline gap-1.5 pb-4 border-b border-divider">
+                  <span className="text-[28px] font-semibold text-ink tracking-[-0.02em]">
                     {tier.price}
                   </span>
-                  <span className="text-xs text-[#8c9890]">/ {tier.cadence}</span>
+                  <span className="text-xs text-ink-muted">/ {tier.cadence}</span>
                 </div>
 
                 <div className="py-4 space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#8c9890]">Client share</span>
-                    <span className="text-[#edf0ee] font-medium">
+                    <span className="text-ink-muted">Client share</span>
+                    <span className="text-ink font-medium">
                       {percentAllocation}% ({subscriberCount})
                     </span>
                   </div>
-                  <div className="h-1.5 w-full bg-[#0d1210] border border-[#edf0ee]/[0.06] rounded-full overflow-hidden">
+                  <div className="h-1.5 w-full bg-surface border border-divider rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#34d399] rounded-full"
+                      className="h-full bg-action-hover rounded-full"
                       style={{ width: `${percentAllocation}%` }}
                     />
                   </div>
                 </div>
 
-                <ul className="space-y-2 text-xs text-[#a1aaa4]">
+                <ul className="space-y-2 text-xs text-ink-secondary">
                   {tier.features.map((feat, i) => (
                     <li key={i} className="flex items-start gap-2">
-                      <Check className="w-3.5 h-3.5 text-[#4cc38a] flex-shrink-0 mt-0.5" strokeWidth={1.75} />
+                      <Check className="w-3.5 h-3.5 text-selected flex-shrink-0 mt-0.5" strokeWidth={1.75} />
                       <span>{feat}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="mt-6 pt-4 border-t border-[#edf0ee]/[0.08] flex items-center justify-between text-xs text-[#8c9890]">
+              <div className="mt-6 pt-4 border-t border-divider flex items-center justify-between text-xs text-ink-muted">
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.65} />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-selected" strokeWidth={1.65} />
                   Creem billing synced
                 </span>
                 <span className="font-mono text-[11px]">{tier.id}</span>

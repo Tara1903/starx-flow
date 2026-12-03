@@ -21,7 +21,7 @@ function LoginContent() {
 export default function LoginPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-[#020a07] text-[#f0f5ef] flex items-center justify-center font-sans">
+      <div className="min-h-screen bg-canvas text-ink flex items-center justify-center font-sans">
         <div className="w-10 h-10 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin" />
       </div>
     }>

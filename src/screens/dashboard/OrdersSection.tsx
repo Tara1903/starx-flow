@@ -152,7 +152,7 @@ export function OrdersSection() {
       header: "Order #",
       render: (o) => (
         <div className="flex items-center gap-2">
-          <span className="font-mono font-medium text-[#edf0ee]">{o.order_number}</span>
+          <span className="font-mono font-medium text-ink">{o.order_number}</span>
           <CopyButton
             value={o.order_number}
             label=""
@@ -168,8 +168,8 @@ export function OrdersSection() {
       header: "Customer",
       render: (o) => (
         <div>
-          <div className="font-medium text-[#edf0ee]">{o.customer_name}</div>
-          <div className="text-[11px] text-[#8c9890]">
+          <div className="font-medium text-ink">{o.customer_name}</div>
+          <div className="text-[11px] text-ink-muted">
             {o.customer_phone || o.customer_email || "No contact"}
           </div>
         </div>
@@ -179,7 +179,7 @@ export function OrdersSection() {
       key: "items",
       header: "Items",
       render: (o) => (
-        <div className="max-w-xs truncate text-[#a1aaa4]">
+        <div className="max-w-xs truncate text-ink-secondary">
           {o.items?.map((it) => `${it.quantity}x ${it.name}`).join(", ") || "—"}
         </div>
       ),
@@ -188,7 +188,7 @@ export function OrdersSection() {
       key: "total",
       header: "Total",
       render: (o) => (
-        <span className="font-medium text-[#4cc38a] tabular-nums">
+        <span className="font-medium text-selected tabular-nums">
           {formatEuro(o.total_amount)}
         </span>
       ),
@@ -213,10 +213,10 @@ export function OrdersSection() {
             o.status === "cancelled" && CONSOLE_BADGE_DANGER
           )}
         >
-          <option value="pending" className="bg-[#0c100e]">Pending</option>
-          <option value="processing" className="bg-[#0c100e]">Processing</option>
-          <option value="completed" className="bg-[#0c100e]">Completed</option>
-          <option value="cancelled" className="bg-[#0c100e]">Cancelled</option>
+          <option value="pending" className="bg-canvas-alt">Pending</option>
+          <option value="processing" className="bg-canvas-alt">Processing</option>
+          <option value="completed" className="bg-canvas-alt">Completed</option>
+          <option value="cancelled" className="bg-canvas-alt">Cancelled</option>
         </select>
       ),
     },
@@ -242,7 +242,7 @@ export function OrdersSection() {
       header: "Date",
       align: "right",
       render: (o) => (
-        <span className="text-[#8c9890] text-xs tabular-nums">
+        <span className="text-ink-muted text-xs tabular-nums">
           {formatEuropeanDate(o.created_at)}
         </span>
       ),
@@ -254,7 +254,7 @@ export function OrdersSection() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
         <h1 className={CONSOLE_HEADING}>Orders</h1>
-          <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
+          <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
             Track customer orders and fulfillment. Payment settlement is not verified here.
           </p>
         </div>
@@ -269,42 +269,42 @@ export function OrdersSection() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#a1aaa4]">Open order value (loaded)</span>
-            <Euro className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
+            <span className="text-xs font-medium text-ink-secondary">Open order value (loaded)</span>
+            <Euro className="w-4 h-4 text-ink-muted" strokeWidth={1.65} />
           </div>
-          <div className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
+          <div className="text-[28px] font-semibold text-ink tracking-[-0.02em] mt-2 leading-none">
             {formatEuro(openOrderValue)}
           </div>
-          <p className="text-xs text-[#8c9890] mt-2">Unpaid orders, not settled revenue</p>
+          <p className="text-xs text-ink-muted mt-2">Unpaid orders, not settled revenue</p>
         </div>
 
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#a1aaa4]">Pending fulfillment (loaded)</span>
-            <Clock className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
+            <span className="text-xs font-medium text-ink-secondary">Pending fulfillment (loaded)</span>
+            <Clock className="w-4 h-4 text-ink-muted" strokeWidth={1.65} />
           </div>
-          <div className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
+          <div className="text-[28px] font-semibold text-ink tracking-[-0.02em] mt-2 leading-none">
             {pendingOrders}
           </div>
-          <p className="text-xs text-[#8c9890] mt-2">Pending or processing</p>
+          <p className="text-xs text-ink-muted mt-2">Pending or processing</p>
         </div>
 
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#a1aaa4]">Loaded orders</span>
-            <ShoppingBag className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
+            <span className="text-xs font-medium text-ink-secondary">Loaded orders</span>
+            <ShoppingBag className="w-4 h-4 text-ink-muted" strokeWidth={1.65} />
           </div>
-          <div className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] mt-2 leading-none">
+          <div className="text-[28px] font-semibold text-ink tracking-[-0.02em] mt-2 leading-none">
             {orders.length}
           </div>
-          <p className="text-xs text-[#8c9890] mt-2">Workspace records</p>
+          <p className="text-xs text-ink-muted mt-2">Workspace records</p>
         </div>
       </div>
 
       {/* Controls */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8c9890]" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
           <input
             type="text"
             value={search}
@@ -356,7 +356,7 @@ export function OrdersSection() {
           tableLabel="Workspace orders"
           emptyState={
             <EmptyState
-              icon={<ShoppingBag className="w-5 h-5 text-[#8c9890]" />}
+              icon={<ShoppingBag className="w-5 h-5 text-ink-muted" />}
               title={search || statusFilter !== "all" ? "No matching orders" : "No orders recorded"}
               description={
                 search || statusFilter !== "all"
@@ -378,22 +378,22 @@ export function OrdersSection() {
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="font-mono font-medium text-[#edf0ee] text-sm">
+                  <span className="font-mono font-medium text-ink text-sm">
                     {o.order_number}
                   </span>
-                  <div className="text-[#a1aaa4] text-xs mt-0.5">{o.customer_name}</div>
+                  <div className="text-ink-secondary text-xs mt-0.5">{o.customer_name}</div>
                 </div>
-                <span className="font-medium text-[#4cc38a] text-sm">
+                <span className="font-medium text-selected text-sm">
                   {formatEuro(o.total_amount)}
                 </span>
               </div>
-              <p className="text-xs text-[#8c9890] line-clamp-2">
+              <p className="text-xs text-ink-muted line-clamp-2">
                 {o.items?.map((it) => `${it.quantity}x ${it.name}`).join(", ") || "—"}
               </p>
-              <p className="text-xs text-[#8c9890]">
+              <p className="text-xs text-ink-muted">
                 Payment: {o.payment_status === "unpaid" ? "unpaid" : `recorded ${o.payment_status}, settlement unverified`}
               </p>
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#edf0ee]/[0.06]">
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-divider">
                 <select
                   aria-label={`Order status for ${o.order_number}`}
                   value={o.status}
@@ -408,7 +408,7 @@ export function OrdersSection() {
                   <option value="completed">Completed</option>
                   <option value="cancelled">Cancelled</option>
                 </select>
-                <span className="text-xs text-[#8c9890]">{formatEuropeanDate(o.created_at)}</span>
+                <span className="text-xs text-ink-muted">{formatEuropeanDate(o.created_at)}</span>
               </div>
             </div>
           )}
@@ -427,7 +427,7 @@ export function OrdersSection() {
         maxWidth="lg"
         title={
           <span className="flex items-center gap-2 text-sm font-semibold">
-            <ShoppingBag className="w-4 h-4 text-[#a1aaa4]" />
+            <ShoppingBag className="w-4 h-4 text-ink-secondary" />
             <span>Create customer order</span>
           </span>
         }
@@ -435,7 +435,7 @@ export function OrdersSection() {
       >
         <form onSubmit={handleSubmitOrder} className="p-5 space-y-4 text-xs">
           <div>
-            <label className="block text-[#a1aaa4] font-medium mb-1.5">Customer name *</label>
+            <label className="block text-ink-secondary font-medium mb-1.5">Customer name *</label>
             <input
               type="text"
               value={customerName}
@@ -448,7 +448,7 @@ export function OrdersSection() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[#a1aaa4] font-medium mb-1.5">Phone</label>
+              <label className="block text-ink-secondary font-medium mb-1.5">Phone</label>
               <input
                 type="text"
                 value={customerPhone}
@@ -458,7 +458,7 @@ export function OrdersSection() {
               />
             </div>
             <div>
-              <label className="block text-[#a1aaa4] font-medium mb-1.5">Email</label>
+              <label className="block text-ink-secondary font-medium mb-1.5">Email</label>
               <input
                 type="email"
                 value={customerEmail}
@@ -471,11 +471,11 @@ export function OrdersSection() {
 
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-[#a1aaa4] font-medium">Items</label>
+              <label className="text-ink-secondary font-medium">Items</label>
               <button
                 type="button"
                 onClick={handleAddItemRow}
-                className="text-xs text-[#4cc38a] font-medium hover:underline cursor-pointer"
+                className="text-xs text-selected font-medium hover:underline cursor-pointer"
               >
                 + Add item
               </button>
@@ -512,7 +512,7 @@ export function OrdersSection() {
                       type="button"
                       onClick={() => handleRemoveItemRow(idx)}
                       aria-label="Remove item row"
-                      className="text-[#8c9890] hover:text-[#f28b8e] p-1.5 cursor-pointer"
+                      className="text-ink-muted hover:text-state-error-ink p-1.5 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -522,10 +522,10 @@ export function OrdersSection() {
             </div>
           </div>
 
-          <div className="border-t border-[#edf0ee]/[0.08] pt-4 flex items-center justify-between gap-3">
+          <div className="border-t border-divider pt-4 flex items-center justify-between gap-3">
             <div className="tabular-nums">
-              <span className="text-xs text-[#8c9890]">Total:</span>{" "}
-              <span className="text-base font-semibold text-[#4cc38a]">
+              <span className="text-xs text-ink-muted">Total:</span>{" "}
+              <span className="text-base font-semibold text-selected">
                 {formatEuro(calculatedTotal)}
               </span>
             </div>

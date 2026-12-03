@@ -65,10 +65,10 @@ export function ChannelHealth({ onOpenIntegration }: ChannelHealthProps) {
 
   return (
     <div className={cn(CONSOLE_PANEL, "select-none h-full flex flex-col justify-between")}>
-      <div className="flex items-center justify-between pb-3.5 mb-3 border-b border-[#edf0ee]/[0.08]">
+      <div className="flex items-center justify-between pb-3.5 mb-3 border-b border-divider">
         <div>
           <h2 className={CONSOLE_SECTION_TITLE}>Channel connections</h2>
-          <p className="text-xs text-[#8c9890] mt-0.5">
+          <p className="text-xs text-ink-muted mt-0.5">
             {connectedCount} of {HEALTH_CHANNELS.length} connected
           </p>
         </div>
@@ -85,17 +85,17 @@ export function ChannelHealth({ onOpenIntegration }: ChannelHealthProps) {
               key={ch.key}
               className={cn(
                 CONSOLE_SUBCARD,
-                "flex items-center justify-between p-3 gap-3 hover:bg-[#19201d] transition-colors"
+                "flex items-center justify-between p-3 gap-3 hover:bg-raised transition-colors"
               )}
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] flex-shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink-secondary flex-shrink-0">
                   <Icon className="w-4 h-4" strokeWidth={1.65} />
                 </div>
 
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-[#edf0ee] truncate">{ch.name}</p>
-                  <p className="text-[11px] text-[#8c9890] mt-0.5 truncate">{ch.desc}</p>
+                  <p className="text-xs font-medium text-ink truncate">{ch.name}</p>
+                  <p className="text-[11px] text-ink-muted mt-0.5 truncate">{ch.desc}</p>
                 </div>
               </div>
 
@@ -104,14 +104,14 @@ export function ChannelHealth({ onOpenIntegration }: ChannelHealthProps) {
                   <span
                     className={cn(
                       "w-1.5 h-1.5 rounded-full",
-                      isConnected ? "bg-[#4cc38a]" : "bg-[#8c9890]"
+                      isConnected ? "bg-selected" : "bg-ink-muted"
                     )}
                     aria-hidden="true"
                   />
                   <span
                     className={cn(
                       "text-xs",
-                      isConnected ? "text-[#4cc38a]" : "text-[#8c9890]"
+                      isConnected ? "text-selected" : "text-ink-muted"
                     )}
                   >
                     {isConnected ? "Live" : "Offline"}

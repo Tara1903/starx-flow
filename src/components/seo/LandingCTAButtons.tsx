@@ -41,7 +41,7 @@ export function LandingCTAButtons({
 
       <Link
         href={secondaryHref}
-        className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#0b1411]/75 backdrop-blur-md border border-white/15 hover:border-emerald-500/40 text-white hover:text-emerald-300 font-semibold text-sm transition-all flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(0,0,0,0.35)]"
+        className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-canvas-alt/75 backdrop-blur-md border border-white/15 hover:border-emerald-500/40 text-white hover:text-emerald-300 font-semibold text-sm transition-all flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(0,0,0,0.35)]"
       >
         <MessageSquare className="w-4 h-4 text-emerald-400" />
         {secondaryText}

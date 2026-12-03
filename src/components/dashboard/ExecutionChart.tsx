@@ -38,7 +38,7 @@ export function ExecutionChart() {
           ? `${totalRuns.toLocaleString()} automation runs over the last 7 days`
           : "Awaiting workflow runs"
       }
-      icon={<BarChart3 className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />}
+      icon={<BarChart3 className="w-4 h-4 text-ink-muted" strokeWidth={1.65} />}
       isEmpty={chartData.length === 0 || !hasAnyExecutions}
       emptyTitle="No executions recorded yet"
       emptyDescription="Activate or test a workflow to populate daily throughput"
@@ -52,8 +52,8 @@ export function ExecutionChart() {
               className={cn(
                 "text-xs font-medium px-2.5 py-1 rounded-md border transition-colors cursor-pointer tabular-nums",
                 showAverageLine
-                  ? "bg-[#19201d] border-[#34d399]/35 text-[#edf0ee]"
-                  : "bg-[#0d1210] border-[#edf0ee]/[0.08] text-[#8c9890] hover:text-[#edf0ee]"
+                  ? "bg-raised border-action-hover/35 text-ink"
+                  : "bg-surface border-divider text-ink-muted hover:text-ink"
               )}
             >
               7d avg {avgValue.toFixed(1)}
@@ -69,17 +69,17 @@ export function ExecutionChart() {
           aria-hidden="true"
           className="absolute inset-x-2 top-6 bottom-7 pointer-events-none flex flex-col justify-between"
         >
-          <div className="border-t border-dashed border-[#edf0ee]/[0.06] w-full flex justify-end">
-            <span className="text-[11px] font-mono text-[#8c9890] tabular-nums -mt-4">
+          <div className="border-t border-dashed border-divider w-full flex justify-end">
+            <span className="text-[11px] font-mono text-ink-muted tabular-nums -mt-4">
               {maxValue}
             </span>
           </div>
-          <div className="border-t border-dashed border-[#edf0ee]/[0.05] w-full flex justify-end">
-            <span className="text-[11px] font-mono text-[#8c9890] tabular-nums -mt-4">
+          <div className="border-t border-dashed border-divider w-full flex justify-end">
+            <span className="text-[11px] font-mono text-ink-muted tabular-nums -mt-4">
               {Math.round(maxValue / 2)}
             </span>
           </div>
-          <div className="border-t border-[#edf0ee]/[0.08] w-full" />
+          <div className="border-t border-divider w-full" />
         </div>
 
         {/* 7-day Mean Baseline */}
@@ -87,7 +87,7 @@ export function ExecutionChart() {
           <div
             aria-hidden="true"
             style={{ bottom: `calc(1.75rem + ${avgLinePct * 0.72}%)` }}
-            className="absolute inset-x-2 border-t border-[#34d399]/40 border-dashed pointer-events-none z-10"
+            className="absolute inset-x-2 border-t border-action-hover/40 border-dashed pointer-events-none z-10"
           />
         )}
 
@@ -137,7 +137,7 @@ export function ExecutionChart() {
                     style={{ height: `${Math.max(heightPct, val > 0 ? 5 : 2)}%`, originY: 1 }}
                     className={cn(
                       "w-full max-w-[38px] rounded-t-md transition-colors",
-                      isPeak || isActive ? "bg-[#34d399]" : "bg-[#8c9890]/45 hover:bg-[#a1aaa4]"
+                      isPeak || isActive ? "bg-action-hover" : "bg-ink-muted/45 hover:bg-ink-secondary"
                     )}
                   />
                 </div>
@@ -146,13 +146,13 @@ export function ExecutionChart() {
           })}
         </div>
 
-        <div className="flex items-center justify-between gap-2 sm:gap-3 px-2 pt-2 border-t border-[#edf0ee]/[0.06]">
+        <div className="flex items-center justify-between gap-2 sm:gap-3 px-2 pt-2 border-t border-divider">
           {chartData.map((d, i) => (
             <span
               key={`lbl-${i}`}
               className={cn(
                 "flex-1 text-center text-xs font-mono transition-colors",
-                hoveredIdx === i ? "text-[#edf0ee]" : "text-[#8c9890]"
+                hoveredIdx === i ? "text-ink" : "text-ink-muted"
               )}
             >
               {d.day}

@@ -15,37 +15,37 @@ export function SpatialCapabilitiesScene() {
     {
       id: "whatsapp",
       title: "24/7 WhatsApp\nBookings",
-      icon: <MessageSquare className="w-4 h-4 text-[#28DFA0]" />,
+      icon: <MessageSquare className="w-4 h-4 text-selected" />,
       elevated: false,
     },
     {
       id: "noshow",
       title: "No-Show\nPrevention",
-      icon: <Bell className="w-4 h-4 text-[#28DFA0]" />,
+      icon: <Bell className="w-4 h-4 text-selected" />,
       elevated: false,
     },
     {
       id: "review",
       title: "Google\nReview Booster",
-      icon: <Star className="w-4 h-4 text-[#28DFA0] fill-[#28DFA0]/20" />,
+      icon: <Star className="w-4 h-4 text-selected fill-action/20" />,
       elevated: true, // Elevated Z:+8px with brighter ambient glow
     },
     {
       id: "calendar",
       title: "Staff\nCalendar Sync",
-      icon: <Calendar className="w-4 h-4 text-[#28DFA0]" />,
+      icon: <Calendar className="w-4 h-4 text-selected" />,
       elevated: false,
     },
     {
       id: "forms",
       title: "WhatsApp\nIntake Forms",
-      icon: <ClipboardList className="w-4 h-4 text-[#28DFA0]" />,
+      icon: <ClipboardList className="w-4 h-4 text-selected" />,
       elevated: false,
     },
     {
       id: "crm",
       title: "Unified Service\nCRM & Audit Trail",
-      icon: <Layers className="w-4 h-4 text-[#28DFA0]" />,
+      icon: <Layers className="w-4 h-4 text-selected" />,
       elevated: false,
     },
   ];
@@ -65,7 +65,7 @@ export function SpatialCapabilitiesScene() {
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            "radial-gradient(ellipse 60% 80% at 50% 100%, rgba(8,122,81,0.14) 0%, transparent 70%)",
+            "radial-gradient(ellipse 60% 80% at 50% 100%, color-mix(in srgb, var(--metallic-emerald) 14%, transparent) 0%, transparent 70%)",
         }}
       />
 
@@ -79,7 +79,7 @@ export function SpatialCapabilitiesScene() {
             className="font-mono uppercase tracking-widest mb-0.5"
             style={{
               fontSize: "8.5px",
-              color: "#28DFA0",
+              color: "var(--sx-action)",
               letterSpacing: "0.22em",
               fontWeight: 600,
             }}
@@ -130,7 +130,7 @@ export function SpatialCapabilitiesScene() {
                 {card.icon}
               </div>
               <span
-                className="font-sans text-[7.5px] font-semibold text-[#F0F5EF] leading-tight whitespace-pre-line"
+                className="font-sans text-[7.5px] font-semibold text-ink leading-tight whitespace-pre-line"
               >
                 {card.title}
               </span>
@@ -144,8 +144,8 @@ export function SpatialCapabilitiesScene() {
           className="mx-auto w-[720px] pointer-events-none"
           style={{
             height: "4px",
-            background: "linear-gradient(90deg, transparent 0%, rgba(40,223,160,0.4) 20%, rgba(143,255,208,0.7) 50%, rgba(40,223,160,0.4) 80%, transparent 100%)",
-            boxShadow: "0 0 10px rgba(40,223,160,0.5)",
+            background: "linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--metallic-emerald) 23.2%, transparent) 20%, color-mix(in srgb, var(--silver-mint) 40.6%, transparent) 50%, color-mix(in srgb, var(--metallic-emerald) 23.2%, transparent) 80%, transparent 100%)",
+            boxShadow: "0 0 10px color-mix(in srgb, var(--metallic-emerald) 29%, transparent)",
             borderRadius: "2px",
           }}
         />

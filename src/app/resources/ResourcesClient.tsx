@@ -120,7 +120,7 @@ export function ResourcesClient() {
   };
 
   return (
-    <div className="pt-32 lg:pt-40 pb-20 lg:pb-28 min-h-screen relative overflow-hidden bg-[#020a07] text-[#f0f5ef]">
+    <div className="pt-32 lg:pt-40 pb-20 lg:pb-28 min-h-screen relative overflow-hidden bg-canvas text-ink">
       {/* Background Emerald Ambient Glow */}
       <div
         aria-hidden="true"
@@ -154,7 +154,7 @@ export function ResourcesClient() {
                 your operations.
               </span>
             </h1>
-            <p className="text-lg md:text-xl text-[#b8c9bd] leading-relaxed font-normal">
+            <p className="text-lg md:text-xl text-ink-secondary leading-relaxed font-normal">
               Insights, operational checklists, and automation templates to help you run a high-margin, automated local service business.
             </p>
           </div>
@@ -163,7 +163,7 @@ export function ResourcesClient() {
           <div className="w-full md:w-96 glass-panel p-6 sm:p-7 rounded-2xl flex flex-col gap-4 text-left border-emerald-400/30 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.8),0_0_20px_rgba(40,223,160,0.12)]">
             <div className="flex flex-col gap-1">
               <h3 className="font-editorial text-white font-bold text-xl">Weekly Operations Digest</h3>
-              <p className="text-[#b8c9bd] text-xs font-normal">
+              <p className="text-ink-secondary text-xs font-normal">
                 Operational guides and templates built for modern service businesses worldwide.
               </p>
             </div>
@@ -176,7 +176,7 @@ export function ResourcesClient() {
               >
                 <Check size={20} className="text-emerald-300" />
                 <span className="text-xs font-mono font-bold text-emerald-300 uppercase">Subscribed Successfully! 📬</span>
-                <span className="text-[11px] text-[#b8c9bd]">Check your inbox for this week&apos;s playbook.</span>
+                <span className="text-[11px] text-ink-secondary">Check your inbox for this week&apos;s playbook.</span>
               </motion.div>
             ) : (
               <form onSubmit={handleSubscribe} className="flex flex-col gap-2.5">
@@ -187,7 +187,7 @@ export function ResourcesClient() {
                   placeholder="Your business email"
                   required
                   disabled={submitting}
-                  className="bg-[#010804] border border-emerald-500/25 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-emerald-400/60 focus:ring-1 focus:ring-emerald-400/30 transition-colors disabled:opacity-50"
+                  className="bg-canvas border border-emerald-500/25 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-emerald-400/60 focus:ring-1 focus:ring-emerald-400/30 transition-colors disabled:opacity-50"
                 />
                 <button 
                   type="submit"
@@ -213,7 +213,7 @@ export function ResourcesClient() {
             className="group cursor-pointer relative rounded-[2rem] overflow-hidden glass-panel aspect-video md:aspect-[21/9] border-emerald-500/25 hover:border-emerald-400/50 transition-all duration-300 shadow-[0_20px_50px_rgba(0,0,0,0.8),0_0_25px_rgba(40,223,160,0.1)]"
           >
             <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&q=80&w=1200')] bg-cover bg-center opacity-30 group-hover:opacity-40 transition-opacity duration-500 filter grayscale" />
-            <div className="absolute inset-0 bg-gradient-to-tr from-[#020a07] via-[#020a07]/80 to-transparent z-0" />
+            <div className="absolute inset-0 bg-gradient-to-tr from-canvas via-canvas/80 to-transparent z-0" />
             <div className="absolute inset-0 bg-emerald-900/10 mix-blend-overlay z-10" />
 
             <div className="absolute inset-0 z-20 flex flex-col justify-between p-8 md:p-12">
@@ -227,7 +227,7 @@ export function ResourcesClient() {
                 <h3 className="font-editorial text-2xl md:text-5xl font-bold text-white mb-4 leading-tight group-hover:text-emerald-300 transition-colors tracking-tight">
                   Scaling Local Service Operations: Putting Bookings &amp; Lead Capture on Autopilot
                 </h3>
-                <div className="flex flex-wrap items-center gap-4 text-[#b8c9bd] text-sm font-normal">
+                <div className="flex flex-wrap items-center gap-4 text-ink-secondary text-sm font-normal">
                   <span className="flex items-center gap-2">
                     <PlayCircle size={16} className="text-emerald-400" /> 2 minutes interactive simulation
                   </span>
@@ -237,8 +237,8 @@ export function ResourcesClient() {
               </div>
             </div>
 
-            <div className="absolute right-8 bottom-8 md:right-12 md:bottom-12 z-20 w-16 h-16 rounded-full bg-gradient-to-r from-[#bcf8db] to-[#44b87d] text-[#03110c] flex items-center justify-center group-hover:scale-110 transition-all shadow-[0_0_30px_rgba(40,223,160,0.5)]">
-              <PlayCircle size={28} className="text-[#03110c]" />
+            <div className="absolute right-8 bottom-8 md:right-12 md:bottom-12 z-20 w-16 h-16 rounded-full bg-gradient-to-r from-[#bcf8db] to-[#44b87d] text-on-action flex items-center justify-center group-hover:scale-110 transition-all shadow-[0_0_30px_rgba(40,223,160,0.5)]">
+              <PlayCircle size={28} className="text-on-action" />
             </div>
           </div>
         </div>
@@ -266,7 +266,7 @@ export function ResourcesClient() {
                 rel="noopener noreferrer"
                 className="glass-panel glass-panel-hover rounded-[2rem] p-6 sm:p-8 flex flex-col sm:flex-row gap-6 border-emerald-500/20 group cursor-pointer block text-left"
               >
-                <div className="w-24 h-32 bg-[#010804] border border-emerald-500/20 rounded-xl flex items-center justify-center flex-shrink-0 relative overflow-hidden">
+                <div className="w-24 h-32 bg-canvas border border-emerald-500/20 rounded-xl flex items-center justify-center flex-shrink-0 relative overflow-hidden">
                   <div className="absolute top-0 right-0 w-12 h-12 bg-emerald-500/10 blur-[10px]" />
                   <Presentation size={24} className="text-emerald-400" />
                 </div>
@@ -274,7 +274,7 @@ export function ResourcesClient() {
                   <h4 className="font-editorial text-xl font-bold text-white mb-2 group-hover:text-emerald-300 transition-colors">
                     {item.title}
                   </h4>
-                  <p className="text-sm text-[#b8c9bd] mb-4 font-normal leading-relaxed">{item.desc}</p>
+                  <p className="text-sm text-ink-secondary mb-4 font-normal leading-relaxed">{item.desc}</p>
                   <div className="flex items-center gap-2 text-emerald-300 text-sm font-semibold">
                     <Sparkles size={14} className="motion-reduce:animate-none" /> Play Interactive Slide Deck
                   </div>
@@ -293,7 +293,7 @@ export function ResourcesClient() {
               className="group cursor-pointer flex flex-col glass-panel glass-panel-hover rounded-[2rem] p-6 text-left relative overflow-hidden border-emerald-500/20"
             >
               <Link href={"/resources/articles/" + article.slug} className="flex flex-col h-full w-full">
-                <div className="w-full h-44 bg-[#010804] rounded-xl mb-6 relative overflow-hidden border border-emerald-500/20 flex items-center justify-center">
+                <div className="w-full h-44 bg-canvas rounded-xl mb-6 relative overflow-hidden border border-emerald-500/20 flex items-center justify-center">
                   <div className="absolute inset-0 bg-gradient-to-br from-emerald-950/20 to-transparent group-hover:from-emerald-900/30 transition-all duration-500" />
                   <BookOpen
                     size={32}
@@ -305,7 +305,7 @@ export function ResourcesClient() {
                   <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-300 bg-emerald-500/15 px-2.5 py-1 rounded-full border border-emerald-400/30">
                     {article.category}
                   </span>
-                  <span className="text-xs font-mono text-[#b8c9bd]">
+                  <span className="text-xs font-mono text-ink-secondary">
                     {article.readTime}
                   </span>
                 </div>
@@ -313,7 +313,7 @@ export function ResourcesClient() {
                 <h3 className="font-editorial text-xl font-bold text-white mb-3 leading-snug group-hover:text-emerald-300 transition-colors">
                   {article.title}
                 </h3>
-                <p className="text-[#b8c9bd] mb-6 flex-1 text-sm font-normal leading-relaxed">
+                <p className="text-ink-secondary mb-6 flex-1 text-sm font-normal leading-relaxed">
                   {article.desc}
                 </p>
 
@@ -339,7 +339,7 @@ export function ResourcesClient() {
               initial={{ scale: 0.95, y: 15 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.95, y: 15 }}
-              className="w-full max-w-4xl h-[95vh] md:h-auto md:aspect-[16/9] bg-[#020a07] rounded-[2rem] md:rounded-3xl border border-emerald-400/30 overflow-hidden flex flex-col justify-between p-4 md:p-6 shadow-[0_0_50px_rgba(40,223,160,0.25)] relative overflow-y-auto"
+              className="w-full max-w-4xl h-[95vh] md:h-auto md:aspect-[16/9] bg-canvas rounded-[2rem] md:rounded-3xl border border-emerald-400/30 overflow-hidden flex flex-col justify-between p-4 md:p-6 shadow-[0_0_50px_rgba(40,223,160,0.25)] relative overflow-y-auto"
             >
               {/* Top Modal Info Bar */}
               <div className="flex justify-between items-center pb-3 border-b border-emerald-500/20">
@@ -349,7 +349,7 @@ export function ResourcesClient() {
                 </div>
                 <button 
                   onClick={() => setIsPlayerOpen(false)}
-                  className="w-7 h-7 rounded-full bg-[#010804] border border-emerald-500/30 flex items-center justify-center text-[#b8c9bd] hover:text-white hover:border-emerald-400 transition-colors"
+                  className="w-7 h-7 rounded-full bg-canvas border border-emerald-500/30 flex items-center justify-center text-ink-secondary hover:text-white hover:border-emerald-400 transition-colors"
                 >
                   <X size={14} />
                 </button>
@@ -359,9 +359,9 @@ export function ResourcesClient() {
               <div className="flex-grow flex flex-col md:flex-row items-center gap-6 py-4">
                 
                 {/* Simulated Screen Graphic Animation */}
-                <div className="w-full md:w-1/2 aspect-video min-h-[200px] md:min-h-0 bg-[#010804] border border-emerald-500/20 rounded-2xl flex flex-col items-center justify-center p-4 relative overflow-hidden shrink-0">
+                <div className="w-full md:w-1/2 aspect-video min-h-[200px] md:min-h-0 bg-canvas border border-emerald-500/20 rounded-2xl flex flex-col items-center justify-center p-4 relative overflow-hidden shrink-0">
                   <div className="absolute inset-0 bg-emerald-500/[0.02] pointer-events-none" />
-                  <div className="absolute top-3 left-3 bg-[#061a12] border border-emerald-500/25 rounded px-2 py-0.5 text-[8px] text-emerald-300 flex items-center gap-1.5 font-mono uppercase tracking-wider">
+                  <div className="absolute top-3 left-3 bg-surface border border-emerald-500/25 rounded px-2 py-0.5 text-[8px] text-emerald-300 flex items-center gap-1.5 font-mono uppercase tracking-wider">
                     <Smartphone size={9} />
                     Intake webhook logic
                   </div>
@@ -400,12 +400,12 @@ export function ResourcesClient() {
                 {/* Subtitles & Captions */}
                 <div className="w-full md:w-1/2 text-left h-full flex flex-col justify-center">
                   <span className="text-[10px] uppercase font-mono font-bold text-emerald-300 tracking-widest block mb-2">RUNNING TRANSCRIPT</span>
-                  <div className="bg-[#010804] border border-emerald-500/20 rounded-2xl p-4 min-h-[110px] text-xs leading-relaxed text-[#b8c9bd] italic font-normal flex items-center relative">
+                  <div className="bg-canvas border border-emerald-500/20 rounded-2xl p-4 min-h-[110px] text-xs leading-relaxed text-ink-secondary italic font-normal flex items-center relative">
                     {getSubtitles()}
                   </div>
                   <div className="mt-4 p-3 bg-emerald-500/10 border border-emerald-400/25 rounded-xl flex items-center gap-3">
                     <div className="w-6 h-6 rounded bg-emerald-500/20 flex items-center justify-center text-[10px] font-bold text-emerald-300 border border-emerald-400/30">🚀</div>
-                    <span className="text-[11px] text-[#b8c9bd] font-normal">
+                    <span className="text-[11px] text-ink-secondary font-normal">
                       Top Tip: Watch how Sarah automatically converts missed phone calls into WhatsApp bookings.
                     </span>
                   </div>
@@ -424,7 +424,7 @@ export function ResourcesClient() {
                     const percent = clickX / rect.width;
                     setVideoTime(Math.floor(percent * 120));
                   }}
-                  className="h-2 w-full bg-[#010804] rounded-full cursor-pointer relative overflow-hidden group hover:h-2.5 transition-all duration-200"
+                  className="h-2 w-full bg-canvas rounded-full cursor-pointer relative overflow-hidden group hover:h-2.5 transition-all duration-200"
                 >
                   <div 
                     className="h-full bg-emerald-400 rounded-full transition-all duration-300 relative shadow-[0_0_8px_#34d399]"
@@ -450,7 +450,7 @@ export function ResourcesClient() {
                     </button>
                     <button 
                       onClick={() => setIsMuted(!isMuted)}
-                      className="w-10 h-10 rounded-full bg-[#010804] border border-emerald-500/20 text-[#b8c9bd] hover:text-white flex items-center justify-center transition-colors"
+                      className="w-10 h-10 rounded-full bg-canvas border border-emerald-500/20 text-ink-secondary hover:text-white flex items-center justify-center transition-colors"
                     >
                       {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
                     </button>
@@ -458,13 +458,13 @@ export function ResourcesClient() {
                       <span className="flex items-center gap-1.5 text-[10px] font-mono font-bold tracking-widest uppercase text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded border border-emerald-400/30">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Live
                       </span>
-                      <span className="text-xs font-mono text-[#b8c9bd]">
-                        {formatTime(videoTime)} <span className="text-[#b8c9bd]/50">/ 2:00</span>
+                      <span className="text-xs font-mono text-ink-secondary">
+                        {formatTime(videoTime)} <span className="text-ink-secondary/50">/ 2:00</span>
                       </span>
                     </div>
                   </div>
 
-                  <span className="text-[10px] font-mono text-[#b8c9bd]/70 uppercase tracking-widest hidden sm:block">
+                  <span className="text-[10px] font-mono text-ink-secondary/70 uppercase tracking-widest hidden sm:block">
                     Simulated operations player
                   </span>
                 </div>

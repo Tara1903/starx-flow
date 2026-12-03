@@ -53,7 +53,7 @@ export function ArticleViewerClient() {
 
   if (!article) {
     return (
-      <div className="pt-40 pb-24 min-h-screen bg-[#020a07] text-[#f0f5ef] flex flex-col items-center justify-center text-center relative overflow-hidden font-sans">
+      <div className="pt-40 pb-24 min-h-screen bg-canvas text-ink flex flex-col items-center justify-center text-center relative overflow-hidden font-sans">
         <div
           aria-hidden="true"
           className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] pointer-events-none"
@@ -73,10 +73,10 @@ export function ArticleViewerClient() {
   }
 
   return (
-    <div className="pt-32 lg:pt-40 pb-24 min-h-screen relative overflow-hidden bg-[#020a07] text-[#f0f5ef]">
+    <div className="pt-32 lg:pt-40 pb-24 min-h-screen relative overflow-hidden bg-canvas text-ink">
       {/* Scroll Reading Progress Bar */}
       <div 
-        className="fixed top-0 left-0 h-1 bg-gradient-to-r from-emerald-400 to-[#8fffd0] z-50 transition-all duration-75 shadow-[0_0_8px_#34d399]"
+        className="fixed top-0 left-0 h-1 bg-gradient-to-r from-emerald-400 to-selected z-50 transition-all duration-75 shadow-[0_0_8px_#34d399]"
         style={{ width: `${scrollProgress}%` }}
       />
 
@@ -103,12 +103,12 @@ export function ArticleViewerClient() {
         {/* Navigation Breadcrumb */}
         <div className="mb-10 flex flex-wrap items-center justify-between gap-4">
           <Link href="/resources"
-            className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#b8c9bd] hover:text-emerald-300 transition-colors group"
+            className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-ink-secondary hover:text-emerald-300 transition-colors group"
           >
             <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform text-emerald-400" />
             <span>Back to Resources</span>
           </Link>
-          <div className="flex items-center gap-2 text-[#b8c9bd]/70 text-xs font-mono uppercase tracking-wider">
+          <div className="flex items-center gap-2 text-ink-secondary/70 text-xs font-mono uppercase tracking-wider">
             <span>Resources</span>
             <ChevronRight size={12} className="text-emerald-500/40" />
             <span>Guides</span>
@@ -127,7 +127,7 @@ export function ArticleViewerClient() {
             {article.title}
           </h1>
           
-          <div className="flex flex-wrap items-center gap-6 text-xs sm:text-sm text-[#b8c9bd] font-mono">
+          <div className="flex flex-wrap items-center gap-6 text-xs sm:text-sm text-ink-secondary font-mono">
             <span className="flex items-center gap-1.5">
               <User size={15} className="text-emerald-400" /> {article.author}
             </span>
@@ -163,7 +163,7 @@ export function ArticleViewerClient() {
                     {section.heading}
                   </h3>
                   {section.paragraphs.map((p, pIdx) => (
-                    <p key={pIdx} className="text-[#b8c9bd] font-normal text-base leading-relaxed">
+                    <p key={pIdx} className="text-ink-secondary font-normal text-base leading-relaxed">
                       {p}
                     </p>
                   ))}
@@ -172,7 +172,7 @@ export function ArticleViewerClient() {
                   {section.listItems && (
                     <ul className="flex flex-col gap-2.5 my-2 list-none pl-1">
                       {section.listItems.map((item, lIdx) => (
-                        <li key={lIdx} className="flex items-start gap-2.5 text-[#b8c9bd] text-sm md:text-base">
+                        <li key={lIdx} className="flex items-start gap-2.5 text-ink-secondary text-sm md:text-base">
                           <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-1" />
                           <span>{item}</span>
                         </li>
@@ -182,7 +182,7 @@ export function ArticleViewerClient() {
 
                   {/* Script/Snippet Mock if any */}
                   {section.snippet && (
-                    <div className="border border-emerald-500/25 rounded-2xl bg-[#010804] p-5 font-mono text-xs my-4 shadow-xl overflow-hidden">
+                    <div className="border border-emerald-500/25 rounded-2xl bg-canvas p-5 font-mono text-xs my-4 shadow-xl overflow-hidden">
                       <div className="flex justify-between items-center text-[10px] text-emerald-300 pb-2 border-b border-emerald-500/20 mb-3 font-semibold tracking-wider uppercase">
                         <span>{section.snippet.title}</span>
                         <span>starx-flow-trace</span>
@@ -205,7 +205,7 @@ export function ArticleViewerClient() {
                   {isCopied ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
                   {isCopied ? "Link Copied!" : "Copy Article Link"}
                 </button>
-                <span className="text-[#b8c9bd]/70 text-xs font-mono">
+                <span className="text-ink-secondary/70 text-xs font-mono">
                   Verified Runbook • Published by StarX Flow OS
                 </span>
               </div>
@@ -225,13 +225,13 @@ export function ArticleViewerClient() {
                 <div className="flex flex-col gap-5">
                   {article.metrics.map((metric, idx) => (
                     <div key={idx} className="pb-4 border-b border-emerald-500/15 last:border-0 last:pb-0">
-                      <span className="text-[10px] font-mono uppercase font-bold tracking-widest text-[#b8c9bd] block mb-1">
+                      <span className="text-[10px] font-mono uppercase font-bold tracking-widest text-ink-secondary block mb-1">
                         {metric.label}
                       </span>
                       <span className="text-2xl md:text-3xl font-black text-emerald-300 block font-mono">
                         {metric.value}
                       </span>
-                      <span className="text-xs text-[#b8c9bd] font-normal block mt-0.5">
+                      <span className="text-xs text-ink-secondary font-normal block mt-0.5">
                         {metric.sub}
                       </span>
                     </div>
@@ -246,7 +246,7 @@ export function ArticleViewerClient() {
                 </div>
                 <div>
                   <h4 className="font-editorial text-white font-bold text-xl mb-1.5">Put Bookings On Autopilot</h4>
-                  <p className="text-[#b8c9bd] text-xs leading-relaxed font-normal">
+                  <p className="text-ink-secondary text-xs leading-relaxed font-normal">
                     Implement the exact runbook triggers described in this guide for your clinic, gym, spa, or salon.
                   </p>
                 </div>

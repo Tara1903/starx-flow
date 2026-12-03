@@ -69,7 +69,7 @@ export default function AIAgentsPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#020a07] text-[#f0f5ef] flex flex-col font-sans selection:bg-emerald-500/30 pt-32 lg:pt-40 pb-24 relative overflow-hidden">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col font-sans selection:bg-emerald-500/30 pt-32 lg:pt-40 pb-24 relative overflow-hidden">
       {/* Background Emerald Ambient Glow */}
       <div
         aria-hidden="true"
@@ -97,7 +97,7 @@ export default function AIAgentsPage() {
           
           {/* Breadcrumbs */}
           <nav aria-label="Breadcrumb" className="mb-8">
-            <ol className="flex items-center gap-2 text-xs font-mono text-[#b8c9bd]/70 uppercase tracking-widest">
+            <ol className="flex items-center gap-2 text-xs font-mono text-ink-secondary/70 uppercase tracking-widest">
               <li><Link href="/" className="hover:text-emerald-400 transition-colors">Home</Link></li>
               <li>/</li>
               <li className="text-emerald-300 font-semibold">AI Agents</li>
@@ -116,12 +116,12 @@ export default function AIAgentsPage() {
               <span className="text-gradient-emerald">That Execute Real Business Actions</span>
             </h1>
 
-            <p className="text-lg md:text-xl text-[#b8c9bd] leading-relaxed font-normal mb-8 max-w-3xl mx-auto">
+            <p className="text-lg md:text-xl text-ink-secondary leading-relaxed font-normal mb-8 max-w-3xl mx-auto">
               Move beyond basic chatbots. StarX Flow deploys autonomous AI agents that converse, check schedules, write to calendars, update CRM records, and trigger operational workflows.
             </p>
 
             {/* Direct Answer Box */}
-            <div className="text-left glass-panel p-6 sm:p-8 text-[#b8c9bd] text-sm md:text-base leading-relaxed mb-10 border-emerald-400/30 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.8),0_0_25px_rgba(40,223,160,0.12)]">
+            <div className="text-left glass-panel p-6 sm:p-8 text-ink-secondary text-sm md:text-base leading-relaxed mb-10 border-emerald-400/30 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.8),0_0_25px_rgba(40,223,160,0.12)]">
               <div className="flex items-center gap-2 text-emerald-300 font-semibold mb-2 font-mono text-xs uppercase tracking-wider">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 <span>Direct Answer</span>
@@ -140,31 +140,31 @@ export default function AIAgentsPage() {
               <h2 className="font-editorial text-3xl md:text-4xl font-bold text-center text-white mb-4">
                 How StarX Flow Agents Execute Operational Tools
               </h2>
-              <p className="text-[#b8c9bd] text-center max-w-2xl mx-auto mb-12 font-normal">
+              <p className="text-ink-secondary text-center max-w-2xl mx-auto mb-12 font-normal">
                 Our multi-tier engine utilizes function calling with strict Zod validation schemas to execute business operations safely.
               </p>
 
               <div className="grid md:grid-cols-3 gap-6">
-                <div className="bg-[#010804] p-6 rounded-2xl border border-emerald-500/20">
+                <div className="bg-canvas p-6 rounded-2xl border border-emerald-500/20">
                   <div className="text-emerald-300 font-mono text-xs mb-2 font-bold uppercase tracking-wider">1. Tool Call Intent</div>
                   <h3 className="font-editorial text-lg font-bold text-white mb-2">Intent Detection</h3>
-                  <p className="text-[#b8c9bd] text-xs leading-relaxed font-normal">
+                  <p className="text-ink-secondary text-xs leading-relaxed font-normal">
                     Customer: &quot;Can I book an appointment for Friday at 3 PM?&quot; — Agent detects intent and invokes <code>checkCalendarAvailability</code>.
                   </p>
                 </div>
 
-                <div className="bg-[#010804] p-6 rounded-2xl border border-emerald-500/20">
+                <div className="bg-canvas p-6 rounded-2xl border border-emerald-500/20">
                   <div className="text-emerald-300 font-mono text-xs mb-2 font-bold uppercase tracking-wider">2. Schema Validation</div>
                   <h3 className="font-editorial text-lg font-bold text-white mb-2">Conflict Resolution</h3>
-                  <p className="text-[#b8c9bd] text-xs leading-relaxed font-normal">
+                  <p className="text-ink-secondary text-xs leading-relaxed font-normal">
                     The agent calls Google Calendar API, verifies slot availability, locks the time window, and executes <code>bookAppointment</code>.
                   </p>
                 </div>
 
-                <div className="bg-[#010804] p-6 rounded-2xl border border-emerald-500/20">
+                <div className="bg-canvas p-6 rounded-2xl border border-emerald-500/20">
                   <div className="text-emerald-300 font-mono text-xs mb-2 font-bold uppercase tracking-wider">3. Database Action</div>
                   <h3 className="font-editorial text-lg font-bold text-white mb-2">CRM Synchronization</h3>
-                  <p className="text-[#b8c9bd] text-xs leading-relaxed font-normal">
+                  <p className="text-ink-secondary text-xs leading-relaxed font-normal">
                     Customer record is created or merged via <code>IdentityResolver</code>, and confirmation is sent back in under 2 seconds.
                   </p>
                 </div>
@@ -189,7 +189,7 @@ export default function AIAgentsPage() {
                     <span className="font-editorial">{faq.question}</span>
                     <span className="text-emerald-400 transition-transform group-open:rotate-180">↓</span>
                   </summary>
-                  <p className="mt-4 text-[#b8c9bd] text-sm leading-relaxed border-t border-emerald-500/15 pt-4 font-normal">
+                  <p className="mt-4 text-ink-secondary text-sm leading-relaxed border-t border-emerald-500/15 pt-4 font-normal">
                     {faq.answer}
                   </p>
                 </details>
@@ -203,7 +203,7 @@ export default function AIAgentsPage() {
               <h2 className="font-editorial text-3xl md:text-5xl font-bold mb-4 text-white">
                 Deploy an Autonomous AI Workforce Today
               </h2>
-              <p className="text-lg text-[#b8c9bd] max-w-2xl mx-auto mb-8 font-normal">
+              <p className="text-lg text-ink-secondary max-w-2xl mx-auto mb-8 font-normal">
                 Setup your AI agents in under 5 minutes with our visual dashboard. Start your 14-day free trial.
               </p>
               <LandingCTAButtons primaryText="Activate AI Agents Free" secondaryText="View Workflow Engine" secondaryHref="/business-workflow-automation" />
@@ -212,14 +212,14 @@ export default function AIAgentsPage() {
 
           {/* Cross Links */}
           <div className="max-w-4xl mx-auto border-t border-emerald-500/20 pt-12 text-center">
-            <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-[#b8c9bd] mb-6">
+            <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-ink-secondary mb-6">
               Related Automation Capabilities
             </h3>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <Link href="/business-workflow-automation" className="text-xs font-mono px-4 py-2 rounded-full bg-[#010804] hover:bg-emerald-500/10 border border-emerald-500/20 text-[#b8c9bd] hover:text-white transition-all">Business Workflow Automation</Link>
-              <Link href="/whatsapp-ai-chatbot" className="text-xs font-mono px-4 py-2 rounded-full bg-[#010804] hover:bg-emerald-500/10 border border-emerald-500/20 text-[#b8c9bd] hover:text-white transition-all">WhatsApp AI Chatbot</Link>
-              <Link href="/compare/starx-flow-vs-zapier" className="text-xs font-mono px-4 py-2 rounded-full bg-[#010804] hover:bg-emerald-500/10 border border-emerald-500/20 text-[#b8c9bd] hover:text-white transition-all">StarX Flow vs Zapier</Link>
-              <Link href="/pricing" className="text-xs font-mono px-4 py-2 rounded-full bg-[#010804] hover:bg-emerald-500/10 border border-emerald-500/20 text-[#b8c9bd] hover:text-white transition-all">View Pricing Plans</Link>
+              <Link href="/business-workflow-automation" className="text-xs font-mono px-4 py-2 rounded-full bg-canvas hover:bg-emerald-500/10 border border-emerald-500/20 text-ink-secondary hover:text-white transition-all">Business Workflow Automation</Link>
+              <Link href="/whatsapp-ai-chatbot" className="text-xs font-mono px-4 py-2 rounded-full bg-canvas hover:bg-emerald-500/10 border border-emerald-500/20 text-ink-secondary hover:text-white transition-all">WhatsApp AI Chatbot</Link>
+              <Link href="/compare/starx-flow-vs-zapier" className="text-xs font-mono px-4 py-2 rounded-full bg-canvas hover:bg-emerald-500/10 border border-emerald-500/20 text-ink-secondary hover:text-white transition-all">StarX Flow vs Zapier</Link>
+              <Link href="/pricing" className="text-xs font-mono px-4 py-2 rounded-full bg-canvas hover:bg-emerald-500/10 border border-emerald-500/20 text-ink-secondary hover:text-white transition-all">View Pricing Plans</Link>
             </div>
           </div>
 

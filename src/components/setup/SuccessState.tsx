@@ -71,7 +71,7 @@ export function SuccessState({
           {actionLabel && onAction && (
             <button
               onClick={onAction}
-              className="w-full py-3 px-4 bg-emerald-500 hover:bg-emerald-400 text-[#050505] font-extrabold text-xs rounded-xl transition-all duration-300 flex items-center justify-center gap-1.5 shadow-[0_0_20px_rgba(16,185,129,0.2)] hover:shadow-[0_0_25px_rgba(16,185,129,0.35)]"
+              className="w-full py-3 px-4 bg-emerald-500 hover:bg-emerald-400 text-on-action font-extrabold text-xs rounded-xl transition-all duration-300 flex items-center justify-center gap-1.5 shadow-[0_0_20px_rgba(16,185,129,0.2)] hover:shadow-[0_0_25px_rgba(16,185,129,0.35)]"
             >
               {actionLabel}
             </button>

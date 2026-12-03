@@ -134,7 +134,7 @@ export function DashboardLayout() {
   };
 
   return (
-    <div className="h-screen h-[100dvh] overflow-hidden bg-[#080a09] text-[#edf0ee] font-sans flex relative selection:bg-[#34d399]/25 selection:text-[#edf0ee]">
+    <div className="h-screen h-[100dvh] overflow-hidden bg-canvas text-ink font-sans flex relative selection:bg-action-hover/25 selection:text-ink">
       {/* Dynamic desktop clearance style for fixed dock */}
       <style>{`
         @media (min-width: 768px) {
@@ -155,7 +155,7 @@ export function DashboardLayout() {
         )}
       >
         {/* 3. TopBar Component */}
-        <div className="sticky top-0 z-30 bg-[#080a09]/92 backdrop-blur-md border-b border-[#edf0ee]/[0.08]">
+        <div className="sticky top-0 z-30 bg-canvas/92 backdrop-blur-md border-b border-divider">
           <DashboardTopBar onNewWorkflowClick={handleOpenWorkflowWizard} />
         </div>
         <NetworkStatusBanner onReconnectRetry={fetchInboxData} />

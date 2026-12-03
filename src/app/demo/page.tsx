@@ -64,7 +64,7 @@ export default function DemoPage() {
   const { title, description } = getPageMeta('/demo');
 
   return (
-    <div className="min-h-screen bg-[#020a07] pt-32 lg:pt-40 pb-32 text-[#f0f5ef] relative overflow-hidden">
+    <div className="min-h-screen bg-canvas pt-32 lg:pt-40 pb-32 text-ink relative overflow-hidden">
       {/* Background Emerald Ambient Glow */}
       <div
         aria-hidden="true"
@@ -89,7 +89,7 @@ export default function DemoPage() {
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
         {/* Breadcrumb Navigation */}
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-mono text-[#b8c9bd]/70 uppercase tracking-widest mb-10">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-mono text-ink-secondary/70 uppercase tracking-widest mb-10">
           <Link href="/" className="hover:text-emerald-400 transition-colors">
             Home
           </Link>
@@ -108,7 +108,7 @@ export default function DemoPage() {
               <h1 className="font-editorial text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white mb-4 leading-tight">
                 See Your AI Front Desk <span className="text-gradient-emerald">In Action</span>
               </h1>
-              <p className="text-[#b8c9bd] text-sm md:text-base leading-relaxed font-normal">
+              <p className="text-ink-secondary text-sm md:text-base leading-relaxed font-normal">
                 Discover how StarX Flow automates customer inquiries, captures after-hours bookings, and syncs directly with your calendar in real time.
               </p>
             </div>
@@ -125,7 +125,7 @@ export default function DemoPage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-white mb-0.5">Live WhatsApp &amp; Chat Triage</h3>
-                  <p className="text-xs text-[#b8c9bd] leading-normal font-normal">
+                  <p className="text-xs text-ink-secondary leading-normal font-normal">
                     Watch the AI answer your practice&apos;s specific pricing, services, and FAQ questions with zero hallucinations.
                   </p>
                 </div>
@@ -137,7 +137,7 @@ export default function DemoPage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-white mb-0.5">Conflict-Free Calendar Booking</h3>
-                  <p className="text-xs text-[#b8c9bd] leading-normal font-normal">
+                  <p className="text-xs text-ink-secondary leading-normal font-normal">
                     Experience two-way Google Calendar synchronization that locks appointment slots instantly without double-booking.
                   </p>
                 </div>
@@ -149,7 +149,7 @@ export default function DemoPage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-white mb-0.5">Seamless Human Handoff</h3>
-                  <p className="text-xs text-[#b8c9bd] leading-normal font-normal">
+                  <p className="text-xs text-ink-secondary leading-normal font-normal">
                     See how staff receive real-time notifications whenever a customer requests human assistance or priority triage.
                   </p>
                 </div>
@@ -157,12 +157,12 @@ export default function DemoPage() {
             </div>
 
             {/* Trust highlights */}
-            <div className="p-5 rounded-2xl border border-emerald-500/20 bg-[#010804] text-xs text-[#b8c9bd] space-y-2">
+            <div className="p-5 rounded-2xl border border-emerald-500/20 bg-canvas text-xs text-ink-secondary space-y-2">
               <div className="flex items-center gap-2 text-white font-semibold">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                 Zero Obligation Guarantee
               </div>
-              <p className="text-xs text-[#b8c9bd]/80 leading-relaxed font-normal">
+              <p className="text-xs text-ink-secondary/80 leading-relaxed font-normal">
                 This is a tailored operational consultation. We do not use high-pressure sales tactics.
               </p>
             </div>
@@ -172,7 +172,7 @@ export default function DemoPage() {
           <div className="lg:col-span-7">
             <div className="glass-panel p-6 sm:p-10 rounded-3xl border-emerald-400/30 shadow-[0_20px_50px_rgba(0,0,0,0.9),0_0_30px_rgba(40,223,160,0.15)]">
               <h2 className="font-editorial text-2xl font-bold text-white mb-1">Schedule Your Demonstration</h2>
-              <p className="text-xs text-[#b8c9bd] mb-6">
+              <p className="text-xs text-ink-secondary mb-6">
                 Tell us about your business so we can prepare your actual services and FAQs before the walkthrough.
               </p>
 

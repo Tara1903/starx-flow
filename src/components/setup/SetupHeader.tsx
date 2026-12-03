@@ -25,7 +25,7 @@ export function SetupHeader() {
         {/* Left: Branding */}
         <div className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 p-[1px] shadow-lg shadow-emerald-500/10">
-            <div className="flex h-full w-full items-center justify-center rounded-[11px] bg-[#090909]">
+            <div className="flex h-full w-full items-center justify-center rounded-[11px] bg-canvas">
               <Sparkles className="h-4.5 w-4.5 text-emerald-400" />
             </div>
           </div>

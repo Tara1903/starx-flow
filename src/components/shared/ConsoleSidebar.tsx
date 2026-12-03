@@ -198,20 +198,20 @@ export function ConsoleSidebar<SectionId extends string = string>({
           if (!forceExpanded) handleItemMouseLeave();
         }}
         className={cn(
-          "relative flex items-center rounded-xl transition-colors duration-150 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34d399]/70 select-none flex-shrink-0 border-0",
+          "relative flex items-center rounded-xl transition-colors duration-150 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-hover/70 select-none flex-shrink-0 border-0",
           collapsedView
             ? "w-11 h-11 justify-center mx-auto"
             : "w-full h-11 px-3.5 gap-3.5",
           isActive
-            ? "bg-[#1d2722] text-[#edf0ee] font-medium"
-            : "bg-[#121715] text-[#a1aaa4] hover:bg-[#19211d] hover:text-[#edf0ee]"
+            ? "bg-raised text-ink font-medium"
+            : "bg-surface text-ink-secondary hover:bg-raised hover:text-ink"
         )}
       >
         {isActive && (
           <motion.span
             layoutId={forceExpanded ? undefined : `${layoutIdPrefix}-active-bar`}
             transition={prefersReduced ? { duration: 0 } : navPillSpring}
-            className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full bg-[#34d399]"
+            className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full bg-action-hover"
             aria-hidden="true"
           />
         )}
@@ -220,13 +220,13 @@ export function ConsoleSidebar<SectionId extends string = string>({
           className={cn(
             "relative flex items-center justify-center flex-shrink-0 transition-colors",
             collapsedView ? "w-6 h-6" : "w-6 h-6",
-            isActive ? "text-[#34d399]" : "text-[#8e9992] group-hover:text-[#edf0ee]"
+            isActive ? "text-action-hover" : "text-[#8e9992] group-hover:text-ink"
           )}
         >
           <IconComp className="w-[20px] h-[20px]" strokeWidth={1.75} />
 
           {collapsedView && item.badge !== undefined && (
-            <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#1d2722] text-[#edf0ee] text-[10px] font-mono font-medium flex items-center justify-center leading-none tabular-nums">
+            <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-raised text-ink text-[10px] font-mono font-medium flex items-center justify-center leading-none tabular-nums">
               {item.badge === "Live" ? "·" : item.badge}
             </span>
           )}
@@ -241,8 +241,8 @@ export function ConsoleSidebar<SectionId extends string = string>({
                 className={cn(
                   "px-2 py-0.5 text-[11px] font-mono rounded-md ml-auto tabular-nums leading-tight whitespace-nowrap flex-shrink-0",
                   item.badge === "Live"
-                    ? "bg-[#34d399]/14 text-[#4cc38a]"
-                    : "bg-[#1c2420] text-[#a1aaa4]"
+                    ? "bg-action-hover/14 text-selected"
+                    : "bg-[#1c2420] text-ink-secondary"
                 )}
               >
                 {item.badge}
@@ -270,32 +270,32 @@ export function ConsoleSidebar<SectionId extends string = string>({
               animate={{ x: 0 }}
               exit={prefersReduced ? { opacity: 0 } : { x: -280 }}
               transition={{ duration: prefersReduced ? 0 : 0.2, ease: MOTION_EASE.premium }}
-              className="relative z-10 w-72 h-full bg-[#0c100e] border-r border-[#edf0ee]/[0.08] flex flex-col p-3.5 justify-between"
+              className="relative z-10 w-72 h-full bg-canvas-alt border-r border-divider flex flex-col p-3.5 justify-between"
               aria-label={mobileDrawer.ariaLabel}
             >
               <div className="flex flex-col flex-1 min-h-0">
                 <div className="flex items-center justify-between px-1 pb-3.5 mb-2">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-[#121715] flex items-center justify-center flex-shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-surface flex items-center justify-center flex-shrink-0">
                       <img src="/logo.svg" alt={brandTitle} className="w-5 h-5 object-contain" />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <p className="text-[14px] font-semibold text-[#edf0ee] truncate">{brandTitle}</p>
+                        <p className="text-[14px] font-semibold text-ink truncate">{brandTitle}</p>
                         {brandBadge && (
-                          <span className="px-1.5 py-0.5 text-[10px] font-medium rounded-md bg-[#34d399]/14 text-[#4cc38a] leading-none">
+                          <span className="px-1.5 py-0.5 text-[10px] font-medium rounded-md bg-action-hover/14 text-selected leading-none">
                             {brandBadge}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-[#8c9890] truncate">{brandSubtitle}</p>
+                      <p className="text-xs text-ink-muted truncate">{brandSubtitle}</p>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={mobileDrawer.onClose}
                     aria-label="Close navigation"
-                    className="w-8 h-8 rounded-lg bg-[#121715] hover:bg-[#19211d] flex items-center justify-center text-[#a1aaa4] hover:text-[#edf0ee] cursor-pointer"
+                    className="w-8 h-8 rounded-lg bg-surface hover:bg-raised flex items-center justify-center text-ink-secondary hover:text-ink cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -304,7 +304,7 @@ export function ConsoleSidebar<SectionId extends string = string>({
                 <nav className="flex-1 overflow-y-auto console-scroll flex flex-col gap-5 py-1">
                   {groups.map((group) => (
                     <div key={group.id} className="flex flex-col gap-2">
-                      <p className="text-xs font-medium text-[#8c9890] px-2">{group.title}</p>
+                      <p className="text-xs font-medium text-ink-muted px-2">{group.title}</p>
                       <div className="flex flex-col gap-2">
                         {group.items.map((item) =>
                           renderNavOption(item, group.title, { forceExpanded: true })
@@ -319,7 +319,7 @@ export function ConsoleSidebar<SectionId extends string = string>({
                 <button
                   type="button"
                   onClick={onLogout}
-                  className="w-full h-11 mt-3 px-3.5 rounded-xl bg-[#121715] hover:bg-[#e5484d]/12 text-[#f28b8e] text-sm font-medium transition-colors flex items-center gap-3 cursor-pointer"
+                  className="w-full h-11 mt-3 px-3.5 rounded-xl bg-surface hover:bg-state-error/12 text-state-error-ink text-sm font-medium transition-colors flex items-center gap-3 cursor-pointer"
                 >
                   <LogOut className="w-5 h-5" strokeWidth={1.75} />
                   <span>Sign out</span>
@@ -340,7 +340,7 @@ export function ConsoleSidebar<SectionId extends string = string>({
       >
         <div
           ref={asideContainerRef}
-          className="flex flex-col h-full rounded-2xl border border-[#edf0ee]/[0.08] bg-[#0c100e] relative justify-between"
+          className="flex flex-col h-full rounded-2xl border border-divider bg-canvas-alt relative justify-between"
         >
           {/* Header & Optional Collapsed Search Button */}
           <div className="flex flex-col flex-shrink-0">
@@ -369,7 +369,7 @@ export function ConsoleSidebar<SectionId extends string = string>({
                   onMouseLeave={() => {
                     if (isCollapsed) setTooltipState(null);
                   }}
-                  className="w-9 h-9 rounded-xl bg-[#121715] flex items-center justify-center flex-shrink-0 cursor-pointer"
+                  className="w-9 h-9 rounded-xl bg-surface flex items-center justify-center flex-shrink-0 cursor-pointer"
                 >
                   <img src="/logo.svg" alt={brandTitle} className="w-5 h-5 object-contain" />
                 </div>
@@ -377,16 +377,16 @@ export function ConsoleSidebar<SectionId extends string = string>({
                 {!isCollapsed && (
                   <div className="flex flex-col min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[14px] font-semibold text-[#edf0ee] tracking-[-0.01em] truncate">
+                      <span className="text-[14px] font-semibold text-ink tracking-[-0.01em] truncate">
                         {brandTitle}
                       </span>
                       {brandBadge && (
-                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-[#34d399]/14 text-[#4cc38a] leading-none whitespace-nowrap">
+                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-action-hover/14 text-selected leading-none whitespace-nowrap">
                           {brandBadge}
                         </span>
                       )}
                     </div>
-                    <span className="text-xs text-[#8c9890] truncate max-w-[152px] leading-tight mt-0.5">
+                    <span className="text-xs text-ink-muted truncate max-w-[152px] leading-tight mt-0.5">
                       {brandSubtitle}
                     </span>
                   </div>
@@ -399,9 +399,9 @@ export function ConsoleSidebar<SectionId extends string = string>({
                 aria-expanded={!isCollapsed}
                 aria-label={isCollapsed ? expandAriaLabel : collapseAriaLabel}
                 className={cn(
-                  "w-7 h-7 rounded-full bg-[#121715] hover:bg-[#19211d] flex items-center justify-center text-[#a1aaa4] hover:text-[#edf0ee] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34d399]/70",
+                  "w-7 h-7 rounded-full bg-surface hover:bg-raised flex items-center justify-center text-ink-secondary hover:text-ink transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-hover/70",
                   isCollapsed
-                    ? "absolute -right-3 top-4.5 z-50 border border-[#edf0ee]/[0.1]"
+                    ? "absolute -right-3 top-4.5 z-50 border border-divider/[0.1]"
                     : "relative flex-shrink-0"
                 )}
               >
@@ -433,7 +433,7 @@ export function ConsoleSidebar<SectionId extends string = string>({
                   }}
                   onMouseLeave={() => setTooltipState(null)}
                   aria-label={searchAriaLabel}
-                  className="w-11 h-11 rounded-xl bg-[#121715] hover:bg-[#19211d] flex items-center justify-center text-[#a1aaa4] hover:text-[#edf0ee] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34d399]/70"
+                  className="w-11 h-11 rounded-xl bg-surface hover:bg-raised flex items-center justify-center text-ink-secondary hover:text-ink transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-hover/70"
                 >
                   <Search className="w-[20px] h-[20px]" strokeWidth={1.75} />
                 </button>
@@ -460,7 +460,7 @@ export function ConsoleSidebar<SectionId extends string = string>({
                 )}
               >
                 {!isCollapsed && group.title && (
-                  <span className="text-xs font-medium text-[#8c9890] px-2 pt-1 whitespace-nowrap">
+                  <span className="text-xs font-medium text-ink-muted px-2 pt-1 whitespace-nowrap">
                     {group.title}
                   </span>
                 )}
@@ -474,18 +474,18 @@ export function ConsoleSidebar<SectionId extends string = string>({
           {/* Identical Unified Footer */}
           <div className="flex flex-col flex-shrink-0 p-3 gap-2">
             {!isCollapsed && footerLiveBanner && (
-              <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#121715] text-xs">
-                <span className="flex items-center gap-2 text-[#a1aaa4]">
+              <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-surface text-xs">
+                <span className="flex items-center gap-2 text-ink-secondary">
                   <span
                     className={cn(
                       "w-2 h-2 rounded-full",
-                      footerLiveBanner.isHealthy ? "bg-[#34d399]" : "bg-amber-400"
+                      footerLiveBanner.isHealthy ? "bg-action-hover" : "bg-amber-400"
                     )}
                     aria-hidden="true"
                   />
                   <span>{footerLiveBanner.label}</span>
                 </span>
-                <span className="font-mono text-[11px] text-[#8c9890]">
+                <span className="font-mono text-[11px] text-ink-muted">
                   {footerLiveBanner.statusText}
                 </span>
               </div>
@@ -496,7 +496,7 @@ export function ConsoleSidebar<SectionId extends string = string>({
                 "flex items-center rounded-xl transition-colors",
                 isCollapsed
                   ? "justify-center"
-                  : "justify-between px-2.5 py-2 bg-[#121715]"
+                  : "justify-between px-2.5 py-2 bg-surface"
               )}
             >
               <div
@@ -513,18 +513,18 @@ export function ConsoleSidebar<SectionId extends string = string>({
                 className="flex items-center gap-3 min-w-0 cursor-pointer"
               >
                 <div className="relative flex-shrink-0">
-                  <div className="w-9 h-9 rounded-xl bg-[#1d2722] flex items-center justify-center font-medium text-[#edf0ee] text-xs">
+                  <div className="w-9 h-9 rounded-xl bg-raised flex items-center justify-center font-medium text-ink text-xs">
                     {footerInitials}
                   </div>
-                  <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#34d399] ring-2 ring-[#0c100e]" />
+                  <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-action-hover ring-2 ring-canvas-alt" />
                 </div>
 
                 {!isCollapsed && (
                   <div className="flex flex-col min-w-0 max-w-[144px]">
-                    <span className="text-[13px] font-medium text-[#edf0ee] truncate leading-tight">
+                    <span className="text-[13px] font-medium text-ink truncate leading-tight">
                       {footerTitle}
                     </span>
-                    <span className="text-[11px] text-[#8c9890] truncate leading-tight tabular-nums mt-0.5">
+                    <span className="text-[11px] text-ink-muted truncate leading-tight tabular-nums mt-0.5">
                       {footerSubtitle}
                     </span>
                   </div>
@@ -535,7 +535,7 @@ export function ConsoleSidebar<SectionId extends string = string>({
                 <button
                   type="button"
                   onClick={onLogout}
-                  className="flex items-center justify-center text-[#8c9890] hover:text-[#f28b8e] p-2 rounded-lg hover:bg-[#e5484d]/12 transition-colors cursor-pointer flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34d399]/70"
+                  className="flex items-center justify-center text-ink-muted hover:text-state-error-ink p-2 rounded-lg hover:bg-state-error/12 transition-colors cursor-pointer flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-hover/70"
                   title="Sign out"
                   aria-label="Sign out"
                 >
@@ -555,11 +555,11 @@ export function ConsoleSidebar<SectionId extends string = string>({
                 exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -4 }}
                 transition={{ duration: prefersReduced ? 0 : 0.14, ease: MOTION_EASE.premium }}
                 style={{ top: tooltipState.top }}
-                className="absolute left-full ml-3 -translate-y-1/2 z-50 px-3 py-1.5 rounded-xl bg-[#121715] border border-[#edf0ee]/[0.1] text-xs font-medium text-[#edf0ee] whitespace-nowrap shadow-[0_12px_32px_rgba(0,0,0,0.65)] flex items-center gap-2 pointer-events-none select-none"
+                className="absolute left-full ml-3 -translate-y-1/2 z-50 px-3 py-1.5 rounded-xl bg-surface border border-divider/[0.1] text-xs font-medium text-ink whitespace-nowrap shadow-[0_12px_32px_rgba(0,0,0,0.65)] flex items-center gap-2 pointer-events-none select-none"
               >
                 <span>{tooltipState.label}</span>
                 {tooltipState.badge !== undefined && (
-                  <span className="text-[11px] font-mono text-[#4cc38a] tabular-nums">
+                  <span className="text-[11px] font-mono text-selected tabular-nums">
                     {tooltipState.badge}
                   </span>
                 )}
@@ -583,8 +583,8 @@ export function ConsoleSidebar<SectionId extends string = string>({
                 onMouseLeave={() => setFlyoutState(null)}
                 className="absolute left-full pl-3 z-50 select-none pointer-events-auto"
               >
-                <div className="p-2 rounded-2xl bg-[#0c100e] border border-[#edf0ee]/[0.1] shadow-[0_16px_40px_rgba(0,0,0,0.75)] min-w-[200px] flex flex-col gap-1.5">
-                  <p className="text-xs font-medium text-[#8c9890] px-2.5 py-1">
+                <div className="p-2 rounded-2xl bg-canvas-alt border border-divider/[0.1] shadow-[0_16px_40px_rgba(0,0,0,0.75)] min-w-[200px] flex flex-col gap-1.5">
+                  <p className="text-xs font-medium text-ink-muted px-2.5 py-1">
                     {flyoutState.item.label}
                   </p>
                   {flyoutState.item.subItems?.map((sub, sIdx) => (
@@ -595,10 +595,10 @@ export function ConsoleSidebar<SectionId extends string = string>({
                         sub.action();
                         setFlyoutState(null);
                       }}
-                      className="w-full text-left px-3 py-2 rounded-xl bg-[#121715] hover:bg-[#19211d] text-xs font-medium text-[#a1aaa4] hover:text-[#edf0ee] transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                      className="w-full text-left px-3 py-2 rounded-xl bg-surface hover:bg-raised text-xs font-medium text-ink-secondary hover:text-ink transition-colors flex items-center justify-between gap-2 cursor-pointer"
                     >
                       <span className="truncate">{sub.label}</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#8c9890]" />
+                      <ArrowRight className="w-3.5 h-3.5 text-ink-muted" />
                     </button>
                   ))}
                 </div>
@@ -618,21 +618,21 @@ export function ConsoleSidebar<SectionId extends string = string>({
                 onMouseEnter={() => setShowProfileFlyout(true)}
                 onMouseLeave={() => setShowProfileFlyout(false)}
               >
-                <div className="p-3 rounded-2xl bg-[#0c100e] border border-[#edf0ee]/[0.1] shadow-[0_16px_40px_rgba(0,0,0,0.75)] min-w-[200px] space-y-2.5">
+                <div className="p-3 rounded-2xl bg-canvas-alt border border-divider/[0.1] shadow-[0_16px_40px_rgba(0,0,0,0.75)] min-w-[200px] space-y-2.5">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-[#1d2722] flex items-center justify-center font-medium text-[#edf0ee] text-xs flex-shrink-0">
+                    <div className="w-8 h-8 rounded-xl bg-raised flex items-center justify-center font-medium text-ink text-xs flex-shrink-0">
                       {footerInitials}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-medium text-[#edf0ee] truncate">{footerTitle}</p>
-                      <p className="text-[11px] text-[#8c9890] truncate">{footerSubtitle}</p>
+                      <p className="text-xs font-medium text-ink truncate">{footerTitle}</p>
+                      <p className="text-[11px] text-ink-muted truncate">{footerSubtitle}</p>
                     </div>
                   </div>
                   {onLogout && (
                     <button
                       type="button"
                       onClick={onLogout}
-                      className="w-full px-3 py-2 rounded-xl bg-[#121715] hover:bg-[#e5484d]/12 text-xs font-medium text-[#f28b8e] transition-colors flex items-center gap-2 cursor-pointer"
+                      className="w-full px-3 py-2 rounded-xl bg-surface hover:bg-state-error/12 text-xs font-medium text-state-error-ink transition-colors flex items-center gap-2 cursor-pointer"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       <span>Sign out</span>

@@ -75,15 +75,15 @@ export default function SetupLayout({ children }: { children: React.ReactNode })
     (!isChannelConfigRoute && (isComplete || user.onboardingComplete))
   ) {
     return (
-      <div className="flex h-screen w-screen flex-col items-center justify-center bg-[#020a07] text-[#f0f5ef]">
+      <div className="flex h-screen w-screen flex-col items-center justify-center bg-canvas text-ink">
         <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
-        <p className="mt-4 text-xs font-semibold font-mono text-[#b8c9bd]/70 tracking-wider uppercase">Loading Onboarding...</p>
+        <p className="mt-4 text-xs font-semibold font-mono text-ink-secondary/70 tracking-wider uppercase">Loading Onboarding...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#020a07] text-[#f0f5ef] flex flex-col font-sans selection:bg-emerald-500/20 selection:text-emerald-400 relative overflow-hidden">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col font-sans selection:bg-emerald-500/20 selection:text-emerald-400 relative overflow-hidden">
       
       {/* Background Emerald Ambient Depth */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">

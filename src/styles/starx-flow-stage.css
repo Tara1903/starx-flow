@@ -1,9 +1,9 @@
 :root {
       --u: 1px;
-      --emerald-glow: #5eead4;
-      --mint-bright: #86efac;
-      --mint-core: #4ade80;
-      --forest-deep: #03110c;
+      --emerald-glow: var(--sx-integration);
+      --mint-bright: var(--sx-selected);
+      --mint-core: var(--sx-hover);
+      --forest-deep: var(--sx-canvas-alt);
     }
 
 
@@ -206,59 +206,59 @@
     .text-4xl { font-size: 2.25rem; line-height: 2.5rem; }
     .text-5xl { font-size: 3rem; line-height: 1.08; }
     .text-6xl { font-size: 3.75rem; line-height: 1.05; }
-    .text-white { color: #ffffff; }
-    .text-emerald-50 { color: #ecfdf5; }
-    .text-emerald-100 { color: #d1fae5; }
-    .text-emerald-100\/90 { color: rgba(209, 250, 229, 0.9); }
-    .text-emerald-100\/85 { color: rgba(209, 250, 229, 0.85); }
-    .text-emerald-100\/80 { color: rgba(209, 250, 229, 0.8); }
-    .text-emerald-100\/75 { color: rgba(209, 250, 229, 0.75); }
-    .text-emerald-200 { color: #a7f3d0; }
-    .text-emerald-200\/90 { color: rgba(167, 243, 208, 0.9); }
-    .text-emerald-200\/85 { color: rgba(167, 243, 208, 0.85); }
-    .text-emerald-200\/80 { color: rgba(167, 243, 208, 0.8); }
-    .text-emerald-200\/70 { color: rgba(167, 243, 208, 0.7); }
-    .text-emerald-200\/65 { color: rgba(167, 243, 208, 0.65); }
-    .text-emerald-200\/60 { color: rgba(167, 243, 208, 0.6); }
-    .text-emerald-300 { color: #6ee7b7; }
-    .text-emerald-300\/80 { color: rgba(110, 231, 183, 0.8); }
-    .text-emerald-400 { color: #34d399; }
-    .text-emerald-400\/90 { color: rgba(52, 211, 153, 0.9); }
-    .text-emerald-950 { color: #022c22; }
+    .text-white { color: var(--sx-text); }
+    .text-emerald-50 { color: var(--frosted-silver); }
+    .text-emerald-100 { color: var(--crystal-mint); }
+    .text-emerald-100\/90 { color: color-mix(in srgb, var(--crystal-mint) 90%, transparent); }
+    .text-emerald-100\/85 { color: color-mix(in srgb, var(--crystal-mint) 85%, transparent); }
+    .text-emerald-100\/80 { color: color-mix(in srgb, var(--crystal-mint) 80%, transparent); }
+    .text-emerald-100\/75 { color: color-mix(in srgb, var(--crystal-mint) 75%, transparent); }
+    .text-emerald-200 { color: var(--crystal-mint); }
+    .text-emerald-200\/90 { color: color-mix(in srgb, var(--crystal-mint) 90%, transparent); }
+    .text-emerald-200\/85 { color: color-mix(in srgb, var(--crystal-mint) 85%, transparent); }
+    .text-emerald-200\/80 { color: color-mix(in srgb, var(--crystal-mint) 80%, transparent); }
+    .text-emerald-200\/70 { color: color-mix(in srgb, var(--crystal-mint) 70%, transparent); }
+    .text-emerald-200\/65 { color: color-mix(in srgb, var(--crystal-mint) 65%, transparent); }
+    .text-emerald-200\/60 { color: color-mix(in srgb, var(--crystal-mint) 60%, transparent); }
+    .text-emerald-300 { color: var(--sx-selected); }
+    .text-emerald-300\/80 { color: color-mix(in srgb, var(--sx-selected) 80%, transparent); }
+    .text-emerald-400 { color: var(--sx-hover); }
+    .text-emerald-400\/90 { color: color-mix(in srgb, var(--sx-hover) 90%, transparent); }
+    .text-emerald-950 { color: var(--sx-glass); }
 
     /* Surfaces, Backgrounds & Borders */
     .bg-transparent { background-color: transparent; }
-    .bg-emerald-300 { background-color: #6ee7b7; }
-    .bg-emerald-400 { background-color: #34d399; }
-    .bg-emerald-500\/15 { background-color: rgba(16, 185, 129, 0.15); }
-    .bg-emerald-500\/25 { background-color: rgba(16, 185, 129, 0.25); }
-    .bg-emerald-900\/50 { background-color: rgba(6, 78, 59, 0.5); }
-    .bg-emerald-950\/40 { background-color: rgba(2, 44, 34, 0.4); }
-    .bg-emerald-950\/60 { background-color: rgba(2, 44, 34, 0.6); }
-    .bg-\[\#020c08\]\/85 { background-color: rgba(2, 12, 8, 0.85); }
-    .bg-\[\#04150f\]\/90 { background-color: rgba(4, 21, 15, 0.9); }
-    .bg-\[\#041610\]\/80 { background-color: rgba(4, 22, 16, 0.8); }
-    .bg-\[\#041710\]\/90 { background-color: rgba(4, 23, 16, 0.9); }
-    .bg-\[\#061c14\]\/90 { background-color: rgba(6, 28, 20, 0.9); }
+    .bg-emerald-300 { background-color: var(--sx-selected); }
+    .bg-emerald-400 { background-color: var(--sx-hover); }
+    .bg-emerald-500\/15 { background-color: color-mix(in srgb, var(--sx-action) 15%, transparent); }
+    .bg-emerald-500\/25 { background-color: color-mix(in srgb, var(--sx-action) 25%, transparent); }
+    .bg-emerald-900\/50 { background-color: color-mix(in srgb, var(--sx-border-strong) 50%, transparent); }
+    .bg-emerald-950\/40 { background-color: color-mix(in srgb, var(--sx-glass) 40%, transparent); }
+    .bg-emerald-950\/60 { background-color: color-mix(in srgb, var(--sx-glass) 60%, transparent); }
+    .bg-\[\#020c08\]\/85 { background-color: color-mix(in srgb, var(--sx-canvas) 85%, transparent); }
+    .bg-\[\#04150f\]\/90 { background-color: color-mix(in srgb, var(--sx-canvas-alt) 90%, transparent); }
+    .bg-\[\#041610\]\/80 { background-color: color-mix(in srgb, var(--sx-canvas-alt) 80%, transparent); }
+    .bg-\[\#041710\]\/90 { background-color: color-mix(in srgb, var(--sx-canvas-alt) 90%, transparent); }
+    .bg-\[\#061c14\]\/90 { background-color: color-mix(in srgb, var(--sx-surface) 90%, transparent); }
     /* .bg-gradient-to-br gradient direction handled natively by Tailwind v4 */
     .border-0 { border-width: 0; }
-    .border { border: 1px solid rgba(110, 231, 183, 0.28); }
-    .border-2 { border: 2px solid #03120c; }
-    .border-t { border-top: 1px solid rgba(16, 185, 129, 0.2); }
-    .border-b { border-bottom: 1px solid rgba(16, 185, 129, 0.2); }
-    .border-l { border-left: 1px solid rgba(16, 185, 129, 0.3); }
-    .border-emerald-400\/30 { border-color: rgba(52, 211, 153, 0.3); }
-    .border-emerald-400\/35 { border-color: rgba(52, 211, 153, 0.35); }
-    .border-emerald-400\/40 { border-color: rgba(52, 211, 153, 0.4); }
-    .border-emerald-400\/45 { border-color: rgba(52, 211, 153, 0.45); }
-    .border-emerald-400\/50 { border-color: rgba(52, 211, 153, 0.5); }
-    .border-emerald-400\/60 { border-color: rgba(52, 211, 153, 0.6); }
-    .border-emerald-500\/15 { border-color: rgba(16, 185, 129, 0.15); }
-    .border-emerald-500\/20 { border-color: rgba(16, 185, 129, 0.2); }
-    .border-emerald-500\/25 { border-color: rgba(16, 185, 129, 0.25); }
-    .border-emerald-500\/30 { border-color: rgba(16, 185, 129, 0.3); }
+    .border { border: 1px solid color-mix(in srgb, var(--sx-selected) 28%, transparent); }
+    .border-2 { border: 2px solid var(--sx-on-action); }
+    .border-t { border-top: 1px solid color-mix(in srgb, var(--sx-action) 20%, transparent); }
+    .border-b { border-bottom: 1px solid color-mix(in srgb, var(--sx-action) 20%, transparent); }
+    .border-l { border-left: 1px solid color-mix(in srgb, var(--sx-action) 30%, transparent); }
+    .border-emerald-400\/30 { border-color: color-mix(in srgb, var(--sx-hover) 30%, transparent); }
+    .border-emerald-400\/35 { border-color: color-mix(in srgb, var(--sx-hover) 35%, transparent); }
+    .border-emerald-400\/40 { border-color: color-mix(in srgb, var(--sx-hover) 40%, transparent); }
+    .border-emerald-400\/45 { border-color: color-mix(in srgb, var(--sx-hover) 45%, transparent); }
+    .border-emerald-400\/50 { border-color: color-mix(in srgb, var(--sx-hover) 50%, transparent); }
+    .border-emerald-400\/60 { border-color: color-mix(in srgb, var(--sx-hover) 60%, transparent); }
+    .border-emerald-500\/15 { border-color: color-mix(in srgb, var(--sx-action) 15%, transparent); }
+    .border-emerald-500\/20 { border-color: color-mix(in srgb, var(--sx-action) 20%, transparent); }
+    .border-emerald-500\/25 { border-color: color-mix(in srgb, var(--sx-action) 25%, transparent); }
+    .border-emerald-500\/30 { border-color: color-mix(in srgb, var(--sx-action) 30%, transparent); }
     .backdrop-blur-md { -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
-    .accent-emerald-400 { accent-color: #34d399; }
+    .accent-emerald-400 { accent-color: var(--sx-hover); }
     .max-w-\[85\%\] { max-width: 85%; }
     .max-w-\[88\%\] { max-width: 88%; }
 
@@ -312,8 +312,8 @@
       margin: 0;
       max-width: 100vw;
       padding: 0;
-      background-color: #020b08;
-      color: #f2fbf6;
+      background-color: var(--sx-canvas);
+      color: var(--sx-text);
       font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       overflow-x: hidden;
       min-height: 100vh;
@@ -333,7 +333,7 @@
       max-width: 100%;
       margin: 0 auto;
       position: relative;
-      background: radial-gradient(ellipse at 50% 18%, #09261b 0%, #020b08 75%);
+      background: radial-gradient(ellipse at 50% 18%, var(--sx-glass) 0%, var(--sx-canvas) 75%);
     }
 
     .starx-stage {
@@ -343,7 +343,7 @@
       position: relative;
       overflow: hidden;
       user-select: none;
-      background-color: #03100b;
+      background-color: var(--sx-canvas-alt);
     }
 
     /* 1 unit of --u equals 1 pixel in the 1440x2362 full-scale desktop coordinate space */
@@ -372,24 +372,25 @@
 
     /* Mint Gradient Primary Pill Button */
     .btn-mint-pill {
-      background: linear-gradient(180deg, #bcf8db 0%, #73dfaa 48%, #47ba82 100%);
-      color: #042115;
+      background: var(--sx-action);
+      color: var(--sx-on-action);
       font-weight: 600;
       white-space: nowrap;
-      border: calc(1.2 * var(--u)) solid rgba(210, 255, 232, 0.85);
+      border: calc(1.2 * var(--u)) solid color-mix(in srgb, var(--sx-text-support) 42%, transparent);
       box-shadow:
-        0 calc(5 * var(--u)) calc(26 * var(--u)) rgba(74, 222, 128, 0.5),
-        0 0 calc(14 * var(--u)) rgba(167, 243, 208, 0.45),
-        inset 0 calc(1.5 * var(--u)) calc(2.5 * var(--u)) rgba(255, 255, 255, 0.78);
+        0 calc(5 * var(--u)) calc(26 * var(--u)) color-mix(in srgb, var(--metallic-emerald) 24%, transparent),
+        0 0 calc(14 * var(--u)) color-mix(in srgb, var(--silver-mint) 14%, transparent),
+        inset 0 calc(1.5 * var(--u)) calc(2.5 * var(--u)) color-mix(in srgb, var(--frosted-silver) 45.24%, transparent);
       transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
       cursor: pointer;
     }
     .btn-mint-pill:hover {
+      background: var(--sx-hover);
       transform: translateY(calc(-2 * var(--u))) scale(1.02);
       box-shadow:
-        0 calc(8 * var(--u)) calc(32 * var(--u)) rgba(74, 222, 128, 0.72),
-        0 0 calc(20 * var(--u)) rgba(167, 243, 208, 0.65),
-        inset 0 calc(1.5 * var(--u)) calc(3 * var(--u)) rgba(255, 255, 255, 0.9);
+        0 calc(8 * var(--u)) calc(32 * var(--u)) color-mix(in srgb, var(--metallic-emerald) 32%, transparent),
+        0 0 calc(20 * var(--u)) color-mix(in srgb, var(--silver-mint) 18%, transparent),
+        inset 0 calc(1.5 * var(--u)) calc(3 * var(--u)) color-mix(in srgb, var(--frosted-silver) 52.2%, transparent);
       filter: brightness(1.05);
     }
     .btn-mint-pill:active {
@@ -398,24 +399,24 @@
 
     /* Dark Glass Pill Button */
     .btn-glass-pill {
-      background: linear-gradient(180deg, rgba(22, 54, 41, 0.58) 0%, rgba(8, 25, 18, 0.76) 100%);
-      color: #f0fdf6;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--sx-raised) 58%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 76%, transparent) 100%);
+      color: var(--frosted-silver);
       white-space: nowrap;
-      border: calc(1.2 * var(--u)) solid rgba(134, 239, 172, 0.38);
+      border: calc(1.2 * var(--u)) solid color-mix(in srgb, var(--sx-selected) 38%, transparent);
       box-shadow:
         0 calc(5 * var(--u)) calc(18 * var(--u)) rgba(0, 0, 0, 0.48),
-        inset 0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(255, 255, 255, 0.18);
+        inset 0 calc(1 * var(--u)) calc(2 * var(--u)) color-mix(in srgb, var(--frosted-silver) 10.44%, transparent);
       -webkit-backdrop-filter: blur(4px);
       backdrop-filter: blur(4px);
       transition: all 0.22s ease;
       cursor: pointer;
     }
     .btn-glass-pill:hover {
-      border-color: rgba(134, 239, 172, 0.75);
-      background: linear-gradient(180deg, rgba(32, 78, 58, 0.7) 0%, rgba(12, 38, 28, 0.85) 100%);
+      border-color: color-mix(in srgb, var(--sx-selected) 75%, transparent);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--sx-border-strong) 70%, transparent) 0%, color-mix(in srgb, var(--sx-glass) 85%, transparent) 100%);
       box-shadow:
-        0 calc(5 * var(--u)) calc(24 * var(--u)) rgba(74, 222, 128, 0.28),
-        inset 0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(255, 255, 255, 0.28);
+        0 calc(5 * var(--u)) calc(24 * var(--u)) color-mix(in srgb, var(--sx-hover) 28%, transparent),
+        inset 0 calc(1 * var(--u)) calc(2 * var(--u)) color-mix(in srgb, var(--frosted-silver) 16.24%, transparent);
       transform: translateY(calc(-1.5 * var(--u)));
     }
 
@@ -425,57 +426,57 @@
     }
     .mode-pure-css .glass-shell {
       background:
-        radial-gradient(ellipse 110% 80% at 50% -20%, rgba(255, 255, 255, 0.16) 0%, transparent 60%),
-        linear-gradient(145deg, rgba(20, 56, 42, 0.45) 0%, rgba(6, 20, 15, 0.72) 100%);
-      border: calc(1.4 * var(--u)) solid rgba(143, 255, 208, 0.32);
+        radial-gradient(ellipse 110% 80% at 50% -20%, color-mix(in srgb, var(--frosted-silver) 9.28%, transparent) 0%, transparent 60%),
+        linear-gradient(145deg, color-mix(in srgb, var(--sx-raised) 45%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 72%, transparent) 100%);
+      border: calc(1.4 * var(--u)) solid color-mix(in srgb, var(--silver-mint) 18.56%, transparent);
       box-shadow:
         0 calc(16 * var(--u)) calc(38 * var(--u)) rgba(0, 0, 0, 0.75),
-        inset 0 calc(1.5 * var(--u)) calc(1 * var(--u)) rgba(255, 255, 255, 0.75),
-        inset calc(1.5 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)) rgba(255, 255, 255, 0.45),
+        inset 0 calc(1.5 * var(--u)) calc(1 * var(--u)) color-mix(in srgb, var(--frosted-silver) 43.5%, transparent),
+        inset calc(1.5 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)) color-mix(in srgb, var(--frosted-silver) 26.1%, transparent),
         inset -calc(2 * var(--u)) -calc(2 * var(--u)) calc(5 * var(--u)) rgba(0, 0, 0, 0.75);
       -webkit-backdrop-filter: blur(5px) saturate(180%) contrast(105%);
       backdrop-filter: blur(5px) saturate(180%) contrast(105%);
     }
     .mode-hybrid .glass-shell {
       background:
-        radial-gradient(ellipse 110% 80% at 50% -20%, rgba(255, 255, 255, 0.18) 0%, transparent 60%),
-        radial-gradient(ellipse 85% 65% at 50% 40%, rgba(20, 52, 38, 0.28) 0%, rgba(8, 20, 15, 0.62) 60%, rgba(3, 9, 7, 0.82) 100%),
-        linear-gradient(145deg, rgba(22, 58, 44, 0.42) 0%, rgba(6, 18, 13, 0.75) 100%);
-      border: calc(1.2 * var(--u)) solid rgba(143, 255, 208, 0.32);
+        radial-gradient(ellipse 110% 80% at 50% -20%, color-mix(in srgb, var(--frosted-silver) 10.44%, transparent) 0%, transparent 60%),
+        radial-gradient(ellipse 85% 65% at 50% 40%, color-mix(in srgb, var(--sx-raised) 28%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 62%, transparent) 60%, color-mix(in srgb, var(--sx-canvas-alt) 82%, transparent) 100%),
+        linear-gradient(145deg, color-mix(in srgb, var(--sx-raised) 42%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 75%, transparent) 100%);
+      border: calc(1.2 * var(--u)) solid color-mix(in srgb, var(--silver-mint) 18.56%, transparent);
       box-shadow:
         0 calc(18 * var(--u)) calc(44 * var(--u)) -calc(4 * var(--u)) rgba(0, 0, 0, 0.82),
-        0 0 calc(24 * var(--u)) rgba(40, 223, 160, 0.14),
-        inset 0 calc(1.5 * var(--u)) calc(1 * var(--u)) rgba(255, 255, 255, 0.80),
-        inset calc(1.5 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)) rgba(255, 255, 255, 0.50),
+        0 0 calc(24 * var(--u)) color-mix(in srgb, var(--metallic-emerald) 8.12%, transparent),
+        inset 0 calc(1.5 * var(--u)) calc(1 * var(--u)) color-mix(in srgb, var(--frosted-silver) 46.4%, transparent),
+        inset calc(1.5 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)) color-mix(in srgb, var(--frosted-silver) 29%, transparent),
         inset -calc(2.5 * var(--u)) -calc(2.5 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.82),
-        inset 0 0 calc(24 * var(--u)) calc(3 * var(--u)) rgba(2, 12, 8, 0.70);
+        inset 0 0 calc(24 * var(--u)) calc(3 * var(--u)) color-mix(in srgb, var(--sx-canvas) 70%, transparent);
       -webkit-backdrop-filter: blur(5px) saturate(185%) contrast(106%);
       backdrop-filter: blur(5px) saturate(185%) contrast(106%);
     }
     .glass-shell:hover {
-      border-color: rgba(143, 255, 208, 0.5);
-      box-shadow: 0 0 calc(26 * var(--u)) rgba(40, 223, 160, 0.20);
+      border-color: color-mix(in srgb, var(--silver-mint) 29%, transparent);
+      box-shadow: 0 0 calc(26 * var(--u)) color-mix(in srgb, var(--metallic-emerald) 11.6%, transparent);
     }
 
     /* Interactive Slot Pill inside WhatsApp Cards */
     .wa-slot-pill {
-      background: linear-gradient(90deg, rgba(32, 96, 66, 0.72) 0%, rgba(20, 68, 46, 0.72) 100%);
-      border: calc(1.1 * var(--u)) solid rgba(110, 231, 183, 0.38);
-      color: #e6f9ef;
+      background: linear-gradient(90deg, color-mix(in srgb, var(--sx-border-strong) 72%, transparent) 0%, color-mix(in srgb, var(--sx-raised) 72%, transparent) 100%);
+      border: calc(1.1 * var(--u)) solid color-mix(in srgb, var(--sx-selected) 38%, transparent);
+      color: var(--sx-text-support);
       white-space: nowrap;
       transition: all 0.2s ease;
       cursor: pointer;
     }
     .wa-slot-pill:hover {
-      background: linear-gradient(90deg, rgba(48, 138, 94, 0.85) 0%, rgba(30, 98, 66, 0.85) 100%);
-      border-color: rgba(134, 239, 172, 0.78);
+      background: linear-gradient(90deg, color-mix(in srgb, var(--metallic-emerald) 85%, transparent) 0%, color-mix(in srgb, var(--sx-border-strong) 85%, transparent) 100%);
+      border-color: color-mix(in srgb, var(--sx-selected) 78%, transparent);
       transform: scale(1.02);
     }
     .wa-slot-pill.active {
-      background: linear-gradient(90deg, rgba(62, 168, 114, 0.9) 0%, rgba(38, 122, 82, 0.9) 100%);
-      border-color: #86efac;
-      color: #ffffff;
-      box-shadow: 0 0 calc(14 * var(--u)) rgba(74, 222, 128, 0.5);
+      background: var(--sx-selected);
+      border-color: var(--sx-selected);
+      color: var(--sx-on-action);
+      box-shadow: 0 0 calc(14 * var(--u)) color-mix(in srgb, var(--metallic-emerald) 24%, transparent);
     }
 
     /* Calendar Date Cell */
@@ -486,17 +487,17 @@
       border-radius: 999px;
       cursor: pointer;
       transition: all 0.18s ease;
-      color: rgba(215, 240, 228, 0.85);
+      color: color-mix(in srgb, var(--sx-text-support) 85%, transparent);
     }
     .cal-day:hover {
-      background: rgba(74, 222, 128, 0.28);
-      color: #ffffff;
+      background: color-mix(in srgb, var(--sx-hover) 28%, transparent);
+      color: var(--sx-text);
     }
     .cal-day.active {
-      background: radial-gradient(circle at 35% 30%, #bbf7d0 0%, #4ade80 65%, #22c55e 100%);
-      color: #032214;
+      background: radial-gradient(circle at 35% 30%, var(--crystal-mint) 0%, var(--sx-hover) 65%, var(--sx-action) 100%);
+      color: var(--sx-surface);
       font-weight: 700;
-      box-shadow: 0 0 calc(14 * var(--u)) #4ade80, 0 0 calc(5 * var(--u)) #ffffff;
+      box-shadow: 0 0 calc(14 * var(--u)) var(--sx-hover), 0 0 calc(5 * var(--u)) var(--sx-text);
       transform: scale(1.14);
     }
 
@@ -508,38 +509,38 @@
 
     /* Orbital Node Circle - Subdued, architectural elegance */
     .orbital-node-btn {
-      background: radial-gradient(circle at 35% 25%, rgba(20, 60, 42, 0.75) 0%, rgba(6, 22, 16, 0.88) 100%);
-      border: calc(1.2 * var(--u)) solid rgba(110, 231, 183, 0.28);
+      background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--sx-raised) 75%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 88%, transparent) 100%);
+      border: calc(1.2 * var(--u)) solid color-mix(in srgb, var(--sx-selected) 28%, transparent);
       box-shadow:
         0 calc(8 * var(--u)) calc(20 * var(--u)) rgba(0, 0, 0, 0.6),
-        inset 0 1px 1px rgba(255, 255, 255, 0.18);
+        inset 0 1px 1px color-mix(in srgb, var(--frosted-silver) 10.44%, transparent);
       transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
       cursor: pointer;
     }
     .orbital-node-btn:hover,
     .orbital-node-btn.active {
       transform: scale(1.08);
-      border-color: rgba(110, 231, 183, 0.65);
+      border-color: color-mix(in srgb, var(--sx-selected) 65%, transparent);
       box-shadow:
         0 calc(10 * var(--u)) calc(24 * var(--u)) rgba(0, 0, 0, 0.7),
-        0 0 calc(18 * var(--u)) rgba(74, 222, 128, 0.35),
-        inset 0 1px 2px rgba(255, 255, 255, 0.35);
+        0 0 calc(18 * var(--u)) color-mix(in srgb, var(--sx-hover) 35%, transparent),
+        inset 0 1px 2px color-mix(in srgb, var(--frosted-silver) 20.3%, transparent);
     }
 
     /* Refined Challenge Card — Elegant, unified obsidian-emerald surface with zero redundant compositor blur */
     .challenge-card {
       cursor: pointer;
-      background: linear-gradient(150deg, rgba(8, 28, 20, 0.92) 0%, rgba(4, 15, 11, 0.96) 100%) !important;
+      background: linear-gradient(150deg, color-mix(in srgb, var(--sx-surface) 92%, transparent) 0%, color-mix(in srgb, var(--sx-canvas) 96%, transparent) 100%) !important;
       -webkit-backdrop-filter: none !important;
       backdrop-filter: none !important;
-      border: calc(1 * var(--u)) solid rgba(110, 231, 183, 0.18) !important;
-      box-shadow: 0 calc(12 * var(--u)) calc(30 * var(--u)) rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+      border: calc(1 * var(--u)) solid color-mix(in srgb, var(--sx-selected) 18%, transparent) !important;
+      box-shadow: 0 calc(12 * var(--u)) calc(30 * var(--u)) rgba(0, 0, 0, 0.65), inset 0 1px 0 color-mix(in srgb, var(--frosted-silver) 4.64%, transparent) !important;
       transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .challenge-card:hover,
     .challenge-card.active {
-      border-color: rgba(110, 231, 183, 0.45) !important;
-      box-shadow: 0 calc(16 * var(--u)) calc(38 * var(--u)) rgba(0, 0, 0, 0.75), 0 0 calc(20 * var(--u)) rgba(16, 185, 129, 0.18) !important;
+      border-color: color-mix(in srgb, var(--sx-selected) 45%, transparent) !important;
+      box-shadow: 0 calc(16 * var(--u)) calc(38 * var(--u)) rgba(0, 0, 0, 0.75), 0 0 calc(20 * var(--u)) color-mix(in srgb, var(--sx-action) 18%, transparent) !important;
       transform: translateY(calc(-3 * var(--u))) !important;
     }
 
@@ -548,20 +549,20 @@
       transition: all 0.22s ease;
       cursor: pointer;
       white-space: nowrap;
-      color: rgba(215, 238, 226, 0.84);
+      color: color-mix(in srgb, var(--sx-text-support) 84%, transparent);
       border: calc(1.2 * var(--u)) solid transparent;
     }
     .workflow-tab:hover {
-      color: #ffffff;
-      background: rgba(34, 88, 64, 0.38);
+      color: var(--sx-text);
+      background: color-mix(in srgb, var(--sx-border-strong) 38%, transparent);
     }
     .workflow-tab.active {
-      background: linear-gradient(90deg, rgba(28, 86, 60, 0.88) 0%, rgba(16, 56, 39, 0.88) 100%);
-      border: calc(1.4 * var(--u)) solid rgba(110, 231, 183, 0.8);
-      color: #ffffff;
+      background: linear-gradient(90deg, color-mix(in srgb, var(--sx-border-strong) 88%, transparent) 0%, color-mix(in srgb, var(--sx-raised) 88%, transparent) 100%);
+      border: calc(1.4 * var(--u)) solid color-mix(in srgb, var(--sx-selected) 80%, transparent);
+      color: var(--sx-text);
       box-shadow:
-        0 0 calc(20 * var(--u)) rgba(52, 211, 153, 0.4),
-        inset 0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(255, 255, 255, 0.25);
+        0 0 calc(20 * var(--u)) color-mix(in srgb, var(--sx-hover) 40%, transparent),
+        inset 0 calc(1 * var(--u)) calc(2 * var(--u)) color-mix(in srgb, var(--frosted-silver) 14.5%, transparent);
     }
 
     @keyframes pulseGlow {
@@ -589,30 +590,30 @@
       overflow-x: hidden;
       max-width: 100%;
       background:
-        radial-gradient(ellipse 80% 35% at 50% 0%, rgba(16, 86, 58, 0.38) 0%, transparent 70%),
-        radial-gradient(ellipse 70% 30% at 85% 28%, rgba(20, 98, 66, 0.25) 0%, transparent 70%),
-        radial-gradient(ellipse 70% 30% at 15% 62%, rgba(16, 82, 55, 0.25) 0%, transparent 70%),
-        linear-gradient(180deg, #03100b 0%, #020b08 45%, #03120c 85%, #010705 100%);
-      border-top: 1px solid rgba(110, 231, 183, 0.22);
+        radial-gradient(ellipse 80% 35% at 50% 0%, color-mix(in srgb, var(--sx-border-strong) 38%, transparent) 0%, transparent 70%),
+        radial-gradient(ellipse 70% 30% at 85% 28%, color-mix(in srgb, var(--sx-border-strong) 25%, transparent) 0%, transparent 70%),
+        radial-gradient(ellipse 70% 30% at 15% 62%, color-mix(in srgb, var(--sx-border-strong) 25%, transparent) 0%, transparent 70%),
+        linear-gradient(180deg, var(--sx-canvas-alt) 0%, var(--sx-canvas) 45%, var(--sx-on-action) 85%, var(--sx-canvas) 100%);
+      border-top: 1px solid color-mix(in srgb, var(--sx-selected) 22%, transparent);
     }
 
     .spatial-glass-card {
       background:
-        radial-gradient(ellipse 110% 80% at 50% -20%, rgba(255, 255, 255, 0.16) 0%, transparent 60%),
-        radial-gradient(ellipse 85% 65% at 50% 40%, rgba(20, 52, 38, 0.28) 0%, rgba(8, 20, 15, 0.62) 60%, rgba(3, 9, 7, 0.82) 100%),
-        linear-gradient(155deg, rgba(24, 58, 42, 0.38) 0%, rgba(9, 22, 16, 0.55) 55%, rgba(4, 11, 8, 0.76) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+        radial-gradient(ellipse 110% 80% at 50% -20%, color-mix(in srgb, var(--frosted-silver) 9.28%, transparent) 0%, transparent 60%),
+        radial-gradient(ellipse 85% 65% at 50% 40%, color-mix(in srgb, var(--sx-raised) 28%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 62%, transparent) 60%, color-mix(in srgb, var(--sx-canvas-alt) 82%, transparent) 100%),
+        linear-gradient(155deg, color-mix(in srgb, var(--sx-raised) 38%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 55%, transparent) 55%, color-mix(in srgb, var(--sx-canvas) 76%, transparent) 100%);
+      border: 1px solid color-mix(in srgb, var(--frosted-silver) 8.7%, transparent);
       box-shadow:
         0 20px 50px -10px rgba(0, 0, 0, 0.85),
         0 8px 20px -4px rgba(0, 0, 0, 0.55),
-        0 0 36px rgba(40, 223, 160, 0.16),
-        inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.80),
-        inset 1.5px 2px 2px -0.5px rgba(255, 255, 255, 0.50),
-        inset 2.5px 1.5px 6px -1px rgba(0, 217, 255, 0.22),
-        inset 1.5px 2.5px 10px -2px rgba(143, 255, 208, 0.32),
+        0 0 36px color-mix(in srgb, var(--metallic-emerald) 9.28%, transparent),
+        inset 0 1.5px 1px 0 color-mix(in srgb, var(--frosted-silver) 46.4%, transparent),
+        inset 1.5px 2px 2px -0.5px color-mix(in srgb, var(--frosted-silver) 29%, transparent),
+        inset 2.5px 1.5px 6px -1px color-mix(in srgb, var(--metallic-emerald) 12.76%, transparent),
+        inset 1.5px 2.5px 10px -2px color-mix(in srgb, var(--silver-mint) 18.56%, transparent),
         inset -2.5px -3px 8px -1px rgba(0, 0, 0, 0.85),
-        inset -1.5px -1.5px 3px 0 rgba(40, 223, 160, 0.28),
-        inset 0 0 28px 3px rgba(2, 12, 8, 0.75);
+        inset -1.5px -1.5px 3px 0 color-mix(in srgb, var(--metallic-emerald) 16.24%, transparent),
+        inset 0 0 28px 3px color-mix(in srgb, var(--sx-canvas) 75%, transparent);
       -webkit-backdrop-filter: blur(5px) brightness(1.05) contrast(1.05) saturate(185%);
       backdrop-filter: blur(5px) brightness(1.05) contrast(1.05) saturate(185%);
       transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, background-color 0.22s ease;
@@ -625,8 +626,8 @@
       border-radius: inherit;
       background: radial-gradient(
         480px circle at var(--glass-light-x, 50%) var(--glass-light-y, 20%),
-        rgba(255, 255, 255, 0.14) 0%,
-        rgba(143, 255, 208, 0.06) 35%,
+        color-mix(in srgb, var(--frosted-silver) 8.12%, transparent) 0%,
+        color-mix(in srgb, var(--silver-mint) 3.48%, transparent) 35%,
         transparent 70%
       );
       pointer-events: none;
@@ -636,24 +637,24 @@
       z-index: 1;
     }
     .spatial-glass-card:hover {
-      border-color: rgba(143, 255, 208, 0.40);
+      border-color: color-mix(in srgb, var(--silver-mint) 23.2%, transparent);
       box-shadow:
         0 26px 64px -10px rgba(0, 0, 0, 0.92),
         0 10px 24px -4px rgba(0, 0, 0, 0.65),
-        0 0 45px rgba(40, 223, 160, 0.22),
-        inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.95),
-        inset 2px 2.5px 2px -0.5px rgba(255, 255, 255, 0.70),
-        inset 3px 2px 8px -1px rgba(0, 217, 255, 0.28),
-        inset 2px 3.5px 14px -2px rgba(143, 255, 208, 0.42),
+        0 0 45px color-mix(in srgb, var(--metallic-emerald) 12.76%, transparent),
+        inset 0 1.5px 1px 0 color-mix(in srgb, var(--frosted-silver) 55.1%, transparent),
+        inset 2px 2.5px 2px -0.5px color-mix(in srgb, var(--frosted-silver) 40.6%, transparent),
+        inset 3px 2px 8px -1px color-mix(in srgb, var(--metallic-emerald) 16.24%, transparent),
+        inset 2px 3.5px 14px -2px color-mix(in srgb, var(--silver-mint) 24.36%, transparent),
         inset -2.5px -3px 8px -1px rgba(0, 0, 0, 0.90),
-        inset -1.5px -1.5px 3px 0 rgba(40, 223, 160, 0.35),
-        inset 0 0 32px 4px rgba(2, 12, 8, 0.82);
+        inset -1.5px -1.5px 3px 0 color-mix(in srgb, var(--metallic-emerald) 20.3%, transparent),
+        inset 0 0 32px 4px color-mix(in srgb, var(--sx-canvas) 82%, transparent);
     }
 
     .spatial-pedestal-line {
       height: 1px;
-      background: linear-gradient(90deg, transparent 0%, rgba(110, 231, 183, 0.55) 50%, transparent 100%);
-      box-shadow: 0 0 16px rgba(74, 222, 128, 0.45);
+      background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--sx-selected) 55%, transparent) 50%, transparent 100%);
+      box-shadow: 0 0 16px color-mix(in srgb, var(--sx-hover) 45%, transparent);
     }
 
     .eyebrow-emerald {
@@ -661,7 +662,7 @@
       font-weight: 600;
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: #6ee7a8;
+      color: var(--sx-selected);
     }
 
   
@@ -683,8 +684,8 @@
       z-index: 2;
       pointer-events: none;
       background:
-        radial-gradient(circle calc(280 * var(--u)) at var(--pointer-x, 68%) var(--pointer-y, 24%), rgba(110, 231, 183, 0.16) 0%, rgba(16, 185, 129, 0.05) 45%, transparent 75%),
-        radial-gradient(ellipse 42% 22% at 66% 18%, rgba(74, 222, 128, 0.18) 0%, transparent 70%);
+        radial-gradient(circle calc(280 * var(--u)) at var(--pointer-x, 68%) var(--pointer-y, 24%), color-mix(in srgb, var(--sx-selected) 16%, transparent) 0%, color-mix(in srgb, var(--sx-action) 5%, transparent) 45%, transparent 75%),
+        radial-gradient(ellipse 42% 22% at 66% 18%, color-mix(in srgb, var(--sx-hover) 18%, transparent) 0%, transparent 70%);
       mix-blend-mode: screen;
       animation: portalAuroraPulse 5.5s infinite alternate ease-in-out;
       will-change: transform, opacity;
@@ -708,19 +709,19 @@
     /* 2. Scene 1 — Hero Floating 3D Interface Panels (Volumetric 3D Liquid Glass with Low-Blur Optics) */
     #hero-whatsapp-card {
       background:
-        radial-gradient(ellipse 110% 80% at 50% -20%, rgba(255, 255, 255, 0.22) 0%, transparent 60%),
-        radial-gradient(ellipse 85% 65% at 50% 40%, rgba(20, 52, 38, 0.32) 0%, rgba(8, 20, 15, 0.65) 60%, rgba(3, 9, 7, 0.85) 100%),
-        linear-gradient(150deg, rgba(24, 60, 44, 0.45) 0%, rgba(6, 20, 14, 0.75) 100%);
-      border: calc(1.3 * var(--u)) solid rgba(143, 255, 208, 0.35);
+        radial-gradient(ellipse 110% 80% at 50% -20%, color-mix(in srgb, var(--frosted-silver) 12.76%, transparent) 0%, transparent 60%),
+        radial-gradient(ellipse 85% 65% at 50% 40%, color-mix(in srgb, var(--sx-raised) 32%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 65%, transparent) 60%, color-mix(in srgb, var(--sx-canvas-alt) 85%, transparent) 100%),
+        linear-gradient(150deg, color-mix(in srgb, var(--sx-raised) 45%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 75%, transparent) 100%);
+      border: calc(1.3 * var(--u)) solid color-mix(in srgb, var(--silver-mint) 20.3%, transparent);
       box-shadow:
         0 calc(24 * var(--u)) calc(54 * var(--u)) -calc(6 * var(--u)) rgba(0, 0, 0, 0.85),
-        0 0 calc(28 * var(--u)) rgba(40, 223, 160, 0.16),
-        inset 0 calc(1.5 * var(--u)) calc(1 * var(--u)) 0 rgba(255, 255, 255, 0.85),
-        inset calc(1.5 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)) -calc(0.5 * var(--u)) rgba(255, 255, 255, 0.55),
-        inset calc(2.5 * var(--u)) calc(1.5 * var(--u)) calc(6 * var(--u)) -calc(1 * var(--u)) rgba(0, 217, 255, 0.22),
-        inset calc(1.5 * var(--u)) calc(2.5 * var(--u)) calc(10 * var(--u)) -calc(2 * var(--u)) rgba(143, 255, 208, 0.32),
+        0 0 calc(28 * var(--u)) color-mix(in srgb, var(--metallic-emerald) 9.28%, transparent),
+        inset 0 calc(1.5 * var(--u)) calc(1 * var(--u)) 0 color-mix(in srgb, var(--frosted-silver) 49.3%, transparent),
+        inset calc(1.5 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)) -calc(0.5 * var(--u)) color-mix(in srgb, var(--frosted-silver) 31.9%, transparent),
+        inset calc(2.5 * var(--u)) calc(1.5 * var(--u)) calc(6 * var(--u)) -calc(1 * var(--u)) color-mix(in srgb, var(--metallic-emerald) 12.76%, transparent),
+        inset calc(1.5 * var(--u)) calc(2.5 * var(--u)) calc(10 * var(--u)) -calc(2 * var(--u)) color-mix(in srgb, var(--silver-mint) 18.56%, transparent),
         inset -calc(2.5 * var(--u)) -calc(3 * var(--u)) calc(8 * var(--u)) -calc(1 * var(--u)) rgba(0, 0, 0, 0.85),
-        inset 0 0 calc(28 * var(--u)) calc(3 * var(--u)) rgba(2, 12, 8, 0.75);
+        inset 0 0 calc(28 * var(--u)) calc(3 * var(--u)) color-mix(in srgb, var(--sx-canvas) 75%, transparent);
       -webkit-backdrop-filter: blur(5px) saturate(190%) contrast(106%) brightness(1.05);
       backdrop-filter: blur(5px) saturate(190%) contrast(106%) brightness(1.05);
       z-index: 18;
@@ -738,17 +739,17 @@
 
     #hero-bookings-tablet {
       background:
-        radial-gradient(ellipse 110% 80% at 50% -20%, rgba(255, 255, 255, 0.18) 0%, transparent 60%),
-        radial-gradient(ellipse 85% 65% at 50% 40%, rgba(18, 48, 35, 0.28) 0%, rgba(6, 18, 13, 0.65) 60%, rgba(2, 8, 6, 0.88) 100%),
-        linear-gradient(155deg, rgba(20, 54, 38, 0.42) 0%, rgba(5, 16, 11, 0.78) 100%);
-      border: calc(1.3 * var(--u)) solid rgba(143, 255, 208, 0.30);
+        radial-gradient(ellipse 110% 80% at 50% -20%, color-mix(in srgb, var(--frosted-silver) 10.44%, transparent) 0%, transparent 60%),
+        radial-gradient(ellipse 85% 65% at 50% 40%, color-mix(in srgb, var(--sx-raised) 28%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 65%, transparent) 60%, color-mix(in srgb, var(--sx-canvas) 88%, transparent) 100%),
+        linear-gradient(155deg, color-mix(in srgb, var(--sx-raised) 42%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 78%, transparent) 100%);
+      border: calc(1.3 * var(--u)) solid color-mix(in srgb, var(--silver-mint) 17.4%, transparent);
       border-radius: calc(26 * var(--u));
       box-shadow:
         0 calc(20 * var(--u)) calc(48 * var(--u)) rgba(0, 0, 0, 0.80),
-        inset 0 calc(1.5 * var(--u)) calc(1 * var(--u)) rgba(255, 255, 255, 0.75),
-        inset calc(1.5 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)) rgba(255, 255, 255, 0.45),
+        inset 0 calc(1.5 * var(--u)) calc(1 * var(--u)) color-mix(in srgb, var(--frosted-silver) 43.5%, transparent),
+        inset calc(1.5 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)) color-mix(in srgb, var(--frosted-silver) 26.1%, transparent),
         inset -calc(2.5 * var(--u)) -calc(2.5 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.80),
-        inset 0 0 calc(24 * var(--u)) calc(3 * var(--u)) rgba(2, 12, 8, 0.72);
+        inset 0 0 calc(24 * var(--u)) calc(3 * var(--u)) color-mix(in srgb, var(--sx-canvas) 72%, transparent);
       -webkit-backdrop-filter: blur(5px) saturate(185%) contrast(105%);
       backdrop-filter: blur(5px) saturate(185%) contrast(105%);
       z-index: 16;
@@ -767,12 +768,12 @@
     /* Supporting Side Panels (Steady resting geometry, subtle pointer parallax) */
     #hero-ai-card {
       background:
-        radial-gradient(ellipse 110% 80% at 50% -20%, rgba(255, 255, 255, 0.15) 0%, transparent 60%),
-        linear-gradient(150deg, rgba(16, 44, 32, 0.40) 0%, rgba(4, 14, 10, 0.75) 100%);
-      border: calc(1 * var(--u)) solid rgba(143, 255, 208, 0.24);
+        radial-gradient(ellipse 110% 80% at 50% -20%, color-mix(in srgb, var(--frosted-silver) 8.7%, transparent) 0%, transparent 60%),
+        linear-gradient(150deg, color-mix(in srgb, var(--sx-glass) 40%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 75%, transparent) 100%);
+      border: calc(1 * var(--u)) solid color-mix(in srgb, var(--silver-mint) 13.92%, transparent);
       box-shadow:
         0 calc(14 * var(--u)) calc(36 * var(--u)) rgba(0, 0, 0, 0.75),
-        inset 0 calc(1.5 * var(--u)) calc(1 * var(--u)) rgba(255, 255, 255, 0.65),
+        inset 0 calc(1.5 * var(--u)) calc(1 * var(--u)) color-mix(in srgb, var(--frosted-silver) 37.7%, transparent),
         inset -calc(2 * var(--u)) -calc(2 * var(--u)) calc(4 * var(--u)) rgba(0, 0, 0, 0.70);
       -webkit-backdrop-filter: blur(4px) saturate(175%) contrast(104%);
       backdrop-filter: blur(4px) saturate(175%) contrast(104%);
@@ -783,12 +784,12 @@
 
     #hero-customer-card {
       background:
-        radial-gradient(ellipse 110% 80% at 50% -20%, rgba(255, 255, 255, 0.15) 0%, transparent 60%),
-        linear-gradient(150deg, rgba(16, 44, 32, 0.40) 0%, rgba(4, 14, 10, 0.75) 100%);
-      border: calc(1 * var(--u)) solid rgba(143, 255, 208, 0.24);
+        radial-gradient(ellipse 110% 80% at 50% -20%, color-mix(in srgb, var(--frosted-silver) 8.7%, transparent) 0%, transparent 60%),
+        linear-gradient(150deg, color-mix(in srgb, var(--sx-glass) 40%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 75%, transparent) 100%);
+      border: calc(1 * var(--u)) solid color-mix(in srgb, var(--silver-mint) 13.92%, transparent);
       box-shadow:
         0 calc(14 * var(--u)) calc(36 * var(--u)) rgba(0, 0, 0, 0.75),
-        inset 0 calc(1.5 * var(--u)) calc(1 * var(--u)) rgba(255, 255, 255, 0.65),
+        inset 0 calc(1.5 * var(--u)) calc(1 * var(--u)) color-mix(in srgb, var(--frosted-silver) 37.7%, transparent),
         inset -calc(2 * var(--u)) -calc(2 * var(--u)) calc(4 * var(--u)) rgba(0, 0, 0, 0.70);
       -webkit-backdrop-filter: blur(4px) saturate(175%) contrast(104%);
       backdrop-filter: blur(4px) saturate(175%) contrast(104%);
@@ -806,8 +807,8 @@
     /* Central 3D Glass Orb organic levitation (composited transform + opacity only) */
     #btn-center-orb {
       animation: centerOrbLevitate 4.2s infinite ease-in-out;
-      background: radial-gradient(circle at 50% 50%, rgba(110, 231, 183, 0.22) 0%, rgba(16, 185, 129, 0.05) 48%, transparent 70%);
-      box-shadow: 0 0 calc(28 * var(--u)) rgba(74, 222, 128, 0.42), inset 0 0 calc(14 * var(--u)) rgba(167, 243, 208, 0.32);
+      background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--sx-selected) 22%, transparent) 0%, color-mix(in srgb, var(--sx-action) 5%, transparent) 48%, transparent 70%);
+      box-shadow: 0 0 calc(28 * var(--u)) color-mix(in srgb, var(--sx-hover) 42%, transparent), inset 0 0 calc(14 * var(--u)) color-mix(in srgb, var(--crystal-mint) 32%, transparent);
       border-radius: 9999px;
       border: 0;
       will-change: transform, opacity;
@@ -847,7 +848,7 @@
       width: 4.5px;
       height: 4.5px;
       border-radius: 9999px;
-      background-color: #6ee7b7;
+      background-color: var(--sx-selected);
       animation: sxTypingBounce 1s infinite ease-in-out;
     }
 
@@ -895,8 +896,8 @@
     #capabilities-section button.glass-shell:hover,
     #capabilities-section button.glass-shell:focus-visible {
       transform: translate3d(0, -6px, 0) scale(1.03);
-      border-color: rgba(134, 239, 172, 0.78);
-      box-shadow: 0 12px 30px rgba(16, 185, 129, 0.32), inset 0 1px 3px rgba(255, 255, 255, 0.35);
+      border-color: color-mix(in srgb, var(--sx-selected) 78%, transparent);
+      box-shadow: 0 12px 30px color-mix(in srgb, var(--sx-action) 32%, transparent), inset 0 1px 3px color-mix(in srgb, var(--frosted-silver) 20.3%, transparent);
     }
 
     /* 6. Scene 5 — Pricing Cards: Steady Elevation Until Hover/Focus */
@@ -910,8 +911,8 @@
     #pricing-card-solo:focus-within,
     #pricing-card-group:focus-within {
       transform: translate3d(0, -6px, 0) scale(1.015);
-      border-color: rgba(134, 239, 172, 0.72);
-      box-shadow: 0 18px 44px rgba(16, 185, 129, 0.28);
+      border-color: color-mix(in srgb, var(--sx-selected) 72%, transparent);
+      box-shadow: 0 18px 44px color-mix(in srgb, var(--sx-action) 28%, transparent);
     }
 
     /* 7. Scroll Storytelling Reveal Transitions */
@@ -995,7 +996,7 @@
     /* INTERACTIVE AI PLAYGROUND & HOW IT WORKS FLOW ANIMATIONS                  */
     /* ========================================================================= */
     .sx-pg-dot-grid {
-      background-image: radial-gradient(rgba(110, 231, 183, 0.11) 1px, transparent 1px);
+      background-image: radial-gradient(color-mix(in srgb, var(--sx-selected) 11%, transparent) 1px, transparent 1px);
       background-size: 16px 16px;
     }
 
@@ -1008,7 +1009,7 @@
       width: 6px;
       height: 6px;
       border-radius: 9999px;
-      background-color: #28DFA0;
+      background-color: var(--sx-action);
       animation: sxPgTyping 1.05s infinite ease-in-out;
     }
 
@@ -1062,7 +1063,7 @@
     }
     .group:hover .sx-hiw-confirm-card {
       transform: translateY(-4px) scale(1.02);
-      border-color: rgba(110, 231, 183, 0.55);
+      border-color: color-mix(in srgb, var(--sx-selected) 55%, transparent);
     }
 
     /* ========================================================================= */

@@ -113,7 +113,7 @@ export function FeaturesClient() {
   ];
 
   return (
-    <div className="pt-32 lg:pt-40 pb-20 lg:pb-28 min-h-screen relative overflow-hidden bg-[#020a07] text-[#f0f5ef]">
+    <div className="pt-32 lg:pt-40 pb-20 lg:pb-28 min-h-screen relative overflow-hidden bg-canvas text-ink">
       {/* Background Emerald Ambient Glow */}
       <div
         aria-hidden="true"
@@ -161,7 +161,7 @@ export function FeaturesClient() {
             >
               {/* Copy Side */}
               <div className="w-full lg:w-1/2">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#051910] border border-white/[0.08] text-emerald-300 font-mono text-xs font-medium mb-5">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface border border-white/[0.08] text-emerald-300 font-mono text-xs font-medium mb-5">
                   {feature.badge}
                 </div>
                 <h2 className="font-editorial text-3xl md:text-4xl lg:text-5xl font-normal text-white mb-6 tracking-tight">
@@ -208,7 +208,7 @@ export function FeaturesClient() {
                             className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-xs sm:text-sm leading-relaxed ${
                               msg.sender === "customer"
                                 ? "bg-emerald-900/60 border border-emerald-400/40 text-emerald-100 rounded-tr-sm"
-                                : "bg-[#061a12]/90 border border-emerald-500/25 text-[#f0f5ef] rounded-tl-sm shadow-[0_4px_16px_rgba(0,0,0,0.4)]"
+                                : "bg-surface/90 border border-emerald-500/25 text-ink rounded-tl-sm shadow-[0_4px_16px_rgba(0,0,0,0.4)]"
                             }`}
                           >
                             {msg.sender === "ai" && (
@@ -228,13 +228,13 @@ export function FeaturesClient() {
                       {feature.mockSyncs.map((sync, sIdx) => (
                         <div
                           key={sIdx}
-                          className="flex items-center justify-between p-4 rounded-xl bg-[#061a12]/70 border border-emerald-500/25"
+                          className="flex items-center justify-between p-4 rounded-xl bg-surface/70 border border-emerald-500/25"
                         >
                           <div className="flex items-center gap-3">
                             <Calendar size={18} className="text-emerald-400" />
                             <div>
                               <div className="text-sm font-semibold text-white">{sync.name}</div>
-                              <div className="text-xs text-[#b8c9bd]">{sync.status}</div>
+                              <div className="text-xs text-ink-secondary">{sync.status}</div>
                             </div>
                           </div>
                           <CheckCircle2 size={18} className="text-emerald-400" />
@@ -245,7 +245,7 @@ export function FeaturesClient() {
 
                   {feature.mockProfile && (
                     <div className="space-y-4 font-sans">
-                      <div className="flex items-center justify-between p-4 rounded-xl bg-[#061a12]/70 border border-emerald-500/25">
+                      <div className="flex items-center justify-between p-4 rounded-xl bg-surface/70 border border-emerald-500/25">
                         <div>
                           <div className="text-base font-bold text-white">{feature.mockProfile.name}</div>
                           <div className="text-xs font-mono text-emerald-300">{feature.mockProfile.tag}</div>
@@ -254,7 +254,7 @@ export function FeaturesClient() {
                           Verified
                         </span>
                       </div>
-                      <div className="p-4 rounded-xl bg-black/40 border border-emerald-500/15 text-xs text-[#b8c9bd] space-y-2">
+                      <div className="p-4 rounded-xl bg-black/40 border border-emerald-500/15 text-xs text-ink-secondary space-y-2">
                         <div><strong className="text-emerald-200">History:</strong> {feature.mockProfile.history}</div>
                         <div><strong className="text-emerald-200">Metric:</strong> {feature.mockProfile.satisfaction}</div>
                       </div>
@@ -272,7 +272,7 @@ export function FeaturesClient() {
             <h2 className="font-editorial text-3xl md:text-5xl font-bold text-white mb-4">
               More built-in power
             </h2>
-            <p className="text-[#b8c9bd] font-normal text-base sm:text-lg">
+            <p className="text-ink-secondary font-normal text-base sm:text-lg">
               Enterprise features included standard across all tiers.
             </p>
           </div>

@@ -73,7 +73,7 @@ export function CursorPlaygroundClient() {
   };
 
   return (
-    <div className="min-h-screen bg-[#020504] text-zinc-100 pt-28 pb-24 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-canvas text-zinc-100 pt-28 pb-24 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-12">
         {/* Header */}
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/10 pb-8">
@@ -122,7 +122,7 @@ export function CursorPlaygroundClient() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div
               data-testid="pg-tracking-pad"
-              className="lg:col-span-2 relative min-h-[260px] rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-[#040c09] via-[#020504] to-[#06110d] p-6 flex flex-col justify-between overflow-hidden"
+              className="lg:col-span-2 relative min-h-[260px] rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-[#040c09] via-canvas to-[#06110d] p-6 flex flex-col justify-between overflow-hidden"
             >
               <div className="flex items-center justify-between text-xs font-mono text-zinc-400">
                 <span>NORTH-WEST WAYPOINT</span>
@@ -217,7 +217,7 @@ export function CursorPlaygroundClient() {
             <div
               data-testid="pg-label-view"
               data-cursor-label="VIEW"
-              className="rounded-xl border border-emerald-500/30 bg-[#06130e] p-4 text-center text-xs text-emerald-200 flex flex-col items-center gap-1.5"
+              className="rounded-xl border border-emerald-500/30 bg-canvas-alt p-4 text-center text-xs text-emerald-200 flex flex-col items-center gap-1.5"
             >
               <Eye className="w-4 h-4 text-emerald-400" />
               Label: VIEW
@@ -225,7 +225,7 @@ export function CursorPlaygroundClient() {
             <div
               data-testid="pg-label-open"
               data-cursor-label="OPEN"
-              className="rounded-xl border border-emerald-500/30 bg-[#06130e] p-4 text-center text-xs text-emerald-200 flex flex-col items-center gap-1.5"
+              className="rounded-xl border border-emerald-500/30 bg-canvas-alt p-4 text-center text-xs text-emerald-200 flex flex-col items-center gap-1.5"
             >
               <ArrowUpRight className="w-4 h-4 text-emerald-400" />
               Label: OPEN
@@ -233,7 +233,7 @@ export function CursorPlaygroundClient() {
             <div
               data-testid="pg-label-drag"
               data-cursor-label="DRAG"
-              className="rounded-xl border border-emerald-500/30 bg-[#06130e] p-4 text-center text-xs text-emerald-200 flex flex-col items-center gap-1.5"
+              className="rounded-xl border border-emerald-500/30 bg-canvas-alt p-4 text-center text-xs text-emerald-200 flex flex-col items-center gap-1.5"
             >
               <Move className="w-4 h-4 text-emerald-400" />
               Label: DRAG
@@ -241,7 +241,7 @@ export function CursorPlaygroundClient() {
             <div
               data-testid="pg-label-play"
               data-cursor-label="PLAY"
-              className="rounded-xl border border-emerald-500/30 bg-[#06130e] p-4 text-center text-xs text-emerald-200 flex flex-col items-center gap-1.5"
+              className="rounded-xl border border-emerald-500/30 bg-canvas-alt p-4 text-center text-xs text-emerald-200 flex flex-col items-center gap-1.5"
             >
               <Play className="w-4 h-4 text-emerald-400" />
               Label: PLAY
@@ -249,7 +249,7 @@ export function CursorPlaygroundClient() {
             <div
               data-testid="pg-label-explore"
               data-cursor-label="EXPLORE"
-              className="rounded-xl border border-emerald-500/30 bg-[#06130e] p-4 text-center text-xs text-emerald-200 flex flex-col items-center gap-1.5"
+              className="rounded-xl border border-emerald-500/30 bg-canvas-alt p-4 text-center text-xs text-emerald-200 flex flex-col items-center gap-1.5"
             >
               <Compass className="w-4 h-4 text-emerald-400" />
               Label: EXPLORE
@@ -280,7 +280,7 @@ export function CursorPlaygroundClient() {
           <h2 id="pg-section-c" className="text-xl font-semibold text-white">
             Section C — Synchronized Button Color Inversion
           </h2>
-          <div className="flex flex-wrap items-center gap-4 p-6 rounded-2xl border border-white/10 bg-[#050b09]">
+          <div className="flex flex-wrap items-center gap-4 p-6 rounded-2xl border border-white/10 bg-canvas-alt">
             <GlassButton
               variant="primary"
               data-testid="pg-btn-primary"
@@ -359,7 +359,7 @@ export function CursorPlaygroundClient() {
           <h2 id="pg-section-d" className="text-xl font-semibold text-white">
             Section D — Bounded Magnetic Attraction Strengths
           </h2>
-          <div className="flex flex-wrap items-center gap-6 p-6 rounded-2xl border border-white/10 bg-[#050b09]">
+          <div className="flex flex-wrap items-center gap-6 p-6 rounded-2xl border border-white/10 bg-canvas-alt">
             <GlassButton variant="secondary" magneticStrength="none" data-testid="pg-mag-none">
               Strength: None
             </GlassButton>
@@ -440,7 +440,7 @@ export function CursorPlaygroundClient() {
           <h2 id="pg-section-f" className="text-xl font-semibold text-white">
             Section F — Accessibility, OTP &amp; Text-Input Native Restoration
           </h2>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 p-6 rounded-2xl border border-white/10 bg-[#050b09]">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 p-6 rounded-2xl border border-white/10 bg-canvas-alt">
             <div className="space-y-4">
               <label className="block space-y-1.5">
                 <span className="text-xs font-medium text-zinc-300">
@@ -532,7 +532,7 @@ export function CursorPlaygroundClient() {
             </GlassButton>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 p-6 rounded-2xl border border-white/10 bg-[#050b09] text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 p-6 rounded-2xl border border-white/10 bg-canvas-alt text-xs">
             <TuningSlider
               label="Follow Responsiveness"
               testId="pg-slider-responsiveness"

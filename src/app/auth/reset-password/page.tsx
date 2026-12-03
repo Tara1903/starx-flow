@@ -75,7 +75,7 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#020a07] text-[#f0f5ef] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-canvas text-ink flex items-center justify-center p-4">
       <div className="w-full max-w-md glass-card-obsidian border border-white/10 rounded-3xl p-7 space-y-5">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-400">

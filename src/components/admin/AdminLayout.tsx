@@ -40,7 +40,7 @@ export function AdminLayout({
   const isSidebarCollapsed = useAdminStore((s) => s.isSidebarCollapsed);
 
   return (
-    <div className="h-screen h-[100dvh] overflow-hidden bg-[#080a09] text-[#edf0ee] font-sans flex relative selection:bg-[#34d399]/25 selection:text-[#edf0ee]">
+    <div className="h-screen h-[100dvh] overflow-hidden bg-canvas text-ink font-sans flex relative selection:bg-action-hover/25 selection:text-ink">
       {/* Sidebar (Fixed Dock on Desktop & Mobile Slide-Over Drawer) */}
       <AdminSidebar
         activeSection={activeSection}
@@ -74,7 +74,7 @@ export function AdminLayout({
         )}
       >
         {/* Top Header Bar */}
-        <header className="sticky top-0 z-20 px-4 sm:px-6 lg:px-8 bg-[#080a09]/92 backdrop-blur-md border-b border-[#edf0ee]/[0.08]">
+        <header className="sticky top-0 z-20 px-4 sm:px-6 lg:px-8 bg-canvas/92 backdrop-blur-md border-b border-divider">
           <AdminToolbar
             searchQuery={searchQuery}
             onSearchChange={onSearchChange}

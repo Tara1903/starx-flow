@@ -40,7 +40,7 @@ export function SpatialHero() {
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            "radial-gradient(ellipse 60% 60% at 65% 50%, rgba(8,122,81,0.3) 0%, transparent 70%), radial-gradient(ellipse 40% 50% at 20% 50%, rgba(40,223,160,0.1) 0%, transparent 70%)",
+            "radial-gradient(ellipse 60% 60% at 65% 50%, color-mix(in srgb, var(--metallic-emerald) 30%, transparent) 0%, transparent 70%), radial-gradient(ellipse 40% 50% at 20% 50%, color-mix(in srgb, var(--metallic-emerald) 5.8%, transparent) 0%, transparent 70%)",
         }}
       />
 
@@ -58,7 +58,7 @@ export function SpatialHero() {
             className="font-mono uppercase tracking-widest mb-1"
             style={{
               fontSize: "8.5px",
-              color: "#28DFA0",
+              color: "var(--sx-action)",
               letterSpacing: "0.22em",
               fontWeight: 600,
             }}
@@ -84,7 +84,7 @@ export function SpatialHero() {
             className="leading-[1.38] mb-3"
             style={{
               fontSize: "11px",
-              color: "#B8C9BD",
+              color: "var(--sx-text-secondary)",
               maxWidth: "295px",
             }}
           >
@@ -98,8 +98,8 @@ export function SpatialHero() {
               onClick={isLoggedIn ? () => (window.location.href = "/dashboard") : openSignup}
               className="rounded-full font-bold text-[11px] flex items-center gap-1.5 transition-transform hover:scale-[1.02] shadow-[0_0_16px_rgba(40,223,160,0.4)]"
               style={{
-                background: "#28DFA0",
-                color: "#000904",
+                background: "var(--sx-action)",
+                color: "var(--sx-canvas)",
                 padding: "6px 15px",
                 height: "28px",
               }}
@@ -113,9 +113,9 @@ export function SpatialHero() {
               onClick={openDemo}
               className="rounded-full font-medium text-[11px] flex items-center gap-1.5 transition-colors"
               style={{
-                background: "rgba(255, 255, 255, 0.05)",
+                background: "color-mix(in srgb, var(--frosted-silver) 2.9%, transparent)",
                 border: "1px solid rgba(255, 255, 255, 0.16)",
-                color: "#F0F5EF",
+                color: "var(--sx-text)",
                 padding: "6px 13px",
                 height: "28px",
               }}
@@ -128,20 +128,20 @@ export function SpatialHero() {
           {/* Feature Strip */}
           <div
             className="flex items-center gap-2.5"
-            style={{ fontSize: "9.5px", color: "#B8C9BD" }}
+            style={{ fontSize: "9.5px", color: "var(--sx-text-secondary)" }}
           >
             <div className="flex items-center gap-1">
-              <MessageSquare className="w-2.5 h-2.5 text-[#28DFA0]" />
+              <MessageSquare className="w-2.5 h-2.5 text-selected" />
               <span>WhatsApp Bookings</span>
             </div>
-            <span style={{ color: "#19643D" }}>|</span>
+            <span style={{ color: "var(--sx-border-strong)" }}>|</span>
             <div className="flex items-center gap-1">
-              <Calendar className="w-2.5 h-2.5 text-[#28DFA0]" />
+              <Calendar className="w-2.5 h-2.5 text-selected" />
               <span>Scheduling</span>
             </div>
-            <span style={{ color: "#19643D" }}>|</span>
+            <span style={{ color: "var(--sx-border-strong)" }}>|</span>
             <div className="flex items-center gap-1">
-              <Users className="w-2.5 h-2.5 text-[#28DFA0]" />
+              <Users className="w-2.5 h-2.5 text-selected" />
               <span>Customer CRM</span>
             </div>
           </div>
@@ -162,24 +162,24 @@ export function SpatialHero() {
               width: "372px",
               height: "220px",
               zIndex: 1,
-              background: "linear-gradient(180deg, #051A12 0%, #020C08 85%)",
+              background: "linear-gradient(180deg, var(--sx-surface) 0%, var(--sx-canvas) 85%)",
               opacity: 0.7,
             }}
           >
             <svg viewBox="0 0 372 220" fill="none" className="w-full h-full">
               <path
                 d="M0 160 Q 90 120 180 145 T 372 130 L 372 220 L 0 220 Z"
-                fill="#07281D"
+                fill="var(--sx-glass)"
                 opacity="0.6"
               />
               <path
                 d="M0 180 Q 120 150 240 170 T 372 160 L 372 220 L 0 220 Z"
-                fill="#052016"
+                fill="var(--sx-surface)"
                 opacity="0.85"
               />
               <path
                 d="M 290 220 L 310 130 L 330 220 Z M 320 220 L 340 140 L 360 220 Z M 30 220 L 50 150 L 70 220 Z"
-                fill="#093828"
+                fill="var(--sx-raised)"
                 opacity="0.5"
               />
             </svg>
@@ -206,10 +206,10 @@ export function SpatialHero() {
             >
               <defs>
                 <linearGradient id="heroArchGradV3" x1="193" y1="0" x2="193" y2="232" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#FFFFFF" stopOpacity="0.9" />
-                  <stop offset="0.15" stopColor="#8FFFD0" stopOpacity="0.95" />
-                  <stop offset="0.6" stopColor="#28DFA0" stopOpacity="0.8" />
-                  <stop offset="1" stopColor="#087A51" stopOpacity="0.3" />
+                  <stop stopColor="var(--sx-text)" stopOpacity="0.9" />
+                  <stop offset="0.15" stopColor="var(--sx-selected)" stopOpacity="0.95" />
+                  <stop offset="0.6" stopColor="var(--sx-action)" stopOpacity="0.8" />
+                  <stop offset="1" stopColor="var(--metallic-emerald)" stopOpacity="0.3" />
                 </linearGradient>
               </defs>
               <path
@@ -220,7 +220,7 @@ export function SpatialHero() {
               />
               <path
                 d="M 34 232 L 34 100 C 34 32 352 32 352 100 L 352 232"
-                stroke="rgba(255,255,255,0.35)"
+                stroke="color-mix(in srgb, var(--frosted-silver) 20.3%, transparent)"
                 strokeWidth="1.2"
               />
             </svg>
@@ -233,10 +233,10 @@ export function SpatialHero() {
             style={{ bottom: "2px", left: "0px", zIndex: 3 }}
           >
             <svg width="406" height="50" viewBox="0 0 406 50" fill="none">
-              <ellipse cx="203" cy="38" rx="190" ry="10" fill="rgba(40,223,160,0.2)" />
-              <ellipse cx="203" cy="36" rx="180" ry="8" stroke="#28DFA0" strokeOpacity="0.6" strokeWidth="1.8" />
-              <ellipse cx="203" cy="32" rx="150" ry="6" stroke="#8FFFD0" strokeOpacity="0.45" strokeWidth="1.2" fill="rgba(8,122,81,0.25)" />
-              <ellipse cx="203" cy="28" rx="116" ry="4.5" stroke="#8FFFD0" strokeOpacity="0.35" strokeWidth="1" fill="rgba(12,40,25,0.4)" />
+              <ellipse cx="203" cy="38" rx="190" ry="10" fill="color-mix(in srgb, var(--metallic-emerald) 11.6%, transparent)" />
+              <ellipse cx="203" cy="36" rx="180" ry="8" stroke="var(--sx-action)" strokeOpacity="0.6" strokeWidth="1.8" />
+              <ellipse cx="203" cy="32" rx="150" ry="6" stroke="var(--sx-selected)" strokeOpacity="0.45" strokeWidth="1.2" fill="color-mix(in srgb, var(--metallic-emerald) 25%, transparent)" />
+              <ellipse cx="203" cy="28" rx="116" ry="4.5" stroke="var(--sx-selected)" strokeOpacity="0.35" strokeWidth="1" fill="color-mix(in srgb, var(--sx-glass) 40%, transparent)" />
             </svg>
           </div>
 
@@ -251,27 +251,27 @@ export function SpatialHero() {
               transform: "perspective(1200px) rotateX(4deg) rotateY(-8deg)",
               zIndex: 5,
               border: "1px solid rgba(143,255,208,0.32)",
-              boxShadow: "0 20px 48px rgba(0,0,0,0.7), 0 0 24px rgba(40,223,160,0.2)",
+              boxShadow: "0 20px 48px rgba(0,0,0,0.7), 0 0 24px color-mix(in srgb, var(--metallic-emerald) 11.6%, transparent)",
             }}
           >
             {/* Header: Bookings */}
             <div
               className="flex items-center justify-between px-3 py-1.5"
               style={{
-                background: "rgba(8,122,81,0.45)",
+                background: "color-mix(in srgb, var(--metallic-emerald) 45%, transparent)",
                 borderBottom: "1px solid rgba(40,223,160,0.2)",
               }}
             >
               <div className="flex items-center gap-1.5">
-                <Calendar className="w-3 h-3 text-[#28DFA0]" />
-                <span className="text-[10px] font-semibold text-[#8FFFD0]">Bookings</span>
+                <Calendar className="w-3 h-3 text-selected" />
+                <span className="text-[10px] font-semibold text-selected">Bookings</span>
               </div>
-              <div className="w-1.5 h-1.5 rounded-full bg-[#28DFA0] shadow-[0_0_6px_#28DFA0]" />
+              <div className="w-1.5 h-1.5 rounded-full bg-action shadow-[0_0_6px_#28DFA0]" />
             </div>
 
             {/* Calendar Month Grid */}
             <div className="p-2.5">
-              <div className="grid grid-cols-7 gap-1 text-center font-mono text-[7.5px] text-[#B8C9BD] mb-1">
+              <div className="grid grid-cols-7 gap-1 text-center font-mono text-[7.5px] text-ink-secondary mb-1">
                 <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
               </div>
               <div className="grid grid-cols-7 gap-1 text-center text-[7.5px]">
@@ -308,18 +308,18 @@ export function SpatialHero() {
               left: "48px",
               zIndex: 8,
               border: "1px solid rgba(143,255,208,0.4)",
-              boxShadow: "0 24px 50px rgba(0,0,0,0.75), 0 0 24px rgba(40,223,160,0.25)",
+              boxShadow: "0 24px 50px rgba(0,0,0,0.75), 0 0 24px color-mix(in srgb, var(--metallic-emerald) 14.5%, transparent)",
             }}
           >
             {/* WhatsApp Header */}
             <div
               className="flex items-center gap-1.5 px-2.5 py-1.5"
               style={{
-                background: "rgba(8,122,81,0.65)",
+                background: "color-mix(in srgb, var(--metallic-emerald) 65%, transparent)",
                 borderBottom: "1px solid rgba(40,223,160,0.25)",
               }}
             >
-              <MessageSquare className="w-3 h-3 text-[#28DFA0]" />
+              <MessageSquare className="w-3 h-3 text-selected" />
               <span className="text-[9px] font-bold text-white tracking-tight">WhatsApp</span>
             </div>
 
@@ -328,9 +328,9 @@ export function SpatialHero() {
               <div
                 className="rounded-lg rounded-tl-xs px-2 py-1 text-[8.5px] leading-snug font-medium"
                 style={{
-                  background: "rgba(255,255,255,0.1)",
+                  background: "color-mix(in srgb, var(--frosted-silver) 5.8%, transparent)",
                   border: "1px solid rgba(255,255,255,0.15)",
-                  color: "#FFFFFF",
+                  color: "var(--sx-text)",
                   maxWidth: "92%",
                 }}
               >
@@ -340,12 +340,12 @@ export function SpatialHero() {
               <div
                 className="rounded-lg rounded-tr-xs px-2 py-1 text-[8px] leading-snug"
                 style={{
-                  background: "rgba(8,122,81,0.52)",
+                  background: "color-mix(in srgb, var(--metallic-emerald) 52%, transparent)",
                   border: "1px solid rgba(40,223,160,0.3)",
-                  color: "#F0F5EF",
+                  color: "var(--sx-text)",
                 }}
               >
-                <p className="text-[#8FFFD0] font-semibold mb-1">Sure! Here are the available slots:</p>
+                <p className="text-selected font-semibold mb-1">Sure! Here are the available slots:</p>
                 <div className="space-y-0.5">
                   {slots.map((s, idx) => (
                     <div
@@ -376,16 +376,16 @@ export function SpatialHero() {
               right: "0px",
               zIndex: 9,
               border: "1px solid rgba(143,255,208,0.35)",
-              boxShadow: "0 12px 30px rgba(0,0,0,0.6), 0 0 18px rgba(40,223,160,0.22)",
+              boxShadow: "0 12px 30px rgba(0,0,0,0.6), 0 0 18px color-mix(in srgb, var(--metallic-emerald) 12.76%, transparent)",
             }}
           >
             <div className="flex items-center gap-1.5 mb-1">
-              <div className="w-4 h-4 rounded bg-[#28DFA0]/20 border border-[#28DFA0]/40 flex items-center justify-center">
-                <Bot className="w-2.5 h-2.5 text-[#28DFA0]" />
+              <div className="w-4 h-4 rounded bg-action/20 border border-action/40 flex items-center justify-center">
+                <Bot className="w-2.5 h-2.5 text-selected" />
               </div>
               <span className="text-[9.5px] font-bold text-white">AI Assistant</span>
             </div>
-            <div className="text-[8.5px] font-semibold text-[#28DFA0] flex items-center gap-1">
+            <div className="text-[8.5px] font-semibold text-selected flex items-center gap-1">
               <span>Booking confirmed 🗓️</span>
             </div>
           </div>
@@ -400,17 +400,17 @@ export function SpatialHero() {
               right: "0px",
               zIndex: 9,
               border: "1px solid rgba(143,255,208,0.35)",
-              boxShadow: "0 12px 30px rgba(0,0,0,0.6), 0 0 18px rgba(40,223,160,0.22)",
+              boxShadow: "0 12px 30px rgba(0,0,0,0.6), 0 0 18px color-mix(in srgb, var(--metallic-emerald) 12.76%, transparent)",
             }}
           >
             <div className="flex items-center gap-1.5 mb-0.5">
               <div className="w-4 h-4 rounded bg-white/10 border border-white/20 flex items-center justify-center">
-                <User className="w-2.5 h-2.5 text-[#B8C9BD]" />
+                <User className="w-2.5 h-2.5 text-ink-secondary" />
               </div>
               <span className="text-[9.5px] font-bold text-white">Customer</span>
             </div>
-            <div className="text-[8px] text-[#B8C9BD]">New appointment</div>
-            <div className="text-[8px] font-mono font-semibold text-[#28DFA0]">• Tue, 10:00 AM</div>
+            <div className="text-[8px] text-ink-secondary">New appointment</div>
+            <div className="text-[8px] font-mono font-semibold text-selected">• Tue, 10:00 AM</div>
           </div>
         </div>
       </div>
@@ -421,12 +421,12 @@ export function SpatialHero() {
         style={{ zIndex: 12 }}
       >
         <span
-          className="font-mono uppercase text-[7.5px] tracking-[0.25em] text-[#B8C9BD] opacity-80"
+          className="font-mono uppercase text-[7.5px] tracking-[0.25em] text-ink-secondary opacity-80"
           style={{ marginBottom: "1px" }}
         >
           SCROLL TO EXPLORE
         </span>
-        <ChevronDown className="w-3 h-3 text-[#28DFA0]" />
+        <ChevronDown className="w-3 h-3 text-selected" />
       </div>
     </section>
   );

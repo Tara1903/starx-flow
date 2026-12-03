@@ -58,26 +58,26 @@ const KPICard = memo(function KPICard({
     <div
       className={cn(
         CONSOLE_PANEL,
-        "flex flex-col justify-between min-h-[124px] select-none tabular-nums hover:border-[#edf0ee]/14 transition-colors duration-150"
+        "flex flex-col justify-between min-h-[124px] select-none tabular-nums hover:border-divider/14 transition-colors duration-150"
       )}
     >
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-[#a1aaa4] truncate">{label}</span>
-        <Icon className="w-4 h-4 text-[#8c9890] flex-shrink-0" strokeWidth={1.65} />
+        <span className="text-xs font-medium text-ink-secondary truncate">{label}</span>
+        <Icon className="w-4 h-4 text-ink-muted flex-shrink-0" strokeWidth={1.65} />
       </div>
 
       <div className="mt-3">
         <p
           className={cn(
             "text-[28px] font-semibold tracking-[-0.02em] leading-none",
-            highlight ? "text-[#4cc38a]" : "text-[#edf0ee]"
+            highlight ? "text-selected" : "text-ink"
           )}
         >
           {prefix}
           {formatted}
-          {suffix && <span className="text-sm font-normal text-[#a1aaa4] ml-0.5">{suffix}</span>}
+          {suffix && <span className="text-sm font-normal text-ink-secondary ml-0.5">{suffix}</span>}
         </p>
-        <p className="text-xs text-[#8c9890] mt-2 truncate">{comparison}</p>
+        <p className="text-xs text-ink-muted mt-2 truncate">{comparison}</p>
       </div>
     </div>
   );

@@ -724,7 +724,7 @@ export function PresentationViewerClient() {
   };
 
   return (
-    <div className="pt-32 lg:pt-36 pb-12 min-h-screen bg-[#020a07] text-[#f0f5ef] flex flex-col justify-between relative overflow-hidden" ref={viewerRef}>
+    <div className="pt-32 lg:pt-36 pb-12 min-h-screen bg-canvas text-ink flex flex-col justify-between relative overflow-hidden" ref={viewerRef}>
       {/* Dynamic Slide Background emerald glow */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         <div

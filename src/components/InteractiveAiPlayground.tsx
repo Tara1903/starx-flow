@@ -533,7 +533,7 @@ export function InteractiveAiPlayground() {
   };
 
   const renderBusinessIcon = (id: BusinessId, active: boolean) => {
-    const colorClass = active ? "text-[#34d399]" : "text-emerald-300/75";
+    const colorClass = active ? "text-action-hover" : "text-emerald-300/75";
     if (id === "salon") return <Scissors className={`w-4 h-4 ${colorClass}`} />;
     if (id === "dental") return <Plus className={`w-4 h-4 stroke-[2.6] ${colorClass}`} />;
     return <Utensils className={`w-4 h-4 ${colorClass}`} />;
@@ -542,17 +542,17 @@ export function InteractiveAiPlayground() {
   const renderActivityIcon = (kind: ActivityEntry["kind"]) => {
     switch (kind) {
       case "booking":
-        return <CalendarCheck className="w-3.5 h-3.5 text-[#34d399]" />;
+        return <CalendarCheck className="w-3.5 h-3.5 text-action-hover" />;
       case "availability":
         return <CalendarCheck className="w-3.5 h-3.5 text-emerald-300/90" />;
       case "knowledge":
         return <BookOpen className="w-3.5 h-3.5 text-emerald-300/85" />;
       case "processing":
-        return <Sparkles className="w-3.5 h-3.5 text-[#34d399]" />;
+        return <Sparkles className="w-3.5 h-3.5 text-action-hover" />;
       case "received":
         return <MessageSquare className="w-3.5 h-3.5 text-emerald-300/85" />;
       default:
-        return <Check className="w-3.5 h-3.5 text-[#34d399]" />;
+        return <Check className="w-3.5 h-3.5 text-action-hover" />;
     }
   };
 
@@ -574,7 +574,7 @@ export function InteractiveAiPlayground() {
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 68% 45% at 50% 24%, rgba(16, 185, 129, 0.14) 0%, transparent 72%), linear-gradient(180deg, rgba(2, 11, 8, 0.96) 0%, rgba(2, 11, 8, 0.72) 48%, rgba(2, 11, 8, 0.96) 100%)",
+            "radial-gradient(ellipse 68% 45% at 50% 24%, color-mix(in srgb, var(--sx-integration) 12%, transparent), transparent 72%), var(--gradient-midnight-atmosphere)",
         }}
       />
 
@@ -589,7 +589,7 @@ export function InteractiveAiPlayground() {
         >
           <div className="inline-flex items-center gap-2.5 text-[11px] font-mono tracking-[0.2em] uppercase text-emerald-300/90 mb-3">
             <span>02 / EXPERIENCE</span>
-            <span className="text-[#34d399] inline-block" aria-hidden="true">
+            <span className="text-action-hover inline-block" aria-hidden="true">
               <StarXEmblem className="w-3 h-3" />
             </span>
           </div>
@@ -599,7 +599,7 @@ export function InteractiveAiPlayground() {
             className="text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-[-0.03em] leading-[1.03] text-white"
           >
             <span className="block">Don&apos;t just read it.</span>
-            <span className="block text-[#28DFA0]">Talk to it.</span>
+            <span className="block text-selected">Talk to it.</span>
           </h2>
 
           <p className="mt-4 text-sm sm:text-base text-zinc-300/85 leading-relaxed max-w-xl mx-auto">
@@ -616,9 +616,9 @@ export function InteractiveAiPlayground() {
           className="spatial-glass-card rounded-3xl overflow-hidden shadow-2xl border border-emerald-400/20"
         >
           {/* Window Top Bar */}
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-emerald-400/15 bg-[#03120c]/80">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-emerald-400/15 bg-on-action/80">
             <div className="flex items-center gap-2.5">
-              <span className="w-2 h-2 rounded-full bg-[#28DFA0] shadow-[0_0_10px_#28DFA0]" />
+              <span className="w-2 h-2 rounded-full bg-action shadow-[0_0_10px_var(--button-shadow)]" />
               <span className="text-sm font-medium text-white tracking-tight">StarX AI playground</span>
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-950/70 border border-emerald-400/25 text-emerald-200/85">
                 Interactive demo
@@ -639,7 +639,7 @@ export function InteractiveAiPlayground() {
           {/* 3-Column Layout */}
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 lg:divide-x divide-y lg:divide-y-0 divide-emerald-400/15">
             {/* LEFT COLUMN: 01 / CHOOSE YOUR BUSINESS & 02 / TRY A PROMPT */}
-            <div className="lg:col-span-3 p-4 sm:p-5 flex flex-col justify-between bg-[#03100a]/75">
+            <div className="lg:col-span-3 p-4 sm:p-5 flex flex-col justify-between bg-canvas-alt/75">
               <div>
                 <div className="text-[10px] font-mono uppercase tracking-[0.18em] text-emerald-400/85 mb-3">
                   01 / CHOOSE YOUR BUSINESS
@@ -658,7 +658,7 @@ export function InteractiveAiPlayground() {
                         className={`w-full rounded-xl px-3.5 py-3 text-left transition-all flex items-center justify-between gap-2 cursor-pointer border ${
                           active
                             ? "bg-emerald-900/35 border-emerald-400/55 shadow-[0_0_20px_rgba(40,223,160,0.14)]"
-                            : "bg-[#051710]/70 border-white/[0.07] hover:border-emerald-400/30 hover:bg-emerald-950/50"
+                            : "bg-canvas-alt/70 border-white/[0.07] hover:border-emerald-400/30 hover:bg-emerald-950/50"
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
@@ -666,7 +666,7 @@ export function InteractiveAiPlayground() {
                             className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
                               active
                                 ? "bg-emerald-500/20 border-emerald-400/40"
-                                : "bg-[#071f15] border-white/[0.08]"
+                                : "bg-surface border-white/[0.08]"
                             }`}
                           >
                             {renderBusinessIcon(id, active)}
@@ -678,7 +678,7 @@ export function InteractiveAiPlayground() {
                         </div>
                         <ChevronRight
                           className={`w-3.5 h-3.5 shrink-0 ${
-                            active ? "text-[#34d399]" : "text-zinc-400"
+                            active ? "text-action-hover" : "text-zinc-400"
                           }`}
                         />
                       </button>
@@ -698,7 +698,7 @@ export function InteractiveAiPlayground() {
                       type="button"
                       onClick={() => handleSendMessage(promptText)}
                       disabled={isTyping}
-                      className="w-full rounded-xl px-3.5 py-2.5 text-left text-xs text-emerald-100/90 hover:text-white bg-[#051811]/75 hover:bg-emerald-900/35 border border-white/[0.08] hover:border-emerald-400/40 transition-all cursor-pointer disabled:opacity-50"
+                      className="w-full rounded-xl px-3.5 py-2.5 text-left text-xs text-emerald-100/90 hover:text-white bg-surface/75 hover:bg-emerald-900/35 border border-white/[0.08] hover:border-emerald-400/40 transition-all cursor-pointer disabled:opacity-50"
                     >
                       {promptText} →
                     </button>
@@ -708,7 +708,7 @@ export function InteractiveAiPlayground() {
 
               {/* Simulation Disclosure Note */}
               <div className="mt-5 pt-3.5 border-t border-white/[0.07] flex items-start gap-2 text-[11px] text-zinc-400 leading-snug">
-                <span className="text-[#34d399] font-bold shrink-0" aria-hidden="true">
+                <span className="text-action-hover font-bold shrink-0" aria-hidden="true">
                   ✳
                 </span>
                 <span>Sample data and scripted AI responses. No real messages or bookings are sent.</span>
@@ -716,11 +716,11 @@ export function InteractiveAiPlayground() {
             </div>
 
             {/* CENTER COLUMN: INTERACTIVE WHATSAPP CONVERSATION */}
-            <div className="lg:col-span-6 flex flex-col bg-[#020d09]/85 sx-pg-dot-grid">
+            <div className="lg:col-span-6 flex flex-col bg-canvas-alt/85 sx-pg-dot-grid">
               {/* Business Profile Header */}
-              <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-emerald-400/15 bg-[#03110b]/90">
+              <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-emerald-400/15 bg-canvas-alt/90">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#28DFA0]/30 to-[#065f46]/50 border border-emerald-400/40 flex items-center justify-center text-[#8FFFD0] shrink-0 shadow-[0_0_14px_rgba(40,223,160,0.2)]">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-action/30 to-glass/50 border border-emerald-400/40 flex items-center justify-center text-selected shrink-0 shadow-[0_0_14px_rgba(40,223,160,0.2)]">
                     <StarXEmblem className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
@@ -728,14 +728,14 @@ export function InteractiveAiPlayground() {
                       {preset.studioName}
                     </div>
                     <div className="flex items-center gap-1.5 text-[11px] text-emerald-300/85">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#28DFA0]" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-action" />
                       <span>AI receptionist · Demo</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-200/80 shrink-0">
-                  <svg className="w-3.5 h-3.5 text-[#34d399]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <svg className="w-3.5 h-3.5 text-action-hover" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 6.45 17.5 2 12.04 2Z" />
                   </svg>
                   <span>WhatsApp</span>
@@ -759,8 +759,8 @@ export function InteractiveAiPlayground() {
                       <div
                         className={`rounded-2xl px-4 py-3 text-sm leading-relaxed border ${
                           isUser
-                            ? "max-w-[78%] rounded-tr-sm bg-[#125138]/90 border-emerald-300/35 text-white shadow-md"
-                            : "max-w-[88%] rounded-tl-sm bg-[#092117]/90 border-emerald-400/20 text-zinc-100 shadow-md"
+                            ? "max-w-[78%] rounded-tr-sm bg-raised/90 border-emerald-300/35 text-white shadow-md"
+                            : "max-w-[88%] rounded-tl-sm bg-glass/90 border-emerald-400/20 text-zinc-100 shadow-md"
                         }`}
                       >
                         <p className="m-0">{msg.text}</p>
@@ -778,11 +778,11 @@ export function InteractiveAiPlayground() {
                                   onClick={() => handleSelectSlot(slot)}
                                   className={`px-3 py-1.5 rounded-lg text-xs font-medium tabular-nums transition-all cursor-pointer border flex items-center gap-1.5 ${
                                     isBooked
-                                      ? "bg-[#28DFA0]/25 border-[#28DFA0] text-emerald-100 shadow-[0_0_12px_rgba(40,223,160,0.28)]"
+                                      ? "bg-action/25 border-action text-emerald-100 shadow-[0_0_12px_rgba(40,223,160,0.28)]"
                                       : "bg-emerald-950/70 border-emerald-400/35 text-emerald-200 hover:bg-emerald-800/60 hover:border-emerald-300/70 hover:text-white"
                                   }`}
                                 >
-                                  {isBooked && <Check className="w-3 h-3 text-[#28DFA0]" />}
+                                  {isBooked && <Check className="w-3 h-3 text-selected" />}
                                   <span>{isBooked ? `${slot} Confirmed` : slot}</span>
                                 </button>
                               );
@@ -792,7 +792,7 @@ export function InteractiveAiPlayground() {
 
                         {msg.confirmedSlot && (
                           <div className="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-400/15 border border-emerald-300/40 text-[11px] font-medium text-emerald-200 tabular-nums">
-                            <Check className="w-3 h-3 text-[#28DFA0]" />
+                            <Check className="w-3 h-3 text-selected" />
                             <span>Slot Locked: {msg.confirmedSlot}</span>
                           </div>
                         )}
@@ -813,7 +813,7 @@ export function InteractiveAiPlayground() {
                 {/* Animated AI Typing Indicator */}
                 {isTyping && (
                   <div className="flex items-start" id="pg-typing-indicator">
-                    <div className="rounded-2xl rounded-tl-sm bg-[#092117]/90 border border-emerald-400/25 px-4 py-3 inline-flex items-center gap-1.5">
+                    <div className="rounded-2xl rounded-tl-sm bg-glass/90 border border-emerald-400/25 px-4 py-3 inline-flex items-center gap-1.5">
                       <span className="sx-pg-typing-dot" />
                       <span className="sx-pg-typing-dot" style={{ animationDelay: "0.16s" }} />
                       <span className="sx-pg-typing-dot" style={{ animationDelay: "0.32s" }} />
@@ -828,7 +828,7 @@ export function InteractiveAiPlayground() {
                   e.preventDefault();
                   handleSendMessage(draft);
                 }}
-                className="px-4 sm:px-5 py-3.5 border-t border-emerald-400/15 bg-[#03100a]/90 flex items-center gap-2.5"
+                className="px-4 sm:px-5 py-3.5 border-t border-emerald-400/15 bg-canvas-alt/90 flex items-center gap-2.5"
               >
                 <input
                   id="pg-chat-input"
@@ -837,14 +837,14 @@ export function InteractiveAiPlayground() {
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder="Type a message..."
                   aria-label="Send a simulated customer message"
-                  className="flex-1 min-w-0 h-10 rounded-xl px-4 text-xs sm:text-sm text-white placeholder-zinc-500 bg-[#051911]/90 border border-emerald-400/20 focus:outline-none focus:border-[#28DFA0]/70 transition-colors"
+                  className="flex-1 min-w-0 h-10 rounded-xl px-4 text-xs sm:text-sm text-white placeholder-zinc-500 bg-surface/90 border border-emerald-400/20 focus:outline-none focus:border-action/70 transition-colors"
                 />
                 <button
                   type="submit"
                   id="pg-send-btn"
                   aria-label="Send message"
                   disabled={!draft.trim() || isTyping}
-                  className="w-10 h-10 rounded-xl bg-[#28DFA0] hover:bg-[#3ee8ae] disabled:opacity-45 text-[#031a10] flex items-center justify-center shrink-0 transition-all cursor-pointer shadow-[0_0_18px_rgba(40,223,160,0.35)]"
+                  className="w-10 h-10 rounded-xl bg-action hover:bg-action-hover disabled:opacity-45 text-on-action flex items-center justify-center shrink-0 transition-all cursor-pointer shadow-[0_0_18px_rgba(40,223,160,0.35)]"
                 >
                   <Send className="w-4 h-4" />
                 </button>
@@ -852,17 +852,17 @@ export function InteractiveAiPlayground() {
             </div>
 
             {/* RIGHT COLUMN: 03 / LIVE ACTIVITY */}
-            <div className="lg:col-span-3 p-4 sm:p-5 flex flex-col justify-between bg-[#03100a]/75">
+            <div className="lg:col-span-3 p-4 sm:p-5 flex flex-col justify-between bg-canvas-alt/75">
               <div>
                 <div className="text-[10px] font-mono uppercase tracking-[0.18em] text-emerald-400/85 mb-3">
                   03 / LIVE ACTIVITY
                 </div>
 
                 {/* StarX Intelligence Core Card */}
-                <div className="rounded-xl p-3 bg-[#051811]/80 border border-emerald-400/20 flex items-center gap-3 mb-4">
-                  <div className="relative w-9 h-9 rounded-full bg-emerald-950/90 border border-emerald-400/45 flex items-center justify-center text-[#28DFA0] shrink-0">
+                <div className="rounded-xl p-3 bg-surface/80 border border-emerald-400/20 flex items-center gap-3 mb-4">
+                  <div className="relative w-9 h-9 rounded-full bg-emerald-950/90 border border-emerald-400/45 flex items-center justify-center text-selected shrink-0">
                     <span
-                      className={`absolute inset-0 rounded-full border border-[#28DFA0]/50 ${
+                      className={`absolute inset-0 rounded-full border border-action/50 ${
                         isTyping && !prefersReduced ? "animate-ping opacity-60" : "opacity-25"
                       }`}
                     />
@@ -881,7 +881,7 @@ export function InteractiveAiPlayground() {
                   {activities.map((entry) => (
                     <div
                       key={entry.id}
-                      className="rounded-xl px-3 py-2 bg-[#051610]/70 border border-white/[0.06] flex items-start gap-2.5"
+                      className="rounded-xl px-3 py-2 bg-canvas-alt/70 border border-white/[0.06] flex items-start gap-2.5"
                     >
                       <div className="w-6 h-6 rounded-lg bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center shrink-0 mt-0.5">
                         {renderActivityIcon(entry.kind)}
@@ -899,7 +899,7 @@ export function InteractiveAiPlayground() {
 
               {/* Bottom Counters */}
               <div className="grid grid-cols-2 gap-2.5 pt-4 mt-4 border-t border-white/[0.07]">
-                <div className="rounded-xl p-3 bg-[#051710]/85 border border-white/[0.07]">
+                <div className="rounded-xl p-3 bg-canvas-alt/85 border border-white/[0.07]">
                   <div className="text-[11px] text-zinc-400">Messages</div>
                   <div
                     id="pg-metric-messages"
@@ -908,7 +908,7 @@ export function InteractiveAiPlayground() {
                     {messageCount}
                   </div>
                 </div>
-                <div className="rounded-xl p-3 bg-[#051710]/85 border border-white/[0.07]">
+                <div className="rounded-xl p-3 bg-canvas-alt/85 border border-white/[0.07]">
                   <div className="text-[11px] text-zinc-400">Bookings</div>
                   <div
                     id="pg-metric-bookings"

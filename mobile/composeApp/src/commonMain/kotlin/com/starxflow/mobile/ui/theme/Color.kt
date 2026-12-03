@@ -4,6 +4,38 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+
+// Keep these primitives in sync with src/styles/liquid-emerald.css.
+internal object LiquidEmerald {
+    val ObsidianBlack = Color(0xFF010B06)
+    val MidnightForest = Color(0xFF02110A)
+    val DeepEmerald = Color(0xFF071D13)
+    val ForestGlass = Color(0xFF042515)
+    val LiquidForest = Color(0xFF0C3A22)
+    val DarkJade = Color(0xFF0D4729)
+    val RoyalJade = Color(0xFF1E623D)
+    val MetallicEmerald = Color(0xFF4E9D77)
+    val SilverMint = Color(0xFFA4C7B5)
+    val SignatureEmerald = Color(0xFF10B981)
+    val LiquidMint = Color(0xFF34D399)
+    val AuroraGreen = Color(0xFF63DFA0)
+    val ElectricJade = Color(0xFF8CE8A2)
+    val AuroraLime = Color(0xFFB8EE98)
+    val CrystalMint = Color(0xFFD6F7E8)
+    val LiquidTeal = Color(0xFF14B8A6)
+    val FrostedSilver = Color(0xFFE3F3E8)
+    val PolarWhite = Color(0xFFFAFAFA)
+    val Warning = Color(0xFFF59E0B)
+    val Error = Color(0xFFEF4444)
+    val Information = Color(0xFF3B82F6)
+    val DayAction = lerp(DarkJade, SignatureEmerald, 0.30f)
+    val LiquidEmeraldStops = listOf(DarkJade, SignatureEmerald, AuroraGreen)
+    val AuroraFlowStops = listOf(SignatureEmerald, AuroraGreen, AuroraLime)
+    val MetallicGlassStops = listOf(DeepEmerald, MetallicEmerald, CrystalMint, LiquidForest)
+    val MidnightAtmosphereStops = listOf(ObsidianBlack, DeepEmerald, DarkJade)
+    val CrystalGlowStops = listOf(LiquidTeal, LiquidMint, CrystalMint)
+}
 
 enum class StarXThemeMode {
     SYSTEM, DARK, LIGHT;
@@ -29,6 +61,11 @@ data class StarXColors(
     val textSecondary: Color,
     val textMuted: Color,
     val freshGreen: Color,
+    val selected: Color,
+    val successInk: Color,
+    val warningInk: Color,
+    val errorInk: Color,
+    val infoInk: Color,
     val border: Color,
     val borderEmerald: Color,
     val borderActive: Color,
@@ -41,59 +78,72 @@ data class StarXColors(
     val glassFocal: List<Color>
 )
 
-val DarkStarXColors = StarXColors(
-    isDark = true,
-    background = Color(0xFF060B08),
-    secondaryBg = Color(0xFF0B120E),
-    cardSurface = Color(0xFF0F1713),
-    elevatedSurface = Color(0xFF14221A),
-    recessedSurface = Color(0xFF101C16),
-    textPrimary = Color(0xFFF5F7F5),
-    textSecondary = Color(0xFFA0AAA4),
-    textMuted = Color(0xFF69766E),
-    freshGreen = Color(0xFF34D399),
-    border = Color(0x1FFFFFFF),
-    borderEmerald = Color(0x3310B981),
-    borderActive = Color(0x6634D399),
-    scrim = Color(0x8A060B08),
-    iconButtonFill = Color(0x14FFFFFF),
-    disabledButtonStart = Color(0xFF1E2822),
-    disabledButtonEnd = Color(0xFF161F1A),
-    glassSubtle = listOf(Color(0x0FFFFFFF), Color(0x0A10B981), Color(0x550F1713)),
-    glassPremium = listOf(Color(0x1F10B981), Color(0x2E14221A), Color(0x8A0F1713)),
-    glassFocal = listOf(Color(0xEB0E1813), Color(0xE613221B), Color(0xF50B120E))
-)
+val DarkStarXColors = with(LiquidEmerald) {
+    StarXColors(
+        isDark = true,
+        background = ObsidianBlack,
+        secondaryBg = MidnightForest,
+        cardSurface = DeepEmerald,
+        elevatedSurface = LiquidForest,
+        recessedSurface = ForestGlass,
+        textPrimary = PolarWhite,
+        textSecondary = SilverMint,
+        textMuted = lerp(SilverMint, DeepEmerald, 0.14f),
+        freshGreen = LiquidMint,
+        selected = AuroraGreen,
+        successInk = AuroraGreen,
+        warningInk = lerp(Warning, PolarWhite, 0.25f),
+        errorInk = lerp(Error, PolarWhite, 0.35f),
+        infoInk = lerp(Information, PolarWhite, 0.35f),
+        border = DarkJade,
+        borderEmerald = RoyalJade,
+        borderActive = MetallicEmerald,
+        scrim = ObsidianBlack.copy(alpha = 0.56f),
+        iconButtonFill = SilverMint.copy(alpha = 0.12f),
+        disabledButtonStart = LiquidForest,
+        disabledButtonEnd = ForestGlass,
+        glassSubtle = listOf(SilverMint.copy(alpha = 0.08f), ForestGlass.copy(alpha = 0.52f), DeepEmerald.copy(alpha = 0.76f)),
+        glassPremium = listOf(MetallicEmerald.copy(alpha = 0.20f), LiquidForest.copy(alpha = 0.68f), DeepEmerald.copy(alpha = 0.92f)),
+        glassFocal = listOf(LiquidForest.copy(alpha = 0.96f), ForestGlass.copy(alpha = 0.92f), MidnightForest.copy(alpha = 0.96f))
+    )
+}
 
-val LightStarXColors = StarXColors(
-    isDark = false,
-    background = Color(0xFFF4F8F6),
-    secondaryBg = Color(0xFFEAF2EE),
-    cardSurface = Color(0xFFFFFFFF),
-    elevatedSurface = Color(0xFFF0F7F3),
-    recessedSurface = Color(0xFFE4EFE9),
-    textPrimary = Color(0xFF0D1912),
-    textSecondary = Color(0xFF425449),
-    textMuted = Color(0xFF66786D),
-    freshGreen = Color(0xFF059669),
-    border = Color(0x1A0D1912),
-    borderEmerald = Color(0x4510B981),
-    borderActive = Color(0x80059669),
-    scrim = Color(0x880D1912),
-    iconButtonFill = Color(0x0D0D1912),
-    disabledButtonStart = Color(0xFFD6E2DC),
-    disabledButtonEnd = Color(0xFFC8D6CF),
-    glassSubtle = listOf(Color(0xD9FFFFFF), Color(0x1410B981), Color(0xEEF4F8F6)),
-    glassPremium = listOf(Color(0xE8FFFFFF), Color(0x2410B981), Color(0xFFF0F7F3)),
-    glassFocal = listOf(Color(0xFAFFFFFF), Color(0xF0E6F4EC), Color(0xFAF0F7F3))
-)
+val LightStarXColors = with(LiquidEmerald) {
+    StarXColors(
+        isDark = false,
+        background = lerp(PolarWhite, FrostedSilver, 0.30f),
+        secondaryBg = FrostedSilver,
+        cardSurface = PolarWhite,
+        elevatedSurface = lerp(PolarWhite, FrostedSilver, 0.50f),
+        recessedSurface = lerp(FrostedSilver, SilverMint, 0.18f),
+        textPrimary = DeepEmerald,
+        textSecondary = lerp(DeepEmerald, RoyalJade, 0.55f),
+        textMuted = lerp(DeepEmerald, MetallicEmerald, 0.42f),
+        freshGreen = DayAction,
+        selected = DayAction,
+        successInk = DayAction,
+        warningInk = lerp(ObsidianBlack, Warning, 0.48f),
+        errorInk = lerp(ObsidianBlack, Error, 0.74f),
+        infoInk = lerp(ObsidianBlack, Information, 0.75f),
+        border = lerp(FrostedSilver, MetallicEmerald, 0.46f),
+        borderEmerald = MetallicEmerald,
+        borderActive = RoyalJade,
+        scrim = DeepEmerald.copy(alpha = 0.54f),
+        iconButtonFill = RoyalJade.copy(alpha = 0.09f),
+        disabledButtonStart = FrostedSilver,
+        disabledButtonEnd = lerp(FrostedSilver, SilverMint, 0.50f),
+        glassSubtle = listOf(PolarWhite.copy(alpha = 0.88f), CrystalMint.copy(alpha = 0.32f), FrostedSilver.copy(alpha = 0.52f)),
+        glassPremium = listOf(PolarWhite.copy(alpha = 0.92f), SilverMint.copy(alpha = 0.24f), FrostedSilver.copy(alpha = 0.76f)),
+        glassFocal = listOf(PolarWhite, FrostedSilver.copy(alpha = 0.94f), CrystalMint.copy(alpha = 0.86f))
+    )
+}
 
 val LocalStarXColors = staticCompositionLocalOf { DarkStarXColors }
 
 // Brand Constants (Shared Across Themes)
-val StarXGreen = Color(0xFF10B981)            // Primary Emerald
-val StarXDarkGreen = Color(0xFF059669)        // Deep Emerald
-val StarXOnPrimary = Color(0xFF04140C)        // High-contrast ink on Primary Emerald
-val StarXAccentGlow = Color(0x3310B981)       // Subtle Emerald Glow
+val StarXGreen = LiquidEmerald.SignatureEmerald
+val StarXOnPrimary = LiquidEmerald.ObsidianBlack
+val StarXAccentGlow = StarXGreen.copy(alpha = 0.20f)
 
 // Theme-Aware Surface & Ink Tokens
 val StarXBlack: Color @Composable get() = LocalStarXColors.current.background
@@ -113,10 +163,10 @@ val StarXBorderActive: Color @Composable get() = LocalStarXColors.current.border
 val StarXScrim: Color @Composable get() = LocalStarXColors.current.scrim
 
 // Operational Status Colors
-val StarXStatusActive = Color(0xFF10B981)     // Confirmed / Active
-val StarXStatusWarning = Color(0xFFF59E0B)    // Pending / Needs Attention
-val StarXStatusError = Color(0xFFEF4444)      // Cancelled / Lost / Error
-val StarXStatusInfo = Color(0xFF3B82F6)       // Informational / Scheduled
+val StarXStatusActive: Color @Composable get() = LocalStarXColors.current.successInk
+val StarXStatusWarning: Color @Composable get() = LocalStarXColors.current.warningInk
+val StarXStatusError: Color @Composable get() = LocalStarXColors.current.errorInk
+val StarXStatusInfo: Color @Composable get() = LocalStarXColors.current.infoInk
 
 // Channel Identity Colors
 val StarXChannelWhatsApp = Color(0xFF25D366)
@@ -124,9 +174,9 @@ val StarXChannelInstagram = Color(0xFFE1306C)
 val StarXChannelMessenger = Color(0xFF0084FF)
 val StarXChannelEmail = Color(0xFF3B82F6)
 val StarXChannelSMS = Color(0xFF8B5CF6)
-val StarXChannelWeb = Color(0xFF10B981)
+val StarXChannelWeb = StarXGreen
 
 // Liquid Glass Tints (3 Tiers)
-val GlassSubtleTint = Color(0x0AFFFFFF)
-val GlassPremiumTint = Color(0x1814221A)
-val GlassFocalTint = Color(0x3010B981)
+val GlassSubtleTint = LiquidEmerald.SilverMint.copy(alpha = 0.04f)
+val GlassPremiumTint = LiquidEmerald.LiquidForest.copy(alpha = 0.09f)
+val GlassFocalTint = LiquidEmerald.SignatureEmerald.copy(alpha = 0.19f)

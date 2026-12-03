@@ -860,7 +860,7 @@ export function ActionSmartphone({
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder="Try asking StarX AI..."
                   aria-label="Test interactive StarX Flow message inside phone"
-                  className="flex-1 min-w-0 outline-none placeholder-[#59806e] text-white"
+                  className="flex-1 min-w-0 outline-none placeholder-ink-muted text-white"
                   style={{
                     height: sz(24),
                     borderRadius: "9999px",

@@ -230,8 +230,8 @@ export function CrmLeadFinderView({
       <form onSubmit={handleSearch} className={cn(CONSOLE_PANEL, 'space-y-4')}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-medium text-[#edf0ee]">Open Lead Finder & Web Enrichment</h2>
-            <p className="text-xs text-[#8c9890] mt-0.5">
+            <h2 className="text-sm font-medium text-ink">Open Lead Finder & Web Enrichment</h2>
+            <p className="text-xs text-ink-muted mt-0.5">
               Find local businesses in OpenStreetMap and use their public websites to extract business details.
             </p>
           </div>
@@ -244,7 +244,7 @@ export function CrmLeadFinderView({
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
           <div className="md:col-span-4">
-            <label className="block text-xs text-[#a1aaa4] mb-1">Business niche / industry</label>
+            <label className="block text-xs text-ink-secondary mb-1">Business niche / industry</label>
             <input
               type="text"
               required
@@ -255,7 +255,7 @@ export function CrmLeadFinderView({
             />
           </div>
           <div className="md:col-span-3">
-            <label className="block text-xs text-[#a1aaa4] mb-1">City</label>
+            <label className="block text-xs text-ink-secondary mb-1">City</label>
             <input
               type="text"
               required
@@ -266,7 +266,7 @@ export function CrmLeadFinderView({
             />
           </div>
           <div className="md:col-span-2">
-            <label className="block text-xs text-[#a1aaa4] mb-1">Country</label>
+            <label className="block text-xs text-ink-secondary mb-1">Country</label>
             <input
               type="text"
               value={country}
@@ -276,7 +276,7 @@ export function CrmLeadFinderView({
             />
           </div>
           <div className="md:col-span-1">
-            <label className="block text-xs text-[#a1aaa4] mb-1">Limit</label>
+            <label className="block text-xs text-ink-secondary mb-1">Limit</label>
             <select
               value={limit}
               onChange={(e) => setLimit(Number(e.target.value))}
@@ -309,8 +309,8 @@ export function CrmLeadFinderView({
                 className={cn(
                   'rounded-md px-2 py-1 text-[11px] border transition-colors cursor-pointer',
                   niche === preset
-                    ? 'bg-[#19201d] border-[#34d399]/40 text-[#34d399]'
-                    : 'bg-[#0d1210] border-[#edf0ee]/[0.08] text-[#a1aaa4] hover:text-[#edf0ee]'
+                    ? 'bg-raised border-action-hover/40 text-action-hover'
+                    : 'bg-surface border-divider text-ink-secondary hover:text-ink'
                 )}
               >
                 {preset}
@@ -318,12 +318,12 @@ export function CrmLeadFinderView({
             ))}
           </div>
 
-          <label className="inline-flex items-center gap-2 text-xs text-[#a1aaa4] cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-xs text-ink-secondary cursor-pointer">
             <input
               type="checkbox"
               checked={enrichWebsites}
               onChange={(e) => setEnrichWebsites(e.target.checked)}
-              className="rounded border-[#edf0ee]/20 bg-[#0d1210] accent-[#34d399]"
+              className="rounded border-divider/20 bg-surface accent-action-hover"
             />
             <span>Crawl websites for public email & social links</span>
           </label>
@@ -332,7 +332,7 @@ export function CrmLeadFinderView({
 
       <section className={cn(CONSOLE_PANEL, 'space-y-3')} aria-label="Scheduled Lead Finder searches">
         <div className="flex flex-wrap items-end gap-2">
-          <label className="space-y-1 text-xs text-[#a1aaa4]">
+          <label className="space-y-1 text-xs text-ink-secondary">
             <span className="block">Run the search in the background</span>
             <input type="datetime-local" value={scheduledFor} onChange={(event) => setScheduledFor(event.target.value)}
               className={cn(CONSOLE_INPUT, 'px-3 py-2 text-xs')} />
@@ -344,8 +344,8 @@ export function CrmLeadFinderView({
             Refresh searches
           </button>
         </div>
-        {jobError && <p role="alert" className="text-xs text-[#f28b8e]">{jobError}</p>}
-        {jobs.length > 0 && <ul className="space-y-1 text-xs text-[#a1aaa4]">
+        {jobError && <p role="alert" className="text-xs text-state-error-ink">{jobError}</p>}
+        {jobs.length > 0 && <ul className="space-y-1 text-xs text-ink-secondary">
           {jobs.map((job) => <li key={job.id} className="flex flex-wrap items-center gap-2">
             <span>{new Date(job.scheduled_for).toLocaleString()} · {job.status}</span>
             {job.last_error && <span>{job.last_error}</span>}
@@ -356,25 +356,25 @@ export function CrmLeadFinderView({
       </section>
 
       {error && (
-        <div role="alert" className="rounded-xl bg-[#e5484d]/10 border border-[#e5484d]/25 px-4 py-3 text-xs text-[#f28b8e]">
+        <div role="alert" className="rounded-xl bg-state-error/10 border border-state-error/25 px-4 py-3 text-xs text-state-error-ink">
           {error}
         </div>
       )}
 
       {feedback && (
-        <div className="rounded-xl bg-[#4cc38a]/12 border border-[#4cc38a]/25 px-4 py-3 text-xs text-[#4cc38a]">
+        <div className="rounded-xl bg-selected/12 border border-selected/25 px-4 py-3 text-xs text-selected">
           {feedback}
         </div>
       )}
 
       {backgroundResult?.result?.candidates.length === 0 && (
-        <p role="status" className="text-xs text-[#a1aaa4]">This scheduled search found no matching businesses.</p>
+        <p role="status" className="text-xs text-ink-secondary">This scheduled search found no matching businesses.</p>
       )}
 
       {/* Results & Bulk Import Bar */}
       {results.length > 0 && (
         <div className={cn(CONSOLE_PANEL, 'p-0 overflow-hidden')}>
-          <div className="px-4 py-3 border-b border-[#edf0ee]/[0.08] flex flex-wrap items-center justify-between gap-3 bg-[#0c100e]">
+          <div className="px-4 py-3 border-b border-divider flex flex-wrap items-center justify-between gap-3 bg-canvas-alt">
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -382,19 +382,19 @@ export function CrmLeadFinderView({
                 className={CONSOLE_BTN_SECONDARY}
               >
                 {selectedIds.size > 0 && selectedIds.size === selectableResults.length ? (
-                  <CheckSquare className="w-3.5 h-3.5 text-[#34d399]" />
+                  <CheckSquare className="w-3.5 h-3.5 text-action-hover" />
                 ) : (
                   <Square className="w-3.5 h-3.5" />
                 )}
                 <span>Select new ({selectableResults.length})</span>
               </button>
-              <span className="text-xs text-[#a1aaa4] tabular-nums">
+              <span className="text-xs text-ink-secondary tabular-nums">
                 {results.length} prospects found {locationLabel ? `near ${locationLabel.split(',')[0]}` : ''}
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1.5 text-xs text-[#a1aaa4]">
+              <div className="flex items-center gap-1.5 text-xs text-ink-secondary">
                 <span>Deal value €</span>
                 <input
                   type="number"
@@ -440,7 +440,7 @@ export function CrmLeadFinderView({
             </div>
           </div>
 
-          <div className="divide-y divide-[#edf0ee]/[0.06]">
+          <div className="divide-y divide-divider">
             {results.map((c) => {
               const checked = selectedIds.has(c.externalId);
               return (
@@ -456,10 +456,10 @@ export function CrmLeadFinderView({
                       type="button"
                       disabled={c.alreadyInCrm}
                       onClick={() => toggleSelect(c.externalId)}
-                      className="mt-0.5 text-[#a1aaa4] hover:text-[#edf0ee] disabled:opacity-40 cursor-pointer"
+                      className="mt-0.5 text-ink-secondary hover:text-ink disabled:opacity-40 cursor-pointer"
                     >
                       {c.alreadyInCrm || checked ? (
-                        <CheckSquare className="w-4 h-4 text-[#34d399]" />
+                        <CheckSquare className="w-4 h-4 text-action-hover" />
                       ) : (
                         <Square className="w-4 h-4" />
                       )}
@@ -467,7 +467,7 @@ export function CrmLeadFinderView({
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-medium text-[#edf0ee]">{c.name}</span>
+                        <span className="text-sm font-medium text-ink">{c.name}</span>
                         <span
                           className={cn(
                             c.fitScore >= 70
@@ -484,12 +484,12 @@ export function CrmLeadFinderView({
                       </div>
 
                       {c.aiSummary && (
-                        <p className="text-xs text-[#a1aaa4] mt-1 line-clamp-2">{c.aiSummary}</p>
+                        <p className="text-xs text-ink-secondary mt-1 line-clamp-2">{c.aiSummary}</p>
                       )}
-                      {!!c.businessServices?.length && <p className="text-xs text-[#a1aaa4] mt-1">{c.businessServices.join(', ')}</p>}
-                      {c.enrichmentProvider === 'nvidia' && <p className="text-xs text-[#a1aaa4] mt-1">NVIDIA enrichment</p>}
+                      {!!c.businessServices?.length && <p className="text-xs text-ink-secondary mt-1">{c.businessServices.join(', ')}</p>}
+                      {c.enrichmentProvider === 'nvidia' && <p className="text-xs text-ink-secondary mt-1">NVIDIA enrichment</p>}
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-[11px] text-[#8c9890]">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-[11px] text-ink-muted">
                         {c.address && (
                           <span className="inline-flex items-center gap-1">
                             <MapPin className="w-3 h-3" />
@@ -497,25 +497,25 @@ export function CrmLeadFinderView({
                           </span>
                         )}
                         {c.phone && (
-                          <span className="inline-flex items-center gap-1 text-[#a1aaa4]">
-                            <Phone className="w-3 h-3 text-[#8c9890]" />
+                          <span className="inline-flex items-center gap-1 text-ink-secondary">
+                            <Phone className="w-3 h-3 text-ink-muted" />
                             {c.phone}
                           </span>
                         )}
                         {c.email && (
-                          <span className="inline-flex items-center gap-1 text-[#4cc38a]">
+                          <span className="inline-flex items-center gap-1 text-selected">
                             <Mail className="w-3 h-3" />
                             {c.email}
                           </span>
                         )}
                         {c.instagramHandle && (
-                          <span className="inline-flex items-center gap-1 text-[#a1aaa4]">
+                          <span className="inline-flex items-center gap-1 text-ink-secondary">
                             <Instagram className="w-3 h-3" />
                             {c.instagramHandle}
                           </span>
                         )}
                         {c.whatsappNumber && (
-                          <span className="inline-flex items-center gap-1 text-[#a1aaa4]">
+                          <span className="inline-flex items-center gap-1 text-ink-secondary">
                             <MessageCircle className="w-3 h-3" />
                             WA Ready
                           </span>
@@ -525,7 +525,7 @@ export function CrmLeadFinderView({
                             href={c.website}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-[#a1aaa4] hover:text-[#34d399]"
+                            className="inline-flex items-center gap-1 text-ink-secondary hover:text-action-hover"
                           >
                             <Globe className="w-3 h-3" />
                             {c.website.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]}
@@ -543,8 +543,8 @@ export function CrmLeadFinderView({
 
       {!loading && results.length === 0 && !error && (
         <div className={cn(CONSOLE_PANEL, 'py-12 text-center')}>
-          <p className="text-sm font-medium text-[#edf0ee]">Search any city and business category</p>
-          <p className="text-xs text-[#8c9890] mt-1 max-w-md mx-auto">
+          <p className="text-sm font-medium text-ink">Search any city and business category</p>
+          <p className="text-xs text-ink-muted mt-1 max-w-md mx-auto">
             Enter a niche (e.g. Dental Clinic, Beauty Salon, Agency) and a target city above to extract verified prospects and import them directly into your CRM pipeline.
           </p>
         </div>

@@ -335,11 +335,11 @@ export function StarXFlowLanding() {
       if (beam) {
         if (i === idx) {
           beam.style.opacity = '1';
-          beam.style.stroke = '#86efac';
+          beam.style.stroke = 'var(--sx-selected)';
           beam.style.strokeWidth = '2.5';
         } else {
           beam.style.opacity = '0.38';
-          beam.style.stroke = '#34d399';
+          beam.style.stroke = 'var(--sx-hover)';
           beam.style.strokeWidth = '1.8';
         }
       }
@@ -547,7 +547,7 @@ export function StarXFlowLanding() {
     input.value = '';
 
     const userBubble = document.createElement('div');
-    userBubble.className = 'max-w-[85%] rounded-2xl rounded-tl-sm bg-[#061c14]/90 border border-emerald-500/25 px-4 py-2.5 text-emerald-50 text-xs';
+    userBubble.className = 'max-w-[85%] rounded-2xl rounded-tl-sm bg-surface/90 border border-emerald-500/25 px-4 py-2.5 text-emerald-50 text-xs';
     userBubble.textContent = msg;
     thread.appendChild(userBubble);
 
@@ -820,25 +820,25 @@ export function StarXFlowLanding() {
         {/* ========================================================================= */}
         {/* LAYER 0B: PURE CSS/SVG ARCHITECTURAL SANCTUARY ENGINE (FOR PURE CSS MODE) */}
         {/* ========================================================================= */}
-        <div className="pure-css-sanctuary" style={{ position: 'absolute', inset: '0', width: '100%', height: '100%', zIndex: 1, pointerEvents: 'none', background: 'radial-gradient(circle at 72% 16%, #134e35 0%, #062116 32%, #020b08 70%)' } as React.CSSProperties}>
+        <div className="pure-css-sanctuary" style={{ position: 'absolute', inset: '0', width: '100%', height: '100%', zIndex: 1, pointerEvents: 'none', background: 'radial-gradient(circle at 72% 16%, var(--sx-raised), transparent 65%), var(--gradient-midnight-atmosphere)' } as React.CSSProperties}>
           <svg viewBox="0 0 1440 2362" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: '100%', height: '100%' } as React.CSSProperties}>
             <defs>
               <radialGradient id="orbGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#86efac" stopOpacity="0.65"/>
-                <stop offset="45%" stopColor="#10b981" stopOpacity="0.25"/>
-                <stop offset="100%" stopColor="#020b08" stopOpacity="0"/>
+                <stop offset="0%" stopColor="var(--sx-selected)" stopOpacity="0.65"/>
+                <stop offset="45%" stopColor="var(--sx-action)" stopOpacity="0.25"/>
+                <stop offset="100%" stopColor="var(--sx-canvas)" stopOpacity="0"/>
               </radialGradient>
               <linearGradient id="waveEdge" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#34d399" stopOpacity="0.2"/>
-                <stop offset="48%" stopColor="#a7f3d0" stopOpacity="0.95"/>
-                <stop offset="100%" stopColor="#10b981" stopOpacity="0.25"/>
+                <stop offset="0%" stopColor="var(--sx-hover)" stopOpacity="0.2"/>
+                <stop offset="48%" stopColor="var(--crystal-mint)" stopOpacity="0.95"/>
+                <stop offset="100%" stopColor="var(--sx-action)" stopOpacity="0.25"/>
               </linearGradient>
               <linearGradient id="pedestalGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#06281b"/>
-                <stop offset="30%" stopColor="#6ee7b7"/>
-                <stop offset="50%" stopColor="#ecfdf5"/>
-                <stop offset="70%" stopColor="#34d399"/>
-                <stop offset="100%" stopColor="#06281b"/>
+                <stop offset="0%" stopColor="var(--sx-glass)"/>
+                <stop offset="30%" stopColor="var(--sx-selected)"/>
+                <stop offset="50%" stopColor="var(--frosted-silver)"/>
+                <stop offset="70%" stopColor="var(--sx-hover)"/>
+                <stop offset="100%" stopColor="var(--sx-glass)"/>
               </linearGradient>
             </defs>
             <circle cx="1116" cy="1035" r="240" fill="url(#orbGlow)"/>
@@ -848,10 +848,10 @@ export function StarXFlowLanding() {
             <ellipse cx="785" cy="612" rx="320" ry="24" fill="url(#pedestalGrad)" opacity="0.65"/>
             <path d="M0 760 C 330 725, 560 780, 720 860 C 830 695, 1070 730, 1440 748" stroke="url(#waveEdge)" strokeWidth="3.5"/>
             <path d="M0 1215 C 270 1230, 520 1240, 635 1120 C 725 1020, 710 885, 815 815 C 930 750, 1190 785, 1440 795" stroke="url(#waveEdge)" strokeWidth="5"/>
-            <circle cx="1116" cy="1035" r="66" fill="#0b3b28" stroke="#86efac" strokeWidth="3"/>
-            <path d="M1116 990 L1127 1024 L1161 1035 L1127 1046 L1116 1080 L1105 1046 L1071 1035 L1105 1024 Z" fill="#a7f3d0"/>
+            <circle cx="1116" cy="1035" r="66" fill="var(--sx-raised)" stroke="var(--sx-selected)" strokeWidth="3"/>
+            <path d="M1116 990 L1127 1024 L1161 1035 L1127 1046 L1116 1080 L1105 1046 L1071 1035 L1105 1024 Z" fill="var(--crystal-mint)"/>
             <path d="M0 1250 C 440 1228, 940 1228, 1440 1252" stroke="url(#waveEdge)" strokeWidth="2.5"/>
-            <polygon points="482,1378 812,1382 952,1688 578,1702" fill="#071d14" stroke="#86efac" strokeWidth="5" opacity="0.9"/>
+            <polygon points="482,1378 812,1382 952,1688 578,1702" fill="var(--sx-surface)" stroke="var(--sx-selected)" strokeWidth="5" opacity="0.9"/>
             <path d="M0 1672 C 300 1655, 480 1705, 730 1712 C 980 1720, 1150 1640, 1320 1740" stroke="url(#waveEdge)" strokeWidth="4"/>
             <path d="M0 1965 L1440 1965" stroke="url(#waveEdge)" strokeWidth="2.5"/>
           </svg>
@@ -870,7 +870,7 @@ export function StarXFlowLanding() {
           <div
             id="hero-eyebrow"
             className="pos-auto font-mono"
-            style={{ '--x': 72, '--y': 174, fontSize: 'calc(12 * var(--u))', fontWeight: 500, letterSpacing: 'calc(0.5 * var(--u))', color: '#86efac', whiteSpace: 'nowrap' } as React.CSSProperties}
+            style={{ '--x': 72, '--y': 174, fontSize: 'calc(12 * var(--u))', fontWeight: 500, letterSpacing: 'calc(0.5 * var(--u))', color: 'var(--sx-selected)', whiteSpace: 'nowrap' } as React.CSSProperties}
           >
             AI Business Operating System
           </div>
@@ -878,18 +878,18 @@ export function StarXFlowLanding() {
           {/* Editorial Main Headline */}
           <h1
             className="pos-auto font-editorial m-0"
-            style={{ '--x': 70, '--y': 198, fontSize: 'calc(74 * var(--u))', fontWeight: 400, lineHeight: '0.94', letterSpacing: 'calc(-0.8 * var(--u))', color: '#f3fbf7', whiteSpace: 'nowrap' } as React.CSSProperties}
+            style={{ '--x': 70, '--y': 198, fontSize: 'calc(74 * var(--u))', fontWeight: 400, lineHeight: '0.94', letterSpacing: 'calc(-0.8 * var(--u))', color: 'var(--sx-text)', whiteSpace: 'nowrap' } as React.CSSProperties}
           >
             <span style={{ display: 'block' } as React.CSSProperties}>Run Your Business</span>
             <span style={{ display: 'block', marginTop: 'calc(4 * var(--u))' } as React.CSSProperties}>
-              on <strong style={{ fontWeight: 600, color: '#ffffff' } as React.CSSProperties}>One Flow</strong>
+              on <strong style={{ fontWeight: 600, color: 'var(--sx-text)' } as React.CSSProperties}>One Flow</strong>
             </span>
           </h1>
 
           {/* Hero Subheadline */}
           <p
             className="pos-auto m-0"
-            style={{ '--x': 72, '--y': 368, fontSize: 'calc(18.2 * var(--u))', lineHeight: '1.45', fontWeight: 400, color: 'rgba(216, 236, 225, 0.88)' } as React.CSSProperties}
+            style={{ '--x': 72, '--y': 368, fontSize: 'calc(18.2 * var(--u))', lineHeight: '1.45', fontWeight: 400, color: 'color-mix(in srgb, var(--sx-text-support) 88%, transparent)' } as React.CSSProperties}
           >
             StarX Flow is an AI-powered Business Operating System<br/>
             designed for service businesses worldwide.
@@ -917,25 +917,25 @@ export function StarXFlowLanding() {
           >
             <span>See It in Action</span>
             <svg style={{ width: 'calc(21 * var(--u))', height: 'calc(21 * var(--u))', opacity: 0.92, flexShrink: 0 } as React.CSSProperties} viewBox="0 0 20 20" fill="none">
-              <circle cx="10" cy="10" r="8.5" stroke="#86efac" strokeWidth="1.3" strokeOpacity="0.7"/>
-              <path d="M8.5 7L13 10L8.5 13V7Z" fill="#ecfdf5"/>
+              <circle cx="10" cy="10" r="8.5" stroke="var(--sx-selected)" strokeWidth="1.3" strokeOpacity="0.7"/>
+              <path d="M8.5 7L13 10L8.5 13V7Z" fill="var(--frosted-silver)"/>
             </svg>
           </button>
 
           {/* Hero Bottom Feature Strip */}
           <div
             className="pos-auto flex items-center"
-            style={{ '--x': 72, '--y': 558, gap: 'calc(28 * var(--u))', fontSize: 'calc(15 * var(--u))', fontWeight: 500, color: 'rgba(230, 246, 238, 0.92)', whiteSpace: 'nowrap' } as React.CSSProperties}
+            style={{ '--x': 72, '--y': 558, gap: 'calc(28 * var(--u))', fontSize: 'calc(15 * var(--u))', fontWeight: 500, color: 'color-mix(in srgb, var(--sx-text-support) 92%, transparent)', whiteSpace: 'nowrap' } as React.CSSProperties}
           >
             <button type="button" onClick={() => { selectWorkflowTab('whatsapp'); scrollToSection('action-section'); }} className="flex items-center hover:text-emerald-300 transition-colors bg-transparent border-0 p-0 cursor-pointer text-inherit" style={{ gap: 'calc(7.5 * var(--u))' } as React.CSSProperties}>
-              <svg style={{ width: 'calc(19 * var(--u))', height: 'calc(19 * var(--u))', color: '#4ade80' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg style={{ width: 'calc(19 * var(--u))', height: 'calc(19 * var(--u))', color: 'var(--sx-hover)' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
               </svg>
               <span>WhatsApp Bookings</span>
             </button>
 
             <button type="button" onClick={() => { selectWorkflowTab('scheduling'); scrollToSection('action-section'); }} className="flex items-center hover:text-emerald-300 transition-colors bg-transparent border-0 p-0 cursor-pointer text-inherit" style={{ gap: 'calc(7.5 * var(--u))' } as React.CSSProperties}>
-              <svg style={{ width: 'calc(19 * var(--u))', height: 'calc(19 * var(--u))', color: '#4ade80' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg style={{ width: 'calc(19 * var(--u))', height: 'calc(19 * var(--u))', color: 'var(--sx-hover)' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
                 <line x1="16" y1="2" x2="16" y2="6"/>
                 <line x1="8" y1="2" x2="8" y2="6"/>
@@ -945,7 +945,7 @@ export function StarXFlowLanding() {
             </button>
 
             <button type="button" onClick={() => { selectWorkflowTab('crm'); scrollToSection('action-section'); }} className="flex items-center hover:text-emerald-300 transition-colors bg-transparent border-0 p-0 cursor-pointer text-inherit" style={{ gap: 'calc(7.5 * var(--u))' } as React.CSSProperties}>
-              <svg style={{ width: 'calc(20 * var(--u))', height: 'calc(20 * var(--u))', color: '#4ade80' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg style={{ width: 'calc(20 * var(--u))', height: 'calc(20 * var(--u))', color: 'var(--sx-hover)' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
                 <circle cx="9" cy="7" r="4"/>
                 <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
@@ -971,14 +971,14 @@ export function StarXFlowLanding() {
               style={{ '--x': 10, '--y': 54, gap: 'calc(4 * var(--u))', opacity: 0.88 } as React.CSSProperties}
             >
               <div style={{ width: 'calc(21 * var(--u))', height: 'calc(21 * var(--u))', borderRadius: 'calc(5 * var(--u))', border: 'calc(1.2 * var(--u)) solid rgba(167, 243, 208, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' } as React.CSSProperties}>
-                <svg style={{ width: 'calc(12 * var(--u))', height: 'calc(12 * var(--u))', color: '#a7f3d0' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg style={{ width: 'calc(12 * var(--u))', height: 'calc(12 * var(--u))', color: 'var(--crystal-mint)' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>
                 </svg>
               </div>
               <span
                 suppressHydrationWarning
                 className="tabular-nums"
-                style={{ fontSize: 'calc(9 * var(--u))', color: 'rgba(190, 230, 210, 0.82)', fontWeight: 500 } as React.CSSProperties}
+                style={{ fontSize: 'calc(9 * var(--u))', color: 'color-mix(in srgb, var(--sx-text-secondary) 82%, transparent)', fontWeight: 500 } as React.CSSProperties}
               >
                 {formatClock24(now)}
               </span>
@@ -989,12 +989,12 @@ export function StarXFlowLanding() {
               className="pos-auto flex items-center"
               style={{ '--x': 74, '--y': 58, gap: 'calc(8 * var(--u))', transform: 'rotate(-4.5deg)', whiteSpace: 'nowrap' } as React.CSSProperties}
             >
-              <div style={{ width: 'calc(25 * var(--u))', height: 'calc(25 * var(--u))', borderRadius: 'calc(6 * var(--u))', background: 'rgba(52, 211, 153, 0.22)', border: 'calc(1.2 * var(--u)) solid rgba(110, 231, 183, 0.58)', display: 'flex', alignItems: 'center', justifyContent: 'center' } as React.CSSProperties}>
-                <svg style={{ width: 'calc(15 * var(--u))', height: 'calc(15 * var(--u))', color: '#86efac' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <div style={{ width: 'calc(25 * var(--u))', height: 'calc(25 * var(--u))', borderRadius: 'calc(6 * var(--u))', background: 'color-mix(in srgb, var(--sx-hover) 22%, transparent)', border: 'calc(1.2 * var(--u)) solid rgba(110, 231, 183, 0.58)', display: 'flex', alignItems: 'center', justifyContent: 'center' } as React.CSSProperties}>
+                <svg style={{ width: 'calc(15 * var(--u))', height: 'calc(15 * var(--u))', color: 'var(--sx-selected)' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                   <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
                 </svg>
               </div>
-              <span style={{ fontSize: 'calc(17 * var(--u))', fontWeight: 600, color: '#ffffff', letterSpacing: 'calc(-0.2 * var(--u))' } as React.CSSProperties}>
+              <span style={{ fontSize: 'calc(17 * var(--u))', fontWeight: 600, color: 'var(--sx-text)', letterSpacing: 'calc(-0.2 * var(--u))' } as React.CSSProperties}>
                 Bookings
               </span>
             </div>
@@ -1027,7 +1027,7 @@ export function StarXFlowLanding() {
               </button>
               <span
                 suppressHydrationWarning
-                style={{ fontSize: 'calc(11.4 * var(--u))', fontWeight: 600, color: 'rgba(220, 252, 231, 0.94)', whiteSpace: 'nowrap' } as React.CSSProperties}
+                style={{ fontSize: 'calc(11.4 * var(--u))', fontWeight: 600, color: 'color-mix(in srgb, var(--sx-text-support) 94%, transparent)', whiteSpace: 'nowrap' } as React.CSSProperties}
               >
                 {formatMonthYear(viewYear, viewMonth)}
               </span>
@@ -1163,7 +1163,7 @@ export function StarXFlowLanding() {
             >
               <span
                 suppressHydrationWarning
-                style={{ fontSize: 'calc(8.2 * var(--u))', color: 'rgba(167, 243, 208, 0.78)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as React.CSSProperties}
+                style={{ fontSize: 'calc(8.2 * var(--u))', color: 'color-mix(in srgb, var(--crystal-mint) 78%, transparent)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as React.CSSProperties}
               >
                 {selectedDateKey === toLocalDateKey(now) ? 'Live today' : `Selected: ${formatShortWeekdayDate(parseLocalDateKey(selectedDateKey))}`}
               </span>
@@ -1181,8 +1181,8 @@ export function StarXFlowLanding() {
                   style={{
                     fontSize: 'calc(8 * var(--u))',
                     fontWeight: 600,
-                    color: '#6ee7b7',
-                    background: 'rgba(34, 197, 94, 0.16)',
+                    color: 'var(--sx-selected)',
+                    background: 'color-mix(in srgb, var(--sx-action) 16%, transparent)',
                     border: 'calc(0.8 * var(--u)) solid rgba(110, 231, 183, 0.45)',
                     borderRadius: '999px',
                     padding: 'calc(1.5 * var(--u)) calc(6 * var(--u))',
@@ -1204,30 +1204,30 @@ export function StarXFlowLanding() {
           >
             {/* WhatsApp Card Header */}
             <div className="flex items-center" style={{ gap: 'calc(11 * var(--u))', marginTop: 'calc(2 * var(--u))' } as React.CSSProperties}>
-              <div style={{ width: 'calc(32 * var(--u))', height: 'calc(32 * var(--u))', borderRadius: '999px', background: 'radial-gradient(circle at 30% 30%, #6ee7b7 0%, #22c55e 65%, #15803d 100%)', boxShadow: '0 0 calc(14 * var(--u)) rgba(74, 222, 128, 0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as React.CSSProperties}>
-                <svg style={{ width: 'calc(18 * var(--u))', height: 'calc(18 * var(--u))', color: '#ffffff' } as React.CSSProperties} viewBox="0 0 24 24" fill="currentColor">
+              <div style={{ width: 'calc(32 * var(--u))', height: 'calc(32 * var(--u))', borderRadius: '999px', background: 'radial-gradient(circle at 30% 30%, #25D366 0%, #128C7E 65%, #075E54 100%)', boxShadow: '0 0 calc(14 * var(--u)) rgba(37, 211, 102, 0.24)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as React.CSSProperties}>
+                <svg style={{ width: 'calc(18 * var(--u))', height: 'calc(18 * var(--u))', color: 'var(--sx-text)' } as React.CSSProperties} viewBox="0 0 24 24" fill="currentColor">
                   <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2M12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 15 3.8 13.47 3.8 11.91C3.81 7.37 7.5 3.67 12.05 3.67M8.53 7.33C8.37 7.33 8.1 7.39 7.87 7.64C7.65 7.89 7 8.5 7 9.71C7 10.93 7.89 12.1 8 12.27C8.14 12.44 9.76 14.94 12.25 16C12.84 16.27 13.3 16.42 13.66 16.53C14.25 16.72 14.79 16.69 15.22 16.63C15.7 16.56 16.68 16.03 16.89 15.45C17.1 14.87 17.1 14.38 17.04 14.27C16.97 14.17 16.81 14.11 16.56 14C16.31 13.86 15.09 13.26 14.87 13.18C14.64 13.1 14.5 13.06 14.31 13.3C14.15 13.55 13.67 14.11 13.53 14.27C13.38 14.44 13.24 14.46 13 14.34C12.74 14.21 11.94 13.95 11 13.11C10.26 12.45 9.77 11.64 9.62 11.39C9.5 11.15 9.61 11 9.73 10.89C9.84 10.78 10 10.6 10.1 10.45C10.23 10.31 10.27 10.2 10.35 10.04C10.43 9.87 10.39 9.73 10.33 9.61C10.27 9.5 9.77 8.26 9.56 7.77C9.36 7.29 9.16 7.35 9 7.34C8.86 7.34 8.7 7.33 8.53 7.33Z"/>
                 </svg>
               </div>
-              <span style={{ fontSize: 'calc(17 * var(--u))', fontWeight: 600, color: '#ffffff' } as React.CSSProperties}>WhatsApp</span>
+              <span style={{ fontSize: 'calc(17 * var(--u))', fontWeight: 600, color: 'var(--sx-text)' } as React.CSSProperties}>WhatsApp</span>
             </div>
 
             {/* Incoming Message Bubble */}
             <div
-              style={{ marginTop: 'calc(16 * var(--u))', width: 'calc(210 * var(--u))', background: 'rgba(7, 26, 19, 0.85)', border: 'calc(1.1 * var(--u)) solid rgba(110, 231, 183, 0.32)', borderRadius: 'calc(14 * var(--u))', padding: 'calc(10 * var(--u)) calc(13 * var(--u))', boxShadow: '0 calc(4 * var(--u)) calc(12 * var(--u)) rgba(0, 0, 0, 0.4)' } as React.CSSProperties}
+              style={{ marginTop: 'calc(16 * var(--u))', width: 'calc(210 * var(--u))', background: 'color-mix(in srgb, var(--sx-surface) 85%, transparent)', border: 'calc(1.1 * var(--u)) solid rgba(110, 231, 183, 0.32)', borderRadius: 'calc(14 * var(--u))', padding: 'calc(10 * var(--u)) calc(13 * var(--u))', boxShadow: '0 calc(4 * var(--u)) calc(12 * var(--u)) rgba(0, 0, 0, 0.4)' } as React.CSSProperties}
             >
-              <div style={{ fontSize: 'calc(13.4 * var(--u))', lineHeight: '1.34', color: '#f3fbf7', fontWeight: 400 } as React.CSSProperties}>
+              <div style={{ fontSize: 'calc(13.4 * var(--u))', lineHeight: '1.34', color: 'var(--sx-text)', fontWeight: 400 } as React.CSSProperties}>
                 Hi! Can I book an<br/>appointment for this week?
               </div>
             </div>
 
             {/* Outgoing Reply Bubble + Interactive Slot Pills (fitted cleanly inside card) */}
             <div
-              style={{ marginTop: 'calc(10 * var(--u))', marginLeft: 'calc(36 * var(--u))', width: 'calc(184 * var(--u))', background: 'rgba(10, 36, 26, 0.90)', border: 'calc(1.1 * var(--u)) solid rgba(110, 231, 183, 0.38)', borderRadius: 'calc(14 * var(--u))', padding: 'calc(10 * var(--u)) calc(12 * var(--u))', boxShadow: '0 calc(4 * var(--u)) calc(14 * var(--u)) rgba(0, 0, 0, 0.4)' } as React.CSSProperties}
+              style={{ marginTop: 'calc(10 * var(--u))', marginLeft: 'calc(36 * var(--u))', width: 'calc(184 * var(--u))', background: 'color-mix(in srgb, var(--sx-glass) 90%, transparent)', border: 'calc(1.1 * var(--u)) solid rgba(110, 231, 183, 0.38)', borderRadius: 'calc(14 * var(--u))', padding: 'calc(10 * var(--u)) calc(12 * var(--u))', boxShadow: '0 calc(4 * var(--u)) calc(14 * var(--u)) rgba(0, 0, 0, 0.4)' } as React.CSSProperties}
             >
               <div
                 suppressHydrationWarning
-                style={{ fontSize: 'calc(12.2 * var(--u))', lineHeight: '1.28', fontWeight: 500, color: '#ffffff', marginBottom: 'calc(9 * var(--u))', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as React.CSSProperties}
+                style={{ fontSize: 'calc(12.2 * var(--u))', lineHeight: '1.28', fontWeight: 500, color: 'var(--sx-text)', marginBottom: 'calc(9 * var(--u))', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as React.CSSProperties}
               >
                 {heroSchedule.promptText}
               </div>
@@ -1245,7 +1245,7 @@ export function StarXFlowLanding() {
                       className={`wa-slot-pill hero-slot-btn ${isActive ? 'active' : ''} flex items-center rounded-full`}
                       style={{ height: 'calc(27 * var(--u))', padding: '0 calc(11 * var(--u))', fontSize: 'calc(12.2 * var(--u))', fontWeight: 500, gap: 'calc(7 * var(--u))' } as React.CSSProperties}
                     >
-                      <span style={{ width: 'calc(6 * var(--u))', height: 'calc(6 * var(--u))', borderRadius: '999px', background: '#86efac', display: 'inline-block', flexShrink: 0 } as React.CSSProperties}></span>
+                      <span style={{ width: 'calc(6 * var(--u))', height: 'calc(6 * var(--u))', borderRadius: '999px', background: isActive ? 'var(--sx-on-action)' : 'var(--sx-selected)', display: 'inline-block', flexShrink: 0 } as React.CSSProperties}></span>
                       <span suppressHydrationWarning className="tabular-nums">{slot.shortLabel}</span>
                     </button>
                   );
@@ -1261,27 +1261,27 @@ export function StarXFlowLanding() {
             style={{ '--x': 1163, '--y': 266, '--w': 211, '--h': 160, borderRadius: 'calc(22 * var(--u))', padding: 'calc(20 * var(--u)) calc(18 * var(--u))' } as React.CSSProperties}
           >
             <div className="flex items-center" style={{ gap: 'calc(9 * var(--u))', marginTop: 'calc(8 * var(--u))', whiteSpace: 'nowrap' } as React.CSSProperties}>
-              <svg style={{ width: 'calc(20 * var(--u))', height: 'calc(20 * var(--u))', color: '#86efac', flexShrink: 0 } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg style={{ width: 'calc(20 * var(--u))', height: 'calc(20 * var(--u))', color: 'var(--sx-selected)', flexShrink: 0 } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
                 <circle cx="12" cy="7" r="4"/>
               </svg>
-              <span style={{ fontSize: 'calc(15 * var(--u))', fontWeight: 500, color: '#e6f9ef' } as React.CSSProperties}>AI Assistant</span>
+              <span style={{ fontSize: 'calc(15 * var(--u))', fontWeight: 500, color: 'var(--sx-text-support)' } as React.CSSProperties}>AI Assistant</span>
             </div>
 
             {/* Compact single-line status pill so it never wraps or overlaps Customer card */}
             <div
               id="hero-ai-status-box"
-              style={{ marginTop: 'calc(14 * var(--u))', background: 'rgba(7, 26, 19, 0.88)', border: 'calc(1.1 * var(--u)) solid rgba(110, 231, 183, 0.35)', borderRadius: 'calc(13 * var(--u))', padding: 'calc(9.5 * var(--u)) calc(12 * var(--u))', boxShadow: '0 calc(4 * var(--u)) calc(12 * var(--u)) rgba(0, 0, 0, 0.4)' } as React.CSSProperties}
+              style={{ marginTop: 'calc(14 * var(--u))', background: 'color-mix(in srgb, var(--sx-surface) 88%, transparent)', border: 'calc(1.1 * var(--u)) solid rgba(110, 231, 183, 0.35)', borderRadius: 'calc(13 * var(--u))', padding: 'calc(9.5 * var(--u)) calc(12 * var(--u))', boxShadow: '0 calc(4 * var(--u)) calc(12 * var(--u)) rgba(0, 0, 0, 0.4)' } as React.CSSProperties}
             >
               <div className="flex items-center justify-between" style={{ gap: 'calc(6 * var(--u))', whiteSpace: 'nowrap' } as React.CSSProperties}>
-                <span id="hero-ai-status-text" style={{ fontSize: 'calc(14 * var(--u))', fontWeight: 600, color: '#ffffff' } as React.CSSProperties}>Booking confirmed</span>
-                <span style={{ width: 'calc(17 * var(--u))', height: 'calc(17 * var(--u))', borderRadius: '999px', background: '#22c55e', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#042115', fontSize: 'calc(11 * var(--u))', fontWeight: 800, flexShrink: 0 } as React.CSSProperties}>✓</span>
+                <span id="hero-ai-status-text" style={{ fontSize: 'calc(14 * var(--u))', fontWeight: 600, color: 'var(--sx-text)' } as React.CSSProperties}>Booking confirmed</span>
+                <span style={{ width: 'calc(17 * var(--u))', height: 'calc(17 * var(--u))', borderRadius: '999px', background: 'var(--sx-action)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--sx-on-action)', fontSize: 'calc(11 * var(--u))', fontWeight: 800, flexShrink: 0 } as React.CSSProperties}>✓</span>
               </div>
               <div className="flex items-center" style={{ gap: 'calc(5.5 * var(--u))', marginTop: 'calc(4.5 * var(--u))', opacity: 0.88, whiteSpace: 'nowrap' } as React.CSSProperties}>
-                <span style={{ width: 'calc(9 * var(--u))', height: 'calc(9 * var(--u))', borderRadius: 'calc(2.5 * var(--u))', background: '#4ade80', display: 'inline-block', flexShrink: 0 } as React.CSSProperties}></span>
+                <span style={{ width: 'calc(9 * var(--u))', height: 'calc(9 * var(--u))', borderRadius: 'calc(2.5 * var(--u))', background: 'var(--sx-hover)', display: 'inline-block', flexShrink: 0 } as React.CSSProperties}></span>
                 <span
                   suppressHydrationWarning
-                  style={{ fontSize: 'calc(10.2 * var(--u))', color: '#a7f3d0', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' } as React.CSSProperties}
+                  style={{ fontSize: 'calc(10.2 * var(--u))', color: 'var(--crystal-mint)', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' } as React.CSSProperties}
                 >
                   {isClockReady ? `Synced • ${activeSlotLabel}` : 'Synced to Calendar & CRM'}
                 </span>
@@ -1296,15 +1296,15 @@ export function StarXFlowLanding() {
             style={{ '--x': 1163, '--y': 433, '--w': 211, '--h': 145, borderRadius: 'calc(22 * var(--u))', padding: 'calc(22 * var(--u)) calc(16 * var(--u))' } as React.CSSProperties}
           >
             <div className="flex items-start" style={{ gap: 'calc(9 * var(--u))', marginTop: 'calc(6 * var(--u))' } as React.CSSProperties}>
-              <div style={{ width: 'calc(26 * var(--u))', height: 'calc(26 * var(--u))', borderRadius: '999px', background: 'radial-gradient(circle at 35% 30%, #bbf7d0 0%, #34d399 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#042115', flexShrink: 0, marginTop: 'calc(2 * var(--u))' } as React.CSSProperties}>
+              <div style={{ width: 'calc(26 * var(--u))', height: 'calc(26 * var(--u))', borderRadius: '999px', background: 'radial-gradient(circle at 35% 30%, var(--crystal-mint) 0%, var(--sx-hover) 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--sx-on-action)', flexShrink: 0, marginTop: 'calc(2 * var(--u))' } as React.CSSProperties}>
                 <svg style={{ width: 'calc(15 * var(--u))', height: 'calc(15 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="currentColor">
                   <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
                 </svg>
               </div>
               <div style={{ whiteSpace: 'nowrap', minWidth: 0, flex: 1 } as React.CSSProperties}>
-                <div style={{ fontSize: 'calc(15.6 * var(--u))', fontWeight: 600, color: '#ffffff', lineHeight: '1.15' } as React.CSSProperties}>Customer</div>
-                <div style={{ fontSize: 'calc(13.6 * var(--u))', fontWeight: 400, color: 'rgba(226, 248, 236, 0.92)', marginTop: 'calc(5 * var(--u))' } as React.CSSProperties}>New appointment</div>
-                <div className="flex items-center" style={{ gap: 'calc(4 * var(--u))', marginTop: 'calc(5 * var(--u))', fontSize: 'calc(10.4 * var(--u))', color: '#86efac', fontWeight: 500 } as React.CSSProperties}>
+                <div style={{ fontSize: 'calc(15.6 * var(--u))', fontWeight: 600, color: 'var(--sx-text)', lineHeight: '1.15' } as React.CSSProperties}>Customer</div>
+                <div style={{ fontSize: 'calc(13.6 * var(--u))', fontWeight: 400, color: 'color-mix(in srgb, var(--sx-text-support) 92%, transparent)', marginTop: 'calc(5 * var(--u))' } as React.CSSProperties}>New appointment</div>
+                <div className="flex items-center" style={{ gap: 'calc(4 * var(--u))', marginTop: 'calc(5 * var(--u))', fontSize: 'calc(10.4 * var(--u))', color: 'var(--sx-selected)', fontWeight: 500 } as React.CSSProperties}>
                   <span style={{ flexShrink: 0 }}>•</span>
                   <span
                     id="hero-customer-slot-label"
@@ -1327,10 +1327,10 @@ export function StarXFlowLanding() {
             className="pos-auto flex flex-col items-center bg-transparent border-0 cursor-pointer group"
             style={{ '--x': 720, '--y': 668, transform: 'translateX(-50%)', whiteSpace: 'nowrap' } as React.CSSProperties}
           >
-            <span className="group-hover:text-emerald-300 transition-colors" style={{ fontSize: 'calc(11.6 * var(--u))', fontWeight: 500, letterSpacing: 'calc(2.2 * var(--u))', color: 'rgba(198, 232, 214, 0.8)' } as React.CSSProperties}>
+            <span className="group-hover:text-emerald-300 transition-colors" style={{ fontSize: 'calc(11.6 * var(--u))', fontWeight: 500, letterSpacing: 'calc(2.2 * var(--u))', color: 'color-mix(in srgb, var(--sx-text-secondary) 80%, transparent)' } as React.CSSProperties}>
               SCROLL TO EXPLORE
             </span>
-            <svg className="group-hover:translate-y-0.5 transition-transform" style={{ width: 'calc(16 * var(--u))', height: 'calc(16 * var(--u))', marginTop: 'calc(6 * var(--u))', color: 'rgba(167, 243, 208, 0.82)' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <svg className="group-hover:translate-y-0.5 transition-transform" style={{ width: 'calc(16 * var(--u))', height: 'calc(16 * var(--u))', marginTop: 'calc(6 * var(--u))', color: 'color-mix(in srgb, var(--crystal-mint) 82%, transparent)' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <polyline points="6 9 12 15 18 9"/>
             </svg>
           </button>
@@ -1343,14 +1343,14 @@ export function StarXFlowLanding() {
           {/* LEFT COLUMN: THE DAILY CHALLENGE */}
           <div
             className="pos-auto uppercase"
-            style={{ '--x': 77, '--y': 810, fontSize: 'calc(12.2 * var(--u))', fontWeight: 600, letterSpacing: 'calc(1.9 * var(--u))', color: '#5eead4', whiteSpace: 'nowrap' } as React.CSSProperties}
+            style={{ '--x': 77, '--y': 810, fontSize: 'calc(12.2 * var(--u))', fontWeight: 600, letterSpacing: 'calc(1.9 * var(--u))', color: 'var(--sx-integration)', whiteSpace: 'nowrap' } as React.CSSProperties}
           >
             THE DAILY CHALLENGE
           </div>
 
           <h2
             className="pos-auto font-editorial m-0"
-            style={{ '--x': 77, '--y': 830, fontSize: 'calc(46.5 * var(--u))', fontWeight: 400, lineHeight: '1.03', letterSpacing: 'calc(-0.4 * var(--u))', color: '#f4fbf7', whiteSpace: 'nowrap' } as React.CSSProperties}
+            style={{ '--x': 77, '--y': 830, fontSize: 'calc(46.5 * var(--u))', fontWeight: 400, lineHeight: '1.03', letterSpacing: 'calc(-0.4 * var(--u))', color: 'var(--sx-text)', whiteSpace: 'nowrap' } as React.CSSProperties}
           >
             Running a business<br/>
             shouldn’t feel fragmented.
@@ -1365,13 +1365,13 @@ export function StarXFlowLanding() {
             className="pos challenge-card glass-shell flex flex-col items-center justify-center text-center"
             style={{ '--x': 45, '--y': 975, '--w': 125, '--h': 130, borderRadius: 'calc(18 * var(--u))', transform: 'none' } as React.CSSProperties}
           >
-            <svg style={{ width: 'calc(30 * var(--u))', height: 'calc(30 * var(--u))', color: 'rgba(215, 240, 228, 0.9)', marginBottom: 'calc(10 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <svg style={{ width: 'calc(30 * var(--u))', height: 'calc(30 * var(--u))', color: 'color-mix(in srgb, var(--sx-text-support) 90%, transparent)', marginBottom: 'calc(10 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
               <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
               <circle cx="9.5" cy="11.5" r="0.8" fill="currentColor"/>
               <circle cx="12.5" cy="11.5" r="0.8" fill="currentColor"/>
               <circle cx="15.5" cy="11.5" r="0.8" fill="currentColor"/>
             </svg>
-            <span style={{ fontSize: 'calc(14 * var(--u))', lineHeight: '1.2', fontWeight: 500, color: 'rgba(235, 248, 242, 0.94)' } as React.CSSProperties}>
+            <span style={{ fontSize: 'calc(14 * var(--u))', lineHeight: '1.2', fontWeight: 500, color: 'color-mix(in srgb, var(--sx-text-support) 94%, transparent)' } as React.CSSProperties}>
               Missed<br/>enquiries
             </span>
           </button>
@@ -1384,14 +1384,14 @@ export function StarXFlowLanding() {
             className="pos challenge-card glass-shell flex flex-col items-center justify-center text-center"
             style={{ '--x': 190, '--y': 975, '--w': 125, '--h': 130, borderRadius: 'calc(18 * var(--u))', transform: 'none' } as React.CSSProperties}
           >
-            <svg style={{ width: 'calc(30 * var(--u))', height: 'calc(30 * var(--u))', color: 'rgba(215, 240, 228, 0.9)', marginBottom: 'calc(10 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <svg style={{ width: 'calc(30 * var(--u))', height: 'calc(30 * var(--u))', color: 'color-mix(in srgb, var(--sx-text-support) 90%, transparent)', marginBottom: 'calc(10 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
               <rect x="3" y="4" width="18" height="18" rx="2"/>
               <line x1="16" y1="2" x2="16" y2="6"/>
               <line x1="8" y1="2" x2="8" y2="6"/>
               <line x1="3" y1="10" x2="21" y2="10"/>
               <circle cx="12" cy="15" r="1.5" fill="currentColor"/>
             </svg>
-            <span style={{ fontSize: 'calc(14 * var(--u))', lineHeight: '1.2', fontWeight: 500, color: 'rgba(235, 248, 242, 0.94)' } as React.CSSProperties}>
+            <span style={{ fontSize: 'calc(14 * var(--u))', lineHeight: '1.2', fontWeight: 500, color: 'color-mix(in srgb, var(--sx-text-support) 94%, transparent)' } as React.CSSProperties}>
               Manual<br/>bookings
             </span>
           </button>
@@ -1404,12 +1404,12 @@ export function StarXFlowLanding() {
             className="pos challenge-card glass-shell flex flex-col items-center justify-center text-center"
             style={{ '--x': 335, '--y': 975, '--w': 125, '--h': 130, borderRadius: 'calc(18 * var(--u))', transform: 'none' } as React.CSSProperties}
           >
-            <svg style={{ width: 'calc(30 * var(--u))', height: 'calc(30 * var(--u))', color: 'rgba(215, 240, 228, 0.9)', marginBottom: 'calc(10 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <svg style={{ width: 'calc(30 * var(--u))', height: 'calc(30 * var(--u))', color: 'color-mix(in srgb, var(--sx-text-support) 90%, transparent)', marginBottom: 'calc(10 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
               <polygon points="12 2 2 7 12 12 22 7 12 2"/>
               <polyline points="2 12 12 17 22 12"/>
               <polyline points="2 17 12 22 22 17"/>
             </svg>
-            <span style={{ fontSize: 'calc(14 * var(--u))', lineHeight: '1.2', fontWeight: 500, color: 'rgba(235, 248, 242, 0.94)' } as React.CSSProperties}>
+            <span style={{ fontSize: 'calc(14 * var(--u))', lineHeight: '1.2', fontWeight: 500, color: 'color-mix(in srgb, var(--sx-text-support) 94%, transparent)' } as React.CSSProperties}>
               Scheduling<br/>conflicts
             </span>
           </button>
@@ -1422,11 +1422,11 @@ export function StarXFlowLanding() {
             className="pos challenge-card glass-shell flex flex-col items-center justify-center text-center"
             style={{ '--x': 480, '--y': 975, '--w': 125, '--h': 130, borderRadius: 'calc(18 * var(--u))', transform: 'none' } as React.CSSProperties}
           >
-            <svg style={{ width: 'calc(30 * var(--u))', height: 'calc(30 * var(--u))', color: 'rgba(215, 240, 228, 0.9)', marginBottom: 'calc(10 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <svg style={{ width: 'calc(30 * var(--u))', height: 'calc(30 * var(--u))', color: 'color-mix(in srgb, var(--sx-text-support) 90%, transparent)', marginBottom: 'calc(10 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
               <circle cx="12" cy="7" r="4"/>
             </svg>
-            <span style={{ fontSize: 'calc(14 * var(--u))', lineHeight: '1.2', fontWeight: 500, color: 'rgba(235, 248, 242, 0.94)' } as React.CSSProperties}>
+            <span style={{ fontSize: 'calc(14 * var(--u))', lineHeight: '1.2', fontWeight: 500, color: 'color-mix(in srgb, var(--sx-text-support) 94%, transparent)' } as React.CSSProperties}>
               No-shows
             </span>
           </button>
@@ -1434,17 +1434,17 @@ export function StarXFlowLanding() {
           {/* RIGHT COLUMN: THE STARX FLOW WAY */}
           <div
             className="pos-auto uppercase"
-            style={{ '--x': 926, '--y': 772, fontSize: 'calc(12 * var(--u))', fontWeight: 600, letterSpacing: 'calc(1.9 * var(--u))', color: '#6ee7a8', whiteSpace: 'nowrap' } as React.CSSProperties}
+            style={{ '--x': 926, '--y': 772, fontSize: 'calc(12 * var(--u))', fontWeight: 600, letterSpacing: 'calc(1.9 * var(--u))', color: 'var(--sx-selected)', whiteSpace: 'nowrap' } as React.CSSProperties}
           >
             THE STARX FLOW WAY
           </div>
 
           <h2
             className="pos-auto font-editorial m-0"
-            style={{ '--x': 926, '--y': 791, fontSize: 'calc(39.5 * var(--u))', fontWeight: 400, lineHeight: '1.02', letterSpacing: 'calc(-0.4 * var(--u))', color: '#f4fbf7', whiteSpace: 'nowrap' } as React.CSSProperties}
+            style={{ '--x': 926, '--y': 791, fontSize: 'calc(39.5 * var(--u))', fontWeight: 400, lineHeight: '1.02', letterSpacing: 'calc(-0.4 * var(--u))', color: 'var(--sx-text)', whiteSpace: 'nowrap' } as React.CSSProperties}
           >
             From scattered tasks to<br/>
-            a <span style={{ color: '#6ee7a8' } as React.CSSProperties}>connected</span> operation.
+            a <span style={{ color: 'var(--sx-selected)' } as React.CSSProperties}>connected</span> operation.
           </h2>
 
           {/* SVG Orbital Connection Arcs around the Central Star Sphere (Quiet, elegant architectural guides) */}
@@ -1454,14 +1454,14 @@ export function StarXFlowLanding() {
             viewBox="820 900 590 290"
             fill="none"
           >
-            <ellipse cx="1116" cy="1038" rx="232" ry="88" stroke="#4ade80" strokeOpacity="0.14" strokeWidth="1.2" strokeDasharray="4 4"/>
-            <ellipse cx="1116" cy="1038" rx="164" ry="104" stroke="#6ee7b7" strokeOpacity="0.16" strokeWidth="1.2"/>
-            <line id="orb-beam-0" x1="995" y1="941" x2="1116" y2="1035" stroke="#5eead4" strokeOpacity="0.16" strokeWidth="1.2"/>
-            <line id="orb-beam-1" x1="1239" y1="941" x2="1116" y2="1035" stroke="#5eead4" strokeOpacity="0.16" strokeWidth="1.2"/>
-            <line id="orb-beam-2" x1="885" y1="1026" x2="1116" y2="1035" stroke="#5eead4" strokeOpacity="0.16" strokeWidth="1.2"/>
-            <line id="orb-beam-3" x1="1348" y1="1026" x2="1116" y2="1035" stroke="#5eead4" strokeOpacity="0.16" strokeWidth="1.2"/>
-            <line id="orb-beam-4" x1="969" y1="1130" x2="1116" y2="1035" stroke="#5eead4" strokeOpacity="0.16" strokeWidth="1.2"/>
-            <line id="orb-beam-5" x1="1265" y1="1130" x2="1116" y2="1035" stroke="#5eead4" strokeOpacity="0.16" strokeWidth="1.2"/>
+            <ellipse cx="1116" cy="1038" rx="232" ry="88" stroke="var(--sx-hover)" strokeOpacity="0.14" strokeWidth="1.2" strokeDasharray="4 4"/>
+            <ellipse cx="1116" cy="1038" rx="164" ry="104" stroke="var(--sx-selected)" strokeOpacity="0.16" strokeWidth="1.2"/>
+            <line id="orb-beam-0" x1="995" y1="941" x2="1116" y2="1035" stroke="var(--sx-integration)" strokeOpacity="0.16" strokeWidth="1.2"/>
+            <line id="orb-beam-1" x1="1239" y1="941" x2="1116" y2="1035" stroke="var(--sx-integration)" strokeOpacity="0.16" strokeWidth="1.2"/>
+            <line id="orb-beam-2" x1="885" y1="1026" x2="1116" y2="1035" stroke="var(--sx-integration)" strokeOpacity="0.16" strokeWidth="1.2"/>
+            <line id="orb-beam-3" x1="1348" y1="1026" x2="1116" y2="1035" stroke="var(--sx-integration)" strokeOpacity="0.16" strokeWidth="1.2"/>
+            <line id="orb-beam-4" x1="969" y1="1130" x2="1116" y2="1035" stroke="var(--sx-integration)" strokeOpacity="0.16" strokeWidth="1.2"/>
+            <line id="orb-beam-5" x1="1265" y1="1130" x2="1116" y2="1035" stroke="var(--sx-integration)" strokeOpacity="0.16" strokeWidth="1.2"/>
           </svg>
 
           {/* Center Star Sphere Interactive Trigger */}
@@ -1487,11 +1487,11 @@ export function StarXFlowLanding() {
               className="orbital-node-btn active rounded-full flex items-center justify-center"
               style={{ width: 'calc(56 * var(--u))', height: 'calc(56 * var(--u))' } as React.CSSProperties}
             >
-              <svg style={{ width: 'calc(25 * var(--u))', height: 'calc(25 * var(--u))', color: '#a7f3d0' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <svg style={{ width: 'calc(25 * var(--u))', height: 'calc(25 * var(--u))', color: 'var(--crystal-mint)' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
               </svg>
             </button>
-            <span style={{ marginTop: 'calc(6 * var(--u))', fontSize: 'calc(13.8 * var(--u))', fontWeight: 500, color: '#f0fdf6' } as React.CSSProperties}>Bookings</span>
+            <span style={{ marginTop: 'calc(6 * var(--u))', fontSize: 'calc(13.8 * var(--u))', fontWeight: 500, color: 'var(--frosted-silver)' } as React.CSSProperties}>Bookings</span>
           </div>
 
           {/* Node 1: Customers (center 1239.0, 940.8) */}
@@ -1503,11 +1503,11 @@ export function StarXFlowLanding() {
               className="orbital-node-btn rounded-full flex items-center justify-center"
               style={{ width: 'calc(56 * var(--u))', height: 'calc(56 * var(--u))' } as React.CSSProperties}
             >
-              <svg style={{ width: 'calc(25 * var(--u))', height: 'calc(25 * var(--u))', color: '#a7f3d0' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <svg style={{ width: 'calc(25 * var(--u))', height: 'calc(25 * var(--u))', color: 'var(--crystal-mint)' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
               </svg>
             </button>
-            <span style={{ marginTop: 'calc(6 * var(--u))', fontSize: 'calc(13.8 * var(--u))', fontWeight: 500, color: '#f0fdf6' } as React.CSSProperties}>Customers</span>
+            <span style={{ marginTop: 'calc(6 * var(--u))', fontSize: 'calc(13.8 * var(--u))', fontWeight: 500, color: 'var(--frosted-silver)' } as React.CSSProperties}>Customers</span>
           </div>
 
           {/* Node 2: Communication (center 885.2, 1025.6) */}
@@ -1519,11 +1519,11 @@ export function StarXFlowLanding() {
               className="orbital-node-btn rounded-full flex items-center justify-center"
               style={{ width: 'calc(56 * var(--u))', height: 'calc(56 * var(--u))' } as React.CSSProperties}
             >
-              <svg style={{ width: 'calc(25 * var(--u))', height: 'calc(25 * var(--u))', color: '#a7f3d0' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <svg style={{ width: 'calc(25 * var(--u))', height: 'calc(25 * var(--u))', color: 'var(--crystal-mint)' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
               </svg>
             </button>
-            <span style={{ marginTop: 'calc(6 * var(--u))', fontSize: 'calc(13.8 * var(--u))', fontWeight: 500, color: '#f0fdf6' } as React.CSSProperties}>Communication</span>
+            <span style={{ marginTop: 'calc(6 * var(--u))', fontSize: 'calc(13.8 * var(--u))', fontWeight: 500, color: 'var(--frosted-silver)' } as React.CSSProperties}>Communication</span>
           </div>
 
           {/* Node 3: Operations (center 1347.8, 1025.6) */}
@@ -1535,11 +1535,11 @@ export function StarXFlowLanding() {
               className="orbital-node-btn rounded-full flex items-center justify-center"
               style={{ width: 'calc(56 * var(--u))', height: 'calc(56 * var(--u))' } as React.CSSProperties}
             >
-              <svg style={{ width: 'calc(25 * var(--u))', height: 'calc(25 * var(--u))', color: '#a7f3d0' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <svg style={{ width: 'calc(25 * var(--u))', height: 'calc(25 * var(--u))', color: 'var(--crystal-mint)' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
               </svg>
             </button>
-            <span style={{ marginTop: 'calc(6 * var(--u))', fontSize: 'calc(13.8 * var(--u))', fontWeight: 500, color: '#f0fdf6' } as React.CSSProperties}>Operations</span>
+            <span style={{ marginTop: 'calc(6 * var(--u))', fontSize: 'calc(13.8 * var(--u))', fontWeight: 500, color: 'var(--frosted-silver)' } as React.CSSProperties}>Operations</span>
           </div>
 
           {/* Node 4: Scheduling (center 969.2, 1130.1) */}
@@ -1551,11 +1551,11 @@ export function StarXFlowLanding() {
               className="orbital-node-btn rounded-full flex items-center justify-center"
               style={{ width: 'calc(56 * var(--u))', height: 'calc(56 * var(--u))' } as React.CSSProperties}
             >
-              <svg style={{ width: 'calc(25 * var(--u))', height: 'calc(25 * var(--u))', color: '#a7f3d0' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <svg style={{ width: 'calc(25 * var(--u))', height: 'calc(25 * var(--u))', color: 'var(--crystal-mint)' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/>
               </svg>
             </button>
-            <span style={{ marginTop: 'calc(6 * var(--u))', fontSize: 'calc(13.8 * var(--u))', fontWeight: 500, color: '#f0fdf6' } as React.CSSProperties}>Scheduling</span>
+            <span style={{ marginTop: 'calc(6 * var(--u))', fontSize: 'calc(13.8 * var(--u))', fontWeight: 500, color: 'var(--frosted-silver)' } as React.CSSProperties}>Scheduling</span>
           </div>
 
           {/* Node 5: Automation (center 1265.2, 1130.1) */}
@@ -1567,11 +1567,11 @@ export function StarXFlowLanding() {
               className="orbital-node-btn rounded-full flex items-center justify-center"
               style={{ width: 'calc(56 * var(--u))', height: 'calc(56 * var(--u))' } as React.CSSProperties}
             >
-              <svg style={{ width: 'calc(25 * var(--u))', height: 'calc(25 * var(--u))', color: '#a7f3d0' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <svg style={{ width: 'calc(25 * var(--u))', height: 'calc(25 * var(--u))', color: 'var(--crystal-mint)' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
               </svg>
             </button>
-            <span style={{ marginTop: 'calc(6 * var(--u))', fontSize: 'calc(13.8 * var(--u))', fontWeight: 500, color: '#f0fdf6' } as React.CSSProperties}>Automation</span>
+            <span style={{ marginTop: 'calc(6 * var(--u))', fontSize: 'calc(13.8 * var(--u))', fontWeight: 500, color: 'var(--frosted-silver)' } as React.CSSProperties}>Automation</span>
           </div>
         </section>
 
@@ -1591,7 +1591,7 @@ export function StarXFlowLanding() {
               zIndex: 4,
               borderRadius: 'calc(48 * var(--u))',
               background:
-                'radial-gradient(ellipse 75% 75% at 50% 50%, rgba(4, 21, 14, 0.995) 0%, rgba(5, 24, 16, 0.96) 62%, rgba(4, 20, 13, 0) 100%)',
+                'radial-gradient(ellipse 75% 75% at 50% 50%, color-mix(in srgb, var(--sx-canvas-alt) 99.5%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 96%, transparent) 62%, color-mix(in srgb, var(--sx-canvas-alt) 0%, transparent) 100%)',
             } as React.CSSProperties}
           />
           {/* Wide soft atmospheric transition blend around the tilted mist core */}
@@ -1605,7 +1605,7 @@ export function StarXFlowLanding() {
               '--h': 382,
               zIndex: 4,
               background:
-                'radial-gradient(ellipse 68% 66% at 50% 49%, rgba(4, 21, 14, 0.96) 0%, rgba(5, 24, 16, 0.85) 64%, rgba(4, 20, 13, 0.35) 84%, transparent 100%)',
+                'radial-gradient(ellipse 68% 66% at 50% 49%, color-mix(in srgb, var(--sx-canvas-alt) 96%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 85%, transparent) 64%, color-mix(in srgb, var(--sx-canvas-alt) 35%, transparent) 84%, transparent 100%)',
             } as React.CSSProperties}
           />
           {/* Subtle grounded emerald studio floor shadow under the upright 3D phone */}
@@ -1619,7 +1619,7 @@ export function StarXFlowLanding() {
               '--h': 42,
               zIndex: 5,
               background:
-                'radial-gradient(ellipse 50% 50% at 50% 50%, rgba(1, 10, 6, 0.85) 0%, rgba(16, 185, 129, 0.16) 55%, transparent 100%)',
+                'radial-gradient(ellipse 50% 50% at 50% 50%, color-mix(in srgb, var(--sx-canvas) 85%, transparent) 0%, color-mix(in srgb, var(--sx-action) 16%, transparent) 55%, transparent 100%)',
             } as React.CSSProperties}
           />
           {/* Luminous Emerald Studio Backlight Glow behind the New Flagship Smartphone */}
@@ -1633,21 +1633,21 @@ export function StarXFlowLanding() {
               '--h': 360,
               zIndex: 5,
               background:
-                'radial-gradient(circle at 50% 52%, rgba(52, 211, 153, 0.24) 0%, rgba(16, 185, 129, 0.08) 46%, transparent 72%)',
+                'radial-gradient(circle at 50% 52%, color-mix(in srgb, var(--sx-hover) 24%, transparent) 0%, color-mix(in srgb, var(--sx-action) 8%, transparent) 46%, transparent 72%)',
             } as React.CSSProperties}
           />
 
           {/* Left Eyebrow & Heading */}
           <div
             className="pos-auto uppercase"
-            style={{ '--x': 85, '--y': 1305, fontSize: 'calc(12.2 * var(--u))', fontWeight: 600, letterSpacing: 'calc(1.9 * var(--u))', color: '#6ee7a8', whiteSpace: 'nowrap', zIndex: 10 } as React.CSSProperties}
+            style={{ '--x': 85, '--y': 1305, fontSize: 'calc(12.2 * var(--u))', fontWeight: 600, letterSpacing: 'calc(1.9 * var(--u))', color: 'var(--sx-selected)', whiteSpace: 'nowrap', zIndex: 10 } as React.CSSProperties}
           >
             SEE IT IN ACTION
           </div>
 
           <h2
             className="pos-auto font-editorial m-0"
-            style={{ '--x': 85, '--y': 1326, fontSize: 'calc(48 * var(--u))', fontWeight: 400, lineHeight: '1.03', letterSpacing: 'calc(-0.4 * var(--u))', color: '#f4fbf7', whiteSpace: 'nowrap', zIndex: 10 } as React.CSSProperties}
+            style={{ '--x': 85, '--y': 1326, fontSize: 'calc(48 * var(--u))', fontWeight: 400, lineHeight: '1.03', letterSpacing: 'calc(-0.4 * var(--u))', color: 'var(--sx-text)', whiteSpace: 'nowrap', zIndex: 10 } as React.CSSProperties}
           >
             Real workflows.<br/>
             Real business impact.
@@ -1655,20 +1655,20 @@ export function StarXFlowLanding() {
 
           {/* Left Dynamic Feature Copy (Bound Reactively to Active Workflow Tab) */}
           <div className="pos-auto" style={{ '--x': 85, '--y': 1484, zIndex: 10 } as React.CSSProperties}>
-            <span style={{ fontSize: 'calc(18 * var(--u))', color: 'rgba(110, 231, 183, 0.48)' } as React.CSSProperties}>→</span>
+            <span style={{ fontSize: 'calc(18 * var(--u))', color: 'color-mix(in srgb, var(--sx-selected) 48%, transparent)' } as React.CSSProperties}>→</span>
           </div>
 
           <div className="pos-auto" style={{ '--x': 160, '--y': 1479, width: 'calc(280 * var(--u))', zIndex: 10 } as React.CSSProperties}>
             <div
               className="uppercase font-mono"
-              style={{ fontSize: 'calc(10.5 * var(--u))', letterSpacing: 'calc(1.4 * var(--u))', color: '#34d399', marginBottom: 'calc(6 * var(--u))', fontWeight: 600 } as React.CSSProperties}
+              style={{ fontSize: 'calc(10.5 * var(--u))', letterSpacing: 'calc(1.4 * var(--u))', color: 'var(--sx-hover)', marginBottom: 'calc(6 * var(--u))', fontWeight: 600 } as React.CSSProperties}
             >
               LIVE INTERACTIVE DEVICE • TRY IT
             </div>
-            <h3 id="workflow-side-title" className="m-0" style={{ fontSize: 'calc(20 * var(--u))', fontWeight: 600, color: '#ffffff', letterSpacing: 'calc(-0.2 * var(--u))' } as React.CSSProperties}>
+            <h3 id="workflow-side-title" className="m-0" style={{ fontSize: 'calc(20 * var(--u))', fontWeight: 600, color: 'var(--sx-text)', letterSpacing: 'calc(-0.2 * var(--u))' } as React.CSSProperties}>
               {currentWorkflowTabData.sideTitle}
             </h3>
-            <p id="workflow-side-desc" className="m-0" style={{ marginTop: 'calc(10 * var(--u))', fontSize: 'calc(14.8 * var(--u))', lineHeight: '1.46', color: 'rgba(210, 234, 222, 0.86)' } as React.CSSProperties}>
+            <p id="workflow-side-desc" className="m-0" style={{ marginTop: 'calc(10 * var(--u))', fontSize: 'calc(14.8 * var(--u))', lineHeight: '1.46', color: 'color-mix(in srgb, var(--sx-text-support) 86%, transparent)' } as React.CSSProperties}>
               {currentWorkflowTabData.sideDesc}
             </p>
             <button
@@ -1676,7 +1676,7 @@ export function StarXFlowLanding() {
               type="button"
               onClick={cycleWorkflowTab}
               className="inline-flex items-center bg-transparent border-0 p-0 cursor-pointer group"
-              style={{ marginTop: 'calc(20 * var(--u))', fontSize: 'calc(14.5 * var(--u))', fontWeight: 500, color: '#a7f3d0', borderBottom: 'calc(1.2 * var(--u)) solid rgba(134, 239, 172, 0.48)', paddingBottom: 'calc(3 * var(--u))', gap: 'calc(7 * var(--u))' } as React.CSSProperties}
+              style={{ marginTop: 'calc(20 * var(--u))', fontSize: 'calc(14.5 * var(--u))', fontWeight: 500, color: 'var(--crystal-mint)', borderBottom: 'calc(1.2 * var(--u)) solid rgba(134, 239, 172, 0.48)', paddingBottom: 'calc(3 * var(--u))', gap: 'calc(7 * var(--u))' } as React.CSSProperties}
             >
               <span>Next workflow mode</span>
               <span className="group-hover:translate-x-1 transition-transform">→</span>
@@ -1686,7 +1686,7 @@ export function StarXFlowLanding() {
           {/* Top-Right 4 Workflow Pill Tabs (left: 599, top: 1308, w: 760, h: 55) */}
           <div
             className="pos flex items-center justify-between rounded-full"
-            style={{ '--x': 599, '--y': 1308, '--w': 760, '--h': 55, zIndex: 18, padding: 'calc(4.5 * var(--u))', background: 'rgba(7, 24, 17, 0.68)', border: 'calc(1.2 * var(--u)) solid rgba(110, 231, 183, 0.26)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' } as React.CSSProperties}
+            style={{ '--x': 599, '--y': 1308, '--w': 760, '--h': 55, zIndex: 18, padding: 'calc(4.5 * var(--u))', background: 'color-mix(in srgb, var(--sx-canvas-alt) 68%, transparent)', border: 'calc(1.2 * var(--u)) solid rgba(110, 231, 183, 0.26)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' } as React.CSSProperties}
           >
             <button
               type="button"
@@ -1695,7 +1695,7 @@ export function StarXFlowLanding() {
               className={`workflow-tab ${activeWorkflowTab === 'whatsapp' ? 'active' : ''} flex items-center justify-center rounded-full h-full`}
               style={{ padding: '0 calc(20 * var(--u))', fontSize: 'calc(14.5 * var(--u))', fontWeight: 500, gap: 'calc(8 * var(--u))' } as React.CSSProperties}
             >
-              <span style={{ width: 'calc(21 * var(--u))', height: 'calc(21 * var(--u))', borderRadius: '999px', background: '#22c55e', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#042115', flexShrink: 0 } as React.CSSProperties}>
+              <span style={{ width: 'calc(21 * var(--u))', height: 'calc(21 * var(--u))', borderRadius: '999px', background: 'var(--sx-action)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--sx-on-action)', flexShrink: 0 } as React.CSSProperties}>
                 <svg style={{ width: 'calc(13 * var(--u))', height: 'calc(13 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="currentColor">
                   <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 6.45 17.5 2 12.04 2Z"/>
                 </svg>
@@ -1710,7 +1710,7 @@ export function StarXFlowLanding() {
               className={`workflow-tab ${activeWorkflowTab === 'ai' ? 'active' : ''} flex items-center justify-center rounded-full h-full`}
               style={{ padding: '0 calc(19 * var(--u))', fontSize: 'calc(14.5 * var(--u))', fontWeight: 500, gap: 'calc(8 * var(--u))' } as React.CSSProperties}
             >
-              <svg style={{ width: 'calc(18 * var(--u))', height: 'calc(18 * var(--u))', color: '#6ee7b7', flexShrink: 0 } as React.CSSProperties} viewBox="0 0 24 24" fill="currentColor">
+              <svg style={{ width: 'calc(18 * var(--u))', height: 'calc(18 * var(--u))', color: 'var(--sx-selected)', flexShrink: 0 } as React.CSSProperties} viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z"/>
               </svg>
               <span>AI Communication</span>
@@ -1723,7 +1723,7 @@ export function StarXFlowLanding() {
               className={`workflow-tab ${activeWorkflowTab === 'scheduling' ? 'active' : ''} flex items-center justify-center rounded-full h-full`}
               style={{ padding: '0 calc(19 * var(--u))', fontSize: 'calc(14.5 * var(--u))', fontWeight: 500, gap: 'calc(8 * var(--u))' } as React.CSSProperties}
             >
-              <svg style={{ width: 'calc(18 * var(--u))', height: 'calc(18 * var(--u))', color: '#6ee7b7', flexShrink: 0 } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg style={{ width: 'calc(18 * var(--u))', height: 'calc(18 * var(--u))', color: 'var(--sx-selected)', flexShrink: 0 } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
               </svg>
               <span>Scheduling</span>
@@ -1736,7 +1736,7 @@ export function StarXFlowLanding() {
               className={`workflow-tab ${activeWorkflowTab === 'crm' ? 'active' : ''} flex items-center justify-center rounded-full h-full`}
               style={{ padding: '0 calc(19 * var(--u))', fontSize: 'calc(14.5 * var(--u))', fontWeight: 500, gap: 'calc(8 * var(--u))' } as React.CSSProperties}
             >
-              <svg style={{ width: 'calc(18 * var(--u))', height: 'calc(18 * var(--u))', color: '#6ee7b7', flexShrink: 0 } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg style={{ width: 'calc(18 * var(--u))', height: 'calc(18 * var(--u))', color: 'var(--sx-selected)', flexShrink: 0 } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/>
               </svg>
               <span>CRM &amp; History</span>
@@ -1784,21 +1784,21 @@ export function StarXFlowLanding() {
           >
             <path
               d="M872 1574 C 925 1574, 956 1554, 1016 1554"
-              stroke="#6ee7b7"
+              stroke="var(--sx-selected)"
               strokeOpacity="0.24"
               strokeWidth="1.5"
               strokeLinecap="round"
             />
             <path
               d="M872 1574 C 925 1574, 956 1554, 1016 1554"
-              stroke="#a7f3d0"
+              stroke="var(--crystal-mint)"
               strokeOpacity="0.72"
               strokeWidth="1.8"
               strokeLinecap="round"
               className={`sx-action-beam-flow ${beamPulsing ? 'pulsing' : ''}`}
             />
-            <circle cx="872" cy="1574" r="3" fill="#6ee7b7" fillOpacity="0.8" />
-            <circle cx="1016" cy="1554" r="3.5" fill="#a7f3d0" fillOpacity={beamPulsing ? '1' : '0.65'} />
+            <circle cx="872" cy="1574" r="3" fill="var(--sx-selected)" fillOpacity="0.8" />
+            <circle cx="1016" cy="1554" r="3.5" fill="var(--crystal-mint)" fillOpacity={beamPulsing ? '1' : '0.65'} />
           </svg>
 
           {/* RIGHT FLOATING CARD: LIVE SYNCED BOOKING CONFIRMATION */}
@@ -1821,7 +1821,7 @@ export function StarXFlowLanding() {
                 width: 'calc(46 * var(--u))',
                 height: 'calc(46 * var(--u))',
                 borderRadius: '999px',
-                background: 'radial-gradient(circle at 35% 30%, rgba(74, 222, 128, 0.48) 0%, rgba(16, 185, 129, 0.22) 100%)',
+                background: 'radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--sx-hover) 48%, transparent) 0%, color-mix(in srgb, var(--sx-action) 22%, transparent) 100%)',
                 border: 'calc(2 * var(--u)) solid #6ee7b7',
                 boxShadow: beamPulsing
                   ? '0 0 calc(32 * var(--u)) rgba(74, 222, 128, 0.9)'
@@ -1833,17 +1833,17 @@ export function StarXFlowLanding() {
                 transition: 'box-shadow 0.25s ease',
               } as React.CSSProperties}
             >
-              <svg style={{ width: 'calc(22 * var(--u))', height: 'calc(22 * var(--u))', color: '#a7f3d0' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <svg style={{ width: 'calc(22 * var(--u))', height: 'calc(22 * var(--u))', color: 'var(--crystal-mint)' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <polyline points="20 6 9 17 4 12"/>
               </svg>
             </div>
 
-            <div id="confirmed-card-title" style={{ fontSize: 'calc(19 * var(--u))', fontWeight: 600, color: '#ffffff', letterSpacing: 'calc(-0.3 * var(--u))', whiteSpace: 'nowrap' } as React.CSSProperties}>
+            <div id="confirmed-card-title" style={{ fontSize: 'calc(19 * var(--u))', fontWeight: 600, color: 'var(--sx-text)', letterSpacing: 'calc(-0.3 * var(--u))', whiteSpace: 'nowrap' } as React.CSSProperties}>
               {currentWorkflowTabData.confirmedTitle}
             </div>
 
-            <div className="flex items-center justify-center" style={{ marginTop: 'calc(7 * var(--u))', gap: 'calc(6 * var(--u))', fontSize: 'calc(13.8 * var(--u))', color: 'rgba(205, 238, 220, 0.92)', whiteSpace: 'nowrap' } as React.CSSProperties}>
-              <svg style={{ width: 'calc(15 * var(--u))', height: 'calc(15 * var(--u))', color: '#6ee7b7' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <div className="flex items-center justify-center" style={{ marginTop: 'calc(7 * var(--u))', gap: 'calc(6 * var(--u))', fontSize: 'calc(13.8 * var(--u))', color: 'color-mix(in srgb, var(--sx-text-support) 92%, transparent)', whiteSpace: 'nowrap' } as React.CSSProperties}>
+              <svg style={{ width: 'calc(15 * var(--u))', height: 'calc(15 * var(--u))', color: 'var(--sx-selected)' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
               </svg>
               <span id="confirmed-card-slot" suppressHydrationWarning className="tabular-nums">{activeSlotFullLabel}</span>
@@ -1854,10 +1854,10 @@ export function StarXFlowLanding() {
                 marginTop: 'calc(10 * var(--u))',
                 padding: 'calc(3.5 * var(--u)) calc(10 * var(--u))',
                 borderRadius: '999px',
-                background: 'rgba(16, 185, 129, 0.14)',
+                background: 'color-mix(in srgb, var(--sx-action) 14%, transparent)',
                 border: 'calc(0.9 * var(--u)) solid rgba(110, 231, 183, 0.34)',
                 fontSize: 'calc(10.8 * var(--u))',
-                color: '#a7f3d0',
+                color: 'var(--crystal-mint)',
                 fontWeight: 500,
                 maxWidth: '94%',
                 whiteSpace: 'nowrap',
@@ -1876,14 +1876,14 @@ export function StarXFlowLanding() {
         <section id="capabilities-section" style={{ position: 'relative', zIndex: 15 } as React.CSSProperties}>
           <div
             className="pos-auto uppercase"
-            style={{ '--x': 85, '--y': 1682, fontSize: 'calc(12 * var(--u))', fontWeight: 600, letterSpacing: 'calc(1.9 * var(--u))', color: '#6ee7a8', whiteSpace: 'nowrap' } as React.CSSProperties}
+            style={{ '--x': 85, '--y': 1682, fontSize: 'calc(12 * var(--u))', fontWeight: 600, letterSpacing: 'calc(1.9 * var(--u))', color: 'var(--sx-selected)', whiteSpace: 'nowrap' } as React.CSSProperties}
           >
             CORE CAPABILITIES
           </div>
 
           <h2
             className="pos-auto font-editorial m-0"
-            style={{ '--x': 85, '--y': 1700, fontSize: 'calc(34.5 * var(--u))', fontWeight: 400, lineHeight: '1.05', color: '#f4fbf7', whiteSpace: 'nowrap' } as React.CSSProperties}
+            style={{ '--x': 85, '--y': 1700, fontSize: 'calc(34.5 * var(--u))', fontWeight: 400, lineHeight: '1.05', color: 'var(--sx-text)', whiteSpace: 'nowrap' } as React.CSSProperties}
           >
             Everything you need, working together.
           </h2>
@@ -1896,11 +1896,11 @@ export function StarXFlowLanding() {
             className="pos glass-shell flex flex-col items-center justify-center text-center cursor-pointer group"
             style={{ '--x': 129, '--y': 1787, '--w': 162.5, '--h': 125, borderRadius: 'calc(16 * var(--u))', padding: 'calc(12 * var(--u))' } as React.CSSProperties}
           >
-            <svg className="group-hover:scale-110 transition-transform" style={{ width: 'calc(32 * var(--u))', height: 'calc(32 * var(--u))', color: '#6ee7b7', marginBottom: 'calc(9 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <svg className="group-hover:scale-110 transition-transform" style={{ width: 'calc(32 * var(--u))', height: 'calc(32 * var(--u))', color: 'var(--sx-selected)', marginBottom: 'calc(9 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
               <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
               <path d="M9.5 9.5c.3.8 1.1 1.8 2.1 2.3.4.2.8.1 1-.2l.5-.6c.2-.2.5-.3.8-.1l1.2.6c.3.2.4.5.3.8-.2.8-.9 1.3-1.7 1.3-2.4 0-5.2-2.7-5.2-5.1 0-.8.5-1.5 1.3-1.7.3-.1.6 0 .8.3l.6 1.2c.1.3.1.6-.1.8l-.6.4z" fill="currentColor" stroke="none"/>
             </svg>
-            <span style={{ fontSize: 'calc(13.6 * var(--u))', lineHeight: '1.24', fontWeight: 500, color: '#f0fdf6' } as React.CSSProperties}>
+            <span style={{ fontSize: 'calc(13.6 * var(--u))', lineHeight: '1.24', fontWeight: 500, color: 'var(--frosted-silver)' } as React.CSSProperties}>
               24/7 WhatsApp<br/>Bookings
             </span>
           </button>
@@ -1912,11 +1912,11 @@ export function StarXFlowLanding() {
             className="pos glass-shell flex flex-col items-center justify-center text-center cursor-pointer group"
             style={{ '--x': 336, '--y': 1787, '--w': 162.5, '--h': 125, borderRadius: 'calc(16 * var(--u))', padding: 'calc(12 * var(--u))' } as React.CSSProperties}
           >
-            <svg className="group-hover:scale-110 transition-transform" style={{ width: 'calc(32 * var(--u))', height: 'calc(32 * var(--u))', color: '#6ee7b7', marginBottom: 'calc(9 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <svg className="group-hover:scale-110 transition-transform" style={{ width: 'calc(32 * var(--u))', height: 'calc(32 * var(--u))', color: 'var(--sx-selected)', marginBottom: 'calc(9 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
               <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
             </svg>
-            <span style={{ fontSize: 'calc(13.6 * var(--u))', lineHeight: '1.24', fontWeight: 500, color: '#f0fdf6' } as React.CSSProperties}>
+            <span style={{ fontSize: 'calc(13.6 * var(--u))', lineHeight: '1.24', fontWeight: 500, color: 'var(--frosted-silver)' } as React.CSSProperties}>
               No-Show<br/>Prevention
             </span>
           </button>
@@ -1928,10 +1928,10 @@ export function StarXFlowLanding() {
             className="pos glass-shell flex flex-col items-center justify-center text-center cursor-pointer group"
             style={{ '--x': 544, '--y': 1787, '--w': 162.5, '--h': 125, borderRadius: 'calc(16 * var(--u))', padding: 'calc(12 * var(--u))' } as React.CSSProperties}
           >
-            <svg className="group-hover:scale-110 transition-transform" style={{ width: 'calc(32 * var(--u))', height: 'calc(32 * var(--u))', color: '#6ee7b7', marginBottom: 'calc(9 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <svg className="group-hover:scale-110 transition-transform" style={{ width: 'calc(32 * var(--u))', height: 'calc(32 * var(--u))', color: 'var(--sx-selected)', marginBottom: 'calc(9 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
             </svg>
-            <span style={{ fontSize: 'calc(13.6 * var(--u))', lineHeight: '1.24', fontWeight: 500, color: '#f0fdf6' } as React.CSSProperties}>
+            <span style={{ fontSize: 'calc(13.6 * var(--u))', lineHeight: '1.24', fontWeight: 500, color: 'var(--frosted-silver)' } as React.CSSProperties}>
               Google<br/>Review Booster
             </span>
           </button>
@@ -1943,11 +1943,11 @@ export function StarXFlowLanding() {
             className="pos glass-shell flex flex-col items-center justify-center text-center cursor-pointer group"
             style={{ '--x': 752, '--y': 1787, '--w': 162.5, '--h': 125, borderRadius: 'calc(16 * var(--u))', padding: 'calc(12 * var(--u))' } as React.CSSProperties}
           >
-            <svg className="group-hover:scale-110 transition-transform" style={{ width: 'calc(32 * var(--u))', height: 'calc(32 * var(--u))', color: '#6ee7b7', marginBottom: 'calc(9 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <svg className="group-hover:scale-110 transition-transform" style={{ width: 'calc(32 * var(--u))', height: 'calc(32 * var(--u))', color: 'var(--sx-selected)', marginBottom: 'calc(9 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
               <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
               <circle cx="9" cy="14" r="1" fill="currentColor"/><circle cx="15" cy="14" r="1" fill="currentColor"/><circle cx="12" cy="17" r="1" fill="currentColor"/>
             </svg>
-            <span style={{ fontSize: 'calc(13.6 * var(--u))', lineHeight: '1.24', fontWeight: 500, color: '#f0fdf6' } as React.CSSProperties}>
+            <span style={{ fontSize: 'calc(13.6 * var(--u))', lineHeight: '1.24', fontWeight: 500, color: 'var(--frosted-silver)' } as React.CSSProperties}>
               Staff<br/>Calendar Sync
             </span>
           </button>
@@ -1959,13 +1959,13 @@ export function StarXFlowLanding() {
             className="pos glass-shell flex flex-col items-center justify-center text-center cursor-pointer group"
             style={{ '--x': 958, '--y': 1787, '--w': 162.5, '--h': 125, borderRadius: 'calc(16 * var(--u))', padding: 'calc(12 * var(--u))' } as React.CSSProperties}
           >
-            <svg className="group-hover:scale-110 transition-transform" style={{ width: 'calc(32 * var(--u))', height: 'calc(32 * var(--u))', color: '#6ee7b7', marginBottom: 'calc(9 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <svg className="group-hover:scale-110 transition-transform" style={{ width: 'calc(32 * var(--u))', height: 'calc(32 * var(--u))', color: 'var(--sx-selected)', marginBottom: 'calc(9 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
               <polyline points="14 2 14 8 20 8"/>
               <line x1="16" y1="13" x2="8" y2="13"/>
               <line x1="16" y1="17" x2="8" y2="17"/>
             </svg>
-            <span style={{ fontSize: 'calc(13.6 * var(--u))', lineHeight: '1.24', fontWeight: 500, color: '#f0fdf6' } as React.CSSProperties}>
+            <span style={{ fontSize: 'calc(13.6 * var(--u))', lineHeight: '1.24', fontWeight: 500, color: 'var(--frosted-silver)' } as React.CSSProperties}>
               WhatsApp<br/>Intake Forms
             </span>
           </button>
@@ -1977,12 +1977,12 @@ export function StarXFlowLanding() {
             className="pos glass-shell flex flex-col items-center justify-center text-center cursor-pointer group"
             style={{ '--x': 1165, '--y': 1787, '--w': 162.5, '--h': 125, borderRadius: 'calc(16 * var(--u))', padding: 'calc(12 * var(--u))' } as React.CSSProperties}
           >
-            <svg className="group-hover:scale-110 transition-transform" style={{ width: 'calc(32 * var(--u))', height: 'calc(32 * var(--u))', color: '#6ee7b7', marginBottom: 'calc(9 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <svg className="group-hover:scale-110 transition-transform" style={{ width: 'calc(32 * var(--u))', height: 'calc(32 * var(--u))', color: 'var(--sx-selected)', marginBottom: 'calc(9 * var(--u))' } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
               <polygon points="12 2 2 7 12 12 22 7 12 2"/>
               <polyline points="2 12 12 17 22 12"/>
               <polyline points="2 17 12 22 22 17"/>
             </svg>
-            <span style={{ fontSize: 'calc(13.2 * var(--u))', lineHeight: '1.24', fontWeight: 500, color: '#f0fdf6' } as React.CSSProperties}>
+            <span style={{ fontSize: 'calc(13.2 * var(--u))', lineHeight: '1.24', fontWeight: 500, color: 'var(--frosted-silver)' } as React.CSSProperties}>
               Unified Service<br/>CRM &amp; Audit Trail
             </span>
           </button>
@@ -1995,14 +1995,14 @@ export function StarXFlowLanding() {
           {/* Left Eyebrow & Heading */}
           <div
             className="pos-auto uppercase"
-            style={{ '--x': 88, '--y': 2040, fontSize: 'calc(12.2 * var(--u))', fontWeight: 600, letterSpacing: 'calc(1.9 * var(--u))', color: '#6ee7a8', whiteSpace: 'nowrap' } as React.CSSProperties}
+            style={{ '--x': 88, '--y': 2040, fontSize: 'calc(12.2 * var(--u))', fontWeight: 600, letterSpacing: 'calc(1.9 * var(--u))', color: 'var(--sx-selected)', whiteSpace: 'nowrap' } as React.CSSProperties}
           >
             SIMPLE, PREDICTABLE PRICING
           </div>
 
           <h2
             className="pos-auto font-editorial m-0"
-            style={{ '--x': 88, '--y': 2062, fontSize: 'calc(44 * var(--u))', fontWeight: 400, lineHeight: '1.05', color: '#f4fbf7', whiteSpace: 'nowrap' } as React.CSSProperties}
+            style={{ '--x': 88, '--y': 2062, fontSize: 'calc(44 * var(--u))', fontWeight: 400, lineHeight: '1.05', color: 'var(--sx-text)', whiteSpace: 'nowrap' } as React.CSSProperties}
           >
             Choose the right plan<br/>
             for your business.
@@ -2011,36 +2011,36 @@ export function StarXFlowLanding() {
           {/* Bottom Left 3 Trust Badges (top: 2236) */}
           {/* Trust Badge 1 */}
           <div className="pos-auto flex items-center" style={{ '--x': 88, '--y': 2236, gap: 'calc(11 * var(--u))', whiteSpace: 'nowrap' } as React.CSSProperties}>
-            <svg style={{ width: 'calc(30 * var(--u))', height: 'calc(30 * var(--u))', color: '#6ee7b7', flexShrink: 0 } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+            <svg style={{ width: 'calc(30 * var(--u))', height: 'calc(30 * var(--u))', color: 'var(--sx-selected)', flexShrink: 0 } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
               <polyline points="9 12 11 14 15 10"/>
             </svg>
-            <span style={{ fontSize: 'calc(12.8 * var(--u))', lineHeight: '1.26', fontWeight: 500, color: 'rgba(226, 246, 236, 0.92)' } as React.CSSProperties}>
+            <span style={{ fontSize: 'calc(12.8 * var(--u))', lineHeight: '1.26', fontWeight: 500, color: 'color-mix(in srgb, var(--sx-text-support) 92%, transparent)' } as React.CSSProperties}>
               Zero Double-Booking<br/>Guarantee
             </span>
           </div>
 
           {/* Trust Badge 2 */}
           <div className="pos-auto flex items-center" style={{ '--x': 285, '--y': 2236, gap: 'calc(11 * var(--u))', whiteSpace: 'nowrap' } as React.CSSProperties}>
-            <svg style={{ width: 'calc(31 * var(--u))', height: 'calc(31 * var(--u))', color: '#6ee7b7', flexShrink: 0 } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+            <svg style={{ width: 'calc(31 * var(--u))', height: 'calc(31 * var(--u))', color: 'var(--sx-selected)', flexShrink: 0 } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
               <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
               <circle cx="9" cy="7" r="4"/>
               <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
               <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
             </svg>
-            <span style={{ fontSize: 'calc(12.8 * var(--u))', lineHeight: '1.26', fontWeight: 500, color: 'rgba(226, 246, 236, 0.92)' } as React.CSSProperties}>
+            <span style={{ fontSize: 'calc(12.8 * var(--u))', lineHeight: '1.26', fontWeight: 500, color: 'color-mix(in srgb, var(--sx-text-support) 92%, transparent)' } as React.CSSProperties}>
               100% Direct<br/>Client Ownership
             </span>
           </div>
 
           {/* Trust Badge 3 */}
           <div className="pos-auto flex items-center" style={{ '--x': 469, '--y': 2236, gap: 'calc(11 * var(--u))', whiteSpace: 'nowrap' } as React.CSSProperties}>
-            <svg style={{ width: 'calc(30 * var(--u))', height: 'calc(30 * var(--u))', color: '#6ee7b7', flexShrink: 0 } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+            <svg style={{ width: 'calc(30 * var(--u))', height: 'calc(30 * var(--u))', color: 'var(--sx-selected)', flexShrink: 0 } as React.CSSProperties} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
               <polygon points="12 2 2 7 12 12 22 7 12 2"/>
               <polyline points="2 12 12 17 22 12"/>
               <polyline points="2 17 12 22 22 17"/>
             </svg>
-            <span style={{ fontSize: 'calc(12.8 * var(--u))', lineHeight: '1.26', fontWeight: 500, color: 'rgba(226, 246, 236, 0.92)' } as React.CSSProperties}>
+            <span style={{ fontSize: 'calc(12.8 * var(--u))', lineHeight: '1.26', fontWeight: 500, color: 'color-mix(in srgb, var(--sx-text-support) 92%, transparent)' } as React.CSSProperties}>
               Predictable<br/>Flat-Rate Pricing
             </span>
           </div>
@@ -2051,16 +2051,16 @@ export function StarXFlowLanding() {
             className="pos glass-shell"
             style={{ '--x': 647, '--y': 2014, '--w': 336, '--h': 270, borderRadius: 'calc(24 * var(--u))', padding: 'calc(28 * var(--u)) calc(32 * var(--u))' } as React.CSSProperties}
           >
-            <div style={{ fontSize: 'calc(18.5 * var(--u))', fontWeight: 600, color: '#ffffff', whiteSpace: 'nowrap' } as React.CSSProperties}>
+            <div style={{ fontSize: 'calc(18.5 * var(--u))', fontWeight: 600, color: 'var(--sx-text)', whiteSpace: 'nowrap' } as React.CSSProperties}>
               Solo / Small Business
             </div>
 
             <div className="flex items-baseline" style={{ marginTop: 'calc(12 * var(--u))', gap: 'calc(6 * var(--u))', whiteSpace: 'nowrap' } as React.CSSProperties}>
-              <span style={{ fontSize: 'calc(42 * var(--u))', fontWeight: 700, color: '#ffffff', letterSpacing: 'calc(-1 * var(--u))', lineHeight: '1' } as React.CSSProperties}>$29</span>
-              <span style={{ fontSize: 'calc(15 * var(--u))', color: 'rgba(190, 228, 208, 0.88)' } as React.CSSProperties}>/ month</span>
+              <span style={{ fontSize: 'calc(42 * var(--u))', fontWeight: 700, color: 'var(--sx-text)', letterSpacing: 'calc(-1 * var(--u))', lineHeight: '1' } as React.CSSProperties}>$29</span>
+              <span style={{ fontSize: 'calc(15 * var(--u))', color: 'color-mix(in srgb, var(--sx-text-secondary) 88%, transparent)' } as React.CSSProperties}>/ month</span>
             </div>
 
-            <p className="m-0" style={{ marginTop: 'calc(14 * var(--u))', fontSize: 'calc(14 * var(--u))', lineHeight: '1.42', color: 'rgba(210, 234, 222, 0.85)' } as React.CSSProperties}>
+            <p className="m-0" style={{ marginTop: 'calc(14 * var(--u))', fontSize: 'calc(14 * var(--u))', lineHeight: '1.42', color: 'color-mix(in srgb, var(--sx-text-support) 85%, transparent)' } as React.CSSProperties}>
               Everything you need to run bookings, customers, and operations in one place.
             </p>
 
@@ -2082,16 +2082,16 @@ export function StarXFlowLanding() {
             className="pos glass-shell"
             style={{ '--x': 1015, '--y': 2014, '--w': 336, '--h': 270, borderRadius: 'calc(24 * var(--u))', padding: 'calc(28 * var(--u)) calc(32 * var(--u))' } as React.CSSProperties}
           >
-            <div style={{ fontSize: 'calc(18.5 * var(--u))', fontWeight: 600, color: '#ffffff', whiteSpace: 'nowrap' } as React.CSSProperties}>
+            <div style={{ fontSize: 'calc(18.5 * var(--u))', fontWeight: 600, color: 'var(--sx-text)', whiteSpace: 'nowrap' } as React.CSSProperties}>
               Multi-Provider Group
             </div>
 
             <div className="flex items-baseline" style={{ marginTop: 'calc(12 * var(--u))', gap: 'calc(6 * var(--u))', whiteSpace: 'nowrap' } as React.CSSProperties}>
-              <span style={{ fontSize: 'calc(42 * var(--u))', fontWeight: 700, color: '#ffffff', letterSpacing: 'calc(-1 * var(--u))', lineHeight: '1' } as React.CSSProperties}>$99</span>
-              <span style={{ fontSize: 'calc(15 * var(--u))', color: 'rgba(190, 228, 208, 0.88)' } as React.CSSProperties}>/ month</span>
+              <span style={{ fontSize: 'calc(42 * var(--u))', fontWeight: 700, color: 'var(--sx-text)', letterSpacing: 'calc(-1 * var(--u))', lineHeight: '1' } as React.CSSProperties}>$99</span>
+              <span style={{ fontSize: 'calc(15 * var(--u))', color: 'color-mix(in srgb, var(--sx-text-secondary) 88%, transparent)' } as React.CSSProperties}>/ month</span>
             </div>
 
-            <p className="m-0" style={{ marginTop: 'calc(14 * var(--u))', fontSize: 'calc(14 * var(--u))', lineHeight: '1.42', color: 'rgba(210, 234, 222, 0.85)' } as React.CSSProperties}>
+            <p className="m-0" style={{ marginTop: 'calc(14 * var(--u))', fontSize: 'calc(14 * var(--u))', lineHeight: '1.42', color: 'color-mix(in srgb, var(--sx-text-support) 85%, transparent)' } as React.CSSProperties}>
               Built for teams with multiple providers, calendars, and higher booking volume.
             </p>
 
@@ -2171,7 +2171,7 @@ export function StarXFlowLanding() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         {/* Left: Conversational Intelligence Overview & Real Proof */}
         <div className="lg:col-span-6 space-y-5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/[0.08] bg-[#071912]/80 text-xs font-mono font-medium text-emerald-300">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/[0.08] bg-surface/80 text-xs font-mono font-medium text-emerald-300">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
             <span>Live WhatsApp Simulation</span>
           </div>
@@ -2234,11 +2234,11 @@ export function StarXFlowLanding() {
 
             {/* Conversation Thread */}
             <div id="sarah-demo-thread" className="space-y-3.5 my-5 text-sm">
-              <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-[#071d15] border border-white/[0.06] px-4 py-3 text-zinc-200">
+              <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-surface border border-white/[0.06] px-4 py-3 text-zinc-200">
                 Hi, do you have any slots for a deep tissue massage tomorrow?
               </div>
 
-              <div className="max-w-[88%] ml-auto rounded-2xl rounded-tr-sm bg-[#0e3324] border border-emerald-500/30 px-4 py-3 text-white shadow-lg">
+              <div className="max-w-[88%] ml-auto rounded-2xl rounded-tr-sm bg-raised border border-emerald-500/30 px-4 py-3 text-white shadow-lg">
                 Hi! We have openings at <strong>10:30 AM</strong> and <strong>2:00 PM</strong> with therapist Sarah. Want me to book one?
               </div>
             </div>
@@ -2250,7 +2250,7 @@ export function StarXFlowLanding() {
                 aria-label="Message AI Receptionist demo"
                 type="text"
                 placeholder="Message AI Receptionist... (e.g. Book 2:00 PM please)"
-                className="flex-1 rounded-full bg-[#030d09] border border-white/[0.1] px-4 py-2.5 text-xs text-white placeholder-zinc-400 focus:outline-none focus:border-emerald-400 transition-colors"
+                className="flex-1 rounded-full bg-canvas-alt border border-white/[0.1] px-4 py-2.5 text-xs text-white placeholder-zinc-400 focus:outline-none focus:border-emerald-400 transition-colors"
               />
               <button
                 type="submit"
@@ -2286,12 +2286,12 @@ export function StarXFlowLanding() {
 
         {/* 6 Verified Integration Pills */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-6">
-          <div className="rounded-xl bg-[#061811] border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Meta WhatsApp</div>
-          <div className="rounded-xl bg-[#061811] border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Google Calendar</div>
-          <div className="rounded-xl bg-[#061811] border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Microsoft Graph</div>
-          <div className="rounded-xl bg-[#061811] border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Instagram API</div>
-          <div className="rounded-xl bg-[#061811] border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Creem Billing</div>
-          <div className="rounded-xl bg-[#061811] border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Supabase RLS</div>
+          <div className="rounded-xl bg-surface border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Meta WhatsApp</div>
+          <div className="rounded-xl bg-surface border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Google Calendar</div>
+          <div className="rounded-xl bg-surface border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Microsoft Graph</div>
+          <div className="rounded-xl bg-surface border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Instagram API</div>
+          <div className="rounded-xl bg-surface border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Creem Billing</div>
+          <div className="rounded-xl bg-surface border border-white/[0.07] px-3.5 py-2.5 text-center text-xs font-mono text-zinc-300">Supabase RLS</div>
         </div>
 
         {/* 4 Core Security & Commercial Trust Badges */}
@@ -2426,12 +2426,12 @@ export function StarXFlowLanding() {
             </div>
 
             <div className="grid grid-cols-2 gap-3 pt-2">
-              <div className="rounded-2xl bg-[#041710]/90 border border-emerald-400/35 p-3.5">
+              <div className="rounded-2xl bg-canvas-alt/90 border border-emerald-400/35 p-3.5">
                 <div className="text-xs text-emerald-300">Est. Monthly Recovery</div>
                 <div id="roi-monthly-recovery" className="text-2xl font-bold text-white mt-0.5 tabular-nums">$1,200</div>
                 <div className="text-xs text-emerald-200/80 mt-1">Conservative 75% capture rate via WhatsApp AI assistant.</div>
               </div>
-              <div className="rounded-2xl bg-[#041710]/90 border border-emerald-400/35 p-3.5">
+              <div className="rounded-2xl bg-canvas-alt/90 border border-emerald-400/35 p-3.5">
                 <div className="text-xs text-emerald-300">Staff Hours Saved</div>
                 <div id="roi-hours-saved" className="text-2xl font-bold text-white mt-0.5 tabular-nums">30 hrs</div>
                 <div className="text-xs text-emerald-200/80 mt-1">Saves 1.5 hours of reminders &amp; callbacks per lead.</div>
@@ -2961,7 +2961,7 @@ export function StarXFlowLanding() {
           type="button"
           onClick={() => openModal('signup', 'Claim Your Free AI Receptionist')}
           className="mt-7 px-8 py-4 rounded-full font-semibold text-sm text-emerald-950 transition-transform hover:scale-105 cursor-pointer"
-          style={{ background: 'linear-gradient(180deg, #bcf8db 0%, #68d89b 50%, #44b87d 100%)', boxShadow: '0 0 32px rgba(74, 222, 128, 0.5)' } as React.CSSProperties}
+          style={{ background: 'linear-gradient(180deg, var(--sx-text-secondary) 0%, var(--sx-selected) 50%, var(--sx-selected) 100%)', boxShadow: '0 0 32px color-mix(in srgb, var(--sx-hover) 50%, transparent)' } as React.CSSProperties}
         >
           Claim Your Free AI Receptionist →
         </button>
@@ -2980,7 +2980,7 @@ export function StarXFlowLanding() {
   <div
     id="live-status-toast"
     className="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-3 rounded-full px-4 py-2 text-xs font-medium text-emerald-50 shadow-2xl transition-all"
-    style={{ background: 'rgba(6, 28, 20, 0.92)', border: '1px solid rgba(110, 231, 183, 0.55)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' } as React.CSSProperties}
+    style={{ background: 'color-mix(in srgb, var(--sx-surface) 92%, transparent)', border: '1px solid rgba(110, 231, 183, 0.55)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' } as React.CSSProperties}
   >
     <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
     <span id="live-status-toast-text">Connected Operation Active</span>
@@ -2996,12 +2996,12 @@ export function StarXFlowLanding() {
     aria-modal="true"
     aria-labelledby="modal-title"
     className="fixed inset-0 z-50 hidden items-center justify-center p-4"
-    style={{ background: 'rgba(2, 10, 7, 0.78)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' } as React.CSSProperties}
+    style={{ background: 'color-mix(in srgb, var(--sx-canvas) 78%, transparent)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' } as React.CSSProperties}
     onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}
   >
     <div
       className="relative w-full max-w-md rounded-2xl p-6 text-emerald-50 shadow-2xl"
-      style={{ background: '#040e0a', border: '1px solid rgba(255, 255, 255, 0.08)', boxShadow: '0 24px 64px -12px rgba(0, 0, 0, 0.85)' } as React.CSSProperties}
+      style={{ background: 'var(--sx-canvas-alt)', border: '1px solid rgba(255, 255, 255, 0.08)', boxShadow: '0 24px 64px -12px rgba(0, 0, 0, 0.85)' } as React.CSSProperties}
     >
       <button
         type="button"
@@ -3031,7 +3031,7 @@ export function StarXFlowLanding() {
             required
             placeholder="e.g. Emerald Wellness Studio"
             className="w-full rounded-xl px-3.5 py-2 text-xs text-white placeholder-emerald-200/40 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-            style={{ background: 'rgba(6, 22, 16, 0.85)', border: '1px solid rgba(110, 231, 183, 0.3)' } as React.CSSProperties}
+            style={{ background: 'color-mix(in srgb, var(--sx-canvas-alt) 85%, transparent)', border: '1px solid rgba(110, 231, 183, 0.3)' } as React.CSSProperties}
           />
         </div>
 
@@ -3043,11 +3043,11 @@ export function StarXFlowLanding() {
             required
             placeholder="you@yourbusiness.com"
             className="w-full rounded-xl px-3.5 py-2 text-xs text-white placeholder-emerald-200/40 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-            style={{ background: 'rgba(6, 22, 16, 0.85)', border: '1px solid rgba(110, 231, 183, 0.3)' } as React.CSSProperties}
+            style={{ background: 'color-mix(in srgb, var(--sx-canvas-alt) 85%, transparent)', border: '1px solid rgba(110, 231, 183, 0.3)' } as React.CSSProperties}
           />
         </div>
 
-        <div id="modal-slot-summary" className="rounded-xl p-3 text-xs flex items-center justify-between" style={{ background: 'rgba(16, 62, 43, 0.45)', border: '1px solid rgba(110, 231, 183, 0.25)' } as React.CSSProperties}>
+        <div id="modal-slot-summary" className="rounded-xl p-3 text-xs flex items-center justify-between" style={{ background: 'color-mix(in srgb, var(--sx-raised) 45%, transparent)', border: '1px solid rgba(110, 231, 183, 0.25)' } as React.CSSProperties}>
           <span className="text-emerald-200/90">Selected Demo Slot:</span>
           <span id="modal-selected-slot-badge" suppressHydrationWarning className="font-semibold text-emerald-300 tabular-nums">{activeSlotFullLabel}</span>
         </div>
@@ -3056,13 +3056,13 @@ export function StarXFlowLanding() {
           type="submit"
           id="modal-submit-btn"
           className="w-full py-2.5 rounded-full text-xs font-semibold text-emerald-950 transition-transform active:scale-98 cursor-pointer"
-          style={{ background: 'linear-gradient(90deg, #bbf7d0 0%, #4ade80 55%, #22c55e 100%)', boxShadow: '0 0 24px rgba(74, 222, 128, 0.45)' } as React.CSSProperties}
+          style={{ background: 'linear-gradient(90deg, var(--crystal-mint) 0%, var(--sx-hover) 55%, var(--sx-action) 100%)', boxShadow: '0 0 24px color-mix(in srgb, var(--sx-hover) 45%, transparent)' } as React.CSSProperties}
         >
           Launch Workspace →
         </button>
       </form>
 
-      <div id="modal-success-box" className="hidden mt-4 rounded-xl p-4 text-center" style={{ background: 'rgba(16, 72, 48, 0.55)', border: '1px solid #4ade80' } as React.CSSProperties}>
+      <div id="modal-success-box" className="hidden mt-4 rounded-xl p-4 text-center" style={{ background: 'color-mix(in srgb, var(--sx-border-strong) 55%, transparent)', border: '1px solid #4ade80' } as React.CSSProperties}>
         <div className="text-sm font-semibold text-white" id="modal-success-title">Workspace Ready!</div>
         <div className="text-xs text-emerald-200 mt-1" id="modal-success-msg">Your AI WhatsApp Flow has been provisioned and synced.</div>
       </div>

@@ -231,7 +231,7 @@ export function AdminSupportView({
               {conversations.length} thread{conversations.length === 1 ? "" : "s"}
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
+          <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
             WhatsApp Cloud API, Instagram DM bridge, and operator takeover inbox
           </p>
         </div>
@@ -247,13 +247,13 @@ export function AdminSupportView({
             }}
             className={CONSOLE_BTN_SECONDARY}
           >
-            <Instagram className="w-3.5 h-3.5 text-[#a1aaa4]" strokeWidth={1.65} />
+            <Instagram className="w-3.5 h-3.5 text-ink-secondary" strokeWidth={1.65} />
             <span>{instagram?.isConnected ? "Update Instagram" : "Link Instagram"}</span>
           </button>
 
           <button type="button" onClick={onOpenLeads} className={CONSOLE_BTN_SECONDARY}>
             <span>Support leads</span>
-            <span className="font-mono text-[11px] text-[#a1aaa4]">
+            <span className="font-mono text-[11px] text-ink-secondary">
               ({supportData?.whatsappLeadsCount ?? 0})
             </span>
           </button>
@@ -271,7 +271,7 @@ export function AdminSupportView({
       </div>
 
       {error && (
-        <div className="rounded-xl bg-[#e5484d]/10 border border-[#e5484d]/25 px-4 py-3 text-xs text-[#f28b8e] flex items-center gap-2.5">
+        <div className="rounded-xl bg-state-error/10 border border-state-error/25 px-4 py-3 text-xs text-state-error-ink flex items-center gap-2.5">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -282,17 +282,17 @@ export function AdminSupportView({
         <form onSubmit={handleConnectInstagramSubmit} className={cn(CONSOLE_PANEL, "space-y-4")}>
           <div>
             <h2 className={cn(CONSOLE_SECTION_TITLE, "flex items-center gap-2")}>
-              <Instagram className="w-4 h-4 text-[#a1aaa4]" strokeWidth={1.65} />
+              <Instagram className="w-4 h-4 text-ink-secondary" strokeWidth={1.65} />
               Connect Instagram account
             </h2>
-            <p className="text-xs text-[#8c9890] mt-1">
+            <p className="text-xs text-ink-muted mt-1">
               Save your Instagram Professional IDs from Meta Business Suite (leave token blank to reuse the system user token).
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <label className="block text-xs text-[#a1aaa4] mb-1">Instagram account ID *</label>
+              <label className="block text-xs text-ink-secondary mb-1">Instagram account ID *</label>
               <input
                 type="text"
                 value={igAccountIdInput}
@@ -303,7 +303,7 @@ export function AdminSupportView({
             </div>
 
             <div>
-              <label className="block text-xs text-[#a1aaa4] mb-1">FB page ID (optional)</label>
+              <label className="block text-xs text-ink-secondary mb-1">FB page ID (optional)</label>
               <input
                 type="text"
                 value={igPageIdInput}
@@ -314,7 +314,7 @@ export function AdminSupportView({
             </div>
 
             <div>
-              <label className="block text-xs text-[#a1aaa4] mb-1">Instagram handle</label>
+              <label className="block text-xs text-ink-secondary mb-1">Instagram handle</label>
               <input
                 type="text"
                 value={igUsernameInput}
@@ -325,7 +325,7 @@ export function AdminSupportView({
             </div>
 
             <div>
-              <label className="block text-xs text-[#a1aaa4] mb-1">Access token (optional)</label>
+              <label className="block text-xs text-ink-secondary mb-1">Access token (optional)</label>
               <input
                 type="password"
                 value={igTokenInput}
@@ -376,12 +376,12 @@ export function AdminSupportView({
         <div className={cn(CONSOLE_PANEL, "space-y-3")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/10 flex items-center justify-center text-[#a1aaa4]">
+              <div className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink-secondary">
                 <Phone className="w-4 h-4" strokeWidth={1.65} />
               </div>
               <div>
-                <p className="text-xs text-[#8c9890]">WhatsApp line</p>
-                <p className="text-sm font-medium text-[#edf0ee] font-mono">
+                <p className="text-xs text-ink-muted">WhatsApp line</p>
+                <p className="text-sm font-medium text-ink font-mono">
                   {conn?.displayPhoneNumber || "+1 555-155-5475"}
                 </p>
               </div>
@@ -391,32 +391,32 @@ export function AdminSupportView({
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#edf0ee]/[0.06] text-[11px]">
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-divider text-[11px]">
             <div>
-              <span className="text-[#8c9890] block">Phone ID</span>
-              <span className="text-[#a1aaa4] font-mono truncate block">
+              <span className="text-ink-muted block">Phone ID</span>
+              <span className="text-ink-secondary font-mono truncate block">
                 {conn?.phoneNumberId || "1460999263760910"}
               </span>
             </div>
             <div>
-              <span className="text-[#8c9890] block">WABA ID</span>
-              <span className="text-[#a1aaa4] font-mono truncate block">
+              <span className="text-ink-muted block">WABA ID</span>
+              <span className="text-ink-secondary font-mono truncate block">
                 {conn?.wabaId || "1139426225454489"}
               </span>
             </div>
           </div>
 
           <div className={cn(CONSOLE_SUBCARD, "flex items-center gap-2 px-2.5 py-1.5")}>
-            <code className="text-[11px] text-[#a1aaa4] font-mono truncate flex-1">
+            <code className="text-[11px] text-ink-secondary font-mono truncate flex-1">
               {conn?.webhookUrl || "https://starx-flow.runs-on.dev/api/whatsapp/webhook"}
             </code>
             <button
               type="button"
               onClick={() => handleCopyUrl("wa", conn?.webhookUrl)}
               aria-label="Copy WhatsApp webhook URL"
-              className="p-1 rounded text-[#8c9890] hover:text-[#edf0ee] transition-colors cursor-pointer"
+              className="p-1 rounded text-ink-muted hover:text-ink transition-colors cursor-pointer"
             >
-              {copiedTarget === "wa" ? <Check className="w-3.5 h-3.5 text-[#4cc38a]" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedTarget === "wa" ? <Check className="w-3.5 h-3.5 text-selected" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
           </div>
         </div>
@@ -424,12 +424,12 @@ export function AdminSupportView({
         <div className={cn(CONSOLE_PANEL, "space-y-3")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/10 flex items-center justify-center text-[#a1aaa4]">
+              <div className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink-secondary">
                 <Bot className="w-4 h-4" strokeWidth={1.65} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs text-[#8c9890]">Support persona</p>
-                <p className="text-sm font-medium text-[#edf0ee] truncate">
+                <p className="text-xs text-ink-muted">Support persona</p>
+                <p className="text-sm font-medium text-ink truncate">
                   {profile?.businessName || "StarX Flow Support"}
                 </p>
               </div>
@@ -439,33 +439,33 @@ export function AdminSupportView({
             </span>
           </div>
 
-          <p className="text-xs text-[#a1aaa4] line-clamp-2 leading-relaxed">
+          <p className="text-xs text-ink-secondary line-clamp-2 leading-relaxed">
             {profile?.aiRole || "Platform support and onboarding specialist"}
           </p>
 
-          <div className="flex items-center justify-between pt-2 border-t border-[#edf0ee]/[0.06] text-xs">
+          <div className="flex items-center justify-between pt-2 border-t border-divider text-xs">
             <a
               href={profile?.bookingLink || "/setup/instagram"}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-[#4cc38a] hover:underline font-medium"
+              className="inline-flex items-center gap-1 text-selected hover:underline font-medium"
             >
               <span>Onboarding portal</span>
               <ExternalLink className="w-3 h-3" />
             </a>
-            <span className="text-[#8c9890] text-[11px]">System token active</span>
+            <span className="text-ink-muted text-[11px]">System token active</span>
           </div>
         </div>
 
         <div className={cn(CONSOLE_PANEL, "space-y-3")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/10 flex items-center justify-center text-[#a1aaa4]">
+              <div className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink-secondary">
                 <Instagram className="w-4 h-4" strokeWidth={1.65} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs text-[#8c9890]">Instagram DM</p>
-                <p className="text-sm font-medium text-[#edf0ee] font-mono truncate max-w-[160px]">
+                <p className="text-xs text-ink-muted">Instagram DM</p>
+                <p className="text-sm font-medium text-ink font-mono truncate max-w-[160px]">
                   {instagram?.username
                     ? `@${instagram.username.replace(/^@/, "")}`
                     : instagram?.accountId || "Not linked"}
@@ -477,32 +477,32 @@ export function AdminSupportView({
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#edf0ee]/[0.06] text-[11px]">
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-divider text-[11px]">
             <div>
-              <span className="text-[#8c9890] block">IG account ID</span>
-              <span className="text-[#a1aaa4] font-mono truncate block">
+              <span className="text-ink-muted block">IG account ID</span>
+              <span className="text-ink-secondary font-mono truncate block">
                 {instagram?.accountId || "Pending"}
               </span>
             </div>
             <div>
-              <span className="text-[#8c9890] block">FB page ID</span>
-              <span className="text-[#a1aaa4] font-mono truncate block">
+              <span className="text-ink-muted block">FB page ID</span>
+              <span className="text-ink-secondary font-mono truncate block">
                 {instagram?.pageId || "Optional"}
               </span>
             </div>
           </div>
 
           <div className={cn(CONSOLE_SUBCARD, "flex items-center gap-2 px-2.5 py-1.5")}>
-            <code className="text-[11px] text-[#a1aaa4] font-mono truncate flex-1">
+            <code className="text-[11px] text-ink-secondary font-mono truncate flex-1">
               {instagram?.webhookUrl || "https://starx-flow.runs-on.dev/api/integrations/instagram/webhook"}
             </code>
             <button
               type="button"
               onClick={() => handleCopyUrl("ig", instagram?.webhookUrl)}
               aria-label="Copy Instagram webhook URL"
-              className="p-1 rounded text-[#8c9890] hover:text-[#edf0ee] transition-colors cursor-pointer"
+              className="p-1 rounded text-ink-muted hover:text-ink transition-colors cursor-pointer"
             >
-              {copiedTarget === "ig" ? <Check className="w-3.5 h-3.5 text-[#4cc38a]" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedTarget === "ig" ? <Check className="w-3.5 h-3.5 text-selected" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
           </div>
         </div>
@@ -511,14 +511,14 @@ export function AdminSupportView({
       {/* Quoted Plans Bar */}
       {profile && profile.services.length > 0 && (
         <div className={cn(CONSOLE_PANEL, "py-3 px-4 flex flex-wrap items-center gap-2")}>
-          <span className="text-xs font-medium text-[#8c9890] mr-1">Quoted plans:</span>
+          <span className="text-xs font-medium text-ink-muted mr-1">Quoted plans:</span>
           {profile.services.map((svc) => (
             <span
               key={svc.name}
               className={cn(CONSOLE_SUBCARD, "inline-flex items-center gap-1.5 px-2.5 py-1 text-xs")}
             >
-              <span className="text-[#edf0ee]">{svc.name}</span>
-              <span className="text-[#4cc38a] font-mono">
+              <span className="text-ink">{svc.name}</span>
+              <span className="text-selected font-mono">
                 {svc.currency === "USD" ? "$" : "€"}
                 {svc.price}
               </span>
@@ -530,10 +530,10 @@ export function AdminSupportView({
       {/* Split Support Inbox */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[460px]">
         <div className={cn(CONSOLE_PANEL_FLUSH, "lg:col-span-4 flex flex-col")}>
-          <div className="px-4 py-3 border-b border-[#edf0ee]/[0.08] space-y-2.5">
+          <div className="px-4 py-3 border-b border-divider space-y-2.5">
             <div className="flex items-center justify-between">
-              <h2 className="text-xs font-medium text-[#edf0ee]">Conversations</h2>
-              <span className="text-[11px] font-mono text-[#8c9890]">{conversations.length}</span>
+              <h2 className="text-xs font-medium text-ink">Conversations</h2>
+              <span className="text-[11px] font-mono text-ink-muted">{conversations.length}</span>
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -545,8 +545,8 @@ export function AdminSupportView({
                   className={cn(
                     "px-2.5 py-1 rounded-md text-xs font-medium capitalize transition-colors cursor-pointer border",
                     channelFilter === tab
-                      ? "bg-[#19201d] border-[#34d399]/35 text-[#edf0ee]"
-                      : "bg-[#0d1210] border-[#edf0ee]/[0.06] text-[#8c9890] hover:text-[#edf0ee]"
+                      ? "bg-raised border-action-hover/35 text-ink"
+                      : "bg-surface border-divider text-ink-muted hover:text-ink"
                   )}
                 >
                   {tab === "all" ? "All" : tab}
@@ -555,9 +555,9 @@ export function AdminSupportView({
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y divide-[#edf0ee]/[0.06] max-h-[480px]">
+          <div className="flex-1 overflow-y-auto divide-y divide-divider max-h-[480px]">
             {conversations.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[#8c9890]">
+              <div className="p-6 text-center text-xs text-ink-muted">
                 No {channelFilter === "all" ? "support" : channelFilter} threads yet
               </div>
             ) : (
@@ -576,12 +576,12 @@ export function AdminSupportView({
                     className={cn(
                       "w-full text-left px-4 py-3 transition-colors cursor-pointer",
                       isSelected
-                        ? "bg-[#19201d] border-l-2 border-l-[#34d399]"
-                        : "hover:bg-[#19201d]/50"
+                        ? "bg-raised border-l-2 border-l-action-hover"
+                        : "hover:bg-raised/50"
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-[#edf0ee] truncate">
+                      <span className="text-xs font-medium text-ink truncate">
                         {convo.customer_name || convo.customer_phone || "Visitor"}
                       </span>
                       <div className="flex items-center gap-1 shrink-0">
@@ -592,14 +592,14 @@ export function AdminSupportView({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between text-[11px] text-[#8c9890] mt-1">
+                    <div className="flex items-center justify-between text-[11px] text-ink-muted mt-1">
                       <span className="font-mono truncate">
                         {convo.customer_phone || convo.customer_email || convo.channel}
                       </span>
                       <span className="shrink-0">{formatShortTime(convo.updated_at)}</span>
                     </div>
 
-                    <p className="text-xs text-[#a1aaa4] line-clamp-1 mt-1.5">
+                    <p className="text-xs text-ink-secondary line-clamp-1 mt-1.5">
                       {convo.last_message || "Started conversation"}
                     </p>
                   </button>
@@ -613,29 +613,29 @@ export function AdminSupportView({
         <div className={cn(CONSOLE_PANEL_FLUSH, "lg:col-span-8 flex flex-col")}>
           {!activeConversation ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-              <MessageSquare className="w-7 h-7 text-[#8c9890] mb-2" strokeWidth={1.5} />
-              <p className="text-sm font-medium text-[#edf0ee]">Select a thread</p>
-              <p className="text-xs text-[#8c9890] mt-1 max-w-sm">
+              <MessageSquare className="w-7 h-7 text-ink-muted mb-2" strokeWidth={1.5} />
+              <p className="text-sm font-medium text-ink">Select a thread</p>
+              <p className="text-xs text-ink-muted mt-1 max-w-sm">
                 Inspect AI replies, switch to human control, or respond directly over WhatsApp or Instagram
               </p>
             </div>
           ) : (
             <>
-              <div className="px-5 py-3.5 border-b border-[#edf0ee]/[0.08] flex flex-wrap items-center justify-between gap-3">
+              <div className="px-5 py-3.5 border-b border-divider flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-medium text-[#edf0ee]">
+                    <h3 className="text-sm font-medium text-ink">
                       {activeConversation.customer_name || "Customer"}
                     </h3>
                     <span className={CONSOLE_BADGE_MUTED}>{activeConversation.channel}</span>
                     {activeConversation.customer_phone && (
-                      <span className="text-xs font-mono text-[#8c9890]">
+                      <span className="text-xs font-mono text-ink-muted">
                         {activeConversation.customer_phone}
                       </span>
                     )}
                   </div>
                   {activeConversation.customer_email && (
-                    <p className="text-xs text-[#a1aaa4] font-mono mt-0.5">
+                    <p className="text-xs text-ink-secondary font-mono mt-0.5">
                       {activeConversation.customer_email}
                     </p>
                   )}
@@ -647,12 +647,12 @@ export function AdminSupportView({
                   disabled={isToggling}
                   className={cn(
                     CONSOLE_BTN_SECONDARY,
-                    activeConversation.control_mode === "human" && "border-[#34d399]/35"
+                    activeConversation.control_mode === "human" && "border-action-hover/35"
                   )}
                 >
                   {activeConversation.control_mode === "human" ? (
                     <>
-                      <Bot className="w-3.5 h-3.5 text-[#4cc38a]" />
+                      <Bot className="w-3.5 h-3.5 text-selected" />
                       <span>Return to AI</span>
                     </>
                   ) : (
@@ -675,15 +675,15 @@ export function AdminSupportView({
                         className={cn(
                           "flex flex-col max-w-[84%] rounded-xl px-3.5 py-2.5 text-xs leading-relaxed border",
                           isCustomer
-                            ? "self-start mr-auto bg-[#19201d] border-[#edf0ee]/10 text-[#edf0ee]"
+                            ? "self-start mr-auto bg-raised border-divider text-ink"
                             : isInternal
                               ? "self-end ml-auto bg-amber-400/10 border-amber-400/20 text-amber-100"
                               : m.role === "human"
-                                ? "self-end ml-auto bg-[#0d1210] border-[#edf0ee]/12 text-[#edf0ee]"
-                                : "self-end ml-auto bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#edf0ee]"
+                                ? "self-end ml-auto bg-surface border-divider/12 text-ink"
+                                : "self-end ml-auto bg-selected/10 border-selected/25 text-ink"
                         )}
                       >
-                        <div className="flex items-center justify-between gap-3 text-[11px] mb-1 text-[#a1aaa4]">
+                        <div className="flex items-center justify-between gap-3 text-[11px] mb-1 text-ink-secondary">
                           <span className="font-medium flex items-center gap-1">
                             {isInternal && <Lock className="w-3 h-3" />}
                             {isCustomer
@@ -694,7 +694,7 @@ export function AdminSupportView({
                                   ? m.agent_name || "Operator"
                                   : "Support AI"}
                           </span>
-                          <span className="font-mono text-[#8c9890]">
+                          <span className="font-mono text-ink-muted">
                             {formatShortTime(m.created_at)}
                           </span>
                         </div>
@@ -703,7 +703,7 @@ export function AdminSupportView({
                     );
                   })
                 ) : (
-                  <p className="text-xs text-[#8c9890] text-center py-8">
+                  <p className="text-xs text-ink-muted text-center py-8">
                     No messages in this thread yet
                   </p>
                 )}
@@ -727,14 +727,14 @@ export function AdminSupportView({
 
               <form
                 onSubmit={handleSubmitReply}
-                className="p-3.5 border-t border-[#edf0ee]/[0.08] bg-[#0d1210] space-y-2"
+                className="p-3.5 border-t border-divider bg-surface space-y-2"
               >
-                <label className="inline-flex items-center gap-2 text-xs text-[#a1aaa4] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs text-ink-secondary cursor-pointer">
                   <input
                     type="checkbox"
                     checked={isInternalNote}
                     onChange={(e) => setIsInternalNote(e.target.checked)}
-                    className="rounded border-[#edf0ee]/20 bg-[#121715]"
+                    className="rounded border-divider/20 bg-surface"
                   />
                   <span>Save as internal note only</span>
                 </label>
@@ -771,8 +771,8 @@ export function AdminSupportView({
       {/* Telemetry Logs */}
       {supportData && supportData.logs.length > 0 && (
         <div className={cn(CONSOLE_PANEL, "space-y-3")}>
-          <h2 className="text-xs font-medium text-[#a1aaa4]">Recent channel webhook logs</h2>
-          <div className="divide-y divide-[#edf0ee]/[0.06] max-h-48 overflow-y-auto">
+          <h2 className="text-xs font-medium text-ink-secondary">Recent channel webhook logs</h2>
+          <div className="divide-y divide-divider max-h-48 overflow-y-auto">
             {supportData.logs.map((log) => (
               <div
                 key={log.id}
@@ -787,9 +787,9 @@ export function AdminSupportView({
                   >
                     {log.channel || log.type}
                   </span>
-                  <span className="text-[#edf0ee] truncate">{log.message}</span>
+                  <span className="text-ink truncate">{log.message}</span>
                 </div>
-                <span className="text-[#8c9890] font-mono text-[11px] shrink-0">
+                <span className="text-ink-muted font-mono text-[11px] shrink-0">
                   {formatShortTime(log.created_at)}
                 </span>
               </div>

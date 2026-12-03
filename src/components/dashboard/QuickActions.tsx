@@ -124,16 +124,16 @@ export function QuickActions({ onNewWorkflowClick }: QuickActionsProps) {
             onClick={() => handleAction(item)}
             className={cn(
               CONSOLE_PANEL,
-              "text-left group cursor-pointer p-4 flex items-center justify-between gap-3 hover:bg-[#19201d] hover:border-[#edf0ee]/14 transition-colors duration-150 tabular-nums"
+              "text-left group cursor-pointer p-4 flex items-center justify-between gap-3 hover:bg-raised hover:border-divider/14 transition-colors duration-150 tabular-nums"
             )}
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] group-hover:text-[#34d399] flex-shrink-0 transition-colors">
+              <div className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink-secondary group-hover:text-action-hover flex-shrink-0 transition-colors">
                 <Icon className="w-4 h-4" strokeWidth={1.65} />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <p className="text-xs font-medium text-[#edf0ee] truncate">
+                  <p className="text-xs font-medium text-ink truncate">
                     {item.title}
                   </p>
                   {item.badge && (
@@ -142,12 +142,12 @@ export function QuickActions({ onNewWorkflowClick }: QuickActionsProps) {
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-[#8c9890] mt-0.5 truncate">
+                <p className="text-[11px] text-ink-muted mt-0.5 truncate">
                   {item.desc}
                 </p>
               </div>
             </div>
-            <ArrowRight className="w-3.5 h-3.5 text-[#8c9890] group-hover:text-[#34d399] flex-shrink-0 transition-colors" />
+            <ArrowRight className="w-3.5 h-3.5 text-ink-muted group-hover:text-action-hover flex-shrink-0 transition-colors" />
           </button>
         );
       })}
@@ -158,14 +158,14 @@ export function QuickActions({ onNewWorkflowClick }: QuickActionsProps) {
     <div className="space-y-4 select-none">
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-medium text-[#8c9890]">Revenue CRM & Prospecting</h2>
+          <h2 className="text-xs font-medium text-ink-muted">Revenue CRM & Prospecting</h2>
           <button
             type="button"
             onClick={() => {
               setCrmTab("pipeline");
               setActiveSection("crm");
             }}
-            className="text-[11px] font-medium text-[#34d399] hover:text-[#4cc38a] cursor-pointer"
+            className="text-[11px] font-medium text-action-hover hover:text-selected cursor-pointer"
           >
             Open CRM Hub
           </button>
@@ -175,7 +175,7 @@ export function QuickActions({ onNewWorkflowClick }: QuickActionsProps) {
 
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-medium text-[#8c9890]">Quick shortcuts</h2>
+          <h2 className="text-xs font-medium text-ink-muted">Quick shortcuts</h2>
         </div>
         {renderGrid(coreActions)}
       </div>

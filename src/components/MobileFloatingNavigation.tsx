@@ -483,7 +483,7 @@ export function MobileFloatingNavigation() {
           >
             <Menu className="w-4 h-4" />
             {badgeCount !== undefined && (
-              <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 bg-red-500 text-white border-2 border-[#030907] text-[8px] font-extrabold rounded-full flex items-center justify-center shadow-md leading-none">
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 bg-red-500 text-white border-2 border-divider-strong text-[8px] font-extrabold rounded-full flex items-center justify-center shadow-md leading-none">
                 {badgeCount}
               </span>
             )}
@@ -499,7 +499,7 @@ export function MobileFloatingNavigation() {
         open={isMasterMenuOpen}
         onClose={() => setIsMasterMenuOpen(false)}
         side="bottom"
-        className="h-[88vh] max-h-[88dvh] rounded-t-3xl border-t border-white/10 bg-[#030907]/95 backdrop-blur-3xl shadow-[0_-16px_48px_rgba(0,0,0,0.8)]"
+        className="h-[88vh] max-h-[88dvh] rounded-t-3xl border-t border-white/10 bg-canvas-alt/95 backdrop-blur-3xl shadow-[0_-16px_48px_rgba(0,0,0,0.8)]"
         title={
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center">
@@ -539,7 +539,7 @@ export function MobileFloatingNavigation() {
           {isDashboard && (
             <div className="space-y-4">
               {/* 1. Live AI Receptionist & Audio Equalizer Card */}
-              <div className="p-3 rounded-2xl bg-gradient-to-br from-emerald-950/30 to-[#07130e]/60 border border-emerald-500/25 shadow-sm space-y-2.5">
+              <div className="p-3 rounded-2xl bg-gradient-to-br from-emerald-950/30 to-surface/60 border border-emerald-500/25 shadow-sm space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div className="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300">
@@ -781,7 +781,7 @@ export function MobileFloatingNavigation() {
                     setIsMasterMenuOpen(false);
                     openSignup();
                   }}
-                  className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#28dfa0] hover:bg-[#34e7a8] text-[#041f13] font-semibold text-xs shadow-md border border-white/20 transition-all cursor-pointer"
+                  className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-action hover:bg-action-hover text-on-action font-semibold text-xs shadow-md border border-white/20 transition-all cursor-pointer"
                 >
                   <ArrowRight className="w-3.5 h-3.5" />
                   <span>Start Free Trial</span>

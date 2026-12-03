@@ -37,7 +37,7 @@ function SignupContent() {
 
   if (rawInvite !== null || (invitation && loading)) return <p role="status" className="p-8">Loading invitation…</p>;
   if (invalid || invitation && user) return (
-    <section className="mx-auto mt-32 w-full max-w-lg space-y-4 rounded-2xl bg-[#101c17] p-8">
+    <section className="mx-auto mt-32 w-full max-w-lg space-y-4 rounded-2xl bg-surface p-8">
       <h1 className="text-xl font-semibold">Workspace invitation</h1>
       {invalid ? <p role="alert">This invitation link is invalid. Ask the workspace administrator for a new link.</p> : <>
         <p>Accept this invitation as {user?.email}.</p>
@@ -63,7 +63,7 @@ function SignupContent() {
 export default function SignupPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-[#020a07] text-[#f0f5ef] flex items-center justify-center font-sans">
+      <div className="min-h-screen bg-canvas text-ink flex items-center justify-center font-sans">
         <div className="w-10 h-10 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin" />
       </div>
     }>

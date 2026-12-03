@@ -1,0 +1,4 @@
+<resources>
+    <color name="starx_launch_background">#010B06</color>
+    <bool name="starx_light_system_bars">false</bool>
+</resources>

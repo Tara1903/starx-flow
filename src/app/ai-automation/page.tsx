@@ -69,7 +69,7 @@ export default function AIAutomationPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#020a07] text-[#f0f5ef] flex flex-col font-sans selection:bg-emerald-500/30 pt-32 lg:pt-40 pb-24 relative overflow-hidden">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col font-sans selection:bg-emerald-500/30 pt-32 lg:pt-40 pb-24 relative overflow-hidden">
       {/* Background Emerald Ambient Glow */}
       <div
         aria-hidden="true"
@@ -97,7 +97,7 @@ export default function AIAutomationPage() {
           
           {/* Breadcrumbs */}
           <nav aria-label="Breadcrumb" className="mb-8">
-            <ol className="flex items-center gap-2 text-xs font-mono text-[#b8c9bd]/70 uppercase tracking-widest">
+            <ol className="flex items-center gap-2 text-xs font-mono text-ink-secondary/70 uppercase tracking-widest">
               <li><Link href="/" className="hover:text-emerald-400 transition-colors">Home</Link></li>
               <li>/</li>
               <li className="text-emerald-300 font-semibold">AI Automation</li>
@@ -116,12 +116,12 @@ export default function AIAutomationPage() {
               <span className="text-gradient-emerald">From Inbound Leads to Calendar Lock</span>
             </h1>
 
-            <p className="text-lg md:text-xl text-[#b8c9bd] leading-relaxed font-normal mb-8 max-w-3xl mx-auto">
+            <p className="text-lg md:text-xl text-ink-secondary leading-relaxed font-normal mb-8 max-w-3xl mx-auto">
               Automate inbound customer communications, appointment bookings, calendar management, and operational tasks 24/7 with zero code.
             </p>
 
             {/* Direct Answer Box */}
-            <div className="text-left glass-panel p-6 sm:p-8 text-[#b8c9bd] text-sm md:text-base leading-relaxed mb-10 border-emerald-400/30 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.8),0_0_25px_rgba(40,223,160,0.12)]">
+            <div className="text-left glass-panel p-6 sm:p-8 text-ink-secondary text-sm md:text-base leading-relaxed mb-10 border-emerald-400/30 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.8),0_0_25px_rgba(40,223,160,0.12)]">
               <div className="flex items-center gap-2 text-emerald-300 font-semibold mb-2 font-mono text-xs uppercase tracking-wider">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 <span>Direct Definition</span>
@@ -140,37 +140,37 @@ export default function AIAutomationPage() {
               <h2 className="font-editorial text-2xl md:text-4xl font-bold text-center text-white mb-4">
                 Why Manual Front-Desk Operations Hurt Business Growth
               </h2>
-              <p className="text-[#b8c9bd] text-center max-w-2xl mx-auto mb-12 font-normal">
+              <p className="text-ink-secondary text-center max-w-2xl mx-auto mb-12 font-normal">
                 Traditional businesses lose 20% to 40% of prospective clients due to missed calls, delayed replies, and scheduling friction.
               </p>
 
               <div className="grid md:grid-cols-3 gap-6">
-                <div className="bg-[#010804] p-6 rounded-2xl border border-red-500/20">
+                <div className="bg-canvas p-6 rounded-2xl border border-red-500/20">
                   <div className="w-10 h-10 rounded-xl bg-red-950/60 text-red-400 flex items-center justify-center font-bold mb-4 font-mono">
                     42%
                   </div>
                   <h3 className="font-editorial font-bold text-lg text-white mb-2">Unanswered Inquiries</h3>
-                  <p className="text-[#b8c9bd] text-sm font-normal">
+                  <p className="text-ink-secondary text-sm font-normal">
                     Inbound calls and WhatsApp messages that arrive while staff are busy or after hours go straight to competitors.
                   </p>
                 </div>
 
-                <div className="bg-[#010804] p-6 rounded-2xl border border-amber-500/20">
+                <div className="bg-canvas p-6 rounded-2xl border border-amber-500/20">
                   <div className="w-10 h-10 rounded-xl bg-amber-950/60 text-amber-400 flex items-center justify-center font-bold mb-4 font-mono">
                     $2.5k
                   </div>
                   <h3 className="font-editorial font-bold text-lg text-white mb-2">High Staff Overhead</h3>
-                  <p className="text-[#b8c9bd] text-sm font-normal">
+                  <p className="text-ink-secondary text-sm font-normal">
                     Paying receptionists simply to answer repetitive FAQs (&quot;Where are you located?&quot;) and input dates manually drains margins.
                   </p>
                 </div>
 
-                <div className="bg-[#010804] p-6 rounded-2xl border border-emerald-500/20">
+                <div className="bg-canvas p-6 rounded-2xl border border-emerald-500/20">
                   <div className="w-10 h-10 rounded-xl bg-emerald-950/60 text-emerald-400 flex items-center justify-center font-bold mb-4 font-mono">
                     15+ hrs
                   </div>
                   <h3 className="font-editorial font-bold text-lg text-white mb-2">Lost Weekly Admin</h3>
-                  <p className="text-[#b8c9bd] text-sm font-normal">
+                  <p className="text-ink-secondary text-sm font-normal">
                     Back-and-forth messaging trying to find mutually agreeable calendar times wastes hours of productive staff time every week.
                   </p>
                 </div>
@@ -184,7 +184,7 @@ export default function AIAutomationPage() {
               <h2 className="font-editorial text-3xl md:text-5xl font-bold text-white mb-4">
                 Core Capabilities of StarX Flow AI Automation
               </h2>
-              <p className="text-[#b8c9bd] max-w-2xl mx-auto font-normal">
+              <p className="text-ink-secondary max-w-2xl mx-auto font-normal">
                 Everything required to run an autonomous customer communication and booking engine out of the box.
               </p>
             </div>
@@ -195,7 +195,7 @@ export default function AIAutomationPage() {
                   <MessageSquare className="w-6 h-6" />
                 </div>
                 <h3 className="font-editorial text-xl font-bold text-white mb-3">Omnichannel Messaging</h3>
-                <p className="text-[#b8c9bd] text-sm leading-relaxed mb-4 font-normal">
+                <p className="text-ink-secondary text-sm leading-relaxed mb-4 font-normal">
                   Deploy conversational AI agents natively across WhatsApp, Instagram Direct, Web Chat, and Email with unified message history.
                 </p>
                 <Link href="/whatsapp-ai-chatbot" className="text-emerald-400 text-sm font-semibold flex items-center gap-1 hover:underline">
@@ -208,7 +208,7 @@ export default function AIAutomationPage() {
                   <Calendar className="w-6 h-6" />
                 </div>
                 <h3 className="font-editorial text-xl font-bold text-white mb-3">Autonomous Calendar Booking</h3>
-                <p className="text-[#b8c9bd] text-sm leading-relaxed mb-4 font-normal">
+                <p className="text-ink-secondary text-sm leading-relaxed mb-4 font-normal">
                   Check availability, verify time slot conflicts, and write confirmed bookings directly to Google Calendar and Microsoft Outlook 365.
                 </p>
                 <Link href="/features" className="text-emerald-400 text-sm font-semibold flex items-center gap-1 hover:underline">
@@ -221,7 +221,7 @@ export default function AIAutomationPage() {
                   <Bot className="w-6 h-6" />
                 </div>
                 <h3 className="font-editorial text-xl font-bold text-white mb-3">RAG Knowledge Retrieval</h3>
-                <p className="text-[#b8c9bd] text-sm leading-relaxed mb-4 font-normal">
+                <p className="text-ink-secondary text-sm leading-relaxed mb-4 font-normal">
                   Ground responses in your business documents, price sheets, and policies. The AI answers nuanced questions with 100% accuracy.
                 </p>
                 <Link href="/ai-customer-support" className="text-emerald-400 text-sm font-semibold flex items-center gap-1 hover:underline">
@@ -234,7 +234,7 @@ export default function AIAutomationPage() {
                   <Users className="w-6 h-6" />
                 </div>
                 <h3 className="font-editorial text-xl font-bold text-white mb-3">Customer Identity CRM</h3>
-                <p className="text-[#b8c9bd] text-sm leading-relaxed mb-4 font-normal">
+                <p className="text-ink-secondary text-sm leading-relaxed mb-4 font-normal">
                   Automatically link phone numbers, emails, and social handles into unified lead profiles with tags, notes, and booking histories.
                 </p>
                 <Link href="/product" className="text-emerald-400 text-sm font-semibold flex items-center gap-1 hover:underline">
@@ -247,7 +247,7 @@ export default function AIAutomationPage() {
                   <Zap className="w-6 h-6" />
                 </div>
                 <h3 className="font-editorial text-xl font-bold text-white mb-3">Event-Driven Workflows</h3>
-                <p className="text-[#b8c9bd] text-sm leading-relaxed mb-4 font-normal">
+                <p className="text-ink-secondary text-sm leading-relaxed mb-4 font-normal">
                   Trigger automated appointment reminders, follow-up messages, Google Review requests, and staff alerts based on real events.
                 </p>
                 <Link href="/business-workflow-automation" className="text-emerald-400 text-sm font-semibold flex items-center gap-1 hover:underline">
@@ -260,7 +260,7 @@ export default function AIAutomationPage() {
                   <ShieldCheck className="w-6 h-6" />
                 </div>
                 <h3 className="font-editorial text-xl font-bold text-white mb-3">Human-in-the-Loop Handoff</h3>
-                <p className="text-[#b8c9bd] text-sm leading-relaxed mb-4 font-normal">
+                <p className="text-ink-secondary text-sm leading-relaxed mb-4 font-normal">
                   Staff can jump into any live thread with a single click. The AI immediately pauses and cedes control, resuming whenever toggled.
                 </p>
                 <Link href="/pricing" className="text-emerald-400 text-sm font-semibold flex items-center gap-1 hover:underline">
@@ -276,43 +276,43 @@ export default function AIAutomationPage() {
               <h2 className="font-editorial text-3xl md:text-4xl font-bold text-white mb-4">
                 Deploy AI Automation in 3 Simple Steps
               </h2>
-              <p className="text-[#b8c9bd] font-normal">
+              <p className="text-ink-secondary font-normal">
                 Zero complex coding. Zero API engineering. Live in 5 minutes.
               </p>
             </div>
 
             <div className="space-y-6">
               <div className="glass-panel p-6 sm:p-8 rounded-2xl border-emerald-500/20 flex items-start gap-4">
-                <div className="w-10 h-10 rounded-full bg-emerald-500 text-[#020a07] font-black font-mono flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-full bg-emerald-500 text-on-action font-black font-mono flex items-center justify-center shrink-0">
                   1
                 </div>
                 <div>
                   <h3 className="font-editorial text-lg font-bold text-white mb-1">Connect Your Calendars &amp; Channels</h3>
-                  <p className="text-[#b8c9bd] text-sm font-normal">
+                  <p className="text-ink-secondary text-sm font-normal">
                     Link your Google Calendar or Outlook 365 account with one click. Authorize your WhatsApp Business number or Instagram Direct page.
                   </p>
                 </div>
               </div>
 
               <div className="glass-panel p-6 sm:p-8 rounded-2xl border-emerald-500/20 flex items-start gap-4">
-                <div className="w-10 h-10 rounded-full bg-emerald-500 text-[#020a07] font-black font-mono flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-full bg-emerald-500 text-on-action font-black font-mono flex items-center justify-center shrink-0">
                   2
                 </div>
                 <div>
                   <h3 className="font-editorial text-lg font-bold text-white mb-1">Upload Your Business Profile &amp; FAQs</h3>
-                  <p className="text-[#b8c9bd] text-sm font-normal">
+                  <p className="text-ink-secondary text-sm font-normal">
                     Paste your services, duration, staff rosters, and common questions. StarX Flow automatically indexes your documents for retrieval.
                   </p>
                 </div>
               </div>
 
               <div className="glass-panel p-6 sm:p-8 rounded-2xl border-emerald-500/20 flex items-start gap-4">
-                <div className="w-10 h-10 rounded-full bg-emerald-500 text-[#020a07] font-black font-mono flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-full bg-emerald-500 text-on-action font-black font-mono flex items-center justify-center shrink-0">
                   3
                 </div>
                 <div>
                   <h3 className="font-editorial text-lg font-bold text-white mb-1">Go Live and Capture Leads 24/7</h3>
-                  <p className="text-[#b8c9bd] text-sm font-normal">
+                  <p className="text-ink-secondary text-sm font-normal">
                     Your AI receptionist immediately begins answering inquiries, qualifying leads, and confirming bookings in under 2 seconds.
                   </p>
                 </div>
@@ -337,7 +337,7 @@ export default function AIAutomationPage() {
                     <span className="font-editorial">{faq.question}</span>
                     <span className="text-emerald-400 transition-transform group-open:rotate-180">↓</span>
                   </summary>
-                  <p className="mt-4 text-[#b8c9bd] text-sm leading-relaxed border-t border-emerald-500/15 pt-4 font-normal">
+                  <p className="mt-4 text-ink-secondary text-sm leading-relaxed border-t border-emerald-500/15 pt-4 font-normal">
                     {faq.answer}
                   </p>
                 </details>
@@ -351,7 +351,7 @@ export default function AIAutomationPage() {
               <h2 className="font-editorial text-3xl md:text-5xl font-bold mb-4 text-white">
                 Ready to Automate Your Business Operations?
               </h2>
-              <p className="text-lg text-[#b8c9bd] max-w-2xl mx-auto mb-8 font-normal">
+              <p className="text-lg text-ink-secondary max-w-2xl mx-auto mb-8 font-normal">
                 Built for modern service businesses worldwide to capture bookings and streamline front-desk workflows with StarX Flow.
               </p>
               <LandingCTAButtons primaryText="Claim Your 14-Day Free Trial" secondaryText="Talk With Our AI" />
@@ -360,14 +360,14 @@ export default function AIAutomationPage() {
 
           {/* Related Industry Pages */}
           <div className="max-w-4xl mx-auto border-t border-emerald-500/20 pt-12 text-center">
-            <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-[#b8c9bd] mb-6">
+            <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-ink-secondary mb-6">
               Industry-Specific AI Solutions
             </h3>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <Link href="/industries/dental-clinics" className="text-xs font-mono px-4 py-2 rounded-full bg-[#010804] hover:bg-emerald-500/10 border border-emerald-500/20 text-[#b8c9bd] hover:text-white transition-all">Dental Clinics</Link>
-              <Link href="/industries/barbershops" className="text-xs font-mono px-4 py-2 rounded-full bg-[#010804] hover:bg-emerald-500/10 border border-emerald-500/20 text-[#b8c9bd] hover:text-white transition-all">Salons &amp; Barbers</Link>
-              <Link href="/industries/wellness-spas" className="text-xs font-mono px-4 py-2 rounded-full bg-[#010804] hover:bg-emerald-500/10 border border-emerald-500/20 text-[#b8c9bd] hover:text-white transition-all">Spas &amp; Wellness</Link>
-              <Link href="/industries/gyms-fitness" className="text-xs font-mono px-4 py-2 rounded-full bg-[#010804] hover:bg-emerald-500/10 border border-emerald-500/20 text-[#b8c9bd] hover:text-white transition-all">Fitness &amp; Gyms</Link>
+              <Link href="/industries/dental-clinics" className="text-xs font-mono px-4 py-2 rounded-full bg-canvas hover:bg-emerald-500/10 border border-emerald-500/20 text-ink-secondary hover:text-white transition-all">Dental Clinics</Link>
+              <Link href="/industries/barbershops" className="text-xs font-mono px-4 py-2 rounded-full bg-canvas hover:bg-emerald-500/10 border border-emerald-500/20 text-ink-secondary hover:text-white transition-all">Salons &amp; Barbers</Link>
+              <Link href="/industries/wellness-spas" className="text-xs font-mono px-4 py-2 rounded-full bg-canvas hover:bg-emerald-500/10 border border-emerald-500/20 text-ink-secondary hover:text-white transition-all">Spas &amp; Wellness</Link>
+              <Link href="/industries/gyms-fitness" className="text-xs font-mono px-4 py-2 rounded-full bg-canvas hover:bg-emerald-500/10 border border-emerald-500/20 text-ink-secondary hover:text-white transition-all">Fitness &amp; Gyms</Link>
             </div>
           </div>
 

@@ -190,39 +190,39 @@ function ExecutionDetail({ job }: { job: FleetJob }) {
     ["Attempts", `${job.attempts}/${job.max_attempts}`],
     ["Provider", [job.provider, job.model].filter(Boolean).join(" · ") || "—"],
   ];
-  return <div className="border-t border-[#edf0ee]/[0.08] mt-3 pt-3 space-y-3 select-text">
+  return <div className="border-t border-divider mt-3 pt-3 space-y-3 select-text">
     <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
       {fields.map(([label, value]) => <div key={label} className="min-w-0">
-        <dt className="text-[#8c9890]">{label}</dt>
-        <dd className="mt-0.5 break-words text-[#edf0ee]">{value}</dd>
+        <dt className="text-ink-muted">{label}</dt>
+        <dd className="mt-0.5 break-words text-ink">{value}</dd>
       </div>)}
     </dl>
-    {job.cancellation_requested_at && <p className="text-xs text-[#a1aaa4]">
+    {job.cancellation_requested_at && <p className="text-xs text-ink-secondary">
       Cancellation requested at {displayDate(job.cancellation_requested_at)}.
     </p>}
-    {job.approval_status && <p className="text-xs text-[#a1aaa4]">
+    {job.approval_status && <p className="text-xs text-ink-secondary">
       Approval {job.approval_status.replaceAll("_", " ")}
       {job.approval_expires_at ? ` · expires ${displayDate(job.approval_expires_at)}` : ""}
     </p>}
-    {job.last_error && <p className="text-xs text-[#f28b8e]">{job.last_error}</p>}
+    {job.last_error && <p className="text-xs text-state-error-ink">{job.last_error}</p>}
     {job.payload?.message && <div className="text-xs space-y-1">
-      <p className="font-medium text-[#edf0ee]">Task</p>
-      <p className="text-[#a1aaa4] whitespace-pre-wrap break-words">{job.payload.message}</p>
+      <p className="font-medium text-ink">Task</p>
+      <p className="text-ink-secondary whitespace-pre-wrap break-words">{job.payload.message}</p>
     </div>}
     {job.reply && <div className="text-xs space-y-1">
-      <p className="font-medium text-[#edf0ee]">{job.approval_status === "pending" ? "Draft for review" : "Result"}</p>
-      <p className="text-[#a1aaa4] whitespace-pre-wrap break-words">{job.reply}</p>
+      <p className="font-medium text-ink">{job.approval_status === "pending" ? "Draft for review" : "Result"}</p>
+      <p className="text-ink-secondary whitespace-pre-wrap break-words">{job.reply}</p>
     </div>}
     {Boolean(job.tool_executions?.length) && <div className="text-xs space-y-1">
-      <p className="font-medium text-[#edf0ee]">Tool outcomes</p>
-      <ul className="text-[#a1aaa4] list-disc ps-4">
+      <p className="font-medium text-ink">Tool outcomes</p>
+      <ul className="text-ink-secondary list-disc ps-4">
         {job.tool_executions?.map(({ tool, success }, index) =>
           <li key={`${tool}-${index}`}>{tool} · {success ? "Succeeded" : "Blocked or failed"}</li>)}
       </ul>
     </div>}
     {Boolean(job.attemptHistory?.length) && <div className="text-xs space-y-1">
-      <p className="font-medium text-[#edf0ee]">Attempt history</p>
-      <ul className="text-[#a1aaa4] list-disc ps-4">
+      <p className="font-medium text-ink">Attempt history</p>
+      <ul className="text-ink-secondary list-disc ps-4">
         {job.attemptHistory?.map((attempt) => <li key={attempt.attempt}>
           Attempt {attempt.attempt} · {attempt.status.replaceAll("_", " ")}
           {attempt.started_at ? ` · ${displayDate(attempt.started_at)}` : ""}
@@ -297,16 +297,16 @@ export function FleetExecutionHistory({ agents, data, loading, error, agentId, s
         </button>
       </div>
     </div>
-    {feedback && <p role={feedback.error ? "alert" : "status"} className={cn("text-xs", feedback.error ? "text-[#f28b8e]" : "text-[#4cc38a]")}>{feedback.text}</p>}
-    {error && <p role="alert" className="text-xs text-[#f28b8e]">{error}</p>}
-    {loading && <p role="status" className="text-xs text-[#8c9890]">Loading executions…</p>}
-    {!loading && !error && !data?.jobs.length && <p className="text-xs text-[#8c9890]">No background executions recorded.</p>}
+    {feedback && <p role={feedback.error ? "alert" : "status"} className={cn("text-xs", feedback.error ? "text-state-error-ink" : "text-selected")}>{feedback.text}</p>}
+    {error && <p role="alert" className="text-xs text-state-error-ink">{error}</p>}
+    {loading && <p role="status" className="text-xs text-ink-muted">Loading executions…</p>}
+    {!loading && !error && !data?.jobs.length && <p className="text-xs text-ink-muted">No background executions recorded.</p>}
     {!loading && data?.jobs.map((job) => <article key={job.id} className={cn(CONSOLE_SUBCARD, "p-3") }>
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap items-center gap-2 flex-1 text-xs min-w-0">
-          <span className="text-[#edf0ee] font-medium">{agentNames.get(job.target_id) || "Archived agent"}</span>
+          <span className="text-ink font-medium">{agentNames.get(job.target_id) || "Archived agent"}</span>
           <StatusBadge job={job} />
-          <span className="text-[#8c9890]">{displayDate(job.scheduled_for)}</span>
+          <span className="text-ink-muted">{displayDate(job.scheduled_for)}</span>
         </div>
         <button type="button" className={CONSOLE_BTN_SECONDARY} aria-expanded={job.id === openId}
           onClick={() => {
@@ -320,8 +320,8 @@ export function FleetExecutionHistory({ agents, data, loading, error, agentId, s
           disabled={busyJobId !== null} onClick={() => void handleAction(job, "retry")}>Retry</button>}
       </div>
       {job.id === openId && <>
-        {detailError && <p className="text-xs text-[#f28b8e] mt-2" role="alert">{detailError}</p>}
-        {!details && !detailError && <p className="text-xs text-[#8c9890] mt-2" role="status">Loading execution details…</p>}
+        {detailError && <p className="text-xs text-state-error-ink mt-2" role="alert">{detailError}</p>}
+        {!details && !detailError && <p className="text-xs text-ink-muted mt-2" role="status">Loading execution details…</p>}
         <ExecutionDetail job={details?.id === job.id ? { ...details, ...job, attemptHistory: details.attemptHistory, reply: details.reply } : job} />
         {data.canManage && details?.id === job.id && details.canApprove && job.canApprove &&
           <div className="flex items-center gap-2 mt-3">
@@ -374,13 +374,13 @@ export function FleetOverview({ agents, data, loading, error, onStop, onRefresh,
         </button>}
       </div>
     </div>
-    {error && <p role="alert" className="text-xs text-[#f28b8e]">{error}</p>}
-    {loading && !data && <p role="status" className="text-xs text-[#8c9890]">Loading Fleet status…</p>}
-    {data?.canManage === false && <p className="text-xs text-[#a1aaa4]">Workspace owners and admins can manage agents and executions.</p>}
+    {error && <p role="alert" className="text-xs text-state-error-ink">{error}</p>}
+    {loading && !data && <p role="status" className="text-xs text-ink-muted">Loading Fleet status…</p>}
+    {data?.canManage === false && <p className="text-xs text-ink-secondary">Workspace owners and admins can manage agents and executions.</p>}
     <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
       {counts.map(([label, count]) => <div key={label} className={cn(CONSOLE_SUBCARD, "p-3")}>
-        <dt className="text-xs text-[#8c9890]">{label}</dt>
-        <dd className="mt-1 text-lg font-semibold tabular-nums text-[#edf0ee]">{count ?? "—"}</dd>
+        <dt className="text-xs text-ink-muted">{label}</dt>
+        <dd className="mt-1 text-lg font-semibold tabular-nums text-ink">{count ?? "—"}</dd>
       </div>)}
     </dl>
   </div>;
@@ -436,7 +436,7 @@ export function FleetRunDialog({ agent, onClose, onQueued }: {
 
   return <dialog ref={dialogRef} aria-labelledby="fleet-run-title"
     onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }}
-    className={cn(CONSOLE_PANEL, "m-auto w-[calc(100%-2rem)] max-w-lg text-[#edf0ee] backdrop:bg-black/65")}>
+    className={cn(CONSOLE_PANEL, "m-auto w-[calc(100%-2rem)] max-w-lg text-ink backdrop:bg-black/65")}>
     <form onSubmit={submit} className="space-y-4">
       <div className="flex justify-between items-start gap-2">
         <h3 id="fleet-run-title" className={CONSOLE_SECTION_TITLE}>Run {agent.name}</h3>
@@ -462,7 +462,7 @@ export function FleetRunDialog({ agent, onClose, onQueued }: {
         <input type="datetime-local" className={cn(CONSOLE_INPUT, "block w-full px-3 py-2 [color-scheme:dark]")}
           required value={scheduledTime} disabled={busy} onChange={(event) => setScheduledTime(event.target.value)} />
       </label>}
-      {error && <p role="alert" className="text-xs text-[#f28b8e]">{error}</p>}
+      {error && <p role="alert" className="text-xs text-state-error-ink">{error}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onClose} disabled={busy} className={CONSOLE_BTN_SECONDARY}>Close</button>
         <button type="submit" disabled={busy || !task.trim()} className={CONSOLE_BTN_PRIMARY}>

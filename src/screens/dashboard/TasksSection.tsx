@@ -120,7 +120,7 @@ export function TasksSection() {
     indicatorColor: string
   ) => (
     <div className={cn(CONSOLE_PANEL, "p-4 flex flex-col h-full")}>
-      <div className="flex items-center justify-between mb-3.5 pb-2.5 border-b border-[#edf0ee]/[0.08]">
+      <div className="flex items-center justify-between mb-3.5 pb-2.5 border-b border-divider">
         <h2 className={cn(CONSOLE_SECTION_TITLE, "flex items-center gap-2")}>
           <span className={cn("w-2 h-2 rounded-full", indicatorColor)} />
           {colTitle}
@@ -134,11 +134,11 @@ export function TasksSection() {
           return (
             <div key={task.id} className={cn(CONSOLE_SUBCARD, "p-3.5 space-y-2.5 text-xs")}>
               <div className="flex items-start justify-between gap-2">
-                <h3 className="font-medium text-[#edf0ee] leading-snug">{task.title}</h3>
+                <h3 className="font-medium text-ink leading-snug">{task.title}</h3>
                 <button
                   type="button"
                   onClick={() => void removeTask(task.id)}
-                  className="text-[#8c9890] hover:text-[#f28b8e] p-0.5 rounded transition-colors cursor-pointer"
+                  className="text-ink-muted hover:text-state-error-ink p-0.5 rounded transition-colors cursor-pointer"
                   title="Delete task"
                   aria-label="Delete task"
                 >
@@ -147,12 +147,12 @@ export function TasksSection() {
               </div>
 
               {task.description && (
-                <p className="text-[#a1aaa4] text-xs leading-relaxed line-clamp-2">
+                <p className="text-ink-secondary text-xs leading-relaxed line-clamp-2">
                   {task.description}
                 </p>
               )}
               {task.customer_name && (
-                <p className="text-[#8c9890] text-xs">Customer: {task.customer_name}</p>
+                <p className="text-ink-muted text-xs">Customer: {task.customer_name}</p>
               )}
               {canAssign && teamMembers.length > 0 ? (
                 <select
@@ -170,7 +170,7 @@ export function TasksSection() {
                   ))}
                 </select>
               ) : task.assignee_id ? (
-                <p className="text-[#8c9890] text-xs">
+                <p className="text-ink-muted text-xs">
                   Assigned to {teamMembers.find(member => member.userId === task.assignee_id)?.name || "workspace staff"}
                 </p>
               ) : null}
@@ -185,7 +185,7 @@ export function TasksSection() {
                       onClick={() =>
                         void changeStatus(task.id, status === "completed" ? "in_progress" : "todo")
                       }
-                      className="p-1.5 rounded-md bg-[#19201d] border border-[#edf0ee]/[0.08] text-[#a1aaa4] hover:text-[#edf0ee] cursor-pointer"
+                      className="p-1.5 rounded-md bg-raised border border-divider text-ink-secondary hover:text-ink cursor-pointer"
                       title="Move backward"
                     >
                       <ArrowLeft className="w-3 h-3" />
@@ -197,7 +197,7 @@ export function TasksSection() {
                       onClick={() =>
                         void changeStatus(task.id, status === "todo" ? "in_progress" : "completed")
                       }
-                      className="p-1.5 rounded-md bg-[#19201d] border border-[#edf0ee]/[0.08] text-[#a1aaa4] hover:text-[#edf0ee] cursor-pointer"
+                      className="p-1.5 rounded-md bg-raised border border-divider text-ink-secondary hover:text-ink cursor-pointer"
                       title="Move forward"
                     >
                       <ArrowRight className="w-3 h-3" />
@@ -210,7 +210,7 @@ export function TasksSection() {
         })}
 
         {columnTasks.length === 0 && (
-          <div className="h-32 flex items-center justify-center border border-dashed border-[#edf0ee]/[0.08] rounded-xl text-[#8c9890] text-xs">
+          <div className="h-32 flex items-center justify-center border border-dashed border-divider rounded-xl text-ink-muted text-xs">
             No tasks in {colTitle.toLowerCase()}
           </div>
         )}
@@ -223,7 +223,7 @@ export function TasksSection() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className={CONSOLE_HEADING}>Tasks</h1>
-          <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
+          <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
             Track team action items and AI escalations
           </p>
         </div>
@@ -238,9 +238,9 @@ export function TasksSection() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 flex-1 min-h-[480px]">
-        {renderColumn("To do", todoTasks, "todo", "bg-[#8c9890]")}
+        {renderColumn("To do", todoTasks, "todo", "bg-ink-muted")}
         {renderColumn("In progress", inProgressTasks, "in_progress", "bg-sky-400")}
-        {renderColumn("Completed", completedTasks, "completed", "bg-[#4cc38a]")}
+        {renderColumn("Completed", completedTasks, "completed", "bg-selected")}
       </div>
 
       {(error || actionError) && (
@@ -248,7 +248,7 @@ export function TasksSection() {
           {actionError || error}
         </div>
       )}
-      {isLoading && <p role="status" className="text-sm text-[#a1aaa4]">Loading tasks…</p>}
+      {isLoading && <p role="status" className="text-sm text-ink-secondary">Loading tasks…</p>}
       {nextPage && (
         <button type="button" disabled={isLoading} onClick={() => void loadMoreTasks()} className={CONSOLE_BTN_SECONDARY}>
           Load more tasks
@@ -257,17 +257,17 @@ export function TasksSection() {
 
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="rounded-2xl bg-[#0c100e] border border-[#edf0ee]/12 max-w-md w-full p-6 shadow-[0_24px_64px_rgba(0,0,0,0.75)] space-y-4 text-xs">
-            <div className="flex items-center justify-between pb-3 border-b border-[#edf0ee]/[0.08]">
-              <h3 className="text-[#edf0ee] font-semibold text-sm flex items-center gap-2">
-                <CheckSquare className="w-4 h-4 text-[#a1aaa4]" strokeWidth={1.65} />
+          <div className="rounded-2xl bg-canvas-alt border border-divider/12 max-w-md w-full p-6 shadow-[0_24px_64px_rgba(0,0,0,0.75)] space-y-4 text-xs">
+            <div className="flex items-center justify-between pb-3 border-b border-divider">
+              <h3 className="text-ink font-semibold text-sm flex items-center gap-2">
+                <CheckSquare className="w-4 h-4 text-ink-secondary" strokeWidth={1.65} />
                 Create task
               </h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 aria-label="Close modal"
-                className="text-[#8c9890] hover:text-[#edf0ee] cursor-pointer"
+                className="text-ink-muted hover:text-ink cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -275,7 +275,7 @@ export function TasksSection() {
 
             <form onSubmit={handleCreateSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-[#a1aaa4] mb-1">Task title *</label>
+                <label className="block text-ink-secondary mb-1">Task title *</label>
                 <input
                   type="text"
                   required
@@ -287,7 +287,7 @@ export function TasksSection() {
               </div>
 
               <div>
-                <label className="block text-[#a1aaa4] mb-1">Description</label>
+                <label className="block text-ink-secondary mb-1">Description</label>
                 <textarea
                   rows={2}
                   value={description}
@@ -299,7 +299,7 @@ export function TasksSection() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[#a1aaa4] mb-1">Priority</label>
+                  <label className="block text-ink-secondary mb-1">Priority</label>
                   <select
                     value={priority}
                     onChange={(e) => setPriority(e.target.value as any)}
@@ -312,7 +312,7 @@ export function TasksSection() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[#a1aaa4] mb-1">Due date</label>
+                  <label className="block text-ink-secondary mb-1">Due date</label>
                   <input
                     type="date"
                     value={dueDate}
@@ -323,7 +323,7 @@ export function TasksSection() {
               </div>
 
               {canAssign && teamMembers.length > 0 && (
-                <label className="block text-[#a1aaa4]">
+                <label className="block text-ink-secondary">
                   Assign to
                   <select
                     value={assigneeId}

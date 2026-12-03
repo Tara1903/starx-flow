@@ -82,14 +82,14 @@ export function AdminToolbar({
           type="button"
           onClick={onToggleMobileMenu}
           aria-label="Open admin menu"
-          className="md:hidden p-2 rounded-lg text-[#a1aaa4] hover:text-[#edf0ee] hover:bg-[#19201d] transition-colors cursor-pointer"
+          className="md:hidden p-2 rounded-lg text-ink-secondary hover:text-ink hover:bg-raised transition-colors cursor-pointer"
         >
           <Menu className="w-5 h-5" strokeWidth={1.65} />
         </button>
 
         <div className="relative w-full flex items-center">
           <Search
-            className="w-4 h-4 absolute left-3 text-[#8c9890] pointer-events-none"
+            className="w-4 h-4 absolute left-3 text-ink-muted pointer-events-none"
             strokeWidth={1.65}
           />
           <input
@@ -98,10 +98,10 @@ export function AdminToolbar({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search clients, leads, workflows"
-            className={cn(CONSOLE_INPUT, "w-full h-9 pl-9 pr-12 text-xs sm:text-sm bg-[#121715]")}
+            className={cn(CONSOLE_INPUT, "w-full h-9 pl-9 pr-12 text-xs sm:text-sm bg-surface")}
           />
           <div className="absolute right-2.5 hidden sm:flex items-center pointer-events-none">
-            <kbd className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[#19201d] text-[#a1aaa4] border border-[#edf0ee]/10">
+            <kbd className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-raised text-ink-secondary border border-divider">
               ⌘K
             </kbd>
           </div>
@@ -110,11 +110,11 @@ export function AdminToolbar({
 
       {/* Right: Sync State + Refresh + Notifications + Profile */}
       <div className="flex items-center gap-2">
-        <div className="hidden md:flex items-center gap-2 px-2.5 h-8 rounded-lg bg-[#121715] border border-[#edf0ee]/[0.08] text-xs text-[#a1aaa4]">
+        <div className="hidden md:flex items-center gap-2 px-2.5 h-8 rounded-lg bg-surface border border-divider text-xs text-ink-secondary">
           <span
             className={cn(
               "w-1.5 h-1.5 rounded-full",
-              isRealtimeConnected ? "bg-[#4cc38a]" : "bg-amber-400"
+              isRealtimeConnected ? "bg-selected" : "bg-amber-400"
             )}
           />
           <span>{isRealtimeConnected ? "Realtime active" : "Connecting"}</span>
@@ -125,10 +125,10 @@ export function AdminToolbar({
           onClick={handleRefreshClick}
           aria-label="Refresh platform data"
           title="Refresh data"
-          className="w-8 h-8 rounded-lg bg-[#121715] hover:bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] hover:text-[#edf0ee] transition-colors cursor-pointer"
+          className="w-8 h-8 rounded-lg bg-surface hover:bg-raised border border-divider flex items-center justify-center text-ink-secondary hover:text-ink transition-colors cursor-pointer"
         >
           <RefreshCw
-            className={cn("w-4 h-4", isRefreshing && "animate-spin text-[#34d399]")}
+            className={cn("w-4 h-4", isRefreshing && "animate-spin text-action-hover")}
             strokeWidth={1.65}
           />
         </button>
@@ -139,11 +139,11 @@ export function AdminToolbar({
             type="button"
             onClick={() => setIsNotifOpen((prev) => !prev)}
             aria-label="Notifications"
-            className="relative w-8 h-8 rounded-lg bg-[#121715] hover:bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] hover:text-[#edf0ee] transition-colors cursor-pointer"
+            className="relative w-8 h-8 rounded-lg bg-surface hover:bg-raised border border-divider flex items-center justify-center text-ink-secondary hover:text-ink transition-colors cursor-pointer"
           >
             <Bell className="w-4 h-4" strokeWidth={1.65} />
             {newLeadsCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#34d399]" />
+              <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-action-hover" />
             )}
           </button>
 
@@ -154,41 +154,41 @@ export function AdminToolbar({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0.92, y: 4, scale: 0.98 }}
                 transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="absolute right-0 mt-2 w-72 sm:w-80 rounded-xl bg-[#0c100e] border border-[#edf0ee]/12 shadow-[0_16px_40px_rgba(0,0,0,0.65)] p-4 z-50 text-left"
+                className="absolute right-0 mt-2 w-72 sm:w-80 rounded-xl bg-canvas-alt border border-divider/12 shadow-[0_16px_40px_rgba(0,0,0,0.65)] p-4 z-50 text-left"
               >
-                <div className="flex items-center justify-between pb-3 mb-2.5 border-b border-[#edf0ee]/[0.08]">
-                  <span className="text-xs font-medium text-[#edf0ee]">Notifications</span>
-                  <span className="text-[11px] font-mono text-[#a1aaa4] bg-[#19201d] px-2 py-0.5 rounded border border-[#edf0ee]/10 tabular-nums">
+                <div className="flex items-center justify-between pb-3 mb-2.5 border-b border-divider">
+                  <span className="text-xs font-medium text-ink">Notifications</span>
+                  <span className="text-[11px] font-mono text-ink-secondary bg-raised px-2 py-0.5 rounded border border-divider tabular-nums">
                     {newLeadsCount} new
                   </span>
                 </div>
 
                 <div className="space-y-2 max-h-56 overflow-y-auto">
                   {newLeadsCount > 0 ? (
-                    <div className="p-2.5 rounded-lg bg-[#121715] border border-[#edf0ee]/[0.08] space-y-1">
-                      <div className="flex items-center justify-between text-xs font-medium text-[#edf0ee]">
+                    <div className="p-2.5 rounded-lg bg-surface border border-divider space-y-1">
+                      <div className="flex items-center justify-between text-xs font-medium text-ink">
                         <span className="flex items-center gap-1.5">
-                          <Inbox className="w-3.5 h-3.5 text-[#34d399]" strokeWidth={1.65} />
+                          <Inbox className="w-3.5 h-3.5 text-action-hover" strokeWidth={1.65} />
                           Demo requests
                         </span>
-                        <span className="text-[11px] text-[#8c9890]">Today</span>
+                        <span className="text-[11px] text-ink-muted">Today</span>
                       </div>
-                      <p className="text-xs text-[#a1aaa4]">
+                      <p className="text-xs text-ink-secondary">
                         {newLeadsCount} demo request{newLeadsCount === 1 ? "" : "s"} awaiting review
                       </p>
                     </div>
                   ) : (
-                    <p className="text-xs text-[#8c9890] py-3 text-center">
+                    <p className="text-xs text-ink-muted py-3 text-center">
                       No new alerts
                     </p>
                   )}
 
-                  <div className="p-2.5 rounded-lg bg-[#121715] border border-[#edf0ee]/[0.06] space-y-0.5">
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-[#edf0ee]">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.65} />
+                  <div className="p-2.5 rounded-lg bg-surface border border-divider space-y-0.5">
+                    <div className="flex items-center gap-1.5 text-xs font-medium text-ink">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-selected" strokeWidth={1.65} />
                       <span>Database sync verified</span>
                     </div>
-                    <p className="text-[11px] text-[#8c9890]">
+                    <p className="text-[11px] text-ink-muted">
                       Auth and profile channels active
                     </p>
                   </div>
@@ -204,18 +204,18 @@ export function AdminToolbar({
             type="button"
             onClick={() => setIsProfileOpen((prev) => !prev)}
             aria-expanded={isProfileOpen}
-            className="flex items-center gap-2 h-8 px-2 rounded-lg bg-[#121715] hover:bg-[#19201d] border border-[#edf0ee]/[0.08] transition-colors cursor-pointer"
+            className="flex items-center gap-2 h-8 px-2 rounded-lg bg-surface hover:bg-raised border border-divider transition-colors cursor-pointer"
           >
-            <div className="w-6 h-6 rounded-md bg-[#19201d] border border-[#edf0ee]/10 flex items-center justify-center text-[11px] font-medium text-[#edf0ee]">
+            <div className="w-6 h-6 rounded-md bg-raised border border-divider flex items-center justify-center text-[11px] font-medium text-ink">
               AD
             </div>
-            <span className="hidden sm:inline text-xs font-medium text-[#edf0ee]">
+            <span className="hidden sm:inline text-xs font-medium text-ink">
               Admin
             </span>
             <ChevronDown
               className={cn(
-                "w-3.5 h-3.5 text-[#8c9890] transition-transform duration-150 hidden sm:block",
-                isProfileOpen && "rotate-180 text-[#edf0ee]"
+                "w-3.5 h-3.5 text-ink-muted transition-transform duration-150 hidden sm:block",
+                isProfileOpen && "rotate-180 text-ink"
               )}
               strokeWidth={1.65}
             />
@@ -228,18 +228,18 @@ export function AdminToolbar({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0.92, y: 4, scale: 0.98 }}
                 transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="absolute right-0 mt-2 w-60 rounded-xl bg-[#0c100e] border border-[#edf0ee]/12 shadow-[0_16px_40px_rgba(0,0,0,0.65)] p-2 z-50 text-left"
+                className="absolute right-0 mt-2 w-60 rounded-xl bg-canvas-alt border border-divider/12 shadow-[0_16px_40px_rgba(0,0,0,0.65)] p-2 z-50 text-left"
               >
-                <div className="p-2.5 border-b border-[#edf0ee]/[0.08] mb-1">
-                  <p className="text-xs font-medium text-[#edf0ee]">Administrator</p>
-                  <p className="text-[11px] text-[#8c9890] font-mono truncate mt-0.5">
+                <div className="p-2.5 border-b border-divider mb-1">
+                  <p className="text-xs font-medium text-ink">Administrator</p>
+                  <p className="text-[11px] text-ink-muted font-mono truncate mt-0.5">
                     {adminEmail}
                   </p>
                 </div>
 
                 <div className="space-y-0.5">
-                  <div className="px-2.5 py-2 text-xs text-[#a1aaa4] flex items-center gap-2">
-                    <Shield className="w-3.5 h-3.5 text-[#4cc38a]" strokeWidth={1.65} />
+                  <div className="px-2.5 py-2 text-xs text-ink-secondary flex items-center gap-2">
+                    <Shield className="w-3.5 h-3.5 text-selected" strokeWidth={1.65} />
                     <span>RLS and RBAC enforced</span>
                   </div>
 
@@ -249,7 +249,7 @@ export function AdminToolbar({
                       setIsProfileOpen(false);
                       onLogout();
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-[#f28b8e] hover:bg-[#e5484d]/10 transition-colors cursor-pointer text-left"
+                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-state-error-ink hover:bg-state-error/10 transition-colors cursor-pointer text-left"
                   >
                     <LogOut className="w-3.5 h-3.5" strokeWidth={1.65} />
                     <span>Sign out</span>

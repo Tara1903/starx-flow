@@ -102,7 +102,7 @@ export function SecurityClient() {
   ];
 
   return (
-    <div className="pt-32 lg:pt-40 pb-20 lg:pb-28 min-h-screen relative overflow-hidden bg-[#020a07] text-[#f0f5ef]">
+    <div className="pt-32 lg:pt-40 pb-20 lg:pb-28 min-h-screen relative overflow-hidden bg-canvas text-ink">
       {/* Background Emerald Ambient Glow */}
       <div
         aria-hidden="true"
@@ -124,7 +124,7 @@ export function SecurityClient() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
         
         {/* Navigation Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="mb-10 text-xs font-mono text-[#b8c9bd]/70 uppercase tracking-widest flex items-center gap-2">
+        <nav aria-label="Breadcrumb" className="mb-10 text-xs font-mono text-ink-secondary/70 uppercase tracking-widest flex items-center gap-2">
           <Link href="/" className="hover:text-emerald-400 transition-colors">Home</Link>
           <span>/</span>
           <span className="text-emerald-300">Security &amp; Privacy Architecture</span>
@@ -140,7 +140,7 @@ export function SecurityClient() {
             Enterprise trust built on <br />
             <span className="text-gradient-emerald">provable engineering.</span>
           </h1>
-          <p className="text-lg md:text-xl text-[#b8c9bd] font-normal leading-relaxed max-w-3xl mx-auto">
+          <p className="text-lg md:text-xl text-ink-secondary font-normal leading-relaxed max-w-3xl mx-auto">
             We don&apos;t rely on marketing slogans or unverified badges. StarX Flow protects your merchant data and client conversations through database-level isolation, cryptographic webhook verification, and immutable audit trails.
           </p>
         </div>
@@ -155,7 +155,7 @@ export function SecurityClient() {
               <h2 className="font-editorial text-xl md:text-2xl font-bold text-white mb-2">
                 Key Takeaway: The StarX Flow Security Architecture
               </h2>
-              <p className="text-sm md:text-base text-[#b8c9bd] leading-relaxed font-normal">
+              <p className="text-sm md:text-base text-ink-secondary leading-relaxed font-normal">
                 StarX Flow secures appointment-driven businesses through six architectural pillars: <strong>(1) PostgreSQL Row Level Security (RLS)</strong> enforcing strict tenant isolation at the database engine level; <strong>(2) HMAC-SHA256 cryptographic signature validation</strong> on all Meta WhatsApp and Instagram webhooks; <strong>(3) PostgreSQL exclusion constraints (btree_gist)</strong> preventing overlapping appointment ranges; <strong>(4) Engine-level immutable audit logging</strong> prohibiting log updates or deletions; <strong>(5) TLS 1.3 transport encryption</strong> and AES-256 storage encryption; and <strong>(6) Programmatic GDPR Article 17 and 20 endpoints</strong> for customer data export and right-to-erasure compliance.
               </p>
             </div>
@@ -181,7 +181,7 @@ export function SecurityClient() {
                 <h3 className="font-editorial text-2xl font-bold text-white mb-3 tracking-tight">
                   {ctrl.title}
                 </h3>
-                <p className="text-sm text-[#b8c9bd] font-normal leading-relaxed mb-6">
+                <p className="text-sm text-ink-secondary font-normal leading-relaxed mb-6">
                   {ctrl.description}
                 </p>
               </div>
@@ -204,7 +204,7 @@ export function SecurityClient() {
             <h2 className="font-editorial text-3xl md:text-4xl font-bold text-white tracking-tight mb-4">
               Infrastructure &amp; Sub-Processor Transparency
             </h2>
-            <p className="text-[#b8c9bd] text-base font-normal">
+            <p className="text-ink-secondary text-base font-normal">
               We exclusively deploy on enterprise cloud infrastructure maintaining accredited security certifications.
             </p>
           </div>
@@ -218,7 +218,7 @@ export function SecurityClient() {
                   <th className="py-4 px-4">Accredited Standards</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-emerald-500/15 text-[#b8c9bd] font-normal text-xs md:text-sm">
+              <tbody className="divide-y divide-emerald-500/15 text-ink-secondary font-normal text-xs md:text-sm">
                 {subProcessors.map((sp) => (
                   <tr key={sp.name} className="hover:bg-emerald-500/5 transition-colors">
                     <td className="py-4 px-4 font-bold text-white flex items-center gap-2.5">
@@ -242,11 +242,11 @@ export function SecurityClient() {
           <h2 className="font-editorial text-2xl md:text-3xl font-bold text-white mb-4">
             Security Vulnerability Disclosure
           </h2>
-          <p className="text-sm md:text-base text-[#b8c9bd] font-normal leading-relaxed mb-6">
+          <p className="text-sm md:text-base text-ink-secondary font-normal leading-relaxed mb-6">
             We welcome responsible security research. If you believe you have discovered a potential vulnerability in StarX Flow, please contact our security engineering team directly. We commit to acknowledging all submissions within 24 hours.
           </p>
-          <div className="inline-flex items-center gap-3 bg-[#010804] border border-emerald-500/25 px-6 py-3 rounded-full text-sm font-semibold text-white">
-            <span className="text-[#b8c9bd] font-normal">Direct Security &amp; Support Contact:</span>
+          <div className="inline-flex items-center gap-3 bg-canvas border border-emerald-500/25 px-6 py-3 rounded-full text-sm font-semibold text-white">
+            <span className="text-ink-secondary font-normal">Direct Security &amp; Support Contact:</span>
             <a href={getSupportMailto("Security Inquiry")} className="text-emerald-400 hover:text-emerald-300 transition-colors font-mono">
               {SUPPORT_EMAIL}
             </a>

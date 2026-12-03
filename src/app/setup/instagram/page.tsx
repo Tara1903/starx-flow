@@ -195,7 +195,7 @@ export default function InstagramStep() {
             <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-yellow-500 via-red-500 to-purple-600 flex items-center justify-center border border-white/10 shadow-[0_0_20px_rgba(239,68,68,0.2)]">
               <Instagram className="w-8 h-8 text-white" />
             </div>
-            <span className="absolute bottom-0 right-0 w-4 h-4 bg-emerald-500 border-2 border-[#050505] rounded-full animate-pulse" />
+            <span className="absolute bottom-0 right-0 w-4 h-4 bg-emerald-500 border-2 border-divider-strong rounded-full animate-pulse" />
           </div>
 
           <div className="space-y-1">

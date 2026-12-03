@@ -38,7 +38,7 @@ export function AIConfigPanel() {
 
   if (!selected) {
     return (
-      <div className={cn(CONSOLE_PANEL, "p-8 text-center text-xs text-[#8c9890] select-none")}>
+      <div className={cn(CONSOLE_PANEL, "p-8 text-center text-xs text-ink-muted select-none")}>
         No active workflows found to tune. Create a workflow first.
       </div>
     );
@@ -48,22 +48,22 @@ export function AIConfigPanel() {
     <div className="space-y-4 select-none">
       <div className={CONSOLE_PANEL}>
         <h2 className={cn(CONSOLE_SECTION_TITLE, "mb-4 flex items-center gap-2")}>
-          <Settings className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
+          <Settings className="w-4 h-4 text-ink-muted" strokeWidth={1.65} />
           <span>Agent configuration</span>
         </h2>
 
         <div className="space-y-4">
           <div>
-            <label className="block text-xs text-[#8c9890] mb-1.5">Target automation</label>
+            <label className="block text-xs text-ink-muted mb-1.5">Target automation</label>
             <div className={cn(CONSOLE_SUBCARD, "flex items-center gap-3 p-3")}>
-              <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center flex-shrink-0 text-[#a1aaa4]">
+              <div className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center flex-shrink-0 text-ink-secondary">
                 <Brain className="w-4 h-4" strokeWidth={1.65} />
               </div>
               <div className="min-w-0">
-                <span className="text-xs font-medium text-[#edf0ee] block truncate">
+                <span className="text-xs font-medium text-ink block truncate">
                   {selected.name}
                 </span>
-                <span className="text-[11px] text-[#8c9890] block truncate mt-0.5">
+                <span className="text-[11px] text-ink-muted block truncate mt-0.5">
                   {selected.channel} channel
                 </span>
               </div>
@@ -71,7 +71,7 @@ export function AIConfigPanel() {
           </div>
 
           <div>
-            <label className="block text-xs text-[#8c9890] mb-1.5">Response tone</label>
+            <label className="block text-xs text-ink-muted mb-1.5">Response tone</label>
             <div className="grid grid-cols-4 gap-2">
               {(["Friendly", "Professional", "Casual", "Urgent"] as const).map((t) => (
                 <button
@@ -81,8 +81,8 @@ export function AIConfigPanel() {
                   className={cn(
                     "text-xs font-medium py-2 rounded-lg border transition-colors cursor-pointer",
                     editTone === t
-                      ? "bg-[#19201d] border-[#34d399]/35 text-[#edf0ee]"
-                      : "bg-[#0d1210] border-[#edf0ee]/[0.06] text-[#8c9890] hover:text-[#edf0ee]"
+                      ? "bg-raised border-action-hover/35 text-ink"
+                      : "bg-surface border-divider text-ink-muted hover:text-ink"
                   )}
                 >
                   {t}
@@ -95,7 +95,7 @@ export function AIConfigPanel() {
 
       <div className={CONSOLE_PANEL}>
         <h2 className={cn(CONSOLE_SECTION_TITLE, "mb-3 flex items-center gap-2")}>
-          <PenTool className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
+          <PenTool className="w-4 h-4 text-ink-muted" strokeWidth={1.65} />
           <span>System instructions</span>
         </h2>
 

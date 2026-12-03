@@ -31,15 +31,15 @@ export function AdminStatsCard({
     <div
       className={cn(
         CONSOLE_PANEL,
-        "transition-colors duration-150 hover:border-[#edf0ee]/14 select-none tabular-nums"
+        "transition-colors duration-150 hover:border-divider/14 select-none tabular-nums"
       )}
     >
       <div className="flex items-center justify-between mb-3">
-        <p className="text-xs font-medium text-[#a1aaa4]">{title}</p>
-        <Icon className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
+        <p className="text-xs font-medium text-ink-secondary">{title}</p>
+        <Icon className="w-4 h-4 text-ink-muted" strokeWidth={1.65} />
       </div>
 
-      <h3 className="text-[28px] font-semibold text-[#edf0ee] tracking-[-0.02em] leading-none">
+      <h3 className="text-[28px] font-semibold text-ink tracking-[-0.02em] leading-none">
         {typeof value === "number" ? value.toLocaleString() : value}
       </h3>
 
@@ -47,12 +47,12 @@ export function AdminStatsCard({
         <span
           className={cn(
             "font-medium tabular-nums",
-            isPositive ? "text-[#4cc38a]" : "text-[#a1aaa4]"
+            isPositive ? "text-selected" : "text-ink-secondary"
           )}
         >
           {change}
         </span>
-        {subtext && <span className="text-[#8c9890] truncate">{subtext}</span>}
+        {subtext && <span className="text-ink-muted truncate">{subtext}</span>}
       </div>
     </div>
   );

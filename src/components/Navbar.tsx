@@ -455,7 +455,7 @@ export function Navbar() {
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-              className="p-2 rounded-full text-zinc-300 hover:text-white bg-[#030907]/80 hover:bg-emerald-500/15 border border-white/[0.14] hover:border-emerald-400/40 shadow-[inset_0_1px_1px_rgba(255,255,255,0.45),0_4px_12px_rgba(0,0,0,0.6)] transition-all cursor-pointer active:scale-95 flex items-center justify-center"
+              className="p-2 rounded-full text-zinc-300 hover:text-white bg-canvas-alt/80 hover:bg-emerald-500/15 border border-white/[0.14] hover:border-emerald-400/40 shadow-[inset_0_1px_1px_rgba(255,255,255,0.45),0_4px_12px_rgba(0,0,0,0.6)] transition-all cursor-pointer active:scale-95 flex items-center justify-center"
             >
               {isMobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>

@@ -53,6 +53,7 @@ import com.starxflow.mobile.ui.components.GlassTier
 import com.starxflow.mobile.ui.components.StarXButton
 import com.starxflow.mobile.ui.components.StarXFilterChip
 import com.starxflow.mobile.ui.components.StarXTextField
+import com.starxflow.mobile.ui.theme.LiquidEmerald
 import com.starxflow.mobile.ui.theme.LocalStarXColors
 import com.starxflow.mobile.ui.theme.StarXBlack
 import com.starxflow.mobile.ui.theme.StarXBorder
@@ -95,7 +96,7 @@ fun AuthScreen(
         }
     }
 
-    val radialTop = if (palette.isDark) Color(0xFF0F261E) else Color(0xFFD6EFE4)
+    val radialTop = if (palette.isDark) LiquidEmerald.ForestGlass else LiquidEmerald.FrostedSilver
 
     Box(
         modifier = modifier

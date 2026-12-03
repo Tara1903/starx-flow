@@ -69,7 +69,7 @@ export default function BusinessWorkflowAutomationPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#020a07] text-[#f0f5ef] flex flex-col font-sans selection:bg-emerald-500/30 pt-32 lg:pt-40 pb-24 relative overflow-hidden">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col font-sans selection:bg-emerald-500/30 pt-32 lg:pt-40 pb-24 relative overflow-hidden">
       {/* Background Emerald Ambient Glow */}
       <div
         aria-hidden="true"
@@ -97,7 +97,7 @@ export default function BusinessWorkflowAutomationPage() {
           
           {/* Breadcrumbs */}
           <nav aria-label="Breadcrumb" className="mb-8">
-            <ol className="flex items-center gap-2 text-xs font-mono text-[#b8c9bd]/70 uppercase tracking-widest">
+            <ol className="flex items-center gap-2 text-xs font-mono text-ink-secondary/70 uppercase tracking-widest">
               <li><Link href="/" className="hover:text-emerald-400 transition-colors">Home</Link></li>
               <li>/</li>
               <li className="text-emerald-300 font-semibold">Business Workflow Automation</li>
@@ -116,12 +116,12 @@ export default function BusinessWorkflowAutomationPage() {
               <span className="text-gradient-emerald">Automation for Modern Operations</span>
             </h1>
 
-            <p className="text-lg md:text-xl text-[#b8c9bd] leading-relaxed font-normal mb-8 max-w-3xl mx-auto">
+            <p className="text-lg md:text-xl text-ink-secondary leading-relaxed font-normal mb-8 max-w-3xl mx-auto">
               Eliminate repetitive manual tasks. Connect inbound customer chats, calendar schedules, CRM records, and automated notifications into one seamless operational engine.
             </p>
 
             {/* Direct Answer Box for AI Answer Engines */}
-            <div className="text-left glass-panel p-6 sm:p-8 text-[#b8c9bd] text-sm md:text-base leading-relaxed mb-10 border-emerald-400/30 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.8),0_0_25px_rgba(40,223,160,0.12)]">
+            <div className="text-left glass-panel p-6 sm:p-8 text-ink-secondary text-sm md:text-base leading-relaxed mb-10 border-emerald-400/30 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.8),0_0_25px_rgba(40,223,160,0.12)]">
               <div className="flex items-center gap-2 text-emerald-300 font-semibold mb-2 font-mono text-xs uppercase tracking-wider">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 <span>Direct Answer</span>
@@ -142,7 +142,7 @@ export default function BusinessWorkflowAutomationPage() {
                   <GitBranch className="w-6 h-6" />
                 </div>
                 <h3 className="text-xl font-bold mb-3 text-white">Visual Trigger-Action Builder</h3>
-                <p className="text-[#b8c9bd] text-sm leading-relaxed">
+                <p className="text-ink-secondary text-sm leading-relaxed">
                   Design complex business logic with no-code simplicity. Chain triggers, conditions, and actions into reliable workflows.
                 </p>
               </div>
@@ -152,7 +152,7 @@ export default function BusinessWorkflowAutomationPage() {
                   <Bell className="w-6 h-6" />
                 </div>
                 <h3 className="text-xl font-bold mb-3 text-white">Automated Reminder Engine</h3>
-                <p className="text-[#b8c9bd] text-sm leading-relaxed">
+                <p className="text-ink-secondary text-sm leading-relaxed">
                   Schedule automated WhatsApp appointment reminders 24h and 1h prior to slash costly customer no-shows.
                 </p>
               </div>
@@ -162,7 +162,7 @@ export default function BusinessWorkflowAutomationPage() {
                   <Calendar className="w-6 h-6" />
                 </div>
                 <h3 className="text-xl font-bold mb-3 text-white">Google & Outlook Sync</h3>
-                <p className="text-[#b8c9bd] text-sm leading-relaxed">
+                <p className="text-ink-secondary text-sm leading-relaxed">
                   Keep your entire team aligned. Automated calendar invitations and updates sync across Google and Microsoft ecosystems.
                 </p>
               </div>
@@ -186,7 +186,7 @@ export default function BusinessWorkflowAutomationPage() {
                     <span>{faq.question}</span>
                     <span className="text-emerald-400 transition-transform group-open:rotate-180">↓</span>
                   </summary>
-                  <p className="mt-4 text-[#b8c9bd] text-sm leading-relaxed border-t border-emerald-500/10 pt-4 font-normal">
+                  <p className="mt-4 text-ink-secondary text-sm leading-relaxed border-t border-emerald-500/10 pt-4 font-normal">
                     {faq.answer}
                   </p>
                 </details>
@@ -201,7 +201,7 @@ export default function BusinessWorkflowAutomationPage() {
               <h2 className="font-editorial text-3xl md:text-5xl font-bold mb-4 text-white">
                 Automate Your Daily Business Workflows
               </h2>
-              <p className="text-lg text-[#b8c9bd] max-w-2xl mx-auto mb-8 font-normal">
+              <p className="text-lg text-ink-secondary max-w-2xl mx-auto mb-8 font-normal">
                 Streamline daily follow-ups and booking coordination cleanly. Start your 14-day free trial today.
               </p>
               <LandingCTAButtons primaryText="Start Free Automation Trial" secondaryText="Compare With Make" secondaryHref="/compare/starx-flow-vs-make" />
@@ -210,14 +210,14 @@ export default function BusinessWorkflowAutomationPage() {
 
           {/* Cross Links */}
           <div className="max-w-4xl mx-auto border-t border-emerald-500/15 pt-12 text-center">
-            <h3 className="text-xs font-mono font-semibold uppercase tracking-widest text-[#b8c9bd]/70 mb-6">
+            <h3 className="text-xs font-mono font-semibold uppercase tracking-widest text-ink-secondary/70 mb-6">
               Compare Workflow Platforms
             </h3>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <Link href="/compare/starx-flow-vs-zapier" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX Flow vs Zapier</Link>
-              <Link href="/compare/starx-flow-vs-make" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX Flow vs Make</Link>
-              <Link href="/compare/starx-flow-vs-n8n" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX Flow vs n8n</Link>
-              <Link href="/ai-automation" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">AI Automation for Business</Link>
+              <Link href="/compare/starx-flow-vs-zapier" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-ink-secondary hover:text-white transition-all">StarX Flow vs Zapier</Link>
+              <Link href="/compare/starx-flow-vs-make" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-ink-secondary hover:text-white transition-all">StarX Flow vs Make</Link>
+              <Link href="/compare/starx-flow-vs-n8n" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-ink-secondary hover:text-white transition-all">StarX Flow vs n8n</Link>
+              <Link href="/ai-automation" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-ink-secondary hover:text-white transition-all">AI Automation for Business</Link>
             </div>
           </div>
 

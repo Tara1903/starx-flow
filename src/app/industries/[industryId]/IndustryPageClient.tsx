@@ -34,7 +34,7 @@ export function IndustryPageClient() {
   const data = industryData[industryId];
 
   return (
-    <div className="min-h-screen bg-[#020a07] text-[#f0f5ef] flex flex-col font-sans selection:bg-emerald-500/30 pt-32 lg:pt-40 pb-24 relative overflow-hidden">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col font-sans selection:bg-emerald-500/30 pt-32 lg:pt-40 pb-24 relative overflow-hidden">
       {/* Background Emerald Ambient Glow */}
       <div
         aria-hidden="true"
@@ -58,13 +58,13 @@ export function IndustryPageClient() {
           
           {/* Breadcrumbs */}
           <nav aria-label="Breadcrumb" className="mb-8">
-            <ol className="flex items-center gap-2 text-xs font-mono text-[#b8c9bd]/70 uppercase tracking-widest">
+            <ol className="flex items-center gap-2 text-xs font-mono text-ink-secondary/70 uppercase tracking-widest">
               <li>
                 <Link href="/" className="hover:text-emerald-400 transition-colors">Home</Link>
               </li>
               <li><ChevronRight className="w-3.5 h-3.5 text-emerald-500/40" /></li>
               <li>
-                <span className="text-[#b8c9bd]">Industries</span>
+                <span className="text-ink-secondary">Industries</span>
               </li>
               <li><ChevronRight className="w-3.5 h-3.5 text-emerald-500/40" /></li>
               <li className="text-emerald-300 font-semibold" aria-current="page">
@@ -82,12 +82,12 @@ export function IndustryPageClient() {
             <h1 className="font-editorial text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight text-white mb-6 leading-[1.08]">
               {data.heroTitle}
             </h1>
-            <p className="text-lg md:text-xl text-[#b8c9bd] leading-relaxed font-normal mb-8 max-w-3xl mx-auto">
+            <p className="text-lg md:text-xl text-ink-secondary leading-relaxed font-normal mb-8 max-w-3xl mx-auto">
               {data.heroSubtitle}
             </p>
 
             {/* Direct Answer Box */}
-            <div className="text-left glass-panel p-6 sm:p-8 text-[#b8c9bd] text-sm md:text-base leading-relaxed border-emerald-400/30 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.8),0_0_25px_rgba(40,223,160,0.12)]">
+            <div className="text-left glass-panel p-6 sm:p-8 text-ink-secondary text-sm md:text-base leading-relaxed border-emerald-400/30 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.8),0_0_25px_rgba(40,223,160,0.12)]">
               <div className="flex items-center gap-2.5 text-emerald-300 font-semibold mb-2 font-mono text-xs uppercase tracking-wider">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 <span>Executive Summary &amp; Direct Answer</span>
@@ -132,7 +132,7 @@ export function IndustryPageClient() {
                         <span className="w-2 h-2 rounded-full bg-red-400 shadow-[0_0_6px_#f87171]" />
                         <h3 className="font-editorial">{point.title}</h3>
                       </div>
-                      <p className="text-[#b8c9bd] text-sm leading-relaxed mb-3 font-normal">
+                      <p className="text-ink-secondary text-sm leading-relaxed mb-3 font-normal">
                         {point.description}
                       </p>
                       {point.impact && (
@@ -157,12 +157,12 @@ export function IndustryPageClient() {
                 </h2>
                 <div className="space-y-6">
                   {data.aiSolutions.map((sol, idx) => (
-                    <div key={idx} className="bg-[#010804] border border-emerald-500/20 rounded-2xl p-5">
+                    <div key={idx} className="bg-canvas border border-emerald-500/20 rounded-2xl p-5">
                       <div className="flex items-center gap-2 text-white font-semibold text-lg mb-2">
                         <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
                         <h3 className="font-editorial">{sol.title}</h3>
                       </div>
-                      <p className="text-[#b8c9bd] text-sm leading-relaxed font-normal">
+                      <p className="text-ink-secondary text-sm leading-relaxed font-normal">
                         {sol.description}
                       </p>
                     </div>
@@ -179,7 +179,7 @@ export function IndustryPageClient() {
                 <h2 className="font-editorial text-3xl md:text-5xl font-bold tracking-tight text-white mb-4">
                   How Autonomous Booking Operates in {data.name}
                 </h2>
-                <p className="text-[#b8c9bd] text-base sm:text-lg font-normal">
+                <p className="text-ink-secondary text-base sm:text-lg font-normal">
                   Step-by-step workflow between your prospective client and your StarX Flow AI receptionist.
                 </p>
               </div>
@@ -198,10 +198,10 @@ export function IndustryPageClient() {
                             Trigger: {step.trigger}
                           </span>
                         </div>
-                        <div className="bg-[#010704] border border-emerald-500/20 rounded-xl p-4 mb-3 font-mono text-xs md:text-sm text-emerald-300 leading-relaxed">
+                        <div className="bg-canvas border border-emerald-500/20 rounded-xl p-4 mb-3 font-mono text-xs md:text-sm text-emerald-300 leading-relaxed">
                           {step.dialogue}
                         </div>
-                        <div className="flex items-center gap-2 text-xs text-[#b8c9bd]">
+                        <div className="flex items-center gap-2 text-xs text-ink-secondary">
                           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                           <span><strong className="text-white">System Outcome:</strong> {step.outcome}</span>
                         </div>
@@ -224,7 +224,7 @@ export function IndustryPageClient() {
                 <h2 className="font-editorial text-2xl md:text-4xl font-bold tracking-tight text-white mb-4">
                   Platform Commitments for {data.name}
                 </h2>
-                <p className="text-[#b8c9bd] text-base max-w-2xl mx-auto font-normal">
+                <p className="text-ink-secondary text-base max-w-2xl mx-auto font-normal">
                   Architectural guarantees designed to protect your appointments, calendar integrity, and client relationships.
                 </p>
               </div>
@@ -236,8 +236,8 @@ export function IndustryPageClient() {
                       <ShieldCheck className="w-5 h-5" />
                     </div>
                     <h3 className="font-editorial text-lg font-bold text-white mb-2">{item.title}</h3>
-                    <p className="text-[#b8c9bd] text-sm leading-relaxed mb-4 font-normal">{item.description}</p>
-                    <div className="text-xs text-[#b8c9bd] bg-[#010704] rounded-lg p-2.5 border border-emerald-500/15 font-mono">
+                    <p className="text-ink-secondary text-sm leading-relaxed mb-4 font-normal">{item.description}</p>
+                    <div className="text-xs text-ink-secondary bg-canvas rounded-lg p-2.5 border border-emerald-500/15 font-mono">
                       <strong className="text-emerald-300">Enforcement:</strong> {item.verificationMethod}
                     </div>
                   </div>
@@ -253,7 +253,7 @@ export function IndustryPageClient() {
                 <h2 className="font-editorial text-2xl md:text-3xl font-bold tracking-tight text-white mb-4">
                   Scope Transparency: When StarX Flow Fits &amp; When Another Tool Fits Better
                 </h2>
-                <p className="text-[#b8c9bd] text-sm sm:text-base font-normal">
+                <p className="text-ink-secondary text-sm sm:text-base font-normal">
                   We maintain complete transparency regarding our product boundaries. StarX Flow is focused on front-desk conversational booking, not enterprise ERP or hardware systems.
                 </p>
               </div>
@@ -265,10 +265,10 @@ export function IndustryPageClient() {
                       <AlertCircle className="w-5 h-5 shrink-0" />
                       <h3 className="font-editorial text-lg">{lim.title}</h3>
                     </div>
-                    <p className="text-[#b8c9bd] text-sm mb-4 leading-relaxed font-normal">
+                    <p className="text-ink-secondary text-sm mb-4 leading-relaxed font-normal">
                       {lim.description}
                     </p>
-                    <div className="text-xs text-[#b8c9bd] bg-amber-950/30 border border-amber-500/20 rounded-lg p-3">
+                    <div className="text-xs text-ink-secondary bg-amber-950/30 border border-amber-500/20 rounded-lg p-3">
                       <strong className="text-amber-200">Recommended Alternative:</strong> {lim.betterAlternative}
                     </div>
                   </div>
@@ -284,7 +284,7 @@ export function IndustryPageClient() {
                 <h2 className="font-editorial text-2xl md:text-4xl font-bold tracking-tight text-white mb-4">
                   Supported Infrastructure &amp; Integrations
                 </h2>
-                <p className="text-[#b8c9bd] text-base font-normal">
+                <p className="text-ink-secondary text-base font-normal">
                   StarX Flow integrates with standard calendars, messaging channels, and payment gateways.
                 </p>
               </div>
@@ -296,7 +296,7 @@ export function IndustryPageClient() {
                       {integ.category}
                     </div>
                     <div className="font-editorial text-base font-bold text-white mb-2">{integ.name}</div>
-                    <p className="text-[#b8c9bd] text-xs leading-relaxed font-normal">
+                    <p className="text-ink-secondary text-xs leading-relaxed font-normal">
                       {integ.description}
                     </p>
                   </div>
@@ -345,7 +345,7 @@ export function IndustryPageClient() {
                           transition={{ duration: 0.22 }}
                           className="overflow-hidden"
                         >
-                          <div className="px-6 pb-6 text-[#b8c9bd] text-base leading-relaxed border-t border-emerald-500/15 pt-4 font-normal">
+                          <div className="px-6 pb-6 text-ink-secondary text-base leading-relaxed border-t border-emerald-500/15 pt-4 font-normal">
                             {faq.answer}
                           </div>
                         </motion.div>
@@ -368,9 +368,9 @@ export function IndustryPageClient() {
                 <Link
                   key={idx}
                   href={link.href}
-                  className="p-4 rounded-xl bg-[#010804] hover:bg-emerald-500/10 border border-emerald-500/20 hover:border-emerald-400/40 transition-all flex items-center justify-between group"
+                  className="p-4 rounded-xl bg-canvas hover:bg-emerald-500/10 border border-emerald-500/20 hover:border-emerald-400/40 transition-all flex items-center justify-between group"
                 >
-                  <span className="text-sm font-medium text-[#b8c9bd] group-hover:text-emerald-300">
+                  <span className="text-sm font-medium text-ink-secondary group-hover:text-emerald-300">
                     {link.label}
                   </span>
                   <ArrowRight className="w-4 h-4 text-emerald-400/50 group-hover:text-emerald-400 transition-colors" />
@@ -380,9 +380,9 @@ export function IndustryPageClient() {
                 <Link
                   key={`comp-${idx}`}
                   href={`/compare/${compKey}`}
-                  className="p-4 rounded-xl bg-[#010804] hover:bg-emerald-500/10 border border-emerald-500/20 hover:border-emerald-400/40 transition-all flex items-center justify-between group"
+                  className="p-4 rounded-xl bg-canvas hover:bg-emerald-500/10 border border-emerald-500/20 hover:border-emerald-400/40 transition-all flex items-center justify-between group"
                 >
-                  <span className="text-sm font-medium text-[#b8c9bd] group-hover:text-emerald-300">
+                  <span className="text-sm font-medium text-ink-secondary group-hover:text-emerald-300">
                     Compare vs {compKey.replace(/^starx-flow-vs-/i, '').charAt(0).toUpperCase() + compKey.replace(/^starx-flow-vs-/i, '').slice(1)}
                   </span>
                   <ArrowRight className="w-4 h-4 text-emerald-400/50 group-hover:text-emerald-400 transition-colors" />
@@ -398,7 +398,7 @@ export function IndustryPageClient() {
                 <h2 className="font-editorial text-3xl md:text-5xl font-bold mb-6 text-white">
                   Ready to automate your {data.name.toLowerCase()} front desk?
                 </h2>
-                <p className="text-[#b8c9bd] text-lg mb-8 max-w-2xl mx-auto font-normal">
+                <p className="text-ink-secondary text-lg mb-8 max-w-2xl mx-auto font-normal">
                   Experience autonomous appointment scheduling with real-time Google and Outlook calendar synchronization. Start your 14-day free trial.
                 </p>
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-4">

@@ -20,7 +20,7 @@ export function ChecklistItem({ step, isActive, onClick }: ChecklistItemProps) {
     const isChannel = ['whatsapp', 'instagram', 'sms'].includes(step.id);
     Indicator = (
       <div className={cn("w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 success-icon-enter shadow-lg", isChannel ? "bg-emerald-500 shadow-emerald-500/20" : "bg-cyan-500 shadow-cyan-500/20")}>
-        <Check className="w-3 h-3 text-[#050505] stroke-[3]" />
+        <Check className="w-3 h-3 text-on-action stroke-[3]" />
       </div>
     );
   } else if (isSkipped) {

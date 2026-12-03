@@ -47,7 +47,7 @@ export function WorkflowsSection() {
         <div className="flex items-center gap-2.5">
           <div className="relative flex items-center w-48 sm:w-56">
             <Search
-              className="w-3.5 h-3.5 text-[#8c9890] absolute left-3 pointer-events-none"
+              className="w-3.5 h-3.5 text-ink-muted absolute left-3 pointer-events-none"
               strokeWidth={1.65}
             />
             <input
@@ -76,9 +76,9 @@ export function WorkflowsSection() {
       {/* Workflows Grid */}
       {filteredWorkflows.length === 0 ? (
         <div className={cn(CONSOLE_PANEL, "p-10 text-center")}>
-          <Layers className="w-6 h-6 text-[#8c9890] mx-auto mb-3" strokeWidth={1.5} />
-          <h3 className="text-sm font-medium text-[#edf0ee]">No matching workflows</h3>
-          <p className="text-xs text-[#8c9890] mt-1 max-w-xs mx-auto">
+          <Layers className="w-6 h-6 text-ink-muted mx-auto mb-3" strokeWidth={1.5} />
+          <h3 className="text-sm font-medium text-ink">No matching workflows</h3>
+          <p className="text-xs text-ink-muted mt-1 max-w-xs mx-auto">
             Adjust your search filter or create a workflow to start automating responses
           </p>
         </div>

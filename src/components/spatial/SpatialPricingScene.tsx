@@ -9,17 +9,17 @@ export function SpatialPricingScene() {
 
   const trustBadges = [
     {
-      icon: <ShieldCheck className="w-3.5 h-3.5 text-[#28DFA0]" />,
+      icon: <ShieldCheck className="w-3.5 h-3.5 text-selected" />,
       title: "Zero Double-Booking",
       subtitle: "Guarantee",
     },
     {
-      icon: <Users className="w-3.5 h-3.5 text-[#28DFA0]" />,
+      icon: <Users className="w-3.5 h-3.5 text-selected" />,
       title: "100% Direct",
       subtitle: "Client Ownership",
     },
     {
-      icon: <Layers className="w-3.5 h-3.5 text-[#28DFA0]" />,
+      icon: <Layers className="w-3.5 h-3.5 text-selected" />,
       title: "Predictable",
       subtitle: "Flat-Rate Pricing",
     },
@@ -40,7 +40,7 @@ export function SpatialPricingScene() {
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            "radial-gradient(ellipse 65% 85% at 50% 100%, rgba(8,122,81,0.2) 0%, transparent 70%)",
+            "radial-gradient(ellipse 65% 85% at 50% 100%, color-mix(in srgb, var(--metallic-emerald) 20%, transparent) 0%, transparent 70%)",
         }}
       />
 
@@ -58,7 +58,7 @@ export function SpatialPricingScene() {
               className="font-mono uppercase tracking-widest mb-1"
               style={{
                 fontSize: "8.5px",
-                color: "#28DFA0",
+                color: "var(--sx-action)",
                 letterSpacing: "0.22em",
                 fontWeight: 600,
               }}
@@ -83,7 +83,7 @@ export function SpatialPricingScene() {
             {trustBadges.map((badge, idx) => (
               <div key={idx} className="flex items-start gap-1.5">
                 <div className="mt-0.5">{badge.icon}</div>
-                <div className="font-sans text-[7.5px] text-[#B8C9BD] leading-tight">
+                <div className="font-sans text-[7.5px] text-ink-secondary leading-tight">
                   <div className="font-semibold text-white whitespace-nowrap">{badge.title}</div>
                   <div className="whitespace-nowrap">{badge.subtitle}</div>
                 </div>
@@ -113,10 +113,10 @@ export function SpatialPricingScene() {
             <svg viewBox="0 0 78 76" fill="none" className="w-full h-full">
               <defs>
                 <linearGradient id="torusGradV2" x1="0" y1="0" x2="78" y2="76" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#FFFFFF" stopOpacity="0.9" />
-                  <stop offset="0.2" stopColor="#8FFFD0" stopOpacity="0.8" />
-                  <stop offset="0.6" stopColor="#28DFA0" stopOpacity="0.5" />
-                  <stop offset="1" stopColor="#087A51" stopOpacity="0.15" />
+                  <stop stopColor="var(--sx-text)" stopOpacity="0.9" />
+                  <stop offset="0.2" stopColor="var(--sx-selected)" stopOpacity="0.8" />
+                  <stop offset="0.6" stopColor="var(--sx-action)" stopOpacity="0.5" />
+                  <stop offset="1" stopColor="var(--metallic-emerald)" stopOpacity="0.15" />
                 </linearGradient>
               </defs>
               <ellipse
@@ -140,7 +140,7 @@ export function SpatialPricingScene() {
               height: "122px",
               zIndex: 2,
               border: "1px solid rgba(143,255,208,0.32)",
-              boxShadow: "0 16px 36px rgba(0,0,0,0.7), 0 0 20px rgba(40,223,160,0.18)",
+              boxShadow: "0 16px 36px rgba(0,0,0,0.7), 0 0 20px color-mix(in srgb, var(--metallic-emerald) 10.44%, transparent)",
             }}
           >
             <div>
@@ -149,9 +149,9 @@ export function SpatialPricingScene() {
               </div>
               <div className="flex items-baseline gap-1 mb-1.5">
                 <span className="font-editorial text-[24px] font-bold text-white">$29</span>
-                <span className="text-[8.5px] text-[#B8C9BD]">/ month</span>
+                <span className="text-[8.5px] text-ink-secondary">/ month</span>
               </div>
-              <p className="text-[7.5px] text-[#B8C9BD] leading-tight">
+              <p className="text-[7.5px] text-ink-secondary leading-tight">
                 Everything you need to run bookings, customers, and operations in one place.
               </p>
             </div>
@@ -161,8 +161,8 @@ export function SpatialPricingScene() {
               onClick={openSignup}
               className="w-full rounded-full font-bold text-[9px] flex items-center justify-center gap-1 transition-all shadow-[0_0_12px_rgba(40,223,160,0.3)] hover:shadow-[0_0_18px_rgba(40,223,160,0.5)]"
               style={{
-                background: "#28DFA0",
-                color: "#000904",
+                background: "var(--sx-action)",
+                color: "var(--sx-canvas)",
                 height: "24px",
               }}
             >
@@ -179,7 +179,7 @@ export function SpatialPricingScene() {
               height: "122px",
               zIndex: 2,
               border: "1px solid rgba(143,255,208,0.32)",
-              boxShadow: "0 16px 36px rgba(0,0,0,0.7), 0 0 20px rgba(40,223,160,0.18)",
+              boxShadow: "0 16px 36px rgba(0,0,0,0.7), 0 0 20px color-mix(in srgb, var(--metallic-emerald) 10.44%, transparent)",
             }}
           >
             <div>
@@ -188,9 +188,9 @@ export function SpatialPricingScene() {
               </div>
               <div className="flex items-baseline gap-1 mb-1.5">
                 <span className="font-editorial text-[24px] font-bold text-white">$99</span>
-                <span className="text-[8.5px] text-[#B8C9BD]">/ month</span>
+                <span className="text-[8.5px] text-ink-secondary">/ month</span>
               </div>
-              <p className="text-[7.5px] text-[#B8C9BD] leading-tight">
+              <p className="text-[7.5px] text-ink-secondary leading-tight">
                 Built for teams with multiple providers, calendars, and higher booking volume.
               </p>
             </div>
@@ -200,8 +200,8 @@ export function SpatialPricingScene() {
               onClick={openSignup}
               className="w-full rounded-full font-bold text-[9px] flex items-center justify-center gap-1 transition-all shadow-[0_0_12px_rgba(40,223,160,0.3)] hover:shadow-[0_0_18px_rgba(40,223,160,0.5)]"
               style={{
-                background: "#28DFA0",
-                color: "#000904",
+                background: "var(--sx-action)",
+                color: "var(--sx-canvas)",
                 height: "24px",
               }}
             >
@@ -217,7 +217,7 @@ export function SpatialPricingScene() {
         aria-hidden="true"
         className="absolute bottom-0 inset-x-0 h-4 pointer-events-none"
         style={{
-          background: "linear-gradient(180deg, transparent 0%, rgba(40,223,160,0.08) 60%, rgba(8,122,81,0.15) 100%)",
+          background: "linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--metallic-emerald) 4.64%, transparent) 60%, color-mix(in srgb, var(--metallic-emerald) 15%, transparent) 100%)",
         }}
       />
     </section>

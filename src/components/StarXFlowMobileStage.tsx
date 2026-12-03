@@ -177,21 +177,21 @@ export function StarXFlowMobileStage({
   const currentTab = workflowTabsData[activeWorkflowTab] || workflowTabsData.whatsapp;
 
   return (
-    <div className="starx-mobile-stage w-full relative z-10 text-[#f3fbf7] overflow-x-hidden selection:bg-emerald-500/30">
+    <div className="starx-mobile-stage w-full relative z-10 text-ink overflow-x-hidden selection:bg-emerald-500/30">
       
       {/* Dynamic Ambient Background Illumination (soft radial gradients without expensive mobile blur passes) */}
       <div
         aria-hidden="true"
         className="absolute top-0 left-1/2 -translate-x-1/2 w-[380px] h-[380px] rounded-full pointer-events-none -z-10"
         style={{
-          background: 'radial-gradient(circle, rgba(40, 223, 160, 0.14) 0%, rgba(5, 25, 17, 0.04) 48%, transparent 72%)',
+          background: 'radial-gradient(circle, color-mix(in srgb, var(--metallic-emerald) 8.12%, transparent) 0%, color-mix(in srgb, var(--sx-surface) 4%, transparent) 48%, transparent 72%)',
         }}
       />
       <div
         aria-hidden="true"
         className="absolute top-[850px] left-1/2 -translate-x-1/2 w-[340px] h-[340px] rounded-full pointer-events-none -z-10"
         style={{
-          background: 'radial-gradient(circle, rgba(16, 185, 129, 0.10) 0%, transparent 68%)',
+          background: 'radial-gradient(circle, color-mix(in srgb, var(--sx-action) 10%, transparent) 0%, transparent 68%)',
         }}
       />
 
@@ -203,7 +203,7 @@ export function StarXFlowMobileStage({
         className="relative scroll-mt-24 pt-24 pb-12 px-4 sm:px-6 flex flex-col items-center text-center"
       >
         {/* Brand/Product Eyebrow */}
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#051910] border border-white/[0.08] mb-4 shadow-sm">
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface border border-white/[0.08] mb-4 shadow-sm">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
           <span className="text-[11px] font-mono font-medium text-emerald-300">
             AI Business Operating System
@@ -211,13 +211,13 @@ export function StarXFlowMobileStage({
         </div>
 
         {/* Editorial Main Headline */}
-        <h1 className="font-editorial text-[38px] sm:text-[44px] font-normal leading-[1.04] tracking-tight text-[#f3fbf7] max-w-[360px] mx-auto m-0">
+        <h1 className="font-editorial text-[38px] sm:text-[44px] font-normal leading-[1.04] tracking-tight text-ink max-w-[360px] mx-auto m-0">
           Run Your Business <br />
           on <span className="font-semibold text-white">One Flow</span>
         </h1>
 
         {/* Supporting Value Proposition */}
-        <p className="mt-4 text-[14.5px] leading-relaxed text-[#c6e8d6]/90 max-w-[330px] mx-auto font-sans font-normal">
+        <p className="mt-4 text-[14.5px] leading-relaxed text-ink-secondary/90 max-w-[330px] mx-auto font-sans font-normal">
           {SEO_CONFIG.defaultDescription}
         </p>
 
@@ -228,8 +228,8 @@ export function StarXFlowMobileStage({
             onClick={() => onOpenModal('signup', 'Full Suite')}
             className="w-full h-12 rounded-full font-semibold text-sm flex items-center justify-center gap-2 transition-transform active:scale-[0.98] cursor-pointer shadow-lg border border-white/20"
             style={{
-              background: '#28dfa0',
-              color: '#041f13',
+              background: 'var(--sx-action)',
+              color: 'var(--sx-on-action)',
             }}
           >
             <span>Get Started</span>
@@ -243,8 +243,8 @@ export function StarXFlowMobileStage({
           >
             <span>See It in Action</span>
             <svg className="w-5 h-5 text-emerald-300" viewBox="0 0 20 20" fill="none">
-              <circle cx="10" cy="10" r="8.5" stroke="#86efac" strokeWidth="1.3" strokeOpacity="0.7"/>
-              <path d="M8.5 7L13 10L8.5 13V7Z" fill="#ecfdf5"/>
+              <circle cx="10" cy="10" r="8.5" stroke="var(--sx-selected)" strokeWidth="1.3" strokeOpacity="0.7"/>
+              <path d="M8.5 7L13 10L8.5 13V7Z" fill="var(--frosted-silver)"/>
             </svg>
           </button>
         </div>
@@ -254,7 +254,7 @@ export function StarXFlowMobileStage({
           <button 
             type="button"
             onClick={() => { onSelectWorkflowTab('whatsapp'); onScrollToSection('action-mobile-section'); }}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#071d14]/70 border border-emerald-500/25 text-emerald-200"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface/70 border border-emerald-500/25 text-emerald-200"
           >
             <span className="w-2 h-2 rounded-full bg-emerald-400" />
             <span>WhatsApp Bookings</span>
@@ -262,7 +262,7 @@ export function StarXFlowMobileStage({
           <button 
             type="button"
             onClick={() => { onSelectWorkflowTab('scheduling'); onScrollToSection('action-mobile-section'); }}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#071d14]/70 border border-emerald-500/25 text-emerald-200"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface/70 border border-emerald-500/25 text-emerald-200"
           >
             <span className="w-2 h-2 rounded-full bg-emerald-400" />
             <span>Scheduling</span>
@@ -270,7 +270,7 @@ export function StarXFlowMobileStage({
           <button 
             type="button"
             onClick={() => { onSelectWorkflowTab('crm'); onScrollToSection('action-mobile-section'); }}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#071d14]/70 border border-emerald-500/25 text-emerald-200"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface/70 border border-emerald-500/25 text-emerald-200"
           >
             <span className="w-2 h-2 rounded-full bg-emerald-400" />
             <span>Customer CRM</span>
@@ -311,8 +311,8 @@ export function StarXFlowMobileStage({
               {/* Chat Thread */}
               <div className="mt-3.5 space-y-3 text-left">
                 {/* Incoming Message */}
-                <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-[#082418] border border-emerald-500/25 p-2.5 shadow-sm">
-                  <p className="text-xs text-[#f3fbf7] leading-relaxed m-0 font-normal">
+                <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-glass border border-emerald-500/25 p-2.5 shadow-sm">
+                  <p className="text-xs text-ink leading-relaxed m-0 font-normal">
                     Hi! Can I book an appointment for this week?
                   </p>
                   <span className="text-[9px] text-emerald-200/50 mt-1 block text-right font-mono">9:41 AM</span>
@@ -334,12 +334,12 @@ export function StarXFlowMobileStage({
                           className={cn(
                             "w-full py-1.5 px-3 rounded-full text-xs font-medium flex items-center justify-between transition-all cursor-pointer",
                             isActive
-                              ? "bg-emerald-400 text-[#042115] font-semibold shadow-sm"
-                              : "bg-[#061e14] text-emerald-200 hover:bg-[#0a2e1f] border border-emerald-500/30"
+                              ? "bg-emerald-400 text-on-action font-semibold shadow-sm"
+                              : "bg-surface text-emerald-200 hover:bg-[#0a2e1f] border border-emerald-500/30"
                           )}
                         >
                           <span className="flex items-center gap-1.5">
-                            <span className={cn("w-1.5 h-1.5 rounded-full", isActive ? "bg-[#042115]" : "bg-emerald-400")} />
+                            <span className={cn("w-1.5 h-1.5 rounded-full", isActive ? "bg-on-action" : "bg-emerald-400")} />
                             <span>{slot.shortLabel}</span>
                           </span>
                           <span className="text-[10px] opacity-80">{isActive ? "Selected ✓" : "Available"}</span>
@@ -354,10 +354,10 @@ export function StarXFlowMobileStage({
             {/* 2. Floating Secondary Layers (AI Confirmation & Customer Sync) */}
             <div className="mt-3 grid grid-cols-2 gap-2 text-left">
               {/* AI Confirmation Pill */}
-              <div className="rounded-xl p-2.5 bg-[#072016]/85 border border-emerald-400/30 shadow-[0_4px_16px_rgba(0,0,0,0.4)]">
+              <div className="rounded-xl p-2.5 bg-surface/85 border border-emerald-400/30 shadow-[0_4px_16px_rgba(0,0,0,0.4)]">
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs font-semibold text-white">Booking Confirmed</span>
-                  <span className="w-4 h-4 rounded-full bg-emerald-400 text-[#042115] font-bold text-[10px] flex items-center justify-center flex-shrink-0">✓</span>
+                  <span className="w-4 h-4 rounded-full bg-emerald-400 text-on-action font-bold text-[10px] flex items-center justify-center flex-shrink-0">✓</span>
                 </div>
                 <div className="text-[10.5px] text-emerald-300 mt-1 flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
@@ -366,7 +366,7 @@ export function StarXFlowMobileStage({
               </div>
 
               {/* Customer Sync Pill */}
-              <div className="rounded-xl p-2.5 bg-[#072016]/85 border border-emerald-400/30 shadow-[0_4px_16px_rgba(0,0,0,0.4)]">
+              <div className="rounded-xl p-2.5 bg-surface/85 border border-emerald-400/30 shadow-[0_4px_16px_rgba(0,0,0,0.4)]">
                 <div className="text-xs font-semibold text-white flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-mint-bright" />
                   <span>Customer Card</span>
@@ -474,7 +474,7 @@ export function StarXFlowMobileStage({
           <div className="text-xs font-mono font-medium text-emerald-400 mb-1.5">
             Operational Friction
           </div>
-          <h2 className="font-editorial text-[32px] sm:text-[36px] font-normal leading-[1.06] text-[#f4fbf7] m-0">
+          <h2 className="font-editorial text-[32px] sm:text-[36px] font-normal leading-[1.06] text-ink m-0">
             Running a business <br />
             shouldn’t feel fragmented.
           </h2>
@@ -496,7 +496,7 @@ export function StarXFlowMobileStage({
                   "p-3.5 rounded-2xl flex flex-col items-start text-left transition-all cursor-pointer border min-h-[110px]",
                   isAct
                     ? "bg-[#0b2b1d] border-emerald-400 shadow-md scale-[1.01]"
-                    : "bg-[#061911]/85 border-emerald-500/25 hover:border-emerald-400/50"
+                    : "bg-surface/85 border-emerald-500/25 hover:border-emerald-400/50"
                 )}
               >
                 <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300 mb-2">
@@ -545,7 +545,7 @@ export function StarXFlowMobileStage({
           <div className="text-xs font-mono font-medium text-emerald-400 mb-1.5">
             Connected Ecosystem
           </div>
-          <h2 className="font-editorial text-[32px] sm:text-[36px] font-normal leading-[1.06] text-[#f4fbf7] m-0">
+          <h2 className="font-editorial text-[32px] sm:text-[36px] font-normal leading-[1.06] text-ink m-0">
             From scattered tasks to <br />
             a <span className="text-emerald-300 font-medium">connected</span> operation.
           </h2>
@@ -557,10 +557,10 @@ export function StarXFlowMobileStage({
             <button
               type="button"
               onClick={onPulseAllNodes}
-              className="w-full h-full rounded-full bg-[#28dfa0] shadow-xl flex items-center justify-center cursor-pointer transition-transform active:scale-95 border border-white/30"
+              className="w-full h-full rounded-full bg-action shadow-xl flex items-center justify-center cursor-pointer transition-transform active:scale-95 border border-white/30"
               title="Click to synchronize all connected operations"
             >
-              <svg className="w-8 h-8 text-[#041f13] fill-current" viewBox="0 0 24 24">
+              <svg className="w-8 h-8 text-on-action fill-current" viewBox="0 0 24 24">
                 <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z"/>
               </svg>
             </button>
@@ -581,7 +581,7 @@ export function StarXFlowMobileStage({
                     "p-2.5 rounded-xl flex flex-col items-center justify-center transition-all cursor-pointer border",
                     isNodeAct
                       ? "bg-emerald-500/20 border-emerald-400/50 shadow-sm scale-105"
-                      : "bg-[#071d14]/70 border-white/[0.06] hover:border-emerald-400/30"
+                      : "bg-surface/70 border-white/[0.06] hover:border-emerald-400/30"
                   )}
                 >
                   <div className={cn("w-7 h-7 rounded-full flex items-center justify-center mb-1", isNodeAct ? "text-emerald-200" : "text-emerald-400")}>
@@ -632,10 +632,10 @@ export function StarXFlowMobileStage({
         className="relative scroll-mt-24 py-14 px-4 sm:px-6 border-t border-emerald-500/15"
       >
         <div className="text-left mb-6">
-          <div className="text-xs font-semibold tracking-[0.2em] text-[#6ee7a8] uppercase mb-1.5">
+          <div className="text-xs font-semibold tracking-[0.2em] text-selected uppercase mb-1.5">
             SEE IT IN ACTION
           </div>
-          <h2 className="font-editorial text-[32px] sm:text-[36px] font-normal leading-[1.06] text-[#f4fbf7] m-0">
+          <h2 className="font-editorial text-[32px] sm:text-[36px] font-normal leading-[1.06] text-ink m-0">
             Real workflows. <br />
             Real business impact.
           </h2>
@@ -658,11 +658,11 @@ export function StarXFlowMobileStage({
                 className={cn(
                   "px-2.5 py-2.5 rounded-xl text-[11px] font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center justify-center gap-1.5 border",
                   isTabAct
-                    ? "bg-emerald-400 text-[#041f13] border-white/20 shadow-sm font-semibold"
-                    : "bg-[#061e14]/75 text-emerald-200/90 hover:text-white border-white/[0.08]"
+                    ? "bg-emerald-400 text-on-action border-white/20 shadow-sm font-semibold"
+                    : "bg-surface/75 text-emerald-200/90 hover:text-white border-white/[0.08]"
                 )}
               >
-                {isTabAct && <span className="w-1.5 h-1.5 rounded-full bg-[#041f13]" />}
+                {isTabAct && <span className="w-1.5 h-1.5 rounded-full bg-on-action" />}
                 <span>{tab.label}</span>
               </button>
             );
@@ -715,7 +715,7 @@ export function StarXFlowMobileStage({
               {selectedFullSlot} • {activeWorkflowTab === 'scheduling' ? activeProvider : 'Synced'}
             </div>
           </div>
-          <span className="w-6 h-6 rounded-full bg-emerald-400 text-[#042115] font-bold text-xs flex items-center justify-center shrink-0">✓</span>
+          <span className="w-6 h-6 rounded-full bg-emerald-400 text-on-action font-bold text-xs flex items-center justify-center shrink-0">✓</span>
         </div>
       </section>
 
@@ -727,10 +727,10 @@ export function StarXFlowMobileStage({
         className="relative scroll-mt-24 py-14 px-4 sm:px-6 border-t border-emerald-500/15"
       >
         <div className="text-left mb-6">
-          <div className="text-xs font-semibold tracking-[0.2em] text-[#6ee7a8] uppercase mb-1.5">
+          <div className="text-xs font-semibold tracking-[0.2em] text-selected uppercase mb-1.5">
             CORE CAPABILITIES
           </div>
-          <h2 className="font-editorial text-[30px] sm:text-[34px] font-normal leading-[1.06] text-[#f4fbf7] m-0">
+          <h2 className="font-editorial text-[30px] sm:text-[34px] font-normal leading-[1.06] text-ink m-0">
             Everything you need, <br />
             working together.
           </h2>
@@ -743,7 +743,7 @@ export function StarXFlowMobileStage({
               key={idx}
               type="button"
               onClick={() => onOpenCapability(idx)}
-              className="p-3.5 rounded-2xl bg-[#061a12]/85 border border-emerald-500/25 hover:border-emerald-400/60 transition-all flex flex-col items-start text-left cursor-pointer active:scale-95 shadow-sm min-h-[115px]"
+              className="p-3.5 rounded-2xl bg-surface/85 border border-emerald-500/25 hover:border-emerald-400/60 transition-all flex flex-col items-start text-left cursor-pointer active:scale-95 shadow-sm min-h-[115px]"
             >
               <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300 mb-2.5">
                 {idx === 0 && (
@@ -792,10 +792,10 @@ export function StarXFlowMobileStage({
         className="relative scroll-mt-24 py-14 px-4 sm:px-6 border-t border-emerald-500/15"
       >
         <div className="text-left mb-6">
-          <div className="text-xs font-semibold tracking-[0.2em] text-[#6ee7a8] uppercase mb-1.5">
+          <div className="text-xs font-semibold tracking-[0.2em] text-selected uppercase mb-1.5">
             SIMPLE, PREDICTABLE PRICING
           </div>
-          <h2 className="font-editorial text-[30px] sm:text-[34px] font-normal leading-[1.06] text-[#f4fbf7] m-0">
+          <h2 className="font-editorial text-[30px] sm:text-[34px] font-normal leading-[1.06] text-ink m-0">
             Choose the right plan <br />
             for your business.
           </h2>
@@ -820,7 +820,7 @@ export function StarXFlowMobileStage({
         {/* Stacked Pricing Plans */}
         <div className="space-y-4">
           {/* Plan 1: Solo / Small Business */}
-          <div className="rounded-2xl p-5 bg-[#061911]/90 border border-emerald-500/30 text-left relative shadow-lg">
+          <div className="rounded-2xl p-5 bg-surface/90 border border-emerald-500/30 text-left relative shadow-lg">
             <div className="text-sm font-semibold text-white">Solo / Small Business</div>
             <div className="mt-2 flex items-baseline gap-1">
               <span className="text-3xl font-bold text-white">$29</span>
@@ -848,8 +848,8 @@ export function StarXFlowMobileStage({
               onClick={() => onOpenModal('signup', 'Solo / Small Business — $29/mo')}
               className="mt-4 w-full h-11 rounded-full font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-md"
               style={{
-                background: 'linear-gradient(180deg, #bcf8db 0%, #73dfaa 48%, #47ba82 100%)',
-                color: '#042115',
+                background: 'var(--gradient-metallic-glass)',
+                color: 'var(--sx-on-action)',
                 border: '1.2px solid rgba(210, 255, 232, 0.85)',
               }}
             >
@@ -859,8 +859,8 @@ export function StarXFlowMobileStage({
           </div>
 
           {/* Plan 2: Multi-Provider Group */}
-          <div className="rounded-2xl p-5 bg-[#082418]/95 border border-emerald-400/50 text-left relative shadow-xl">
-            <div className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-400 text-[#041f13] text-[11px] font-medium mb-2">
+          <div className="rounded-2xl p-5 bg-glass/95 border border-emerald-400/50 text-left relative shadow-xl">
+            <div className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-400 text-on-action text-[11px] font-medium mb-2">
               Most Popular Clinic Choice
             </div>
             <div className="text-sm font-semibold text-white">Multi-Provider Group</div>
@@ -894,8 +894,8 @@ export function StarXFlowMobileStage({
               onClick={() => onOpenModal('signup', 'Multi-Provider Group — $99/mo')}
               className="mt-4 w-full h-11 rounded-full font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-md"
               style={{
-                background: 'linear-gradient(180deg, #bcf8db 0%, #73dfaa 48%, #47ba82 100%)',
-                color: '#042115',
+                background: 'var(--gradient-metallic-glass)',
+                color: 'var(--sx-on-action)',
                 border: '1.2px solid rgba(210, 255, 232, 0.85)',
               }}
             >

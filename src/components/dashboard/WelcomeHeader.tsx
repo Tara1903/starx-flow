@@ -16,18 +16,18 @@ export function WelcomeHeader() {
     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-1 select-none">
       <div className="min-w-0">
         <h1 className={CONSOLE_HEADING}>{businessName}</h1>
-        <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5 truncate">
+        <p className="text-xs sm:text-sm text-ink-muted mt-0.5 truncate">
           {businessMeta ? `${businessMeta} · ` : ""}
           Automated customer communications and receptionist activity
         </p>
       </div>
 
-      <div className="inline-flex items-center gap-2 text-xs text-[#a1aaa4] self-start sm:self-auto tabular-nums">
+      <div className="inline-flex items-center gap-2 text-xs text-ink-secondary self-start sm:self-auto tabular-nums">
         <span
           className={
             activeCount > 0
-              ? "w-1.5 h-1.5 rounded-full bg-[#4cc38a]"
-              : "w-1.5 h-1.5 rounded-full bg-[#8c9890]"
+              ? "w-1.5 h-1.5 rounded-full bg-selected"
+              : "w-1.5 h-1.5 rounded-full bg-ink-muted"
           }
           aria-hidden="true"
         />

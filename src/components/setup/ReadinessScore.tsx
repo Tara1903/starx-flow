@@ -59,7 +59,7 @@ export function ReadinessScore({
   const status = getStatusText(score);
 
   return (
-    <div className={cn("glass-card rounded-2xl p-6 border border-white/[0.06] bg-[#090909]/60 backdrop-blur-md relative overflow-hidden", className)}>
+    <div className={cn("glass-card rounded-2xl p-6 border border-white/[0.06] bg-canvas/60 backdrop-blur-md relative overflow-hidden", className)}>
       <div className="absolute -top-12 -right-12 w-28 h-28 bg-emerald-500/5 rounded-full blur-2xl pointer-events-none" />
 
       <div className="flex flex-col md:flex-row items-center justify-between gap-6">

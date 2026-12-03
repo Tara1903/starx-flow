@@ -204,7 +204,7 @@ export function DemoModal({ onClose }: DemoModalProps) {
                   <label className="block text-zinc-300 font-medium mb-1">Industry Vertical *</label>
                   <select
                     {...register("businessType")}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#07110d] border border-white/10 text-white focus:outline-none focus:border-emerald-500 text-xs"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-canvas-alt border border-white/10 text-white focus:outline-none focus:border-emerald-500 text-xs"
                   >
                     <option value="Gyms & Fitness Studios">Gyms &amp; Fitness Studios</option>
                     <option value="Medical & Dental Clinics">Medical &amp; Dental Clinics</option>
@@ -222,7 +222,7 @@ export function DemoModal({ onClose }: DemoModalProps) {
                   <label className="block text-zinc-300 font-medium mb-1">Team Size</label>
                   <select
                     {...register("businessSize")}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#07110d] border border-white/10 text-white focus:outline-none focus:border-emerald-500 text-xs"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-canvas-alt border border-white/10 text-white focus:outline-none focus:border-emerald-500 text-xs"
                   >
                     <option value="Solo Practitioner">Solo Practitioner (1 staff)</option>
                     <option value="2–10 staff">Boutique Team (2–10 staff)</option>
@@ -235,7 +235,7 @@ export function DemoModal({ onClose }: DemoModalProps) {
                   <label className="block text-zinc-300 font-medium mb-1">Primary Automation Goal</label>
                   <select
                     {...register("primaryNeed")}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#07110d] border border-white/10 text-white focus:outline-none focus:border-emerald-500 text-xs"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-canvas-alt border border-white/10 text-white focus:outline-none focus:border-emerald-500 text-xs"
                   >
                     <option value="WhatsApp AI Booking">WhatsApp AI Direct Booking</option>
                     <option value="Instagram DM Lead Qualification">Instagram DM Lead Qualification</option>
@@ -251,7 +251,7 @@ export function DemoModal({ onClose }: DemoModalProps) {
                   <label className="block text-zinc-300 font-medium mb-1">Preferred Contact Channel</label>
                   <select
                     {...register("preferredContact")}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#07110d] border border-white/10 text-white focus:outline-none focus:border-emerald-500 text-xs"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-canvas-alt border border-white/10 text-white focus:outline-none focus:border-emerald-500 text-xs"
                   >
                     <option value="email">Email</option>
                     <option value="whatsapp">WhatsApp</option>
@@ -290,7 +290,7 @@ export function DemoModal({ onClose }: DemoModalProps) {
                   <input
                     type="checkbox"
                     {...register("consent")}
-                    className="mt-0.5 rounded bg-[#07110d] border-white/20 text-emerald-500 focus:ring-emerald-500"
+                    className="mt-0.5 rounded bg-canvas-alt border-white/20 text-emerald-500 focus:ring-emerald-500"
                   />
                   <span className="text-[11px] text-zinc-400 leading-tight">
                     I agree to allow StarX Flow to contact me regarding this demonstration request. We respect your privacy and never sell or distribute your data.

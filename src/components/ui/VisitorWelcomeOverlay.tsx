@@ -70,7 +70,7 @@ export function VisitorWelcomeOverlay() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
             transition={liquidSpring}
-            className="w-full max-w-lg rounded-3xl p-6 sm:p-8 bg-[#07130e]/95 border border-white/[0.08] text-white shadow-2xl relative overflow-hidden select-none"
+            className="w-full max-w-lg rounded-3xl p-6 sm:p-8 bg-surface/95 border border-white/[0.08] text-white shadow-2xl relative overflow-hidden select-none"
           >
             {/* Top hairline */}
             <div className="absolute top-0 inset-x-8 h-px bg-white/[0.08]" />
@@ -143,7 +143,7 @@ export function VisitorWelcomeOverlay() {
                 ref={primaryButtonRef}
                 href="/demo"
                 onClick={handleDismiss}
-                className="w-full sm:flex-1 py-3 px-5 rounded-xl text-xs font-semibold text-[#041f13] bg-[#28dfa0] hover:bg-[#22c78f] transition-colors text-center flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:flex-1 py-3 px-5 rounded-xl text-xs font-semibold text-on-action bg-action hover:bg-action-hover transition-colors text-center flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>Explore Live Platform</span>
                 <ArrowRight className="w-3.5 h-3.5" />

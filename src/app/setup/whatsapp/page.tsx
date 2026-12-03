@@ -173,7 +173,7 @@ export default function WhatsAppStep() {
               <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
                 <ShieldCheck className="w-8 h-8 text-emerald-400" />
               </div>
-              <span className="absolute bottom-0 right-0 w-4 h-4 bg-emerald-500 border-2 border-[#050505] rounded-full animate-pulse" />
+              <span className="absolute bottom-0 right-0 w-4 h-4 bg-emerald-500 border-2 border-divider-strong rounded-full animate-pulse" />
             </div>
             
             <div className="space-y-1">

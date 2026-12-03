@@ -4,7 +4,7 @@
   "description": "StarX Flow is an AI-powered Business Operating System designed for service businesses worldwide.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#000000",
+  "background_color": "#010B06",
   "theme_color": "#10b981",
   "orientation": "portrait-primary",
   "icons": [

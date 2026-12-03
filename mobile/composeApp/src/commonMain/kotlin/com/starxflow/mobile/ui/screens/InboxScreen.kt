@@ -62,6 +62,7 @@ import com.starxflow.mobile.ui.components.StarXIconButton
 import com.starxflow.mobile.ui.components.StarXSearchBar
 import com.starxflow.mobile.ui.components.StarXTextField
 import com.starxflow.mobile.ui.components.StatusIndicator
+import com.starxflow.mobile.ui.theme.LiquidEmerald
 import com.starxflow.mobile.ui.theme.StarXBlack
 import com.starxflow.mobile.ui.theme.StarXBorder
 import com.starxflow.mobile.ui.theme.StarXBorderActive
@@ -167,7 +168,7 @@ private fun ConversationListView(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0x2610B981))
+                        .background(StarXGreen.copy(alpha = 0.15f))
                         .border(1.dp, StarXBorderEmerald, RoundedCornerShape(12.dp))
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
@@ -271,16 +272,16 @@ private fun ConversationListView(
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(4.dp))
-                                            .background(Color(0x33F59E0B))
+                                            .background(LiquidEmerald.Warning.copy(alpha = 0.20f))
                                             .padding(horizontal = 6.dp, vertical = 2.dp)
                                     ) {
-                                        Text("Staff", color = Color(0xFFF59E0B), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text("Staff", color = StarXStatusWarning, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
                                 } else {
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(4.dp))
-                                            .background(Color(0x2E10B981))
+                                            .background(StarXGreen.copy(alpha = 0.18f))
                                             .padding(horizontal = 6.dp, vertical = 2.dp)
                                     ) {
                                         Text("AI Agent", color = StarXGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -409,10 +410,10 @@ private fun ChatDetailView(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
-                        .background(if (isHumanMode) Color(0x33F59E0B) else Color(0x3310B981))
+                        .background(if (isHumanMode) LiquidEmerald.Warning.copy(alpha = 0.20f) else StarXGreen.copy(alpha = 0.20f))
                         .border(
                             1.dp,
-                            if (isHumanMode) Color(0xFFF59E0B).copy(alpha = 0.5f) else StarXBorderEmerald,
+                            if (isHumanMode) StarXStatusWarning.copy(alpha = 0.5f) else StarXBorderEmerald,
                             RoundedCornerShape(20.dp)
                         )
                         .clickable {
@@ -428,13 +429,13 @@ private fun ChatDetailView(
                         Icon(
                             imageVector = if (isHumanMode) Icons.Default.Person else Icons.Default.SmartToy,
                             contentDescription = null,
-                            tint = if (isHumanMode) Color(0xFFF59E0B) else StarXGreen,
+                            tint = if (isHumanMode) StarXStatusWarning else StarXGreen,
                             modifier = Modifier.size(13.dp)
                         )
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = if (isHumanMode) "Human Mode" else "AI Active",
-                            color = if (isHumanMode) Color(0xFFF59E0B) else StarXGreen,
+                            color = if (isHumanMode) StarXStatusWarning else StarXGreen,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -472,7 +473,7 @@ private fun ChatDetailView(
                             .background(
                                 when {
                                     isInbound -> StarXElevatedSurface
-                                    msg.role == "ai" -> Color(0x2E10B981)
+                                    msg.role == "ai" -> StarXGreen.copy(alpha = 0.18f)
                                     else -> StarXGreen
                                 }
                             )

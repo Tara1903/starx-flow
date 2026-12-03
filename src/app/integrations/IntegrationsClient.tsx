@@ -152,7 +152,7 @@ export function IntegrationsClient() {
   ];
 
   return (
-    <div className="pt-32 lg:pt-40 pb-20 lg:pb-28 min-h-screen relative overflow-hidden bg-[#020a07] text-[#f0f5ef]">
+    <div className="pt-32 lg:pt-40 pb-20 lg:pb-28 min-h-screen relative overflow-hidden bg-canvas text-ink">
       {/* Background Emerald Ambient Glow */}
       <div
         aria-hidden="true"
@@ -174,7 +174,7 @@ export function IntegrationsClient() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
         
         {/* Navigation Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="mb-10 text-xs font-mono text-[#b8c9bd]/70 uppercase tracking-widest flex items-center gap-2">
+        <nav aria-label="Breadcrumb" className="mb-10 text-xs font-mono text-ink-secondary/70 uppercase tracking-widest flex items-center gap-2">
           <Link href="/" className="hover:text-emerald-400 transition-colors">Home</Link>
           <span>/</span>
           <span className="text-emerald-300">Verified Integrations Directory</span>
@@ -190,7 +190,7 @@ export function IntegrationsClient() {
             Connect your core tools. <br />
             <span className="text-gradient-emerald">Without aggregator middleman fees.</span>
           </h1>
-          <p className="text-lg md:text-xl text-[#b8c9bd] font-normal leading-relaxed max-w-3xl mx-auto">
+          <p className="text-lg md:text-xl text-ink-secondary font-normal leading-relaxed max-w-3xl mx-auto">
             StarX Flow integrates directly with enterprise calendar APIs, Meta messaging networks, and payment infrastructure through authorized OAuth2 protocols.
           </p>
         </div>
@@ -205,7 +205,7 @@ export function IntegrationsClient() {
               <h2 className="font-editorial text-xl md:text-2xl font-bold text-white mb-2">
                 Key Takeaway: Verified Integrations Directory
               </h2>
-              <p className="text-sm md:text-base text-[#b8c9bd] leading-relaxed font-normal">
+              <p className="text-sm md:text-base text-ink-secondary leading-relaxed font-normal">
                 StarX Flow natively integrates with <strong>Google Calendar (v3 API)</strong> and <strong>Microsoft Outlook (Graph API)</strong> for real-time two-way appointment scheduling; <strong>Meta WhatsApp Cloud API</strong> and <strong>Instagram Direct</strong> for conversational front-desk automation; <strong>Creem</strong> for global StarX Flow subscriptions and Merchant of Record tax handling; and <strong>Resend</strong> for transactional email confirmations. Connection requirements depend on the selected provider.
               </p>
             </div>
@@ -234,20 +234,20 @@ export function IntegrationsClient() {
                       {item.status}
                     </span>
                   </div>
-                  <div className="text-xs font-mono font-semibold text-[#b8c9bd] uppercase tracking-wider mb-1">
+                  <div className="text-xs font-mono font-semibold text-ink-secondary uppercase tracking-wider mb-1">
                     {item.category}
                   </div>
                   <h3 className="font-editorial text-2xl font-bold text-white mb-3 tracking-tight">
                     {item.name}
                   </h3>
-                  <p className="text-sm text-[#b8c9bd] font-normal leading-relaxed mb-6">
+                  <p className="text-sm text-ink-secondary font-normal leading-relaxed mb-6">
                     {item.description}
                   </p>
                 </div>
 
                 <div className="border-t border-emerald-500/20 pt-6 mt-auto">
                   <div className="text-xs font-mono font-bold text-emerald-200 uppercase tracking-wider mb-3">Capabilities:</div>
-                  <ul className="space-y-2 text-xs text-[#b8c9bd] font-normal mb-4">
+                  <ul className="space-y-2 text-xs text-ink-secondary font-normal mb-4">
                     {item.capabilities.map((cap, idx) => (
                       <li key={idx} className="flex items-start gap-2">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0 mt-1.5 shadow-[0_0_6px_#34d399]" />
@@ -270,7 +270,7 @@ export function IntegrationsClient() {
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/40" />
             Integrations In Development &amp; Sandbox Testing
           </h2>
-          <p className="text-[#b8c9bd] text-sm font-normal mb-8">
+          <p className="text-ink-secondary text-sm font-normal mb-8">
             In accordance with our strict product transparency policy, these integrations are in active development or sandbox testing and will be released in future milestone updates.
           </p>
 
@@ -279,13 +279,13 @@ export function IntegrationsClient() {
               <div key={item.name} className="glass-panel p-6 rounded-2xl border-emerald-500/15 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-4">
-                    <span className="text-xs font-mono text-[#b8c9bd] uppercase tracking-wider">{item.category}</span>
+                    <span className="text-xs font-mono text-ink-secondary uppercase tracking-wider">{item.category}</span>
                     <span className="text-[10px] font-mono font-bold text-emerald-400/80 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full uppercase">
                       {item.status}
                     </span>
                   </div>
                   <h3 className="font-editorial text-lg font-bold text-white mb-2">{item.name}</h3>
-                  <p className="text-xs text-[#b8c9bd] font-normal leading-relaxed">{item.description}</p>
+                  <p className="text-xs text-ink-secondary font-normal leading-relaxed">{item.description}</p>
                 </div>
               </div>
             ))}
@@ -298,7 +298,7 @@ export function IntegrationsClient() {
             <h2 className="font-editorial text-3xl md:text-4xl font-bold text-white tracking-tight mb-4">
               Integration &amp; Security Questions
             </h2>
-            <p className="text-[#b8c9bd] text-base font-normal">
+            <p className="text-ink-secondary text-base font-normal">
               Understand how data moves securely between StarX Flow and your external business tools.
             </p>
           </div>
@@ -330,7 +330,7 @@ export function IntegrationsClient() {
                         transition={{ duration: 0.22 }}
                         className="overflow-hidden"
                       >
-                        <div className="px-6 pb-6 text-sm md:text-base text-[#b8c9bd] font-normal leading-relaxed border-t border-emerald-500/15 pt-4">
+                        <div className="px-6 pb-6 text-sm md:text-base text-ink-secondary font-normal leading-relaxed border-t border-emerald-500/15 pt-4">
                           {faq.a}
                         </div>
                       </motion.div>
@@ -347,7 +347,7 @@ export function IntegrationsClient() {
           <h2 className="font-editorial text-3xl sm:text-5xl font-bold text-white mb-5 tracking-tight leading-tight">
             Connect your calendar in under 5 minutes
           </h2>
-          <p className="text-lg text-[#b8c9bd] mb-9 max-w-2xl mx-auto leading-relaxed font-normal">
+          <p className="text-lg text-ink-secondary mb-9 max-w-2xl mx-auto leading-relaxed font-normal">
             No developer setup required. Connect your Google Calendar or Outlook account with official one-click OAuth.
           </p>
           <button

@@ -4,14 +4,14 @@ import React from "react";
 
 /**
  * Ultra-lightweight living atmospheric backdrop.
- * Restores StarX Flow's pure black (`#000000`) canvas with ultra-subtle (2-3%)
+ * Restores the Obsidian Black canvas with ultra-subtle (2-3%)
  * emerald ambient depth using pre-feathered CSS radial gradients inside a GPU-isolated
  * layer — zero `filter: blur(...)` or SVG `<feTurbulence>` compositor stalls at 100%-250% zoom.
  */
 export function AmbientEnvironment() {
   return (
     <div
-      className="fixed inset-0 pointer-events-none z-0 overflow-hidden bg-black"
+      className="fixed inset-0 pointer-events-none z-0 overflow-hidden bg-canvas"
       style={{ contain: "strict" }}
       aria-hidden="true"
     >
@@ -22,7 +22,8 @@ export function AmbientEnvironment() {
           top: "-30%",
           left: "-20%",
           background:
-            "radial-gradient(circle, #10b981 0%, #064e3b 35%, transparent 72%)",
+            "var(--gradient-liquid-emerald)",
+          maskImage: "radial-gradient(circle, black, transparent 72%)",
         }}
       />
 
@@ -33,7 +34,7 @@ export function AmbientEnvironment() {
           bottom: "-30%",
           right: "-15%",
           background:
-            "radial-gradient(circle, #0d9488 0%, #134e4a 35%, transparent 72%)",
+            "radial-gradient(circle, var(--metallic-emerald) 0%, var(--sx-border-strong) 35%, transparent 72%)",
         }}
       />
 
@@ -44,7 +45,7 @@ export function AmbientEnvironment() {
           top: "20%",
           left: "30%",
           background:
-            "radial-gradient(circle, rgba(16, 185, 129, 0.5) 0%, transparent 65%)",
+            "radial-gradient(circle, color-mix(in srgb, var(--sx-action) 50%, transparent) 0%, transparent 65%)",
         }}
       />
 
@@ -55,7 +56,7 @@ export function AmbientEnvironment() {
           top: "60%",
           right: "10%",
           background:
-            "radial-gradient(circle, rgba(20, 184, 166, 0.4) 0%, transparent 65%)",
+            "radial-gradient(circle, color-mix(in srgb, var(--sx-selected) 40%, transparent) 0%, transparent 65%)",
         }}
       />
 
@@ -66,7 +67,8 @@ export function AmbientEnvironment() {
           top: "10%",
           right: "20%",
           background:
-            "radial-gradient(circle, rgba(52, 211, 153, 0.6) 0%, transparent 60%)",
+            "var(--gradient-crystal-glow)",
+          maskImage: "radial-gradient(circle, black, transparent 65%)",
         }}
       />
     </div>

@@ -87,6 +87,8 @@ import com.starxflow.mobile.ui.screens.OrdersScreen
 import com.starxflow.mobile.ui.screens.SettingsScreen
 import com.starxflow.mobile.ui.screens.TasksScreen
 import com.starxflow.mobile.ui.screens.WorkflowScreen
+import com.starxflow.mobile.ui.theme.StarXStatusWarning
+import com.starxflow.mobile.ui.theme.LiquidEmerald
 import com.starxflow.mobile.ui.theme.StarXBlack
 import com.starxflow.mobile.ui.theme.StarXBorder
 import com.starxflow.mobile.ui.theme.StarXBorderEmerald
@@ -416,7 +418,7 @@ fun App(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(if (requiresMinUpdate || remoteConfig.maintenanceActive) Color(0x2EF59E0B) else Color(0x1810B981))
+                                .background(if (requiresMinUpdate || remoteConfig.maintenanceActive) LiquidEmerald.Warning.copy(alpha = 0.18f) else StarXGreen.copy(alpha = 0.09f))
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
@@ -443,7 +445,7 @@ fun App(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(
-                                    if (syncStatus.rejectedCount > 0) Color(0x2EF59E0B) else Color(0x1F10B981)
+                                    if (syncStatus.rejectedCount > 0) LiquidEmerald.Warning.copy(alpha = 0.18f) else StarXGreen.copy(alpha = 0.12f)
                                 )
                                 .clickable { showNotificationsSheet = true }
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -971,7 +973,7 @@ fun App(
                                             ) {
                                                 Text(
                                                     text = "Could not load alert feed.",
-                                                    color = Color(0xFFF59E0B),
+                                                    color = StarXStatusWarning,
                                                     fontSize = 11.sp
                                                 )
                                                 Text(
@@ -997,7 +999,7 @@ fun App(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
                                                         .clip(RoundedCornerShape(10.dp))
-                                                        .background(if (isUnread) Color(0x1810B981) else StarXDarkSurface)
+                                                        .background(if (isUnread) StarXGreen.copy(alpha = 0.09f) else StarXDarkSurface)
                                                         .clickable {
                                                             appScope.launch { notificationController.markFeedRead(notificationId = alert.id) }
                                                             val routeHost = alert.deepLinkRoute
@@ -1132,7 +1134,7 @@ fun App(
                                                     Column(modifier = Modifier.weight(1f)) {
                                                         Text(
                                                             text = "${item.entityType} (${item.status})",
-                                                            color = if (item.status == MutationStatus.REJECTED.name) Color(0xFFF59E0B) else StarXTextPrimary,
+                                                            color = if (item.status == MutationStatus.REJECTED.name) StarXStatusWarning else StarXTextPrimary,
                                                             fontSize = 11.sp,
                                                             fontWeight = FontWeight.Medium
                                                         )
@@ -1337,7 +1339,7 @@ private fun MoreItemCard(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(Color(0x1F10B981)),
+                    .background(StarXGreen.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

@@ -69,7 +69,7 @@ export default function AICustomerSupportPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#020a07] text-[#f0f5ef] flex flex-col font-sans selection:bg-emerald-500/30 pt-32 lg:pt-40 pb-24 relative overflow-hidden">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col font-sans selection:bg-emerald-500/30 pt-32 lg:pt-40 pb-24 relative overflow-hidden">
       {/* Background Emerald Ambient Glow */}
       <div
         aria-hidden="true"
@@ -97,7 +97,7 @@ export default function AICustomerSupportPage() {
           
           {/* Breadcrumbs */}
           <nav aria-label="Breadcrumb" className="mb-8">
-            <ol className="flex items-center gap-2 text-xs font-mono text-[#b8c9bd]/70 uppercase tracking-widest">
+            <ol className="flex items-center gap-2 text-xs font-mono text-ink-secondary/70 uppercase tracking-widest">
               <li><Link href="/" className="hover:text-emerald-400 transition-colors">Home</Link></li>
               <li>/</li>
               <li className="text-emerald-300 font-semibold">AI Customer Support</li>
@@ -116,12 +116,12 @@ export default function AICustomerSupportPage() {
               <span className="text-gradient-emerald">Without Per-Resolution Fees</span>
             </h1>
 
-            <p className="text-lg md:text-xl text-[#b8c9bd] leading-relaxed font-normal mb-8 max-w-3xl mx-auto">
+            <p className="text-lg md:text-xl text-ink-secondary leading-relaxed font-normal mb-8 max-w-3xl mx-auto">
               Resolve up to 80% of repetitive customer inquiries instantly across WhatsApp, Instagram, and Web Chat with grounded RAG intelligence and seamless human handoff.
             </p>
 
             {/* Direct Answer Box for AI Answer Engines */}
-            <div className="text-left glass-panel p-6 sm:p-8 text-[#b8c9bd] text-sm md:text-base leading-relaxed mb-10 border-emerald-400/30 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.8),0_0_25px_rgba(40,223,160,0.12)]">
+            <div className="text-left glass-panel p-6 sm:p-8 text-ink-secondary text-sm md:text-base leading-relaxed mb-10 border-emerald-400/30 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.8),0_0_25px_rgba(40,223,160,0.12)]">
               <div className="flex items-center gap-2 text-emerald-300 font-semibold mb-2 font-mono text-xs uppercase tracking-wider">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 <span>Direct Answer</span>
@@ -142,7 +142,7 @@ export default function AICustomerSupportPage() {
                   <FileText className="w-6 h-6" />
                 </div>
                 <h3 className="text-xl font-bold mb-3 text-white">RAG Knowledge Engine</h3>
-                <p className="text-[#b8c9bd] text-sm leading-relaxed">
+                <p className="text-ink-secondary text-sm leading-relaxed">
                   Upload PDF policies, service lists, and FAQs. The AI answers queries strictly using verified company facts with zero hallucinations.
                 </p>
               </div>
@@ -152,7 +152,7 @@ export default function AICustomerSupportPage() {
                   <Users className="w-6 h-6" />
                 </div>
                 <h3 className="text-xl font-bold mb-3 text-white">Human-in-the-Loop Inbox</h3>
-                <p className="text-[#b8c9bd] text-sm leading-relaxed">
+                <p className="text-ink-secondary text-sm leading-relaxed">
                   Monitor live AI conversations in a unified team inbox. Staff can take over with one click to handle VIP or sensitive requests.
                 </p>
               </div>
@@ -162,7 +162,7 @@ export default function AICustomerSupportPage() {
                   <Calendar className="w-6 h-6" />
                 </div>
                 <h3 className="text-xl font-bold mb-3 text-white">Integrated Calendar Booking</h3>
-                <p className="text-[#b8c9bd] text-sm leading-relaxed">
+                <p className="text-ink-secondary text-sm leading-relaxed">
                   Support conversations seamlessly transition into scheduled appointments, demos, or service calls without third-party links.
                 </p>
               </div>
@@ -186,7 +186,7 @@ export default function AICustomerSupportPage() {
                     <span>{faq.question}</span>
                     <span className="text-emerald-400 transition-transform group-open:rotate-180">↓</span>
                   </summary>
-                  <p className="mt-4 text-[#b8c9bd] text-sm leading-relaxed border-t border-emerald-500/10 pt-4 font-normal">
+                  <p className="mt-4 text-ink-secondary text-sm leading-relaxed border-t border-emerald-500/10 pt-4 font-normal">
                     {faq.answer}
                   </p>
                 </details>
@@ -201,7 +201,7 @@ export default function AICustomerSupportPage() {
               <h2 className="font-editorial text-3xl md:text-5xl font-bold mb-4 text-white">
                 Upgrade Your Customer Support with 24/7 AI
               </h2>
-              <p className="text-lg text-[#b8c9bd] max-w-2xl mx-auto mb-8 font-normal">
+              <p className="text-lg text-ink-secondary max-w-2xl mx-auto mb-8 font-normal">
                 Cut response times to under 2 seconds. Free up staff hours. Start your 14-day trial today.
               </p>
               <LandingCTAButtons primaryText="Start Free Support Trial" secondaryText="View Comparison with Intercom" secondaryHref="/compare/starx-flow-vs-intercom" />
@@ -210,14 +210,14 @@ export default function AICustomerSupportPage() {
 
           {/* Cross Links */}
           <div className="max-w-4xl mx-auto border-t border-emerald-500/15 pt-12 text-center">
-            <h3 className="text-xs font-mono font-semibold uppercase tracking-widest text-[#b8c9bd]/70 mb-6">
+            <h3 className="text-xs font-mono font-semibold uppercase tracking-widest text-ink-secondary/70 mb-6">
               Compare Support Solutions
             </h3>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <Link href="/compare/starx-flow-vs-intercom" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">StarX Flow vs Intercom</Link>
-              <Link href="/whatsapp-ai-chatbot" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">WhatsApp AI Chatbot</Link>
-              <Link href="/ai-automation" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">AI Business Automation</Link>
-              <Link href="/pricing" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">Explore Transparent Pricing</Link>
+              <Link href="/compare/starx-flow-vs-intercom" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-ink-secondary hover:text-white transition-all">StarX Flow vs Intercom</Link>
+              <Link href="/whatsapp-ai-chatbot" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-ink-secondary hover:text-white transition-all">WhatsApp AI Chatbot</Link>
+              <Link href="/ai-automation" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-ink-secondary hover:text-white transition-all">AI Business Automation</Link>
+              <Link href="/pricing" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-ink-secondary hover:text-white transition-all">Explore Transparent Pricing</Link>
             </div>
           </div>
 

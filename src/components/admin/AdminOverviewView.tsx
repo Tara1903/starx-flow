@@ -83,7 +83,7 @@ export function AdminOverviewView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className={CONSOLE_HEADING}>Platform overview</h1>
-          <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
+          <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
             Multi-tenant automation throughput, recurring revenue, and active client accounts
           </p>
         </div>
@@ -91,7 +91,7 @@ export function AdminOverviewView({
         <div className="flex items-center gap-2 self-start sm:self-auto">
           {onExportCsv && (
             <button type="button" onClick={onExportCsv} className={CONSOLE_BTN_SECONDARY}>
-              <Download className="w-3.5 h-3.5 text-[#a1aaa4]" strokeWidth={1.65} />
+              <Download className="w-3.5 h-3.5 text-ink-secondary" strokeWidth={1.65} />
               <span>Export CSV</span>
             </button>
           )}
@@ -131,10 +131,10 @@ export function AdminOverviewView({
 
       {/* Revenue CRM & Prospecting Admin Cell */}
       <div className={cn(CONSOLE_PANEL_LG, "space-y-4 tabular-nums")}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#edf0ee]/[0.08]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-divider">
           <div>
             <h2 className={CONSOLE_SECTION_TITLE}>Revenue CRM & Outbound Hub</h2>
-            <p className="text-xs text-[#8c9890] mt-0.5">
+            <p className="text-xs text-ink-muted mt-0.5">
               Direct admin access to live pipeline deals, OpenStreetMap prospecting, sequences & 360° accounts
             </p>
           </div>
@@ -195,20 +195,20 @@ export function AdminOverviewView({
                 onClick={() => openCrmTab(tile.tab)}
                 className={cn(
                   CONSOLE_SUBCARD,
-                  "p-3.5 text-left group flex items-center justify-between gap-3 hover:bg-[#19201d] hover:border-[#edf0ee]/14 transition-colors cursor-pointer"
+                  "p-3.5 text-left group flex items-center justify-between gap-3 hover:bg-raised hover:border-divider/14 transition-colors cursor-pointer"
                 )}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] group-hover:text-[#34d399] flex-shrink-0 transition-colors">
+                  <div className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink-secondary group-hover:text-action-hover flex-shrink-0 transition-colors">
                     <Icon className="w-4 h-4" strokeWidth={1.65} />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-[#edf0ee] truncate">{tile.title}</p>
-                    <p className="text-[11px] text-[#8c9890] truncate">{tile.desc}</p>
-                    <p className="text-[10px] text-[#4cc38a] mt-0.5 truncate">{tile.meta}</p>
+                    <p className="text-xs font-medium text-ink truncate">{tile.title}</p>
+                    <p className="text-[11px] text-ink-muted truncate">{tile.desc}</p>
+                    <p className="text-[10px] text-selected mt-0.5 truncate">{tile.meta}</p>
                   </div>
                 </div>
-                <ArrowRight className="w-3.5 h-3.5 text-[#8c9890] group-hover:text-[#34d399] flex-shrink-0 transition-colors" />
+                <ArrowRight className="w-3.5 h-3.5 text-ink-muted group-hover:text-action-hover flex-shrink-0 transition-colors" />
               </button>
             );
           })}
@@ -218,10 +218,10 @@ export function AdminOverviewView({
       {/* Bottom 7:5 Split: Active Client Roster & Inbound Demo Leads */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className={cn(CONSOLE_PANEL_LG, "lg:col-span-7 space-y-4")}>
-          <div className="flex items-center justify-between pb-3 border-b border-[#edf0ee]/[0.08]">
+          <div className="flex items-center justify-between pb-3 border-b border-divider">
             <div>
               <h2 className={CONSOLE_SECTION_TITLE}>Recent clients</h2>
-              <p className="text-xs text-[#8c9890] mt-0.5">
+              <p className="text-xs text-ink-muted mt-0.5">
                 Active workspaces provisioned on StarX Flow
               </p>
             </div>
@@ -243,18 +243,18 @@ export function AdminOverviewView({
                   onClick={() => onSelectSection("clients")}
                   className={cn(
                     CONSOLE_SUBCARD,
-                    "flex items-center justify-between p-3.5 hover:bg-[#19201d] cursor-pointer transition-colors"
+                    "flex items-center justify-between p-3.5 hover:bg-raised cursor-pointer transition-colors"
                   )}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-lg bg-[#19201d] border border-[#edf0ee]/10 flex items-center justify-center font-medium text-[#edf0ee] text-sm flex-shrink-0">
+                    <div className="w-9 h-9 rounded-lg bg-raised border border-divider flex items-center justify-center font-medium text-ink text-sm flex-shrink-0">
                       {client.businessName.charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-[#edf0ee] truncate">
+                      <p className="text-sm font-medium text-ink truncate">
                         {client.businessName}
                       </p>
-                      <p className="text-xs text-[#8c9890] truncate">
+                      <p className="text-xs text-ink-muted truncate">
                         {client.ownerName} · {client.businessType}
                       </p>
                     </div>
@@ -263,7 +263,7 @@ export function AdminOverviewView({
                   <div className="flex items-center gap-3 flex-shrink-0">
                     <div className="hidden sm:block text-right tabular-nums">
                       <span className={CONSOLE_BADGE_MUTED}>{client.plan}</span>
-                      <p className="text-[11px] text-[#8c9890] mt-1">
+                      <p className="text-[11px] text-ink-muted mt-1">
                         {client.totalWorkflows} flows · {client.totalExecutions.toLocaleString()} runs
                       </p>
                     </div>
@@ -279,7 +279,7 @@ export function AdminOverviewView({
                 </div>
               ))
             ) : (
-              <p className="text-xs text-[#8c9890] py-8 text-center">
+              <p className="text-xs text-ink-muted py-8 text-center">
                 No client records retrieved yet
               </p>
             )}
@@ -287,10 +287,10 @@ export function AdminOverviewView({
         </div>
 
         <div className={cn(CONSOLE_PANEL_LG, "lg:col-span-5 space-y-4")}>
-          <div className="flex items-center justify-between pb-3 border-b border-[#edf0ee]/[0.08]">
+          <div className="flex items-center justify-between pb-3 border-b border-divider">
             <div>
               <h2 className={CONSOLE_SECTION_TITLE}>Inbound demo inquiries</h2>
-              <p className="text-xs text-[#8c9890] mt-0.5">
+              <p className="text-xs text-ink-muted mt-0.5">
                 New requests awaiting follow-up
               </p>
             </div>
@@ -312,27 +312,27 @@ export function AdminOverviewView({
                   onClick={() => onSelectSection("leads")}
                   className={cn(
                     CONSOLE_SUBCARD,
-                    "p-3.5 space-y-1 hover:bg-[#19201d] cursor-pointer transition-colors"
+                    "p-3.5 space-y-1 hover:bg-raised cursor-pointer transition-colors"
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-[#edf0ee] truncate">
+                    <span className="text-sm font-medium text-ink truncate">
                       {lead.businessName}
                     </span>
                     <span className={CONSOLE_BADGE_LIVE}>New</span>
                   </div>
-                  <p className="text-xs text-[#a1aaa4] truncate">
+                  <p className="text-xs text-ink-secondary truncate">
                     {lead.fullName} · {lead.workEmail}
                   </p>
-                  <p className="text-xs text-[#8c9890] line-clamp-1">
+                  <p className="text-xs text-ink-muted line-clamp-1">
                     {lead.primaryNeed}
                   </p>
                 </div>
               ))
             ) : (
               <div className="py-10 text-center space-y-2">
-                <CheckCircle2 className="w-6 h-6 text-[#4cc38a] mx-auto" strokeWidth={1.65} />
-                <p className="text-xs text-[#8c9890]">
+                <CheckCircle2 className="w-6 h-6 text-selected mx-auto" strokeWidth={1.65} />
+                <p className="text-xs text-ink-muted">
                   All demo requests have been processed
                 </p>
               </div>

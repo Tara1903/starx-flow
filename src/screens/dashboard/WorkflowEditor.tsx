@@ -289,35 +289,35 @@ export function WorkflowEditor() {
   const getNodeIcon = (nodeType: string) => {
     switch (nodeType) {
       case "whatsapp_message":
-        return <MessageSquare className="w-4 h-4 text-[#34d399]" />;
+        return <MessageSquare className="w-4 h-4 text-action-hover" />;
       case "sms_missed_call":
-        return <PhoneMissed className="w-4 h-4 text-[#a1aaa4]" />;
+        return <PhoneMissed className="w-4 h-4 text-ink-secondary" />;
       case "new_review":
         return <Star className="w-4 h-4 text-amber-300" />;
       case "insta_comment":
-        return <Instagram className="w-4 h-4 text-[#a1aaa4]" />;
+        return <Instagram className="w-4 h-4 text-ink-secondary" />;
       case "web_chat":
         return <Globe className="w-4 h-4 text-sky-300" />;
       case "keyword_match":
-        return <Sliders className="w-4 h-4 text-[#a1aaa4]" />;
+        return <Sliders className="w-4 h-4 text-ink-secondary" />;
       case "outside_hours":
         return <Clock className="w-4 h-4 text-amber-300" />;
       case "new_customer":
-        return <UserCheck className="w-4 h-4 text-[#4cc38a]" />;
+        return <UserCheck className="w-4 h-4 text-selected" />;
       case "sentiment_check":
-        return <Smile className="w-4 h-4 text-[#a1aaa4]" />;
+        return <Smile className="w-4 h-4 text-ink-secondary" />;
       case "send_message":
-        return <Send className="w-4 h-4 text-[#34d399]" />;
+        return <Send className="w-4 h-4 text-action-hover" />;
       case "create_task":
-        return <CheckSquare className="w-4 h-4 text-[#a1aaa4]" />;
+        return <CheckSquare className="w-4 h-4 text-ink-secondary" />;
       case "create_appointment":
-        return <Calendar className="w-4 h-4 text-[#4cc38a]" />;
+        return <Calendar className="w-4 h-4 text-selected" />;
       case "notify_team":
-        return <Bell className="w-4 h-4 text-[#f28b8e]" />;
+        return <Bell className="w-4 h-4 text-state-error-ink" />;
       case "update_lead":
         return <UserPlus className="w-4 h-4 text-sky-300" />;
       default:
-        return <HelpCircle className="w-4 h-4 text-[#8c9890]" />;
+        return <HelpCircle className="w-4 h-4 text-ink-muted" />;
     }
   };
 
@@ -446,13 +446,13 @@ export function WorkflowEditor() {
   return (
     <div className="space-y-6 select-none pb-24">
       {saveError && (
-        <p role="alert" className="text-xs text-[#f28b8e] bg-[#e5484d]/10 border border-[#e5484d]/25 rounded-lg px-3.5 py-2.5">
+        <p role="alert" className="text-xs text-state-error-ink bg-state-error/10 border border-state-error/25 rounded-lg px-3.5 py-2.5">
           {saveError}
         </p>
       )}
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#edf0ee]/[0.08] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-divider pb-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -460,13 +460,13 @@ export function WorkflowEditor() {
               useAuthStore.setState({ selectedWorkflowId: null });
               setActiveSection("workflows");
             }}
-            className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] hover:text-[#edf0ee] transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink-secondary hover:text-ink transition-colors cursor-pointer"
             aria-label="Back to workflows"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
-            <span className="text-xs text-[#8c9890]">Workflow engine</span>
+            <span className="text-xs text-ink-muted">Workflow engine</span>
             <h2 className={CONSOLE_HEADING}>
               {isEditing ? "Edit workflow" : "Create workflow"}
             </h2>
@@ -474,8 +474,8 @@ export function WorkflowEditor() {
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 rounded-lg bg-[#121715] border border-[#edf0ee]/[0.08] px-3 py-1.5">
-            <span className="text-xs text-[#8c9890]">Status</span>
+          <div className="flex items-center gap-2 rounded-lg bg-surface border border-divider px-3 py-1.5">
+            <span className="text-xs text-ink-muted">Status</span>
             <button
               type="button"
               role="switch"
@@ -483,17 +483,17 @@ export function WorkflowEditor() {
               onClick={() => setIsActive(!isActive)}
               className={cn(
                 "w-8 h-4.5 rounded-full p-0.5 transition-colors cursor-pointer",
-                isActive ? "bg-[#34d399]" : "bg-[#19201d] border border-[#edf0ee]/15"
+                isActive ? "bg-action-hover" : "bg-raised border border-divider/15"
               )}
             >
               <span
                 className={cn(
                   "block w-3.5 h-3.5 rounded-full transition-transform",
-                  isActive ? "translate-x-3.5 bg-[#080a09]" : "translate-x-0 bg-[#8c9890]"
+                  isActive ? "translate-x-3.5 bg-canvas" : "translate-x-0 bg-ink-muted"
                 )}
               />
             </button>
-            <span className={cn("text-xs font-medium", isActive ? "text-[#4cc38a]" : "text-[#8c9890]")}>
+            <span className={cn("text-xs font-medium", isActive ? "text-selected" : "text-ink-muted")}>
               {isActive ? "Active" : "Paused"}
             </span>
           </div>
@@ -513,16 +513,16 @@ export function WorkflowEditor() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* General Rules & Presets */}
         <div className={cn(CONSOLE_PANEL, "space-y-5 lg:col-span-1")}>
-          <div className="border-b border-[#edf0ee]/[0.08] pb-3">
+          <div className="border-b border-divider pb-3">
             <h3 className={cn(CONSOLE_SECTION_TITLE, "flex items-center gap-2")}>
-              <Sliders className="w-3.5 h-3.5 text-[#34d399]" />
+              <Sliders className="w-3.5 h-3.5 text-action-hover" />
               <span>General rules</span>
             </h3>
           </div>
 
           <div className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">Workflow name</label>
+              <label className="block text-xs font-medium text-ink-secondary mb-1.5">Workflow name</label>
               <input
                 type="text"
                 value={name}
@@ -533,7 +533,7 @@ export function WorkflowEditor() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">Description</label>
+              <label className="block text-xs font-medium text-ink-secondary mb-1.5">Description</label>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -544,7 +544,7 @@ export function WorkflowEditor() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">Primary channel</label>
+              <label className="block text-xs font-medium text-ink-secondary mb-1.5">Primary channel</label>
               <select
                 value={channel}
                 onChange={(e) => setChannel(e.target.value as Workflow["channel"])}
@@ -559,7 +559,7 @@ export function WorkflowEditor() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">AI tone preset</label>
+              <label className="block text-xs font-medium text-ink-secondary mb-1.5">AI tone preset</label>
               <select
                 value={aiTone}
                 onChange={(e) => setAiTone(e.target.value as Workflow["aiTone"])}
@@ -573,7 +573,7 @@ export function WorkflowEditor() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">AI context guidelines</label>
+              <label className="block text-xs font-medium text-ink-secondary mb-1.5">AI context guidelines</label>
               <textarea
                 value={customPrompt}
                 onChange={(e) => setCustomPrompt(e.target.value)}
@@ -584,43 +584,43 @@ export function WorkflowEditor() {
             </div>
           </div>
 
-          <div className="border-t border-[#edf0ee]/[0.08] pt-4 space-y-2">
-            <span className="block text-xs font-medium text-[#8c9890] mb-1">Load preset</span>
+          <div className="border-t border-divider pt-4 space-y-2">
+            <span className="block text-xs font-medium text-ink-muted mb-1">Load preset</span>
             <div className="grid grid-cols-1 gap-2">
               <button
                 type="button"
                 onClick={() => applyPreset("off_hours")}
-                className={cn(CONSOLE_SUBCARD, "text-left w-full p-3 hover:bg-[#19201d] transition-colors cursor-pointer group")}
+                className={cn(CONSOLE_SUBCARD, "text-left w-full p-3 hover:bg-raised transition-colors cursor-pointer group")}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#edf0ee] group-hover:text-[#34d399]">Off-hours SMS recovery</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-[#8c9890]" />
+                  <span className="text-xs font-medium text-ink group-hover:text-action-hover">Off-hours SMS recovery</span>
+                  <ChevronRight className="w-3.5 h-3.5 text-ink-muted" />
                 </div>
-                <p className="text-xs text-[#8c9890] mt-0.5">Auto-task + SMS reply when closed</p>
+                <p className="text-xs text-ink-muted mt-0.5">Auto-task + SMS reply when closed</p>
               </button>
 
               <button
                 type="button"
                 onClick={() => applyPreset("review_booster")}
-                className={cn(CONSOLE_SUBCARD, "text-left w-full p-3 hover:bg-[#19201d] transition-colors cursor-pointer group")}
+                className={cn(CONSOLE_SUBCARD, "text-left w-full p-3 hover:bg-raised transition-colors cursor-pointer group")}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#edf0ee] group-hover:text-[#34d399]">Review invite trigger</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-[#8c9890]" />
+                  <span className="text-xs font-medium text-ink group-hover:text-action-hover">Review invite trigger</span>
+                  <ChevronRight className="w-3.5 h-3.5 text-ink-muted" />
                 </div>
-                <p className="text-xs text-[#8c9890] mt-0.5">Send Google review link on positive chats</p>
+                <p className="text-xs text-ink-muted mt-0.5">Send Google review link on positive chats</p>
               </button>
 
               <button
                 type="button"
                 onClick={() => applyPreset("escalate_negatives")}
-                className={cn(CONSOLE_SUBCARD, "text-left w-full p-3 hover:bg-[#19201d] transition-colors cursor-pointer group")}
+                className={cn(CONSOLE_SUBCARD, "text-left w-full p-3 hover:bg-raised transition-colors cursor-pointer group")}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#edf0ee] group-hover:text-[#34d399]">Urgent complaint alert</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-[#8c9890]" />
+                  <span className="text-xs font-medium text-ink group-hover:text-action-hover">Urgent complaint alert</span>
+                  <ChevronRight className="w-3.5 h-3.5 text-ink-muted" />
                 </div>
-                <p className="text-xs text-[#8c9890] mt-0.5">Escalate poor ratings to managers</p>
+                <p className="text-xs text-ink-muted mt-0.5">Escalate poor ratings to managers</p>
               </button>
             </div>
           </div>
@@ -629,10 +629,10 @@ export function WorkflowEditor() {
         {/* Visual Flow Builder */}
         <div className="lg:col-span-2">
           <div className={cn(CONSOLE_PANEL, "p-6 min-h-[540px] flex flex-col items-center")}>
-            <div className="w-full flex flex-wrap items-center justify-between gap-3 border-b border-[#edf0ee]/[0.08] pb-4 mb-6">
+            <div className="w-full flex flex-wrap items-center justify-between gap-3 border-b border-divider pb-4 mb-6">
               <div>
                 <h3 className={CONSOLE_SECTION_TITLE}>Linear flow builder</h3>
-                <p className="text-xs text-[#8c9890] mt-0.5">
+                <p className="text-xs text-ink-muted mt-0.5">
                   Configure trigger, conditions, and automated actions
                 </p>
               </div>
@@ -642,7 +642,7 @@ export function WorkflowEditor() {
                   onClick={() => addStep("condition")}
                   className={CONSOLE_BTN_SECONDARY}
                 >
-                  <Plus className="w-3.5 h-3.5 text-[#a1aaa4]" />
+                  <Plus className="w-3.5 h-3.5 text-ink-secondary" />
                   <span>Add condition</span>
                 </button>
                 <button
@@ -650,7 +650,7 @@ export function WorkflowEditor() {
                   onClick={() => addStep("action")}
                   className={CONSOLE_BTN_SECONDARY}
                 >
-                  <Plus className="w-3.5 h-3.5 text-[#34d399]" />
+                  <Plus className="w-3.5 h-3.5 text-action-hover" />
                   <span>Add action</span>
                 </button>
               </div>
@@ -665,8 +665,8 @@ export function WorkflowEditor() {
                   <React.Fragment key={step.id}>
                     {index > 0 && (
                       <div className="flex flex-col items-center py-0.5">
-                        <div className="w-px h-5 bg-[#edf0ee]/15" />
-                        <ArrowDown className="w-3 h-3 text-[#8c9890] -mt-0.5" />
+                        <div className="w-px h-5 bg-ink/15" />
+                        <ArrowDown className="w-3 h-3 text-ink-muted -mt-0.5" />
                       </div>
                     )}
 
@@ -674,21 +674,21 @@ export function WorkflowEditor() {
                       className={cn(
                         CONSOLE_SUBCARD,
                         "w-full relative p-4 border-l-2",
-                        isTrigger ? "border-l-[#34d399]" : isCondition ? "border-l-amber-300" : "border-l-sky-300"
+                        isTrigger ? "border-l-action-hover" : isCondition ? "border-l-amber-300" : "border-l-sky-300"
                       )}
                     >
-                      <span className="absolute -left-2.5 top-4 w-5 h-5 rounded-full bg-[#19201d] border border-[#edf0ee]/15 flex items-center justify-center text-[11px] font-mono tabular-nums text-[#edf0ee]">
+                      <span className="absolute -left-2.5 top-4 w-5 h-5 rounded-full bg-raised border border-divider/15 flex items-center justify-center text-[11px] font-mono tabular-nums text-ink">
                         {index + 1}
                       </span>
 
                       <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pl-3">
                         <div className="flex items-center gap-2.5">
-                          <div className="p-1.5 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08]">
+                          <div className="p-1.5 rounded-lg bg-raised border border-divider">
                             {getNodeIcon(step.nodeType)}
                           </div>
                           <div>
-                            <span className="text-[11px] text-[#8c9890] capitalize">{step.type}</span>
-                            <h4 className="text-xs font-medium text-[#edf0ee]">
+                            <span className="text-[11px] text-ink-muted capitalize">{step.type}</span>
+                            <h4 className="text-xs font-medium text-ink">
                               {step.properties?.label || step.nodeType}
                             </h4>
                           </div>
@@ -754,10 +754,10 @@ export function WorkflowEditor() {
                         </div>
                       </div>
 
-                      <div className="pl-3 space-y-3 border-t border-[#edf0ee]/[0.06] pt-3">
+                      <div className="pl-3 space-y-3 border-t border-divider pt-3">
                         {step.nodeType === "whatsapp_message" && (
                           <div>
-                            <label className="block text-xs text-[#8c9890] mb-1">Sample trigger message</label>
+                            <label className="block text-xs text-ink-muted mb-1">Sample trigger message</label>
                             <input
                               type="text"
                               value={step.properties?.messageSample || ""}
@@ -770,7 +770,7 @@ export function WorkflowEditor() {
 
                         {step.nodeType === "sms_missed_call" && (
                           <div>
-                            <label className="block text-xs text-[#8c9890] mb-1">Simulation phone number</label>
+                            <label className="block text-xs text-ink-muted mb-1">Simulation phone number</label>
                             <input
                               type="text"
                               value={step.properties?.phoneSample || ""}
@@ -783,7 +783,7 @@ export function WorkflowEditor() {
 
                         {step.nodeType === "new_review" && (
                           <div>
-                            <label className="block text-xs text-[#8c9890] mb-1">Google Reviews rating filter</label>
+                            <label className="block text-xs text-ink-muted mb-1">Google Reviews rating filter</label>
                             <select
                               value={step.properties?.stars || "5 stars"}
                               onChange={(e) => updateStepProperty(step.id, "stars", e.target.value)}
@@ -799,7 +799,7 @@ export function WorkflowEditor() {
 
                         {step.nodeType === "insta_comment" && (
                           <div>
-                            <label className="block text-xs text-[#8c9890] mb-1">Instagram trigger keyword</label>
+                            <label className="block text-xs text-ink-muted mb-1">Instagram trigger keyword</label>
                             <input
                               type="text"
                               value={step.properties?.commentKeyword || ""}
@@ -812,7 +812,7 @@ export function WorkflowEditor() {
 
                         {step.nodeType === "web_chat" && (
                           <div>
-                            <label className="block text-xs text-[#8c9890] mb-1">Active page name</label>
+                            <label className="block text-xs text-ink-muted mb-1">Active page name</label>
                             <input
                               type="text"
                               value={step.properties?.pageName || ""}
@@ -825,7 +825,7 @@ export function WorkflowEditor() {
 
                         {step.nodeType === "keyword_match" && (
                           <div>
-                            <label className="block text-xs text-[#8c9890] mb-1">Keywords (comma separated)</label>
+                            <label className="block text-xs text-ink-muted mb-1">Keywords (comma separated)</label>
                             <input
                               type="text"
                               value={step.properties?.keywords || ""}
@@ -839,7 +839,7 @@ export function WorkflowEditor() {
                         {step.nodeType === "outside_hours" && (
                           <div className="grid grid-cols-2 gap-3">
                             <div>
-                              <label className="block text-xs text-[#8c9890] mb-1">Business hours</label>
+                              <label className="block text-xs text-ink-muted mb-1">Business hours</label>
                               <input
                                 type="text"
                                 value={step.properties?.hours || ""}
@@ -849,7 +849,7 @@ export function WorkflowEditor() {
                               />
                             </div>
                             <div>
-                              <label className="block text-xs text-[#8c9890] mb-1">Timezone</label>
+                              <label className="block text-xs text-ink-muted mb-1">Timezone</label>
                               <select
                                 value={step.properties?.timezone || "EST"}
                                 onChange={(e) => updateStepProperty(step.id, "timezone", e.target.value)}
@@ -872,9 +872,9 @@ export function WorkflowEditor() {
                               id={`new-cust-${step.id}`}
                               checked={step.properties?.strictMode || false}
                               onChange={(e) => updateStepProperty(step.id, "strictMode", e.target.checked)}
-                              className="rounded border-[#edf0ee]/20 bg-[#121715] accent-[#34d399] w-3.5 h-3.5 cursor-pointer"
+                              className="rounded border-divider/20 bg-surface accent-action-hover w-3.5 h-3.5 cursor-pointer"
                             />
-                            <label htmlFor={`new-cust-${step.id}`} className="text-xs text-[#a1aaa4] cursor-pointer">
+                            <label htmlFor={`new-cust-${step.id}`} className="text-xs text-ink-secondary cursor-pointer">
                               Only trigger if contact has 0 prior CRM records
                             </label>
                           </div>
@@ -882,7 +882,7 @@ export function WorkflowEditor() {
 
                         {step.nodeType === "sentiment_check" && (
                           <div>
-                            <label className="block text-xs text-[#8c9890] mb-1">Target sentiment</label>
+                            <label className="block text-xs text-ink-muted mb-1">Target sentiment</label>
                             <select
                               value={step.properties?.sentiment || "Negative"}
                               onChange={(e) => updateStepProperty(step.id, "sentiment", e.target.value)}
@@ -897,7 +897,7 @@ export function WorkflowEditor() {
 
                         {step.nodeType === "send_message" && (
                           <div>
-                            <label className="block text-xs text-[#8c9890] mb-1">Auto-response message</label>
+                            <label className="block text-xs text-ink-muted mb-1">Auto-response message</label>
                             <textarea
                               value={step.properties?.message || ""}
                               onChange={(e) => updateStepProperty(step.id, "message", e.target.value)}
@@ -911,7 +911,7 @@ export function WorkflowEditor() {
                         {step.nodeType === "create_task" && (
                           <div className="space-y-3">
                             <div>
-                              <label className="block text-xs text-[#8c9890] mb-1">Task title</label>
+                              <label className="block text-xs text-ink-muted mb-1">Task title</label>
                               <input
                                 type="text"
                                 value={step.properties?.title || ""}
@@ -921,7 +921,7 @@ export function WorkflowEditor() {
                               />
                             </div>
                             <div>
-                              <label className="block text-xs text-[#8c9890] mb-1">Task description</label>
+                              <label className="block text-xs text-ink-muted mb-1">Task description</label>
                               <textarea
                                 value={step.properties?.description || ""}
                                 onChange={(e) => updateStepProperty(step.id, "description", e.target.value)}
@@ -936,7 +936,7 @@ export function WorkflowEditor() {
                         {step.nodeType === "create_appointment" && (
                           <div className="grid grid-cols-2 gap-3">
                             <div>
-                              <label className="block text-xs text-[#8c9890] mb-1">Appointment label</label>
+                              <label className="block text-xs text-ink-muted mb-1">Appointment label</label>
                               <input
                                 type="text"
                                 value={step.properties?.title || ""}
@@ -946,7 +946,7 @@ export function WorkflowEditor() {
                               />
                             </div>
                             <div>
-                              <label className="block text-xs text-[#8c9890] mb-1">Default duration</label>
+                              <label className="block text-xs text-ink-muted mb-1">Default duration</label>
                               <select
                                 value={step.properties?.duration || "30m"}
                                 onChange={(e) => updateStepProperty(step.id, "duration", e.target.value)}
@@ -965,7 +965,7 @@ export function WorkflowEditor() {
                         {step.nodeType === "notify_team" && (
                           <div className="grid grid-cols-2 gap-3">
                             <div>
-                              <label className="block text-xs text-[#8c9890] mb-1">Notification channel</label>
+                              <label className="block text-xs text-ink-muted mb-1">Notification channel</label>
                               <input
                                 type="text"
                                 value={step.properties?.channel || ""}
@@ -975,7 +975,7 @@ export function WorkflowEditor() {
                               />
                             </div>
                             <div>
-                              <label className="block text-xs text-[#8c9890] mb-1">Priority</label>
+                              <label className="block text-xs text-ink-muted mb-1">Priority</label>
                               <select
                                 value={step.properties?.priority || "Normal"}
                                 onChange={(e) => updateStepProperty(step.id, "priority", e.target.value)}
@@ -991,7 +991,7 @@ export function WorkflowEditor() {
 
                         {step.nodeType === "update_lead" && (
                           <div>
-                            <label className="block text-xs text-[#8c9890] mb-1">Set CRM lead status</label>
+                            <label className="block text-xs text-ink-muted mb-1">Set CRM lead status</label>
                             <select
                               value={step.properties?.status || "contacted"}
                               onChange={(e) => updateStepProperty(step.id, "status", e.target.value)}
@@ -1013,9 +1013,9 @@ export function WorkflowEditor() {
             </div>
 
             <div className="flex flex-col items-center mt-5">
-              <div className="w-px h-5 bg-[#edf0ee]/15" />
-              <div className="bg-[#0d1210] border border-[#edf0ee]/[0.08] rounded-full px-4 py-1.5 flex items-center gap-1.5 text-xs text-[#a1aaa4]">
-                <Play className="w-3 h-3 text-[#8c9890]" />
+              <div className="w-px h-5 bg-ink/15" />
+              <div className="bg-surface border border-divider rounded-full px-4 py-1.5 flex items-center gap-1.5 text-xs text-ink-secondary">
+                <Play className="w-3 h-3 text-ink-muted" />
                 <span>End of flow</span>
               </div>
             </div>

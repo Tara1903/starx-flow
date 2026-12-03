@@ -170,8 +170,8 @@ export function CrmPipelineBoard({
   if (stages.length === 0) {
     return (
       <div className={cn(CONSOLE_PANEL, 'flex flex-col items-center justify-center py-12 text-center')}>
-        <p className="text-sm font-medium text-[#edf0ee]">Pipeline stages are initializing</p>
-        <p className="text-xs text-[#8c9890] mt-1">Refresh or add your first customer to populate stages.</p>
+        <p className="text-sm font-medium text-ink">Pipeline stages are initializing</p>
+        <p className="text-xs text-ink-muted mt-1">Refresh or add your first customer to populate stages.</p>
       </div>
     );
   }
@@ -181,36 +181,36 @@ export function CrmPipelineBoard({
       {/* Compact Forecast Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
         <div className={cn(CONSOLE_PANEL, 'p-4')}>
-          <p className="text-xs text-[#8c9890]">Total pipeline</p>
-          <p className="text-xl font-semibold text-[#edf0ee] mt-1">
+          <p className="text-xs text-ink-muted">Total pipeline</p>
+          <p className="text-xl font-semibold text-ink mt-1">
             €{Math.round(analytics?.totalPipelineValue || 0).toLocaleString()}
           </p>
-          <p className="text-[11px] text-[#a1aaa4] mt-0.5">
+          <p className="text-[11px] text-ink-secondary mt-0.5">
             {analytics?.openDealsCount || 0} active opportunities
           </p>
         </div>
         <div className={cn(CONSOLE_PANEL, 'p-4')}>
-          <p className="text-xs text-[#8c9890]">Weighted forecast</p>
-          <p className="text-xl font-semibold text-[#34d399] mt-1">
+          <p className="text-xs text-ink-muted">Weighted forecast</p>
+          <p className="text-xl font-semibold text-action-hover mt-1">
             €{Math.round(analytics?.weightedPipelineValue || 0).toLocaleString()}
           </p>
-          <p className="text-[11px] text-[#a1aaa4] mt-0.5">Probability-adjusted value</p>
+          <p className="text-[11px] text-ink-secondary mt-0.5">Probability-adjusted value</p>
         </div>
         <div className={cn(CONSOLE_PANEL, 'p-4')}>
-          <p className="text-xs text-[#8c9890]">Closed won revenue</p>
-          <p className="text-xl font-semibold text-[#edf0ee] mt-1">
+          <p className="text-xs text-ink-muted">Closed won revenue</p>
+          <p className="text-xl font-semibold text-ink mt-1">
             €{Math.round(analytics?.wonRevenue || 0).toLocaleString()}
           </p>
-          <p className="text-[11px] text-[#4cc38a] mt-0.5">
+          <p className="text-[11px] text-selected mt-0.5">
             {analytics?.wonDealsCount || 0} won deals
           </p>
         </div>
         <div className={cn(CONSOLE_PANEL, 'p-4')}>
-          <p className="text-xs text-[#8c9890]">Conversion & avg score</p>
-          <p className="text-xl font-semibold text-[#edf0ee] mt-1">
+          <p className="text-xs text-ink-muted">Conversion & avg score</p>
+          <p className="text-xl font-semibold text-ink mt-1">
             {analytics?.winRatePercent || 0}%
           </p>
-          <p className="text-[11px] text-[#a1aaa4] mt-0.5">
+          <p className="text-[11px] text-ink-secondary mt-0.5">
             Avg ICP fit score: {analytics?.averageLeadScore || 0}/100
           </p>
         </div>
@@ -244,18 +244,18 @@ export function CrmPipelineBoard({
               className={cn(
                 'w-[290px] sm:w-[308px] flex-shrink-0 rounded-2xl border p-3 flex flex-col gap-2.5 transition-colors duration-150',
                 isDropTarget
-                  ? 'bg-[#19201d] border-[#34d399]/50'
-                  : 'bg-[#0c100e] border-[#edf0ee]/[0.08]'
+                  ? 'bg-raised border-action-hover/50'
+                  : 'bg-canvas-alt border-divider'
               )}
             >
               {/* Column Header */}
               <div className="flex items-start justify-between gap-2 px-1 py-0.5">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-[#edf0ee] truncate">{stage.name}</span>
+                    <span className="text-xs font-medium text-ink truncate">{stage.name}</span>
                     <span className={CONSOLE_BADGE_MUTED}>{stageCards.length}</span>
                   </div>
-                  <div className="flex items-center gap-2 mt-1 tabular-nums text-[11px] text-[#8c9890]">
+                  <div className="flex items-center gap-2 mt-1 tabular-nums text-[11px] text-ink-muted">
                     <span>€{Math.round(stageTotal).toLocaleString()}</span>
                     <span>·</span>
                     <span>{stage.probability}% prob</span>
@@ -265,7 +265,7 @@ export function CrmPipelineBoard({
                   type="button"
                   onClick={() => onOpenNewDealModal(stage.id)}
                   title={`Add to ${stage.name}`}
-                  className="p-1.5 rounded-lg text-[#8c9890] hover:text-[#edf0ee] hover:bg-[#19201d] transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-raised transition-colors cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
@@ -274,8 +274,8 @@ export function CrmPipelineBoard({
               {/* Cards Stack */}
               <div className="space-y-2 min-h-[140px]">
                 {stageCards.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-[#edf0ee]/[0.07] py-8 px-3 text-center">
-                    <p className="text-[11px] text-[#8c9890]">Drop deal or customer here</p>
+                  <div className="rounded-xl border border-dashed border-divider py-8 px-3 text-center">
+                    <p className="text-[11px] text-ink-muted">Drop deal or customer here</p>
                   </div>
                 ) : (
                   stageCards.map((card) => {
@@ -293,7 +293,7 @@ export function CrmPipelineBoard({
                         }}
                         className={cn(
                           CONSOLE_SUBCARD,
-                          'p-3 bg-[#121715] hover:border-[#edf0ee]/20 transition-colors duration-150 group',
+                          'p-3 bg-surface hover:border-divider/20 transition-colors duration-150 group',
                           isMoving && 'opacity-60'
                         )}
                       >
@@ -303,21 +303,21 @@ export function CrmPipelineBoard({
                             onClick={() => onOpenLead(card.leadId)}
                             className="text-left min-w-0 flex-1 cursor-pointer"
                           >
-                            <p className="text-xs font-medium text-[#edf0ee] truncate group-hover:text-[#34d399] transition-colors">
+                            <p className="text-xs font-medium text-ink truncate group-hover:text-action-hover transition-colors">
                               {card.contactName}
                             </p>
                             {card.companyName && (
-                              <p className="text-[11px] text-[#a1aaa4] flex items-center gap-1 mt-0.5 truncate">
-                                <Building2 className="w-3 h-3 text-[#8c9890] flex-shrink-0" />
+                              <p className="text-[11px] text-ink-secondary flex items-center gap-1 mt-0.5 truncate">
+                                <Building2 className="w-3 h-3 text-ink-muted flex-shrink-0" />
                                 <span className="truncate">{card.companyName}</span>
                               </p>
                             )}
                           </button>
-                          <GripVertical className="w-3.5 h-3.5 text-[#8c9890] flex-shrink-0 cursor-grab" />
+                          <GripVertical className="w-3.5 h-3.5 text-ink-muted flex-shrink-0 cursor-grab" />
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-[#edf0ee]/[0.06] tabular-nums">
-                          <span className="text-xs font-semibold text-[#edf0ee]">
+                        <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-divider tabular-nums">
+                          <span className="text-xs font-semibold text-ink">
                             €{Math.round(card.value).toLocaleString()}
                           </span>
                           <div className="flex items-center gap-1.5">
@@ -340,10 +340,10 @@ export function CrmPipelineBoard({
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 mt-2 text-[11px] text-[#8c9890]">
+                        <div className="flex items-center justify-between gap-2 mt-2 text-[11px] text-ink-muted">
                           <div className="flex items-center gap-2 min-w-0">
-                            {card.phone && <Phone className="w-3 h-3 text-[#a1aaa4] flex-shrink-0" />}
-                            {card.email && <Mail className="w-3 h-3 text-[#a1aaa4] flex-shrink-0" />}
+                            {card.phone && <Phone className="w-3 h-3 text-ink-secondary flex-shrink-0" />}
+                            {card.email && <Mail className="w-3 h-3 text-ink-secondary flex-shrink-0" />}
                             <span className="truncate flex items-center gap-1">
                               <UserCheck className="w-3 h-3 flex-shrink-0" />
                               {ownerName ? ownerName.split(' ')[0] : 'Unassigned'}
@@ -357,7 +357,7 @@ export function CrmPipelineBoard({
                             className={cn(CONSOLE_INPUT, 'text-[10px] px-1.5 py-0.5 max-w-[105px] cursor-pointer')}
                           >
                             {stages.map((s) => (
-                              <option key={s.id} value={s.id} className="bg-[#0c100e]">
+                              <option key={s.id} value={s.id} className="bg-canvas-alt">
                                 {s.name}
                               </option>
                             ))}
@@ -374,9 +374,9 @@ export function CrmPipelineBoard({
       </div>
 
       {/* Quick Funnel Hint */}
-      <div className="flex items-center justify-between text-xs text-[#8c9890] px-1">
+      <div className="flex items-center justify-between text-xs text-ink-muted px-1">
         <span className="flex items-center gap-1.5">
-          <TrendingUp className="w-3.5 h-3.5 text-[#34d399]" />
+          <TrendingUp className="w-3.5 h-3.5 text-action-hover" />
           Drag any card across stages or click a customer name to open their 360° dossier drawer.
         </span>
         <span className="tabular-nums">{cards.length} visible items</span>

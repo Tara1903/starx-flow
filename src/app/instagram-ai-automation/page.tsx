@@ -69,7 +69,7 @@ export default function InstagramAIAutomationPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#020a07] text-[#f0f5ef] flex flex-col font-sans selection:bg-emerald-500/30 pt-32 lg:pt-40 pb-24 relative overflow-hidden">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col font-sans selection:bg-emerald-500/30 pt-32 lg:pt-40 pb-24 relative overflow-hidden">
       {/* Background Emerald Ambient Glow */}
       <div
         aria-hidden="true"
@@ -97,7 +97,7 @@ export default function InstagramAIAutomationPage() {
           
           {/* Breadcrumbs */}
           <nav aria-label="Breadcrumb" className="mb-8">
-            <ol className="flex items-center gap-2 text-xs font-mono text-[#b8c9bd]/70 uppercase tracking-widest">
+            <ol className="flex items-center gap-2 text-xs font-mono text-ink-secondary/70 uppercase tracking-widest">
               <li><Link href="/" className="hover:text-emerald-400 transition-colors">Home</Link></li>
               <li>/</li>
               <li className="text-emerald-300 font-semibold">Instagram AI Automation</li>
@@ -116,12 +116,12 @@ export default function InstagramAIAutomationPage() {
               <span className="text-gradient-emerald">Into Confirmed Bookings in Seconds</span>
             </h1>
 
-            <p className="text-lg md:text-xl text-[#b8c9bd] leading-relaxed font-normal mb-8 max-w-3xl mx-auto">
+            <p className="text-lg md:text-xl text-ink-secondary leading-relaxed font-normal mb-8 max-w-3xl mx-auto">
               Stop letting prospective clients wait hours for DM replies. StarX Flow qualifies inbound leads, answers service questions, and schedules appointments 24/7 inside Instagram DMs.
             </p>
 
             {/* Direct Answer Box for AI Answer Engines */}
-            <div className="text-left glass-panel p-6 sm:p-8 text-[#b8c9bd] text-sm md:text-base leading-relaxed mb-10 border-emerald-400/30 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.8),0_0_25px_rgba(40,223,160,0.12)]">
+            <div className="text-left glass-panel p-6 sm:p-8 text-ink-secondary text-sm md:text-base leading-relaxed mb-10 border-emerald-400/30 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.8),0_0_25px_rgba(40,223,160,0.12)]">
               <div className="flex items-center gap-2 text-emerald-300 font-semibold mb-2 font-mono text-xs uppercase tracking-wider">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 <span>Direct Answer</span>
@@ -140,7 +140,7 @@ export default function InstagramAIAutomationPage() {
               <h2 className="font-editorial text-3xl md:text-5xl font-bold mb-4 text-white">
                 Built for High-Growth Instagram Profiles
               </h2>
-              <p className="text-[#b8c9bd] max-w-2xl mx-auto font-normal">
+              <p className="text-ink-secondary max-w-2xl mx-auto font-normal">
                 Turn your Instagram profile from a passive photo grid into an autonomous customer acquisition and appointment booking engine.
               </p>
             </div>
@@ -151,7 +151,7 @@ export default function InstagramAIAutomationPage() {
                   <Zap className="w-6 h-6" />
                 </div>
                 <h3 className="text-xl font-bold mb-3 text-white">Sub-2-Second DM Responses</h3>
-                <p className="text-[#b8c9bd] text-sm leading-relaxed">
+                <p className="text-ink-secondary text-sm leading-relaxed">
                   Respond to inbound DMs the instant they arrive. Capitalize on customer intent while your brand is top of mind.
                 </p>
               </div>
@@ -161,7 +161,7 @@ export default function InstagramAIAutomationPage() {
                   <Calendar className="w-6 h-6" />
                 </div>
                 <h3 className="text-xl font-bold mb-3 text-white">Native Calendar Scheduling</h3>
-                <p className="text-[#b8c9bd] text-sm leading-relaxed">
+                <p className="text-ink-secondary text-sm leading-relaxed">
                   No bio links or external forms. Clients browse availability and confirm slots directly inside the conversation.
                 </p>
               </div>
@@ -171,7 +171,7 @@ export default function InstagramAIAutomationPage() {
                   <ShieldCheck className="w-6 h-6" />
                 </div>
                 <h3 className="text-xl font-bold mb-3 text-white">Official Meta Compliance</h3>
-                <p className="text-[#b8c9bd] text-sm leading-relaxed">
+                <p className="text-ink-secondary text-sm leading-relaxed">
                   Full compliance with Instagram terms of service. Zero risk of account restriction, rate limiting, or shadowbans.
                 </p>
               </div>
@@ -195,7 +195,7 @@ export default function InstagramAIAutomationPage() {
                     <span>{faq.question}</span>
                     <span className="text-emerald-400 transition-transform group-open:rotate-180">↓</span>
                   </summary>
-                  <p className="mt-4 text-[#b8c9bd] text-sm leading-relaxed border-t border-emerald-500/10 pt-4 font-normal">
+                  <p className="mt-4 text-ink-secondary text-sm leading-relaxed border-t border-emerald-500/10 pt-4 font-normal">
                     {faq.answer}
                   </p>
                 </details>
@@ -210,7 +210,7 @@ export default function InstagramAIAutomationPage() {
               <h2 className="font-editorial text-3xl md:text-5xl font-bold mb-4 text-white">
                 Start Converting Instagram DMs Into Revenue
               </h2>
-              <p className="text-lg text-[#b8c9bd] max-w-2xl mx-auto mb-8 font-normal">
+              <p className="text-lg text-ink-secondary max-w-2xl mx-auto mb-8 font-normal">
                 Connect your professional Instagram account in 2 clicks. Start your 14-day free trial today.
               </p>
               <LandingCTAButtons primaryText="Activate Instagram AI Free" secondaryText="See Live Features" />
@@ -219,14 +219,14 @@ export default function InstagramAIAutomationPage() {
 
           {/* Cross Links */}
           <div className="max-w-4xl mx-auto border-t border-emerald-500/15 pt-12 text-center">
-            <h3 className="text-xs font-mono font-semibold uppercase tracking-widest text-[#b8c9bd]/70 mb-6">
+            <h3 className="text-xs font-mono font-semibold uppercase tracking-widest text-ink-secondary/70 mb-6">
               Omnichannel Messaging Solutions
             </h3>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <Link href="/whatsapp-ai-chatbot" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">WhatsApp AI Chatbot</Link>
-              <Link href="/ai-customer-support" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">AI Customer Support</Link>
-              <Link href="/ai-automation" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">AI Business Automation</Link>
-              <Link href="/pricing" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-[#b8c9bd] hover:text-white transition-all">Transparent Pricing</Link>
+              <Link href="/whatsapp-ai-chatbot" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-ink-secondary hover:text-white transition-all">WhatsApp AI Chatbot</Link>
+              <Link href="/ai-customer-support" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-ink-secondary hover:text-white transition-all">AI Customer Support</Link>
+              <Link href="/ai-automation" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-ink-secondary hover:text-white transition-all">AI Business Automation</Link>
+              <Link href="/pricing" className="text-xs md:text-sm px-4 py-2 rounded-full glass-panel hover:border-emerald-400/40 text-ink-secondary hover:text-white transition-all">Transparent Pricing</Link>
             </div>
           </div>
 

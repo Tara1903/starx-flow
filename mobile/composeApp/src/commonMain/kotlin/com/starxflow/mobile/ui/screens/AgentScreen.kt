@@ -63,6 +63,7 @@ import com.starxflow.mobile.ui.components.StarXButton
 import com.starxflow.mobile.ui.components.StarXCard
 import com.starxflow.mobile.ui.components.StarXIconButton
 import com.starxflow.mobile.ui.components.StarXTextField
+import com.starxflow.mobile.ui.theme.LocalStarXColors
 import com.starxflow.mobile.ui.theme.StarXBlack
 import com.starxflow.mobile.ui.theme.StarXBorder
 import com.starxflow.mobile.ui.theme.StarXBorderEmerald
@@ -133,7 +134,7 @@ fun AgentScreen(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(20.dp))
-                    .background(Color(0x2610B981))
+                    .background(StarXGreen.copy(alpha = 0.15f))
                     .border(1.dp, StarXBorderEmerald, RoundedCornerShape(20.dp))
                     .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
@@ -191,7 +192,7 @@ fun AgentScreen(
                                         modifier = Modifier
                                             .size(36.dp)
                                             .clip(CircleShape)
-                                            .background(Color(0x2610B981)),
+                                            .background(StarXGreen.copy(alpha = 0.15f)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
@@ -334,10 +335,10 @@ fun AgentScreen(
                                 modifier = Modifier
                                     .size(42.dp)
                                     .clip(CircleShape)
-                                    .background(if (agent.isActive) Color(0x2610B981) else Color(0x14FFFFFF))
+                                    .background(if (agent.isActive) StarXGreen.copy(alpha = 0.15f) else LocalStarXColors.current.iconButtonFill)
                                     .border(
                                         1.dp,
-                                        if (agent.isActive) StarXBorderEmerald else Color(0x22FFFFFF),
+                                        if (agent.isActive) StarXBorderEmerald else StarXBorder,
                                         CircleShape
                                     ),
                                 contentAlignment = Alignment.Center

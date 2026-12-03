@@ -129,22 +129,22 @@ export function GlassModal({
             animate="visible"
             exit="exit"
             className={cn(
-              "relative w-full rounded-t-2xl sm:rounded-2xl bg-[#121715]/96 backdrop-blur-xl border border-[#edf0ee]/[0.12] shadow-[0_24px_80px_rgba(0,0,0,0.65)] overflow-y-auto max-h-[90vh] max-h-[90dvh] pb-[env(safe-area-inset-bottom)] sm:my-auto focus:outline-none",
+              "relative w-full rounded-t-2xl sm:rounded-2xl bg-surface/96 backdrop-blur-xl border border-divider/[0.12] shadow-[0_24px_80px_rgba(0,0,0,0.65)] overflow-y-auto max-h-[90vh] max-h-[90dvh] pb-[env(safe-area-inset-bottom)] sm:my-auto focus:outline-none",
               maxWidths[maxWidth],
               className
             )}
             style={{ WebkitBackdropFilter: "blur(12px)", backdropFilter: "blur(12px)" }}
           >
             {(title || !disableClose) && (
-              <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-[#edf0ee]/[0.08]">
+              <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-divider">
                 <div className="min-w-0 pr-4">
                   {title && (
-                    <h2 id={titleId} className="text-base font-semibold text-[#edf0ee] leading-snug">
+                    <h2 id={titleId} className="text-base font-semibold text-ink leading-snug">
                       {title}
                     </h2>
                   )}
                   {subtitle && (
-                    <p className="text-xs text-[#8c9890] mt-1">{subtitle}</p>
+                    <p className="text-xs text-ink-muted mt-1">{subtitle}</p>
                   )}
                 </div>
                 {!disableClose && (
@@ -152,7 +152,7 @@ export function GlassModal({
                     type="button"
                     onClick={onClose}
                     aria-label="Close modal"
-                    className="w-9 h-9 flex items-center justify-center rounded-lg bg-[#19201d] hover:bg-[#222b27] border border-[#edf0ee]/[0.08] text-[#a1aaa4] hover:text-[#edf0ee] transition-colors flex-shrink-0 cursor-pointer"
+                    className="w-9 h-9 flex items-center justify-center rounded-lg bg-raised hover:bg-raised border border-divider text-ink-secondary hover:text-ink transition-colors flex-shrink-0 cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>

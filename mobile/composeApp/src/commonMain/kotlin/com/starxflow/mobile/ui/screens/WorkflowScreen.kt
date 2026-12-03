@@ -158,7 +158,7 @@ private fun WorkflowFlowCard(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(CircleShape)
-                            .background(Color(0x1F10B981)),
+                            .background(StarXGreen.copy(alpha = 0.12f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(

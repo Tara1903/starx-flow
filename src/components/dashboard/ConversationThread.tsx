@@ -87,7 +87,7 @@ function renderStatusIndicator(msg: Message, channel?: string) {
 
   if (st === "sending") {
     return (
-      <span className="inline-flex items-center gap-1 text-[10px] text-[#8c9890]" title="Sending">
+      <span className="inline-flex items-center gap-1 text-[10px] text-ink-muted" title="Sending">
         <Clock className="w-3 h-3" />
       </span>
     );
@@ -121,20 +121,20 @@ function renderStatusIndicator(msg: Message, channel?: string) {
   }
   if (st === "read") {
     return (
-      <span className="inline-flex items-center gap-0.5 text-[#34d399]" title="Read by recipient">
+      <span className="inline-flex items-center gap-0.5 text-action-hover" title="Read by recipient">
         <CheckCheck className="w-3.5 h-3.5" />
       </span>
     );
   }
   if (st === "delivered") {
     return (
-      <span className="inline-flex items-center gap-0.5 text-[#a1aaa4]" title="Delivered to recipient">
+      <span className="inline-flex items-center gap-0.5 text-ink-secondary" title="Delivered to recipient">
         <CheckCheck className="w-3.5 h-3.5" />
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-0.5 text-[#8c9890]" title={channel === "Email" ? "Sent to email provider" : `Sent to ${channel || "WhatsApp"}`}>
+    <span className="inline-flex items-center gap-0.5 text-ink-muted" title={channel === "Email" ? "Sent to email provider" : `Sent to ${channel || "WhatsApp"}`}>
       <Check className="w-3.5 h-3.5" />
       {channel === "Email" && <span>Sent</span>}
     </span>
@@ -398,27 +398,27 @@ export function ConversationThread() {
   const icon = CHANNEL_ICON[channelKey] || <MessageCircle className="w-3.5 h-3.5" />;
 
   return (
-    <div className="flex-1 flex h-full min-w-0 bg-[#121715]">
+    <div className="flex-1 flex h-full min-w-0 bg-surface">
       <div className="flex-1 flex flex-col h-full relative select-none min-w-0">
         {/* Thread Header */}
-        <div className="px-4 py-3 border-b border-[#edf0ee]/[0.08] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="px-4 py-3 border-b border-divider flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => selectConversation(null)}
               aria-label="Back to thread list"
-              className="md:hidden text-[#a1aaa4] hover:text-[#edf0ee] p-1 rounded hover:bg-[#19201d] transition-colors cursor-pointer shrink-0"
+              className="md:hidden text-ink-secondary hover:text-ink p-1 rounded hover:bg-raised transition-colors cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
 
-            <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink-secondary shrink-0">
               <User className="w-4 h-4" strokeWidth={1.65} />
             </div>
 
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm font-medium text-[#edf0ee] truncate">
+                <h2 className="text-sm font-medium text-ink truncate">
                   {activeThread.customerName}
                 </h2>
                 <span className={CONSOLE_BADGE_MUTED}>
@@ -430,7 +430,7 @@ export function ConversationThread() {
                     className={cn(
                       "text-[10px] px-2 py-0.5 rounded-full border font-mono",
                       windowStatus.isOpen
-                        ? "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#4cc38a]"
+                        ? "bg-selected/10 border-selected/25 text-selected"
                         : channelKey !== "WhatsApp" && windowStatus.humanAgentEligible
                           ? "bg-amber-400/10 border-amber-400/25 text-amber-300"
                           : "bg-rose-400/10 border-rose-400/25 text-rose-300"
@@ -456,11 +456,11 @@ export function ConversationThread() {
                 )}
               </div>
 
-              <p className="text-xs text-[#8c9890] mt-0.5 flex items-center gap-1.5">
+              <p className="text-xs text-ink-muted mt-0.5 flex items-center gap-1.5">
                 <span
                   className={cn(
                     "w-1.5 h-1.5 rounded-full shrink-0",
-                    isHumanControl ? "bg-amber-400" : "bg-[#4cc38a]"
+                    isHumanControl ? "bg-amber-400" : "bg-selected"
                   )}
                 />
                 <span>{isHumanControl ? "Manual operator active" : "AI auto-reply active"}</span>
@@ -512,7 +512,7 @@ export function ConversationThread() {
               {isHumanControl ? (
                 <ShieldAlert className="w-3.5 h-3.5" />
               ) : (
-                <Bot className="w-3.5 h-3.5 text-[#a1aaa4]" />
+                <Bot className="w-3.5 h-3.5 text-ink-secondary" />
               )}
               <span className="hidden sm:inline">
                 {isHumanControl ? "Release to AI" : "Take over"}
@@ -600,14 +600,14 @@ export function ConversationThread() {
                 )}
               >
                 <div className="flex items-center gap-2 mb-1 px-1 select-none">
-                  <span className="text-[11px] text-[#8c9890]">
+                  <span className="text-[11px] text-ink-muted">
                     {isUser ? "Customer" : isAI ? "AI receptionist" : "Operator"}
                   </span>
                   {channelKey === "WhatsApp" && msg.external_message_id && (
                     <button
                       type="button"
                       onClick={() => setReplyingTo(msg)}
-                      className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-[10px] text-[#8c9890] hover:text-[#34d399] inline-flex items-center gap-0.5 transition-opacity cursor-pointer"
+                      className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-[10px] text-ink-muted hover:text-action-hover inline-flex items-center gap-0.5 transition-opacity cursor-pointer"
                       aria-label="Reply to this message"
                     >
                       <CornerUpLeft className="w-3 h-3" />
@@ -620,15 +620,15 @@ export function ConversationThread() {
                   className={cn(
                     "rounded-xl px-3.5 py-2.5 text-xs leading-relaxed border space-y-2",
                     isUser
-                      ? "bg-[#19201d] border-[#edf0ee]/[0.08] text-[#edf0ee]"
+                      ? "bg-raised border-divider text-ink"
                       : isAI
-                        ? "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#edf0ee]"
-                        : "bg-[#0d1210] border-[#edf0ee]/14 text-[#edf0ee]"
+                        ? "bg-selected/10 border-selected/25 text-ink"
+                        : "bg-surface border-divider/14 text-ink"
                   )}
                 >
                   {msg.reply_to_external_id && (
-                    <div className="pl-2 border-l-2 border-[#34d399]/50 text-[11px] text-[#a1aaa4] bg-black/20 rounded-r px-2 py-1">
-                      <span className="block text-[10px] text-[#34d399]/80 font-mono">Replying to message</span>
+                    <div className="pl-2 border-l-2 border-action-hover/50 text-[11px] text-ink-secondary bg-black/20 rounded-r px-2 py-1">
+                      <span className="block text-[10px] text-action-hover/80 font-mono">Replying to message</span>
                       <span className="line-clamp-1">{quotedTarget?.text || msg.reply_to_external_id}</span>
                     </div>
                   )}
@@ -665,7 +665,7 @@ export function ConversationThread() {
                               href={resolvedUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1.5 text-[#34d399] hover:underline"
+                              className="inline-flex items-center gap-1.5 text-action-hover hover:underline"
                             >
                               <MapPin className="w-3.5 h-3.5" />
                               <span>Open shared location</span>
@@ -678,9 +678,9 @@ export function ConversationThread() {
                             href={resolvedUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-black/30 border border-white/10 text-[#edf0ee] hover:border-[#34d399]/40"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-black/30 border border-white/10 text-ink hover:border-action-hover/40"
                           >
-                            <FileText className="w-3.5 h-3.5 text-[#34d399]" />
+                            <FileText className="w-3.5 h-3.5 text-action-hover" />
                             <span>{att.fileName || "Download attachment"}</span>
                           </a>
                         );
@@ -698,7 +698,7 @@ export function ConversationThread() {
                 </div>
 
                 <div className="flex items-center gap-1.5 mt-1 px-1">
-                  <span className="text-[11px] text-[#8c9890] font-mono">
+                  <span className="text-[11px] text-ink-muted font-mono">
                     {msg.timestamp}
                   </span>
                   {renderStatusIndicator(msg, activeThread.channel)}
@@ -710,15 +710,15 @@ export function ConversationThread() {
         </div>
 
         {/* Composer */}
-        <div className="p-4 border-t border-[#edf0ee]/[0.08] bg-[#0d1210] space-y-2.5">
+        <div className="p-4 border-t border-divider bg-surface space-y-2.5">
           {deliveryFeedback && (
-            <div className="flex items-center justify-between gap-2 text-[11px] text-[#4cc38a] bg-[#4cc38a]/10 border border-[#4cc38a]/25 px-3 py-1.5 rounded-lg">
+            <div className="flex items-center justify-between gap-2 text-[11px] text-selected bg-selected/10 border border-selected/25 px-3 py-1.5 rounded-lg">
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 {deliveryFeedback}
               </span>
               {draftSources.length > 0 && (
-                <span className="text-[#a1aaa4] font-mono">
+                <span className="text-ink-secondary font-mono">
                   Sources: {draftSources.slice(0, 2).join(", ")}
                 </span>
               )}
@@ -733,7 +733,7 @@ export function ConversationThread() {
                 className={cn(
                   "flex items-center justify-between gap-2 text-[11px] px-3 py-2 rounded-lg border",
                   windowStatus.humanAgentEligible && isHumanControl
-                    ? "bg-[#19201d] border-[#34d399]/35 text-[#4cc38a]"
+                    ? "bg-raised border-action-hover/35 text-selected"
                     : windowStatus.humanAgentEligible
                       ? "bg-amber-400/10 border-amber-400/30 text-amber-200"
                       : "bg-rose-400/10 border-rose-400/30 text-rose-200"
@@ -762,16 +762,16 @@ export function ConversationThread() {
             )}
 
           {replyingTo && (
-            <div className="flex items-center justify-between gap-2 text-[11px] bg-[#19201d] border border-[#34d399]/30 px-3 py-1.5 rounded-lg text-[#a1aaa4]">
+            <div className="flex items-center justify-between gap-2 text-[11px] bg-raised border border-action-hover/30 px-3 py-1.5 rounded-lg text-ink-secondary">
               <div className="flex items-center gap-2 min-w-0">
-                <CornerUpLeft className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
+                <CornerUpLeft className="w-3.5 h-3.5 text-action-hover shrink-0" />
                 <span className="truncate">Replying to: {replyingTo.text}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setReplyingTo(null)}
                 aria-label="Cancel reply"
-                className="text-[#8c9890] hover:text-white cursor-pointer"
+                className="text-ink-muted hover:text-white cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -779,8 +779,8 @@ export function ConversationThread() {
           )}
 
           {showTemplateBar && channelKey === "WhatsApp" && (
-            <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-lg bg-[#19201d] border border-[#edf0ee]/10">
-              <LayoutTemplate className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
+            <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-lg bg-raised border border-divider">
+              <LayoutTemplate className="w-3.5 h-3.5 text-action-hover shrink-0" />
               <select
                 aria-label="Select approved WhatsApp template"
                 value={selectedTemplate}
@@ -812,8 +812,8 @@ export function ConversationThread() {
                 className={cn(
                   "text-xs font-medium px-2.5 py-1 rounded-md transition-colors cursor-pointer border",
                   !isInternalMode
-                    ? "bg-[#19201d] text-[#edf0ee] border-[#34d399]/35"
-                    : "border-transparent text-[#8c9890] hover:text-[#edf0ee]"
+                    ? "bg-raised text-ink border-action-hover/35"
+                    : "border-transparent text-ink-muted hover:text-ink"
                 )}
               >
                 Customer reply
@@ -825,7 +825,7 @@ export function ConversationThread() {
                   "text-xs font-medium px-2.5 py-1 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer border",
                   isInternalMode
                     ? "bg-amber-400/10 text-amber-300 border-amber-400/25"
-                    : "border-transparent text-[#8c9890] hover:text-[#edf0ee]"
+                    : "border-transparent text-ink-muted hover:text-ink"
                 )}
               >
                 <Lock className="w-3 h-3" />
@@ -842,11 +842,11 @@ export function ConversationThread() {
                     className={cn(
                       CONSOLE_BTN_SECONDARY,
                       "h-7 px-2.5 text-[11px]",
-                      showTemplateBar && "border-[#34d399]/40 text-[#34d399]"
+                      showTemplateBar && "border-action-hover/40 text-action-hover"
                     )}
                     title="Send an approved WhatsApp template message"
                   >
-                    <LayoutTemplate className="w-3 h-3 text-[#34d399]" />
+                    <LayoutTemplate className="w-3 h-3 text-action-hover" />
                     <span>Templates</span>
                   </button>
                 )}
@@ -856,7 +856,7 @@ export function ConversationThread() {
                   className={cn(CONSOLE_BTN_SECONDARY, "h-7 px-2.5 text-[11px]")}
                   title="Insert self-service booking link"
                 >
-                  <CalendarPlus className="w-3 h-3 text-[#4cc38a]" />
+                  <CalendarPlus className="w-3 h-3 text-selected" />
                   <span>Booking link</span>
                 </button>
                 {!(
@@ -873,7 +873,7 @@ export function ConversationThread() {
                     {isDrafting ? (
                       <Loader2 className="w-3 h-3 animate-spin" />
                     ) : (
-                      <Sparkles className="w-3 h-3 text-[#34d399]" />
+                      <Sparkles className="w-3 h-3 text-action-hover" />
                     )}
                     <span>{isDrafting ? "Drafting..." : "AI Draft"}</span>
                   </button>

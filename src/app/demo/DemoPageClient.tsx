@@ -56,15 +56,15 @@ export function DemoPageClient() {
 
   if (successData) {
     return (
-      <div className="p-8 sm:p-12 rounded-3xl border border-emerald-400/30 bg-[#061a12]/80 text-center max-w-xl mx-auto shadow-[0_20px_50px_rgba(0,0,0,0.8),0_0_30px_rgba(40,223,160,0.15)]">
+      <div className="p-8 sm:p-12 rounded-3xl border border-emerald-400/30 bg-surface/80 text-center max-w-xl mx-auto shadow-[0_20px_50px_rgba(0,0,0,0.8),0_0_30px_rgba(40,223,160,0.15)]">
         <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center mx-auto mb-6 shadow-[0_0_20px_rgba(40,223,160,0.2)]">
           <CheckCircle className="w-8 h-8" />
         </div>
         <h2 className="font-editorial text-2xl md:text-3xl font-bold text-white mb-3">Demonstration Request Confirmed</h2>
-        <p className="text-sm text-[#b8c9bd] mb-6 leading-relaxed">
+        <p className="text-sm text-ink-secondary mb-6 leading-relaxed">
           {successData.message}
         </p>
-        <div className="p-4 rounded-xl bg-[#010804] border border-emerald-500/20 text-xs text-[#b8c9bd] mb-8 font-mono">
+        <div className="p-4 rounded-xl bg-canvas border border-emerald-500/20 text-xs text-ink-secondary mb-8 font-mono">
           Reference Code: <span className="text-emerald-300 font-bold">{successData.referenceId}</span>
         </div>
 
@@ -94,7 +94,7 @@ export function DemoPageClient() {
             id="demo-fullName" {...register("fullName")}
             placeholder="Alex Morgan"
             aria-invalid={!!errors.fullName}
-            className="w-full px-4 py-3 rounded-xl bg-[#0d1210] border border-emerald-500/25 text-white placeholder:text-[#8c9890] text-sm outline-none focus:border-emerald-400/60 focus:ring-1 focus:ring-emerald-400/40 transition-colors"
+            className="w-full px-4 py-3 rounded-xl bg-surface border border-emerald-500/25 text-white placeholder:text-ink-muted text-sm outline-none focus:border-emerald-400/60 focus:ring-1 focus:ring-emerald-400/40 transition-colors"
           />
           {errors.fullName && <p role="alert" className="text-xs text-red-400 mt-1.5 font-mono">{errors.fullName.message}</p>}
         </div>
@@ -109,7 +109,7 @@ export function DemoPageClient() {
             type="email"
             placeholder="alex@northsidestudio.com"
             aria-invalid={!!errors.workEmail}
-            className="w-full px-4 py-3 rounded-xl bg-[#0d1210] border border-emerald-500/25 text-white placeholder:text-[#8c9890] text-sm outline-none focus:border-emerald-400/60 focus:ring-1 focus:ring-emerald-400/40 transition-colors"
+            className="w-full px-4 py-3 rounded-xl bg-surface border border-emerald-500/25 text-white placeholder:text-ink-muted text-sm outline-none focus:border-emerald-400/60 focus:ring-1 focus:ring-emerald-400/40 transition-colors"
           />
           {errors.workEmail && <p role="alert" className="text-xs text-red-400 mt-1.5 font-mono">{errors.workEmail.message}</p>}
         </div>
@@ -125,7 +125,7 @@ export function DemoPageClient() {
             id="demo-businessName" {...register("businessName")}
             placeholder="Northside Studio & Co."
             aria-invalid={!!errors.businessName}
-            className="w-full px-4 py-3 rounded-xl bg-[#0d1210] border border-emerald-500/25 text-white placeholder:text-[#8c9890] text-sm outline-none focus:border-emerald-400/60 focus:ring-1 focus:ring-emerald-400/40 transition-colors"
+            className="w-full px-4 py-3 rounded-xl bg-surface border border-emerald-500/25 text-white placeholder:text-ink-muted text-sm outline-none focus:border-emerald-400/60 focus:ring-1 focus:ring-emerald-400/40 transition-colors"
           />
           {errors.businessName && <p role="alert" className="text-xs text-red-400 mt-1.5 font-mono">{errors.businessName.message}</p>}
         </div>
@@ -137,7 +137,7 @@ export function DemoPageClient() {
           </label>
           <select
             id="demo-businessType" {...register("businessType")}
-            className="w-full px-4 py-3 rounded-xl bg-[#0d1210] border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 transition-colors"
+            className="w-full px-4 py-3 rounded-xl bg-surface border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 transition-colors"
           >
             <option value="Beauty & Salons">Hair Salons &amp; Beauty Studios</option>
             <option value="Medical & Dental">Dental &amp; Aesthetic Clinics</option>
@@ -159,7 +159,7 @@ export function DemoPageClient() {
             id="demo-phone" {...register("phone")}
             placeholder="+1 (555) 234-5678"
             aria-invalid={!!errors.phone}
-            className="w-full px-4 py-3 rounded-xl bg-[#0d1210] border border-emerald-500/25 text-white placeholder:text-[#8c9890] text-sm outline-none focus:border-emerald-400/60 transition-colors"
+            className="w-full px-4 py-3 rounded-xl bg-surface border border-emerald-500/25 text-white placeholder:text-ink-muted text-sm outline-none focus:border-emerald-400/60 transition-colors"
           />
           {errors.phone && <p role="alert" className="text-xs text-red-400 mt-1.5 font-mono">{errors.phone.message}</p>}
         </div>
@@ -169,7 +169,7 @@ export function DemoPageClient() {
           <label htmlFor="demo-businessSize" className="block text-xs font-mono text-emerald-200/90 mb-1.5 uppercase tracking-wider whitespace-nowrap">Team Size</label>
           <select
             id="demo-businessSize" {...register("businessSize")}
-            className="w-full px-4 py-3 rounded-xl bg-[#0d1210] border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 transition-colors"
+            className="w-full px-4 py-3 rounded-xl bg-surface border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 transition-colors"
           >
             <option value="Solo (1 staff)">Solo Operator (1 staff)</option>
             <option value="2–5 staff">Small Team (2–5 staff)</option>
@@ -185,7 +185,7 @@ export function DemoPageClient() {
           <label htmlFor="demo-preferredContact" className="block text-xs font-mono text-emerald-200/90 mb-1.5 uppercase tracking-wider whitespace-nowrap">Preferred Contact</label>
           <select
             id="demo-preferredContact" {...register("preferredContact")}
-            className="w-full px-4 py-3 rounded-xl bg-[#0d1210] border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 transition-colors"
+            className="w-full px-4 py-3 rounded-xl bg-surface border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 transition-colors"
           >
             <option value="email">Email</option>
             <option value="whatsapp">WhatsApp</option>
@@ -200,7 +200,7 @@ export function DemoPageClient() {
           </label>
           <select
             id="demo-primaryNeed" {...register("primaryNeed")}
-            className="w-full px-4 py-3 rounded-xl bg-[#0d1210] border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 transition-colors"
+            className="w-full px-4 py-3 rounded-xl bg-surface border border-emerald-500/25 text-white text-sm outline-none focus:border-emerald-400/60 transition-colors"
           >
             <option value="WhatsApp AI Booking">Automate WhatsApp bookings</option>
             <option value="Missed Calls & Triage">Eliminate phone tag &amp; FAQ backlog</option>
@@ -217,9 +217,9 @@ export function DemoPageClient() {
           <input
             type="checkbox"
             {...register("consent")}
-            className="mt-1 w-4 h-4 rounded border-emerald-500/30 bg-[#010804] text-emerald-400 focus:ring-emerald-400/40"
+            className="mt-1 w-4 h-4 rounded border-emerald-500/30 bg-canvas text-emerald-400 focus:ring-emerald-400/40"
           />
-          <span className="text-xs text-[#b8c9bd] leading-relaxed">
+          <span className="text-xs text-ink-secondary leading-relaxed">
             I agree to receive a tailored product demonstration and follow-up from StarX Flow in accordance with the{" "}
             <a href="/privacy" className="text-emerald-400 underline hover:text-emerald-300" target="_blank" rel="noreferrer">
               Privacy Policy
@@ -249,7 +249,7 @@ export function DemoPageClient() {
         )}
       </button>
 
-      <div className="flex items-center justify-center gap-6 text-[11px] text-[#b8c9bd]/70 pt-2 font-mono">
+      <div className="flex items-center justify-center gap-6 text-[11px] text-ink-secondary/70 pt-2 font-mono">
         <span className="flex items-center gap-1.5">
           <Clock className="w-3.5 h-3.5 text-emerald-400" /> 15-Minute Tailored Walkthrough
         </span>

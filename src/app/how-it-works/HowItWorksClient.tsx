@@ -109,7 +109,7 @@ sharing feedback on Google helps our local staff immensely: [Review-Link]"`,
   ];
 
   return (
-    <div className="pt-32 lg:pt-40 pb-20 lg:pb-28 min-h-screen relative overflow-hidden bg-[#020a07] text-[#f0f5ef]">
+    <div className="pt-32 lg:pt-40 pb-20 lg:pb-28 min-h-screen relative overflow-hidden bg-canvas text-ink">
       {/* Background Emerald Ambient Glow */}
       <div
         aria-hidden="true"
@@ -131,7 +131,7 @@ sharing feedback on Google helps our local staff immensely: [Review-Link]"`,
       <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
         
         {/* Navigation Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="mb-10 text-xs font-mono text-[#b8c9bd]/70 uppercase tracking-widest flex items-center gap-2">
+        <nav aria-label="Breadcrumb" className="mb-10 text-xs font-mono text-ink-secondary/70 uppercase tracking-widest flex items-center gap-2">
           <Link href="/" className="hover:text-emerald-400 transition-colors">Home</Link>
           <span>/</span>
           <span className="text-emerald-300">How It Works</span>
@@ -147,7 +147,7 @@ sharing feedback on Google helps our local staff immensely: [Review-Link]"`,
             How StarX Flow operates. <br />
             <span className="text-gradient-emerald">From inbound message to calendar lock.</span>
           </h1>
-          <p className="text-lg md:text-xl text-[#b8c9bd] font-normal leading-relaxed max-w-3xl mx-auto">
+          <p className="text-lg md:text-xl text-ink-secondary font-normal leading-relaxed max-w-3xl mx-auto">
             Discover the technical pipeline that transforms conversational messaging on WhatsApp and Instagram into confirmed appointments with zero double-bookings.
           </p>
         </div>
@@ -162,7 +162,7 @@ sharing feedback on Google helps our local staff immensely: [Review-Link]"`,
               <h2 className="font-editorial text-xl md:text-2xl font-bold text-white mb-2">
                 Key Takeaway: The 5-Stage Automated Booking Lifecycle
               </h2>
-              <p className="text-sm md:text-base text-[#b8c9bd] leading-relaxed font-normal">
+              <p className="text-sm md:text-base text-ink-secondary leading-relaxed font-normal">
                 StarX Flow operates an event-driven automation lifecycle: <strong>(1) Inbound Ingestion</strong> validates Meta HMAC-SHA256 signatures and checks idempotency; <strong>(2) CRM Resolution</strong> identifies client history and tenant working hours; <strong>(3) AI Orchestration</strong> references private RAG knowledge documents to answer FAQs and check live provider availability; <strong>(4) Concurrency Locking</strong> writes atomic PostgreSQL exclusion locks and creates two-way calendar events in Google Calendar or Outlook; and <strong>(5) Post-Booking Lifecycle</strong> coordinates confirmations, reminders, and post-visit follow-ups.
               </p>
             </div>
@@ -189,7 +189,7 @@ sharing feedback on Google helps our local staff immensely: [Review-Link]"`,
                   <h3 className="font-editorial text-2xl md:text-3xl font-bold text-white tracking-tight">
                     {step.title}
                   </h3>
-                  <p className="text-sm md:text-base text-[#b8c9bd] font-normal leading-relaxed">
+                  <p className="text-sm md:text-base text-ink-secondary font-normal leading-relaxed">
                     {step.description}
                   </p>
                   <ul className="space-y-2.5 pt-2 text-xs md:text-sm text-emerald-100/90 font-medium">
@@ -203,8 +203,8 @@ sharing feedback on Google helps our local staff immensely: [Review-Link]"`,
                 </div>
 
                 {/* Right Technical Execution Snippet */}
-                <div className="lg:col-span-7 bg-[#010704]/90 rounded-2xl p-6 border border-emerald-500/25 font-mono text-xs text-[#b8c9bd] overflow-x-auto shadow-2xl">
-                  <div className="flex items-center justify-between pb-3 mb-4 border-b border-emerald-500/20 text-[#b8c9bd]/70">
+                <div className="lg:col-span-7 bg-canvas/90 rounded-2xl p-6 border border-emerald-500/25 font-mono text-xs text-ink-secondary overflow-x-auto shadow-2xl">
+                  <div className="flex items-center justify-between pb-3 mb-4 border-b border-emerald-500/20 text-ink-secondary/70">
                     <div className="flex items-center gap-2">
                       <Terminal size={14} className="text-emerald-400" />
                       <span>Pipeline Execution Trace</span>
@@ -229,7 +229,7 @@ sharing feedback on Google helps our local staff immensely: [Review-Link]"`,
           <h2 className="font-editorial text-2xl md:text-4xl font-bold text-white tracking-tight mb-4">
             The Intelligent Human Handoff Safeguard
           </h2>
-          <p className="text-sm md:text-base text-[#b8c9bd] font-normal leading-relaxed max-w-2xl mx-auto">
+          <p className="text-sm md:text-base text-ink-secondary font-normal leading-relaxed max-w-2xl mx-auto">
             Automation should never trap your customers in an endless loop. If a client expresses frustration, asks for a human manager, or mentions clinical urgency, StarX Flow immediately pauses automated AI responses, alerts your desktop and staff dashboard with an audible chime, and transitions the thread to manual human control.
           </p>
         </div>
@@ -240,7 +240,7 @@ sharing feedback on Google helps our local staff immensely: [Review-Link]"`,
             <h2 className="font-editorial text-3xl font-bold text-white tracking-tight mb-4">
               Technical Prerequisites &amp; API Constraints
             </h2>
-            <p className="text-[#b8c9bd] text-sm font-normal">
+            <p className="text-ink-secondary text-sm font-normal">
               Total transparency regarding third-party platform rules and protocol requirements.
             </p>
           </div>
@@ -248,19 +248,19 @@ sharing feedback on Google helps our local staff immensely: [Review-Link]"`,
           <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
             <div className="glass-panel p-6 rounded-2xl border-emerald-500/20">
               <h3 className="font-editorial text-lg font-bold text-white mb-2">Meta 24-Hour Window</h3>
-              <p className="text-xs text-[#b8c9bd] font-normal leading-relaxed">
+              <p className="text-xs text-ink-secondary font-normal leading-relaxed">
                 Under Meta business policies, free-form customer service messages can only be sent within 24 hours of the user&apos;s last inbound message. Beyond 24 hours, pre-approved Meta message templates are required.
               </p>
             </div>
             <div className="glass-panel p-6 rounded-2xl border-emerald-500/20">
               <h3 className="font-editorial text-lg font-bold text-white mb-2">Calendar Permission Scopes</h3>
-              <p className="text-xs text-[#b8c9bd] font-normal leading-relaxed">
+              <p className="text-xs text-ink-secondary font-normal leading-relaxed">
                 StarX Flow requires Calendars.ReadWrite permission on Google Calendar or Microsoft Outlook to read availability and insert event blocks with zero collisions.
               </p>
             </div>
             <div className="glass-panel p-6 rounded-2xl border-emerald-500/20">
               <h3 className="font-editorial text-lg font-bold text-white mb-2">Meta Phone Number Rules</h3>
-              <p className="text-xs text-[#b8c9bd] font-normal leading-relaxed">
+              <p className="text-xs text-ink-secondary font-normal leading-relaxed">
                 To connect a phone number to the WhatsApp Cloud API, that number must not be currently registered on the personal or standard WhatsApp Business mobile app.
               </p>
             </div>
@@ -272,7 +272,7 @@ sharing feedback on Google helps our local staff immensely: [Review-Link]"`,
           <h2 className="font-editorial text-3xl sm:text-5xl font-bold text-white mb-5 tracking-tight leading-tight">
             Ready to deploy your autonomous front desk?
           </h2>
-          <p className="text-lg text-[#b8c9bd] mb-9 max-w-2xl mx-auto leading-relaxed font-normal">
+          <p className="text-lg text-ink-secondary mb-9 max-w-2xl mx-auto leading-relaxed font-normal">
             Connect WhatsApp and your calendar to manage inquiries, bookings, and follow-ups.
           </p>
           <button
