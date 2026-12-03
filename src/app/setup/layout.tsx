@@ -15,6 +15,11 @@ export default function SetupLayout({ children }: { children: React.ReactNode })
   const { isLoggedIn, isLoading: authLoading, user } = useAuthStore();
   const { isComplete, isFetching, fetchOnboarding, currentStep, steps } = useOnboardingStore();
 
+  const isChannelConfigRoute =
+    location === '/setup/whatsapp' ||
+    location === '/setup/instagram' ||
+    location === '/setup/sms';
+
   const [loadedUser, setLoadedUser] = React.useState<string | null>(null);
   useEffect(() => {
     // 1. If auth is loading, wait
@@ -43,8 +48,9 @@ export default function SetupLayout({ children }: { children: React.ReactNode })
       return;
     }
 
-    // 5. If onboarding is complete, they shouldn't be here (unless they are reviewing, but let's redirect them to dashboard)
-    if (isComplete || (user && user.onboardingComplete)) {
+    // 5. If onboarding is complete, redirect general onboarding routes to dashboard,
+    // while permitting direct access to channel configuration pages linked from Settings.
+    if (!isChannelConfigRoute && (isComplete || (user && user.onboardingComplete))) {
       router.push('/dashboard');
       return;
     }
@@ -58,10 +64,16 @@ export default function SetupLayout({ children }: { children: React.ReactNode })
         router.push('/setup/account');
       }
     }
-  }, [isComplete, isFetching, currentStep, location, authLoading, router, loadedUser, user, steps]);
+  }, [isComplete, isFetching, currentStep, location, authLoading, router, loadedUser, user, steps, isChannelConfigRoute]);
 
   // Loading state
-  if (authLoading || isFetching || !user || loadedUser !== user.id || isComplete || user.onboardingComplete) {
+  if (
+    authLoading ||
+    isFetching ||
+    !user ||
+    loadedUser !== user.id ||
+    (!isChannelConfigRoute && (isComplete || user.onboardingComplete))
+  ) {
     return (
       <div className="flex h-screen w-screen flex-col items-center justify-center bg-[#020a07] text-[#f0f5ef]">
         <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
