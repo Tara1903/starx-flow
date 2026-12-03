@@ -234,7 +234,8 @@ data class WorkspaceSettingsProfile(
     val leadEnrichment: Boolean = true,
     val selfTuning: Boolean = true,
     val googleReviewUrl: String = "",
-    val widgetGreeting: String = ""
+    val widgetGreeting: String = "",
+    val plan: String? = null
 )
 
 @Serializable

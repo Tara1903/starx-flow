@@ -650,7 +650,8 @@ data class FullSettingsProfileDto(
     val leadEnrichment: Boolean = true,
     val selfTuning: Boolean = true,
     val googleReviewUrl: String? = null,
-    val widgetGreeting: String? = null
+    val widgetGreeting: String? = null,
+    val plan: String? = null
 )
 
 @Serializable

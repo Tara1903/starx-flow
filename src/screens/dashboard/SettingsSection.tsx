@@ -49,6 +49,8 @@ export function SettingsSection() {
   const [businessType, setBusinessType] = useState(user?.businessType || "Salon");
   const [googleReviewUrl, setGoogleReviewUrl] = useState("");
   const [allowedOriginsText, setAllowedOriginsText] = useState("");
+  const [workspaceTrialEnd, setWorkspaceTrialEnd] = useState<string | null>(null);
+  const [usagePlan, setUsagePlan] = useState<string | null>(null);
   const [usageMetrics, setUsageMetrics] = useState<
     Record<string, { currentUsage: number; limit: number; percentUsed: number }>
   >({});
@@ -77,7 +79,7 @@ export function SettingsSection() {
   const [issuedIntakeLink, setIssuedIntakeLink] = useState<string | null>(null);
   const [viewedSubmission, setViewedSubmission] = useState<any | null>(null);
 
-  const isBillingAdmin = !user?.role || user.role.toLowerCase() !== "agent";
+  const isBillingAdmin = user?.role?.toLowerCase() === "owner";
 
   const notify = (type: "success" | "error" | "info", message: string) => {
     setActionNotice({ type, message });
@@ -108,7 +110,7 @@ export function SettingsSection() {
   };
 
   const handleSubscriptionMutation = async (
-    action: "upgrade" | "cancel" | "resume",
+    action: "upgrade" | "downgrade" | "cancel" | "resume",
     options?: { planId?: string; cancelMode?: "scheduled" | "immediate" },
   ) => {
     const key = options?.planId ? `${action}:${options.planId}` : action;
@@ -195,16 +197,19 @@ export function SettingsSection() {
               businessName?: string;
               businessType?: string;
               googleReviewUrl?: string;
+              trialEndsAt?: string | null;
               allowedWidgetOrigins?: string[];
             };
           }>("/api/settings/profile"),
           crmFetch<{
             success: boolean;
+            plan?: { id: string };
             summary?: { metrics?: Record<string, { currentUsage: number; limit: number; percentUsed: number }> };
           }>("/api/usage/summary"),
         ]);
         if (profRes.ok && profRes.data?.profile) {
           const p = profRes.data.profile;
+          setWorkspaceTrialEnd(p.trialEndsAt || null);
           if (p.name) setName(p.name);
           if (p.businessName) setBusinessName(p.businessName);
           if (p.businessType) setBusinessType(p.businessType);
@@ -214,6 +219,7 @@ export function SettingsSection() {
           }
         }
         if (usageRes.ok && usageRes.data?.summary?.metrics) {
+          setUsagePlan(usageRes.data.plan?.id || null);
           setUsageMetrics(usageRes.data.summary.metrics);
         }
       } catch {
@@ -906,14 +912,20 @@ export function SettingsSection() {
 
           {/* Subscription Plan & Commercial Limits */}
           {(() => {
-            const activePlanId = user?.plan || subscription?.planId || "free";
+            const activePlanId = usagePlan || user?.plan || "free";
             const activePlan = getPlanById(activePlanId);
             const activeCycle: BillingCycle = subscription?.billingCycle === "annual" ? "annual" : "monthly";
             const hasActiveCreemSub = Boolean(
               subscription?.billingProvider === "creem" &&
               subscription?.providerSubscriptionId &&
-              ["active", "trialing", "paused"].includes(subscription.status),
+              ["active", "trialing", "paused", "past_due", "unpaid", "incomplete"].includes(subscription.status),
             );
+            const needsPayment = ["past_due", "unpaid", "incomplete"].includes(subscription?.status || "");
+            const trialEnd = subscription?.status === "trialing" ? subscription.trialEnd : workspaceTrialEnd;
+            const trialStatus = trialEnd && Date.parse(trialEnd) <= Date.now()
+              ? "Trial ended"
+              : trialEnd ? `Trial ends ${new Date(trialEnd).toLocaleDateString()}` : null;
+            const canChangePlan = !subscription?.cancelAtPeriodEnd && ["active", "trialing"].includes(subscription?.status || "");
             return (
           <div className={cn(CONSOLE_PANEL, "space-y-4")}>
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#edf0ee]/[0.08]">
@@ -947,7 +959,10 @@ export function SettingsSection() {
                 <span className={CONSOLE_BADGE_LIVE}>
                   {subscription?.cancelAtPeriodEnd
                     ? "Cancels at period end"
-                    : subscription?.status || "Active trial"}
+                    : needsPayment ? "Payment needs attention"
+                    : (!subscription || ["trial", "trialing"].includes(subscription.status)) && trialStatus
+                      ? trialStatus
+                      : subscription?.status || "Free plan"}
                 </span>
               </div>
             </div>
@@ -1033,7 +1048,7 @@ export function SettingsSection() {
 
             <PermissionGate
               allowed={isBillingAdmin}
-              reason="Admin or Owner role required to modify plans or open the billing portal"
+              reason="Only workspace owners can manage billing"
             >
               <div className={cn("flex flex-wrap items-center justify-between gap-3 pt-3 border-t", CONSOLE_DIVIDER)}>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1041,6 +1056,7 @@ export function SettingsSection() {
                     const tier = getPlanById(tierId);
                     const priceLabel = billingCycle === "annual" ? `$${tier.annualPrice}/yr` : `$${tier.price}/mo`;
                     const isSamePlanAndCycle = activePlan.id === tierId && activeCycle === billingCycle;
+                    const action = tier.price < getPlanById(subscription?.planId).price ? "downgrade" : "upgrade";
                     return (
                       <GlassButton
                         key={tierId}
@@ -1048,14 +1064,14 @@ export function SettingsSection() {
                         size="sm"
                         onClick={() =>
                           hasActiveCreemSub
-                            ? handleSubscriptionMutation("upgrade", { planId: tierId })
+                            ? handleSubscriptionMutation(action, { planId: tierId })
                             : handleCheckout(tierId)
                         }
                         isLoading={
-                          checkoutLoading === tierId || subscriptionActionLoading === `upgrade:${tierId}`
+                          checkoutLoading === tierId || subscriptionActionLoading === `${action}:${tierId}`
                         }
                         loadingText="Processing..."
-                        disabled={!isBillingAdmin || checkoutLoading !== null || subscriptionActionLoading !== null || isSamePlanAndCycle}
+                        disabled={!isBillingAdmin || checkoutLoading !== null || subscriptionActionLoading !== null || isSamePlanAndCycle || (hasActiveCreemSub && !canChangePlan)}
                       >
                         {hasActiveCreemSub ? `Switch to ${tier.name} (${priceLabel})` : `Upgrade to ${tier.name} (${priceLabel})`}
                       </GlassButton>
@@ -1073,7 +1089,7 @@ export function SettingsSection() {
                       Cancel at period end
                     </GlassButton>
                   )}
-                  {hasActiveCreemSub && subscription?.status === "paused" && (
+                  {hasActiveCreemSub && (subscription?.status === "paused" || subscription?.cancelAtPeriodEnd) && (
                     <GlassButton
                       variant="secondary"
                       size="sm"
@@ -1082,7 +1098,7 @@ export function SettingsSection() {
                       loadingText="Resuming..."
                       disabled={!isBillingAdmin || subscriptionActionLoading !== null}
                     >
-                      Resume subscription
+                      {subscription?.cancelAtPeriodEnd ? "Keep subscription" : "Resume subscription"}
                     </GlassButton>
                   )}
                 </div>
@@ -1095,7 +1111,7 @@ export function SettingsSection() {
                   disabled={!isBillingAdmin || portalLoading}
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Manage Invoices & Billing</span>
+                  <span>{needsPayment ? "Update payment details" : "Manage invoices and billing"}</span>
                 </GlassButton>
               </div>
             </PermissionGate>
@@ -1107,7 +1123,7 @@ export function SettingsSection() {
                   <span className="text-[11px] text-[#8c9890]">{invoices.length} record{invoices.length === 1 ? "" : "s"}</span>
                 </div>
                 <div className="space-y-1.5">
-                  {invoices.slice(0, 5).map((inv) => (
+                  {invoices.map((inv) => (
                     <div key={inv.id} className="flex items-center justify-between text-xs py-1 border-b border-[#edf0ee]/[0.05] last:border-b-0">
                       <span className="text-[#edf0ee] font-mono">
                         ${inv.amount.toFixed(2)} {inv.currency} · {inv.status}

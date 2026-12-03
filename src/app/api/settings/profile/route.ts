@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { normalizePlanId } from '@/lib/plans';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
@@ -67,6 +68,8 @@ export async function GET(req: NextRequest) {
       organizationId: rawOrg,
       userId,
       role: auth.session.role,
+      plan: null as string | null,
+      trialEndsAt: null as string | null,
     };
 
     if (!isSupabaseAdminConfigured || !isValidUuid(userId)) {
@@ -81,13 +84,19 @@ export async function GET(req: NextRequest) {
         .eq('id', userId)
         .maybeSingle(),
       orgId
-        ? supabaseAdmin.from('organizations').select('id, name, settings').eq('id', orgId).maybeSingle()
+        ? supabaseAdmin.from('organizations').select('id, name, settings, plan, created_at').eq('id', orgId).maybeSingle()
         : Promise.resolve({ data: null }),
     ]);
 
+    if ('error' in orgRes && orgRes.error) throw orgRes.error;
     const prof = profRes.data as any;
     const org = orgRes.data as any;
     const orgSettings = (org?.settings || {}) as Record<string, any>;
+    const plan = org ? normalizePlanId(org.plan) : null;
+    const createdAt = Date.parse(org?.created_at || '');
+    const trialEndsAt = plan === 'free' && Number.isFinite(createdAt)
+      ? new Date(createdAt + 14 * 86_400_000).toISOString()
+      : null;
 
     return NextResponse.json({
       success: true,
@@ -105,6 +114,8 @@ export async function GET(req: NextRequest) {
         organizationId: org?.id || rawOrg,
         userId,
         role: auth.session.role,
+        plan,
+        trialEndsAt,
       },
     });
   } catch (err) {

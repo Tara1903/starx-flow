@@ -15,7 +15,7 @@ export type SubscriptionStatus =
   | 'revoked'
   | 'incomplete';
 
-export type SubscriptionAction = 'upgrade' | 'cancel' | 'pause' | 'resume';
+export type SubscriptionAction = 'upgrade' | 'downgrade' | 'cancel' | 'pause' | 'resume';
 
 export interface BillingWorkspaceActor {
   userId: string;
@@ -32,6 +32,7 @@ export interface CheckoutRequestInput {
   successUrl?: string;
   originUrl?: string;
   discountCode?: string;
+  requestId?: string;
 }
 
 export interface CheckoutSessionResult {

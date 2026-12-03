@@ -2,14 +2,22 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { renderPaymentReceiptEmail } from '@/lib/email/templates';
 import { ResendEmailAdapter } from '@/lib/integrations/email/resendEmailAdapter';
-import { CANONICAL_PLANS, getPlanByCreemProductId, normalizePlanId, normalizeBillingCycle, type BillingCycle, type PaidPlanTier } from '@/lib/plans';
+import { CANONICAL_PLANS, getPlanByCreemProductId, type BillingCycle, type PaidPlanTier } from '@/lib/plans';
 import {
+  getCreemTransaction,
+  resolveCreemConfig,
   resolvePlanFromCreemProduct,
   verifyCreemWebhookSignature,
   type CreemProduct,
   type CreemTransaction,
 } from './creemClient';
 import type { SubscriptionStatus } from './types';
+
+const SUBSCRIPTION_EVENTS = new Set([
+  'subscription.active', 'subscription.paid', 'subscription.update', 'subscription.trialing',
+  'subscription.scheduled_cancel', 'subscription.canceled', 'subscription.expired',
+  'subscription.paused', 'subscription.past_due', 'subscription.unpaid',
+]);
 
 interface CreemWebhookEnvelope {
   id?: string;
@@ -27,6 +35,10 @@ function asRecord(val: unknown): Record<string, unknown> | null {
 
 function asString(val: unknown): string | null {
   return typeof val === 'string' && val.trim().length > 0 ? val.trim() : null;
+}
+
+function idOf(value: unknown): string | null {
+  return asString(value) || asString(asRecord(value)?.id);
 }
 
 function asNumber(val: unknown): number | null {
@@ -64,7 +76,7 @@ function extractCustomerInfo(obj: Record<string, unknown>): {
 }
 
 function mapCreemStatus(eventType: string, rawStatus: string | null): {
-  status: SubscriptionStatus;
+  status: SubscriptionStatus | null;
   cancelAtPeriodEnd: boolean;
 } {
   const normalized = (rawStatus || '').toLowerCase();
@@ -74,6 +86,9 @@ function mapCreemStatus(eventType: string, rawStatus: string | null): {
   }
   if (eventType === 'subscription.canceled' || normalized === 'canceled' || normalized === 'cancelled') {
     return { status: 'cancelled', cancelAtPeriodEnd: false };
+  }
+  if (eventType === 'subscription.expired' && normalized === 'active') {
+    return { status: 'past_due', cancelAtPeriodEnd: false };
   }
   if (eventType === 'subscription.expired' || normalized === 'expired') {
     return { status: 'expired', cancelAtPeriodEnd: false };
@@ -90,19 +105,25 @@ function mapCreemStatus(eventType: string, rawStatus: string | null): {
   if (eventType === 'subscription.trialing' || normalized === 'trialing') {
     return { status: 'trialing', cancelAtPeriodEnd: false };
   }
-  return { status: 'active', cancelAtPeriodEnd: false };
+  if (normalized === 'incomplete') return { status: 'incomplete', cancelAtPeriodEnd: false };
+  if (normalized === 'active' || eventType === 'subscription.paid' || eventType === 'subscription.active') {
+    return { status: 'active', cancelAtPeriodEnd: false };
+  }
+  return { status: null, cancelAtPeriodEnd: false };
 }
 
 async function resolveWorkspaceOwnershipFromExistingSubscription(
   providerSubscriptionId: string | null,
 ): Promise<{ organizationId: string | null; userId: string | null }> {
   if (!providerSubscriptionId) return { organizationId: null, userId: null };
-  const { data } = await supabaseAdmin
+  const { data, error } = await supabaseAdmin
     .from('subscriptions')
     .select('organization_id, user_id')
+    .eq('billing_provider', 'creem')
     .eq('provider_subscription_id', providerSubscriptionId)
     .maybeSingle();
 
+  if (error) throw error;
   return {
     organizationId: asString(data?.organization_id),
     userId: asString(data?.user_id),
@@ -111,7 +132,6 @@ async function resolveWorkspaceOwnershipFromExistingSubscription(
 
 async function resolvePlanDetails(
   productField: unknown,
-  metadata: Record<string, unknown> | null,
 ): Promise<{
   productId: string | null;
   planId: PaidPlanTier | null;
@@ -146,18 +166,6 @@ async function resolvePlanDetails(
     };
   }
 
-  const metaPlan = metadata ? normalizePlanId(asString(metadata.plan_id)) : 'free';
-  const metaCycle = normalizeBillingCycle(metadata ? asString(metadata.billing_cycle) : null);
-  if (metaPlan !== 'free') {
-    const plan = CANONICAL_PLANS[metaPlan];
-    return {
-      productId,
-      planId: metaPlan,
-      billingCycle: metaCycle,
-      productPriceMinor: productPriceMinor ?? (metaCycle === 'annual' ? plan.annualPriceInCents : plan.priceInCents),
-    };
-  }
-
   return { productId, planId: null, billingCycle: 'monthly', productPriceMinor };
 }
 
@@ -185,6 +193,9 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
     return NextResponse.json({ received: false, error: 'Malformed JSON webhook payload' }, { status: 400 });
   }
 
+  if (!envelope || typeof envelope !== 'object') {
+    return NextResponse.json({ received: false, error: 'Malformed webhook envelope' }, { status: 400 });
+  }
   const eventType = asString(envelope.eventType) || asString(envelope.type);
   const object = asRecord(envelope.object);
   const eventId = asString(envelope.id);
@@ -193,68 +204,106 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
     return NextResponse.json({ received: false, error: 'Missing required webhook fields' }, { status: 400 });
   }
 
-  const fallbackNow = new Date().toISOString();
-  const eventAt = toIsoTimestamp(envelope.created_at, fallbackNow);
+  let mode: 'test' | 'live';
+  try {
+    mode = resolveCreemConfig().mode;
+  } catch {
+    return NextResponse.json({ received: false, error: 'Creem billing is disabled' }, { status: 503 });
+  }
 
-  const { data: claimRows, error: claimError } = await supabaseAdmin.rpc('claim_billing_webhook_event', {
+  const providerMode = asString(object.mode) || asString(asRecord(object.subscription)?.mode);
+  if (providerMode && (mode === 'live' ? !['prod', 'live', 'production'].includes(providerMode) : !['test', 'sandbox'].includes(providerMode))) {
+    return NextResponse.json({ received: false, error: 'Webhook environment mismatch' }, { status: 403 });
+  }
+  const eventAt = toIsoTimestamp(envelope.created_at, '');
+  if (!eventAt) {
+    return NextResponse.json({ received: false, error: 'Missing provider event timestamp' }, { status: 400 });
+  }
+
+  const { data: claimRows, error: claimError } = await supabaseAdmin.rpc('claim_creem_webhook_event', {
     p_event_id: eventId,
-    p_provider: 'creem',
     p_event_type: eventType,
   });
-
   if (claimError) {
-    console.error('[Creem Webhook] Failed to claim event idempotency lock.');
     return NextResponse.json({ received: false, error: 'Could not claim billing webhook event' }, { status: 503 });
   }
 
-  const claimResult = Array.isArray(claimRows) ? claimRows[0] : claimRows;
-  if (!claimResult?.claimed) {
-    return NextResponse.json({ received: true, duplicate: true }, { status: 200 });
+  const claim = claimRows?.[0];
+  if (!claim?.claim_token) {
+    return claim?.current_status === 'processed'
+      ? NextResponse.json({ received: true, duplicate: true })
+      : NextResponse.json({ received: false, error: 'Billing webhook is already in progress' }, { status: 503 });
   }
 
-  const markEventProcessed = async () => {
-    await supabaseAdmin
-      .from('billing_webhook_events')
-      .update({ status: 'processed', processed_at: new Date().toISOString(), error_message: null })
-      .eq('event_id', eventId);
+  const finish = async (message: string | null) => {
+    const { data, error } = await supabaseAdmin.rpc('finish_creem_webhook_event', {
+      p_event_id: eventId,
+      p_claim_token: claim.claim_token,
+      p_error: message,
+    });
+    if (error || data !== true) throw new Error('Could not finish billing webhook claim');
   };
-
-  const markEventFailed = async (errMsg: string) => {
-    await supabaseAdmin
-      .from('billing_webhook_events')
-      .update({ status: 'failed', error_message: errMsg.slice(0, 500) })
-      .eq('event_id', eventId);
-  };
+  const markEventProcessed = () => finish(null);
+  const markEventFailed = (message: string) => finish(message);
 
   try {
     if (eventType === 'refund.created' || eventType === 'dispute.created') {
-      const targetStatus = eventType === 'refund.created' ? 'refunded' : 'disputed';
-      const txObj = asRecord(object.transaction);
-      const orderId =
-        asString(object.order_id) ||
-        asString(asRecord(object.order)?.id) ||
-        asString(object.transaction_id) ||
-        asString(txObj?.order) ||
-        asString(txObj?.id);
-
-      if (orderId) {
-        await supabaseAdmin
-          .from('invoices')
-          .update({ status: targetStatus })
-          .eq('provider_order_id', orderId)
-          .eq('billing_provider', 'creem');
+      const tx = asRecord(object.transaction);
+      const transactionId = asString(tx?.id) || asString(object.transaction_id) || asString(object.transaction);
+      const subscriptionId = asString(asRecord(object.subscription)?.id) || asString(object.subscription);
+      const orderId = asString(object.order_id) || asString(asRecord(object.order)?.id) ||
+        asString(tx?.order) || asString(asRecord(tx?.order)?.id);
+      if (eventType === 'refund.created' && asString(object.status) && object.status !== 'succeeded') {
+        await markEventProcessed();
+        return NextResponse.json({ received: true, ignored: true, eventType });
       }
+      const targetStatus = eventType === 'dispute.created' ? 'disputed'
+        : tx?.status === 'partially_refunded' ? 'partially_refunded' : 'refunded';
+      const reconcile = (resolvedOrderId: string | null) => supabaseAdmin.rpc('reconcile_creem_invoice_status', {
+        p_order_id: resolvedOrderId,
+        p_transaction_id: transactionId,
+        p_subscription_id: subscriptionId,
+        p_status: targetStatus,
+        p_refund_minor: tx?.status === 'refunded' ? null : asNumber(object.refund_amount) ?? asNumber(object.amount),
+      });
+
+      let result = await reconcile(orderId);
+      if (!result.error && result.data === 'missing' && transactionId) {
+        const tx = await getCreemTransaction(transactionId);
+        const remoteOrderId = idOf(tx.order) || orderId || transactionId;
+        const remoteSubscriptionId = idOf(tx.subscription) || subscriptionId;
+        if (remoteSubscriptionId && tx.id === transactionId && (!subscriptionId || subscriptionId === remoteSubscriptionId)) {
+          const owner = await resolveWorkspaceOwnershipFromExistingSubscription(remoteSubscriptionId);
+          const paidAmount = asNumber(tx.amount_paid);
+          if (owner.organizationId && owner.userId && paidAmount !== null && tx.currency) {
+            const written = await supabaseAdmin.rpc('record_verified_billing_order', {
+              p_provider: 'creem', p_order_id: remoteOrderId, p_invoice_id: tx.id,
+              p_user_id: owner.userId, p_organization_id: owner.organizationId,
+              p_provider_subscription_id: remoteSubscriptionId, p_total_minor: paidAmount,
+              p_currency: tx.currency.toUpperCase(), p_paid_at: toIsoTimestamp(tx.created_at, eventAt),
+              p_receipt_url: null,
+            });
+            if (written.error || !['recorded', 'duplicate'].includes(written.data?.status)) {
+              throw new Error('Could not reconcile the original Creem invoice');
+            }
+            result = await reconcile(remoteOrderId);
+          }
+        } else if (tx.type === 'payment' && !remoteSubscriptionId) {
+          await markEventProcessed();
+          return NextResponse.json({ received: true, ignored: true, eventType });
+        }
+      }
+      if (result.error || result.data !== 'applied') throw new Error('Creem adjustment is waiting for its invoice');
 
       await markEventProcessed();
-      return NextResponse.json({ received: true, eventType, status: targetStatus }, { status: 200 });
+      return NextResponse.json({ received: true, eventType, status: targetStatus });
     }
 
     const isCheckoutCompleted = eventType === 'checkout.completed';
-    const isSubscriptionEvent = eventType.startsWith('subscription.');
-
+    const isSubscriptionEvent = SUBSCRIPTION_EVENTS.has(eventType);
     if (!isCheckoutCompleted && !isSubscriptionEvent) {
       await markEventProcessed();
-      return NextResponse.json({ received: true, ignored: true, eventType }, { status: 202 });
+      return NextResponse.json({ received: true, ignored: true, eventType });
     }
 
     const checkoutSubscription = isCheckoutCompleted ? asRecord(object.subscription) : null;
@@ -268,15 +317,19 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
       (isCheckoutCompleted ? asString(object.subscription) : null) ||
       asString(object.subscription_id);
 
-    const { customerId, customerEmail, customerName } = extractCustomerInfo(subscriptionObj || object);
+    if (!providerSubscriptionId) {
+      await markEventProcessed();
+      return NextResponse.json({ received: true, ignored: true, eventType });
+    }
+    const { customerId, customerEmail, customerName } = extractCustomerInfo(
+      subscriptionObj?.customer ? subscriptionObj : object,
+    );
     const planDetails = await resolvePlanDetails(
       subscriptionObj?.product ?? object.product,
-      metadata,
     );
 
     if (!planDetails.planId) {
-      await markEventProcessed();
-      return NextResponse.json({ received: true, ignored: true, reason: 'Unmapped product' }, { status: 202 });
+      throw new Error('Creem subscription product is missing from the approved catalog');
     }
 
     const metaOrgId =
@@ -299,22 +352,17 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
       return NextResponse.json({ received: false, error: reason }, { status: 422 });
     }
 
-    const rawSubStatus = asString(subscriptionObj?.status) || (isCheckoutCompleted ? 'active' : null);
+    const rawSubStatus = asString(subscriptionObj?.status);
     const { status: mappedStatus, cancelAtPeriodEnd } = mapCreemStatus(eventType, rawSubStatus);
+    if (!mappedStatus) throw new Error('Creem subscription status is missing or unsupported');
 
-    const periodStart = toIsoTimestamp(
-      subscriptionObj?.current_period_start_date,
-      eventAt,
-    );
-    const periodEndFallback = new Date(
-      new Date(periodStart).getTime() + (planDetails.billingCycle === 'annual' ? 365 : 30) * 86_400_000,
-    ).toISOString();
+    const periodStart = toIsoTimestamp(subscriptionObj?.current_period_start_date, '') || null;
     const periodEnd = toIsoTimestamp(
       subscriptionObj?.current_period_end_date ?? subscriptionObj?.next_transaction_date,
-      periodEndFallback,
-    );
+      '',
+    ) || null;
     const cancelAtRaw = subscriptionObj?.canceled_at ?? (cancelAtPeriodEnd ? periodEnd : null);
-    const cancelAt = cancelAtRaw ? toIsoTimestamp(cancelAtRaw, periodEnd) : null;
+    const cancelAt = cancelAtRaw ? toIsoTimestamp(cancelAtRaw, periodEnd || eventAt) : null;
 
     const amountMinor = planDetails.productPriceMinor ?? 0;
 
@@ -345,6 +393,7 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
         return NextResponse.json({ received: false, error: 'Failed to apply subscription state' }, { status: 500 });
       }
 
+      if (applyResult === 'subscription_conflict') throw new Error('Another Creem subscription is linked to this workspace');
       if (applyResult === 'ownership_mismatch' || applyResult === 'invalid') {
         await markEventFailed(`Subscription rejected: ${applyResult}`);
         return NextResponse.json(
@@ -356,49 +405,39 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
 
     // Record paid order / receipt for initial checkout or subscription renewal
     const orderRec = asRecord(object.order);
-    const txRec = (asRecord(object.last_transaction) || asRecord(subscriptionObj?.last_transaction)) as CreemTransaction | null;
-    const shouldRecordOrder =
-      eventType === 'subscription.paid' ||
-      (isCheckoutCompleted && (Boolean(orderRec) || Boolean(txRec)));
+    let txRec = (asRecord(object.last_transaction) || asRecord(subscriptionObj?.last_transaction)) as CreemTransaction | null;
+    const transactionId = asString(txRec?.id) || idOf(orderRec?.transaction) || asString(subscriptionObj?.last_transaction_id);
+    const shouldRecordOrder = eventType === 'subscription.paid' ||
+      (isCheckoutCompleted && mappedStatus !== 'trialing' &&
+        (orderRec?.status === 'paid' || asNumber(orderRec?.amount_paid) !== null));
 
     if (shouldRecordOrder) {
-      const orderId =
-        asString(orderRec?.id) ||
-        asString(txRec?.order) ||
-        asString(txRec?.id) ||
-        asString(subscriptionObj?.last_transaction_id) ||
-        (isCheckoutCompleted ? asString(object.id) : null) ||
-        eventId;
-
-      const txCurrency = (
-        asString(orderRec?.currency) ||
-        asString(txRec?.currency) ||
-        'USD'
-      ).toUpperCase();
-
-      const paidMinorRaw =
-        asNumber(orderRec?.amount_paid) ??
-        asNumber(orderRec?.total_amount) ??
-        asNumber(orderRec?.amount) ??
-        asNumber(txRec?.amount_paid) ??
-        asNumber(txRec?.amount) ??
-        amountMinor;
+      if (eventType === 'subscription.paid' && !txRec && transactionId) {
+        txRec = await getCreemTransaction(transactionId);
+        if (txRec.id !== transactionId || (idOf(txRec.subscription) && idOf(txRec.subscription) !== providerSubscriptionId)) {
+          throw new Error('Creem transaction did not match the subscription');
+        }
+      }
+      const orderId = asString(orderRec?.id) || idOf(txRec?.order) || transactionId;
+      const txCurrency = (asString(txRec?.currency) || asString(orderRec?.currency) || '').toUpperCase();
+      const paidMinorRaw = asNumber(txRec?.amount_paid) ?? asNumber(orderRec?.amount_paid) ??
+        (orderRec?.status === 'paid' ? asNumber(orderRec.amount) : null);
 
       const receiptUrl =
         asString(orderRec?.receipt_url) ||
         asString(object.receipt_url) ||
         null;
 
-      if (txCurrency !== 'USD' || paidMinorRaw === null || paidMinorRaw < 0) {
+      if (!orderId || txCurrency !== 'USD' || paidMinorRaw === null || paidMinorRaw < 0) {
         await markEventFailed('Invalid invoice currency or amount on Creem paid event.');
         return NextResponse.json({ received: false, error: 'Invalid paid order currency or amount' }, { status: 422 });
       }
 
       const paidAt = toIsoTimestamp(orderRec?.created_at ?? txRec?.created_at, eventAt);
-      const { error: orderErr } = await supabaseAdmin.rpc('record_verified_billing_order', {
+      const { data: orderResult, error: orderErr } = await supabaseAdmin.rpc('record_verified_billing_order', {
         p_provider: 'creem',
         p_order_id: orderId,
-        p_invoice_id: asString(txRec?.id) || orderId,
+        p_invoice_id: transactionId || orderId,
         p_user_id: userId,
         p_organization_id: organizationId,
         p_provider_subscription_id: providerSubscriptionId,
@@ -408,8 +447,8 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
         p_receipt_url: receiptUrl,
       });
 
-      if (orderErr) {
-        await markEventFailed(orderErr.message || 'record_verified_billing_order failed');
+      if (orderErr || !['recorded', 'duplicate'].includes(orderResult?.status)) {
+        await markEventFailed(orderErr?.message || 'record_verified_billing_order failed');
         return NextResponse.json({ received: false, error: 'Failed to record billing order' }, { status: 500 });
       }
 
@@ -423,14 +462,14 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
           billingPeriod: planDetails.billingCycle,
           transactionId: orderId,
           invoiceUrl: receiptUrl || undefined,
-          nextBillingDate: new Date(periodEnd).toLocaleDateString('en-US', {
+          nextBillingDate: periodEnd ? new Date(periodEnd).toLocaleDateString('en-US', {
             year: 'numeric',
             month: 'long',
             day: 'numeric',
-          }),
+          }) : undefined,
         });
         const resend = new ResendEmailAdapter();
-        resend
+        await resend
           .sendEmail({
             organizationId,
             to: customerEmail,
@@ -445,6 +484,12 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
       }
     }
 
+    const checkoutRequest = isCheckoutCompleted ? asString(object.request_id) : null;
+    if (checkoutRequest && /^[0-9a-f-]{36}$/i.test(checkoutRequest)) {
+      const { error } = await supabaseAdmin.from('creem_workspace_checkouts').delete()
+        .eq('organization_id', organizationId).eq('mode', mode).eq('request_id', checkoutRequest);
+      if (error) throw error;
+    }
     await markEventProcessed();
     return NextResponse.json({ received: true, duplicate: false, eventType }, { status: 200 });
   } catch (err: unknown) {

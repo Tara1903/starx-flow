@@ -2,8 +2,16 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 
-const ALLOWED_PLANS = new Set(['free', 'starter', 'growth', 'pro', 'enterprise']);
-const ALLOWED_STATUSES = new Set(['active', 'trial', 'trialing', 'inactive', 'paused', 'canceled', 'cancelled', 'churned']);
+const PLANS: Record<string, string> = { free: 'Free Trial', starter: 'Starter', growth: 'Growth', pro: 'Pro' };
+const MANUAL_STATUSES: Record<string, string> = { Active: 'active', Trial: 'trial', Inactive: 'paused', Churned: 'cancelled' };
+const MANAGED = new Set(['active', 'trialing', 'past_due', 'paused', 'unpaid', 'incomplete']);
+
+function statusLabel(status: string) {
+  if (status === 'trial' || status === 'trialing') return 'Trial';
+  if (status === 'past_due' || status === 'unpaid' || status === 'incomplete') return 'Payment due';
+  if (status === 'cancelled' || status === 'canceled' || status === 'expired') return 'Churned';
+  return status === 'active' ? 'Active' : 'Inactive';
+}
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -59,16 +67,48 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Failed to retrieve clients' }, { status: 500 });
     }
 
-    // 2. Fetch all subscriptions to get live plans
-    const { data: subscriptions } = await supabaseAdmin
-      .from('subscriptions')
-      .select('user_id, plan_id, status, created_at, updated_at');
+    if (!profiles?.length) return NextResponse.json({ clients: [] });
+    const memberships = await supabaseAdmin
+      .from('organization_members')
+      .select('user_id, organization_id, organizations(id, name, plan)')
+      .eq('role', 'owner')
+      .in('user_id', profiles.map((profile) => profile.id));
+    if (memberships.error) throw memberships.error;
 
-    const subMap = new Map<string, { plan_id: string; status: string }>();
-    if (subscriptions) {
-      for (const s of subscriptions) {
-        subMap.set(s.user_id, { plan_id: s.plan_id, status: s.status });
-      }
+    const workspaceIds = [...new Set(memberships.data.map((row) => row.organization_id))];
+    const subscriptions = workspaceIds.length ? await supabaseAdmin
+      .from('subscriptions')
+      .select('organization_id, plan_id, status, billing_provider, provider_subscription_id')
+      .in('organization_id', workspaceIds)
+      .order('updated_at', { ascending: false }) : { data: [], error: null };
+    if (subscriptions.error) throw subscriptions.error;
+
+    const latestByWorkspace = new Map<string, NonNullable<typeof subscriptions.data>[number]>();
+    for (const sub of subscriptions.data || []) {
+      const previous = latestByWorkspace.get(sub.organization_id);
+      const managed = sub.billing_provider === 'creem' && MANAGED.has(sub.status);
+      const previousManaged = previous?.billing_provider === 'creem' && MANAGED.has(previous.status);
+      if (!previous || (managed && !previousManaged)) latestByWorkspace.set(sub.organization_id, sub);
+    }
+
+    const workspacesByOwner = new Map<string, Array<{
+      id: string; name: string; plan: string; status: string; billingPlan: string; providerManaged: boolean;
+    }>>();
+    for (const row of memberships.data) {
+      const org = (Array.isArray(row.organizations) ? row.organizations[0] : row.organizations);
+      if (!org) continue;
+      const subscription = latestByWorkspace.get(org.id);
+      const workspaces = workspacesByOwner.get(row.user_id) || [];
+      workspaces.push({
+        id: org.id,
+        name: org.name,
+        plan: PLANS[org.plan] || 'Free Trial',
+        billingPlan: PLANS[subscription?.plan_id] || PLANS[org.plan] || 'Free Trial',
+        status: subscription ? statusLabel(subscription.status) : 'Active',
+        providerManaged: Boolean(subscription?.billing_provider === 'creem' && subscription.provider_subscription_id &&
+          MANAGED.has(subscription.status)),
+      });
+      workspacesByOwner.set(row.user_id, workspaces);
     }
 
     // 3. Fetch real workflows per user
@@ -106,23 +146,8 @@ export async function GET(request: Request) {
 
     // 5. Assemble complete client objects with real metrics
     const clients = (profiles || []).map((row) => {
-      const sub = subMap.get(row.id);
-      const rawPlan = (sub?.plan_id || '').toLowerCase().trim();
-      let planName = 'Free Trial';
-      if (rawPlan === 'starter') planName = 'Starter';
-      else if (rawPlan === 'growth') planName = 'Growth';
-      else if (rawPlan === 'pro' || rawPlan === 'professional') planName = 'Pro';
-      else if (rawPlan === 'enterprise') planName = 'Enterprise';
-      else if (rawPlan === 'free' || rawPlan === 'trial' || rawPlan === 'trialing') planName = 'Free Trial';
-      else if (rawPlan) planName = rawPlan.charAt(0).toUpperCase() + rawPlan.slice(1);
-
-      const rawStatus = (sub?.status || 'active').toLowerCase().trim();
-      let statusName = 'Active';
-      if (rawStatus === 'active') statusName = 'Active';
-      else if (rawStatus === 'trial' || rawStatus === 'trialing') statusName = 'Trial';
-      else if (rawStatus === 'inactive' || rawStatus === 'paused') statusName = 'Inactive';
-      else if (rawStatus === 'canceled' || rawStatus === 'churned') statusName = 'Churned';
-
+      const billingWorkspaces = workspacesByOwner.get(row.id) || [];
+      const workspace = billingWorkspaces.length === 1 ? billingWorkspaces[0] : null;
       const execInfo = executionMap.get(row.id);
       const userWorkflows = workflowCountMap.get(row.id) || 0;
       const userExecutions = execInfo?.count || 0;
@@ -145,8 +170,9 @@ export async function GET(request: Request) {
         ownerName: row.owner_name || 'Owner',
         email: row.email || '',
         phone: row.phone || '',
-        plan: planName,
-        status: statusName,
+        plan: workspace?.plan || (billingWorkspaces.length > 1 ? 'Multiple workspaces' : 'Free Trial'),
+        status: workspace?.status || 'Active',
+        billingWorkspaces,
         role: row.role || 'user',
         signupDate: row.created_at ? new Date(row.created_at).toISOString().slice(0, 10) : '',
         lastActive: lastActiveFormatted,
@@ -173,49 +199,28 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
-    const body = await request.json();
-    const { id, plan, status } = body;
-
-    if (!id || typeof id !== 'string' || !UUID_RE.test(id)) {
-      return NextResponse.json({ error: 'Valid client ID is required' }, { status: 400 });
+    const { id, organizationId, plan, status } = await request.json().catch(() => ({})) || {};
+    if (typeof id !== 'string' || !UUID_RE.test(id) ||
+        typeof organizationId !== 'string' || !UUID_RE.test(organizationId)) {
+      return NextResponse.json({ error: 'Select a valid client workspace.' }, { status: 400 });
     }
-
-    if (plan) {
-      let normalizedPlan = String(plan).toLowerCase().trim();
-      let subStatus = 'active';
-      if (normalizedPlan.includes('trial') || normalizedPlan.includes('free')) {
-        normalizedPlan = 'free';
-        subStatus = 'trial';
-      } else if (normalizedPlan === 'professional') {
-        normalizedPlan = 'pro';
-      }
-
-      if (!ALLOWED_PLANS.has(normalizedPlan)) {
-        return NextResponse.json({ error: 'Invalid subscription plan' }, { status: 400 });
-      }
-
-      await supabaseAdmin
-        .from('subscriptions')
-        .upsert(
-          {
-            user_id: id,
-            plan_id: normalizedPlan,
-            status: subStatus,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'user_id' }
-        );
+    const planId = typeof plan === 'string' ? Object.keys(PLANS).find((key) => PLANS[key] === plan) : undefined;
+    const nextStatus = typeof status === 'string' && Object.hasOwn(MANUAL_STATUSES, status) ? MANUAL_STATUSES[status] : null;
+    if ((!planId && !nextStatus) || (plan && !planId) || (status && !nextStatus)) {
+      return NextResponse.json({ error: 'Select a valid subscription plan or status.' }, { status: 400 });
     }
-
-    if (status) {
-      const normalizedStatus = String(status).toLowerCase().trim();
-      if (!ALLOWED_STATUSES.has(normalizedStatus)) {
-        return NextResponse.json({ error: 'Invalid subscription status' }, { status: 400 });
-      }
-      await supabaseAdmin
-        .from('subscriptions')
-        .update({ status: normalizedStatus })
-        .eq('user_id', id);
+    const { data, error } = await supabaseAdmin.rpc('set_manual_workspace_billing', {
+      p_organization_id: organizationId,
+      p_owner_id: id,
+      p_plan: planId || null,
+      p_status: planId ? (planId === 'free' ? 'trial' : 'active') : nextStatus,
+    });
+    if (error) throw error;
+    if (data !== 'applied') {
+      const message = data === 'provider_managed'
+        ? 'This subscription is managed by Creem. Use the Creem dashboard to update it.'
+        : 'The selected workspace could not be updated.';
+      return NextResponse.json({ error: message }, { status: data === 'not_found' ? 404 : 409 });
     }
 
     return NextResponse.json({ success: true }, { status: 200 });
@@ -245,6 +250,13 @@ export async function DELETE(request: Request) {
 
     if (auth.user && id === auth.user.id) {
       return NextResponse.json({ error: 'Cannot delete currently authenticated admin account' }, { status: 400 });
+    }
+
+    const history = await supabaseAdmin.from('subscriptions').select('id')
+      .eq('user_id', id).not('provider_subscription_id', 'is', null).limit(1).maybeSingle();
+    if (history.error) throw history.error;
+    if (history.data) {
+      return NextResponse.json({ error: 'This client has provider billing history. Use the account deletion workflow.' }, { status: 409 });
     }
 
     // Cascade delete profile and subscriptions

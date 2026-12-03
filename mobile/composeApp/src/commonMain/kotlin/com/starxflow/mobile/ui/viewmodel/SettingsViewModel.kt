@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.data.network.UpdateSettingsProfileRequest
@@ -32,13 +33,16 @@ class SettingsViewModel(
     private val _uiState = MutableStateFlow(SettingsUiState(isLoading = true))
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
+    private var loadJob: Job? = null
+
     init {
         loadAll()
     }
 
     fun loadAll() {
         _uiState.value = _uiState.value.copy(isLoading = true, error = null)
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             val profileRes = authRepository.getSettingsProfile()
             val workspacesRes = authRepository.listWorkspaces()
             _uiState.value = _uiState.value.copy(

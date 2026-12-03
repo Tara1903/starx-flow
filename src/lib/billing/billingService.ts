@@ -8,8 +8,17 @@ import {
 } from '@/lib/plans';
 import {
   CreemApiError,
+  resolveCreemConfig,
   creemBillingAdapter,
+  cancelCreemSubscription,
+  getCreemCheckout,
   getCreemSubscription,
+  ensureCreemProduct,
+  isCreemHostedUrl,
+  pauseCreemSubscription,
+  resumeCreemSubscription,
+  upgradeCreemSubscription,
+  type CreemSubscriptionObject,
   listCreemTransactions,
 } from './creemClient';
 import type {
@@ -19,6 +28,7 @@ import type {
   PortalSessionResult,
   SubscriptionActionInput,
   SubscriptionActionResult,
+  SubscriptionStatus,
 } from './types';
 
 export class BillingAccessError extends Error {
@@ -54,6 +64,8 @@ export async function verifyBillingWorkspaceAdmin(
   return { organizationId, role };
 }
 
+const MANAGED_SUBSCRIPTION_STATES = ['active', 'trialing', 'past_due', 'paused', 'unpaid', 'incomplete'];
+
 export async function startWorkspaceCheckout(params: {
   actor: BillingWorkspaceActor;
   planId: string;
@@ -74,14 +86,60 @@ export async function startWorkspaceCheckout(params: {
     throw new BillingAccessError('A verified account email address is required for checkout.', 400);
   }
 
-  return creemBillingAdapter.createCheckout({
-    planId: normalizedPlan as PaidPlanTier,
-    billingCycle,
-    actor: params.actor,
-    successUrl: params.successUrl,
-    originUrl: params.originUrl,
-    discountCode: params.discountCode,
-  });
+  const { mode } = resolveCreemConfig();
+  const planId = normalizedPlan as PaidPlanTier;
+  const product = await ensureCreemProduct(planId, billingCycle);
+  const { organizationId, userId } = params.actor;
+  const discountCode = params.discountCode?.trim() || null;
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { data: pending, error } = await supabaseAdmin.rpc('reserve_creem_workspace_checkout', {
+      p_organization_id: organizationId, p_user_id: userId, p_mode: mode,
+      p_product_id: product.id, p_discount_code: discountCode,
+    });
+    if (error) throw error;
+    if (!pending?.request_id) {
+      throw new BillingAccessError('Manage or recover the existing workspace subscription before starting checkout.', 409);
+    }
+    const reservation = supabaseAdmin.from('creem_workspace_checkouts');
+    if (pending.checkout_id) {
+      const checkout = await getCreemCheckout(pending.checkout_id);
+      if (checkout.id !== pending.checkout_id || checkout.request_id !== pending.request_id) {
+        throw new BillingAccessError('Creem returned an unexpected checkout session.', 502);
+      }
+      if (['expired', 'canceled', 'cancelled', 'failed'].includes(checkout.status)) {
+        const removed = await reservation.delete().eq('organization_id', organizationId).eq('mode', mode)
+          .eq('request_id', pending.request_id);
+        if (removed.error) throw removed.error;
+        continue;
+      }
+      if (checkout.status === 'pending' && pending.user_id === userId &&
+          pending.product_id === product.id && pending.discount_code === discountCode &&
+          isCreemHostedUrl(checkout.checkout_url)) {
+        return { checkoutId: checkout.id, url: checkout.checkout_url, productId: product.id, planId, billingCycle, mode };
+      }
+    } else if (pending.user_id === userId && pending.product_id === product.id && pending.discount_code === discountCode) {
+      let checkout: CheckoutSessionResult;
+      try {
+        checkout = await creemBillingAdapter.createCheckout({
+          planId, billingCycle, actor: params.actor, successUrl: params.successUrl,
+          originUrl: params.originUrl, discountCode: discountCode || undefined, requestId: pending.request_id,
+        });
+      } catch (err) {
+        if (err instanceof CreemApiError && [400, 401, 403, 404, 422].includes(err.status)) {
+          await reservation.delete().eq('organization_id', organizationId).eq('mode', mode)
+            .eq('request_id', pending.request_id).is('checkout_id', null);
+        }
+        throw err;
+      }
+      const saved = await reservation.update({ checkout_id: checkout.checkoutId })
+        .eq('organization_id', organizationId).eq('mode', mode).eq('request_id', pending.request_id);
+      if (saved.error) throw saved.error;
+      return checkout;
+    }
+    throw new BillingAccessError('This workspace already has a checkout in progress.', 409);
+  }
+  throw new BillingAccessError('The previous checkout ended. Start a new checkout.', 409);
 }
 
 export async function openWorkspaceBillingPortal(actor: BillingWorkspaceActor): Promise<PortalSessionResult> {
@@ -91,6 +149,7 @@ export async function openWorkspaceBillingPortal(actor: BillingWorkspaceActor): 
     .from('subscriptions')
     .select('id, billing_provider, provider_customer_id')
     .eq('organization_id', actor.organizationId)
+    .eq('user_id', actor.userId)
     .eq('billing_provider', 'creem')
     .not('provider_customer_id', 'is', null)
     .order('updated_at', { ascending: false })
@@ -130,179 +189,95 @@ export async function mutateWorkspaceSubscription(
 
   const { data: sub, error } = await supabaseAdmin
     .from('subscriptions')
-    .select('id, user_id, billing_provider, provider_subscription_id, provider_customer_id, plan_id, billing_cycle, status, amount, current_period_start, current_period_end, provider_event_at')
+    .select('user_id, provider_subscription_id, provider_customer_id, provider_product_id, plan_id, billing_cycle')
     .eq('organization_id', input.actor.organizationId)
     .eq('billing_provider', 'creem')
     .not('provider_subscription_id', 'is', null)
+    .in('status', MANAGED_SUBSCRIPTION_STATES)
     .order('updated_at', { ascending: false })
     .limit(1)
     .maybeSingle();
-
-  if (error || !sub?.provider_subscription_id) {
-    throw new BillingAccessError(
-      'No active Creem subscription was found for this workspace.',
-      404,
-    );
+  if (error) throw error;
+  if (!sub?.provider_subscription_id) {
+    throw new BillingAccessError('No manageable Creem subscription was found for this workspace.', 404);
   }
 
   const subId = sub.provider_subscription_id as string;
-  const currentCycle: BillingCycle = normalizeBillingCycle(sub.billing_cycle as string | null);
-  const currentPlan = normalizePlanId(sub.plan_id as string | null);
+  const currentPlan = normalizePlanId(sub.plan_id);
+  const currentCycle = normalizeBillingCycle(sub.billing_cycle);
+  const isPlanChange = input.action === 'upgrade' || input.action === 'downgrade';
+  const plan = isPlanChange ? input.targetPlanId : currentPlan;
+  const cycle = isPlanChange ? input.billingCycle || currentCycle : currentCycle;
+  if (!plan || plan === 'free') {
+    throw new BillingAccessError('A paid subscription plan is required.', 400);
+  }
 
-  async function syncMutatedSubscriptionState(params: {
-    productId: string | null;
-    planId: string;
-    billingCycle: BillingCycle;
-    status: string;
-    periodStart: string | null;
-    periodEnd: string | null;
-    cancelAt: string | null;
-    cancelAtPeriodEnd: boolean;
-  }): Promise<void> {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const { data: latestRow } = await supabaseAdmin
-        .from('subscriptions')
-        .select('provider_event_at')
-        .eq('id', sub!.id)
-        .maybeSingle();
+  const before = await getCreemSubscription(subId);
+  if (before.id !== subId) throw new BillingAccessError('Creem returned an unexpected subscription.', 502);
+  if (isPlanChange && !['active', 'trialing'].includes(before.status)) {
+    throw new BillingAccessError('Restore the current subscription before changing plans.', 409);
+  }
 
-      const prevMs = latestRow?.provider_event_at ? Date.parse(String(latestRow.provider_event_at)) : 0;
-      const nowIso = new Date(Math.max(Date.now(), Number.isFinite(prevMs) ? prevMs + 1 : 0)).toISOString();
+  let result: CreemSubscriptionObject;
+  switch (input.action) {
+    case 'upgrade':
+    case 'downgrade':
+      result = plan === currentPlan && cycle === currentCycle
+        ? before
+        : await upgradeCreemSubscription(subId, plan, cycle);
+      break;
+    case 'cancel':
+      result = await cancelCreemSubscription(subId, input.cancelMode || 'scheduled');
+      break;
+    case 'pause':
+      result = await pauseCreemSubscription(subId);
+      break;
+    case 'resume':
+      result = before.status === 'active' ? before : await resumeCreemSubscription(subId);
+      break;
+  }
 
-      const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc('apply_verified_billing_subscription', {
-        p_provider: 'creem',
-        p_provider_subscription_id: subId,
-        p_organization_id: input.actor.organizationId,
-        p_user_id: sub!.user_id,
-        p_provider_customer_id: sub!.provider_customer_id,
-        p_provider_product_id: params.productId,
-        p_plan_id: params.planId,
-        p_billing_cycle: params.billingCycle,
-        p_status: params.status,
-        p_amount_minor: null,
-        p_period_start: params.periodStart || nowIso,
-        p_period_end: params.periodEnd || nowIso,
-        p_cancel_at: params.cancelAt,
-        p_cancel_at_period_end: params.cancelAtPeriodEnd,
-        p_event_at: nowIso,
-      });
+  if (result.id !== subId) throw new BillingAccessError('Creem returned an unexpected subscription.', 502);
+  const scheduled = result.status === 'scheduled_cancel';
+  const status = (scheduled ? 'active' : result.status === 'canceled' ? 'cancelled' : result.status) as SubscriptionStatus;
+  if (!['active', 'trialing', 'cancelled', 'expired', 'paused', 'unpaid', 'past_due', 'incomplete'].includes(status)) {
+    throw new BillingAccessError('Creem returned an unsupported subscription state.', 502);
+  }
+  const periodEnd = result.current_period_end_date || null;
+  const cancelAt = scheduled ? periodEnd : result.canceled_at || null;
+  const productId = typeof result.product === 'string' ? result.product : result.product?.id;
 
-      if (rpcError) {
-        throw rpcError;
-      }
-      if (rpcResult === 'applied') {
-        return;
-      }
-      if (rpcResult !== 'stale') {
-        throw new BillingAccessError(`Failed to synchronize workspace subscription state (${String(rpcResult)}).`, 409);
-      }
+  // Use the provider timestamp so an older API response cannot overwrite a newer webhook.
+  if (result.updated_at && Number.isFinite(Date.parse(result.updated_at)) && (!isPlanChange || productId)) {
+    const { data, error: syncError } = await supabaseAdmin.rpc('apply_verified_billing_subscription', {
+      p_provider: 'creem',
+      p_provider_subscription_id: subId,
+      p_organization_id: input.actor.organizationId,
+      p_user_id: sub.user_id,
+      p_provider_customer_id: sub.provider_customer_id,
+      p_provider_product_id: productId || sub.provider_product_id,
+      p_plan_id: plan,
+      p_billing_cycle: cycle,
+      p_status: status,
+      p_amount_minor: typeof result.product === 'object' ? result.product?.price ?? null : null,
+      p_period_start: result.current_period_start_date || null,
+      p_period_end: periodEnd,
+      p_cancel_at: cancelAt,
+      p_cancel_at_period_end: scheduled,
+      p_event_at: result.updated_at,
+    });
+    if (syncError || !['applied', 'stale'].includes(data)) {
+      console.error('[BillingService] Creem state synchronization will retry via webhook', syncError?.code || data);
     }
-
-    throw new BillingAccessError('Concurrent billing event delayed subscription state sync; please retry.', 409);
   }
-
-  if (input.action === 'upgrade') {
-    const targetPlan = input.targetPlanId;
-    if (!targetPlan || !isPaidPlan(targetPlan)) {
-      throw new BillingAccessError('A valid target plan (starter, growth, or pro) is required for upgrade.', 400);
-    }
-    const targetCycle = input.billingCycle ? normalizeBillingCycle(input.billingCycle) : currentCycle;
-    const upgraded = await creemBillingAdapter.upgradeSubscription(subId, targetPlan, targetCycle);
-    const liveSub = await getCreemSubscription(subId).catch(() => null);
-
-    const periodStart = liveSub?.current_period_start_date || (sub.current_period_start as string) || null;
-    const periodEnd = upgraded.currentPeriodEnd || liveSub?.current_period_end_date || (sub.current_period_end as string) || null;
-    const nextStatus = upgraded.status === 'trialing' ? 'trialing' : 'active';
-
-    await syncMutatedSubscriptionState({
-      productId: upgraded.productId ?? null,
-      planId: targetPlan,
-      billingCycle: targetCycle,
-      status: nextStatus,
-      periodStart,
-      periodEnd,
-      cancelAt: null,
-      cancelAtPeriodEnd: false,
-    });
-
-    return {
-      action: 'upgrade',
-      status: nextStatus,
-      planId: targetPlan,
-      billingCycle: targetCycle,
-      providerSubscriptionId: subId,
-      cancelAt: null,
-    };
-  }
-
-  if (input.action === 'cancel') {
-    const mode = input.cancelMode || 'scheduled';
-    const cancelled = await creemBillingAdapter.cancelSubscription(subId, mode);
-    const nextStatus = mode === 'immediate' || cancelled.status === 'canceled' ? 'cancelled' : 'active';
-    const cancelAt = cancelled.cancelAt || cancelled.currentPeriodEnd || new Date().toISOString();
-
-    await syncMutatedSubscriptionState({
-      productId: null,
-      planId: currentPlan,
-      billingCycle: currentCycle,
-      status: nextStatus,
-      periodStart: (sub.current_period_start as string | null) ?? null,
-      periodEnd: cancelled.currentPeriodEnd || (sub.current_period_end as string | null) || null,
-      cancelAt,
-      cancelAtPeriodEnd: mode === 'scheduled',
-    });
-
-    return {
-      action: 'cancel',
-      status: nextStatus,
-      planId: nextStatus === 'cancelled' ? 'free' : currentPlan,
-      billingCycle: currentCycle,
-      providerSubscriptionId: subId,
-      cancelAt,
-    };
-  }
-
-  if (input.action === 'pause') {
-    await creemBillingAdapter.pauseSubscription(subId);
-    await syncMutatedSubscriptionState({
-      productId: null,
-      planId: currentPlan,
-      billingCycle: currentCycle,
-      status: 'paused',
-      periodStart: (sub.current_period_start as string | null) ?? null,
-      periodEnd: (sub.current_period_end as string | null) ?? null,
-      cancelAt: null,
-      cancelAtPeriodEnd: false,
-    });
-
-    return {
-      action: 'pause',
-      status: 'paused',
-      planId: 'free',
-      billingCycle: currentCycle,
-      providerSubscriptionId: subId,
-    };
-  }
-
-  const resumed = await creemBillingAdapter.resumeSubscription(subId);
-  await syncMutatedSubscriptionState({
-    productId: null,
-    planId: currentPlan,
-    billingCycle: currentCycle,
-    status: 'active',
-    periodStart: (sub.current_period_start as string | null) ?? null,
-    periodEnd: resumed.currentPeriodEnd || (sub.current_period_end as string | null) || null,
-    cancelAt: null,
-    cancelAtPeriodEnd: false,
-  });
 
   return {
-    action: 'resume',
-    status: 'active',
-    planId: currentPlan,
-    billingCycle: currentCycle,
+    action: input.action,
+    status,
+    planId: status === 'active' || status === 'trialing' ? plan : 'free',
+    billingCycle: cycle,
     providerSubscriptionId: subId,
-    cancelAt: null,
+    cancelAt,
   };
 }
 
@@ -320,12 +295,14 @@ export async function listWorkspaceInvoices(
     throw new BillingAccessError('You do not belong to this workspace.', 403);
   }
 
-  const { data: localInvoices } = await supabaseAdmin
+  const { data: localInvoices, error: invoiceError } = await supabaseAdmin
     .from('invoices')
     .select('id, user_id, organization_id, subscription_id, billing_provider, provider_invoice_id, provider_order_id, polar_invoice_id, polar_order_id, amount, currency, status, paid_at, receipt_url, created_at')
     .eq('organization_id', actor.organizationId)
     .order('created_at', { ascending: false })
     .limit(50);
+
+  if (invoiceError) throw invoiceError;
 
   const mapped: BillingInvoiceRecord[] = (localInvoices || []).map((row) => ({
     id: String(row.id),
@@ -346,7 +323,7 @@ export async function listWorkspaceInvoices(
   if (mapped.length === 0) {
     const { data: creemSub } = await supabaseAdmin
       .from('subscriptions')
-      .select('provider_customer_id')
+      .select('provider_customer_id, provider_subscription_id')
       .eq('organization_id', actor.organizationId)
       .eq('billing_provider', 'creem')
       .not('provider_customer_id', 'is', null)
@@ -359,7 +336,10 @@ export async function listWorkspaceInvoices(
           customerId: creemSub.provider_customer_id as string,
           pageSize: 20,
         });
-        return txs.map((tx) => ({
+        return txs.filter((tx) =>
+          creemSub.provider_subscription_id &&
+          (typeof tx.subscription === 'string' ? tx.subscription : tx.subscription?.id) === creemSub.provider_subscription_id,
+        ).map((tx) => ({
           id: tx.id,
           organizationId: actor.organizationId,
           providerInvoiceId: tx.id,

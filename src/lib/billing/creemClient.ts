@@ -58,6 +58,7 @@ export interface CreemSubscriptionObject {
   canceled_at?: string | null;
   next_transaction_date?: string | null;
   last_transaction_id?: string | null;
+  updated_at?: string | null;
   last_transaction?: CreemTransaction | null;
   metadata?: Record<string, unknown> | null;
 }
@@ -111,11 +112,19 @@ export function resolveCreemConfig(): CreemConfig {
     }
   }
 
+  const webhookSecret = (process.env.CREEM_WEBHOOK_SECRET || '').trim() || null;
+  if (keyMode === 'live' && (explicitMode !== 'live' || process.env.CREEM_LIVE_ENABLED !== 'true' || !webhookSecret)) {
+    throw new CreemApiError('Live Creem billing is disabled.', 503, 'CREEM_LIVE_DISABLED');
+  }
+  if (keyMode === 'test' && ['production', 'preview'].includes(process.env.VERCEL_ENV || '')) {
+    throw new CreemApiError('Creem Test Mode is unavailable on this deployment.', 503, 'CREEM_TEST_ON_PRODUCTION');
+  }
+
   return {
     apiKey,
     mode: keyMode,
     baseUrl: keyMode === 'test' ? TEST_BASE_URL : LIVE_BASE_URL,
-    webhookSecret: (process.env.CREEM_WEBHOOK_SECRET || '').trim() || null,
+    webhookSecret,
   };
 }
 
@@ -168,7 +177,7 @@ export async function creemRequest<T>(
 ): Promise<T> {
   const { apiKey, baseUrl } = resolveCreemConfig();
   const method = options.method || 'GET';
-  const maxRetries = options.retries ?? 2;
+  const maxRetries = options.retries ?? (method === 'GET' ? 2 : 0);
 
   let lastError: unknown;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -266,34 +275,22 @@ export async function ensureCreemProduct(
     return cached.product;
   }
 
-  if (configuredId) {
-    try {
-      const existing = await getCreemProduct(configuredId);
-      if (existing?.id) {
-        productCache.set(cacheKey, { product: existing, expiresAt: Date.now() + PRODUCT_CACHE_TTL_MS });
-        return existing;
-      }
-    } catch {
-      // Fall through to deterministic external_id lookup/creation if configured ID is stale in test mode
-    }
-  }
+  const matchesSpec = (item: CreemProduct) =>
+    Boolean(item.id) && item.price === spec.priceInCents &&
+    item.currency?.toUpperCase() === spec.currency &&
+    item.billing_type === 'recurring' && item.billing_period === spec.billingPeriod &&
+    item.status !== 'archived';
 
-  try {
-    const catalogItems = await searchCreemProducts(1, 50);
-    const byExternal = catalogItems.find(
-      (item) =>
-        item.external_id === spec.externalProductId &&
-        item.price === spec.priceInCents &&
-        item.currency?.toUpperCase() === spec.currency &&
-        item.billing_period === spec.billingPeriod &&
-        item.status !== 'archived',
-    );
-    if (byExternal) {
-      productCache.set(cacheKey, { product: byExternal, expiresAt: Date.now() + PRODUCT_CACHE_TTL_MS });
-      return byExternal;
-    }
-  } catch {
-    // Proceed with idempotent POST /v1/products upsert
+  const products = configuredId ? [await getCreemProduct(configuredId)] : await searchCreemProducts();
+  const existing = products.find((item) =>
+    (configuredId ? item.id === configuredId : item.external_id === spec.externalProductId) && matchesSpec(item),
+  );
+  if (existing) {
+    productCache.set(cacheKey, { product: existing, expiresAt: Date.now() + PRODUCT_CACHE_TTL_MS });
+    return existing;
+  }
+  if (configuredId || config.mode === 'live' || products.some((item) => item.external_id === spec.externalProductId)) {
+    throw new CreemApiError(`Creem product for ${spec.externalProductId} does not match the approved price and cadence.`, 503);
   }
 
   const cycleLabel = billingCycle === 'annual' ? 'Annual' : 'Monthly';
@@ -312,7 +309,7 @@ export async function ensureCreemProduct(
     },
   });
 
-  if (!created?.id) {
+  if (!created || !matchesSpec(created)) {
     throw new CreemApiError(`Creem failed to return product ID for ${spec.externalProductId}.`, 502);
   }
 
@@ -348,30 +345,25 @@ export async function resolvePlanFromCreemProduct(
   }
 
   if (productId) {
-    try {
-      const remote = await getCreemProduct(productId);
-      const fromRemote = getPlanByCreemProductId(remote.id, remote.external_id);
-      if (fromRemote && fromRemote.plan.id !== 'free') {
-        return { planId: fromRemote.plan.id as PaidPlanTier, billingCycle: fromRemote.billingCycle };
-      }
-
-      if (remote.external_id) {
-        const lowerExt = remote.external_id.toLowerCase();
-        for (const tier of ['starter', 'growth', 'pro'] as const) {
-          if (lowerExt.includes(tier)) {
-            return {
-              planId: tier,
-              billingCycle: remote.billing_period === 'every-year' || lowerExt.includes('annual') ? 'annual' : 'monthly',
-            };
-          }
-        }
-      }
-    } catch {
-      // Caller checks fallback metadata cleanly
+    const remote = await getCreemProduct(productId);
+    const fromRemote = getPlanByCreemProductId(remote.id, remote.external_id);
+    if (fromRemote && fromRemote.plan.id !== 'free') {
+      return { planId: fromRemote.plan.id as PaidPlanTier, billingCycle: fromRemote.billingCycle };
     }
   }
 
   return undefined;
+}
+
+export function isCreemHostedUrl(value: string | undefined): value is string {
+  if (!value) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password &&
+      (url.hostname === 'creem.io' || url.hostname.endsWith('.creem.io'));
+  } catch {
+    return false;
+  }
 }
 
 export async function createCreemCheckoutSession(
@@ -379,7 +371,7 @@ export async function createCreemCheckoutSession(
 ): Promise<CheckoutSessionResult> {
   const config = resolveCreemConfig();
   const product = await ensureCreemProduct(input.planId, input.billingCycle);
-  const requestId = `sxf:${input.actor.organizationId}:${input.planId}:${input.billingCycle}:${crypto.randomUUID()}`;
+  const requestId = input.requestId || `sxf:${input.actor.organizationId}:${input.planId}:${input.billingCycle}:${crypto.randomUUID()}`;
 
   const defaultSuccessUrl = input.originUrl
     ? `${input.originUrl.replace(/\/$/, '')}/dashboard/settings?checkout=success`
@@ -413,9 +405,10 @@ export async function createCreemCheckoutSession(
   const checkout = await creemRequest<{ id?: string; checkout_url?: string }>('/v1/checkouts', {
     method: 'POST',
     body: payload,
+    retries: 1,
   });
 
-  if (!checkout?.checkout_url || !checkout?.id) {
+  if (!isCreemHostedUrl(checkout?.checkout_url) || !checkout?.id) {
     throw new CreemApiError('Creem checkout did not return a hosted checkout URL.', 502);
   }
 
@@ -427,6 +420,15 @@ export async function createCreemCheckoutSession(
     billingCycle: input.billingCycle,
     mode: config.mode,
   };
+}
+
+export function getCreemCheckout(checkoutId: string): Promise<{
+  id: string;
+  request_id?: string;
+  status: string;
+  checkout_url?: string;
+}> {
+  return creemRequest(`/v1/checkouts?checkout_id=${encodeURIComponent(checkoutId)}`);
 }
 
 export async function createCreemCustomerPortal(customerId: string): Promise<PortalSessionResult> {
@@ -441,7 +443,7 @@ export async function createCreemCustomerPortal(customerId: string): Promise<Por
     body: { customer_id: cleanId },
   });
 
-  if (!portal?.customer_portal_link) {
+  if (!isCreemHostedUrl(portal?.customer_portal_link)) {
     throw new CreemApiError('Creem did not return a customer portal link.', 502);
   }
 
@@ -504,6 +506,10 @@ export async function resumeCreemSubscription(subscriptionId: string): Promise<C
     `/v1/subscriptions/${encodeURIComponent(subscriptionId)}/resume`,
     { method: 'POST' },
   );
+}
+
+export function getCreemTransaction(transactionId: string): Promise<CreemTransaction> {
+  return creemRequest<CreemTransaction>(`/v1/transactions?transaction_id=${encodeURIComponent(transactionId)}`);
 }
 
 export async function listCreemTransactions(params: {

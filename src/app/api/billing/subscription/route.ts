@@ -6,7 +6,7 @@ import { BillingAccessError, mutateWorkspaceSubscription } from '@/lib/billing/b
 import { CreemApiError } from '@/lib/billing/creemClient';
 import type { SubscriptionAction } from '@/lib/billing/types';
 
-const VALID_ACTIONS = new Set<SubscriptionAction>(['upgrade', 'cancel', 'pause', 'resume']);
+const VALID_ACTIONS = new Set<SubscriptionAction>(['upgrade', 'downgrade', 'cancel', 'pause', 'resume']);
 
 export async function POST(request: Request) {
   try {
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const action = typeof bodyObj.action === 'string' ? (bodyObj.action.trim().toLowerCase() as SubscriptionAction) : null;
     if (!action || !VALID_ACTIONS.has(action)) {
       return NextResponse.json(
-        { error: 'Invalid subscription action. Expected one of: upgrade, cancel, pause, resume.' },
+        { error: 'Invalid subscription action. Expected one of: upgrade, downgrade, cancel, pause, resume.' },
         { status: 400 },
       );
     }

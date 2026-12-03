@@ -36,12 +36,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.starxflow.mobile.ui.components.GlassTier
 import com.starxflow.mobile.ui.components.StarXButton
 import com.starxflow.mobile.ui.components.StarXCard
 import com.starxflow.mobile.ui.components.StarXFilterChip
 import com.starxflow.mobile.ui.components.StarXTextField
-import com.starxflow.mobile.ui.components.StatusIndicator
 import com.starxflow.mobile.ui.theme.StarXBlack
 import com.starxflow.mobile.ui.theme.StarXGreen
 import com.starxflow.mobile.ui.theme.StarXStatusError
@@ -67,7 +68,10 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsState()
-    val profile = state.profile
+    val profile = state.profile?.takeIf { it.organizationId == user?.organizationId }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.loadAll()
+    }
 
     var nameInput by remember(profile?.userId, profile?.organizationId) {
         mutableStateOf(profile?.name ?: user?.name.orEmpty())
@@ -158,7 +162,14 @@ fun SettingsScreen(
                             fontSize = 11.sp
                         )
                     }
-                    StatusIndicator("active")
+                    profile?.plan?.let { plan ->
+                        val planName = plan.replaceFirstChar { it.uppercase() }
+                        Text(
+                            text = "$planName plan",
+                            color = StarXTextSecondary,
+                            fontSize = 12.sp
+                        )
+                    }
                 }
 
                 StarXButton(

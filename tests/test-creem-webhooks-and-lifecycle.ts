@@ -123,6 +123,21 @@ async function runLifecycleSuite() {
     );
     await db.exec(polarRetireSql);
 
+    await db.exec(await readFile(
+      new URL('../supabase/migrations/20261203160000_creem_billing_finalization.sql', import.meta.url),
+      'utf8',
+    ));
+
+    const firstCheckout = (await db.query<{ request_id: string; product_id: string }>(
+      "select request_id, product_id from public.reserve_creem_workspace_checkout($1, $2, 'test', 'prod_first', null)",
+      [otherWorkspaceId, outsider],
+    )).rows[0];
+    const competingCheckout = (await db.query<{ request_id: string; product_id: string }>(
+      "select request_id, product_id from public.reserve_creem_workspace_checkout($1, $2, 'test', 'prod_second', null)",
+      [otherWorkspaceId, outsider],
+    )).rows[0];
+    assert.deepEqual(competingCheckout, firstCheckout, 'A second checkout sees the workspace reservation');
+
     // Check legacy records resolution
     const { rows: legacyRows } = await db.query<{
       user_id: string;
@@ -159,13 +174,31 @@ async function runLifecycleSuite() {
         throw new Error(`Unexpected external HTTP call in webhook test: ${url.href}`);
       }
 
-      if (url.pathname === '/rest/v1/rpc/claim_billing_webhook_event') {
+      if (url.pathname === '/rest/v1/rpc/claim_creem_webhook_event') {
         const args = JSON.parse(String(init?.body));
         const { rows } = await db.query(
-          'select * from public.claim_billing_webhook_event($1, $2, $3)',
-          [args.p_event_id, args.p_provider, args.p_event_type],
+          'select * from public.claim_creem_webhook_event($1, $2)',
+          [args.p_event_id, args.p_event_type],
         );
         return Response.json(rows);
+      }
+
+      if (url.pathname === '/rest/v1/rpc/finish_creem_webhook_event') {
+        const args = JSON.parse(String(init?.body));
+        const { rows } = await db.query<{ result: boolean }>(
+          'select public.finish_creem_webhook_event($1, $2, $3) as result',
+          [args.p_event_id, args.p_claim_token, args.p_error],
+        );
+        return Response.json(rows[0].result);
+      }
+
+      if (url.pathname === '/rest/v1/rpc/reconcile_creem_invoice_status') {
+        const args = JSON.parse(String(init?.body));
+        const { rows } = await db.query<{ result: string }>(
+          'select public.reconcile_creem_invoice_status($1, $2, $3, $4, $5) as result',
+          [args.p_order_id, args.p_transaction_id, args.p_subscription_id, args.p_status, args.p_refund_minor],
+        );
+        return Response.json(rows[0].result);
       }
 
       if (url.pathname === '/rest/v1/rpc/apply_verified_billing_subscription') {
@@ -194,16 +227,6 @@ async function runLifecycleSuite() {
         return Response.json(rows[0].res);
       }
 
-      if (url.pathname === '/rest/v1/billing_webhook_events') {
-        const patch = JSON.parse(String(init?.body));
-        const eventIdFilter = url.searchParams.get('event_id')?.replace(/^eq\./, '');
-        await db.query(
-          'update public.billing_webhook_events set status = $1, processed_at = $2, error_message = $3 where event_id = $4',
-          [patch.status, patch.processed_at ?? null, patch.error_message ?? null, eventIdFilter],
-        );
-        return Response.json([]);
-      }
-
       if (url.pathname === '/rest/v1/subscriptions') {
         const subIdFilter = url.searchParams.get('provider_subscription_id')?.replace(/^eq\./, '');
         const { rows } = await db.query(
@@ -211,16 +234,6 @@ async function runLifecycleSuite() {
           [subIdFilter],
         );
         return Response.json(rows[0] ?? null);
-      }
-
-      if (url.pathname === '/rest/v1/invoices') {
-        const patch = JSON.parse(String(init?.body));
-        const orderIdFilter = url.searchParams.get('provider_order_id')?.replace(/^eq\./, '');
-        await db.query(
-          "update public.invoices set status = $1 where provider_order_id = $2 and billing_provider = 'creem'",
-          [patch.status, orderIdFilter],
-        );
-        return Response.json([]);
       }
 
       throw new Error(`Unhandled fixture path: ${url.pathname}`);
@@ -366,6 +379,25 @@ async function runLifecycleSuite() {
       "select status from public.invoices where provider_order_id = 'ord_upgrade_002'",
     );
     assert.equal(invRefunded.status, 'refunded', 'Refund event marks invoice refunded');
+
+    const disputed = await sendSignedWebhook({
+      id: 'evt_disputed',
+      eventType: 'dispute.created',
+      created_at: '2026-12-01T13:15:00Z',
+      object: { transaction: { id: 'tx_upgrade_002' }, subscription: { id: subId } },
+    });
+    assert.equal(disputed.status, 200, 'Dispute matches the transaction reference on the original invoice');
+    assert.equal((await db.query<{ status: string }>(
+      "select status from public.invoices where provider_order_id = 'ord_upgrade_002'",
+    )).rows[0].status, 'disputed');
+
+    await db.query(
+      "insert into public.billing_webhook_events (event_id, event_type, received_at) values ('evt_abandoned', 'unhandled', clock_timestamp() - interval '3 minutes')",
+    );
+    const recovered = await sendSignedWebhook({
+      id: 'evt_abandoned', eventType: 'unhandled', created_at: '2026-12-01T13:20:00Z', object: {},
+    });
+    assert.equal(recovered.status, 200, 'Abandoned event is reclaimed');
 
     // Final immediate cancel drops workspace back to 'free'
     const cancelRes = await sendSignedWebhook({

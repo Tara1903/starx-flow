@@ -106,7 +106,7 @@ export interface Subscription {
   providerSubscriptionId: string | null;
   providerProductId: string | null;
   planId: string;
-  status: 'trial' | 'trialing' | 'active' | 'past_due' | 'cancelled' | 'expired' | 'paused' | 'unpaid';
+  status: 'trial' | 'trialing' | 'active' | 'past_due' | 'cancelled' | 'expired' | 'paused' | 'unpaid' | 'incomplete';
   billingCycle: BillingCycleType;
   currentPeriodStart: string | null;
   currentPeriodEnd: string | null;
@@ -159,7 +159,7 @@ interface BillingState {
   fetchUsage: () => Promise<void>;
   createCheckout: (planId: string, billingCycle?: BillingCycleType) => Promise<{ url?: string; error: string | null }>;
   manageSubscription: (
-    action: 'upgrade' | 'cancel' | 'pause' | 'resume',
+    action: 'upgrade' | 'downgrade' | 'cancel' | 'pause' | 'resume',
     options?: { planId?: string; billingCycle?: BillingCycleType; cancelMode?: 'scheduled' | 'immediate' },
   ) => Promise<{ error: string | null; status?: string; planId?: string }>;
   openCustomerPortal: () => Promise<{ url?: string; error: string | null }>;
@@ -267,7 +267,7 @@ export const useBillingStore = create<BillingState>((set, get) => ({
         .from('subscriptions')
         .select('*')
         .eq('organization_id', organizationId)
-        .in('status', ['trial', 'trialing', 'active', 'past_due', 'paused'])
+        .in('status', ['trial', 'trialing', 'active', 'past_due', 'paused', 'unpaid', 'incomplete'])
         .order('updated_at', { ascending: false })
         .limit(1)
         .maybeSingle();

@@ -15,6 +15,14 @@ export interface Client {
   lastActive: string;
   totalWorkflows: number;
   totalExecutions: number;
+  billingWorkspaces?: Array<{
+    id: string;
+    name: string;
+    plan: string;
+    billingPlan: string;
+    status: string;
+    providerManaged: boolean;
+  }>;
 }
 
 export interface DemoLead {
@@ -150,8 +158,7 @@ interface AdminState {
     username?: string;
     accessToken?: string;
   }) => Promise<{ success: boolean; error: string | null }>;
-  updateClientStatus: (id: string, status: string) => Promise<void>;
-  updateClientPlan: (id: string, plan: string) => Promise<void>;
+  updateWorkspaceBilling: (id: string, organizationId: string, change: { plan?: string; status?: string }) => Promise<string | null>;
   updateDemoLeadStatus: (id: string, status: DemoLead['status'], notes?: string) => Promise<{ success: boolean; error: string | null }>;
   deleteClient: (id: string) => Promise<void>;
   claimAdminRole: (secret: string) => Promise<{ success: boolean; error: string | null }>;
@@ -453,73 +460,26 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     }
   },
 
-  /* ─── UPDATE CLIENT STATUS ─── */
-  updateClientStatus: async (id, status) => {
-    // Optimistic
-    set((state) => ({
-      clients: state.clients.map((c) =>
-        c.id === id ? { ...c, status } : c
-      ),
-    }));
-
-    if (isSupabaseConfigured) {
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session?.access_token) {
-          const res = await fetch('/api/admin/clients', {
-            method: 'PATCH',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${session.access_token}`,
-            },
-            body: JSON.stringify({ id, status }),
-          });
-          if (res.ok) return;
-        }
-      } catch (err) {
-        console.warn('[Admin] API update status fallback:', err);
+  updateWorkspaceBilling: async (id, organizationId, change) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return 'Sign in as a platform administrator.';
+      const response = await fetch('/api/admin/clients', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ id, organizationId, ...change }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        return body?.error || 'Could not update workspace billing.';
       }
-
-      const { error } = await supabase
-        .from('subscriptions')
-        .update({ status: status.toLowerCase() })
-        .eq('user_id', id);
-
-      if (error) console.error('[Admin] Update status error:', error);
-    }
-  },
-
-  /* ─── UPDATE CLIENT PLAN ─── */
-  updateClientPlan: async (id, plan) => {
-    set((state) => ({
-      clients: state.clients.map((c) =>
-        c.id === id ? { ...c, plan } : c
-      ),
-    }));
-
-    if (isSupabaseConfigured) {
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session?.access_token) {
-          const res = await fetch('/api/admin/clients', {
-            method: 'PATCH',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${session.access_token}`,
-            },
-            body: JSON.stringify({ id, plan }),
-          });
-          if (res.ok) return;
-        }
-      } catch (err) {
-        console.warn('[Admin] API update plan fallback:', err);
-      }
-
-      const { error } = await supabase
-        .from('subscriptions')
-        .upsert({ user_id: id, plan_id: plan.toLowerCase(), status: 'active' }, { onConflict: 'user_id' });
-
-      if (error) console.error('[Admin] Update plan error:', error);
+      await get().fetchClients();
+      return null;
+    } catch {
+      return 'Could not update workspace billing.';
     }
   },
 

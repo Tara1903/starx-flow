@@ -35,8 +35,7 @@ export default function AdminPage() {
   const sendSupportReply = useAdminStore((s) => s.sendSupportReply);
   const toggleSupportControl = useAdminStore((s) => s.toggleSupportControl);
   const connectSupportInstagram = useAdminStore((s) => s.connectSupportInstagram);
-  const updateClientStatus = useAdminStore((s) => s.updateClientStatus);
-  const updateClientPlan = useAdminStore((s) => s.updateClientPlan);
+  const updateWorkspaceBilling = useAdminStore((s) => s.updateWorkspaceBilling);
   const updateDemoLeadStatus = useAdminStore((s) => s.updateDemoLeadStatus);
   const deleteClient = useAdminStore((s) => s.deleteClient);
   const activeSection = useAdminStore((s) => s.activeSection);
@@ -138,8 +137,7 @@ export default function AdminPage() {
           clients={clients}
           searchQuery={globalSearch}
           onSearchChange={setGlobalSearch}
-          onStatusChange={updateClientStatus}
-          onPlanChange={updateClientPlan}
+          onBillingChange={updateWorkspaceBilling}
           onDeleteClient={deleteClient}
           onRefresh={handleRefresh}
         />

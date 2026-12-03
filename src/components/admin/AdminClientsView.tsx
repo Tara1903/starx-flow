@@ -54,8 +54,7 @@ interface AdminClientsViewProps {
   clients: Client[];
   searchQuery: string;
   onSearchChange: (query: string) => void;
-  onStatusChange: (id: string, status: string) => void;
-  onPlanChange: (id: string, plan: string) => void;
+  onBillingChange: (id: string, organizationId: string, change: { plan?: string; status?: string }) => Promise<string | null>;
   onDeleteClient: (id: string) => void;
   onRefresh: () => void;
 }
@@ -64,8 +63,7 @@ export function AdminClientsView({
   clients,
   searchQuery,
   onSearchChange,
-  onStatusChange,
-  onPlanChange,
+  onBillingChange,
   onDeleteClient,
 }: AdminClientsViewProps) {
   const prefersReduced = useReducedMotion();
@@ -73,7 +71,26 @@ export function AdminClientsView({
   const [filterPlan, setFilterPlan] = useState<string>("All");
   const [sortKey, setSortKey] = useState<SortKey>("signupDate");
   const [sortAsc, setSortAsc] = useState(false);
-  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+  const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+  const [workspaceId, setWorkspaceId] = useState("");
+  const [billingSaving, setBillingSaving] = useState(false);
+  const [billingError, setBillingError] = useState<string | null>(null);
+  const selectedClient = clients.find((client) => client.id === selectedClientId);
+  const workspaces = selectedClient?.billingWorkspaces || [];
+  const workspace = workspaces.length === 1 ? workspaces[0] : workspaces.find((item) => item.id === workspaceId);
+
+  function selectClient(client: Client | null) {
+    setSelectedClientId(client?.id || null);
+    setWorkspaceId("");
+    setBillingError(null);
+  }
+
+  async function updateBilling(change: { plan?: string; status?: string }) {
+    if (!selectedClient || !workspace) return;
+    setBillingSaving(true);
+    setBillingError(await onBillingChange(selectedClient.id, workspace.id, change));
+    setBillingSaving(false);
+  }
   const [showFilters, setShowFilters] = useState(false);
 
   const filteredClients = useMemo(() => {
@@ -338,7 +355,7 @@ export function AdminClientsView({
               return (
                 <div
                   key={client.id}
-                  onClick={() => setSelectedClient(client)}
+                  onClick={() => selectClient(client)}
                   className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 px-5 py-3.5 hover:bg-[#19201d]/60 cursor-pointer transition-colors duration-150 items-center"
                 >
                   <div className="lg:col-span-4 flex items-center gap-3 min-w-0">
@@ -388,7 +405,7 @@ export function AdminClientsView({
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setSelectedClient(client);
+                        selectClient(client);
                       }}
                       aria-label={`Inspect ${client.businessName}`}
                       className="w-8 h-8 rounded-lg flex items-center justify-center text-[#8c9890] hover:text-[#edf0ee] hover:bg-[#19201d] transition-colors cursor-pointer"
@@ -474,7 +491,7 @@ export function AdminClientsView({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={(e) => {
-              if (e.target === e.currentTarget) setSelectedClient(null);
+              if (e.target === e.currentTarget) selectClient(null);
             }}
             className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
           >
@@ -502,7 +519,7 @@ export function AdminClientsView({
 
                 <button
                   type="button"
-                  onClick={() => setSelectedClient(null)}
+                  onClick={() => selectClient(null)}
                   aria-label="Close modal"
                   className="w-8 h-8 rounded-lg flex items-center justify-center text-[#8c9890] hover:text-[#edf0ee] hover:bg-[#19201d] transition-colors cursor-pointer"
                 >
@@ -562,51 +579,66 @@ export function AdminClientsView({
                 <div className="pt-4 border-t border-[#edf0ee]/[0.08] space-y-4">
                   <p className="text-xs font-medium text-[#a1aaa4]">Account controls</p>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs text-[#8c9890] mb-1.5">Status</label>
+                  {workspaces.length > 1 && (
+                    <label className="block space-y-1.5 text-xs text-[#8c9890]">
+                      Billing workspace
                       <select
-                        value={selectedClient.status}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          onStatusChange(selectedClient.id, val);
-                          setSelectedClient({ ...selectedClient, status: val });
-                        }}
-                        className={cn(CONSOLE_INPUT, "w-full px-3 py-2 text-xs cursor-pointer")}
+                        value={workspaceId}
+                        onChange={(event) => { setWorkspaceId(event.target.value); setBillingError(null); }}
+                        className={cn(CONSOLE_INPUT, "w-full px-3 py-2 text-xs")}
+                        disabled={billingSaving}
                       >
-                        <option value="Active">Active</option>
-                        <option value="Inactive">Inactive</option>
-                        <option value="Trial">Trial</option>
-                        <option value="Churned">Churned</option>
+                        <option value="">Select workspace</option>
+                        {workspaces.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                       </select>
+                    </label>
+                  )}
+                  {workspaces.length === 0 && <p className="text-xs text-[#8c9890]">No owned billing workspace.</p>}
+                  {workspace?.providerManaged && (
+                    <p className="text-xs text-[#a1aaa4]">
+                      {workspace.name} · {workspace.billingPlan} · {workspace.status}. Managed in Creem.
+                    </p>
+                  )}
+                  {workspace && !workspace.providerManaged && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="block space-y-1.5 text-xs text-[#8c9890]">
+                        Billing status
+                        <select
+                          value={workspace.status}
+                          onChange={(event) => void updateBilling({ status: event.target.value })}
+                          disabled={billingSaving}
+                          className={cn(CONSOLE_INPUT, "w-full px-3 py-2 text-xs")}
+                        >
+                          <option value="Active">Active</option>
+                          <option value="Inactive">Inactive</option>
+                          <option value="Trial">Trial</option>
+                          <option value="Churned">Churned</option>
+                        </select>
+                      </label>
+                      <label className="block space-y-1.5 text-xs text-[#8c9890]">
+                        Plan tier
+                        <select
+                          value={workspace.billingPlan}
+                          onChange={(event) => void updateBilling({ plan: event.target.value })}
+                          disabled={billingSaving}
+                          className={cn(CONSOLE_INPUT, "w-full px-3 py-2 text-xs")}
+                        >
+                          <option value="Free Trial">Free Trial ($0/mo)</option>
+                          <option value="Starter">Starter ($29/mo)</option>
+                          <option value="Growth">Growth ($59/mo)</option>
+                          <option value="Pro">Pro ($99/mo)</option>
+                        </select>
+                      </label>
                     </div>
-
-                    <div>
-                      <label className="block text-xs text-[#8c9890] mb-1.5">Plan tier</label>
-                      <select
-                        value={selectedClient.plan}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          onPlanChange(selectedClient.id, val);
-                          setSelectedClient({ ...selectedClient, plan: val });
-                        }}
-                        className={cn(CONSOLE_INPUT, "w-full px-3 py-2 text-xs cursor-pointer")}
-                      >
-                        <option value="Free Trial">Free Trial ($0/mo)</option>
-                        <option value="Starter">Starter ($29/mo)</option>
-                        <option value="Growth">Growth ($59/mo)</option>
-                        <option value="Pro">Pro ($99/mo)</option>
-                        <option value="Enterprise">Enterprise (Custom)</option>
-                      </select>
-                    </div>
-                  </div>
+                  )}
+                  {billingError && <p role="alert" className="text-xs text-red-400">{billingError}</p>}
 
                   <div className="pt-2 flex justify-between items-center">
                     <button
                       type="button"
                       onClick={() => {
                         onDeleteClient(selectedClient.id);
-                        setSelectedClient(null);
+                        selectClient(null);
                       }}
                       className={CONSOLE_BTN_DANGER}
                     >
@@ -616,7 +648,7 @@ export function AdminClientsView({
 
                     <button
                       type="button"
-                      onClick={() => setSelectedClient(null)}
+                      onClick={() => selectClient(null)}
                       className={CONSOLE_BTN_SECONDARY}
                     >
                       Close

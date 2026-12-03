@@ -988,6 +988,9 @@ class StarXApiClient(
             if (response.status.isSuccess()) {
                 val body: FullSettingsProfileResponse = response.body()
                 val dto = body.profile ?: return StarXResult.Error("Missing workspace profile")
+                if (sessions.current()?.scope !== scope || dto.organizationId != scope.organizationId) {
+                    return StarXResult.Error("Settings response did not match the selected workspace.", statusCode = 403)
+                }
                 StarXResult.Success(
                     WorkspaceSettingsProfile(
                         userId = dto.userId,
@@ -1001,12 +1004,15 @@ class StarXApiClient(
                         leadEnrichment = dto.leadEnrichment,
                         selfTuning = dto.selfTuning,
                         googleReviewUrl = dto.googleReviewUrl.orEmpty(),
-                        widgetGreeting = dto.widgetGreeting.orEmpty()
+                        widgetGreeting = dto.widgetGreeting.orEmpty(),
+                        plan = dto.plan
                     )
                 )
             } else {
                 StarXResult.Error("Could not load workspace settings", statusCode = response.status.value)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             StarXResult.Error(e.message ?: "Network error loading settings", e)
         }
