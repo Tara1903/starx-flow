@@ -193,6 +193,7 @@ export async function saveMessengerPageConnection(params: {
 
   FacebookMessengerAdapter.registerConnectedPage({
     organizationId,
+    userId,
     pageId,
     pageAccessToken,
   });

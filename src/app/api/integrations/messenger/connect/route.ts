@@ -152,6 +152,7 @@ export async function POST(req: NextRequest) {
 
   FacebookMessengerAdapter.registerConnectedPage({
     organizationId,
+    userId,
     pageId,
     pageAccessToken,
   });

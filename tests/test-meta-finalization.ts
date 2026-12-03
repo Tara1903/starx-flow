@@ -741,6 +741,58 @@ async function main() {
         }),
       /7-day HUMAN_AGENT/i
     );
+
+    // Inbound Messenger normalization never substitutes organizationId into userId when userId is absent
+    const withoutUserPageId = 'page_no_uid_999';
+    FacebookMessengerAdapter.registerConnectedPage({
+      organizationId: 'org-no-uid',
+      pageId: withoutUserPageId,
+      pageAccessToken: 'EAA_MOCK_NO_UID_TOKEN',
+    });
+    const evNoUid = await fbAdapter.normalize({
+      object: 'page',
+      entry: [
+        {
+          id: withoutUserPageId,
+          messaging: [
+            {
+              sender: { id: 'psid_sender_1' },
+              recipient: { id: withoutUserPageId },
+              timestamp: Date.now(),
+              message: { mid: 'mid_no_uid_1', text: 'Hello without cached user' },
+            },
+          ],
+        },
+      ],
+    });
+    assert.equal(evNoUid?.organizationId, 'org-no-uid');
+    assert.equal(evNoUid?.userId, null);
+
+    const withUserPageId = 'page_with_uid_888';
+    FacebookMessengerAdapter.registerConnectedPage({
+      organizationId: 'org-with-uid',
+      userId: 'user-owner-123',
+      pageId: withUserPageId,
+      pageAccessToken: 'EAA_MOCK_WITH_UID_TOKEN',
+    });
+    const evWithUid = await fbAdapter.normalize({
+      object: 'page',
+      entry: [
+        {
+          id: withUserPageId,
+          messaging: [
+            {
+              sender: { id: 'psid_sender_2' },
+              recipient: { id: withUserPageId },
+              timestamp: Date.now(),
+              message: { mid: 'mid_with_uid_1', text: 'Hello with cached user' },
+            },
+          ],
+        },
+      ],
+    });
+    assert.equal(evWithUid?.organizationId, 'org-with-uid');
+    assert.equal(evWithUid?.userId, 'user-owner-123');
   });
 
   console.log('----------------------------------------------------------------');

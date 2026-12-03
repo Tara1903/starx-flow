@@ -46,7 +46,10 @@ export class FacebookMessengerAdapter implements ChannelAdapter {
   // In-memory simulation registry for sandbox testing & offline test suites
   private static simulatedSentMessages: MessengerSendResult[] = [];
   private static scopedCustomerWindowMap = new Map<string, number>(); // `${orgId}:messenger:${psid}` -> timestamp
-  private static inMemoryConnectedPages = new Map<string, { organizationId: string; pageId: string; pageAccessToken: string }>();
+  private static inMemoryConnectedPages = new Map<
+    string,
+    { organizationId: string; userId?: string; pageId: string; pageAccessToken: string }
+  >();
 
   constructor() {
     this.appSecret = process.env.META_APP_SECRET || '';
@@ -62,7 +65,12 @@ export class FacebookMessengerAdapter implements ChannelAdapter {
     this.inMemoryConnectedPages.clear();
   }
 
-  static registerConnectedPage(page: { organizationId: string; pageId: string; pageAccessToken: string }): void {
+  static registerConnectedPage(page: {
+    organizationId: string;
+    userId?: string;
+    pageId: string;
+    pageAccessToken: string;
+  }): void {
     this.inMemoryConnectedPages.set(page.pageId, page);
     this.inMemoryConnectedPages.set(`${page.organizationId}:${page.pageId}`, page);
   }
@@ -155,11 +163,13 @@ export class FacebookMessengerAdapter implements ChannelAdapter {
     // Resolve tenant strictly by Meta Page ID (in-memory registry first, then connected_accounts)
     let resolvedOrgId: string | undefined = options?.organizationId;
     let resolvedUserId: string | undefined = options?.userId;
-    if (!resolvedOrgId && pageId) {
+    if ((!resolvedOrgId || !resolvedUserId) && pageId) {
       const memPage = FacebookMessengerAdapter.inMemoryConnectedPages.get(pageId);
       if (memPage) {
-        resolvedOrgId = memPage.organizationId;
-      } else if (isSupabaseAdminConfigured) {
+        resolvedOrgId = resolvedOrgId || memPage.organizationId;
+        resolvedUserId = resolvedUserId || memPage.userId;
+      }
+      if ((!resolvedOrgId || !resolvedUserId) && isSupabaseAdminConfigured) {
         try {
           const { data: acc } = await supabaseAdmin
             .from('connected_accounts')
@@ -170,8 +180,8 @@ export class FacebookMessengerAdapter implements ChannelAdapter {
             .limit(1)
             .maybeSingle();
           if (acc?.organization_id) {
-            resolvedOrgId = acc.organization_id;
-            resolvedUserId = acc.user_id || acc.organization_id;
+            resolvedOrgId = resolvedOrgId || acc.organization_id;
+            resolvedUserId = resolvedUserId || acc.user_id || undefined;
           }
         } catch {
           // Leave unresolved if DB query fails (never fall back cross-tenant)
@@ -183,7 +193,7 @@ export class FacebookMessengerAdapter implements ChannelAdapter {
       eventId: messageId,
       channel: 'messenger' as any,
       organizationId: resolvedOrgId || null,
-      userId: resolvedUserId || resolvedOrgId || null,
+      userId: resolvedUserId || null,
       sender: {
         name: `Messenger User (${senderPsid ? senderPsid.slice(-4) : 'Guest'})`,
         identifier: `@fb_${senderPsid}`,

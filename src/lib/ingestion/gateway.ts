@@ -207,15 +207,19 @@ export class IngestionGateway {
       resolvedOrgId = resolvedOrgId || ws.organizationId;
     }
 
-    if (!resolvedUserId && resolvedOrgId) {
+    if ((!resolvedUserId || resolvedUserId === resolvedOrgId) && resolvedOrgId) {
       if (isValidUuid(resolvedOrgId)) {
-        const { data: member } = await supabaseAdmin
+        const { data: members } = await supabaseAdmin
           .from('organization_members')
-          .select('user_id')
+          .select('user_id, role')
           .eq('organization_id', resolvedOrgId)
-          .limit(1)
-          .maybeSingle();
-        resolvedUserId = member?.user_id || resolvedOrgId;
+          .order('created_at', { ascending: true })
+          .limit(10);
+        const preferredMember =
+          members?.find((m: any) => m.role === 'owner') ||
+          members?.find((m: any) => m.role === 'admin') ||
+          members?.[0];
+        resolvedUserId = preferredMember?.user_id || resolvedUserId || resolvedOrgId;
       } else {
         resolvedUserId = resolvedOrgId;
       }
