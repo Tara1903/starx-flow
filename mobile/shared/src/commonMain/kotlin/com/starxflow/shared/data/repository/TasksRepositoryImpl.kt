@@ -131,7 +131,16 @@ class TasksRepositoryImpl(
                 }
                 StarXResult.Success(task)
             }
-            is StarXResult.Error -> res
+            is StarXResult.Error -> {
+                if (offlineSyncManager?.isRetryableError(res) == true) {
+                    StarXResult.Error(
+                        message = "You're offline. Reconnect to create a new task.",
+                        statusCode = res.statusCode
+                    )
+                } else {
+                    res
+                }
+            }
             StarXResult.Loading -> StarXResult.Loading
         }
     }
@@ -172,7 +181,16 @@ class TasksRepositoryImpl(
                 }
                 StarXResult.Success(true)
             }
-            is StarXResult.Error -> res
+            is StarXResult.Error -> {
+                if (offlineSyncManager?.isRetryableError(res) == true) {
+                    StarXResult.Error(
+                        message = "You're offline. Reconnect to delete this task.",
+                        statusCode = res.statusCode
+                    )
+                } else {
+                    res
+                }
+            }
             StarXResult.Loading -> StarXResult.Loading
         }
     }

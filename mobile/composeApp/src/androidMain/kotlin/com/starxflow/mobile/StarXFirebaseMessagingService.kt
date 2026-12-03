@@ -199,7 +199,18 @@ class StarXFirebaseMessagingService : FirebaseMessagingService() {
     private companion object {
         val WORKSPACE_ID = Regex("^[0-9a-f-]{36}$", RegexOption.IGNORE_CASE)
         val ALERT_ID = Regex("^[a-zA-Z0-9_-]{1,80}$")
-        val ALLOWED_HOSTS = setOf("calendar", "inbox", "crm", "agents", "automation", "analytics", "dashboard")
+        val ALLOWED_HOSTS = setOf(
+            "calendar",
+            "inbox",
+            "crm",
+            "orders",
+            "tasks",
+            "settings",
+            "agents",
+            "automation",
+            "analytics",
+            "dashboard"
+        )
         val seenAlerts = LinkedHashSet<String>()
 
         @Synchronized

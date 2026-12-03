@@ -61,7 +61,7 @@ val DarkStarXColors = StarXColors(
     disabledButtonEnd = Color(0xFF161F1A),
     glassSubtle = listOf(Color(0x0FFFFFFF), Color(0x0A10B981), Color(0x550F1713)),
     glassPremium = listOf(Color(0x1F10B981), Color(0x2E14221A), Color(0x8A0F1713)),
-    glassFocal = listOf(Color(0x3810B981), Color(0x3D14221A), Color(0x9E0B120E))
+    glassFocal = listOf(Color(0xEB0E1813), Color(0xE613221B), Color(0xF50B120E))
 )
 
 val LightStarXColors = StarXColors(
@@ -78,13 +78,13 @@ val LightStarXColors = StarXColors(
     border = Color(0x1A0D1912),
     borderEmerald = Color(0x4510B981),
     borderActive = Color(0x80059669),
-    scrim = Color(0x660D1912),
+    scrim = Color(0x880D1912),
     iconButtonFill = Color(0x0D0D1912),
     disabledButtonStart = Color(0xFFD6E2DC),
     disabledButtonEnd = Color(0xFFC8D6CF),
     glassSubtle = listOf(Color(0xD9FFFFFF), Color(0x1410B981), Color(0xEEF4F8F6)),
     glassPremium = listOf(Color(0xE8FFFFFF), Color(0x2410B981), Color(0xFFF0F7F3)),
-    glassFocal = listOf(Color(0xF5FFFFFF), Color(0x3010B981), Color(0xFFEAF4EE))
+    glassFocal = listOf(Color(0xFAFFFFFF), Color(0xF0E6F4EC), Color(0xFAF0F7F3))
 )
 
 val LocalStarXColors = staticCompositionLocalOf { DarkStarXColors }

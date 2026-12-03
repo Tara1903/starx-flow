@@ -531,12 +531,18 @@ fun App(
                 }
 
                 // Floating Liquid Glass Navigation Capsule Dock (Apple Liquid Glass + Linear Style)
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .padding(bottom = 14.dp, start = 20.dp, end = 20.dp)
-                ) {
+                val hideBottomNav = currentTab == NavigationTab.INBOX &&
+                    inboxState.selectedConversation != null &&
+                    !showMoreSheet &&
+                    !showNotificationsSheet &&
+                    !showWorkspaceSheet
+                if (!hideBottomNav) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(bottom = 14.dp, start = 20.dp, end = 20.dp)
+                    ) {
                     GlassSurface(
                         tier = GlassTier.FOCAL,
                         shape = RoundedCornerShape(30.dp),
@@ -617,6 +623,7 @@ fun App(
                             }
                         }
                     }
+                }
                 }
 
                 // "More" Liquid Glass Hub Sheet

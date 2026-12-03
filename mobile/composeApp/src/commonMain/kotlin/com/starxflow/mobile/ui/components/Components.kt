@@ -526,7 +526,9 @@ fun StatusIndicator(
             text = label,
             color = color,
             fontSize = 11.sp,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }
@@ -624,7 +626,9 @@ fun StarXFilterChip(
                 text = label,
                 color = if (isSelected) StarXOnPrimary else StarXTextSecondary,
                 fontSize = 12.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                maxLines = 1,
+                softWrap = false
             )
             if (badgeCount != null && badgeCount > 0) {
                 Spacer(modifier = Modifier.width(6.dp))

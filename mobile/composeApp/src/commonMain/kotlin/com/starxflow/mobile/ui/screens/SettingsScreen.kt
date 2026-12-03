@@ -178,17 +178,21 @@ fun SettingsScreen(
                     androidx.compose.material3.Icon(Icons.Default.Palette, contentDescription = null, tint = StarXGreen)
                     Text("Appearance (Emerald Glass)", color = StarXTextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     val modes = listOf(
-                        StarXThemeMode.SYSTEM to "System Default",
-                        StarXThemeMode.DARK to "Obsidian Dark",
-                        StarXThemeMode.LIGHT to "Alabaster Light"
+                        StarXThemeMode.SYSTEM to "System",
+                        StarXThemeMode.DARK to "Dark",
+                        StarXThemeMode.LIGHT to "Light"
                     )
-                    items(modes) { (mode, label) ->
+                    modes.forEach { (mode, label) ->
                         StarXFilterChip(
                             label = label,
                             isSelected = themeMode == mode,
-                            onClick = { onChangeThemeMode(mode) }
+                            onClick = { onChangeThemeMode(mode) },
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }

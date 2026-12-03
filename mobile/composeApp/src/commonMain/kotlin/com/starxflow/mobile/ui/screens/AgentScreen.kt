@@ -157,142 +157,6 @@ fun AgentScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Selected Agent Details Sheet / Modal
-        AnimatedVisibility(
-            visible = selected != null,
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
-            if (selected != null) {
-                GlassSurface(
-                    tier = GlassTier.FOCAL,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0x2610B981)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = getAgentIcon(selected.role),
-                                        contentDescription = null,
-                                        tint = StarXGreen,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column {
-                                    Text(
-                                        text = selected.name,
-                                        color = StarXTextPrimary,
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = "Role: ${selected.role.replaceFirstChar { it.uppercase() }}",
-                                        color = StarXGreen,
-                                        fontSize = 11.sp
-                                    )
-                                }
-                            }
-
-                            StarXIconButton(
-                                icon = Icons.Default.Close,
-                                onClick = { viewModel.selectAgent(null) }
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Text(
-                            text = selected.description ?: "Active business operating agent for StarX ecosystem.",
-                            color = StarXTextSecondary,
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp
-                        )
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        Text(
-                            text = "Operational Directive & Instructions",
-                            color = StarXGreen,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(StarXDarkSurface)
-                                .border(1.dp, StarXBorder, RoundedCornerShape(8.dp))
-                                .padding(12.dp)
-                        ) {
-                            Text(
-                                text = selected.systemPrompt
-                                    ?: "No system prompt is configured.",
-                                color = StarXTextSecondary,
-                                fontSize = 12.sp,
-                                lineHeight = 17.sp
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        val permSummary = if (selected.permissions.isEmpty()) "Safe baseline tools only"
-                        else selected.permissions.joinToString(", ")
-                        Text(
-                            text = "Permissions: $permSummary • Steps: ${selected.maxExecutionSteps}" +
-                                if (selected.requireHumanApproval) " • Human approval gated" else "",
-                            color = StarXTextMuted,
-                            fontSize = 11.sp
-                        )
-
-                        if (selected.isActive) {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            StarXTextField(
-                                value = executionTaskInput,
-                                onValueChange = { executionTaskInput = it },
-                                placeholder = "Dispatch durable task to ${selected.name}...",
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            StarXButton(
-                                text = if (state.isDispatchingJob) "Queuing Job…" else "Queue Durable Execution",
-                                onClick = {
-                                    val msg = executionTaskInput
-                                    executionTaskInput = ""
-                                    viewModel.executeAgentTask(selected.id, msg)
-                                },
-                                enabled = executionTaskInput.isNotBlank(),
-                                isLoading = state.isDispatchingJob,
-                                leadingIcon = Icons.Default.PlayArrow,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            state.jobStatusMessage?.let { statusMsg ->
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(text = statusMsg, color = StarXGreen, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
         state.analytics?.let { fleetStats ->
             Text(
                 text = "${fleetStats.totalExecutions} executions • ${fleetStats.handoffCount} handoffs • Avg ${fleetStats.avgLatencyMs}ms",
@@ -306,6 +170,137 @@ fun AgentScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxSize().imePadding()
         ) {
+            if (selected != null) {
+                item {
+                    // Selected Agent Details Sheet / Modal
+                    GlassSurface(
+                        tier = GlassTier.FOCAL,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 16.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0x2610B981)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = getAgentIcon(selected.role),
+                                            contentDescription = null,
+                                            tint = StarXGreen,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column {
+                                        Text(
+                                            text = selected.name,
+                                            color = StarXTextPrimary,
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "Role: ${selected.role.replaceFirstChar { it.uppercase() }}",
+                                            color = StarXGreen,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                }
+
+                                StarXIconButton(
+                                    icon = Icons.Default.Close,
+                                    onClick = { viewModel.selectAgent(null) }
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            Text(
+                                text = selected.description ?: "Active business operating agent for StarX ecosystem.",
+                                color = StarXTextSecondary,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp
+                            )
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            Text(
+                                text = "Operational Directive & Instructions",
+                                color = StarXGreen,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(StarXDarkSurface)
+                                    .border(1.dp, StarXBorder, RoundedCornerShape(8.dp))
+                                    .padding(12.dp)
+                            ) {
+                                Text(
+                                    text = selected.systemPrompt
+                                        ?: "No system prompt is configured.",
+                                    color = StarXTextSecondary,
+                                    fontSize = 12.sp,
+                                    lineHeight = 17.sp
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            val permSummary = if (selected.permissions.isEmpty()) "Safe baseline tools only"
+                            else selected.permissions.joinToString(", ")
+                            Text(
+                                text = "Permissions: $permSummary • Steps: ${selected.maxExecutionSteps}" +
+                                    if (selected.requireHumanApproval) " • Human approval gated" else "",
+                                color = StarXTextMuted,
+                                fontSize = 11.sp
+                            )
+
+                            if (selected.isActive) {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                StarXTextField(
+                                    value = executionTaskInput,
+                                    onValueChange = { executionTaskInput = it },
+                                    placeholder = "Dispatch durable task to ${selected.name}...",
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                StarXButton(
+                                    text = if (state.isDispatchingJob) "Queuing Job…" else "Queue Durable Execution",
+                                    onClick = {
+                                        val msg = executionTaskInput
+                                        executionTaskInput = ""
+                                        viewModel.executeAgentTask(selected.id, msg)
+                                    },
+                                    enabled = executionTaskInput.isNotBlank(),
+                                    isLoading = state.isDispatchingJob,
+                                    leadingIcon = Icons.Default.PlayArrow,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                state.jobStatusMessage?.let { statusMsg ->
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(text = statusMsg, color = StarXGreen, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             if (state.error != null) {
                 item { Text(state.error ?: "Unable to load agents", color = StarXTextSecondary) }
             }

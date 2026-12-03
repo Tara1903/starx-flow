@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -362,7 +363,10 @@ private fun ChatDetailView(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     StarXIconButton(
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
                         onClick = onBack
@@ -374,22 +378,32 @@ private fun ChatDetailView(
                         channel = conversation.channel
                     )
                     Spacer(modifier = Modifier.width(10.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = conversation.customerName,
                             color = StarXTextPrimary,
                             fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             StatusIndicator(conversation.channel)
                             if (conversation.customerPhone != null) {
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(conversation.customerPhone!!, color = StarXTextMuted, fontSize = 11.sp)
+                                Text(
+                                    text = conversation.customerPhone!!,
+                                    color = StarXTextMuted,
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
                 }
+
+                Spacer(modifier = Modifier.width(8.dp))
 
                 // AI vs Human Takeover Toggle Pill
                 Box(
@@ -422,7 +436,9 @@ private fun ChatDetailView(
                             text = if (isHumanMode) "Human Mode" else "AI Active",
                             color = if (isHumanMode) Color(0xFFF59E0B) else StarXGreen,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -542,7 +558,9 @@ private fun ChatDetailView(
         GlassSurface(
             tier = GlassTier.PREMIUM,
             shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
         ) {
             Row(
                 modifier = Modifier
