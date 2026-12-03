@@ -41,7 +41,7 @@ export type MetaIntegrationProvider = 'whatsapp' | 'instagram' | 'messenger' | '
 export const LEAST_PRIVILEGE_META_SCOPES: Record<MetaIntegrationProvider, readonly string[]> = {
   whatsapp: ['whatsapp_business_management', 'whatsapp_business_messaging'],
   instagram: ['instagram_basic', 'instagram_manage_messages', 'pages_show_list', 'pages_manage_metadata'],
-  messenger: ['pages_show_list', 'pages_messaging', 'pages_manage_metadata'],
+  messenger: ['pages_show_list', 'pages_messaging', 'pages_manage_metadata', 'pages_read_engagement'],
   catalog: ['catalog_management', 'business_management'],
 };
 

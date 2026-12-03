@@ -19,6 +19,10 @@ import {
   INTERNAL_PLATFORM_ORG_ID,
 } from '../../meta/metaEnvGuard';
 import {
+  computeMetaMessagingWindowStatus,
+  type MetaMessagingWindowStatus,
+} from '../../meta/windowStatus';
+import {
   InstagramMessagePayload,
   InstagramSendResult,
   MetaWebhookPayload,
@@ -126,42 +130,57 @@ export class InstagramAdapter {
   }
 
   /**
-   * Evaluates Meta 24-hour messaging policy window across serverless instances (C3 remediation).
+   * Evaluates Meta 24-hour standard window and 7-day HUMAN_AGENT eligibility for Instagram DMs.
    * Scoped strictly by organizationId and recipientIgsid against PostgreSQL customer_channel_windows.
-   * STRICT SECURITY RULE: One-argument unscoped in-memory fallback is completely removed.
    */
-  async isWithin24HourWindow(organizationId: string, recipientIgsid: string): Promise<boolean> {
+  async getWindowStatus(organizationId: string, recipientIgsid: string): Promise<MetaMessagingWindowStatus> {
     if (!organizationId || !recipientIgsid) {
       throw new Error(
-        'SECURITY VIOLATION: isWithin24HourWindow requires organizationId and recipientIgsid. Unscoped window checks are prohibited.'
+        'SECURITY VIOLATION: getWindowStatus requires organizationId and recipientIgsid. Unscoped window checks are prohibited.'
       );
     }
 
-    // 1. Query PostgreSQL database
     if (isSupabaseAdminConfigured) {
       try {
         const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
         const { data: windowRecord } = await client
           .from('customer_channel_windows')
-          .select('window_expires_at')
+          .select('last_inbound_at, window_expires_at')
           .eq('organization_id', organizationId)
           .eq('provider', 'instagram')
           .eq('customer_channel_id', recipientIgsid)
           .maybeSingle();
 
-        if (windowRecord && windowRecord.window_expires_at) {
-          return new Date(windowRecord.window_expires_at).getTime() > Date.now();
+        if (windowRecord && (windowRecord.last_inbound_at || windowRecord.window_expires_at)) {
+          return computeMetaMessagingWindowStatus({
+            lastInboundMs: windowRecord.last_inbound_at
+              ? new Date(windowRecord.last_inbound_at).getTime()
+              : null,
+            windowExpiresMs: windowRecord.window_expires_at
+              ? new Date(windowRecord.window_expires_at).getTime()
+              : null,
+          });
         }
       } catch {
         // Fallback to scoped memory
       }
     }
 
-    // 2. Fallback to strictly scoped memory registry (sandbox / tests)
-    const windowDurationMs = 24 * 60 * 60 * 1000;
     const key = `${organizationId}:instagram:${recipientIgsid}`;
     const lastSeen = InstagramAdapter.scopedCustomerWindowMap.get(key);
-    return lastSeen ? Date.now() - lastSeen <= windowDurationMs : false;
+    return computeMetaMessagingWindowStatus({
+      lastInboundMs: typeof lastSeen === 'number' ? lastSeen : null,
+    });
+  }
+
+  /**
+   * Evaluates Meta 24-hour messaging policy window across serverless instances (C3 remediation).
+   * Scoped strictly by organizationId and recipientIgsid against PostgreSQL customer_channel_windows.
+   * STRICT SECURITY RULE: One-argument unscoped in-memory fallback is completely removed.
+   */
+  async isWithin24HourWindow(organizationId: string, recipientIgsid: string): Promise<boolean> {
+    const status = await this.getWindowStatus(organizationId, recipientIgsid);
+    return status.isOpen;
   }
 
   /**
@@ -198,10 +217,16 @@ export class InstagramAdapter {
    * STRICT SECURITY RULE: Internal notes (isInternal: true) are rejected immediately.
    */
   async sendMessage(options: InstagramMessagePayload): Promise<InstagramSendResult> {
-    const { organizationId, recipientIgsid, text, messageTag, isInternal, requireProvider } = options;
+    const { organizationId, recipientIgsid, text, messageTag, actorRole, isInternal, requireProvider } = options;
 
     if (isInternal === true) {
       throw new Error('SECURITY VIOLATION: Internal staff notes must never be dispatched to external Instagram customers.');
+    }
+
+    if (messageTag === 'HUMAN_AGENT' && actorRole !== 'human') {
+      throw new Error(
+        'SECURITY VIOLATION: Meta HUMAN_AGENT message tag is restricted strictly to authenticated human staff replies. Automated AI or system replies are prohibited.'
+      );
     }
 
     if (!recipientIgsid) {
@@ -300,11 +325,18 @@ export class InstagramAdapter {
       );
     }
 
-    // 2. Check Meta 24-hour messaging window rule with tenant scoping (C3)
-    const inWindow = await this.isWithin24HourWindow(organizationId, recipientIgsid);
-    if (!inWindow && !messageTag) {
+    // 2. Check Meta 24-hour standard / 7-day HUMAN_AGENT messaging window rule with tenant scoping (C3)
+    const windowStatus = await this.getWindowStatus(organizationId, recipientIgsid);
+    const inWindow = windowStatus.isOpen;
+    if (messageTag === 'HUMAN_AGENT') {
+      if (!inWindow && !windowStatus.humanAgentEligible) {
+        throw new Error(
+          'Meta Messaging Policy Violation: Both the 24-hour standard window and 7-day HUMAN_AGENT support window have elapsed for Instagram.'
+        );
+      }
+    } else if (!inWindow && !messageTag) {
       throw new Error(
-        'Meta Messaging Policy Violation: 24-hour messaging window has elapsed. Outbound message requires an approved Meta messageTag (e.g. HUMAN_AGENT or CONFIRMED_EVENT_UPDATE).'
+        'Meta Messaging Policy Violation: 24-hour messaging window has elapsed. Outbound message requires an approved Meta messageTag (e.g. HUMAN_AGENT by human staff or CONFIRMED_EVENT_UPDATE).'
       );
     }
 
@@ -319,11 +351,13 @@ export class InstagramAdapter {
       effectiveToken.startsWith('EAA_test_token')
     ) {
       if (requireProvider) throw new Error('Instagram provider is unavailable.');
+      const appliedTag = messageTag && (messageTag !== 'HUMAN_AGENT' || !inWindow) ? messageTag : undefined;
       const simulatedResult: InstagramSendResult = {
         success: true,
         messageId: `ig-mid-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         recipientId: recipientIgsid,
         recipientIgsid,
+        ...(appliedTag ? { messageTag: appliedTag } : {}),
         timestamp: new Date().toISOString(),
       };
 
@@ -347,9 +381,10 @@ export class InstagramAdapter {
       message: { text },
     };
 
-    if (messageTag) {
+    const appliedTag = messageTag && (messageTag !== 'HUMAN_AGENT' || !inWindow) ? messageTag : undefined;
+    if (appliedTag) {
       payload.messaging_type = 'MESSAGE_TAG';
-      payload.tag = messageTag;
+      payload.tag = appliedTag;
     }
 
     const postIgGraph = (edgeTarget: string, tokenToUse: string) =>
@@ -401,6 +436,7 @@ export class InstagramAdapter {
       messageId: data.message_id || `ig-mid-${Date.now()}`,
       recipientId: data.recipient_id || recipientIgsid,
       recipientIgsid: data.recipient_id || recipientIgsid,
+      ...(appliedTag ? { messageTag: appliedTag } : {}),
       timestamp: new Date().toISOString(),
     };
 

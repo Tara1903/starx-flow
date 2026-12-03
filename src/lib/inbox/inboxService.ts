@@ -35,6 +35,7 @@ export interface PostMessageOptions {
   templateName?: string;
   templateLanguage?: string;
   templateComponents?: any[];
+  messageTag?: 'HUMAN_AGENT';
 }
 
 export interface ConversationUpdateOptions {
@@ -255,6 +256,7 @@ export class InboxService {
       templateName,
       templateLanguage,
       templateComponents,
+      messageTag,
     } = options;
     const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
     const timestamp = new Date().toISOString();
@@ -408,6 +410,7 @@ export class InboxService {
             requireProvider:
               (cached.channel === 'Email' || (cached.channel === 'WhatsApp' && Boolean(templateName))) &&
               (isSupabaseAdminConfigured || process.env.NODE_ENV === 'production'),
+            ...(messageTag ? { messageTag, actorRole: role } : { actorRole: role }),
           });
           if (dispatchRes.externalMessageId) {
             messageRecord.external_message_id = dispatchRes.externalMessageId;

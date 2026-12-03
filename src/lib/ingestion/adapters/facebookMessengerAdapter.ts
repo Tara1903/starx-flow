@@ -12,6 +12,10 @@ import { CredentialEncryption } from '../../security/encryption';
 import { UsageService } from '../../usage/usageService';
 import { getWhatsAppGraphVersion } from '../../integrations/whatsapp/whatsappCloudProvider';
 import { assertNoDevMetaTokenInProduction } from '../../meta/metaEnvGuard';
+import {
+  computeMetaMessagingWindowStatus,
+  type MetaMessagingWindowStatus,
+} from '../../meta/windowStatus';
 
 export interface MessengerSendOptions {
   organizationId: string;
@@ -19,12 +23,15 @@ export interface MessengerSendOptions {
   text: string;
   isInternal?: boolean;
   requireProvider?: boolean;
+  messageTag?: 'HUMAN_AGENT';
+  actorRole?: 'human' | 'ai' | 'system';
 }
 
 export interface MessengerSendResult {
   success: boolean;
   messageId: string;
   recipientPsid: string;
+  messageTag?: string;
   timestamp: string;
   error?: string;
 }
@@ -249,14 +256,17 @@ export class FacebookMessengerAdapter implements ChannelAdapter {
     if (isSupabaseAdminConfigured) {
       try {
         const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-        await client.from('customer_channel_windows').upsert({
-          organization_id: organizationId,
-          provider: 'messenger',
-          customer_channel_id: recipientPsid,
-          last_inbound_at: new Date(timestamp).toISOString(),
-          window_expires_at: new Date(expiresAt).toISOString(),
-          updated_at: new Date().toISOString(),
-        });
+        await client.from('customer_channel_windows').upsert(
+          {
+            organization_id: organizationId,
+            provider: 'messenger',
+            customer_channel_id: recipientPsid,
+            last_inbound_at: new Date(timestamp).toISOString(),
+            window_expires_at: new Date(expiresAt).toISOString(),
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'organization_id,provider,customer_channel_id' }
+        );
       } catch {
         // Handled
       }
@@ -264,13 +274,63 @@ export class FacebookMessengerAdapter implements ChannelAdapter {
   }
 
   /**
+   * Evaluates Meta 24-hour standard window and 7-day HUMAN_AGENT eligibility for Messenger.
+   * Scoped strictly by organizationId and recipientPsid.
+   */
+  async getWindowStatus(organizationId: string, recipientPsid: string): Promise<MetaMessagingWindowStatus> {
+    if (!organizationId || !recipientPsid) {
+      throw new Error(
+        'SECURITY VIOLATION: getWindowStatus requires organizationId and recipientPsid. Unscoped window checks are prohibited.'
+      );
+    }
+
+    if (isSupabaseAdminConfigured) {
+      try {
+        const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
+        const { data: windowRecord } = await client
+          .from('customer_channel_windows')
+          .select('last_inbound_at, window_expires_at')
+          .eq('organization_id', organizationId)
+          .eq('provider', 'messenger')
+          .eq('customer_channel_id', recipientPsid)
+          .maybeSingle();
+
+        if (windowRecord && (windowRecord.last_inbound_at || windowRecord.window_expires_at)) {
+          return computeMetaMessagingWindowStatus({
+            lastInboundMs: windowRecord.last_inbound_at
+              ? new Date(windowRecord.last_inbound_at).getTime()
+              : null,
+            windowExpiresMs: windowRecord.window_expires_at
+              ? new Date(windowRecord.window_expires_at).getTime()
+              : null,
+          });
+        }
+      } catch {
+        // Fallback
+      }
+    }
+
+    const key = `${organizationId}:messenger:${recipientPsid}`;
+    const windowExpiresAt = FacebookMessengerAdapter.scopedCustomerWindowMap.get(key);
+    return computeMetaMessagingWindowStatus({
+      windowExpiresMs: typeof windowExpiresAt === 'number' ? windowExpiresAt : null,
+    });
+  }
+
+  /**
    * Dispatches an outbound Facebook Messenger message.
    */
   async sendMessage(options: MessengerSendOptions): Promise<MessengerSendResult> {
-    const { organizationId, recipientPsid, text, isInternal, requireProvider } = options;
+    const { organizationId, recipientPsid, text, isInternal, requireProvider, messageTag, actorRole } = options;
 
     if (isInternal === true) {
       throw new Error('SECURITY VIOLATION: Internal staff notes must never be dispatched to external Messenger customers.');
+    }
+
+    if (messageTag === 'HUMAN_AGENT' && actorRole !== 'human') {
+      throw new Error(
+        'SECURITY VIOLATION: Meta HUMAN_AGENT message tag is restricted strictly to authenticated human staff replies. Automated AI or system replies are prohibited.'
+      );
     }
 
     if (!recipientPsid || !organizationId) {
@@ -313,11 +373,20 @@ export class FacebookMessengerAdapter implements ChannelAdapter {
       throw new Error(`No connected Facebook Page found for organization "${organizationId}".`);
     }
 
-    // 2. Check 24-hour window
-    const inWindow = await this.isWithin24HourWindow(organizationId, recipientPsid);
-    if (!inWindow) {
+    // 2. Check 24-hour standard / 7-day HUMAN_AGENT messaging window
+    const windowStatus = await this.getWindowStatus(organizationId, recipientPsid);
+    const inWindow = windowStatus.isOpen;
+    if (messageTag === 'HUMAN_AGENT') {
+      if (!inWindow && !windowStatus.humanAgentEligible) {
+        throw new Error(
+          'Meta Messaging Policy Violation: Both the 24-hour standard window and 7-day HUMAN_AGENT support window have elapsed for Facebook Messenger.'
+        );
+      }
+    } else if (!inWindow) {
       throw new Error('Meta Messaging Policy Violation: 24-hour messaging window has elapsed for Facebook Messenger.');
     }
+
+    const appliedTag = messageTag === 'HUMAN_AGENT' && !inWindow ? 'HUMAN_AGENT' : undefined;
 
     // 3. Dispatch (Mock vs Real API)
     if (!this.isLiveConfigured || pageAccessToken.startsWith('fb_simulated') || pageAccessToken.startsWith('EAA_test')) {
@@ -326,6 +395,7 @@ export class FacebookMessengerAdapter implements ChannelAdapter {
         success: true,
         messageId: `fb-mid-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         recipientPsid,
+        ...(appliedTag ? { messageTag: appliedTag } : {}),
         timestamp: new Date().toISOString(),
       };
       FacebookMessengerAdapter.simulatedSentMessages.push(simulatedResult);
@@ -342,16 +412,22 @@ export class FacebookMessengerAdapter implements ChannelAdapter {
 
     // Real Meta Call (normalized Graph API version + Bearer Authorization header)
     const graphVer = getWhatsAppGraphVersion();
+    const graphPayload: Record<string, any> = {
+      recipient: { id: recipientPsid },
+      message: { text },
+    };
+    if (appliedTag) {
+      graphPayload.messaging_type = 'MESSAGE_TAG';
+      graphPayload.tag = appliedTag;
+    }
+
     const res = await fetch(`https://graph.facebook.com/${graphVer}/me/messages`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${pageAccessToken}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        recipient: { id: recipientPsid },
-        message: { text },
-      }),
+      body: JSON.stringify(graphPayload),
     });
 
     if (!res.ok) {
@@ -365,6 +441,7 @@ export class FacebookMessengerAdapter implements ChannelAdapter {
       success: true,
       messageId: data.message_id || `fb-mid-${Date.now()}`,
       recipientPsid,
+      ...(appliedTag ? { messageTag: appliedTag } : {}),
       timestamp: new Date().toISOString(),
     };
 

@@ -41,6 +41,8 @@ export interface OutboundDispatchOptions {
     caption?: string;
   }>;
   enforceWindowCheck?: boolean;
+  messageTag?: 'HUMAN_AGENT';
+  actorRole?: 'human' | 'ai' | 'system';
 }
 
 export interface OutboundDispatchResult {
@@ -194,24 +196,36 @@ export class OutboundDispatcher {
         }
 
         case 'instagram': {
+          if (options.messageTag === 'HUMAN_AGENT' && options.actorRole !== 'human') {
+            throw new Error(
+              'SECURITY VIOLATION: Meta HUMAN_AGENT message tag is restricted to human staff replies only.'
+            );
+          }
           const adapter = new InstagramAdapter();
           const res = await adapter.sendMessage({
             organizationId,
             recipientIgsid: recipient,
             text,
             requireProvider,
+            ...(options.messageTag ? { messageTag: options.messageTag, actorRole: options.actorRole } : {}),
           });
           externalId = res.messageId;
           break;
         }
 
         case 'messenger': {
+          if (options.messageTag === 'HUMAN_AGENT' && options.actorRole !== 'human') {
+            throw new Error(
+              'SECURITY VIOLATION: Meta HUMAN_AGENT message tag is restricted to human staff replies only.'
+            );
+          }
           const adapter = new FacebookMessengerAdapter();
           const res = await adapter.sendMessage({
             organizationId,
             recipientPsid: recipient,
             text,
             requireProvider,
+            ...(options.messageTag ? { messageTag: options.messageTag, actorRole: options.actorRole } : {}),
           });
           externalId = res.messageId;
           break;
@@ -340,7 +354,8 @@ export class OutboundDispatcher {
         }
       }
 
-      if (!scheduleRetry || err.message?.includes('monthly email allowance reached') || isPermanentWhatsAppError) {
+      const isNonRetryablePolicyError = /SECURITY VIOLATION|Policy Violation/i.test(String(err?.message || ''));
+      if (!scheduleRetry || isNonRetryablePolicyError || err.message?.includes('monthly email allowance reached') || isPermanentWhatsAppError) {
         return {
           success: false,
           channel,

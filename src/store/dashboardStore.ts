@@ -123,6 +123,7 @@ interface DashboardState {
       inReplyTo?: string;
       templateName?: string;
       templateLanguage?: string;
+      useHumanAgentTag?: boolean;
     }
   ) => Promise<{ deliveredToCustomer?: boolean; delivery?: MessageDeliveryInfo | null } | void>;
   toggleThreadStatus: (threadId: string, status: string) => void;
@@ -286,6 +287,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
           ...(options?.inReplyTo ? { inReplyTo: options.inReplyTo } : {}),
           ...(options?.templateName ? { templateName: options.templateName } : {}),
           ...(options?.templateLanguage ? { templateLanguage: options.templateLanguage } : {}),
+          ...(options?.useHumanAgentTag ? { useHumanAgentTag: true } : {}),
         }),
       });
 

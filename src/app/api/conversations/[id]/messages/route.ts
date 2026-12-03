@@ -5,6 +5,12 @@ import { extractIdempotencyKey, runWithIdempotency } from '@/lib/idempotency';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { WhatsAppCloudProvider } from '@/lib/integrations/whatsapp/whatsappCloudProvider';
 import type { WhatsAppWindowStatus } from '@/lib/integrations/whatsapp/types';
+import { FacebookMessengerAdapter } from '@/lib/ingestion/adapters/facebookMessengerAdapter';
+import { InstagramAdapter } from '@/lib/integrations/instagram/instagramAdapter';
+import {
+  computeMetaMessagingWindowStatus,
+  type MetaMessagingWindowStatus,
+} from '@/lib/meta/windowStatus';
 import { isValidUuid, resolveValidOrganizationId } from '@/lib/crm/organizationHelper';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 
@@ -27,18 +33,20 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
     const messages = await InboxService.fetchMessages(id, limit, true);
 
-    let windowStatus: WhatsAppWindowStatus | null = null;
+    let windowStatus: (WhatsAppWindowStatus | MetaMessagingWindowStatus) | null = null;
     let templates: any[] = [];
     const convo = access.conversation;
-    if (String(convo?.channel || '').toLowerCase() === 'whatsapp') {
+    const channelLower = String(convo?.channel || '').toLowerCase();
+    const orgId =
+      convo?.organization_id ||
+      auth.session.organizationId ||
+      (await resolveValidOrganizationId(auth.session.user.id, null));
+
+    if (channelLower === 'whatsapp') {
       const recipientPhone =
         convo.customer_phone ||
         convo.metadata?.externalUserId ||
         convo.metadata?.senderIdentifier;
-      const orgId =
-        convo.organization_id ||
-        auth.session.organizationId ||
-        (await resolveValidOrganizationId(auth.session.user.id, null));
 
       if (recipientPhone) {
         windowStatus = await WhatsAppCloudProvider.getWindowStatus(
@@ -70,6 +78,45 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           organizationId: orgId && isValidUuid(orgId) ? orgId : null,
           userId: auth.session.user.id,
         });
+      }
+    } else if (channelLower === 'messenger' || channelLower === 'instagram') {
+      let recipientChannelId: string | null =
+        convo?.customer_phone ||
+        convo?.metadata?.externalUserId ||
+        convo?.metadata?.senderIdentifier ||
+        null;
+
+      if (!recipientChannelId && isSupabaseAdminConfigured && isValidUuid(convo?.lead_id)) {
+        const { data: ident } = await supabaseAdmin
+          .from('channel_identities')
+          .select('external_user_id')
+          .eq('lead_id', convo.lead_id)
+          .eq('channel', channelLower)
+          .limit(1)
+          .maybeSingle();
+        if (ident?.external_user_id) {
+          recipientChannelId = ident.external_user_id;
+        }
+      }
+
+      if (recipientChannelId && orgId && isValidUuid(orgId)) {
+        windowStatus =
+          channelLower === 'messenger'
+            ? await new FacebookMessengerAdapter().getWindowStatus(orgId, String(recipientChannelId))
+            : await new InstagramAdapter().getWindowStatus(orgId, String(recipientChannelId));
+      }
+
+      if (!windowStatus?.lastInboundAt) {
+        const lastInbound = [...messages]
+          .reverse()
+          .find((m) => m.direction === 'inbound' || m.role === 'user');
+        if (lastInbound?.created_at) {
+          windowStatus = computeMetaMessagingWindowStatus({
+            lastInboundMs: new Date(lastInbound.created_at).getTime(),
+          });
+        } else if (!windowStatus) {
+          windowStatus = computeMetaMessagingWindowStatus({});
+        }
       }
     }
 
@@ -114,7 +161,40 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       templateName,
       templateLanguage,
       templateComponents,
+      useHumanAgentTag = false,
+      role: requestedRole,
     } = body;
+
+    const channelLower = String(access.conversation?.channel || '').toLowerCase();
+    if (useHumanAgentTag) {
+      if (isInternal === true) {
+        return NextResponse.json(
+          { error: 'Internal staff notes cannot be dispatched with HUMAN_AGENT.' },
+          { status: 400 }
+        );
+      }
+      if (requestedRole && requestedRole !== 'human') {
+        return NextResponse.json(
+          { error: 'Security Violation: Automated AI or system replies cannot use Meta HUMAN_AGENT.' },
+          { status: 403 }
+        );
+      }
+      if (channelLower !== 'messenger' && channelLower !== 'instagram') {
+        return NextResponse.json(
+          { error: 'Meta HUMAN_AGENT extended support tag applies only to Messenger and Instagram conversations.' },
+          { status: 400 }
+        );
+      }
+      if (access.conversation?.control_mode !== 'human') {
+        return NextResponse.json(
+          {
+            error:
+              'Switch this conversation to Human Operator control (Take over) before sending a HUMAN_AGENT reply.',
+          },
+          { status: 409 }
+        );
+      }
+    }
 
     const trimmedContent = String(content || '').trim();
     const resolvedContent =
@@ -171,6 +251,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         templateName: templateName ? String(templateName).trim() : undefined,
         templateLanguage: templateLanguage ? String(templateLanguage).trim() : undefined,
         templateComponents: Array.isArray(templateComponents) ? templateComponents : undefined,
+        ...(useHumanAgentTag ? { messageTag: 'HUMAN_AGENT' as const } : {}),
       })
     );
 

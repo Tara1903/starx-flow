@@ -513,6 +513,236 @@ async function main() {
     assert.equal(webhookJson.ok, true);
   });
 
+  await check('Reconciled Meta scopes include pages_read_engagement on Messenger while isolating WhatsApp', async () => {
+    const lifecycleMod = await import('../src/lib/meta/credentialLifecycle');
+    assert.deepEqual(lifecycleMod.getMinimumMetaScopes('messenger'), [
+      'pages_show_list',
+      'pages_messaging',
+      'pages_manage_metadata',
+      'pages_read_engagement',
+    ]);
+    assert.deepEqual(lifecycleMod.getMinimumMetaScopes('whatsapp'), [
+      'whatsapp_business_management',
+      'whatsapp_business_messaging',
+    ]);
+  });
+
+  await check('Explicit Messenger Page selection prevents auto-connect, enforces tenant isolation & loads Page engagement', async () => {
+    const selectionMod = await import('../src/lib/meta/messengerPageSelection');
+    const selectRoute = await import('../src/app/api/integrations/messenger/select-page/route');
+
+    const bundleCookie = selectionMod.encryptMessengerPageSelection({
+      userId: 'admin-page-1',
+      organizationId: 'org-page-1',
+      pages: [
+        {
+          pageId: '1010101010',
+          pageName: 'First Page',
+          category: 'Software',
+          hasInstagram: false,
+          tasks: ['MESSAGING'],
+          pageAccessToken: 'EAA_SECRET_FIRST_PAGE_TOKEN_111111',
+        },
+        {
+          pageId: '2020202020',
+          pageName: 'Second Test Page',
+          category: 'Product/Service',
+          hasInstagram: true,
+          tasks: ['MESSAGING', 'MANAGE'],
+          pageAccessToken: 'EAA_SECRET_SECOND_PAGE_TOKEN_222222',
+        },
+      ],
+    });
+
+    assert.equal(
+      selectionMod.decryptMessengerPageSelection(bundleCookie, {
+        userId: 'admin-page-1',
+        organizationId: 'org-other',
+      }),
+      null
+    );
+
+    setTestStaffSession({ user: { id: 'admin-page-1', email: 'p@test.io' }, organizationId: 'org-page-1', role: 'admin' });
+    const getChoices = await selectRoute.GET(
+      new NextRequest('http://localhost/api/integrations/messenger/select-page', {
+        headers: { cookie: `${selectionMod.MESSENGER_PAGE_SELECTION_COOKIE}=${encodeURIComponent(bundleCookie)}` },
+      })
+    );
+    assert.equal(getChoices.status, 200);
+    const getChoicesJson = await getChoices.json();
+    assert.equal(getChoicesJson.hasSelection, true);
+    assert.equal(getChoicesJson.pages.length, 2);
+    assert.equal(JSON.stringify(getChoicesJson).includes('EAA_SECRET_'), false);
+
+    const originalFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = (async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/2020202020?fields=')) {
+          return new Response(
+            JSON.stringify({ id: '2020202020', name: 'Second Test Page', followers_count: 120, fan_count: 118 }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        if (url.includes('/2020202020/posts')) {
+          return new Response(
+            JSON.stringify({ data: [{ id: 'post_1', message: 'Welcome post', created_time: '2026-12-01T10:00:00Z' }] }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        if (url.includes('/2020202020/subscribed_apps')) {
+          return new Response(JSON.stringify({ success: true }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ error: { message: 'Unexpected URL' } }), { status: 404 });
+      }) as typeof fetch;
+
+      const selectRes = await selectRoute.POST(
+        new NextRequest('http://localhost/api/integrations/messenger/select-page', {
+          method: 'POST',
+          headers: { cookie: `${selectionMod.MESSENGER_PAGE_SELECTION_COOKIE}=${encodeURIComponent(bundleCookie)}` },
+          body: JSON.stringify({ pageId: '2020202020' }),
+        })
+      );
+      assert.equal(selectRes.status, 200);
+      const selectJson = await selectRes.json();
+      assert.equal(selectJson.pageId, '2020202020');
+      assert.equal(selectJson.pageName, 'Second Test Page');
+      assert.equal(selectJson.pageSubscribed, true);
+      assert.equal(selectJson.pageEngagement?.followersCount, 120);
+      assert.equal(selectJson.pageEngagement?.recentPosts?.length, 1);
+      assert.equal(JSON.stringify(selectJson).includes('EAA_SECRET_SECOND_PAGE_TOKEN_222222'), false);
+    } finally {
+      globalThis.fetch = originalFetch;
+      setTestStaffSession(null);
+    }
+  });
+
+  await check('HUMAN_AGENT 7-day extended support strictly blocks AI/automated replies & enforces <=7d window', async () => {
+    const { FacebookMessengerAdapter } = await import('../src/lib/ingestion/adapters/facebookMessengerAdapter');
+    const { InstagramAdapter } = await import('../src/lib/integrations/instagram/instagramAdapter');
+    const { OutboundDispatcher } = await import('../src/lib/inbox/outboundDispatcher');
+
+    FacebookMessengerAdapter.clearSimulated();
+    InstagramAdapter.clearSimulated();
+    FacebookMessengerAdapter.registerConnectedPage({
+      organizationId: 'org-ha-1',
+      pageId: 'page_ha_1',
+      pageAccessToken: 'EAA_MOCK_MESSENGER_HA_TOKEN_123456',
+    });
+    InstagramAdapter.registerConnectedAccount({
+      organizationId: 'org-ha-1',
+      accountIdentifier: 'ig_ha_1',
+      pageAccessToken: 'EAA_MOCK_INSTAGRAM_HA_TOKEN_123456',
+    });
+
+    const twoDaysAgoMs = Date.now() - 48 * 60 * 60 * 1000;
+    await FacebookMessengerAdapter.recordCustomerInteraction('org-ha-1', 'psid_ha_48h', twoDaysAgoMs);
+    await InstagramAdapter.recordCustomerInteraction('org-ha-1', 'igsid_ha_48h', twoDaysAgoMs);
+
+    const fbAdapter = new FacebookMessengerAdapter();
+    const igAdapter = new InstagramAdapter();
+    const fbStatus = await fbAdapter.getWindowStatus('org-ha-1', 'psid_ha_48h');
+    const igStatus = await igAdapter.getWindowStatus('org-ha-1', 'igsid_ha_48h');
+    assert.equal(fbStatus.isOpen, false);
+    assert.equal(fbStatus.humanAgentEligible, true);
+    assert.equal(igStatus.isOpen, false);
+    assert.equal(igStatus.humanAgentEligible, true);
+
+    // Automated AI replies MUST NEVER use HUMAN_AGENT at adapter or dispatcher layer
+    await assert.rejects(
+      () =>
+        fbAdapter.sendMessage({
+          organizationId: 'org-ha-1',
+          recipientPsid: 'psid_ha_48h',
+          text: 'AI automated ping',
+          messageTag: 'HUMAN_AGENT',
+          actorRole: 'ai',
+        }),
+      /SECURITY VIOLATION/i
+    );
+    await assert.rejects(
+      () =>
+        igAdapter.sendMessage({
+          organizationId: 'org-ha-1',
+          recipientIgsid: 'igsid_ha_48h',
+          text: 'AI automated ping',
+          messageTag: 'HUMAN_AGENT',
+          actorRole: 'ai',
+        }),
+      /SECURITY VIOLATION/i
+    );
+    const aiDispatchRes = await OutboundDispatcher.dispatch({
+      organizationId: 'org-ha-1',
+      conversationId: 'conv-ha-1',
+      channel: 'Messenger',
+      recipient: 'psid_ha_48h',
+      text: 'Blocked automated HUMAN_AGENT',
+      messageTag: 'HUMAN_AGENT',
+      actorRole: 'ai',
+      scheduleRetry: true,
+    });
+    assert.equal(aiDispatchRes.success, false);
+    assert.equal(aiDispatchRes.delivered, false);
+    assert.equal(aiDispatchRes.queuedForRetry, undefined);
+    assert.match(aiDispatchRes.error || '', /SECURITY VIOLATION/i);
+
+    const originalFetch = globalThis.fetch;
+    const capturedBodies: any[] = [];
+    try {
+      globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.body) capturedBodies.push(JSON.parse(String(init.body)));
+        return new Response(JSON.stringify({ message_id: 'mid_ha_ok_1' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }) as typeof fetch;
+
+      const fbOk = await fbAdapter.sendMessage({
+        organizationId: 'org-ha-1',
+        recipientPsid: 'psid_ha_48h',
+        text: 'Human operator follow-up',
+        messageTag: 'HUMAN_AGENT',
+        actorRole: 'human',
+        requireProvider: true,
+      });
+      assert.equal(fbOk.success, true);
+      assert.equal(fbOk.messageTag, 'HUMAN_AGENT');
+
+      const igOk = await igAdapter.sendMessage({
+        organizationId: 'org-ha-1',
+        recipientIgsid: 'igsid_ha_48h',
+        text: 'Human operator IG follow-up',
+        messageTag: 'HUMAN_AGENT',
+        actorRole: 'human',
+        requireProvider: true,
+      });
+      assert.equal(igOk.success, true);
+      assert.equal(igOk.messageTag, 'HUMAN_AGENT');
+      assert.equal(capturedBodies.length, 2);
+      assert.equal(capturedBodies[0].messaging_type, 'MESSAGE_TAG');
+      assert.equal(capturedBodies[0].tag, 'HUMAN_AGENT');
+      assert.equal(capturedBodies[1].messaging_type, 'MESSAGE_TAG');
+      assert.equal(capturedBodies[1].tag, 'HUMAN_AGENT');
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+
+    // Expired (> 7 days) must fail even for human staff
+    const eightDaysAgoMs = Date.now() - 8 * 24 * 60 * 60 * 1000;
+    await FacebookMessengerAdapter.recordCustomerInteraction('org-ha-1', 'psid_ha_8d', eightDaysAgoMs);
+    await assert.rejects(
+      () =>
+        fbAdapter.sendMessage({
+          organizationId: 'org-ha-1',
+          recipientPsid: 'psid_ha_8d',
+          text: 'Too late',
+          messageTag: 'HUMAN_AGENT',
+          actorRole: 'human',
+        }),
+      /7-day HUMAN_AGENT/i
+    );
+  });
+
   console.log('----------------------------------------------------------------');
   console.log(`META FINALIZATION VERIFICATION: ${passed}/${passed + failed} PASSED (${failed} FAILED)`);
   console.log('================================================================\n');

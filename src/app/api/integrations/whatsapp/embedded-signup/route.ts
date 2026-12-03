@@ -125,7 +125,8 @@ async function consumeSingleUseKey(provider: string, key: string, organizationId
       organization_id: isValidUuid(organizationId) ? organizationId : null,
       event_type: 'single_use_consumed',
       payload_hash: crypto.createHash('sha256').update(key).digest('hex').slice(0, 16),
-      payload: { consumed_at: new Date().toISOString() },
+      status: 'processed',
+      raw_payload: { consumed_at: new Date().toISOString() },
       created_at: new Date().toISOString(),
     });
     if (error) {

@@ -8,6 +8,7 @@ export interface InstagramMessagePayload {
   recipientIgsid: string; // Instagram Scoped ID
   text: string;
   messageTag?: 'CONFIRMED_EVENT_UPDATE' | 'POST_PURCHASE_UPDATE' | 'ACCOUNT_UPDATE' | 'HUMAN_AGENT';
+  actorRole?: 'human' | 'ai' | 'system';
   conversationId?: string;
   leadId?: string;
   isInternal?: boolean; // Must be false; internal notes rejected
@@ -20,6 +21,7 @@ export interface InstagramSendResult {
   messageId: string;
   recipientId: string;
   recipientIgsid?: string;
+  messageTag?: string;
   error?: string;
   timestamp: string;
 }

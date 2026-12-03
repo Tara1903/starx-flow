@@ -16,6 +16,11 @@ import {
   subscribeMetaPageToApp,
 } from '@/lib/meta/credentialLifecycle';
 import { MetaCatalogService } from '@/lib/meta/catalogService';
+import {
+  encryptMessengerPageSelection,
+  MESSENGER_PAGE_SELECTION_COOKIE,
+  type PendingMessengerPageChoice,
+} from '@/lib/meta/messengerPageSelection';
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -141,7 +146,7 @@ export async function GET(request: NextRequest) {
 
     // 6. Fetch user's pages and connected Instagram Business / WhatsApp accounts using Bearer auth
     const pagesRes = await fetch(
-      `https://graph.facebook.com/${graphVer}/me/accounts?fields=id,name,access_token,tasks,instagram_business_account{id,username}`,
+      `https://graph.facebook.com/${graphVer}/me/accounts?fields=id,name,category,access_token,tasks,instagram_business_account{id,username}`,
       { headers: { Authorization: `Bearer ${accessToken}` } }
     );
     const pagesData = await pagesRes.json();
@@ -151,12 +156,49 @@ export async function GET(request: NextRequest) {
     let igPageName: string | null = null;
     let igUsername: string | null = null;
     let igPageToken: string = accessToken;
-    let messengerPageId: string | null = null;
-    let messengerPageName: string | null = null;
-    let messengerPageToken: string | null = null;
     let waPhoneNumberId: string | null = null;
     let waWabaId: string | null = null;
     let waDisplayPhone: string | null = null;
+
+    const candidateMessengerPages: PendingMessengerPageChoice[] = Array.isArray(pagesData?.data)
+      ? pagesData.data
+          .filter((p: any) => p?.id && p?.access_token)
+          .map((p: any) => ({
+            pageId: String(p.id),
+            pageName: String(p.name || `Page ${p.id}`),
+            category: typeof p.category === 'string' ? p.category : null,
+            hasInstagram: Boolean(p.instagram_business_account?.id),
+            tasks: Array.isArray(p.tasks) ? p.tasks.map((t: unknown) => String(t)) : [],
+            pageAccessToken: String(p.access_token),
+          }))
+      : [];
+
+    const redirectWithMessengerSelection = (resolvedOrgId: string) => {
+      const destSuffix = candidateMessengerPages.length === 0 ? '&messengerPages=0' : '';
+      const res = clearCookieAndRedirect(`${appUrl}${returnPath}?selectMessengerPage=1${destSuffix}`);
+      if (candidateMessengerPages.length > 0) {
+        const encryptedChoices = encryptMessengerPageSelection({
+          userId: auth.session.user.id,
+          organizationId: resolvedOrgId,
+          pages: candidateMessengerPages,
+        });
+        res.cookies.set(MESSENGER_PAGE_SELECTION_COOKIE, encryptedChoices, {
+          httpOnly: true,
+          sameSite: 'lax',
+          secure: process.env.NODE_ENV === 'production',
+          path: '/api/integrations/messenger',
+          maxAge: 600,
+        });
+      }
+      return res;
+    };
+
+    if (requestedChannel === 'messenger') {
+      const resolvedOrgId =
+        verifiedState.organizationId ||
+        (isValidUuid(userId) ? (await resolveValidOrganizationId(userId)) || userId : userId);
+      return redirectWithMessengerSelection(resolvedOrgId);
+    }
 
     if (pagesData.data && pagesData.data.length > 0) {
       const igPage = pagesData.data.find((p: any) => p.instagram_business_account);
@@ -166,12 +208,6 @@ export async function GET(request: NextRequest) {
         igPageId = igPage.id || null;
         igPageName = igPage.name || null;
         igPageToken = igPage.access_token || accessToken;
-      }
-      const msgPage = pagesData.data[0];
-      if (msgPage?.id && msgPage?.access_token) {
-        messengerPageId = String(msgPage.id);
-        messengerPageName = msgPage.name || `Page ${msgPage.id}`;
-        messengerPageToken = String(msgPage.access_token);
       }
     }
 
@@ -316,55 +352,6 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    if (messengerPageId && messengerPageToken) {
-      const resolvedOrgId =
-        verifiedState.organizationId ||
-        (isValidUuid(userId) ? (await resolveValidOrganizationId(userId)) || userId : userId);
-      const fbTokenMasked = maskSecretToken(messengerPageToken);
-      try {
-        const encryptedFb = CredentialEncryption.encrypt({
-          pageAccessToken: messengerPageToken,
-          pageId: messengerPageId,
-        });
-        await supabaseAdmin.from('connected_accounts').upsert(
-          {
-            organization_id: resolvedOrgId,
-            user_id: userId,
-            provider: 'messenger',
-            status: 'connected',
-            account_identifier: messengerPageId,
-            account_name: messengerPageName || `Page ${messengerPageId}`,
-            encrypted_credentials: encryptedFb,
-            metadata: {
-              pageId: messengerPageId,
-              token_masked: fbTokenMasked,
-              has_access_token: true,
-              connectedAt: new Date().toISOString(),
-            },
-          },
-          { onConflict: 'organization_id,provider' }
-        );
-        await recordMetaCredentialAudit({
-          organizationId: resolvedOrgId,
-          actorUserId: auth.session.user.id,
-          provider: 'messenger',
-          action: 'meta_credential_connected',
-          accountIdentifier: messengerPageId,
-          tokenMask: fbTokenMasked,
-          tier: resolvedOrgId === INTERNAL_PLATFORM_ORG_ID ? 'internal_platform' : 'tenant_oauth',
-        });
-        const fbPageSub = await subscribeMetaPageToApp({
-          pageId: messengerPageId,
-          pageAccessToken: messengerPageToken,
-        });
-        if (!fbPageSub.subscribed) {
-          console.warn('[MetaCallback] Messenger page webhook subscription warning:', fbPageSub.error);
-        }
-      } catch (fbErr) {
-        console.warn('[MetaCallback] Messenger connected_accounts sync warning:', fbErr);
-      }
-    }
-
     if (waPhoneNumberId) {
       if (waWabaId) {
         await WhatsAppCloudProvider.subscribeWabaToApp(waWabaId, accessToken);
@@ -427,6 +414,13 @@ export async function GET(request: NextRequest) {
         },
         { onConflict: 'user_id, channel_key' }
       );
+    }
+
+    if (candidateMessengerPages.length > 0 && requestedChannel !== 'instagram' && requestedChannel !== 'whatsapp') {
+      const resolvedOrgId =
+        verifiedState.organizationId ||
+        (isValidUuid(userId) ? (await resolveValidOrganizationId(userId)) || userId : userId);
+      return redirectWithMessengerSelection(resolvedOrgId);
     }
 
     return clearCookieAndRedirect(`${appUrl}${returnPath}?connected=meta`);

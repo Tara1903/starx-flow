@@ -58,7 +58,12 @@ interface WindowStatusState {
   lastInboundAt: string | null;
   expiresAt: string | null;
   remainingMinutes: number;
-  requiresTemplate: boolean;
+  requiresTemplate?: boolean;
+  humanAgentEligible?: boolean;
+  humanAgentExpiresAt?: string | null;
+  humanAgentRemainingHours?: number;
+  requiresHumanAgent?: boolean;
+  windowClosed?: boolean;
 }
 
 interface TemplateOption {
@@ -181,16 +186,17 @@ export function ConversationThread() {
   }, [selectedId, activeThread?.control_mode, setIsInternalMode]);
 
   useEffect(() => {
-    if (!selectedId || !activeThread || activeThread.channel !== "WhatsApp") {
+    if (!selectedId || !activeThread || !["WhatsApp", "Messenger", "Instagram"].includes(activeThread.channel)) {
       setWindowStatus(null);
       return;
     }
 
     let cancelled = false;
+    const includeTplQuery = activeThread.channel === "WhatsApp" ? "&includeTemplates=true" : "";
     crmFetch<{
       windowStatus?: WindowStatusState;
       templates?: TemplateOption[];
-    }>(`/api/conversations/${selectedId}/messages?limit=50&includeTemplates=true`).then((res) => {
+    }>(`/api/conversations/${selectedId}/messages?limit=50${includeTplQuery}`).then((res) => {
       if (cancelled || !res.ok || !res.data) return;
       if (res.data.windowStatus) setWindowStatus(res.data.windowStatus);
       if (Array.isArray(res.data.templates) && res.data.templates.length > 0) {
@@ -243,6 +249,20 @@ export function ConversationThread() {
   const handleSend = async () => {
     const trimmed = input.trim();
     if (!trimmed || isSending) return;
+
+    const isMetaTagChannel = activeThread.channel === "Messenger" || activeThread.channel === "Instagram";
+    const isExtendedWindow = Boolean(!isInternalMode && isMetaTagChannel && windowStatus && !windowStatus.isOpen);
+    const useHumanAgentTag = Boolean(isExtendedWindow && windowStatus?.humanAgentEligible);
+
+    if (isExtendedWindow && !useHumanAgentTag && windowStatus?.lastInboundAt) {
+      setDeliveryFeedback("Meta 7-day support window has elapsed. Use Internal note or wait for a new customer message.");
+      return;
+    }
+    if (useHumanAgentTag && !isHumanControl) {
+      setDeliveryFeedback("Click 'Take over for Human Reply' first — Meta HUMAN_AGENT requires human operator control.");
+      return;
+    }
+
     setIsSending(true);
     setDeliveryFeedback(null);
 
@@ -252,8 +272,11 @@ export function ConversationThread() {
         trimmed,
         "human",
         isInternalMode,
-        !isInternalMode && replyingTo?.external_message_id
-          ? { inReplyTo: replyingTo.external_message_id }
+        !isInternalMode && (replyingTo?.external_message_id || useHumanAgentTag)
+          ? {
+              ...(replyingTo?.external_message_id ? { inReplyTo: replyingTo.external_message_id } : {}),
+              ...(useHumanAgentTag ? { useHumanAgentTag: true } : {}),
+            }
           : undefined
       );
 
@@ -402,19 +425,33 @@ export function ConversationThread() {
                   {icon}
                   <span className="hidden sm:inline">{channelKey}</span>
                 </span>
-                {channelKey === "WhatsApp" && windowStatus && (
+                {(channelKey === "WhatsApp" || channelKey === "Messenger" || channelKey === "Instagram") && windowStatus && (
                   <span
                     className={cn(
                       "text-[10px] px-2 py-0.5 rounded-full border font-mono",
                       windowStatus.isOpen
                         ? "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#4cc38a]"
-                        : "bg-amber-400/10 border-amber-400/25 text-amber-300"
+                        : channelKey !== "WhatsApp" && windowStatus.humanAgentEligible
+                          ? "bg-amber-400/10 border-amber-400/25 text-amber-300"
+                          : "bg-rose-400/10 border-rose-400/25 text-rose-300"
                     )}
-                    title={windowStatus.expiresAt ? `Expires ${new Date(windowStatus.expiresAt).toLocaleString()}` : "Outside 24h customer window"}
+                    title={
+                      windowStatus.isOpen && windowStatus.expiresAt
+                        ? `24h window expires ${new Date(windowStatus.expiresAt).toLocaleString()}`
+                        : windowStatus.humanAgentEligible && windowStatus.humanAgentExpiresAt
+                          ? `7-day Human Agent support window expires ${new Date(windowStatus.humanAgentExpiresAt).toLocaleString()}`
+                          : "Outside standard Meta customer support window"
+                    }
                   >
                     {windowStatus.isOpen
                       ? `24h open (${Math.floor(windowStatus.remainingMinutes / 60)}h ${windowStatus.remainingMinutes % 60}m)`
-                      : "Template required (24h closed)"}
+                      : channelKey === "WhatsApp"
+                        ? "Template required (24h closed)"
+                        : windowStatus.humanAgentEligible
+                          ? `Human Agent 7d (${windowStatus.humanAgentRemainingHours || 0}h left)`
+                          : windowStatus.lastInboundAt
+                            ? "Window expired (>7d)"
+                            : "No inbound window"}
                   </span>
                 )}
               </div>
@@ -688,6 +725,42 @@ export function ConversationThread() {
             </div>
           )}
 
+          {(channelKey === "Messenger" || channelKey === "Instagram") &&
+            windowStatus &&
+            !windowStatus.isOpen &&
+            !isInternalMode && (
+              <div
+                className={cn(
+                  "flex items-center justify-between gap-2 text-[11px] px-3 py-2 rounded-lg border",
+                  windowStatus.humanAgentEligible && isHumanControl
+                    ? "bg-[#19201d] border-[#34d399]/35 text-[#4cc38a]"
+                    : windowStatus.humanAgentEligible
+                      ? "bg-amber-400/10 border-amber-400/30 text-amber-200"
+                      : "bg-rose-400/10 border-rose-400/30 text-rose-200"
+                )}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">
+                    {windowStatus.humanAgentEligible && isHumanControl
+                      ? `Human Agent 7-day support active (${windowStatus.humanAgentRemainingHours || 0}h left) — manual staff reply sends with HUMAN_AGENT tag.`
+                      : windowStatus.humanAgentEligible
+                        ? "24h window elapsed. Take over as Human Operator to send a 7-day HUMAN_AGENT reply (AI disabled)."
+                        : "Meta 7-day customer support window has closed. Switch to Internal note or wait for a new customer message."}
+                  </span>
+                </div>
+                {windowStatus.humanAgentEligible && !isHumanControl && (
+                  <button
+                    type="button"
+                    onClick={() => toggleThreadControlMode(activeThread.id, "human")}
+                    className={cn(CONSOLE_BTN_SECONDARY, "h-6 px-2.5 text-[10px] shrink-0")}
+                  >
+                    Take over for Human Reply
+                  </button>
+                )}
+              </div>
+            )}
+
           {replyingTo && (
             <div className="flex items-center justify-between gap-2 text-[11px] bg-[#19201d] border border-[#34d399]/30 px-3 py-1.5 rounded-lg text-[#a1aaa4]">
               <div className="flex items-center gap-2 min-w-0">
@@ -786,19 +859,25 @@ export function ConversationThread() {
                   <CalendarPlus className="w-3 h-3 text-[#4cc38a]" />
                   <span>Booking link</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={handleSuggestDraft}
-                  disabled={isDrafting}
-                  className={cn(CONSOLE_BTN_SECONDARY, "h-7 px-2.5 text-[11px]")}
-                >
-                  {isDrafting ? (
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                  ) : (
-                    <Sparkles className="w-3 h-3 text-[#34d399]" />
-                  )}
-                  <span>{isDrafting ? "Drafting..." : "AI Draft"}</span>
-                </button>
+                {!(
+                  (channelKey === "Messenger" || channelKey === "Instagram") &&
+                  windowStatus &&
+                  !windowStatus.isOpen
+                ) && (
+                  <button
+                    type="button"
+                    onClick={handleSuggestDraft}
+                    disabled={isDrafting}
+                    className={cn(CONSOLE_BTN_SECONDARY, "h-7 px-2.5 text-[11px]")}
+                  >
+                    {isDrafting ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3 h-3 text-[#34d399]" />
+                    )}
+                    <span>{isDrafting ? "Drafting..." : "AI Draft"}</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -814,6 +893,13 @@ export function ConversationThread() {
               }
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              disabled={Boolean(
+                !isInternalMode &&
+                  (channelKey === "Messenger" || channelKey === "Instagram") &&
+                  windowStatus &&
+                  !windowStatus.isOpen &&
+                  (!windowStatus.humanAgentEligible || !isHumanControl)
+              )}
               onKeyDown={(e) => {
                 if (e.key === "Enter") handleSend();
               }}
@@ -822,16 +908,32 @@ export function ConversationThread() {
                   ? "Add internal staff note"
                   : channelKey === "WhatsApp" && windowStatus && !windowStatus.isOpen
                     ? "24h window closed — use Templates or reply if window is open"
-                    : isHumanControl
-                      ? "Send manual customer reply"
-                      : "Send customer reply via channel"
+                    : (channelKey === "Messenger" || channelKey === "Instagram") && windowStatus && !windowStatus.isOpen
+                      ? windowStatus.humanAgentEligible
+                        ? isHumanControl
+                          ? "Type manual staff reply (sent via 7-day HUMAN_AGENT tag)"
+                          : "Take over conversation above to reply via 7-day HUMAN_AGENT window"
+                        : "7-day support window closed — use Internal note"
+                      : isHumanControl
+                        ? "Send manual customer reply"
+                        : "Send customer reply via channel"
               }
               className={cn(CONSOLE_INPUT, "flex-1 h-9 px-3.5 text-xs")}
             />
             <button
               type="button"
               onClick={handleSend}
-              disabled={!input.trim() || isSending}
+              disabled={
+                !input.trim() ||
+                isSending ||
+                Boolean(
+                  !isInternalMode &&
+                    (channelKey === "Messenger" || channelKey === "Instagram") &&
+                    windowStatus &&
+                    !windowStatus.isOpen &&
+                    (!windowStatus.humanAgentEligible || !isHumanControl)
+                )
+              }
               className={cn(CONSOLE_BTN_PRIMARY, "h-9 px-4")}
               aria-label={isInternalMode ? "Save internal note" : "Send message"}
             >

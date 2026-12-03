@@ -73,6 +73,17 @@ export function SettingsSection() {
   const [messengerPageId, setMessengerPageId] = useState("");
   const [messengerPageName, setMessengerPageName] = useState("");
   const [showMessengerModal, setShowMessengerModal] = useState(false);
+  const [messengerPageChoices, setMessengerPageChoices] = useState<
+    Array<{ pageId: string; pageName: string; category?: string | null; hasInstagram: boolean; tasks: string[] }>
+  >([]);
+  const [selectedMessengerPageId, setSelectedMessengerPageId] = useState("");
+  const [messengerSelectingPage, setMessengerSelectingPage] = useState(false);
+  const [messengerPagesEmptyNotice, setMessengerPagesEmptyNotice] = useState(false);
+  const [messengerPageEngagement, setMessengerPageEngagement] = useState<{
+    fanCount: number | null;
+    followersCount: number | null;
+    recentPosts?: Array<{ id: string }>;
+  } | null>(null);
   const [fbInputPageId, setFbInputPageId] = useState("");
   const [fbInputPageName, setFbInputPageName] = useState("");
   const [fbInputToken, setFbInputToken] = useState("");
@@ -184,7 +195,29 @@ export function SettingsSection() {
         const params = new URLSearchParams(window.location.search);
         const connectedProvider = params.get("connected");
         const oauthErr = params.get("error");
-        if (connectedProvider) {
+        const selectMessengerPage = params.get("selectMessengerPage");
+        const messengerPagesParam = params.get("messengerPages");
+        if (selectMessengerPage === "1") {
+          const authHeaders = await getAccessHeaders();
+          const choicesRes = await fetch("/api/integrations/messenger/select-page", {
+            headers: authHeaders,
+          }).catch(() => null);
+          if (choicesRes?.ok) {
+            const choicesData = await choicesRes.json();
+            const list = Array.isArray(choicesData?.pages) ? choicesData.pages : [];
+            setMessengerPageChoices(list);
+            setMessengerPagesEmptyNotice(list.length === 0 || messengerPagesParam === "0");
+            setSelectedMessengerPageId("");
+          } else {
+            setMessengerPageChoices([]);
+            setMessengerPagesEmptyNotice(true);
+          }
+          setShowMessengerModal(true);
+          params.delete("selectMessengerPage");
+          params.delete("messengerPages");
+          params.set("section", "settings");
+          window.history.replaceState({}, "", `/dashboard?${params.toString()}`);
+        } else if (connectedProvider) {
           notify(
             "success",
             connectedProvider === "google_calendar"
@@ -272,10 +305,12 @@ export function SettingsSection() {
             setMessengerConnected(true);
             setMessengerPageId(fbData.pageId || "");
             setMessengerPageName(fbData.pageName || fbData.accountName || fbData.pageId || "Connected");
+            setMessengerPageEngagement(fbData.pageEngagement || null);
           } else {
             setMessengerConnected(false);
             setMessengerPageId("");
             setMessengerPageName("");
+            setMessengerPageEngagement(null);
           }
         }
 
@@ -442,6 +477,40 @@ export function SettingsSection() {
     setInstagramConnected(false);
     setInstagramPageId("");
     notify("info", "Instagram disconnected.");
+  };
+
+  const handleSelectMessengerPage = async () => {
+    if (!selectedMessengerPageId) {
+      notify("error", "Please select a Facebook Page first.");
+      return;
+    }
+    setMessengerSelectingPage(true);
+    try {
+      const headers = await getAccessHeaders();
+      const res = await fetch("/api/integrations/messenger/select-page", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify({ pageId: selectedMessengerPageId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.success) {
+        setMessengerConnected(true);
+        setMessengerPageId(data.pageId || selectedMessengerPageId);
+        setMessengerPageName(data.pageName || `Facebook Page ${selectedMessengerPageId}`);
+        setMessengerPageEngagement(data.pageEngagement || null);
+        setMessengerPageChoices([]);
+        setSelectedMessengerPageId("");
+        setMessengerPagesEmptyNotice(false);
+        setShowMessengerModal(false);
+        notify("success", `Facebook Messenger connected (${data.pageName || selectedMessengerPageId}).`);
+      } else {
+        notify("error", data?.error?.message || data?.error || "Failed to connect selected Page.");
+      }
+    } catch (err: any) {
+      notify("error", "Error connecting selected Messenger Page: " + err.message);
+    } finally {
+      setMessengerSelectingPage(false);
+    }
   };
 
   const handleConnectMessenger = async (e?: React.FormEvent) => {
@@ -1192,7 +1261,13 @@ export function SettingsSection() {
                     </div>
                     <p className="text-xs text-[#8c9890] mt-0.5 truncate">
                       {messengerConnected
-                        ? `${messengerPageName || `Page ${messengerPageId}`} — 24h messaging & delivery receipts active`
+                        ? `${messengerPageName || `Page ${messengerPageId}`}${
+                            messengerPageEngagement?.followersCount != null
+                              ? ` (${messengerPageEngagement.followersCount.toLocaleString()} followers)`
+                              : messengerPageEngagement?.fanCount != null
+                                ? ` (${messengerPageEngagement.fanCount.toLocaleString()} fans)`
+                                : ""
+                          } — 24h messaging & delivery receipts active`
                         : "Official Meta Page Messaging API, HMAC verification, and inbox sync"}
                     </p>
                   </div>
@@ -1903,8 +1978,8 @@ export function SettingsSection() {
       {/* Facebook Messenger Page Onboarding Modal */}
       <GlassModal
         open={showMessengerModal}
-        onClose={() => !fbConnecting && setShowMessengerModal(false)}
-        disableClose={fbConnecting}
+        onClose={() => !fbConnecting && !messengerSelectingPage && setShowMessengerModal(false)}
+        disableClose={fbConnecting || messengerSelectingPage}
         maxWidth="md"
         title={
           <span className="flex items-center gap-2.5 text-[#edf0ee] text-sm font-semibold">
@@ -1915,6 +1990,76 @@ export function SettingsSection() {
         subtitle="Meta Graph API Page Messaging Integration"
       >
         <div className="space-y-4 pt-1">
+          {messengerPageChoices.length > 0 && (
+            <div className="rounded-xl border border-[#34d399]/30 bg-[#19201d] p-3.5 space-y-3">
+              <div>
+                <h5 className="text-xs font-semibold text-[#edf0ee]">
+                  Select Facebook Page from Meta Authorization
+                </h5>
+                <p className="text-[11px] text-[#8c9890] mt-0.5">
+                  Choose the exact Page to connect for Messenger webhooks and Inbox messaging.
+                </p>
+              </div>
+              <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                {messengerPageChoices.map((p) => {
+                  const isSelected = selectedMessengerPageId === p.pageId;
+                  return (
+                    <label
+                      key={p.pageId}
+                      className={cn(
+                        "flex items-center justify-between gap-3 p-2.5 rounded-lg border cursor-pointer transition-colors",
+                        isSelected
+                          ? "border-[#34d399] bg-[#34d399]/10"
+                          : "border-[#edf0ee]/10 bg-[#111715] hover:border-[#edf0ee]/25"
+                      )}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <input
+                          type="radio"
+                          name="messenger_oauth_page"
+                          value={p.pageId}
+                          checked={isSelected}
+                          onChange={() => setSelectedMessengerPageId(p.pageId)}
+                          className="accent-[#34d399]"
+                        />
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium text-[#edf0ee] truncate">
+                            {p.pageName}
+                          </div>
+                          <div className="text-[11px] text-[#8c9890] font-mono truncate">
+                            ID: {p.pageId}
+                            {p.category ? ` · ${p.category}` : ""}
+                            {p.hasInstagram ? " · Instagram linked" : ""}
+                          </div>
+                        </div>
+                      </div>
+                      {isSelected && <CheckCircle2 className="w-4 h-4 text-[#34d399] shrink-0" />}
+                    </label>
+                  );
+                })}
+              </div>
+              <div className="flex justify-end">
+                <GlassButton
+                  variant="primary"
+                  size="sm"
+                  type="button"
+                  disabled={!selectedMessengerPageId || messengerSelectingPage}
+                  isLoading={messengerSelectingPage}
+                  loadingText="Connecting Page..."
+                  onClick={handleSelectMessengerPage}
+                >
+                  Connect Selected Page
+                </GlassButton>
+              </div>
+            </div>
+          )}
+
+          {messengerPagesEmptyNotice && messengerPageChoices.length === 0 && (
+            <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-xs text-amber-200">
+              No authorized Facebook Pages were returned from Meta for Messenger. Confirm Page access was granted during Facebook Login and retry OAuth, or connect manually below.
+            </div>
+          )}
+
           <button
             type="button"
             onClick={async () => {
