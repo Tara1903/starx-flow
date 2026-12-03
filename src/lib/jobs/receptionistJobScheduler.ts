@@ -17,7 +17,8 @@ export type ReceptionistJobType =
   | 'delivery_retry' 
   | 'delayed_notification'
   | 'review_request'
-  | 'winback_followup';
+  | 'winback_followup'
+  | 'agent_execution';
 
 export type ReceptionistChannel = 
   | 'whatsapp' 
@@ -90,6 +91,27 @@ export class ReceptionistJobScheduler {
 
   static getExecutedJobs(): typeof ReceptionistJobScheduler.executedJobOutbox {
     return [...this.executedJobOutbox];
+  }
+
+  static async scheduleAgentExecution(params: {
+    organizationId: string;
+    agentId: string;
+    requestedBy: string;
+    message: string;
+    scheduledFor?: Date | string;
+    idempotencyKey: string;
+  }): Promise<{ success: boolean; job: ReceptionistJob; duplicate?: boolean }> {
+    if (!/^[0-9a-f-]{36}$/i.test(params.organizationId) || !/^[0-9a-f-]{36}$/i.test(params.agentId)) {
+      throw new Error('A valid workspace and agent are required for Fleet execution.');
+    }
+    if (!params.message.trim() || params.message.length > 4000) throw new Error('Fleet task must be 1–4000 characters.');
+    return this.scheduleJob({
+      organizationId: params.organizationId, jobType: 'agent_execution', targetId: params.agentId,
+      channel: 'web', recipient: params.requestedBy,
+      scheduledFor: params.scheduledFor || new Date(), idempotencyKey: `agent:${params.idempotencyKey}`,
+      maxAttempts: 3,
+      payload: { agentId: params.agentId, requestedBy: params.requestedBy, message: params.message.trim() },
+    });
   }
 
   /**
@@ -422,8 +444,37 @@ export class ReceptionistJobScheduler {
 
     let suppressed = false;
     try {
+      if (job.jobType === 'agent_execution') {
+        const { data: agent, error: agentError } = await supabaseAdmin.from('agents')
+          .select('id,user_id,organization_id,role,name,is_active,system_prompt,permissions,knowledge_categories,max_execution_steps,require_human_approval')
+          .eq('id', job.targetId).eq('organization_id', job.organizationId).maybeSingle();
+        if (agentError || !agent || !agent.is_active) throw new Error('Fleet agent unavailable or inactive in this workspace.');
+        if (Date.parse(job.claimExpiresAt) <= Date.now()) throw new Error('Fleet execution lease expired before inference.');
+        const { AIProvider } = await import('../ai/provider');
+        const { mapPermissionsToAllowedTools } = await import('../ai/agentFleetService');
+        const result = await AIProvider.executeAgent({
+          userId: agent.user_id, organizationId: job.organizationId, role: agent.role,
+          channel: 'Sandbox', customerMessage: String(job.payload.message || ''),
+          customSystemPrompt: agent.system_prompt, allowedTools: mapPermissionsToAllowedTools(agent.permissions),
+          knowledgeCategories: agent.knowledge_categories || [], maxExecutionSteps: agent.max_execution_steps,
+          requireHumanApproval: agent.require_human_approval, enableTools: true, includeTrace: true,
+          actorType: 'ai_agent',
+        });
+        if (Date.parse(job.claimExpiresAt) <= Date.now()) throw new Error('Fleet execution lease expired during inference.');
+        const { error: traceError } = await supabaseAdmin.from('ai_intelligence_traces').insert({
+          organization_id: job.organizationId, agent_id: agent.id, agent_name: agent.name,
+          intent: agent.role, channel: 'scheduled', provider: result.provider, model: result.model,
+          tool_names_used: (result.toolExecutions || []).map((tool) => tool.tool),
+          rag_chunks_count: result.trace?.ragChunksCount || 0, memories_count: result.trace?.memoriesCount || 0,
+          requires_handoff: result.requiresHumanHandoff, latency_ms: result.trace?.latencyMs || 0,
+          estimated_cost_usd: 0, status: result.requiresHumanHandoff ? 'handoff' : 'completed',
+          metadata: { durableJobId: job.id, replyText: result.replyText.slice(0, 2000), toolExecutions: result.toolExecutions || [] },
+        });
+        if (traceError) throw new Error('Fleet execution result could not be persisted.');
+        suppressed = true;
+      }
       // 2. Execute side effect
-      if (dispatcher && isSupabaseAdminConfigured && job.jobType === 'appointment_reminder') {
+      if (job.jobType !== 'agent_execution' && dispatcher && isSupabaseAdminConfigured && job.jobType === 'appointment_reminder') {
         const { data: appointment, error } = await supabaseAdmin.from('appointments')
           .select('status,start_time').eq('id', job.targetId).eq('organization_id', job.organizationId).maybeSingle();
         if (error) throw new Error('Could not verify the appointment before sending its reminder');
@@ -436,7 +487,7 @@ export class ReceptionistJobScheduler {
           return { success: false, completed: false, error: 'Job lease expired while verifying the appointment' };
         }
       }
-      if (dispatcher && !suppressed) {
+      if (job.jobType !== 'agent_execution' && dispatcher && !suppressed) {
         const dispatchRes = await dispatcher(job.channel, job.recipient, job.payload);
         if (!dispatchRes.success) {
           throw new Error(dispatchRes.error || 'Outbound dispatch failed');
