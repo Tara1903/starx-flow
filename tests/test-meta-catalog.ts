@@ -466,6 +466,48 @@ async function main() {
     assert.equal(unlistedReply.requiresHumanHandoff, true);
   });
 
+  await check('Connects catalog_management-only token via explicit Catalog ID when me/businesses is restricted', async () => {
+    MetaCatalogService.clearInMemory();
+    const originalFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = (async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/me/businesses')) {
+          return new Response(JSON.stringify({ error: { code: 100, message: '(#100) Missing Permission' } }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        if (url.includes('/1110952605284991')) {
+          return new Response(
+            JSON.stringify({ id: '1110952605284991', name: 'StarX', vertical: 'commerce', product_count: 0 }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        return new Response(JSON.stringify({ error: { message: 'Unexpected URL' } }), { status: 404 });
+      }) as typeof fetch;
+
+      setTestStaffSession({ user: { id: 'admin-2', email: 'a2@test.io' }, organizationId: 'org-cat-direct', role: 'admin' });
+      const res = await catalogConnectRoute.POST(
+        new NextRequest('http://localhost/api/integrations/catalog/connect', {
+          method: 'POST',
+          body: JSON.stringify({
+            accessToken: 'test_direct_catalog_token_123456',
+            catalogId: '1110952605284991',
+          }),
+        })
+      );
+      assert.equal(res.status, 200);
+      const json = await res.json();
+      assert.equal(json.discoveredCount, 1);
+      assert.equal(json.catalogs[0].externalCatalogId, '1110952605284991');
+      assert.equal(json.catalogs[0].name, 'StarX');
+    } finally {
+      globalThis.fetch = originalFetch;
+      setTestStaffSession(null);
+    }
+  });
+
   console.log('----------------------------------------------------------------');
   console.log(`META CATALOG SUITE: ${passed}/${passed + failed} PASSED (${failed} FAILED)`);
   console.log('================================================================\n');

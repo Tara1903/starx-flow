@@ -85,6 +85,7 @@ export function SettingsSection() {
   const [catalogPreviewProducts, setCatalogPreviewProducts] = useState<any[]>([]);
   const [showCatalogModal, setShowCatalogModal] = useState(false);
   const [catalogInputToken, setCatalogInputToken] = useState("");
+  const [catalogInputId, setCatalogInputId] = useState("");
   const [catalogBusy, setCatalogBusy] = useState(false);
   const [catalogSyncing, setCatalogSyncing] = useState(false);
   const [actionNotice, setActionNotice] = useState<{ type: "success" | "error" | "info"; message: string } | null>(null);
@@ -523,15 +524,20 @@ export function SettingsSection() {
     setCatalogBusy(true);
     try {
       const headers = await getAccessHeaders();
+      const cleanCatalogId = catalogInputId.trim();
+      const bodyPayload = discoverOnly
+        ? { discoverOnly: true, ...(cleanCatalogId ? { catalogId: cleanCatalogId } : {}) }
+        : { accessToken: token, ...(cleanCatalogId ? { catalogId: cleanCatalogId } : {}) };
       const res = await fetch("/api/integrations/catalog/connect", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...headers },
-        body: JSON.stringify(discoverOnly ? { discoverOnly: true } : { accessToken: token }),
+        body: JSON.stringify(bodyPayload),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.success) {
         setCatalogConnected(true);
         setCatalogInputToken("");
+        setCatalogInputId("");
         await refreshCatalogStatus();
         notify("success", `Discovered ${data.discoveredCount || 0} Meta Product Catalog(s).`);
       } else {
@@ -2045,18 +2051,27 @@ export function SettingsSection() {
 
           <form onSubmit={(e) => handleConnectCatalogToken(e, false)} className="space-y-2">
             <label className="block text-xs font-medium text-[#a1aaa4]">
-              {catalogConnected ? "Rotate Access Token (AES-256 encrypted)" : "Or enter Meta Access Token manually"}
+              {catalogConnected ? "Rotate Access Token or Add Catalog ID" : "Or enter Meta Access Token manually"}
             </label>
-            <div className="flex gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <input
                 type="password"
                 value={catalogInputToken}
                 onChange={(e) => setCatalogInputToken(e.target.value)}
-                placeholder="EAA... (token with catalog_management)"
-                className={cn(CONSOLE_INPUT, "flex-1 px-3 py-2 text-xs font-mono")}
+                placeholder="EAA... (catalog_management token)"
+                className={cn(CONSOLE_INPUT, "sm:col-span-2 px-3 py-2 text-xs font-mono")}
               />
+              <input
+                type="text"
+                value={catalogInputId}
+                onChange={(e) => setCatalogInputId(e.target.value)}
+                placeholder="Catalog ID (optional)"
+                className={cn(CONSOLE_INPUT, "px-3 py-2 text-xs font-mono")}
+              />
+            </div>
+            <div className="flex justify-end">
               <GlassButton variant="secondary" type="submit" size="sm" isLoading={catalogBusy}>
-                {catalogConnected ? "Update" : "Connect"}
+                {catalogConnected ? "Update / Discover" : "Connect Catalog"}
               </GlassButton>
             </div>
           </form>

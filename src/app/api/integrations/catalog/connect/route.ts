@@ -7,6 +7,7 @@ import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/l
 const ConnectCatalogSchema = z
   .object({
     accessToken: z.string().trim().min(16).max(2048).optional(),
+    catalogId: z.string().trim().regex(/^\d{5,32}$/, 'Catalog ID must be numeric').optional(),
     discoverOnly: z.boolean().optional().default(false),
   })
   .strict();
@@ -44,6 +45,7 @@ export async function POST(req: NextRequest) {
       const catalogs = await MetaCatalogService.discoverCatalogs({
         organizationId,
         actorUserId: user.id,
+        explicitCatalogIds: parsed.data.catalogId ? [parsed.data.catalogId] : [],
       });
       return NextResponse.json({
         success: true,
@@ -56,6 +58,7 @@ export async function POST(req: NextRequest) {
       organizationId,
       actorUserId: user.id,
       accessToken: parsed.data.accessToken,
+      catalogId: parsed.data.catalogId,
     });
 
     return NextResponse.json({

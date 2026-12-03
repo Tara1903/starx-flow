@@ -374,6 +374,7 @@ export class MetaCatalogService {
     accessToken: string;
     tokenExpiresAt?: string | null;
     grantedScopes?: string[];
+    catalogId?: string;
   }): Promise<{
     connectedAccountId: string | null;
     tokenMask: string;
@@ -485,11 +486,16 @@ export class MetaCatalogService {
       details: { scopes: effectiveScopes, readOnly: true },
     });
 
+    const explicitCatalogIds = params.catalogId && /^\d+$/.test(params.catalogId.trim())
+      ? [params.catalogId.trim()]
+      : [];
+
     const catalogs = await this.discoverCatalogs({
       organizationId,
       actorUserId: params.actorUserId,
       overrideAccessToken: accessToken,
       connectedAccountId,
+      explicitCatalogIds,
     });
 
     return {
@@ -508,6 +514,7 @@ export class MetaCatalogService {
     actorUserId?: string;
     overrideAccessToken?: string;
     connectedAccountId?: string | null;
+    explicitCatalogIds?: string[];
   }): Promise<MetaCatalogSummary[]> {
     const organizationId = String(params.organizationId || '').trim();
     if (!organizationId) throw new Error('Workspace organizationId is required');
@@ -543,27 +550,46 @@ export class MetaCatalogService {
       creds.accessToken
     );
 
-    if (!bizRes.ok) {
-      throw new Error(bizRes.error || 'Failed to discover Meta businesses/catalogs');
+    if (bizRes.ok) {
+      for (const biz of Array.isArray(bizRes.data?.data) ? bizRes.data.data : []) {
+        const bizId = biz?.id ? String(biz.id) : null;
+        const bizName = biz?.name ? String(biz.name) : null;
+        const lists = [
+          ...(Array.isArray(biz?.owned_product_catalogs?.data) ? biz.owned_product_catalogs.data : []),
+          ...(Array.isArray(biz?.client_product_catalogs?.data) ? biz.client_product_catalogs.data : []),
+        ];
+        for (const cat of lists) {
+          const extId = String(cat?.id || '').trim();
+          if (!extId || discoveredMap.has(extId)) continue;
+          discoveredMap.set(extId, {
+            externalCatalogId: extId,
+            name: String(cat?.name || `Catalog ${extId}`).trim(),
+            businessId: bizId,
+            businessName: bizName,
+            vertical: cat?.vertical ? String(cat.vertical) : null,
+            productCountReported: Number(cat?.product_count || 0),
+          });
+        }
+      }
     }
 
-    for (const biz of Array.isArray(bizRes.data?.data) ? bizRes.data.data : []) {
-      const bizId = biz?.id ? String(biz.id) : null;
-      const bizName = biz?.name ? String(biz.name) : null;
-      const lists = [
-        ...(Array.isArray(biz?.owned_product_catalogs?.data) ? biz.owned_product_catalogs.data : []),
-        ...(Array.isArray(biz?.client_product_catalogs?.data) ? biz.client_product_catalogs.data : []),
-      ];
-      for (const cat of lists) {
-        const extId = String(cat?.id || '').trim();
-        if (!extId || discoveredMap.has(extId)) continue;
+    // Resolve explicit Catalog IDs (supports catalog_management-only tokens without business_management)
+    for (const rawExtId of params.explicitCatalogIds || []) {
+      const extId = String(rawExtId || '').trim();
+      if (!/^\d+$/.test(extId) || discoveredMap.has(extId)) continue;
+      const catRes = await this.fetchGraphWithRetry(
+        `https://graph.facebook.com/${graphVer}/${encodeURIComponent(extId)}?fields=id,name,vertical,product_count`,
+        creds.accessToken,
+        1
+      );
+      if (catRes.ok && catRes.data?.id) {
         discoveredMap.set(extId, {
           externalCatalogId: extId,
-          name: String(cat?.name || `Catalog ${extId}`).trim(),
-          businessId: bizId,
-          businessName: bizName,
-          vertical: cat?.vertical ? String(cat.vertical) : null,
-          productCountReported: Number(cat?.product_count || 0),
+          name: String(catRes.data.name || `Catalog ${extId}`),
+          businessId: null,
+          businessName: null,
+          vertical: catRes.data.vertical ? String(catRes.data.vertical) : null,
+          productCountReported: Number(catRes.data.product_count || 0),
         });
       }
     }
@@ -598,6 +624,14 @@ export class MetaCatalogService {
           });
         }
       }
+    }
+
+    if (!bizRes.ok && discoveredMap.size === 0) {
+      const existingCats = await this.listWorkspaceCatalogs(organizationId);
+      if (existingCats.length > 0) {
+        return existingCats;
+      }
+      throw new Error(bizRes.error || 'Failed to discover Meta businesses/catalogs');
     }
 
     const nowIso = new Date().toISOString();
