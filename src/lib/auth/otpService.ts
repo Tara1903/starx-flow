@@ -174,19 +174,23 @@ export async function sendEightCharOtp(params: {
     purpose: params.purpose || 'login',
   });
 
-  // 4. Send email via Resend
+  // 4. Send email via Resend trusted server-side system auth path
   try {
     const emailAdapter = new ResendEmailAdapter();
-    const domain = process.env.RESEND_VERIFIED_DOMAIN || 'starx-flow.runs-on.dev';
-    
-    await emailAdapter.sendEmail({
-      organizationId: 'system',
-      from: `StarX Flow Security <auth@${domain}>`,
+    const purposeMap = {
+      login: 'otp_login',
+      signup: 'otp_signup',
+      verification: 'otp_verification',
+    } as const;
+    const purpose = purposeMap[params.purpose || 'login'];
+
+    await emailAdapter.sendSystemAuthEmail({
       to: email,
       subject,
       html,
       text,
-      isInternal: false,
+      purpose,
+      requireProvider: process.env.NODE_ENV === 'production',
     });
 
     return {

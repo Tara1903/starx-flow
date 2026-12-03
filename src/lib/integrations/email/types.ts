@@ -20,6 +20,22 @@ export interface OutboundEmailOptions {
   requireProvider?: boolean;
 }
 
+export type SystemAuthEmailPurpose =
+  | 'otp_login'
+  | 'otp_signup'
+  | 'otp_verification'
+  | 'account_recovery';
+
+export interface SystemAuthEmailOptions {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  purpose: SystemAuthEmailPurpose;
+  idempotencyKey?: string;
+  requireProvider?: boolean;
+}
+
 export interface EmailDeliveryResult {
   success: boolean;
   messageId: string;

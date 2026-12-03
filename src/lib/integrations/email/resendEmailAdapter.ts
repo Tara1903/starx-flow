@@ -19,10 +19,19 @@ import { AIOrchestrator } from '../../ai/orchestrator';
 import { SUPPORT_EMAIL } from '@/lib/support';
 import {
   OutboundEmailOptions,
+  SystemAuthEmailOptions,
+  SystemAuthEmailPurpose,
   EmailDeliveryResult,
   InboundEmailPayload,
   ResendWebhookEvent,
 } from './types';
+
+const ALLOWED_SYSTEM_AUTH_PURPOSES = new Set<SystemAuthEmailPurpose>([
+  'otp_login',
+  'otp_signup',
+  'otp_verification',
+  'account_recovery',
+]);
 
 interface SimulatedEventClaim {
   status: 'claimed' | 'completed' | 'failed';
@@ -85,8 +94,148 @@ export class ResendEmailAdapter {
   }
 
   /**
+   * Shared HTTP dispatch to the Resend API after caller authorization and quota checks.
+   */
+  private async postToResendApi(params: {
+    sender: string;
+    recipients: string[];
+    subject: string;
+    html?: string;
+    text?: string;
+    headers: Record<string, string>;
+    replyTo?: string;
+    messageId: string;
+    idempotencyKey?: string;
+    requireProvider?: boolean;
+  }): Promise<EmailDeliveryResult> {
+    const {
+      sender,
+      recipients,
+      subject,
+      html,
+      text,
+      headers,
+      replyTo,
+      messageId,
+      idempotencyKey,
+      requireProvider,
+    } = params;
+
+    const payload: Record<string, any> = {
+      from: sender,
+      to: recipients,
+      subject,
+      headers,
+    };
+    if (html) payload.html = html;
+    if (text) payload.text = text;
+    if (replyTo) payload.reply_to = replyTo;
+
+    const providerIdempotencyKey = idempotencyKey || messageId;
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${this.apiKey}`,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': providerIdempotencyKey,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const err = await res.text();
+      throw new Error(`Resend API dispatch failed (${res.status}): ${err}`);
+    }
+
+    const data = await res.json();
+    if (requireProvider && !data.id) {
+      throw new Error('Resend did not return a message receipt.');
+    }
+
+    const result: EmailDeliveryResult = {
+      success: true,
+      messageId,
+      providerId: data.id,
+      status: 'sent',
+      timestamp: new Date().toISOString(),
+    };
+
+    if (idempotencyKey) {
+      ResendEmailAdapter.simulatedIdempotencyRegistry.set(idempotencyKey, result);
+    }
+
+    return result;
+  }
+
+  /**
+   * Trusted server-side system authentication email path (OTP login/signup/recovery).
+   * Bypasses workspace billing-owner lookup because auth challenges occur without a workspace
+   * billing owner, while blocking tenant options, multi-recipient fanout, and sender spoofing.
+   */
+  async sendSystemAuthEmail(options: SystemAuthEmailOptions): Promise<EmailDeliveryResult> {
+    const { to, subject, html, text, purpose, idempotencyKey, requireProvider } = options;
+
+    if (!ALLOWED_SYSTEM_AUTH_PURPOSES.has(purpose)) {
+      throw new Error('Unsupported system authentication email purpose.');
+    }
+
+    const recipient = typeof to === 'string' ? to.trim() : '';
+    if (!recipient || /[\r\n,;<>]/.test(recipient) || !recipient.includes('@')) {
+      throw new Error(`Invalid recipient email address: "${to}"`);
+    }
+    if (!subject || !html || !text) {
+      throw new Error('System authentication email requires subject, html, and text.');
+    }
+
+    const simulated = !this.isLiveConfigured || this.apiKey.startsWith('re_simulated');
+    const mustUseProvider = Boolean(requireProvider || process.env.NODE_ENV === 'production');
+    if (simulated && mustUseProvider) {
+      throw new Error('Resend provider is unavailable.');
+    }
+
+    if (idempotencyKey && ResendEmailAdapter.simulatedIdempotencyRegistry.has(idempotencyKey)) {
+      return ResendEmailAdapter.simulatedIdempotencyRegistry.get(idempotencyKey)!;
+    }
+
+    const domain = (process.env.RESEND_VERIFIED_DOMAIN || 'starx-flow.runs-on.dev').trim();
+    const sender = `StarX Flow Security <auth@${domain}>`;
+    const messageId = `<starx-auth-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@${domain}>`;
+
+    if (simulated) {
+      const simulatedResult: EmailDeliveryResult = {
+        success: true,
+        messageId,
+        providerId: `resend-sim-auth-${Date.now()}`,
+        status: 'delivered',
+        timestamp: new Date().toISOString(),
+      };
+      if (idempotencyKey) {
+        ResendEmailAdapter.simulatedIdempotencyRegistry.set(idempotencyKey, simulatedResult);
+      }
+      ResendEmailAdapter.simulatedSentEmails.push(simulatedResult);
+      return simulatedResult;
+    }
+
+    return this.postToResendApi({
+      sender,
+      recipients: [recipient],
+      subject,
+      html,
+      text,
+      headers: {
+        'Message-ID': messageId,
+        'X-StarX-System-Purpose': purpose,
+      },
+      messageId,
+      idempotencyKey,
+      requireProvider: mustUseProvider,
+    });
+  }
+
+  /**
    * Dispatches outbound email via Resend API.
    * STRICT SECURITY RULE: Internal staff notes (isInternal: true) are rejected immediately.
+   * Workspace emails always enforce billing-owner verification and tenant quotas.
    */
   async sendEmail(options: OutboundEmailOptions): Promise<EmailDeliveryResult> {
     const {
@@ -110,6 +259,9 @@ export class ResendEmailAdapter {
     if (isInternal === true) {
       throw new Error('SECURITY VIOLATION: Internal staff notes must never be dispatched to external email recipients.');
     }
+    if (!organizationId || organizationId.trim().toLowerCase() === 'system') {
+      throw new Error('Workspace organizationId is required for tenant email delivery.');
+    }
     const simulated = !this.isLiveConfigured || this.apiKey.startsWith('re_simulated');
     if (simulated && (requireProvider || process.env.NODE_ENV === 'production')) throw new Error('Resend provider is unavailable.');
     if (!isSupabaseAdminConfigured && process.env.NODE_ENV === 'production') {
@@ -128,7 +280,7 @@ export class ResendEmailAdapter {
       }
     }
 
-    const domain = process.env.RESEND_VERIFIED_DOMAIN || 'starx-flow.runs-on.dev';
+    const domain = (process.env.RESEND_VERIFIED_DOMAIN || 'starx-flow.runs-on.dev').trim();
     const sender = from || `StarX Flow <notifications@${domain}>`;
     const messageId = `<starx-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@${domain}>`;
 
@@ -181,17 +333,7 @@ export class ResendEmailAdapter {
     if (inReplyTo) headers['In-Reply-To'] = inReplyTo;
     if (references && references.length > 0) headers['References'] = references.join(' ');
 
-    const payload: Record<string, any> = {
-      from: sender,
-      to: recipients,
-      subject,
-      headers,
-    };
-    if (html) payload.html = html;
-    if (text) payload.text = text;
     const effectiveReplyTo = replyTo || process.env.RESEND_INBOUND_EMAIL || SUPPORT_EMAIL;
-    if (effectiveReplyTo) payload.reply_to = effectiveReplyTo;
-
     const providerIdempotencyKey = idempotencyKey || messageId;
     let workspaceAdmitted = false;
     if (isSupabaseAdminConfigured) {
@@ -211,36 +353,18 @@ export class ResendEmailAdapter {
       workspaceAdmitted = true;
     }
 
-    const requestHeaders: Record<string, string> = {
-      Authorization: `Bearer ${this.apiKey}`,
-      'Content-Type': 'application/json',
-    };
-    requestHeaders['Idempotency-Key'] = providerIdempotencyKey;
-
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: requestHeaders,
-      body: JSON.stringify(payload),
-    });
-
-    if (!res.ok) {
-      const err = await res.text();
-      throw new Error(`Resend API dispatch failed (${res.status}): ${err}`);
-    }
-
-    const data = await res.json();
-    if (requireProvider && !data.id) throw new Error('Resend did not return a message receipt.');
-    const result: EmailDeliveryResult = {
-      success: true,
+    const result = await this.postToResendApi({
+      sender,
+      recipients,
+      subject,
+      html,
+      text,
+      headers,
+      replyTo: effectiveReplyTo,
       messageId,
-      providerId: data.id,
-      status: 'sent',
-      timestamp: new Date().toISOString(),
-    };
-
-    if (idempotencyKey) {
-      ResendEmailAdapter.simulatedIdempotencyRegistry.set(idempotencyKey, result);
-    }
+      idempotencyKey,
+      requireProvider,
+    });
 
     // Record email thread in database for conversation continuity
     if (isSupabaseAdminConfigured && conversationId) {
