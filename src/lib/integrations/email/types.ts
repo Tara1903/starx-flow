@@ -26,12 +26,28 @@ export type SystemAuthEmailPurpose =
   | 'otp_verification'
   | 'account_recovery';
 
+export type SystemDemoEmailPurpose =
+  | 'demo_confirmation'
+  | 'demo_internal_notification';
+
+export type SystemEmailPurpose = SystemAuthEmailPurpose | SystemDemoEmailPurpose;
+
 export interface SystemAuthEmailOptions {
   to: string;
   subject: string;
   html: string;
   text: string;
   purpose: SystemAuthEmailPurpose;
+  idempotencyKey?: string;
+  requireProvider?: boolean;
+}
+
+export interface SystemDemoEmailOptions {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  purpose: SystemDemoEmailPurpose;
   idempotencyKey?: string;
   requireProvider?: boolean;
 }

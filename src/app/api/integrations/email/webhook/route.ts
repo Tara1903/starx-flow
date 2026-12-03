@@ -6,7 +6,7 @@ import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 
 const maxNotificationBytes = 256 * 1024;
 
-const deliveryRank: Record<string, number> = { sent: 1, delivered: 2, failed: 3 };
+const deliveryRank: Record<string, number> = { sent: 1, delayed: 2, delivered: 3, bounced: 4, failed: 5 };
 
 async function reconcileDeliveryStatus(payload: any) {
   if (!isSupabaseAdminConfigured) return 0;
@@ -16,9 +16,13 @@ async function reconcileDeliveryStatus(payload: any) {
   if (!emailId) return 0;
   const nextStatus = payload.type === 'email.delivered'
     ? 'delivered'
-    : payload.type === 'email.bounced' || payload.type === 'email.complained'
-      ? 'failed'
-      : 'sent';
+    : payload.type === 'email.delivery_delayed'
+      ? 'delayed'
+      : payload.type === 'email.bounced'
+        ? 'bounced'
+        : payload.type === 'email.complained'
+          ? 'failed'
+          : 'sent';
   const { data: rows, error } = await supabaseAdmin.from('messages')
     .select('id,status').eq('external_message_id', emailId).limit(25);
   // Delivery webhooks are acknowledgements from Resend; an unavailable inbox
@@ -38,6 +42,17 @@ async function reconcileDeliveryStatus(payload: any) {
       continue;
     }
     updated++;
+  }
+  const { data: sequenceRows, error: sequenceError } = await supabaseAdmin.from('crm_sequence_email_deliveries')
+    .select('id,status').eq('provider_message_id', emailId).limit(25);
+  if (!sequenceError) {
+    for (const row of sequenceRows || []) {
+      if ((deliveryRank[nextStatus] || 0) <= (deliveryRank[String(row.status)] || 0)) continue;
+      const { error: updateError } = await supabaseAdmin.from('crm_sequence_email_deliveries')
+        .update({ status: nextStatus, status_updated_at: new Date().toISOString() })
+        .eq('id', row.id).eq('provider_message_id', emailId);
+      if (!updateError) updated++;
+    }
   }
   return updated;
 }

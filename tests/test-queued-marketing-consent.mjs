@@ -6,9 +6,10 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = 'local-test-server';
 const organizationId = '20850ef4-53a1-4056-adcf-ccc0dc3d1f24';
 const targetId = '20850ef4-53a1-4056-adcf-ccc0dc3d1f25';
 const enrollmentId = '20850ef4-53a1-4056-adcf-ccc0dc3d1f26';
-const job = { organizationId, targetId, jobType: 'lead_followup', channel: 'email', recipient: 'guest@example.test', payload: { enrollmentId } };
+const job = { organizationId, targetId, jobType: 'lead_followup', channel: 'email', recipient: 'guest@example.test', payload: { enrollmentId, sequenceId: enrollmentId } };
 let consentStatus = 'opt_in';
 let enrollmentStatus = 'active';
+let sequenceActive = true;
 let backendFailure = false;
 
 globalThis.fetch = async (input, options) => {
@@ -30,6 +31,11 @@ globalThis.fetch = async (input, options) => {
     }
     return Response.json([{ status: enrollmentStatus }]);
   }
+  if (url.pathname.endsWith('/crm_sequences')) {
+    assert.equal(url.searchParams.get('organization_id'), `eq.${organizationId}`);
+    assert.equal(url.searchParams.get('id'), `eq.${enrollmentId}`);
+    return Response.json([{ is_active: sequenceActive, archived_at: null }]);
+  }
   if (url.pathname.endsWith('/consent_logs')) {
     assert.equal(url.searchParams.get('channel'), 'eq.email');
     assert.equal(url.searchParams.get('consent_type'), 'eq.marketing');
@@ -42,6 +48,11 @@ globalThis.fetch = async (input, options) => {
 
 const { canDispatchQueuedMarketing } = await import('../src/lib/jobs/queuedMarketingConsent.ts');
 assert.equal(await canDispatchQueuedMarketing(job), true);
+sequenceActive = false;
+assert.equal(await canDispatchQueuedMarketing(job), false);
+assert.equal(enrollmentStatus, 'paused');
+sequenceActive = true;
+enrollmentStatus = 'active';
 consentStatus = 'opt_out';
 assert.equal(await canDispatchQueuedMarketing(job), false);
 assert.equal(enrollmentStatus, 'paused');

@@ -31,6 +31,7 @@ export interface PostMessageOptions {
   attachments?: any[];
   agentName?: string;
   inReplyTo?: string;
+  references?: string[];
   templateName?: string;
   templateLanguage?: string;
   templateComponents?: any[];
@@ -250,6 +251,7 @@ export class InboxService {
       isInternal = false,
       attachments,
       inReplyTo,
+      references,
       templateName,
       templateLanguage,
       templateComponents,
@@ -263,6 +265,7 @@ export class InboxService {
 
     const messageRecord: Message & {
       external_message_id?: string;
+      email_message_id?: string;
       reply_to_external_id?: string;
       error_message?: string;
     } = {
@@ -394,6 +397,7 @@ export class InboxService {
             text: content,
             messageId: msgId,
             inReplyTo: inReplyTo || undefined,
+            references,
             templateName,
             templateLanguage,
             templateComponents,
@@ -408,6 +412,9 @@ export class InboxService {
           if (dispatchRes.externalMessageId) {
             messageRecord.external_message_id = dispatchRes.externalMessageId;
           }
+          if (dispatchRes.emailMessageId) {
+            messageRecord.email_message_id = dispatchRes.emailMessageId;
+          }
           if (!dispatchRes.success) {
             if (cached.channel === 'Email' && isSupabaseAdminConfigured) {
               const { error: statusError } = await client.from('messages').update({ status: 'failed' }).eq('id', msgId);
@@ -417,7 +424,9 @@ export class InboxService {
             messageRecord.error_message = dispatchRes.error;
           } else {
             messageRecord.status =
-              cached.channel === 'WhatsApp' && !dispatchRes.simulated ? 'sent' : 'delivered';
+              (cached.channel === 'WhatsApp' && !dispatchRes.simulated) || cached.channel === 'Email'
+                ? 'sent'
+                : 'delivered';
           }
           delivery = {
             attempted: true,

@@ -42,7 +42,7 @@
     "removedEntries": 2,
     "locallyImplementedApproved": 56,
     "locallyVerifiedApproved": 56,
-    "hostedVerificationStatus": "0/11 conditional external integrations closed against live staging/production (awaiting owner staging assets in OWNER-ACTION-REQUIRED.md)"
+    "hostedVerificationStatus": "2/11 conditional hosted checks complete; 3 partially verified; 5 paused or deferred; 1 awaiting Antigravity runtime evidence. Google Calendar is owner-verified complete and removed from pending work. Details are in hostedIntegrationCheckpoint below. No additional staging infrastructure is required."
   },
   "auditManifest": {
     "docs/audit/00-EXECUTIVE-SUMMARY.md": "b15d4bbd52c2246b9714f334628d4db9526db229c017333f8d713bfeda82ebb3",
@@ -105,13 +105,27 @@
     "09": "PARTIALLY COMPLETE"
   },
   "currentPhase": "06",
-  "currentTask": "Owner-confirmed Google Calendar and Microsoft Outlook verification recorded; external customer rescheduling reconciliation is deployed while preserving the existing provider implementations.",
-  "nextAction": "Continue NVIDIA-backed AI Workforce, Agent Fleet, Lead Finder, knowledge retrieval and business automation completion; keep Meta paused, replace Gemini credentials later, and consolidate Firebase/mobile work. Activate Creem separately after merchant approval.",
+  "currentTask": "Hosted integration checkpoint reconciled against the existing production projects and recorded in OWNER-ACTION-REQUIRED.md; Fleet release and existing OAuth/Resend inbound evidence remain accepted.",
+  "nextAction": "Use an authenticated StarX staff session and owner-controlled mailbox to finish Microsoft calendar CRUD and outbound reply/sequence checks; implement the missing demo notification send path before its email-delivery check. Accept Antigravity runtime evidence for Android. Keep deposits disabled, Creem separate, Meta paused, Gemini credentials unchanged, and real health-data intake disabled pending legal/privacy safeguards. Google Calendar is owner-verified complete and requires no further action.",
   "productionApplicationCheckpoint": {
-    "date": "2026-12-02",
-    "githubMain": "2daeb0f",
-    "productionDeployment": "Vercel production promotion for e481350 completed; Supabase ai-processor deployed with active provider models; public /api/health returned 200.",
-    "fixtureEvidence": "The clean production build, lint, SEO, integrity, intake retention and health intake disclosure checks passed for the release line. Guest transcript recovery, audited intake decryption, privacy export restrictions and external calendar rescheduling are deployed. Owner confirmed Google Calendar and Microsoft Outlook verification; no repeat testing is required. Production Resend evidence: email.received event received:78f34a45-44cb-4424-bd2a-a970aba38af0 is processed for organization 215ae89e-80bc-40f8-89e4-5dfd1254ddbe, and the resulting Email conversation/message is persisted in human handoff mode. Full AIProvider.executeAgent execution through NVIDIA succeeded with appointment tool execution (checkCalendarAvailability) and an operational trace."
+    "date": "2026-12-03",
+    "githubMain": "c1da142",
+    "productionDeployment": "Vercel production current deployment is commit c1da142; canonical starx-flow.runs-on.dev serves it and starx-flow.vercel.app redirects to the canonical host. Fleet scheduler and NVIDIA execution were verified on this release line.",
+    "fixtureEvidence": "Owner confirms the production Google Calendar integration is working and verified end to end; it is complete and no further Google test or configuration is needed. Microsoft OAuth verification remains owner-confirmed. Resend email.received event received:78f34a45-44cb-4424-bd2a-a970aba38af0 persisted to the authorized Email conversation in human handoff mode; NVIDIA AIProvider.executeAgent appointment tool execution and Fleet scheduler run completed with persisted trace. This turn: a clearly marked synthetic demo request returned success and persisted in public.demo_requests plus a CRM lead; the demo API route does not send an email. Synthetic public waiver intake was submitted, read back with contains_health_data=false and encrypted responses, then its request/submission/template fixtures were removed. No real health data was used."
+  },
+  "hostedIntegrationCheckpoint": {
+    "date": "2026-12-03",
+    "demoForm": "PARTIAL: production submission and database/CRM persistence verified using synthetic identity DEMO-X4H65W. Owner-recipient email was not delivered: src/app/api/demo/route.ts has no email send call. Existing Resend credentials/configuration are present; implementation must add the currently missing notification behavior before this check can pass.",
+    "googleCalendar": "COMPLETE — OWNER VERIFIED: owner confirms the existing production Google Calendar integration works end to end. Removed from pending tests/configuration; no retesting, disposable calendar or credential changes needed.",
+    "microsoftCalendar": "PARTIAL: owner-confirmed OAuth verification is already recorded; no OAuth reconfiguration needed. Hosted create/readback/cancel/retry remains unverified because an authenticated StarX staff session and disposable authorized calendar are not available to this check.",
+    "bookingDeposits": "DEFERRED: remain disabled until a tenant selects and authorizes a compatible payment provider.",
+    "creemSubscriptions": "DEFERRED: keep Creem separate; prior Test Mode verification stands. Live activation remains subject to owner merchant/KYC approval and explicit activation.",
+    "whatsapp": "PAUSED: requires explicit Meta authorization and approved business/WABA test assets before any live test.",
+    "instagram": "PAUSED: requires explicit Meta authorization and approved Instagram business test assets before any live test.",
+    "messenger": "PAUSED: requires explicit Meta authorization and an approved Facebook Page test asset before any live test.",
+    "emailChannel": "PARTIAL: prior inbound email.received webhook processing and persistence is verified; do not repeat it. Hosted staff reply and CRM sequence delivery remain unverified because no authenticated StarX staff session and owner-controlled recipient were available. Existing Resend is configured.",
+    "androidRelease": "ANTIGRAVITY OWNED: existing Firebase/FCM, signing assets and signed artifacts are owner-confirmed. No emulator was touched; accept Antigravity's existing runtime evidence when supplied. Hosted device/session verification remains pending that evidence.",
+    "publicIntake": "TECHNICAL PASS WITH SYNTHETIC DATA: production token fetch, consented submission, database persistence, encrypted response storage, and contains_health_data=false were verified; exact test request, submission and template rows were cleaned up. REAL HEALTH DATA remains disabled pending legal/privacy safeguards."
   },
   "productionDatabaseCheckpoint": {
     "date": "2026-12-02",
@@ -265,7 +279,7 @@
     "adminAudit": "PASS, local 401/403/200 role-gated bounded audit read fixture; hosted mutation coverage open.",
     "migrationReplay": "PASS, 41 committed migrations at 3ff2903 in local PostgreSQL compatibility replay, including workspace task and order RLS. Hosted Supabase migration verification remains open.",
     "workspaceTasks": "PASS, local PostgreSQL member/personal read isolation and server-only write grants; TypeScript and lint pass. CRM follow-up task inherits validated lead workspace; task board resolves customer name and supports manager reassignment. Hosted task CRUD and full team journey remain open.",
-    "calendarCancellation": "PASS, browser fixture for failed saves, external sync failure, cancellation after reload and staff retry. Local PostgreSQL confirms slot release. Synthetic fixtures confirm mapped-calendar selection, partial failure, targeted retry and reminder suppression after saved cancellation. Hosted provider confirmation remains open.",
+    "calendarCancellation": "PASS, browser fixture for failed saves, external sync failure, cancellation after reload and staff retry. Local PostgreSQL confirms slot release. Synthetic fixtures confirm mapped-calendar selection, partial failure, targeted retry and reminder suppression after saved cancellation. Google Calendar production integration is owner-verified complete; Microsoft hosted provider confirmation remains open.",
     "androidAppointmentCache": "PASS, in-memory SQLite checks scoped reads and refresh deletes by user and workspace, plus offline Gradle Android debug build. Device and hosted session verification remain open.",
     "workspaceBrowserRegression": "PASS, 49 isolated dashboard interactions after waiting for the persisted workspace switch, zero page errors. Separate runs passed 236 public viewport checks, 105 forms, primary journey and public booking.",
     "orderIntegrity": "PASS, 10 synthetic integrity checks using intercepted loopback requests and no environment file, including server total, replay conflict and rejection of manual settlement.",

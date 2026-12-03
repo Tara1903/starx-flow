@@ -173,6 +173,10 @@ interface CrmState {
     channel: CrmSequenceChannel;
     steps: CrmSequenceStep[];
   }) => Promise<{ ok: boolean; error: string | null }>;
+  updateSequence: (id: string, input: {
+    name: string; description?: string; triggerType: CrmSequenceTriggerType;
+    channel: CrmSequenceChannel; steps: CrmSequenceStep[];
+  }) => Promise<{ ok: boolean; error: string | null }>;
   toggleSequenceActive: (id: string, isActive: boolean) => Promise<{ ok: boolean; error: string | null }>;
   updateEnrollmentStatus: (
     enrollmentId: string,
@@ -590,6 +594,15 @@ export const useCrmStore = create<CrmState>((set, get) => ({
     return { ok: true, error: null };
   },
 
+  updateSequence: async (id, input) => {
+    const res = await crmFetch('/api/crm/sequences', {
+      method: 'PATCH', body: JSON.stringify({ id, ...input }),
+    });
+    if (!res.ok) return { ok: false, error: res.error || 'Failed to update sequence' };
+    await get().fetchSequences();
+    return { ok: true, error: null };
+  },
+
   toggleSequenceActive: async (id, isActive) => {
     const res = await crmFetch('/api/crm/sequences', {
       method: 'PATCH',
@@ -601,6 +614,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
     set((state) => ({
       sequences: state.sequences.map((s) => (s.id === id ? { ...s, is_active: isActive } : s)),
     }));
+    await get().fetchSequences();
     return { ok: true, error: null };
   },
 

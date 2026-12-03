@@ -21,6 +21,9 @@ import {
   OutboundEmailOptions,
   SystemAuthEmailOptions,
   SystemAuthEmailPurpose,
+  SystemDemoEmailOptions,
+  SystemDemoEmailPurpose,
+  SystemEmailPurpose,
   EmailDeliveryResult,
   InboundEmailPayload,
   ResendWebhookEvent,
@@ -31,6 +34,11 @@ const ALLOWED_SYSTEM_AUTH_PURPOSES = new Set<SystemAuthEmailPurpose>([
   'otp_signup',
   'otp_verification',
   'account_recovery',
+]);
+
+const ALLOWED_SYSTEM_DEMO_PURPOSES = new Set<SystemDemoEmailPurpose>([
+  'demo_confirmation',
+  'demo_internal_notification',
 ]);
 
 interface SimulatedEventClaim {
@@ -168,23 +176,39 @@ export class ResendEmailAdapter {
   }
 
   /**
-   * Trusted server-side system authentication email path (OTP login/signup/recovery).
-   * Bypasses workspace billing-owner lookup because auth challenges occur without a workspace
-   * billing owner, while blocking tenant options, multi-recipient fanout, and sender spoofing.
+   * Shared trusted server-side system email pipeline (used only by explicit system methods).
    */
-  async sendSystemAuthEmail(options: SystemAuthEmailOptions): Promise<EmailDeliveryResult> {
-    const { to, subject, html, text, purpose, idempotencyKey, requireProvider } = options;
-
-    if (!ALLOWED_SYSTEM_AUTH_PURPOSES.has(purpose)) {
-      throw new Error('Unsupported system authentication email purpose.');
-    }
+  private async sendTrustedSystemEmail(params: {
+    to: string;
+    subject: string;
+    html: string;
+    text: string;
+    purpose: SystemEmailPurpose;
+    sender: string;
+    messagePrefix: string;
+    replyTo?: string;
+    idempotencyKey?: string;
+    requireProvider?: boolean;
+  }): Promise<EmailDeliveryResult> {
+    const {
+      to,
+      subject,
+      html,
+      text,
+      purpose,
+      sender,
+      messagePrefix,
+      replyTo,
+      idempotencyKey,
+      requireProvider,
+    } = params;
 
     const recipient = typeof to === 'string' ? to.trim() : '';
     if (!recipient || /[\r\n,;<>]/.test(recipient) || !recipient.includes('@')) {
       throw new Error(`Invalid recipient email address: "${to}"`);
     }
     if (!subject || !html || !text) {
-      throw new Error('System authentication email requires subject, html, and text.');
+      throw new Error('System email requires subject, html, and text.');
     }
 
     const simulated = !this.isLiveConfigured || this.apiKey.startsWith('re_simulated');
@@ -198,14 +222,13 @@ export class ResendEmailAdapter {
     }
 
     const domain = (process.env.RESEND_VERIFIED_DOMAIN || 'starx-flow.runs-on.dev').trim();
-    const sender = `StarX Flow Security <auth@${domain}>`;
-    const messageId = `<starx-auth-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@${domain}>`;
+    const messageId = `<${messagePrefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@${domain}>`;
 
     if (simulated) {
       const simulatedResult: EmailDeliveryResult = {
         success: true,
         messageId,
-        providerId: `resend-sim-auth-${Date.now()}`,
+        providerId: `resend-sim-${messagePrefix}-${Date.now()}`,
         status: 'delivered',
         timestamp: new Date().toISOString(),
       };
@@ -222,6 +245,7 @@ export class ResendEmailAdapter {
       subject,
       html,
       text,
+      replyTo,
       headers: {
         'Message-ID': messageId,
         'X-StarX-System-Purpose': purpose,
@@ -229,6 +253,43 @@ export class ResendEmailAdapter {
       messageId,
       idempotencyKey,
       requireProvider: mustUseProvider,
+    });
+  }
+
+  /**
+   * Trusted server-side system authentication email path (OTP login/signup/recovery).
+   * Bypasses workspace billing-owner lookup because auth challenges occur without a workspace
+   * billing owner, while blocking tenant options, multi-recipient fanout, and sender spoofing.
+   */
+  async sendSystemAuthEmail(options: SystemAuthEmailOptions): Promise<EmailDeliveryResult> {
+    if (!ALLOWED_SYSTEM_AUTH_PURPOSES.has(options.purpose)) {
+      throw new Error('Unsupported system authentication email purpose.');
+    }
+
+    const domain = (process.env.RESEND_VERIFIED_DOMAIN || 'starx-flow.runs-on.dev').trim();
+    return this.sendTrustedSystemEmail({
+      ...options,
+      sender: `StarX Flow Security <auth@${domain}>`,
+      messagePrefix: 'starx-auth',
+    });
+  }
+
+  /**
+   * Trusted server-side system demo workflow email path (confirmation + internal team alert).
+   * Locks sender identity to the verified domain and Reply-To to the canonical support address.
+   */
+  async sendSystemDemoEmail(options: SystemDemoEmailOptions): Promise<EmailDeliveryResult> {
+    if (!ALLOWED_SYSTEM_DEMO_PURPOSES.has(options.purpose)) {
+      throw new Error('Unsupported system demo email purpose.');
+    }
+
+    const domain = (process.env.RESEND_VERIFIED_DOMAIN || 'starx-flow.runs-on.dev').trim();
+    const supportReplyTo = process.env.RESEND_INBOUND_EMAIL?.trim() || SUPPORT_EMAIL;
+    return this.sendTrustedSystemEmail({
+      ...options,
+      sender: `StarX Flow <notifications@${domain}>`,
+      replyTo: supportReplyTo,
+      messagePrefix: 'starx-demo',
     });
   }
 

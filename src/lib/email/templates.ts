@@ -76,12 +76,26 @@ export interface LeadAlertOptions extends BaseTemplateOptions {
   leadPhone?: string;
   companyName?: string;
   businessType?: string;
+  businessSize?: string;
+  website?: string;
   primaryNeed?: string;
   preferredContact?: string;
   notes?: string;
   leadScore?: number;
   crmUrl?: string;
   referenceId?: string;
+}
+
+export interface DemoConfirmationOptions extends BaseTemplateOptions {
+  fullName: string;
+  workEmail: string;
+  businessName: string;
+  businessType?: string;
+  businessSize?: string;
+  primaryNeed: string;
+  preferredContact?: string;
+  website?: string;
+  referenceId: string;
 }
 
 export interface PaymentReceiptOptions extends BaseTemplateOptions {
@@ -790,6 +804,8 @@ export function renderLeadAlertEmail(options: LeadAlertOptions): RenderedEmail {
     leadPhone,
     companyName,
     businessType,
+    businessSize,
+    website,
     primaryNeed,
     preferredContact = 'email',
     notes,
@@ -828,6 +844,11 @@ export function renderLeadAlertEmail(options: LeadAlertOptions): RenderedEmail {
       <tr>
         <td style="padding: 20px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            ${referenceId ? `
+            <tr>
+              <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #71717a; font-size: 13px;" width="35%">Reference ID</td>
+              <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #34d399; font-size: 13px; font-weight: 700;" align="right">${escapeHtml(referenceId)}</td>
+            </tr>` : ''}
             <tr>
               <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #71717a; font-size: 13px;" width="35%">Contact Name</td>
               <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #ffffff; font-size: 14px; font-weight: 600;" align="right">${escapeHtml(leadName)}</td>
@@ -849,6 +870,21 @@ export function renderLeadAlertEmail(options: LeadAlertOptions): RenderedEmail {
             <tr>
               <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #71717a; font-size: 13px;">Company / Clinic</td>
               <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #ffffff; font-size: 14px;" align="right">${escapeHtml(companyName)}</td>
+            </tr>` : ''}
+            ${businessType ? `
+            <tr>
+              <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #71717a; font-size: 13px;">Industry</td>
+              <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #ffffff; font-size: 14px;" align="right">${escapeHtml(businessType)}</td>
+            </tr>` : ''}
+            ${businessSize ? `
+            <tr>
+              <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #71717a; font-size: 13px;">Team Size</td>
+              <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #ffffff; font-size: 14px;" align="right">${escapeHtml(businessSize)}</td>
+            </tr>` : ''}
+            ${website ? `
+            <tr>
+              <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #71717a; font-size: 13px;">Website</td>
+              <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #ffffff; font-size: 14px;" align="right">${escapeHtml(website)}</td>
             </tr>` : ''}
             ${primaryNeed ? `
             <tr>
@@ -892,15 +928,143 @@ export function renderLeadAlertEmail(options: LeadAlertOptions): RenderedEmail {
 
   const text = `NEW INBOUND LEAD ALERT
 
-Business: ${businessName}
+${referenceId ? `Reference ID: ${referenceId}\n` : ''}Business: ${businessName}
 Lead Name: ${leadName}
 Email: ${leadEmail}
-${leadPhone ? `Phone: ${leadPhone}\n` : ''}${companyName ? `Company: ${companyName}\n` : ''}${primaryNeed ? `Primary Need: ${primaryNeed}\n` : ''}Preferred Contact: ${preferredContact}
+${leadPhone ? `Phone: ${leadPhone}\n` : ''}${companyName ? `Company: ${companyName}\n` : ''}${businessType ? `Industry: ${businessType}\n` : ''}${businessSize ? `Team Size: ${businessSize}\n` : ''}${website ? `Website: ${website}\n` : ''}${primaryNeed ? `Primary Need: ${primaryNeed}\n` : ''}Preferred Contact: ${preferredContact}
 ${notes ? `Notes: ${notes}\n` : ''}
 CRM Link: ${crmUrl}
 
 --
 StarX Flow Autonomous Operations`;
+
+  return { subject: title, html, text };
+}
+
+/**
+ * 5B. Demo Request Confirmation Email (to Requester)
+ */
+export function renderDemoRequestConfirmationEmail(options: DemoConfirmationOptions): RenderedEmail {
+  const {
+    fullName,
+    workEmail,
+    businessName,
+    businessType,
+    businessSize,
+    primaryNeed,
+    preferredContact = 'email',
+    website,
+    referenceId,
+  } = options;
+
+  const supportEmail = options.supportEmail || DEFAULT_SUPPORT;
+  const websiteUrl = options.websiteUrl || DEFAULT_URL;
+  const title = `StarX Flow Demo Request Confirmed (${referenceId})`;
+  const preheader = `We received your demo request for ${businessName} (Ref: ${referenceId}). A solutions architect will follow up within 1 business day.`;
+
+  const contentHtml = `
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 20px;">
+      <tr>
+        <td>
+          <div style="background-color: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 20px; padding: 6px 14px; display: inline-block;">
+            <span style="font-size: 12px; font-weight: 700; color: #34d399; letter-spacing: 1px; text-transform: uppercase;">
+              DEMO REQUEST CONFIRMED
+            </span>
+          </div>
+        </td>
+      </tr>
+    </table>
+
+    <h1 style="margin: 0 0 12px 0; font-size: 24px; font-weight: 700; color: #ffffff; letter-spacing: -0.5px;">
+      Thanks, ${escapeHtml(fullName)} — your demo request is queued
+    </h1>
+
+    <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 24px; color: #a1a1aa;">
+      We have received your request for <strong style="color: #ffffff;">${escapeHtml(businessName)}</strong>. A StarX Flow solutions architect will review your workflow goals and follow up within 1 business day.
+    </p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #09090b; border: 1px solid #27272a; border-radius: 12px; margin: 24px 0;">
+      <tr>
+        <td style="padding: 20px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            <tr>
+              <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #71717a; font-size: 13px;" width="38%">Reference ID</td>
+              <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #34d399; font-size: 14px; font-weight: 700;" align="right">${escapeHtml(referenceId)}</td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #71717a; font-size: 13px;">Business</td>
+              <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #ffffff; font-size: 14px;" align="right">${escapeHtml(businessName)}</td>
+            </tr>
+            ${businessType ? `
+            <tr>
+              <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #71717a; font-size: 13px;">Industry</td>
+              <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #ffffff; font-size: 14px;" align="right">${escapeHtml(businessType)}</td>
+            </tr>` : ''}
+            ${businessSize ? `
+            <tr>
+              <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #71717a; font-size: 13px;">Team Size</td>
+              <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #ffffff; font-size: 14px;" align="right">${escapeHtml(businessSize)}</td>
+            </tr>` : ''}
+            <tr>
+              <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #71717a; font-size: 13px;">Primary Focus</td>
+              <td style="padding: 8px 0; border-bottom: 1px solid #18181b; color: #fbbf24; font-size: 14px; font-weight: 600;" align="right">${escapeHtml(primaryNeed)}</td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 0; color: #71717a; font-size: 13px;">Preferred Contact</td>
+              <td style="padding: 8px 0; color: #ffffff; font-size: 13px; text-transform: capitalize;" align="right">${escapeHtml(preferredContact)}</td>
+            </tr>
+            ${website ? `
+            <tr>
+              <td style="padding: 8px 0; border-top: 1px solid #18181b; color: #71717a; font-size: 13px;">Website</td>
+              <td style="padding: 8px 0; border-top: 1px solid #18181b; color: #ffffff; font-size: 13px;" align="right">${escapeHtml(website)}</td>
+            </tr>` : ''}
+          </table>
+        </td>
+      </tr>
+    </table>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 28px 0 16px 0;">
+      <tr>
+        <td align="center">
+          <a href="${websiteUrl}/features" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #ffffff; font-weight: 700; font-size: 15px; padding: 14px 28px; border-radius: 10px; text-decoration: none; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);">
+            Explore StarX Flow Platform &rarr;
+          </a>
+        </td>
+      </tr>
+    </table>
+
+    <p style="margin: 20px 0 0 0; font-size: 13px; line-height: 20px; color: #71717a;">
+      Need to add extra context before our call? Reply directly to this email or contact <a href="mailto:${escapeHtml(supportEmail)}" style="color: #34d399;">${escapeHtml(supportEmail)}</a> with reference <strong style="color: #d4d4d8;">${escapeHtml(referenceId)}</strong>.
+    </p>
+  `;
+
+  const html = wrapEmailLayout({
+    title,
+    preheader,
+    contentHtml,
+    brandName: options.brandName,
+    websiteUrl,
+    supportEmail,
+  });
+
+  const text = `StarX Flow Demo Request Confirmed (${referenceId})
+
+Hi ${fullName},
+
+Thanks for requesting a StarX Flow product demonstration for ${businessName}. A solutions architect will review your workflow goals and follow up within 1 business day.
+
+Summary
+- Reference ID: ${referenceId}
+- Business: ${businessName}
+${businessType ? `- Industry: ${businessType}\n` : ''}${businessSize ? `- Team Size: ${businessSize}\n` : ''}- Primary Focus: ${primaryNeed}
+- Preferred Contact: ${preferredContact}
+- Requester Email: ${workEmail}
+${website ? `- Website: ${website}\n` : ''}
+Need to share additional requirements? Reply to this email or write to ${supportEmail} with reference ${referenceId}.
+
+--
+StarX Flow
+${websiteUrl}`;
 
   return { subject: title, html, text };
 }

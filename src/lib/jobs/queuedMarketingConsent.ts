@@ -27,6 +27,19 @@ export async function canDispatchQueuedMarketing(job: ReceptionistJob): Promise<
       .eq('lead_id', lead.id).maybeSingle();
     if (error) throw new Error('Could not verify sequence enrollment.');
     if (data?.status !== 'active') return false;
+
+    const { data: sequence, error: sequenceError } = await supabaseAdmin.from('crm_sequences')
+      .select('is_active,archived_at').eq('id', job.payload?.sequenceId)
+      .eq('organization_id', job.organizationId).maybeSingle();
+    if (sequenceError) throw new Error('Could not verify sequence status.');
+    if (!sequence || !sequence.is_active || sequence.archived_at) {
+      const { error: pauseError } = await supabaseAdmin.from('crm_sequence_enrollments')
+        .update({ status: 'paused', next_run_at: null, last_error: 'Sequence is paused or archived.', updated_at: new Date().toISOString() })
+        .eq('organization_id', job.organizationId).eq('lead_id', lead.id)
+        .eq('id', enrollmentId).eq('status', 'active');
+      if (pauseError) throw new Error('Could not pause the disabled sequence enrollment.');
+      return false;
+    }
   }
 
   const recipientMatches = Boolean(recipient) && recipient === job.recipient;
@@ -43,7 +56,7 @@ export async function canDispatchQueuedMarketing(job: ReceptionistJob): Promise<
       .update({
         status: 'paused',
         next_run_at: null,
-        last_error: recipientMatches ? 'Current marketing consent is required.' : 'Outreach recipient changed.',
+        last_error: recipientMatches ? 'Current verified marketing consent is required.' : 'Outreach recipient changed.',
         updated_at: new Date().toISOString(),
       })
       .eq('organization_id', job.organizationId).eq('lead_id', lead.id)

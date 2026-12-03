@@ -61,7 +61,7 @@ Every original audited workflow ID from [feature-inventory.json](../audit/featur
 | 19 | `sequences` | Mandatory 1.0 | CRM sequences, segmentation, consent verification and opt-out |
 | 20 | `calendar` | Mandatory 1.0 | Staff calendar, services, availability and cancellations |
 | 21 | `public-booking` | Mandatory 1.0 | Customer booking, reschedule and cancel |
-| 22 | `calendar-google` | Conditional production activation | Code complete locally; requires Google OAuth staging test assets |
+| 22 | `calendar-google` | Conditional production activation | COMPLETE — owner confirms the production Google Calendar integration is working and verified end to end; no further test assets, configuration or verification are required |
 | 23 | `calendar-microsoft` | Conditional production activation | Code complete locally; requires Microsoft OAuth staging test assets |
 | 24 | `orders` | Mandatory 1.0 | Workspace-scoped orders and fulfillment |
 | 25 | `booking-payments` | Conditional production activation | Deposit collection disabled until compatible tenant-merchant provider verified |
@@ -116,7 +116,7 @@ This ledger is **not** a replacement score for the original audit (`12/60`, `4/6
 | Instagram & Messenger | Implemented with workspace-strict credentials (`v25.0` Bearer, `audit_logs`) | Local Meta isolation (6/6), webhook/session security verified | Meta app & page assets |
 | AI fleet, RAG, actions & Playground | Implemented (runtime activation, bounded handoffs, metering, `simulationOnly`) | Local Fleet (5/5), Playground (3/3), Chromium UI acceptance verified | Gemini/NVIDIA staging budget |
 | Automated Lead Finder & CRM/Tasks | Implemented (atomic quota, non-assumed consent, sequences, segmentation) | Local CRM (8/8), PGlite RLS/quota, Chromium CRM acceptance verified | Staging DB & search provider |
-| Scheduling & external calendars | Implemented (atomic reservations, Google/Microsoft sync & cancellation retry) | Local PGlite exclusion, calendar fixtures & browser booking verified | Google/Microsoft test apps |
+| Scheduling & external calendars | Implemented (atomic reservations, Google/Microsoft sync & cancellation retry) | Local PGlite exclusion, calendar fixtures & browser booking verified; Google Calendar production integration owner-verified complete | Microsoft hosted provider checks remain |
 | Digital waivers & health intake | Implemented (AES-256-GCM encryption, admin-only RLS, `/intake/[token]`) | Local PGlite RLS/RBAC (4/4) & Chromium E2E signing verified | Lawful Art. 9 DPIA review before real PHI/health intake |
 | Automation, post-visit, Business OS & orders | Implemented (workflow leases, live Business OS cockpit, orders, win-back consent) | Local post-visit, lease recovery, orders & Business OS Chromium verified | Hosted cron & channel receipts |
 | Subscriptions, quotas & GDPR | Implemented (Creem lifecycle/invoices, monthly & annual plans, atomic quotas, scoped GDPR export/erasure) | Local Creem Test Mode, HMAC webhooks & GDPR API/UI checks verified | Production Creem KYC/live webhook switchover |

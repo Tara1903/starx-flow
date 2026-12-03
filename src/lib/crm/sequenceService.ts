@@ -39,9 +39,8 @@ function resolveRecipientForStep(
 
 export class CrmSequenceService {
   static async hasChannelOptOut(leadId: string, channel: string): Promise<boolean> {
-    if (!isSupabaseAdminConfigured) return false;
-    try {
-      const { data } = await supabaseAdmin
+    if (!isSupabaseAdminConfigured) throw new Error('Marketing consent storage is unavailable.');
+    const { data, error } = await supabaseAdmin
         .from('consent_logs')
         .select('status')
         .eq('lead_id', leadId)
@@ -50,16 +49,13 @@ export class CrmSequenceService {
         .order('timestamp', { ascending: false })
         .limit(1)
         .maybeSingle();
-      return data?.status === 'opt_out';
-    } catch {
-      return false;
-    }
+    if (error) throw new Error('Could not verify current marketing consent.');
+    return data?.status === 'opt_out';
   }
 
   static async hasVerifiedMarketingOptIn(leadId: string, channel: string): Promise<boolean> {
-    if (!isSupabaseAdminConfigured) return false;
-    try {
-      const { data } = await supabaseAdmin
+    if (!isSupabaseAdminConfigured) throw new Error('Marketing consent storage is unavailable.');
+    const { data, error } = await supabaseAdmin
         .from('consent_logs')
         .select('status')
         .eq('lead_id', leadId)
@@ -68,10 +64,8 @@ export class CrmSequenceService {
         .order('timestamp', { ascending: false })
         .limit(1)
         .maybeSingle();
-      return data?.status === 'opt_in';
-    } catch {
-      return false;
-    }
+    if (error) throw new Error('Could not verify current marketing consent.');
+    return data?.status === 'opt_in';
   }
 
   static async listSequences(organizationId: string): Promise<{
@@ -82,11 +76,12 @@ export class CrmSequenceService {
       return { sequences: [], enrollments: [] };
     }
 
-    const [{ data: seqData }, { data: enrollData }] = await Promise.all([
+    const [{ data: seqData }, { data: enrollData }, { data: emailDeliveryRows }] = await Promise.all([
       supabaseAdmin
         .from('crm_sequences')
         .select('*')
         .eq('organization_id', organizationId)
+        .is('archived_at', null)
         .order('created_at', { ascending: false }),
       supabaseAdmin
         .from('crm_sequence_enrollments')
@@ -94,10 +89,19 @@ export class CrmSequenceService {
         .eq('organization_id', organizationId)
         .order('updated_at', { ascending: false })
         .limit(200),
+      supabaseAdmin.from('crm_sequence_email_deliveries')
+        .select('sequence_id,status').eq('organization_id', organizationId),
     ]);
 
     const enrollments = (enrollData || []) as CrmSequenceEnrollment[];
     const countMap = new Map<string, number>();
+    const emailStatusCounts = new Map<string, { sent: number; delivered: number; delayed: number; bounced: number; failed: number }>();
+    for (const delivery of emailDeliveryRows || []) {
+      const counts = emailStatusCounts.get(delivery.sequence_id) || { sent: 0, delivered: 0, delayed: 0, bounced: 0, failed: 0 };
+      if (delivery.status !== 'failed') counts.sent++;
+      if (delivery.status !== 'sent' && delivery.status in counts) counts[delivery.status as keyof typeof counts]++;
+      emailStatusCounts.set(delivery.sequence_id, counts);
+    }
     for (const e of enrollments) {
       if (e.status === 'active') {
         countMap.set(e.sequence_id, (countMap.get(e.sequence_id) || 0) + 1);
@@ -108,6 +112,7 @@ export class CrmSequenceService {
       ...s,
       steps: Array.isArray(s.steps) ? s.steps : [],
       activeEnrollmentsCount: countMap.get(s.id) || 0,
+      emailMetrics: emailStatusCounts.get(s.id) || { sent: 0, delivered: 0, delayed: 0, bounced: 0, failed: 0 },
     }));
 
     return { sequences, enrollments };
@@ -155,6 +160,11 @@ export class CrmSequenceService {
 
     const renderedText = interpolateSequenceTemplate(step.messageTemplate, params.lead);
     const renderedSubject = step.subject ? interpolateSequenceTemplate(step.subject, params.lead) : undefined;
+    const { data: enrollmentState, error: enrollmentStateError } = await supabaseAdmin
+      .from('crm_sequence_enrollments').select('schedule_generation')
+      .eq('id', params.enrollmentId).eq('organization_id', params.organizationId).maybeSingle();
+    if (enrollmentStateError || !enrollmentState) return { scheduled: false, error: 'Enrollment schedule is unavailable.' };
+    const generation = Number(enrollmentState.schedule_generation || 0);
 
     await ReceptionistJobScheduler.scheduleJob({
       organizationId: params.organizationId,
@@ -163,7 +173,7 @@ export class CrmSequenceService {
       channel: step.channel,
       recipient,
       scheduledFor: runAt,
-      idempotencyKey: `seq:${params.enrollmentId}:step:${params.stepIndex}`,
+      idempotencyKey: `seq:${params.enrollmentId}:step:${params.stepIndex}:v${generation}`,
       payload: {
         enrollmentId: params.enrollmentId,
         sequenceId: params.sequence.id,
@@ -207,6 +217,7 @@ export class CrmSequenceService {
     }
 
     const typedSeq = sequence as CrmSequence;
+    if (!typedSeq.is_active || typedSeq.archived_at) throw new Error('Sequence is paused or archived');
     if (!Array.isArray(typedSeq.steps) || typedSeq.steps.length === 0) {
       throw new Error('Sequence has no configured steps');
     }
@@ -223,24 +234,16 @@ export class CrmSequenceService {
     const firstChannel = typedSeq.steps[0].channel;
 
     for (const lead of leads || []) {
-      const isPublicDirectoryLead =
-        (lead as any).source === 'outbound_finder' ||
-        (lead as any).enrichment_data?.consentStatus === 'not_opted_in';
-
       if (await this.hasChannelOptOut(lead.id, firstChannel)) {
         skipped++;
         errors.push(`Skipped ${lead.name}: opted out of ${firstChannel} marketing outreach.`);
         continue;
       }
 
-      if (isPublicDirectoryLead) {
-        const hasFlagOptIn = (lead as any).enrichment_data?.marketingOptIn === true;
-        const hasDbOptIn = await this.hasVerifiedMarketingOptIn(lead.id, firstChannel);
-        if (!hasFlagOptIn && !hasDbOptIn) {
-          skipped++;
-          errors.push(`Skipped ${lead.name}: public directory contact lacks verified promotional opt-in consent.`);
-          continue;
-        }
+      if (!await this.hasVerifiedMarketingOptIn(lead.id, firstChannel)) {
+        skipped++;
+        errors.push(`Skipped ${lead.name}: verified marketing opt-in consent is required.`);
+        continue;
       }
 
       const idemKey = params.idempotencyKey ? `${params.idempotencyKey}:${lead.id}` : null;
@@ -289,6 +292,28 @@ export class CrmSequenceService {
     return { enrolled, skipped, errors };
   }
 
+  static async enrollTriggeredLead(params: {
+    organizationId: string;
+    actorId: string;
+    leadId: string;
+    triggerType: 'new_lead' | 'stage_qualified' | 'finder_import';
+  }): Promise<void> {
+    if (!isSupabaseAdminConfigured) return;
+    const { data: sequences, error } = await supabaseAdmin.from('crm_sequences').select('id')
+      .eq('organization_id', params.organizationId).eq('trigger_type', params.triggerType)
+      .eq('is_active', true).is('archived_at', null);
+    if (error) throw new Error('Could not load automatic CRM sequences.');
+    for (const sequence of sequences || []) {
+      await this.enrollLeads({
+        organizationId: params.organizationId,
+        actorId: params.actorId,
+        sequenceId: sequence.id,
+        leadIds: [params.leadId],
+        idempotencyKey: `trigger:${params.triggerType}:${sequence.id}:${params.leadId}`,
+      });
+    }
+  }
+
   /**
    * Advances or completes a sequence enrollment when `/api/cron/process-jobs` finishes a `lead_followup` step.
    */
@@ -315,6 +340,21 @@ export class CrmSequenceService {
       if (!lead || !sequence) return;
 
       if (!success) {
+        if (job.channel === 'email' && job.payload?.sequenceId && Number.isInteger(job.payload?.stepIndex)) {
+          const { error: deliveryError } = await supabaseAdmin.from('crm_sequence_email_deliveries').upsert({
+            organization_id: job.organizationId,
+            job_id: job.id,
+            enrollment_id: enrollmentId,
+            sequence_id: String(job.payload.sequenceId),
+            step_index: Number(job.payload.stepIndex),
+            recipient_email: job.recipient,
+            provider_message_id: null,
+            rfc_message_id: null,
+            status: 'failed',
+            status_updated_at: new Date().toISOString(),
+          }, { onConflict: 'organization_id,job_id', ignoreDuplicates: true });
+          if (deliveryError) console.warn('[CRM] Final sequence email failure could not be recorded.');
+        }
         await supabaseAdmin
           .from('crm_sequence_enrollments')
           .update({

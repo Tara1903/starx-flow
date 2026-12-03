@@ -17,7 +17,9 @@ export async function POST(req: NextRequest) {
   }
   const body = await req.json().catch(() => ({}));
 
-  const { to, subject, html, text, inReplyTo, conversationId, leadId, isInternal } = body;
+  const { to, subject, html, text, conversationId, leadId, isInternal } = body;
+  let inReplyTo: string | undefined;
+  let references: string[] | undefined;
 
   if (isInternal === true) {
     return NextResponse.json(
@@ -44,6 +46,24 @@ export async function POST(req: NextRequest) {
       || conversation.customer_email?.toLowerCase() !== to.toLowerCase()) {
       return NextResponse.json({ error: 'Email conversation does not belong to this workspace or recipient' }, { status: 403 });
     }
+    const { data: threadRows, error: threadError } = await supabaseAdmin
+      .from('email_threads')
+      .select('message_id, references_headers')
+      .eq('organization_id', organizationId)
+      .eq('conversation_id', conversationId)
+      .order('created_at', { ascending: false })
+      .limit(20);
+    if (threadError) return NextResponse.json({ error: 'Could not load email thread headers' }, { status: 503 });
+    const latestThread = threadRows?.[0];
+    inReplyTo = typeof latestThread?.message_id === 'string' ? latestThread.message_id : undefined;
+    if (latestThread) {
+      references = Array.from(new Set([
+        ...((threadRows || []).flatMap((row: any) => Array.isArray(row.references_headers) ? row.references_headers : [])),
+        ...((threadRows || []).map((row: any) => row.message_id).filter((value: unknown): value is string => typeof value === 'string')),
+      ])).slice(-20);
+    }
+  } else if (body.inReplyTo) {
+    return NextResponse.json({ error: 'Thread headers require a verified email conversation' }, { status: 400 });
   }
   if (leadId) {
     if (!isValidUuid(leadId)) return NextResponse.json({ error: 'Invalid lead reference' }, { status: 400 });
@@ -61,6 +81,7 @@ export async function POST(req: NextRequest) {
       html,
       text,
       inReplyTo,
+      references,
       conversationId,
       leadId,
       isInternal: false,

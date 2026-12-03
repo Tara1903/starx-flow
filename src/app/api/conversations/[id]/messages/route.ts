@@ -6,6 +6,7 @@ import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { WhatsAppCloudProvider } from '@/lib/integrations/whatsapp/whatsappCloudProvider';
 import type { WhatsAppWindowStatus } from '@/lib/integrations/whatsapp/types';
 import { isValidUuid, resolveValidOrganizationId } from '@/lib/crm/organizationHelper';
+import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -123,6 +124,31 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: 'Missing required parameter: content' }, { status: 400 });
     }
 
+    let resolvedInReplyTo: string | undefined;
+    let resolvedReferences: string[] | undefined;
+    if (!isInternal && String(access.conversation?.channel || '').toLowerCase() === 'email') {
+      const organizationId = auth.session.organizationId;
+      if (!isSupabaseAdminConfigured || !organizationId) {
+        return NextResponse.json({ error: 'Email threading is unavailable' }, { status: 503 });
+      }
+      const { data: threadRows, error: threadError } = await supabaseAdmin
+        .from('email_threads')
+        .select('message_id, references_headers')
+        .eq('organization_id', organizationId)
+        .eq('conversation_id', id)
+        .order('created_at', { ascending: false })
+        .limit(20);
+      if (threadError) return NextResponse.json({ error: 'Could not load email thread headers' }, { status: 503 });
+      const latestThread = threadRows?.[0];
+      resolvedInReplyTo = typeof latestThread?.message_id === 'string' ? latestThread.message_id : undefined;
+      if (latestThread) {
+        resolvedReferences = Array.from(new Set([
+          ...((threadRows || []).flatMap((row: any) => Array.isArray(row.references_headers) ? row.references_headers : [])),
+          ...((threadRows || []).map((row: any) => row.message_id).filter((value: unknown): value is string => typeof value === 'string')),
+        ])).slice(-20);
+      }
+    }
+
     const rawIdempotencyKey = extractIdempotencyKey(req, body);
     const scopedKey = rawIdempotencyKey
       ? `msg:${auth.session.organizationId || auth.session.user.id}:${id}:${rawIdempotencyKey}`
@@ -138,7 +164,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         isInternal: Boolean(isInternal),
         attachments,
         agentName: agentName || auth.session.user.email || 'Staff Agent',
-        inReplyTo: inReplyTo || replyToExternalId || undefined,
+        inReplyTo: resolvedInReplyTo || (String(access.conversation?.channel || '').toLowerCase() === 'email'
+          ? undefined
+          : inReplyTo || replyToExternalId || undefined),
+        references: resolvedReferences,
         templateName: templateName ? String(templateName).trim() : undefined,
         templateLanguage: templateLanguage ? String(templateLanguage).trim() : undefined,
         templateComponents: Array.isArray(templateComponents) ? templateComponents : undefined,

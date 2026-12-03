@@ -46,7 +46,8 @@ export interface Message {
   db_id?: string;
   conversation_id?: string;
   direction?: 'inbound' | 'outbound';
-  status?: 'sending' | 'sent' | 'delivered' | 'read' | 'failed';
+  status?: 'sending' | 'sent' | 'delayed' | 'delivered' | 'bounced' | 'read' | 'failed';
+  email_message_id?: string | null;
   external_message_id?: string | null;
   reply_to_external_id?: string | null;
   error_code?: string | null;

@@ -74,7 +74,7 @@ function resolveAttachmentUrl(rawUrl: string, conversationId: string): string {
   return rawUrl;
 }
 
-function renderStatusIndicator(msg: Message) {
+function renderStatusIndicator(msg: Message, channel?: string) {
   if (msg.sender === "user" || msg.is_internal) return null;
   const st = msg.status || "sent";
 
@@ -96,6 +96,22 @@ function renderStatusIndicator(msg: Message) {
       </span>
     );
   }
+  if (st === "bounced") {
+    return (
+      <span className="inline-flex items-center gap-1 text-[10px] text-red-400" title={msg.error_message || "Email bounced"}>
+        <AlertTriangle className="w-3 h-3" />
+        <span>Bounced</span>
+      </span>
+    );
+  }
+  if (st === "delayed") {
+    return (
+      <span className="inline-flex items-center gap-1 text-[10px] text-amber-300" title="The email provider has delayed delivery">
+        <Clock className="w-3 h-3" />
+        <span>Delayed</span>
+      </span>
+    );
+  }
   if (st === "read") {
     return (
       <span className="inline-flex items-center gap-0.5 text-[#34d399]" title="Read by recipient">
@@ -111,8 +127,9 @@ function renderStatusIndicator(msg: Message) {
     );
   }
   return (
-    <span className="inline-flex items-center gap-0.5 text-[#8c9890]" title="Sent to WhatsApp">
+    <span className="inline-flex items-center gap-0.5 text-[#8c9890]" title={channel === "Email" ? "Sent to email provider" : "Sent to WhatsApp"}>
       <Check className="w-3.5 h-3.5" />
+      {channel === "Email" && <span>Sent</span>}
     </span>
   );
 }
@@ -645,7 +662,7 @@ export function ConversationThread() {
                   <span className="text-[11px] text-[#8c9890] font-mono">
                     {msg.timestamp}
                   </span>
-                  {renderStatusIndicator(msg)}
+                  {renderStatusIndicator(msg, activeThread.channel)}
                 </div>
               </div>
             );

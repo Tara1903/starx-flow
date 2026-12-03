@@ -2,9 +2,10 @@ import crypto from 'crypto';
 import { ReceptionistJobScheduler } from './receptionistJobScheduler';
 import { OutboundDispatcher } from '../inbox/outboundDispatcher';
 import { CrmSequenceService } from '../crm/sequenceService';
-import { isSupabaseAdminConfigured } from '../supabaseAdmin';
+import { isSupabaseAdminConfigured, supabaseAdmin } from '../supabaseAdmin';
 import { canDispatchQueuedMarketing } from './queuedMarketingConsent';
 import { sendAndroidAlert, queueAndroidAlert } from '../mobile/androidPushDelivery';
+import { createSequenceUnsubscribeToken } from '../crm/sequenceUnsubscribe';
 
 export const DEFAULT_MAX_DURATION_MS = 25000;
 export const DEFAULT_BATCH_SIZE = 25;
@@ -108,11 +109,15 @@ export async function processDueJobBatch(options?: {
               'winback_followup',
             ].includes(job.jobType)
           ) {
-            const text =
-              payload.messageText || payload.text || payload.content || 'Update from receptionist';
             const channelMapped = (channel.charAt(0).toUpperCase() +
               channel.slice(1).toLowerCase()) as any;
-
+            let text =
+              payload.messageText || payload.text || payload.content || 'Update from receptionist';
+            if (channelMapped === 'Email' && job.jobType === 'lead_followup' && payload.enrollmentId) {
+              const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://starx-flow.runs-on.dev').replace(/\/$/, '');
+              const token = createSequenceUnsubscribeToken(job.organizationId, String(payload.leadId || job.targetId));
+              text = `${text}\n\nTo stop receiving these marketing emails, confirm here: ${baseUrl}/api/crm/sequences/unsubscribe?token=${encodeURIComponent(token)}`;
+            }
             const dispatchResult = await OutboundDispatcher.dispatch({
               organizationId: job.organizationId,
               conversationId: payload.conversationId || job.targetId || `cron-${job.id}`,
@@ -121,6 +126,7 @@ export async function processDueJobBatch(options?: {
               text,
               subject: payload.subject,
               inReplyTo: payload.inReplyTo,
+              references: Array.isArray(payload.references) ? payload.references : undefined,
               messageId: payload.messageId,
               templateName: payload.templateName,
               templateLanguage: payload.templateLanguage,
@@ -129,6 +135,24 @@ export async function processDueJobBatch(options?: {
               scheduleRetry: false,
               requireProvider: process.env.NODE_ENV === 'production' || isSupabaseAdminConfigured,
             });
+
+            if (dispatchResult.success && job.jobType === 'lead_followup'
+              && typeof payload.enrollmentId === 'string' && typeof payload.sequenceId === 'string'
+              && Number.isInteger(payload.stepIndex) && channelMapped === 'Email' && dispatchResult.externalMessageId) {
+              const { error: deliveryError } = await supabaseAdmin.from('crm_sequence_email_deliveries').upsert({
+                organization_id: job.organizationId,
+                job_id: job.id,
+                enrollment_id: payload.enrollmentId,
+                sequence_id: payload.sequenceId,
+                step_index: payload.stepIndex,
+                recipient_email: recipient,
+                provider_message_id: dispatchResult.externalMessageId,
+                rfc_message_id: dispatchResult.emailMessageId || null,
+                status: 'sent',
+                status_updated_at: new Date().toISOString(),
+              }, { onConflict: 'organization_id,job_id', ignoreDuplicates: true });
+              if (deliveryError) return { success: false, error: 'Email delivery receipt could not be persisted.' };
+            }
 
             return {
               success: dispatchResult.success,

@@ -11,6 +11,7 @@ import {
   Send,
   Square,
   Trash2,
+  Pencil,
   X,
 } from 'lucide-react';
 import type {
@@ -48,6 +49,10 @@ interface CrmSequencesViewProps {
     channel: CrmSequenceChannel;
     steps: CrmSequenceStep[];
   }) => Promise<{ ok: boolean; error: string | null }>;
+  onUpdateSequence: (id: string, input: {
+    name: string; description?: string; triggerType: CrmSequenceTriggerType;
+    channel: CrmSequenceChannel; steps: CrmSequenceStep[];
+  }) => Promise<{ ok: boolean; error: string | null }>;
   onToggleSequence: (id: string, isActive: boolean) => Promise<{ ok: boolean; error: string | null }>;
   onUpdateEnrollmentStatus: (
     enrollmentId: string,
@@ -71,7 +76,8 @@ const DEFAULT_STEPS: CrmSequenceStep[] = [
   },
   {
     dayOffset: 2,
-    channel: 'whatsapp',
+    channel: 'email',
+    subject: 'Following up with {{company}}',
     messageTemplate:
       'Hi {{first_name}}, just checking in briefly on my note for {{company}}. Would Thursday work for a quick walkthrough?',
   },
@@ -83,12 +89,14 @@ export function CrmSequencesView({
   leads,
   loading,
   onCreateSequence,
+  onUpdateSequence,
   onToggleSequence,
   onUpdateEnrollmentStatus,
   onDeleteSequence,
   onEnrollLeads,
 }: CrmSequencesViewProps) {
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [editingSequenceId, setEditingSequenceId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [triggerType, setTriggerType] = useState<CrmSequenceTriggerType>('manual');
@@ -121,13 +129,16 @@ export function CrmSequencesView({
     setFormError(null);
 
     try {
-      const res = await onCreateSequence({
+      const input = {
         name: name.trim(),
         description: description.trim() || undefined,
         triggerType,
         channel,
         steps,
-      });
+      };
+      const res = editingSequenceId
+        ? await onUpdateSequence(editingSequenceId, input)
+        : await onCreateSequence(input);
 
       if (!res.ok) {
         setFormError(res.error || 'Could not create sequence');
@@ -135,6 +146,7 @@ export function CrmSequencesView({
       }
 
       setShowCreateModal(false);
+      setEditingSequenceId(null);
       setName('');
       setDescription('');
       setSteps(DEFAULT_STEPS);
@@ -198,7 +210,7 @@ export function CrmSequencesView({
             Multi-step email, WhatsApp, and Instagram cadences powered by StarX Job Scheduler — auto-pauses when prospects reply or convert.
           </p>
         </div>
-        <button type="button" onClick={() => setShowCreateModal(true)} className={CONSOLE_BTN_PRIMARY}>
+        <button type="button" onClick={() => { setEditingSequenceId(null); setName(''); setDescription(''); setTriggerType('manual'); setChannel('multi'); setSteps(DEFAULT_STEPS); setFormError(null); setShowCreateModal(true); }} className={CONSOLE_BTN_PRIMARY}>
           <Plus className="w-3.5 h-3.5" />
           <span>New Sequence</span>
         </button>
@@ -269,6 +281,12 @@ export function CrmSequencesView({
                     </div>
                   ))}
                 </div>
+
+                {seq.emailMetrics && (
+                  <p className="text-[11px] text-[#8c9890]">
+                    Email: {seq.emailMetrics.sent} sent · {seq.emailMetrics.delivered} delivered · {seq.emailMetrics.delayed} delayed · {seq.emailMetrics.bounced} bounced · {seq.emailMetrics.failed} failed
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#edf0ee]/[0.08]">
@@ -276,6 +294,9 @@ export function CrmSequencesView({
                   {seq.activeEnrollmentsCount || 0} active enrollments
                 </span>
                 <div className="flex items-center gap-2">
+                  <button type="button" onClick={() => { setEditingSequenceId(seq.id); setName(seq.name); setDescription(seq.description || ''); setTriggerType(seq.trigger_type); setChannel(seq.channel); setSteps(seq.steps); setFormError(null); setShowCreateModal(true); }} className={CONSOLE_BTN_SECONDARY} title="Edit sequence">
+                    <Pencil className="w-3 h-3" /> Edit
+                  </button>
                   <button
                     type="button"
                     onClick={() => setEnrollTargetSeq(seq)}
@@ -295,7 +316,7 @@ export function CrmSequencesView({
                     type="button"
                     onClick={() => onDeleteSequence(seq.id)}
                     className={CONSOLE_BTN_DANGER}
-                    title="Delete sequence"
+                    title="Archive sequence"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
@@ -360,7 +381,7 @@ export function CrmSequencesView({
       <GlassModal
         open={showCreateModal}
         onClose={() => setShowCreateModal(false)}
-        title="Create Outreach Sequence"
+        title={editingSequenceId ? 'Edit Outreach Sequence' : 'Create Outreach Sequence'}
         subtitle="Use {{first_name}}, {{company}}, {{city}}, and {{industry}} tokens."
         maxWidth="lg"
       >
@@ -504,11 +525,11 @@ export function CrmSequencesView({
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setShowCreateModal(false)} className={CONSOLE_BTN_SECONDARY}>
+            <button type="button" onClick={() => { setShowCreateModal(false); setEditingSequenceId(null); }} className={CONSOLE_BTN_SECONDARY}>
               Cancel
             </button>
             <button type="submit" disabled={submitting} className={CONSOLE_BTN_PRIMARY}>
-              {submitting ? 'Saving...' : 'Save Sequence'}
+              {submitting ? 'Saving...' : editingSequenceId ? 'Save Changes' : 'Save Sequence'}
             </button>
           </div>
         </form>

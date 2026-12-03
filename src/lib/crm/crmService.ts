@@ -325,7 +325,17 @@ export class CrmService {
           .update({ status: enrollmentStatus, next_run_at: null, updated_at: new Date().toISOString() })
           .eq('organization_id', params.organizationId)
           .eq('lead_id', lead.id)
-          .eq('status', 'active');
+          .in('status', ['active', 'paused']);
+      }
+
+      if (params.event === 'qualified' && targetStatus === 'qualified') {
+        const { CrmSequenceService } = await import('./sequenceService');
+        await CrmSequenceService.enrollTriggeredLead({
+          organizationId: params.organizationId,
+          actorId: params.actorId || lead.user_id,
+          leadId: lead.id,
+          triggerType: 'stage_qualified',
+        });
       }
 
       const activityTypeMap: Record<string, CrmActivityType> = {

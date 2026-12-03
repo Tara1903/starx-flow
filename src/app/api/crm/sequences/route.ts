@@ -10,6 +10,15 @@ const SequenceStepSchema = z.object({
   channel: z.enum(['whatsapp', 'email', 'instagram']),
   subject: z.string().trim().max(160).optional(),
   messageTemplate: z.string().trim().min(3).max(2000),
+}).superRefine((step, context) => {
+  const allowed = new Set(['first_name', 'name', 'company', 'city', 'industry']);
+  for (const template of [step.messageTemplate, step.subject || '']) {
+    for (const match of template.matchAll(/\{\{\s*([^{}]+?)\s*\}\}/g)) {
+      if (!allowed.has(match[1].trim().toLowerCase())) {
+        context.addIssue({ code: 'custom', message: `Unsupported CRM variable: ${match[1]}` });
+      }
+    }
+  }
 });
 
 const CreateSequenceSchema = z.object({
@@ -101,10 +110,26 @@ export async function PATCH(req: NextRequest) {
     const now = new Date().toISOString();
 
     if (input.enrollmentId && input.enrollmentStatus) {
+      let resumeContext: { sequence: any; lead: any; stepIndex: number; generation: number } | null = null;
+      if (input.enrollmentStatus === 'active') {
+        const { data: enrollment, error: enrollmentError } = await supabaseAdmin.from('crm_sequence_enrollments')
+          .select('sequence_id,lead_id,current_step,schedule_generation').eq('id', input.enrollmentId)
+          .eq('organization_id', auth.session.organizationId).maybeSingle();
+        if (enrollmentError || !enrollment) return apiErrorResponse(404, 'NOT_FOUND', 'Sequence enrollment not found');
+        const { data: sequence } = await supabaseAdmin.from('crm_sequences').select('*')
+          .eq('id', enrollment.sequence_id).eq('organization_id', auth.session.organizationId)
+          .is('archived_at', null).eq('is_active', true).maybeSingle();
+        if (!sequence) return apiErrorResponse(409, 'SEQUENCE_PAUSED', 'Resume the sequence before its enrollment');
+        const { data: lead } = await supabaseAdmin.from('leads').select('id,name,email,phone,company_name,city,industry,enrichment_data')
+          .eq('id', enrollment.lead_id).eq('organization_id', auth.session.organizationId).maybeSingle();
+        if (!lead) return apiErrorResponse(404, 'NOT_FOUND', 'Sequence lead not found');
+        resumeContext = { sequence, lead, stepIndex: enrollment.current_step, generation: Number(enrollment.schedule_generation || 0) };
+      }
       const { data: enrollment, error } = await supabaseAdmin
         .from('crm_sequence_enrollments')
         .update({
           status: input.enrollmentStatus,
+          ...(resumeContext ? { schedule_generation: resumeContext.generation + 1, last_error: null } : {}),
           next_run_at: input.enrollmentStatus === 'stopped' ? null : undefined,
           updated_at: now,
         })
@@ -116,6 +141,17 @@ export async function PATCH(req: NextRequest) {
       if (error || !enrollment) {
         return apiErrorResponse(404, 'NOT_FOUND', 'Sequence enrollment not found');
       }
+      if (resumeContext) {
+        const resume = await CrmSequenceService.scheduleEnrollmentStep({
+          organizationId: auth.session.organizationId, enrollmentId: input.enrollmentId!,
+          sequence: resumeContext.sequence, lead: resumeContext.lead, stepIndex: resumeContext.stepIndex,
+        });
+        if (!resume.scheduled) {
+          await supabaseAdmin.from('crm_sequence_enrollments').update({ status: 'paused', next_run_at: null, last_error: resume.error || 'Enrollment could not be resumed.' })
+            .eq('id', input.enrollmentId).eq('organization_id', auth.session.organizationId);
+          return apiErrorResponse(409, 'ENROLLMENT_NOT_RESUMED', resume.error || 'Enrollment could not be resumed');
+        }
+      }
       return NextResponse.json({ success: true, enrollment });
     }
 
@@ -126,6 +162,11 @@ export async function PATCH(req: NextRequest) {
     if (input.channel !== undefined) updates.channel = input.channel;
     if (input.isActive !== undefined) updates.is_active = input.isActive;
     if (input.steps !== undefined) updates.steps = [...input.steps].sort((a, b) => a.dayOffset - b.dayOffset);
+    if (input.isActive === false) {
+      await supabaseAdmin.from('crm_sequence_enrollments').update({
+        status: 'paused', next_run_at: null, last_error: 'Sequence paused by workspace staff.', updated_at: now,
+      }).eq('organization_id', auth.session.organizationId).eq('sequence_id', input.id).eq('status', 'active');
+    }
 
     const { data: updated, error } = await supabaseAdmin
       .from('crm_sequences')
@@ -137,6 +178,29 @@ export async function PATCH(req: NextRequest) {
 
     if (error || !updated) {
       return apiErrorResponse(404, 'NOT_FOUND', 'Sequence not found');
+    }
+    if (input.isActive === true) {
+      const { data: paused } = await supabaseAdmin.from('crm_sequence_enrollments')
+        .select('id,lead_id,current_step,schedule_generation')
+        .eq('organization_id', auth.session.organizationId).eq('sequence_id', input.id)
+        .eq('status', 'paused').eq('last_error', 'Sequence paused by workspace staff.');
+      for (const enrollment of paused || []) {
+        const { data: lead } = await supabaseAdmin.from('leads')
+          .select('id,name,email,phone,company_name,city,industry,enrichment_data')
+          .eq('id', enrollment.lead_id).eq('organization_id', auth.session.organizationId).maybeSingle();
+        if (!lead) continue;
+        await supabaseAdmin.from('crm_sequence_enrollments').update({
+          status: 'active', schedule_generation: Number(enrollment.schedule_generation || 0) + 1,
+          last_error: null, updated_at: now,
+        }).eq('id', enrollment.id).eq('organization_id', auth.session.organizationId);
+        const resume = await CrmSequenceService.scheduleEnrollmentStep({
+          organizationId: auth.session.organizationId, enrollmentId: enrollment.id,
+          sequence: updated as any, lead, stepIndex: enrollment.current_step,
+        });
+        if (!resume.scheduled) await supabaseAdmin.from('crm_sequence_enrollments').update({
+          status: 'paused', next_run_at: null, last_error: resume.error || 'Sequence resume could not be scheduled.', updated_at: now,
+        }).eq('id', enrollment.id).eq('organization_id', auth.session.organizationId);
+      }
     }
     return NextResponse.json({ success: true, sequence: updated });
   } catch (err) {
@@ -156,14 +220,19 @@ export async function DELETE(req: NextRequest) {
       return apiErrorResponse(400, 'INVALID_ID', 'Valid sequence id query parameter is required');
     }
 
-    const { error } = await supabaseAdmin
+    const { data: archived, error } = await supabaseAdmin
       .from('crm_sequences')
-      .delete()
+      .update({ archived_at: new Date().toISOString(), is_active: false, updated_at: new Date().toISOString() })
       .eq('id', id)
-      .eq('organization_id', auth.session.organizationId);
+      .eq('organization_id', auth.session.organizationId)
+      .select('id').maybeSingle();
 
     if (error) throw error;
-    return NextResponse.json({ success: true, deletedId: id });
+    if (!archived) return apiErrorResponse(404, 'NOT_FOUND', 'Sequence not found');
+    await supabaseAdmin.from('crm_sequence_enrollments').update({
+      status: 'stopped', next_run_at: null, last_error: 'Sequence archived.', updated_at: new Date().toISOString(),
+    }).eq('organization_id', auth.session.organizationId).eq('sequence_id', id).in('status', ['active', 'paused']);
+    return NextResponse.json({ success: true, archivedId: id });
   } catch (err) {
     return internalErrorResponse(err, 'Failed to delete CRM sequence');
   }

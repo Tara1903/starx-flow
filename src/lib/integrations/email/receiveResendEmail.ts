@@ -14,6 +14,10 @@ const ReceivedEmail = z.object({
   to: z.array(z.string().max(320)).max(100),
   from: z.string().max(320),
   subject: z.string().nullish(),
+  message_id: z.string().max(255).nullish(),
+  in_reply_to: z.string().max(255).nullish(),
+  references: z.union([z.string().max(4096), z.array(z.string().max(255)).max(20)]).nullish(),
+  headers: z.record(z.string(), z.string()).nullish(),
   text: z.string().nullish(),
   html: z.string().nullish(),
 });
@@ -53,14 +57,26 @@ export async function receiveResendEmail(event: unknown, rawBody: string): Promi
   const body = result.data.text?.trim()
     || ResendEmailAdapter.sanitizeHtml(result.data.html?.slice(0, 64000)).replace(/<[^<>]{0,1024}>/g, ' ').trim();
   if (!body) return 'quarantined';
-  const bounded = (subject ? `${subject}\n\n${body}` : body).replace(/\u0000/g, '').slice(0, 16000);
+  const bounded = body.replace(/\u0000/g, '').slice(0, 16000);
   const content = bounded.replace(/[\uD800-\uDBFF]$/, '');
-  const { data, error } = await supabaseAdmin.rpc('receive_resend_email_for_staff', {
+  const rawHeaders = result.data.headers || {};
+  const header = (name: string) => Object.entries(rawHeaders).find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1];
+  const messageId = (result.data.message_id || header('message-id') || '').trim();
+  const inReplyTo = (result.data.in_reply_to || header('in-reply-to') || '').trim() || null;
+  const referencesValue = result.data.references || header('references') || '';
+  const references = (Array.isArray(referencesValue) ? referencesValue : referencesValue.split(/\s+/))
+    .map(value => value.trim()).filter(Boolean).slice(-20);
+  if (!messageId || /[\r\n]/.test(messageId) || references.some(value => /[\r\n]/.test(value))) return 'quarantined';
+  const { data, error } = await supabaseAdmin.rpc('receive_resend_email_for_staff_v2', {
     p_email_id: id,
     p_payload_hash: createHash('sha256').update(rawBody).digest('hex'),
     p_recipients: recipients,
     p_sender_email: sender,
     p_content: content,
+    p_subject: subject || '',
+    p_message_id: messageId,
+    p_in_reply_to: inReplyTo,
+    p_references: references,
   });
   if (error || !['processed', 'duplicate_ignored', 'quarantined'].includes(data?.status)) {
     throw new Error('Could not persist Resend email.');

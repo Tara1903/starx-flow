@@ -108,7 +108,7 @@ export interface Message {
   role: 'user' | 'ai' | 'human' | 'system';
   content: string;
   attachments?: any[];
-  status: 'sent' | 'delivered' | 'read' | 'failed';
+  status: 'sending' | 'sent' | 'delayed' | 'delivered' | 'bounced' | 'read' | 'failed';
   is_internal?: boolean;
   email_message_id?: string | null;
   in_reply_to?: string | null;

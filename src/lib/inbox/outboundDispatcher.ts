@@ -22,6 +22,7 @@ export interface OutboundDispatchOptions {
   text: string;
   subject?: string;
   inReplyTo?: string;
+  references?: string[];
   messageId?: string;
   leadId?: string;
   isInternal?: boolean;
@@ -47,6 +48,7 @@ export interface OutboundDispatchResult {
   channel: string;
   delivered: boolean;
   externalMessageId?: string;
+  emailMessageId?: string;
   queuedForRetry?: boolean;
   error?: string;
   errorCode?: number;
@@ -114,6 +116,7 @@ export class OutboundDispatcher {
       text,
       subject,
       inReplyTo,
+      references,
       messageId,
       leadId,
       isInternal,
@@ -142,6 +145,7 @@ export class OutboundDispatcher {
 
     try {
       let externalId: string | undefined;
+      let emailMessageId: string | undefined;
       let waSimulated = false;
 
       switch (channel.toLowerCase()) {
@@ -221,12 +225,14 @@ export class OutboundDispatcher {
             subject: subject || 'Message from your service provider',
             text,
             inReplyTo,
+            references,
             idempotencyKey,
             requireProvider,
             conversationId,
             leadId,
           });
-          externalId = res.messageId;
+          externalId = res.providerId;
+          emailMessageId = res.messageId;
           break;
         }
 
@@ -242,7 +248,9 @@ export class OutboundDispatcher {
 
       // Update message status & external receipt ID in DB if messageId provided
       let targetStatus: 'sent' | 'delivered' | 'read' | 'failed' =
-        channel.toLowerCase() === 'whatsapp' && !waSimulated ? 'sent' : 'delivered';
+        (channel.toLowerCase() === 'whatsapp' && !waSimulated) || channel.toLowerCase() === 'email'
+          ? 'sent'
+          : 'delivered';
       if (messageId && isSupabaseAdminConfigured) {
         try {
           const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
@@ -280,6 +288,8 @@ export class OutboundDispatcher {
             .update({
               status: targetStatus,
               ...(externalId ? { external_message_id: externalId } : {}),
+              ...(emailMessageId ? { email_message_id: emailMessageId } : {}),
+              ...(inReplyTo ? { in_reply_to: inReplyTo } : {}),
               ...(earlyErrorCode ? { error_code: earlyErrorCode } : {}),
               ...(earlyErrorMsg ? { error_message: earlyErrorMsg } : {}),
               status_updated_at: nowIso,
@@ -302,6 +312,7 @@ export class OutboundDispatcher {
         channel,
         delivered: true,
         externalMessageId: externalId,
+        emailMessageId,
         simulated: waSimulated,
       };
     } catch (err: any) {
@@ -349,7 +360,7 @@ export class OutboundDispatcher {
           targetId: messageId || conversationId,
           channel: channelKey,
           recipient,
-          payload: { text, subject, inReplyTo, conversationId, messageId, idempotencyKey, templateName, templateLanguage },
+          payload: { text, subject, inReplyTo, references, conversationId, messageId, idempotencyKey, templateName, templateLanguage },
           scheduledFor: new Date(Date.now() + 30000), // Retry in 30 seconds
         });
         queuedForRetry = true;

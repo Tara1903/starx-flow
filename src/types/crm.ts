@@ -99,6 +99,8 @@ export interface CrmSequence {
   created_at: string;
   updated_at: string;
   activeEnrollmentsCount?: number;
+  archived_at?: string | null;
+  emailMetrics?: { sent: number; delivered: number; delayed: number; bounced: number; failed: number };
 }
 
 export interface CrmSequenceEnrollment {
@@ -110,6 +112,7 @@ export interface CrmSequenceEnrollment {
   status: CrmSequenceEnrollmentStatus;
   next_run_at: string | null;
   idempotency_key?: string | null;
+  schedule_generation?: number;
   last_error: string | null;
   created_at: string;
   updated_at: string;

@@ -72,6 +72,15 @@ export async function POST(req: NextRequest) {
         leadIds: result.leadIds,
         idempotencyKey: idempotencyKey ? `finder-enroll:${idempotencyKey}` : undefined,
       });
+    } else if (result.leadIds.length > 0) {
+      for (const leadId of result.leadIds) {
+        await CrmSequenceService.enrollTriggeredLead({
+          organizationId: auth.session.organizationId,
+          actorId: auth.session.user.id,
+          leadId,
+          triggerType: 'finder_import',
+        }).catch(() => console.warn('[CRM] Automatic Finder sequence enrollment could not be completed.'));
+      }
     }
 
     return NextResponse.json({

@@ -57,6 +57,7 @@ globalThis.fetch = async (input, init) => {
   }
   if (table === 'conversations' && method === 'PATCH') return Response.json(null);
   if (table === 'email_threads' && method === 'POST') return Response.json(null, { status: 201 });
+  if (table === 'email_threads' && method === 'GET') return Response.json([]);
   if (table === 'organization_members' && method === 'GET') return Response.json({ user_id: ownerId });
   if (table === 'organizations' && method === 'GET') return Response.json({ plan: 'starter' });
   if (table === 'admit_workspace_outbound_message' && method === 'POST') return Response.json(emailAdmission);
@@ -93,8 +94,8 @@ try {
   providerStatus = 200;
   const sent = await post();
   assert.equal(sent.delivery?.success, true);
-  assert.equal(sent.message.status, 'delivered');
-  assert.equal(messageStatus, 'delivered');
+  assert.equal(sent.message.status, 'sent');
+  assert.equal(messageStatus, 'sent');
   assert.equal(providerCalls, 2);
 
   emailAdmission = 'limit_reached';

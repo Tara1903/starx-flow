@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { CrmService, computeLeadScore } from '@/lib/crm/crmService';
+import { CrmSequenceService } from '@/lib/crm/sequenceService';
 import { isAssignableCrmOwner } from '@/lib/crm/leadScope';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { extractIdempotencyKey } from '@/lib/idempotency';
@@ -162,6 +163,12 @@ export async function POST(req: NextRequest) {
       if (imported?.code === 'PLAN_CHANGED') return apiErrorResponse(409, 'PLAN_CHANGED', 'Workspace plan changed. Retry the import');
       if (error || imported?.code !== 'CREATED') throw error || new Error('Could not import CRM contacts');
 
+      for (const lead of imported.leads || []) {
+        const triggerType = lead.source === 'outbound_finder' ? 'finder_import' as const : 'new_lead' as const;
+        await CrmSequenceService.enrollTriggeredLead({ organizationId, actorId: user.id, leadId: lead.id, triggerType })
+          .catch(() => console.warn('[CRM] Automatic sequence enrollment could not be completed.'));
+      }
+
       return NextResponse.json(
         { success: true, imported: imported.leads.length, leads: imported.leads },
         { status: 201 }
@@ -250,6 +257,9 @@ export async function POST(req: NextRequest) {
     if (error || !data?.lead?.id) throw error || new Error('Failed to create CRM contact');
 
     if (!data.deduplicated) {
+      await CrmSequenceService.enrollTriggeredLead({
+        organizationId, actorId: user.id, leadId: data.lead.id, triggerType: 'new_lead',
+      }).catch(() => console.warn('[CRM] Automatic sequence enrollment could not be completed.'));
       await queueAndroidAlert({
         organizationId,
         entityId: data.lead.id,

@@ -117,6 +117,7 @@ export function CrmSection() {
     importFinderCandidates,
     fetchSequences,
     createSequence,
+    updateSequence,
     toggleSequenceActive,
     updateEnrollmentStatus,
     deleteSequence,
@@ -696,6 +697,7 @@ export function CrmSection() {
           leads={leads}
           loading={sequencesLoading}
           onCreateSequence={createSequence}
+          onUpdateSequence={updateSequence}
           onToggleSequence={toggleSequenceActive}
           onUpdateEnrollmentStatus={updateEnrollmentStatus}
           onDeleteSequence={deleteSequence}
