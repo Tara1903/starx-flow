@@ -260,6 +260,59 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Least-privilege WhatsApp tokens omit `business_management`, so `/me/businesses` is empty.
+    // Discover the specific WABAs authorized on the token via `debug_token` `granular_scopes`.
+    if (candidateWabaChoices.length === 0 && (requestedChannel === 'whatsapp' || returnTo === 'setup')) {
+      try {
+        const debugRes = await fetch(
+          `https://graph.facebook.com/${graphVer}/debug_token?input_token=${encodeURIComponent(accessToken)}`,
+          { headers: { Authorization: `Bearer ${appId}|${appSecret}` } }
+        );
+        const debugData = await debugRes.json();
+        const scopes = Array.isArray(debugData?.data?.granular_scopes)
+          ? debugData.data.granular_scopes
+          : [];
+        const waTargetIds = Array.from(
+          new Set<string>(
+            scopes
+              .filter(
+                (s: any) =>
+                  (s?.scope === 'whatsapp_business_management' || s?.scope === 'whatsapp_business_messaging') &&
+                  Array.isArray(s.target_ids)
+              )
+              .flatMap((s: any) => s.target_ids.map((id: unknown) => String(id).trim()))
+              .filter((id: string) => /^\d{5,32}$/.test(id))
+          )
+        ).slice(0, 8);
+
+        for (const targetWabaId of waTargetIds) {
+          const wabaRes = await fetch(
+            `https://graph.facebook.com/${graphVer}/${encodeURIComponent(targetWabaId)}?fields=id,name,phone_numbers{display_phone_number,id,verified_name}`,
+            { headers: { Authorization: `Bearer ${accessToken}` } }
+          );
+          if (!wabaRes.ok) continue;
+          const wabaJson = await wabaRes.json();
+          const phones = Array.isArray(wabaJson?.phone_numbers?.data) ? wabaJson.phone_numbers.data : [];
+          for (const phone of phones) {
+            if (wabaJson?.id && phone?.id) {
+              candidateWabaChoices.push({
+                wabaId: String(wabaJson.id),
+                wabaName: String(wabaJson.name || `WABA ${wabaJson.id}`),
+                phoneNumberId: String(phone.id),
+                displayPhoneNumber: phone.display_phone_number ? String(phone.display_phone_number) : null,
+                verifiedName: phone.verified_name ? String(phone.verified_name) : null,
+                businessId: null,
+                businessName: null,
+                accessToken,
+              });
+            }
+          }
+        }
+      } catch (waDbgErr) {
+        console.warn('[MetaCallback] WhatsApp granular_scopes WABA discovery warning:', waDbgErr);
+      }
+    }
+
     if (
       requestedChannel === 'whatsapp' ||
       (candidateWabaChoices.length > 1 && requestedChannel !== 'instagram' && requestedChannel !== 'catalog')
