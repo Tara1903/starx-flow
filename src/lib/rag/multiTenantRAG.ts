@@ -257,6 +257,7 @@ export class MultiTenantRAG {
     query: string;
     limit?: number;
     minScore?: number;
+    persistedLexicalOnly?: boolean;
   }): Promise<RetrievalResult> {
     const {
       userId,
@@ -264,6 +265,7 @@ export class MultiTenantRAG {
       query,
       limit = 5,
       minScore = this.MIN_SIMILARITY_SCORE,
+      persistedLexicalOnly = false,
     } = options;
     const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
 
@@ -304,16 +306,20 @@ export class MultiTenantRAG {
             id,
             document_id,
             chunk_content,
-            embedding,
-            knowledge_documents ( id, title, source_url )
+            ${persistedLexicalOnly ? 'knowledge_documents!inner ( id, organization_id, title, source_url )' : 'embedding, knowledge_documents ( id, title, source_url )'}
           `)
           .limit(120);
 
         dbQuery = validOrg
           ? dbQuery.eq('organization_id', organizationId)
           : dbQuery.eq('user_id', userId).is('organization_id', null);
+        if (persistedLexicalOnly) {
+          if (!validOrg) throw new Error('Workspace scope is required for durable knowledge retrieval.');
+          dbQuery = dbQuery.eq('knowledge_documents.organization_id', organizationId);
+        }
 
         const { data: dbChunks, error } = await dbQuery;
+        if (error && persistedLexicalOnly) throw error;
         if (!error && dbChunks) {
           for (const c of dbChunks as any[]) {
             chunkMap.set(c.id, {
@@ -326,13 +332,14 @@ export class MultiTenantRAG {
             });
           }
         }
-      } catch {
+      } catch (error) {
+        if (persistedLexicalOnly) throw error;
         // Fallback to in-memory
       }
     }
 
     // 2. Include matching in-memory docs (strict tenant isolation)
-    for (const doc of this.inMemoryDocs.values()) {
+    for (const doc of persistedLexicalOnly ? [] : this.inMemoryDocs.values()) {
       const matchesUser = Boolean(userId && doc.userId === userId);
       const matchesOrg = Boolean(organizationId && doc.organizationId === organizationId);
       if (organizationId ? matchesOrg : matchesUser && !doc.organizationId) {
@@ -359,7 +366,7 @@ export class MultiTenantRAG {
 
     // Compute query embedding only if at least one candidate chunk carries a dense vector
     const anyVectorChunk = chunksToSearch.some((c) => Array.isArray(c.embedding) && c.embedding.length > 0);
-    const queryEmbedding = anyVectorChunk ? await this.generateEmbedding(cleanQuery) : null;
+    const queryEmbedding = !persistedLexicalOnly && anyVectorChunk ? await this.generateEmbedding(cleanQuery) : null;
 
     const queryLower = cleanQuery.toLowerCase();
     const scoredMatches: RAGMatch[] = [];

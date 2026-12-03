@@ -92,6 +92,7 @@ export async function processDueJobBatch(options?: {
         job,
         workerId,
         async (channel: string, recipient: string, payload: any) => {
+          if (job.jobType === 'agent_execution') return { success: true, suppressed: true };
           if (!await canDispatchQueuedMarketing(job)) return { success: true, suppressed: true };
           if (Date.parse(job.claimExpiresAt ?? '') <= Date.now()) {
             return { success: false, error: 'Job lease expired before dispatch.' };

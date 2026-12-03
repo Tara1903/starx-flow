@@ -38,6 +38,10 @@ export interface Agent {
   allowedHandoffRoles?: string[];
   maxExecutionSteps?: number;
   requireHumanApproval?: boolean;
+  fleetStatus?: 'enabled' | 'paused' | 'disabled';
+  schedule?: { time: string; timeZone: string; message: string } | null;
+  stopped?: boolean;
+  effectiveFleetTools?: string[];
 }
 
 export interface AgentMemory {

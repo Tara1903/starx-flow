@@ -37,9 +37,11 @@ import {
   CONSOLE_BTN_DANGER,
   CONSOLE_BADGE_LIVE,
   CONSOLE_BADGE_MUTED,
+  CONSOLE_BADGE_DANGER,
   CONSOLE_HEADING,
   CONSOLE_SECTION_TITLE,
 } from "../../lib/consoleSurface";
+import { fleetAction, FleetExecutionHistory, FleetOverview, FleetRunDialog, useFleetJobs } from "./FleetExecutions";
 
 interface SimulationLogEntry {
   id: string;
@@ -55,6 +57,7 @@ export function AgentsSection() {
   const executionHistory = useAgentStore((s) => s.executionHistory) || [];
   const fleetAnalytics = useAgentStore((s) => s.fleetAnalytics);
   const fleetLoading = useAgentStore((s) => s.fleetLoading);
+  const fleetError = useAgentStore((s) => s.fleetError);
   const fetchAgents = useAgentStore((s) => s.fetchAgents);
   const createAgent = useAgentStore((s) => s.createAgent);
   const updateAgent = useAgentStore((s) => s.updateAgent);
@@ -66,14 +69,27 @@ export function AgentsSection() {
   const fetchLeads = useCrmStore((s) => s.fetchLeads);
 
   const [activeTab, setActiveTab] = useState<"agents" | "business" | "memory" | "sandbox" | "history">("agents");
+  const [historyAgentId, setHistoryAgentId] = useState("");
+  const [runAgent, setRunAgent] = useState<Agent | null>(null);
+  const [fleetBusy, setFleetBusy] = useState(false);
+  const [fleetFeedback, setFleetFeedback] = useState<{ error: boolean; text: string } | null>(null);
+  const fleet = useFleetJobs(activeTab === "agents" || activeTab === "history",
+    activeTab === "history" ? historyAgentId || undefined : undefined);
+  const canManageFleet = fleet.data?.canManage === true && !fleetLoading && !fleetError;
 
   const [editingAgent, setEditingAgent] = useState<Agent | null>(null);
   const [editPrompt, setEditPrompt] = useState("");
   const [editPermissions, setEditPermissions] = useState<string[]>([]);
-  const [editIsActive, setEditIsActive] = useState(true);
   const [editKnowledgeCats, setEditKnowledgeCats] = useState("");
   const [editHandoffRoles, setEditHandoffRoles] = useState("");
   const [editRequireApproval, setEditRequireApproval] = useState(false);
+  const [editExecutionSteps, setEditExecutionSteps] = useState(3);
+  const [editScheduleOn, setEditScheduleOn] = useState(false);
+  const [editScheduleTime, setEditScheduleTime] = useState("");
+  const [editScheduleTimeZone, setEditScheduleTimeZone] = useState("");
+  const [editScheduleMessage, setEditScheduleMessage] = useState("");
+  const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [createName, setCreateName] = useState("");
@@ -81,6 +97,7 @@ export function AgentsSection() {
   const [createDesc, setCreateDesc] = useState("");
   const [createPrompt, setCreatePrompt] = useState("");
   const [createError, setCreateError] = useState<string | null>(null);
+  const [createBusy, setCreateBusy] = useState(false);
 
   const [newKey, setNewKey] = useState("");
   const [newValue, setNewValue] = useState("");
@@ -209,32 +226,107 @@ export function AgentsSection() {
     setEditingAgent(agent);
     setEditPrompt(agent.systemPrompt);
     setEditPermissions(agent.permissions);
-    setEditIsActive(agent.isActive);
     setEditKnowledgeCats((agent.knowledgeCategories || []).join(", "));
     setEditHandoffRoles((agent.allowedHandoffRoles || []).join(", "));
     setEditRequireApproval(Boolean(agent.requireHumanApproval));
+    setEditExecutionSteps(agent.maxExecutionSteps || 3);
+    setEditScheduleOn(Boolean(agent.schedule));
+    setEditScheduleTime(agent.schedule?.time || "09:00");
+    setEditScheduleTimeZone(agent.schedule?.timeZone || bizTimezone);
+    setEditScheduleMessage(agent.schedule?.message || "");
+    setEditError(null);
   };
 
   const handleSaveTune = async () => {
-    if (!editingAgent) return;
-    await updateAgent(editingAgent.id, {
+    if (!editingAgent || editBusy) return;
+    const schedule = editScheduleOn
+      ? { time: editScheduleTime, timeZone: editScheduleTimeZone.trim(), message: editScheduleMessage.trim() }
+      : null;
+    if (schedule) {
+      if (!schedule.time || !schedule.message || !schedule.timeZone) {
+        setEditError("Enter a time, timezone, and task for the daily schedule.");
+        return;
+      }
+      try {
+        new Intl.DateTimeFormat(undefined, { timeZone: schedule.timeZone });
+      } catch {
+        setEditError("Enter a valid IANA timezone, such as Asia/Kolkata.");
+        return;
+      }
+    }
+    setEditBusy(true);
+    setEditError(null);
+    const result = await updateAgent(editingAgent.id, {
       systemPrompt: editPrompt,
       permissions: editPermissions,
-      isActive: editIsActive,
       knowledgeCategories: editKnowledgeCats.split(",").map((s) => s.trim()).filter(Boolean),
       allowedHandoffRoles: editHandoffRoles.split(",").map((s) => s.trim()).filter(Boolean),
       requireHumanApproval: editRequireApproval,
+      maxExecutionSteps: editExecutionSteps,
+      ...(JSON.stringify(schedule) !== JSON.stringify(editingAgent.schedule ?? null) ? { schedule } : {}),
     });
+    setEditBusy(false);
+    if (!result.ok) {
+      setEditError(result.error || "Could not save the agent configuration.");
+      return;
+    }
+    setFleetFeedback({ error: false, text: "Agent configuration saved." });
     setEditingAgent(null);
+    fleet.refresh();
+  };
+
+  const handleDeleteAgent = async () => {
+    if (!editingAgent || editBusy || !window.confirm(`Delete ${editingAgent.name} and stop its future runs?`)) return;
+    setEditBusy(true);
+    setEditError(null);
+    const result = await deleteAgent(editingAgent.id);
+    setEditBusy(false);
+    if (!result.ok) {
+      setEditError(result.error || "Could not delete the agent.");
+      return;
+    }
+    setEditingAgent(null);
+    setFleetFeedback({ error: false, text: "Agent deleted." });
+    fleet.refresh();
+  };
+
+  const handleFleetStatus = async (agent: Agent, status: NonNullable<Agent["fleetStatus"]>) => {
+    if (fleetBusy) return;
+    if (status === "disabled" && !window.confirm(`Disable ${agent.name} and stop its scheduled runs?`)) return;
+    setFleetBusy(true);
+    setFleetFeedback(null);
+    const result = await updateAgent(agent.id, { fleetStatus: status });
+    setFleetBusy(false);
+    setFleetFeedback(result.ok ? { error: false, text: `${agent.name} ${status}.` }
+      : { error: true, text: result.error || "Could not change the agent’s status." });
+    fleet.refresh();
+  };
+
+  const handleEmergencyStop = async (stop: boolean, agent?: Agent) => {
+    const scope = agent?.name || "the workspace Fleet";
+    const question = stop
+      ? `Stop ${scope}? This blocks new runs and requests cancellation of running executions.`
+      : `Clear the emergency stop for ${scope}? Eligible scheduled executions may resume.`;
+    if (fleetBusy || !window.confirm(question)) return;
+    setFleetBusy(true);
+    setFleetFeedback(null);
+    const result = await fleetAction({ action: stop ? "stop" : "clear_stop", agentId: agent?.id });
+    if (result.ok) await fetchAgents();
+    setFleetBusy(false);
+    setFleetFeedback(result.ok ? { error: false, text: stop ? "Emergency stop recorded." : "Emergency stop cleared." }
+      : { error: true, text: result.error || "Could not update the emergency stop." });
+    fleet.refresh();
   };
 
   const handleCreateAgent = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (createBusy) return;
     if (!createName.trim()) {
       setCreateError("Agent name is required.");
       return;
     }
     setCreateError(null);
+    setCreateBusy(true);
     const res = await createAgent({
       name: createName.trim(),
       role: createRole,
@@ -242,6 +334,7 @@ export function AgentsSection() {
       systemPrompt: createPrompt.trim() || undefined,
       isActive: true,
     });
+    setCreateBusy(false);
     if (!res.ok) {
       setCreateError(res.error || "Could not create specialist agent.");
       return;
@@ -250,6 +343,7 @@ export function AgentsSection() {
     setCreateDesc("");
     setCreatePrompt("");
     setCreateOpen(false);
+    setFleetFeedback({ error: false, text: "Agent created." });
   };
 
   const handleAddMemory = async () => {
@@ -472,33 +566,41 @@ export function AgentsSection() {
         </div>
       </div>
 
+      {(activeTab === "agents" || activeTab === "history") && <>
+        {fleetError && <p role="alert" className="text-xs text-[#f28b8e]">{fleetError}</p>}
+        {fleetFeedback && <p role={fleetFeedback.error ? "alert" : "status"}
+          className={cn("text-xs", fleetFeedback.error ? "text-[#f28b8e]" : "text-[#4cc38a]")}>{fleetFeedback.text}</p>}
+      </>}
+
       {/* 1. AGENTS TAB */}
       {activeTab === "agents" && (
         <div className="space-y-4">
+          <FleetOverview agents={agents} data={fleet.data} loading={fleet.loading || fleetLoading} error={fleet.error}
+            busy={fleetBusy} onStop={(stop) => void handleEmergencyStop(stop)}
+            onRefresh={() => { fleet.refresh(); void fetchAgents(); }} />
           <div className="flex items-center justify-between">
-            <p className="text-xs text-[#8c9890]">
-              {fleetAnalytics
-                ? `${fleetAnalytics.activeAgents}/${fleetAnalytics.totalAgents} specialists active at runtime`
-                : "Runtime-enforced AI fleet roster"}
-            </p>
-            <button
+            <h3 className={CONSOLE_SECTION_TITLE}>Agents</h3>
+            {canManageFleet && <button
               type="button"
               onClick={() => setCreateOpen(true)}
               className={CONSOLE_BTN_PRIMARY}
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Create specialist</span>
-            </button>
+            </button>}
           </div>
+          {!fleetLoading && !fleet.loading && !fleetError && agents.length === 0 && <p className="text-xs text-[#8c9890]">
+            No agents are configured for this workspace.
+          </p>}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {agents.map((agent) => (
+          {agents.map((agent) => {
+            const status = agent.fleetStatus || (agent.isActive ? "enabled" : "disabled");
+            const stopped = Boolean(agent.stopped || fleet.data?.workspaceStopped);
+            const canRun = canManageFleet && !fleetBusy && !fleet.loading && status === "enabled" && !stopped;
+            return (
             <div
               key={agent.id}
-              className={cn(
-                CONSOLE_PANEL,
-                "flex flex-col justify-between min-h-[210px]",
-                !agent.isActive && "opacity-65"
-              )}
+              className={cn(CONSOLE_PANEL, "flex flex-col justify-between min-h-[210px]")}
             >
               <div>
                 <div className="flex items-start justify-between gap-3 mb-3">
@@ -506,7 +608,7 @@ export function AgentsSection() {
                     <div
                       className={cn(
                         "w-9 h-9 rounded-lg flex items-center justify-center border",
-                        agent.isActive
+                        status === "enabled" && !stopped
                           ? "bg-[#19201d] border-[#edf0ee]/[0.08] text-[#34d399]"
                           : "bg-[#0d1210] border-[#edf0ee]/[0.06] text-[#8c9890]"
                       )}
@@ -521,39 +623,55 @@ export function AgentsSection() {
                     </div>
                   </div>
 
-                  <span className={agent.isActive ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
-                    {agent.isActive ? "Active" : "Paused"}
+                  <span className={stopped ? CONSOLE_BADGE_DANGER : status === "enabled" ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
+                    {stopped ? "Stopped" : status === "enabled" ? "Active" : status === "paused" ? "Paused" : "Disabled"}
                   </span>
                 </div>
 
                 <p className="text-xs text-[#a1aaa4] leading-relaxed line-clamp-2 select-text">
                   {agent.description}
                 </p>
+                <dl className="text-xs text-[#a1aaa4] space-y-1.5 mt-3">
+                  <div className="flex gap-1.5">
+                    <dt className="inline-flex items-start gap-1.5 shrink-0"><Shield aria-hidden="true" className="w-3.5 h-3.5" /> Background tools</dt>
+                    <dd className="text-[#edf0ee] break-words min-w-0">{agent.effectiveFleetTools ? agent.effectiveFleetTools.join(", ") || "None" : "—"}</dd>
+                  </div>
+                  <div className="flex gap-1.5"><dt>Daily schedule</dt>
+                    <dd className="text-[#edf0ee]">{agent.schedule ? `${agent.schedule.time} · ${agent.schedule.timeZone}` : "Off"}</dd>
+                  </div>
+                  <div className="flex gap-1.5"><dt>Inference step limit</dt><dd className="text-[#edf0ee]">{agent.maxExecutionSteps ?? "—"}</dd></div>
+                </dl>
               </div>
 
-              <div className="border-t border-[#edf0ee]/[0.08] pt-3.5 mt-5 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-4 text-xs text-[#a1aaa4] tabular-nums">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Shield className="w-3.5 h-3.5 text-[#8c9890]" />
-                    <span>{agent.permissions.length} permissions</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Database className="w-3.5 h-3.5 text-[#8c9890]" />
-                    <span>{memories.length} records</span>
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleOpenTune(agent)}
-                  className={CONSOLE_BTN_SECONDARY}
-                >
-                  <Settings className="w-3.5 h-3.5" />
-                  <span>Tune rules</span>
+              <div className="border-t border-[#edf0ee]/[0.08] pt-3.5 mt-5 flex flex-wrap items-center gap-2">
+                {canManageFleet && <>
+                  <button type="button" onClick={() => setRunAgent(agent)} disabled={!canRun} className={CONSOLE_BTN_PRIMARY}>
+                    <Play aria-hidden="true" className="w-3.5 h-3.5" /> Run or schedule
+                  </button>
+                  <button type="button" onClick={() => handleOpenTune(agent)} disabled={fleetBusy} className={CONSOLE_BTN_SECONDARY}>
+                    <Settings aria-hidden="true" className="w-3.5 h-3.5" /> Configure
+                  </button>
+                  {status !== "disabled" && <button type="button" disabled={fleetBusy || fleet.loading || (status === "paused" && stopped)}
+                    onClick={() => void handleFleetStatus(agent, status === "paused" ? "enabled" : "paused")} className={CONSOLE_BTN_SECONDARY}>
+                    {status === "paused" ? "Resume" : "Pause"}
+                  </button>}
+                  <button type="button" disabled={fleetBusy || fleet.loading || (status === "disabled" && stopped)}
+                    onClick={() => void handleFleetStatus(agent, status === "disabled" ? "enabled" : "disabled")} className={CONSOLE_BTN_SECONDARY}>
+                    {status === "disabled" ? "Enable" : "Disable"}
+                  </button>
+                  <button type="button" disabled={fleetBusy || fleet.loading}
+                    onClick={() => void handleEmergencyStop(!agent.stopped, agent)}
+                    className={agent.stopped ? CONSOLE_BTN_SECONDARY : cn(CONSOLE_BTN_DANGER, "disabled:opacity-45 disabled:cursor-not-allowed")}>
+                    {agent.stopped ? "Clear agent stop" : "Emergency stop"}
+                  </button>
+                </>}
+                <button type="button" className={CONSOLE_BTN_SECONDARY} onClick={() => { setHistoryAgentId(agent.id); setActiveTab("history"); }}>
+                  History
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
           </div>
         </div>
       )}
@@ -1065,9 +1183,11 @@ export function AgentsSection() {
       {/* 4b. EXECUTION HISTORY & FLEET ANALYTICS TAB */}
       {activeTab === "history" && (
         <div className="space-y-6">
+          <FleetExecutionHistory agents={agents} data={fleet.data} loading={fleet.loading} error={fleet.error}
+            agentId={historyAgentId} setAgentId={setHistoryAgentId} refresh={fleet.refresh} />
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className={CONSOLE_PANEL}>
-              <span className="text-xs text-[#8c9890]">Total executions</span>
+              <span className="text-xs text-[#8c9890]">AI traces recorded</span>
               <p className="text-2xl font-semibold text-[#edf0ee] mt-2 tabular-nums">
                 {fleetAnalytics?.totalExecutions ?? executionHistory.length}
               </p>
@@ -1094,7 +1214,7 @@ export function AgentsSection() {
 
           <div className={CONSOLE_PANEL}>
             <div className="flex items-center justify-between border-b border-[#edf0ee]/[0.08] pb-3 mb-4">
-              <h3 className={CONSOLE_SECTION_TITLE}>Recent fleet execution history</h3>
+              <h3 className={CONSOLE_SECTION_TITLE}>Recent AI traces</h3>
               <button
                 type="button"
                 onClick={() => fetchAgents()}
@@ -1171,28 +1291,11 @@ export function AgentsSection() {
               </div>
 
               <div className="flex items-center gap-2.5">
-                <span className="text-xs text-[#a1aaa4]">Active</span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={editIsActive}
-                  onClick={() => setEditIsActive(!editIsActive)}
-                  className={cn(
-                    "w-8 h-4.5 rounded-full p-0.5 transition-colors cursor-pointer",
-                    editIsActive ? "bg-[#34d399]" : "bg-[#19201d] border border-[#edf0ee]/15"
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "block w-3.5 h-3.5 rounded-full bg-[#080a09] transition-transform",
-                      editIsActive ? "translate-x-3.5 bg-[#080a09]" : "translate-x-0 bg-[#8c9890]"
-                    )}
-                  />
-                </button>
                 <button
                   type="button"
                   onClick={() => setEditingAgent(null)}
-                  className="p-1 rounded-md text-[#8c9890] hover:text-[#edf0ee] hover:bg-[#19201d] cursor-pointer"
+                  disabled={editBusy}
+                  className="p-1 rounded-md text-[#8c9890] hover:text-[#edf0ee] hover:bg-[#19201d] cursor-pointer disabled:opacity-45"
                   aria-label="Close modal"
                 >
                   <X className="w-4 h-4" />
@@ -1282,7 +1385,7 @@ export function AgentsSection() {
               </div>
 
               <label className="flex items-center justify-between rounded-lg border border-[#edf0ee]/[0.08] bg-[#0d1210] px-3 py-2.5 text-xs text-[#edf0ee] cursor-pointer">
-                <span>Require human supervision before external reply</span>
+                <span>Require human approval</span>
                 <input
                   type="checkbox"
                   checked={editRequireApproval}
@@ -1290,17 +1393,48 @@ export function AgentsSection() {
                   className="accent-[#34d399]"
                 />
               </label>
+              <label className="block space-y-1 text-xs text-[#a1aaa4]">
+                <span>Maximum inference steps</span>
+                <select className={cn(CONSOLE_INPUT, "block px-3 py-2")} value={editExecutionSteps}
+                  onChange={(event) => setEditExecutionSteps(Number(event.target.value))}>
+                  {[1, 2, 3, 4, 5, 6].map((steps) => <option key={steps} value={steps}>{steps}</option>)}
+                </select>
+              </label>
+              <fieldset className={cn(CONSOLE_SUBCARD, "p-3 space-y-3")}>
+                <legend className="text-xs font-medium text-[#edf0ee] px-1">Recurring execution</legend>
+                <label className="flex items-center gap-2 text-xs text-[#edf0ee]">
+                  <input type="checkbox" checked={editScheduleOn} onChange={(event) => setEditScheduleOn(event.target.checked)} className="accent-[#34d399]" />
+                  Run daily
+                </label>
+                {editScheduleOn && <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <label className="block space-y-1 text-xs text-[#a1aaa4]">
+                      <span>Local time</span>
+                      <input type="time" value={editScheduleTime} onChange={(event) => setEditScheduleTime(event.target.value)}
+                        className={cn(CONSOLE_INPUT, "block w-full px-3 py-2 [color-scheme:dark]")} />
+                    </label>
+                    <label className="block space-y-1 text-xs text-[#a1aaa4]">
+                      <span>Timezone</span>
+                      <input type="text" value={editScheduleTimeZone} onChange={(event) => setEditScheduleTimeZone(event.target.value)}
+                        placeholder="Asia/Kolkata" maxLength={100} className={cn(CONSOLE_INPUT, "block w-full px-3 py-2")} />
+                    </label>
+                  </div>
+                  <label className="block space-y-1 text-xs text-[#a1aaa4]">
+                    <span>Daily task instructions</span>
+                    <textarea value={editScheduleMessage} onChange={(event) => setEditScheduleMessage(event.target.value)}
+                      className={cn(CONSOLE_INPUT, "block w-full px-3 py-2")} rows={3} maxLength={4000} />
+                  </label>
+                </>}
+              </fieldset>
             </div>
 
-            <div className="px-6 py-4 bg-[#0c100e] border-t border-[#edf0ee]/[0.08] flex items-center justify-between gap-2.5">
+            {editError && <p className="text-xs text-[#f28b8e] px-6 pb-2" role="alert">{editError}</p>}
+            <div className="px-6 py-4 bg-[#0c100e] border-t border-[#edf0ee]/[0.08] flex flex-wrap items-center justify-between gap-2.5">
               <button
                 type="button"
-                onClick={async () => {
-                  const id = editingAgent.id;
-                  setEditingAgent(null);
-                  await deleteAgent(id);
-                }}
-                className={CONSOLE_BTN_DANGER}
+                onClick={() => void handleDeleteAgent()}
+                disabled={editBusy}
+                className={cn(CONSOLE_BTN_DANGER, "disabled:opacity-45 disabled:cursor-not-allowed")}
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Delete</span>
@@ -1309,17 +1443,19 @@ export function AgentsSection() {
                 <button
                   type="button"
                   onClick={() => setEditingAgent(null)}
-                  className={CONSOLE_BTN_GHOST}
+                  disabled={editBusy}
+                  className={cn(CONSOLE_BTN_GHOST, "disabled:opacity-45 disabled:cursor-not-allowed")}
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
-                  onClick={handleSaveTune}
+                  onClick={() => void handleSaveTune()}
+                  disabled={editBusy}
                   className={CONSOLE_BTN_PRIMARY}
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>Save configuration</span>
+                  <span>{editBusy ? "Saving…" : "Save configuration"}</span>
                 </button>
               </div>
             </div>
@@ -1403,17 +1539,25 @@ export function AgentsSection() {
               </div>
             </div>
             <div className="px-6 py-4 bg-[#0c100e] border-t border-[#edf0ee]/[0.08] flex justify-end gap-2.5">
-              <button type="button" onClick={() => setCreateOpen(false)} className={CONSOLE_BTN_GHOST}>
+              <button type="button" onClick={() => setCreateOpen(false)} disabled={createBusy}
+                className={cn(CONSOLE_BTN_GHOST, "disabled:opacity-45 disabled:cursor-not-allowed")}>
                 Cancel
               </button>
-              <button type="submit" className={CONSOLE_BTN_PRIMARY}>
+              <button type="submit" disabled={createBusy} className={CONSOLE_BTN_PRIMARY}>
                 <Plus className="w-3.5 h-3.5" />
-                <span>Create agent</span>
+                <span>{createBusy ? "Creating…" : "Create agent"}</span>
               </button>
             </div>
           </form>
         </div>
       )}
+      {runAgent && <FleetRunDialog agent={runAgent} onClose={() => setRunAgent(null)} onQueued={(id) => {
+        setFleetFeedback({ error: false, text: `Execution accepted. ID ${id}` });
+        setRunAgent(null);
+        setHistoryAgentId(runAgent.id);
+        setActiveTab("history");
+        fleet.refresh();
+      }} />}
     </div>
   );
 }

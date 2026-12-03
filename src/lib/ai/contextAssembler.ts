@@ -63,11 +63,12 @@ export class AIContextAssembler {
     referenceTimestamp?: string;
     publicContextOnly?: boolean;
     knowledgeCategories?: string[];
+    verifiedWorkspace?: boolean;
   }): Promise<AssembledAIContext> {
     const rawOrg = params.organizationId || params.userId;
     let resolvedOrg = rawOrg;
 
-    if (isSupabaseAdminConfigured && (isValidUuid(params.userId) || isValidUuid(rawOrg))) {
+    if (!params.verifiedWorkspace && isSupabaseAdminConfigured && (isValidUuid(params.userId) || isValidUuid(rawOrg))) {
       try {
         resolvedOrg = (await lookupExistingOrganizationId(params.userId, rawOrg)) || rawOrg;
       } catch {
@@ -81,8 +82,8 @@ export class AIContextAssembler {
 
     const loadCore = async (): Promise<AssembledAIContext> => {
       const [baseProfile, rawRagMatches, dbContext] = await Promise.all([
-        BusinessProfileService.getProfile(resolvedOrg, params.userId),
-        params.publicContextOnly ? Promise.resolve([]) : KnowledgeEngine.retrieveRelevantContext(params.userId, params.query, 6, resolvedOrg),
+        BusinessProfileService.getProfile(resolvedOrg, params.verifiedWorkspace ? resolvedOrg : params.userId, params.verifiedWorkspace),
+        params.publicContextOnly ? Promise.resolve([]) : KnowledgeEngine.retrieveRelevantContext(params.userId, params.query, 6, resolvedOrg, params.verifiedWorkspace),
         !params.publicContextOnly && isSupabaseAdminConfigured && (validOrgUuid || validUserUuid)
           ? this.loadDatabaseIntelligence({
               orgId: validOrgUuid,
@@ -90,6 +91,7 @@ export class AIContextAssembler {
               leadId: validLeadUuid,
               conversationId: params.conversationId || null,
               channel: params.channel,
+              verifiedWorkspace: params.verifiedWorkspace,
             })
           : Promise.resolve({
               crmDossier: null,
@@ -150,6 +152,9 @@ export class AIContextAssembler {
       };
     };
 
+    // The durable worker applies its own deadline and can retry context storage failures.
+    if (params.verifiedWorkspace) return loadCore();
+
     // Bounded latency race so external DB hiccups never stall chat replies
     const timeoutFallback = async (): Promise<AssembledAIContext> => {
       await new Promise((r) => setTimeout(r, 2400));
@@ -182,6 +187,7 @@ export class AIContextAssembler {
     leadId: string | null;
     conversationId: string | null;
     channel: string;
+    verifiedWorkspace?: boolean;
   }): Promise<{
     crmDossier: AssembledCrmDossier | null;
     businessMemories: Array<{ category: string; key: string; value: string }>;
@@ -189,8 +195,9 @@ export class AIContextAssembler {
     agentPersonaOverrides: Array<{ name: string; role: string; system_prompt: string }>;
     activeWorkflows: Array<{ name: string; channel: string; trigger: string; custom_prompt?: string | null }>;
   }> {
-    const scopeFilter =
-      params.orgId && params.userId && params.orgId !== params.userId
+    const scopeFilter = params.verifiedWorkspace
+      ? `organization_id.eq.${params.orgId}`
+      : params.orgId && params.userId && params.orgId !== params.userId
         ? `organization_id.eq.${params.orgId},user_id.eq.${params.userId}`
         : params.orgId
           ? `organization_id.eq.${params.orgId},user_id.eq.${params.orgId}`
@@ -202,12 +209,14 @@ export class AIContextAssembler {
         .select('category, key, value')
         .or(scopeFilter)
         .limit(20),
-      supabaseAdmin
-        .from('agents')
-        .select('name, role, system_prompt, is_active')
-        .or(scopeFilter)
-        .eq('is_active', true)
-        .limit(8),
+      params.verifiedWorkspace
+        ? Promise.resolve({ data: [] })
+        : supabaseAdmin
+            .from('agents')
+            .select('name, role, system_prompt, is_active')
+            .or(scopeFilter)
+            .eq('is_active', true)
+            .limit(8),
       supabaseAdmin
         .from('workflows')
         .select('name, channel, trigger, custom_prompt')
