@@ -74,6 +74,9 @@ export async function POST(req: NextRequest) {
     });
   } catch (err: any) {
     const message = String(err?.message || '');
+    if (message.startsWith('PROSPECT_PROVIDER_UNAVAILABLE:')) {
+      return apiErrorResponse(503, 'PROSPECT_PROVIDER_UNAVAILABLE', 'The public business directory is temporarily unavailable. Please retry later.');
+    }
     if (message.includes('Location lookup unavailable')) {
       return apiErrorResponse(503, 'PROSPECT_PROVIDER_UNAVAILABLE', message);
     }

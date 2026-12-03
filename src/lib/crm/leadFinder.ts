@@ -347,23 +347,40 @@ export class LeadFinderService {
       const fallbackUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&extratags=1&namedetails=1&q=${encodeURIComponent(
         `${params.niche} in ${locationQuery}`
       )}&limit=${limit}`;
-      const fbRes = await fetch(fallbackUrl, {
-        headers: { 'User-Agent': 'StarXFlowLeadFinder/1.0 (+https://starx-flow.runs-on.dev)' },
-      }).catch(() => null);
-      if (fbRes && fbRes.ok) {
-        const pois = NominatimResultSchema.safeParse(await fbRes.json());
-        if (pois.success) {
-          elements = pois.data.map((p, idx) => ({
-            id: p.place_id || idx,
-            lat: Number(p.lat),
-            lon: Number(p.lon),
-            tags: {
-              name: p.namedetails?.name || p.display_name.split(',')[0],
-              ...(p.extratags || {}),
-            },
-          }));
-        }
+      const fallbackController = new AbortController();
+      const fallbackTimer = setTimeout(() => fallbackController.abort(), 8000);
+      let fbRes: Response;
+      try {
+        fbRes = await fetch(fallbackUrl, {
+          signal: fallbackController.signal,
+          headers: {
+            Accept: 'application/json',
+            'User-Agent': 'StarXFlowLeadFinder/1.0 (+https://starx-flow.runs-on.dev)',
+          },
+        });
+      } catch {
+        throw new Error('PROSPECT_PROVIDER_UNAVAILABLE: Nominatim directory request failed.');
+      } finally {
+        clearTimeout(fallbackTimer);
       }
+
+      if (!fbRes.ok) {
+        throw new Error(`PROSPECT_PROVIDER_UNAVAILABLE: Nominatim returned HTTP ${fbRes.status}.`);
+      }
+      const fallbackBody = await fbRes.json().catch(() => null);
+      const pois = NominatimResultSchema.safeParse(fallbackBody);
+      if (!pois.success) {
+        throw new Error('PROSPECT_PROVIDER_UNAVAILABLE: Nominatim returned an unexpected response.');
+      }
+      elements = pois.data.map((p, idx) => ({
+        id: p.place_id || idx,
+        lat: Number(p.lat),
+        lon: Number(p.lon),
+        tags: {
+          name: p.namedetails?.name || p.display_name.split(',')[0],
+          ...(p.extratags || {}),
+        },
+      }));
     }
 
     // 4. Normalize & deduplicate prospects and cross-check existing org leads
