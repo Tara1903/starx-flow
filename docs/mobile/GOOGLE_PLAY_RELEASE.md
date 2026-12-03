@@ -19,8 +19,8 @@ Registered SHA fingerprints on Firebase Android App `1:747223107064:android:1b5e
 
 - **Debug SHA-1**: `E2:A6:F6:8D:66:FE:CD:F2:3C:11:EB:63:48:14:F0:5F:15:2B:17:CA`
 - **Debug SHA-256**: `29:B0:84:04:D3:C6:43:B8:3B:C7:DC:D9:FB:E4:4F:F2:ED:26:A1:E6:D3:95:97:71:B1:92:1D:8C:24:7A:13:50`
-- **Release / Upload Key SHA-1**: `4D:F7:FF:95:C3:82:26:82:D6:B5:8F:E1:99:E4:47:8E:66:92:5B:38`
-- **Release / Upload Key SHA-256**: `91:11:1D:4F:C6:85:95:D2:7A:EF:4A:FB:45:6E:F7:1D:47:68:0B:65:C5:80:C1:2D:22:2E:D2:40:40:3C:1D:E8`
+- **Release / Upload Key SHA-1**: `F4:86:45:D2:0D:F3:34:FB:38:A7:1A:B2:7E:A5:95:25:94:77:65:ED` (`O=StarX Flow`)
+- **Release / Upload Key SHA-256**: `F4:B2:95:6B:C8:E2:E8:AB:38:B5:7A:FB:E4:4A:8F:C9:45:19:48:2C:21:4B:EF:59:B0:3C:86:55:3A:2E:57:CE` (`O=StarX Flow`)
 
 > If you enroll in **Google Play App Signing**, copy Play Console's *App signing key certificate* SHA-1 and SHA-256 into Firebase Console (Project Settings → Android app `com.starxflow.mobile`) and Google Cloud Credentials before switching App Check to `enforce`.
 

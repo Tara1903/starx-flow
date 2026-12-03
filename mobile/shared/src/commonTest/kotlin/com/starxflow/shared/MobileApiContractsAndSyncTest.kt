@@ -9,9 +9,16 @@ import com.starxflow.shared.data.network.CreateOrderRequest
 import com.starxflow.shared.data.network.CreateTaskRequest
 import com.starxflow.shared.data.network.StarXApiClient
 import com.starxflow.shared.data.network.UpdateSettingsProfileRequest
+import com.starxflow.shared.database.StarXMigratingSchema
 import com.starxflow.shared.domain.model.OrderItem
 import com.starxflow.shared.domain.model.User
 import com.starxflow.shared.domain.model.WorkspaceOption
+import app.cash.sqldelight.Transacter
+import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlCursor
+import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.db.SqlPreparedStatement
+import app.cash.sqldelight.Query
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.ContentType
@@ -150,11 +157,53 @@ class MobileApiContractsAndSyncTest {
                 path.endsWith("/api/settings/profile") && request.method.value == "PUT" -> {
                     respond(content = """{"success":true}""", status = HttpStatusCode.OK, headers = jsonHeaders)
                 }
+                path.endsWith("/api/agents") && request.method.value == "GET" -> {
+                    respond(
+                        content = """{"success":true,"agents":[{"id":"agent-1","userId":"11111111-1111-4111-8111-111111111111","organizationId":"22222222-2222-4222-8222-222222222222","name":"Maya Receptionist","role":"receptionist","description":"Front desk triage","isActive":true,"systemPrompt":"Greet politely","permissions":["read_crm","book_appointment"],"maxExecutionSteps":4,"requireHumanApproval":false}],"analytics":{"totalAgents":1,"activeAgents":1,"totalExecutions":5,"handoffCount":1,"failureCount":0,"avgLatencyMs":420}}""",
+                        status = HttpStatusCode.OK,
+                        headers = jsonHeaders
+                    )
+                }
+                path.endsWith("/api/agents/agent-1") && request.method.value == "PATCH" -> {
+                    respond(
+                        content = """{"success":true,"agent":{"id":"agent-1","userId":"11111111-1111-4111-8111-111111111111","name":"Maya Receptionist","role":"receptionist","isActive":false}}""",
+                        status = HttpStatusCode.OK,
+                        headers = jsonHeaders
+                    )
+                }
+                path.endsWith("/api/agents/agent-1/execute") && request.method.value == "POST" -> {
+                    respond(
+                        content = """{"success":true,"job":{"id":"job-1","status":"pending","scheduledFor":"2026-12-03T11:00:00Z"},"duplicate":false}""",
+                        status = HttpStatusCode.Accepted,
+                        headers = jsonHeaders
+                    )
+                }
+                path.endsWith("/api/agents/jobs") && request.method.value == "GET" -> {
+                    respond(
+                        content = """{"jobs":[{"id":"job-1","target_id":"agent-1","status":"pending","attempts":0,"max_attempts":3,"payload":{"message":"Follow up with Alice"}}]}""",
+                        status = HttpStatusCode.OK,
+                        headers = jsonHeaders
+                    )
+                }
                 else -> respond(content = "{}", status = HttpStatusCode.OK, headers = jsonHeaders)
             }
         }
 
         val apiClient = StarXApiClient(sessions = sessions, baseUrl = "https://starx-flow.runs-on.dev", engine = mockEngine)
+
+        val fleetRes = apiClient.getAgents()
+        assertTrue(fleetRes is StarXResult.Success)
+        assertEquals("Maya Receptionist", fleetRes.data.agents.single().name)
+        assertEquals(5, fleetRes.data.analytics?.totalExecutions)
+
+        val toggledAgent = apiClient.updateAgent("agent-1", false)
+        assertTrue(toggledAgent is StarXResult.Success && toggledAgent.data)
+
+        val execJob = apiClient.executeAgent("agent-1", "Follow up with Alice", "key-12345678")
+        assertTrue(execJob is StarXResult.Success && execJob.data.id == "job-1")
+
+        val jobsRes = apiClient.getAgentJobs()
+        assertTrue(jobsRes is StarXResult.Success && jobsRes.data.single().payload?.message == "Follow up with Alice")
 
         val orderRes = apiClient.createOrder(
             CreateOrderRequest(customerName = "Alice", customerPhone = null, customerEmail = null, items = listOf(OrderItem("HydraFacial", 1, 50.0)))
@@ -193,5 +242,73 @@ class MobileApiContractsAndSyncTest {
 
         val updatedProf = apiClient.updateSettingsProfile(UpdateSettingsProfileRequest(autonomyMode = "max"))
         assertTrue(updatedProf is StarXResult.Success)
+    }
+
+    @Test
+    fun sqlDelightSchemaMigratesLegacyV1InstallsWithoutDuplicateColumns() {
+        assertEquals(2L, StarXMigratingSchema.version)
+
+        val legacyColumns = mutableMapOf(
+            "CachedLead" to mutableListOf("id", "userId", "organizationId"),
+            "CachedConversation" to mutableListOf("id", "userId", "organizationId"),
+            "CachedAppointment" to mutableListOf("id", "userId", "organizationId"),
+            "CachedOrder" to mutableListOf("id", "userId", "organizationId"),
+            "CachedAgent" to mutableListOf("id", "userId"),
+            "CachedWorkflow" to mutableListOf("id", "userId"),
+            "CachedDashboardMetrics" to mutableListOf("userId")
+        )
+        val executedSql = mutableListOf<String>()
+        val recordingDriver = object : SqlDriver {
+            override fun addListener(vararg queryKeys: String, listener: Query.Listener) = Unit
+            override fun removeListener(vararg queryKeys: String, listener: Query.Listener) = Unit
+            override fun notifyListeners(vararg queryKeys: String) = Unit
+            override fun close() = Unit
+            override fun currentTransaction(): Transacter.Transaction? = null
+            override fun newTransaction(): QueryResult<Transacter.Transaction> =
+                throw UnsupportedOperationException()
+
+            override fun execute(
+                identifier: Int?,
+                sql: String,
+                parameters: Int,
+                binders: (SqlPreparedStatement.() -> Unit)?
+            ): QueryResult<Long> {
+                executedSql.add(sql.trim())
+                return QueryResult.Value(0L)
+            }
+
+            override fun <R> executeQuery(
+                identifier: Int?,
+                sql: String,
+                mapper: (SqlCursor) -> QueryResult<R>,
+                parameters: Int,
+                binders: (SqlPreparedStatement.() -> Unit)?
+            ): QueryResult<R> {
+                val tableName = sql.substringAfter("PRAGMA table_info(").substringBefore(")")
+                val cols = legacyColumns[tableName] ?: emptyList()
+                var idx = -1
+                val cursor = object : SqlCursor {
+                    override fun next(): QueryResult<Boolean> {
+                        idx++
+                        return QueryResult.Value(idx < cols.size)
+                    }
+                    override fun getString(index: Int): String? = if (index == 1) cols.getOrNull(idx) else null
+                    override fun getLong(index: Int): Long? = null
+                    override fun getBytes(index: Int): ByteArray? = null
+                    override fun getDouble(index: Int): Double? = null
+                    override fun getBoolean(index: Int): Boolean? = null
+                }
+                return mapper(cursor)
+            }
+        }
+
+        StarXMigratingSchema.migrate(recordingDriver, 1L, 2L)
+
+        assertTrue(executedSql.any { it.contains("CREATE TABLE IF NOT EXISTS CachedTask") })
+        assertTrue(executedSql.any { it.contains("CREATE TABLE IF NOT EXISTS PendingMutation") })
+        assertTrue(executedSql.any { it == "ALTER TABLE CachedAgent ADD COLUMN organizationId TEXT;" })
+        assertTrue(executedSql.any { it == "ALTER TABLE CachedWorkflow ADD COLUMN organizationId TEXT;" })
+        assertTrue(executedSql.any { it == "ALTER TABLE CachedDashboardMetrics ADD COLUMN organizationId TEXT;" })
+        assertFalse(executedSql.any { it == "ALTER TABLE CachedLead ADD COLUMN organizationId TEXT;" })
     }
 }

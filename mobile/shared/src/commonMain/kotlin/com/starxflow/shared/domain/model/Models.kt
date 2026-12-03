@@ -119,11 +119,38 @@ data class Agent(
     val id: String,
     val userId: String,
     val name: String,
-    val role: String, // receptionist, booking, review, sales
+    val role: String, // receptionist, sales, support, appointment, order, followup, marketing, analyst
     val description: String? = null,
     val isActive: Boolean = true,
     val systemPrompt: String? = null,
-    val permissions: List<String> = emptyList()
+    val permissions: List<String> = emptyList(),
+    val knowledgeCategories: List<String> = emptyList(),
+    val allowedHandoffRoles: List<String> = emptyList(),
+    val maxExecutionSteps: Int = 4,
+    val requireHumanApproval: Boolean = false
+)
+
+@Serializable
+data class FleetAnalytics(
+    val totalAgents: Int = 0,
+    val activeAgents: Int = 0,
+    val totalExecutions: Int = 0,
+    val handoffCount: Int = 0,
+    val failureCount: Int = 0,
+    val avgLatencyMs: Int = 0
+)
+
+@Serializable
+data class FleetJobItem(
+    val id: String,
+    val targetId: String? = null,
+    val status: String = "pending",
+    val scheduledFor: String? = null,
+    val attempts: Int = 0,
+    val maxAttempts: Int = 3,
+    val lastError: String? = null,
+    val message: String = "",
+    val createdAt: String? = null
 )
 
 @Serializable

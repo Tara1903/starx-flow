@@ -1,7 +1,9 @@
 package com.starxflow.shared.data.network
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
 import com.starxflow.shared.domain.model.OrderItem
 
 @Serializable
@@ -236,16 +238,96 @@ data class AppointmentDto(
     val notes: String? = null
 )
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class AgentDto(
     val id: String,
-    @SerialName("user_id") val userId: String,
+    @JsonNames("user_id") val userId: String = "",
+    @JsonNames("organization_id") val organizationId: String? = null,
     val name: String,
     val role: String,
     val description: String? = null,
-    @SerialName("is_active") val isActive: Boolean = true,
-    @SerialName("system_prompt") val systemPrompt: String? = null,
-    val permissions: List<String> = emptyList()
+    @JsonNames("is_active") val isActive: Boolean = true,
+    @JsonNames("system_prompt") val systemPrompt: String? = null,
+    val permissions: List<String> = emptyList(),
+    val knowledgeCategories: List<String> = emptyList(),
+    val allowedHandoffRoles: List<String> = emptyList(),
+    val maxExecutionSteps: Int = 4,
+    val requireHumanApproval: Boolean = false
+)
+
+@Serializable
+data class FleetAnalyticsDto(
+    val totalAgents: Int = 0,
+    val activeAgents: Int = 0,
+    val totalExecutions: Int = 0,
+    val handoffCount: Int = 0,
+    val failureCount: Int = 0,
+    val avgLatencyMs: Int = 0
+)
+
+@Serializable
+data class AgentsFleetResponse(
+    val success: Boolean = false,
+    val agents: List<AgentDto> = emptyList(),
+    val analytics: FleetAnalyticsDto? = null,
+    val error: String? = null
+)
+
+@Serializable
+data class UpdateAgentFleetRequest(
+    val isActive: Boolean
+)
+
+@Serializable
+data class UpdateAgentFleetResponse(
+    val success: Boolean = false,
+    val agent: AgentDto? = null,
+    val error: String? = null
+)
+
+@Serializable
+data class ExecuteAgentRequest(
+    val message: String,
+    val idempotencyKey: String
+)
+
+@Serializable
+data class ExecuteAgentJobDto(
+    val id: String,
+    val status: String = "pending",
+    val scheduledFor: String? = null
+)
+
+@Serializable
+data class ExecuteAgentResponse(
+    val success: Boolean = false,
+    val job: ExecuteAgentJobDto? = null,
+    val duplicate: Boolean = false,
+    val error: String? = null
+)
+
+@Serializable
+data class AgentJobPayloadDto(
+    val message: String = ""
+)
+
+@Serializable
+data class AgentJobItemDto(
+    val id: String,
+    @SerialName("target_id") val targetId: String? = null,
+    val status: String = "pending",
+    @SerialName("scheduled_for") val scheduledFor: String? = null,
+    val attempts: Int = 0,
+    @SerialName("max_attempts") val maxAttempts: Int = 3,
+    @SerialName("last_error") val lastError: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    val payload: AgentJobPayloadDto? = null
+)
+
+@Serializable
+data class AgentJobsResponse(
+    val jobs: List<AgentJobItemDto> = emptyList()
 )
 
 @Serializable

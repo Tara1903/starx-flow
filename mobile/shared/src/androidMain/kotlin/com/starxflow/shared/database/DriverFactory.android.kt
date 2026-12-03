@@ -6,6 +6,6 @@ import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 
 actual class DriverFactory(private val context: Context) {
     actual fun createDriver(): SqlDriver {
-        return AndroidSqliteDriver(StarXDatabase.Schema, context, "starxflow.db")
+        return AndroidSqliteDriver(StarXMigratingSchema, context, "starxflow.db")
     }
 }

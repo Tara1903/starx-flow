@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.Icon
@@ -43,6 +45,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,8 +59,10 @@ import androidx.compose.ui.unit.sp
 import com.starxflow.mobile.PlatformBackHandler
 import com.starxflow.mobile.ui.components.GlassSurface
 import com.starxflow.mobile.ui.components.GlassTier
+import com.starxflow.mobile.ui.components.StarXButton
 import com.starxflow.mobile.ui.components.StarXCard
 import com.starxflow.mobile.ui.components.StarXIconButton
+import com.starxflow.mobile.ui.components.StarXTextField
 import com.starxflow.mobile.ui.theme.StarXBlack
 import com.starxflow.mobile.ui.theme.StarXBorder
 import com.starxflow.mobile.ui.theme.StarXBorderEmerald
@@ -79,6 +86,7 @@ fun AgentScreen(
     val state by viewModel.uiState.collectAsState()
     val selected = state.selectedAgent
     val activeCount = state.agents.count { it.isActive }
+    var executionTaskInput by remember(selected?.id) { mutableStateOf("") }
 
     PlatformBackHandler(enabled = selected != null) {
         viewModel.selectAgent(null)
@@ -242,14 +250,61 @@ fun AgentScreen(
                                 lineHeight = 17.sp
                             )
                         }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        val permSummary = if (selected.permissions.isEmpty()) "Safe baseline tools only"
+                        else selected.permissions.joinToString(", ")
+                        Text(
+                            text = "Permissions: $permSummary • Steps: ${selected.maxExecutionSteps}" +
+                                if (selected.requireHumanApproval) " • Human approval gated" else "",
+                            color = StarXTextMuted,
+                            fontSize = 11.sp
+                        )
+
+                        if (selected.isActive) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            StarXTextField(
+                                value = executionTaskInput,
+                                onValueChange = { executionTaskInput = it },
+                                placeholder = "Dispatch durable task to ${selected.name}...",
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            StarXButton(
+                                text = if (state.isDispatchingJob) "Queuing Job…" else "Queue Durable Execution",
+                                onClick = {
+                                    val msg = executionTaskInput
+                                    executionTaskInput = ""
+                                    viewModel.executeAgentTask(selected.id, msg)
+                                },
+                                enabled = executionTaskInput.isNotBlank(),
+                                isLoading = state.isDispatchingJob,
+                                leadingIcon = Icons.Default.PlayArrow,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            state.jobStatusMessage?.let { statusMsg ->
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(text = statusMsg, color = StarXGreen, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                     }
                 }
             }
         }
 
+        state.analytics?.let { fleetStats ->
+            Text(
+                text = "${fleetStats.totalExecutions} executions • ${fleetStats.handoffCount} handoffs • Avg ${fleetStats.avgLatencyMs}ms",
+                color = StarXTextSecondary,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(bottom = 10.dp)
+            )
+        }
+
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize().imePadding()
         ) {
             if (state.error != null) {
                 item { Text(state.error ?: "Unable to load agents", color = StarXTextSecondary) }
@@ -341,6 +396,47 @@ fun AgentScreen(
                                 uncheckedTrackColor = StarXDarkSurface
                             )
                         )
+                    }
+                }
+            }
+
+            if (state.jobs.isNotEmpty()) {
+                item {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Recent Durable Fleet Jobs (${state.jobs.size})",
+                        color = StarXTextSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                items(state.jobs.take(5)) { job ->
+                    StarXCard(tier = GlassTier.SUBTLE) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = job.message.ifBlank { "Scheduled agent execution" },
+                                    color = StarXTextPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = "Attempts: ${job.attempts}/${job.maxAttempts} • ${job.status}",
+                                    color = StarXTextMuted,
+                                    fontSize = 10.sp
+                                )
+                            }
+                            Text(
+                                text = job.status.uppercase(),
+                                color = StarXGreen,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }

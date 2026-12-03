@@ -416,21 +416,78 @@ class StarXApiClient(
         }
     }
 
-    suspend fun getAgents(): StarXResult<List<AgentDto>> {
+    suspend fun getAgents(): StarXResult<AgentsFleetResponse> {
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         return try {
-            val response = httpClient.get("$supabaseUrl/rest/v1/agents?select=*") {
-                header("apikey", supabaseAnonKey)
+            val response = httpClient.get("$baseUrl/api/agents") {
                 header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
             }
             if (response.status.isSuccess()) {
-                val list: List<AgentDto> = response.body()
-                StarXResult.Success(list)
+                val body: AgentsFleetResponse = response.body()
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else if (body.success) StarXResult.Success(body)
+                else StarXResult.Error(body.error ?: "Failed to load AI agent fleet")
             } else {
-                StarXResult.Error("Failed to load AI agents", statusCode = response.status.value)
+                StarXResult.Error("Failed to load AI agents (${response.status.value})", statusCode = response.status.value)
             }
         } catch (e: Exception) {
             StarXResult.Error(e.message ?: "Network error loading agents", e)
+        }
+    }
+
+    suspend fun executeAgent(
+        agentId: String,
+        message: String,
+        idempotencyKey: String
+    ): StarXResult<ExecuteAgentJobDto> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.post("$baseUrl/api/agents/$agentId/execute") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+                setBody(ExecuteAgentRequest(message = message, idempotencyKey = idempotencyKey))
+            }
+            if (response.status.isSuccess()) {
+                val body: ExecuteAgentResponse = response.body()
+                val job = body.job
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else if (body.success && job != null) StarXResult.Success(job)
+                else StarXResult.Error(body.error ?: "Agent execution was not scheduled")
+            } else {
+                val errBody = runCatching { response.body<ExecuteAgentResponse>() }.getOrNull()
+                val msg = when (response.status.value) {
+                    403 -> "Workspace admin or owner permission required to dispatch agent jobs."
+                    409 -> errBody?.error ?: "Activate this agent before scheduling execution."
+                    else -> errBody?.error ?: "Failed to queue agent execution (${response.status.value})"
+                }
+                StarXResult.Error(msg, statusCode = response.status.value)
+            }
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error dispatching agent execution", e)
+        }
+    }
+
+    suspend fun getAgentJobs(): StarXResult<List<AgentJobItemDto>> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.get("$baseUrl/api/agents/jobs") {
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+            }
+            if (response.status.isSuccess()) {
+                val body: AgentJobsResponse = response.body()
+                if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
+                else StarXResult.Success(body.jobs)
+            } else {
+                StarXResult.Error("Failed to load Fleet jobs (${response.status.value})", statusCode = response.status.value)
+            }
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error loading Fleet jobs", e)
         }
     }
 
@@ -586,20 +643,21 @@ class StarXApiClient(
         val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
         return try {
-            val response = httpClient.patch("$supabaseUrl/rest/v1/agents?id=eq.$agentId&user_id=eq.${scope.userId}") {
+            val response = httpClient.patch("$baseUrl/api/agents/$agentId") {
                 contentType(ContentType.Application.Json)
-                header("apikey", supabaseAnonKey)
                 header("Authorization", "Bearer $token")
-                header("Prefer", "return=representation")
-                setBody(UpdateActiveRequest(isActive = isActive))
+                header("x-organization-id", scope.organizationId)
+                setBody(UpdateAgentFleetRequest(isActive = isActive))
             }
             if (response.status.isSuccess()) {
-                val updated: List<AgentDto> = response.body()
+                val body: UpdateAgentFleetResponse = response.body()
                 if (sessions.current()?.scope !== scope) StarXResult.Error("Your active session changed.", statusCode = 401)
-                else if (updated.size == 1 && updated.single().id == agentId && updated.single().isActive == isActive) StarXResult.Success(true)
-                else StarXResult.Error("Agent update did not change an accessible record.", statusCode = 404)
+                else if (body.success && body.agent?.id == agentId && body.agent.isActive == isActive) StarXResult.Success(true)
+                else StarXResult.Error(body.error ?: "Agent update did not change an accessible record.", statusCode = 404)
             } else {
-                StarXResult.Error("Failed to update agent status on server", statusCode = response.status.value)
+                val msg = if (response.status.value == 403) "Workspace admin or owner permission required."
+                else "Failed to update agent status on server (${response.status.value})"
+                StarXResult.Error(msg, statusCode = response.status.value)
             }
         } catch (e: Exception) {
             StarXResult.Error(e.message ?: "Network error updating agent", e)
