@@ -800,6 +800,92 @@ async function main() {
     assert.equal(normalizeMetaRecipientId('Messenger', '29122064524088814'), '29122064524088814');
   });
 
+  await check('Explicit WhatsApp WABA selection prevents auto-connect and enforces tenant & RBAC isolation', async () => {
+    const wabaMod = await import('../src/lib/meta/whatsappWabaSelection');
+    const selectWabaRoute = await import('../src/app/api/integrations/whatsapp/select-waba/route');
+
+    const encrypted = wabaMod.encryptWhatsappWabaSelection({
+      userId: 'wa-admin-1',
+      organizationId: 'org-wa-sel-1',
+      wabas: [
+        {
+          wabaId: '1546390190651365',
+          wabaName: 'Prod WABA',
+          phoneNumberId: '1447585225109702',
+          displayPhoneNumber: '+91 90985 44899',
+          accessToken: 'EAA_PROD_WA_SECRET',
+        },
+        {
+          wabaId: '1123185203876500',
+          wabaName: 'Test Messaging Account',
+          phoneNumberId: '1496185106908509',
+          displayPhoneNumber: '+1 555-157-2697',
+          accessToken: 'EAA_TEST_WA_SECRET',
+        },
+      ],
+    });
+
+    setTestStaffSession({ user: { id: 'wa-admin-1', email: 'wa@test.io' }, organizationId: 'org-wa-sel-1', role: 'agent' });
+    const deniedAgent = await selectWabaRoute.GET(
+      new NextRequest('http://localhost/api/integrations/whatsapp/select-waba', {
+        headers: { cookie: `${wabaMod.WHATSAPP_WABA_SELECTION_COOKIE}=${encrypted}` },
+      })
+    );
+    assert.equal(deniedAgent.status, 403);
+
+    setTestStaffSession({ user: { id: 'wa-other', email: 'o@test.io' }, organizationId: 'org-wa-other', role: 'owner' });
+    const replayGet = await selectWabaRoute.GET(
+      new NextRequest('http://localhost/api/integrations/whatsapp/select-waba', {
+        headers: { cookie: `${wabaMod.WHATSAPP_WABA_SELECTION_COOKIE}=${encrypted}` },
+      })
+    );
+    const replayJson = await replayGet.json();
+    assert.equal(replayJson.hasSelection, false);
+
+    setTestStaffSession({ user: { id: 'wa-admin-1', email: 'wa@test.io' }, organizationId: 'org-wa-sel-1', role: 'owner' });
+    const okGet = await selectWabaRoute.GET(
+      new NextRequest('http://localhost/api/integrations/whatsapp/select-waba', {
+        headers: { cookie: `${wabaMod.WHATSAPP_WABA_SELECTION_COOKIE}=${encrypted}` },
+      })
+    );
+    const okGetJson = await okGet.json();
+    assert.equal(okGetJson.hasSelection, true);
+    assert.equal(okGetJson.wabas.length, 2);
+    assert.equal('accessToken' in okGetJson.wabas[1], false);
+
+    const unauthorizedWaba = await selectWabaRoute.POST(
+      new NextRequest('http://localhost/api/integrations/whatsapp/select-waba', {
+        method: 'POST',
+        headers: { cookie: `${wabaMod.WHATSAPP_WABA_SELECTION_COOKIE}=${encrypted}` },
+        body: JSON.stringify({ wabaId: '999999999999', phoneNumberId: '888888888888' }),
+      })
+    );
+    assert.equal(unauthorizedWaba.status, 403);
+
+    const origFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify({ success: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })) as typeof fetch;
+      const selectOk = await selectWabaRoute.POST(
+        new NextRequest('http://localhost/api/integrations/whatsapp/select-waba', {
+          method: 'POST',
+          headers: { cookie: `${wabaMod.WHATSAPP_WABA_SELECTION_COOKIE}=${encrypted}` },
+          body: JSON.stringify({ wabaId: '1123185203876500', phoneNumberId: '1496185106908509' }),
+        })
+      );
+      assert.equal(selectOk.status, 200);
+      const selectJson = await selectOk.json();
+      assert.equal(selectJson.wabaId, '1123185203876500');
+      assert.equal(selectJson.phoneNumberId, '1496185106908509');
+      assert.equal(selectJson.wabaSubscribed, true);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+
   console.log('----------------------------------------------------------------');
   console.log(`META FINALIZATION VERIFICATION: ${passed}/${passed + failed} PASSED (${failed} FAILED)`);
   console.log('================================================================\n');

@@ -1,7 +1,6 @@
-import { CredentialEncryption } from '@/lib/security/encryption';
+import { decryptScopedSelection, encryptScopedSelection } from './selectionCookie';
 
 export const MESSENGER_PAGE_SELECTION_COOKIE = 'sf_messenger_page_choices';
-const SELECTION_TTL_MS = 10 * 60 * 1000;
 
 export interface PendingMessengerPageChoice {
   pageId: string;
@@ -20,13 +19,6 @@ export interface SanitizedMessengerPageChoice {
   tasks: string[];
 }
 
-interface MessengerPageCookieBundle {
-  userId: string;
-  organizationId: string;
-  exp: number;
-  pages: PendingMessengerPageChoice[];
-}
-
 export function sanitizeMessengerPageChoice(page: PendingMessengerPageChoice): SanitizedMessengerPageChoice {
   return {
     pageId: page.pageId,
@@ -42,34 +34,21 @@ export function encryptMessengerPageSelection(params: {
   organizationId: string;
   pages: PendingMessengerPageChoice[];
 }): string {
-  const bundle: MessengerPageCookieBundle = {
+  return encryptScopedSelection({
     userId: params.userId,
     organizationId: params.organizationId,
-    exp: Date.now() + SELECTION_TTL_MS,
-    pages: params.pages.slice(0, 8),
-  };
-  return CredentialEncryption.encrypt(bundle);
+    items: params.pages,
+    maxItems: 8,
+  });
 }
 
 export function decryptMessengerPageSelection(
   rawCookie: string | undefined,
   expected: { userId: string; organizationId: string }
 ): PendingMessengerPageChoice[] | null {
-  if (!rawCookie) return null;
-  try {
-    const parsed = CredentialEncryption.decrypt<MessengerPageCookieBundle>(rawCookie);
-    if (
-      !parsed ||
-      parsed.userId !== expected.userId ||
-      parsed.organizationId !== expected.organizationId ||
-      typeof parsed.exp !== 'number' ||
-      Date.now() > parsed.exp ||
-      !Array.isArray(parsed.pages)
-    ) {
-      return null;
-    }
-    return parsed.pages.filter((p) => Boolean(p?.pageId && p?.pageAccessToken));
-  } catch {
-    return null;
-  }
+  return decryptScopedSelection<PendingMessengerPageChoice>(
+    rawCookie,
+    expected,
+    (p) => Boolean(p?.pageId && p?.pageAccessToken)
+  );
 }

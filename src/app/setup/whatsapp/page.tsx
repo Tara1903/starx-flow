@@ -23,6 +23,18 @@ export default function WhatsAppStep() {
   const [phoneNumberId, setPhoneNumberId] = useState('');
   const [wabaId, setWabaId] = useState('');
   const [accessTokenInput, setAccessTokenInput] = useState('');
+  const [wabaChoices, setWabaChoices] = useState<
+    Array<{
+      wabaId: string;
+      wabaName: string;
+      phoneNumberId: string;
+      displayPhoneNumber?: string | null;
+      verifiedName?: string | null;
+      businessName?: string | null;
+    }>
+  >([]);
+  const [selectedWabaKey, setSelectedWabaKey] = useState('');
+  const [selectingWaba, setSelectingWaba] = useState(false);
 
   const whatsappChannel = connectedChannels.find(c => c.channelKey === 'WhatsApp');
   const isWhatsAppConnected = whatsappChannel?.isConnected || false;
@@ -39,7 +51,51 @@ export default function WhatsAppStep() {
 
   useEffect(() => {
     fetchChannels();
+    let active = true;
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    if (params?.get('selectWhatsApp') === '1') {
+      crmFetch<{
+        hasSelection?: boolean;
+        wabas?: Array<{
+          wabaId: string;
+          wabaName: string;
+          phoneNumberId: string;
+          displayPhoneNumber?: string | null;
+          verifiedName?: string | null;
+          businessName?: string | null;
+        }>;
+      }>('/api/integrations/whatsapp/select-waba').then((res) => {
+        if (!active || !res.ok || !res.data?.wabas?.length) return;
+        setWabaChoices(res.data.wabas);
+        setSelectedWabaKey(`${res.data.wabas[0].wabaId}:${res.data.wabas[0].phoneNumberId}`);
+      });
+    }
+    return () => {
+      active = false;
+    };
   }, [fetchChannels]);
+
+  const handleConfirmWabaSelection = async () => {
+    if (!selectedWabaKey) return;
+    const [chosenWabaId, chosenPhoneId] = selectedWabaKey.split(':');
+    if (!chosenWabaId || !chosenPhoneId) return;
+    setErrorDetails('');
+    setSelectingWaba(true);
+    const res = await crmFetch<{ success?: boolean }>('/api/integrations/whatsapp/select-waba', {
+      method: 'POST',
+      body: JSON.stringify({ wabaId: chosenWabaId, phoneNumberId: chosenPhoneId }),
+    });
+    if (res.ok) {
+      setWabaChoices([]);
+      await fetchChannels();
+      if (typeof window !== 'undefined') {
+        window.history.replaceState({}, '', '/setup/whatsapp');
+      }
+    } else {
+      setErrorDetails(res.error || 'Failed to connect selected WhatsApp Business number.');
+    }
+    setSelectingWaba(false);
+  };
 
   const handleFacebookLogin = async () => {
     setErrorDetails('');
@@ -49,7 +105,7 @@ export default function WhatsAppStep() {
     }
     setLoading(true);
     await syncAccessTokenCookie();
-    window.location.href = '/api/meta/auth?returnTo=setup';
+    window.location.href = '/api/meta/auth?channel=whatsapp&returnTo=setup';
   };
 
   const handleManualCloudConnect = async (e: React.FormEvent) => {
@@ -123,6 +179,11 @@ export default function WhatsAppStep() {
             <div className="space-y-1">
               <h3 className="text-base font-bold text-white">WhatsApp Connected!</h3>
               <p className="text-zinc-400 text-xs font-mono">Status: {connectionModeLabel}</p>
+              {(whatsappCreds.waba_name || whatsappCreds.display_phone_number) && (
+                <p className="text-emerald-300 text-xs font-mono pt-1">
+                  {[whatsappCreds.waba_name, whatsappCreds.display_phone_number].filter(Boolean).join(' · ')}
+                </p>
+              )}
             </div>
 
             <div className="text-xs text-zinc-400 leading-relaxed glass-panel border border-white/[0.04] p-3 rounded-xl w-full">
@@ -150,6 +211,62 @@ export default function WhatsAppStep() {
         ) : (
           <div className="w-full max-w-md animate-fade-in flex flex-col items-center">
             
+            {wabaChoices.length > 0 && (
+              <div className="p-5 mb-5 w-full rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.04] space-y-3 text-left">
+                <div>
+                  <h4 className="text-sm font-semibold text-white">
+                    Select WhatsApp Business Number from Meta Authorization
+                  </h4>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    Choose the exact authorized WhatsApp Business Account and phone number to connect.
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  {wabaChoices.map((choice) => {
+                    const key = `${choice.wabaId}:${choice.phoneNumberId}`;
+                    return (
+                      <label
+                        key={key}
+                        className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
+                          selectedWabaKey === key
+                            ? 'border-emerald-400 bg-emerald-500/10'
+                            : 'border-white/10 bg-black/30 hover:border-white/25'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="whatsappWabaChoice"
+                          value={key}
+                          checked={selectedWabaKey === key}
+                          onChange={() => setSelectedWabaKey(key)}
+                          className="mt-1 accent-emerald-400"
+                        />
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-white">
+                            {choice.wabaName}
+                            {choice.displayPhoneNumber ? ` (${choice.displayPhoneNumber})` : ''}
+                          </div>
+                          <div className="text-[11px] font-mono text-zinc-400 mt-0.5">
+                            WABA: {choice.wabaId} · Phone ID: {choice.phoneNumberId}
+                            {choice.businessName ? ` · ${choice.businessName}` : ''}
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  disabled={selectingWaba || !selectedWabaKey}
+                  onClick={handleConfirmWabaSelection}
+                  className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-black rounded-xl font-bold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {selectingWaba ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                  <span>Connect Selected WhatsApp Number</span>
+                </button>
+              </div>
+            )}
+
             {/* Connection Mode Selector */}
             <div className="flex bg-white/[0.03] p-1 rounded-xl mb-6 w-full border border-white/10">
               <button

@@ -21,6 +21,11 @@ import {
   MESSENGER_PAGE_SELECTION_COOKIE,
   type PendingMessengerPageChoice,
 } from '@/lib/meta/messengerPageSelection';
+import {
+  encryptWhatsappWabaSelection,
+  WHATSAPP_WABA_SELECTION_COOKIE,
+  type PendingWhatsappWabaChoice,
+} from '@/lib/meta/whatsappWabaSelection';
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -71,11 +76,14 @@ export async function GET(request: NextRequest) {
   }
 
   const returnTo = verifiedState.metadata?.returnTo;
-  const returnPath =
+  const metaChannel = String(verifiedState.metadata?.channel || '').toLowerCase();
+  const returnPath: '/admin' | '/setup/whatsapp' | '/setup/instagram' | '/dashboard' =
     returnTo === 'admin'
       ? '/admin'
       : returnTo === 'setup'
-        ? '/setup/instagram'
+        ? metaChannel === 'whatsapp'
+          ? '/setup/whatsapp'
+          : '/setup/instagram'
         : '/dashboard';
 
   // 3. Verify authenticated caller owns the state (or is platform admin for admin support flow)
@@ -217,19 +225,32 @@ export async function GET(request: NextRequest) {
 
     // Fetch businesses for WhatsApp (and Unified Login Instagram assets if no Facebook Page was returned)
     const businessesRes = await fetch(
-      `https://graph.facebook.com/${graphVer}/me/businesses?fields=id,name,owned_whatsapp_business_accounts{id,name,phone_numbers{display_phone_number,id}},owned_instagram_accounts{id,username}`,
+      `https://graph.facebook.com/${graphVer}/me/businesses?fields=id,name,owned_whatsapp_business_accounts{id,name,phone_numbers{display_phone_number,id,verified_name}},owned_instagram_accounts{id,username}`,
       { headers: { Authorization: `Bearer ${accessToken}` } }
     );
     const businessesData = await businessesRes.json();
 
+    const candidateWabaChoices: PendingWhatsappWabaChoice[] = [];
     if (businessesData.data) {
       for (const business of businessesData.data) {
-        if (!waPhoneNumberId) {
-          const waba = business.owned_whatsapp_business_accounts?.data?.[0];
-          if (waba && waba.phone_numbers?.data?.[0]) {
-            waWabaId = waba.id ? String(waba.id) : null;
-            waPhoneNumberId = String(waba.phone_numbers.data[0].id);
-            waDisplayPhone = waba.phone_numbers.data[0].display_phone_number || null;
+        const wabas = Array.isArray(business.owned_whatsapp_business_accounts?.data)
+          ? business.owned_whatsapp_business_accounts.data
+          : [];
+        for (const waba of wabas) {
+          const phones = Array.isArray(waba?.phone_numbers?.data) ? waba.phone_numbers.data : [];
+          for (const phone of phones) {
+            if (waba?.id && phone?.id) {
+              candidateWabaChoices.push({
+                wabaId: String(waba.id),
+                wabaName: String(waba.name || `WABA ${waba.id}`),
+                phoneNumberId: String(phone.id),
+                displayPhoneNumber: phone.display_phone_number ? String(phone.display_phone_number) : null,
+                verifiedName: phone.verified_name ? String(phone.verified_name) : null,
+                businessId: business?.id ? String(business.id) : null,
+                businessName: business?.name ? String(business.name) : null,
+                accessToken,
+              });
+            }
           }
         }
         if (!igAccountId && business.owned_instagram_accounts?.data?.[0]) {
@@ -237,6 +258,47 @@ export async function GET(request: NextRequest) {
           igUsername = business.owned_instagram_accounts.data[0].username || null;
         }
       }
+    }
+
+    if (
+      requestedChannel === 'whatsapp' ||
+      (candidateWabaChoices.length > 1 && requestedChannel !== 'instagram' && requestedChannel !== 'catalog')
+    ) {
+      const resolvedOrgId =
+        verifiedState.organizationId ||
+        (isValidUuid(userId) ? (await resolveValidOrganizationId(userId)) || userId : userId);
+      const destBase =
+        returnPath === '/admin'
+          ? '/admin'
+          : returnTo === 'setup'
+            ? '/setup/whatsapp'
+            : '/setup/whatsapp';
+      const destJoin = destBase.includes('?') ? '&' : '?';
+      const emptySuffix = candidateWabaChoices.length === 0 ? '&wabaChoices=0' : '';
+      const res = clearCookieAndRedirect(
+        `${appUrl}${destBase}${destJoin}selectWhatsApp=1${emptySuffix}`
+      );
+      if (candidateWabaChoices.length > 0) {
+        const encryptedChoices = encryptWhatsappWabaSelection({
+          userId: auth.session.user.id,
+          organizationId: resolvedOrgId,
+          wabas: candidateWabaChoices,
+        });
+        res.cookies.set(WHATSAPP_WABA_SELECTION_COOKIE, encryptedChoices, {
+          httpOnly: true,
+          sameSite: 'lax',
+          secure: process.env.NODE_ENV === 'production',
+          path: '/api/integrations/whatsapp',
+          maxAge: 600,
+        });
+      }
+      return res;
+    }
+
+    if (candidateWabaChoices.length === 1 && requestedChannel !== 'instagram' && requestedChannel !== 'catalog') {
+      waWabaId = candidateWabaChoices[0].wabaId;
+      waPhoneNumberId = candidateWabaChoices[0].phoneNumberId;
+      waDisplayPhone = candidateWabaChoices[0].displayPhoneNumber || null;
     }
 
     // Unified Login SUAT discovery via debug_token granular_scopes when no Page was returned
