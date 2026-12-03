@@ -289,7 +289,11 @@ export class AIOrchestrator {
               ? {
                   ...(event.metadata.sessionId ? { sessionId: event.metadata.sessionId } : {}),
                   senderIdentifier: event.metadata.senderIdentifier || candidatePhone || candidateEmail || null,
-                  externalUserId: event.metadata.senderIdentifier || null,
+                  externalUserId:
+                    event.metadata.externalUserId ||
+                    event.metadata.senderPsid ||
+                    event.metadata.senderIdentifier ||
+                    null,
                   recipientIgsid: event.metadata.recipientIgsid || null,
                 }
               : {},

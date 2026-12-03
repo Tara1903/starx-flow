@@ -9,6 +9,7 @@ import { supabase } from '../supabase';
 import { Conversation, Message, Lead } from '../../types/database';
 import { OutboundDispatcher } from './outboundDispatcher';
 import { isValidUuid, newUuid, resolveValidOrganizationId } from '../crm/organizationHelper';
+import { normalizeMetaRecipientId } from '../meta/windowStatus';
 
 export interface InboxFilterOptions {
   userId: string;
@@ -388,6 +389,10 @@ export class InboxService {
           if (ident?.external_user_id) {
             recipient = ident.external_user_id;
           }
+        }
+
+        if (recipient && (cached.channel === 'Messenger' || cached.channel === 'Instagram')) {
+          recipient = normalizeMetaRecipientId(cached.channel, recipient) || recipient;
         }
 
         if (recipient) {

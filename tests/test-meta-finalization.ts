@@ -793,6 +793,11 @@ async function main() {
     });
     assert.equal(evWithUid?.organizationId, 'org-with-uid');
     assert.equal(evWithUid?.userId, 'user-owner-123');
+
+    const { normalizeMetaRecipientId } = await import('../src/lib/meta/windowStatus');
+    assert.equal(normalizeMetaRecipientId('Messenger', '@fb_29122064524088814'), '29122064524088814');
+    assert.equal(normalizeMetaRecipientId('instagram', '@ig_17841400000000001'), '17841400000000001');
+    assert.equal(normalizeMetaRecipientId('Messenger', '29122064524088814'), '29122064524088814');
   });
 
   console.log('----------------------------------------------------------------');

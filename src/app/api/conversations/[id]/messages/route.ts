@@ -9,6 +9,7 @@ import { FacebookMessengerAdapter } from '@/lib/ingestion/adapters/facebookMesse
 import { InstagramAdapter } from '@/lib/integrations/instagram/instagramAdapter';
 import {
   computeMetaMessagingWindowStatus,
+  normalizeMetaRecipientId,
   type MetaMessagingWindowStatus,
 } from '@/lib/meta/windowStatus';
 import { isValidUuid, resolveValidOrganizationId } from '@/lib/crm/organizationHelper';
@@ -100,10 +101,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       }
 
       if (recipientChannelId && orgId && isValidUuid(orgId)) {
+        const normalizedChannelId = normalizeMetaRecipientId(channelLower, String(recipientChannelId)) || String(recipientChannelId);
         windowStatus =
           channelLower === 'messenger'
-            ? await new FacebookMessengerAdapter().getWindowStatus(orgId, String(recipientChannelId))
-            : await new InstagramAdapter().getWindowStatus(orgId, String(recipientChannelId));
+            ? await new FacebookMessengerAdapter().getWindowStatus(orgId, normalizedChannelId)
+            : await new InstagramAdapter().getWindowStatus(orgId, normalizedChannelId);
       }
 
       if (!windowStatus?.lastInboundAt) {

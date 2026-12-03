@@ -124,6 +124,7 @@ export class IngestionGateway {
           organizationId: targetOrgId || event.organizationId,
           attachments: message.attachments,
           rawPayload: message.rawPayload,
+          externalUserId: sender.externalUserId || undefined,
           senderIdentifier: sender.identifier,
         },
       });

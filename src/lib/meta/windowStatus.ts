@@ -72,3 +72,17 @@ export function computeMetaMessagingWindowStatus(params: {
     windowClosed: !isOpen && !humanAgentEligible,
   };
 }
+
+/**
+ * Strips synthetic handle prefixes (e.g. `@fb_`, `@ig_`) from stored Meta sender identifiers
+ * so Graph API sends and `customer_channel_windows` lookups match raw PSIDs / IGSIDs.
+ */
+export function normalizeMetaRecipientId(channel: string, rawId?: string | null): string | null {
+  if (!rawId) return null;
+  const trimmed = String(rawId).trim();
+  if (!trimmed) return null;
+  const lower = channel.toLowerCase();
+  if (lower === 'messenger') return trimmed.replace(/^@?fb_/i, '');
+  if (lower === 'instagram') return trimmed.replace(/^@?ig_/i, '');
+  return trimmed;
+}
