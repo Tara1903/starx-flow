@@ -19,6 +19,8 @@ const CandidateSchema = z.object({
   instagramHandle: z.string().trim().max(100).nullable().default(null),
   whatsappNumber: z.string().trim().max(50).nullable().default(null),
   aiSummary: z.string().trim().max(600).nullable().default(null),
+  enrichmentProvider: z.enum(['nvidia', 'gemini', 'website']).optional(),
+  businessServices: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
   fitScore: z.number().min(0).max(100).default(60),
   enrichmentStatus: z.enum(['raw', 'enriched', 'failed']).default('raw'),
   lat: z.number().nullable().default(null),
@@ -41,6 +43,10 @@ export async function POST(req: NextRequest) {
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
+    }
+
+    if (!auth.session.memberships?.some((membership) => membership.organization_id === auth.session.organizationId)) {
+      return apiErrorResponse(403, 'WORKSPACE_REQUIRED', 'Select a workspace before importing prospects.');
     }
 
     const body = await req.json().catch(() => null);

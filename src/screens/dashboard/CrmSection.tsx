@@ -46,6 +46,7 @@ import {
   CONSOLE_ROW,
 } from '@/lib/consoleSurface';
 import { cn } from '@/lib/utils';
+import { resolveClientOrganizationId } from '@/lib/crm/crmApi';
 
 const STATUS_BADGE: Record<Lead['status'], string> = {
   new: CONSOLE_BADGE_INFO,
@@ -126,6 +127,17 @@ export function CrmSection() {
 
   const user = useAuthStore((s) => s.user);
   const isAdmin = useAdminStore((s) => s.isAdmin);
+  const [finderScope, setFinderScope] = useState<{ userId: string; workspaceId: string } | null>(null);
+  const finderUserId = user?.id;
+  useEffect(() => {
+    if (activeTab !== 'finder' || !finderUserId) return;
+    let active = true;
+    void resolveClientOrganizationId(finderUserId).then((workspaceId) => {
+      if (active) setFinderScope(workspaceId ? { userId: finderUserId, workspaceId } : null);
+    }).catch(() => { if (active) setFinderScope(null); });
+    return () => { active = false; };
+  }, [activeTab, finderUserId]);
+  const finderWorkspaceId = finderScope?.userId === finderUserId ? finderScope?.workspaceId ?? null : null;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Add Customer Modal State (preserves Cancel & Klaus Schneider placeholder behavior)
@@ -678,7 +690,9 @@ export function CrmSection() {
 
       {activeTab === 'finder' && (
         <CrmLeadFinderView
-          results={finderResults}
+          key={finderWorkspaceId || 'finder-loading'}
+          workspaceId={finderWorkspaceId}
+          results={finderWorkspaceId ? finderResults : []}
           loading={finderLoading}
           locationLabel={finderLocationLabel}
           provider={finderProvider}

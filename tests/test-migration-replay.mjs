@@ -74,6 +74,33 @@ try {
   await db.query('insert into auth.users(id) values ($1)', [owner]);
   await db.query("insert into organizations(id, name, slug, plan) values ($1,'Quota fixture','quota-fixture','starter'), ($2,'Sibling','quota-sibling','starter')", [org, sibling]);
   await db.query("insert into organization_members(organization_id,user_id,role) values ($1,$3,'owner'),($2,$3,'owner')", [org, sibling, owner]);
+  const { rows: finderAdmission } = await db.query(
+    "select public.admit_lead_finder_search($1,$2,'starter',1,'finder-smoke') as status",
+    [org, owner],
+  );
+  assert.equal(finderAdmission[0].status, 'admitted');
+  for (const [key, status] of [['finder-smoke', 'duplicate'], ['finder-new', 'limit_reached']]) {
+    const { rows } = await db.query(
+      "select public.admit_lead_finder_search($1,$2,'starter',1,$3) as status",
+      [org, owner, key],
+    );
+    assert.equal(rows[0].status, status);
+  }
+  const { rows: [finderJob] } = await db.query(`
+    insert into receptionist_jobs
+      (organization_id, job_type, target_id, channel, recipient, status, scheduled_for, worker_id, claim_expires_at)
+    values ($1, 'lead_discovery', $2::text, 'web', $2::text, 'processing', now(), 'finder-worker', now() + interval '1 minute')
+    returning id
+  `, [org, owner]);
+  const completeFinder = async (workspace) => (await db.query(
+    "select public.complete_lead_discovery_job($1,$2,'finder-worker',$3::jsonb) as completed",
+    [finderJob.id, workspace, JSON.stringify({ candidates: [] })],
+  )).rows[0].completed;
+  assert.equal(await completeFinder(sibling), false);
+  assert.equal(await completeFinder(org), true);
+  assert.equal(await completeFinder(org), false);
+  console.log('Lead Finder admission and workspace- and lease-scoped job completion passed.');
+
   const admit = async (workspace, plan = 'starter') => {
     const { rows: [result] } = await db.query('select admit_workspace_web_chat($1,$2,$3,1) as status', [workspace, owner, plan]);
     return result.status;

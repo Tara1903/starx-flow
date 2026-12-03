@@ -508,7 +508,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
   },
 
   searchProspects: async (params) => {
-    set({ finderLoading: true, finderError: null });
+    set({ finderLoading: true, finderError: null, finderResults: [], finderLocationLabel: null, finderProvider: null });
     const res = await crmFetch<{
       candidates: LeadFinderCandidate[];
       locationLabel: string;
@@ -516,6 +516,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
     }>('/api/crm/finder/search', {
       method: 'POST',
       body: JSON.stringify(params),
+      idempotencyKey: makeIdemKey('finder-search'),
     });
 
     if (!res.ok || !res.data) {

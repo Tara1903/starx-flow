@@ -193,7 +193,7 @@ export async function processDueJobBatch(options?: {
           status: 'failed',
           error: processResult.error || 'Job execution failed',
         });
-        if (processResult.terminalFailure && !job.payload?.androidAlertType) {
+        if (processResult.terminalFailure && job.jobType !== 'lead_discovery' && !job.payload?.androidAlertType) {
           await queueAndroidAlert({
             organizationId: job.organizationId,
             entityId: job.targetId || job.id,

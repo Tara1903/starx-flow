@@ -157,6 +157,8 @@ export interface LeadFinderCandidate {
   aiSummary: string | null;
   fitScore: number;
   enrichmentStatus: 'raw' | 'enriched' | 'failed';
+  enrichmentProvider?: 'nvidia' | 'gemini' | 'website';
+  businessServices?: string[];
   lat: number | null;
   lon: number | null;
   alreadyInCrm: boolean;

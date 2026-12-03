@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckSquare,
   Globe,
@@ -15,6 +15,7 @@ import {
   Square,
   UserPlus,
 } from 'lucide-react';
+import { crmFetch } from '@/lib/crm/crmApi';
 import type { CrmPipeline, CrmSequence, LeadFinderCandidate } from '@/types/crm';
 import {
   CONSOLE_BADGE_INFO,
@@ -35,6 +36,7 @@ interface CrmLeadFinderViewProps {
   locationLabel: string | null;
   provider: string | null;
   error: string | null;
+  workspaceId: string | null;
   pipelines: CrmPipeline[];
   sequences: CrmSequence[];
   onSearch: (params: {
@@ -54,6 +56,14 @@ interface CrmLeadFinderViewProps {
   }) => Promise<{ importedCount: number; skippedDuplicates: number; error: string | null }>;
 }
 
+interface FinderJob {
+  id: string;
+  status: 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled';
+  scheduled_for: string;
+  last_error: string | null;
+  payload?: { result?: { candidates: LeadFinderCandidate[]; locationLabel: string } };
+}
+
 const QUICK_NICHES = [
   'Hair Salon',
   'Dental Clinic',
@@ -64,11 +74,12 @@ const QUICK_NICHES = [
 ];
 
 export function CrmLeadFinderView({
-  results,
+  results: interactiveResults,
   loading,
-  locationLabel,
+  locationLabel: interactiveLocation,
   provider,
   error,
+  workspaceId,
   pipelines,
   sequences,
   onSearch,
@@ -79,6 +90,60 @@ export function CrmLeadFinderView({
   const [country, setCountry] = useState('Germany');
   const [limit, setLimit] = useState(12);
   const [enrichWebsites, setEnrichWebsites] = useState(true);
+
+  const [scheduledFor, setScheduledFor] = useState('');
+  const [jobs, setJobs] = useState<FinderJob[]>([]);
+  const [jobError, setJobError] = useState<string | null>(null);
+  const [jobBusy, setJobBusy] = useState(false);
+  const [backgroundResult, setBackgroundResult] = useState<FinderJob['payload']>();
+  const results = backgroundResult?.result?.candidates ?? interactiveResults;
+  const locationLabel = backgroundResult?.result?.locationLabel ?? interactiveLocation;
+
+  const scopeHeaders: Record<string, string> = workspaceId ? { 'x-organization-id': workspaceId } : {};
+
+  async function loadJobs(signal?: AbortSignal) {
+    const result = await crmFetch<{ jobs: FinderJob[] }>('/api/crm/finder/search', { cache: 'no-store', signal, headers: scopeHeaders });
+    if (signal?.aborted) return;
+    if (!result.ok || !result.data) setJobError(result.error);
+    else setJobs(result.data.jobs);
+  }
+
+  useEffect(() => {
+    const jobRequest = new AbortController();
+    if (workspaceId) void loadJobs(jobRequest.signal);
+    return () => jobRequest.abort();
+  }, [workspaceId]);
+
+  async function scheduleSearch() {
+    const scheduledAt = new Date(scheduledFor);
+    if (!niche.trim() || !city.trim() || Number.isNaN(scheduledAt.getTime())) {
+      setJobError('Enter a business niche, city, and scheduled time.');
+      return;
+    }
+    setJobBusy(true);
+    setJobError(null);
+    const result = await crmFetch('/api/crm/finder/search', {
+      method: 'POST',
+      headers: scopeHeaders,
+      idempotencyKey: crypto.randomUUID(),
+      body: JSON.stringify({ niche, city, country, limit, enrichWebsites, scheduledFor: scheduledAt.toISOString() }),
+    });
+    if (result.ok) await loadJobs();
+    else setJobError(result.error);
+    setJobBusy(false);
+  }
+
+  async function loadJobResult(jobId: string) {
+    const result = await crmFetch<{ jobs: FinderJob[] }>(`/api/crm/finder/search?job=${encodeURIComponent(jobId)}`, { cache: 'no-store', headers: scopeHeaders });
+    const payload = result.data?.jobs[0]?.payload;
+    if (!payload?.result) {
+      setJobError(result.error || 'Search results are unavailable.');
+      return;
+    }
+    setSelectedIds(new Set());
+    setFeedback(null);
+    setBackgroundResult(payload);
+  }
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [defaultDealValue, setDefaultDealValue] = useState(950);
@@ -93,9 +158,10 @@ export function CrmLeadFinderView({
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!niche.trim() || !city.trim()) return;
+    if (!workspaceId || !niche.trim() || !city.trim()) return;
     setFeedback(null);
     setSelectedIds(new Set());
+    setBackgroundResult(undefined);
     await onSearch({
       niche: niche.trim(),
       city: city.trim(),
@@ -146,6 +212,12 @@ export function CrmLeadFinderView({
             (res.skippedDuplicates > 0 ? ` (${res.skippedDuplicates} already existed).` : '.')
         );
         setSelectedIds(new Set());
+        const selected = new Set(picked.map((candidate) => candidate.externalId));
+        setBackgroundResult((previous) => previous?.result ? ({
+          result: { ...previous.result, candidates: previous.result.candidates.map(
+            (candidate) => selected.has(candidate.externalId) ? { ...candidate, alreadyInCrm: true } : candidate,
+          ) },
+        }) : previous);
       }
     } finally {
       setImporting(false);
@@ -160,12 +232,12 @@ export function CrmLeadFinderView({
           <div>
             <h2 className="text-sm font-medium text-[#edf0ee]">Open Lead Finder & Web Enrichment</h2>
             <p className="text-xs text-[#8c9890] mt-0.5">
-              Discover verified local businesses and B2B prospects from OpenStreetMap, auto-crawl websites for emails and social handles, and score ICP fit at zero extra API cost.
+              Find local businesses in OpenStreetMap and use their public websites to extract business details.
             </p>
           </div>
-          {provider && (
+          {(provider || backgroundResult) && (
             <span className={CONSOLE_BADGE_INFO}>
-              Source: {provider === 'overpass' ? 'OpenStreetMap Overpass' : 'Nominatim Directory'}
+              Source: OpenStreetMap
             </span>
           )}
         </div>
@@ -218,7 +290,7 @@ export function CrmLeadFinderView({
           <div className="md:col-span-2 flex items-end">
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !workspaceId}
               className={cn(CONSOLE_BTN_PRIMARY, 'w-full h-[34px]')}
             >
               {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
@@ -258,6 +330,31 @@ export function CrmLeadFinderView({
         </div>
       </form>
 
+      <section className={cn(CONSOLE_PANEL, 'space-y-3')} aria-label="Scheduled Lead Finder searches">
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="space-y-1 text-xs text-[#a1aaa4]">
+            <span className="block">Run the search in the background</span>
+            <input type="datetime-local" value={scheduledFor} onChange={(event) => setScheduledFor(event.target.value)}
+              className={cn(CONSOLE_INPUT, 'px-3 py-2 text-xs')} />
+          </label>
+          <button type="button" className={CONSOLE_BTN_SECONDARY} onClick={() => void scheduleSearch()} disabled={jobBusy || !scheduledFor || !workspaceId}>
+            Schedule search
+          </button>
+          <button type="button" className={CONSOLE_BTN_SECONDARY} onClick={() => { setJobError(null); void loadJobs(); }}>
+            Refresh searches
+          </button>
+        </div>
+        {jobError && <p role="alert" className="text-xs text-[#f28b8e]">{jobError}</p>}
+        {jobs.length > 0 && <ul className="space-y-1 text-xs text-[#a1aaa4]">
+          {jobs.map((job) => <li key={job.id} className="flex flex-wrap items-center gap-2">
+            <span>{new Date(job.scheduled_for).toLocaleString()} · {job.status}</span>
+            {job.last_error && <span>{job.last_error}</span>}
+            {job.status === 'completed' && <button type="button" className={CONSOLE_BTN_SECONDARY}
+              onClick={() => { setJobError(null); void loadJobResult(job.id); }}>View results</button>}
+          </li>)}
+        </ul>}
+      </section>
+
       {error && (
         <div role="alert" className="rounded-xl bg-[#e5484d]/10 border border-[#e5484d]/25 px-4 py-3 text-xs text-[#f28b8e]">
           {error}
@@ -268,6 +365,10 @@ export function CrmLeadFinderView({
         <div className="rounded-xl bg-[#4cc38a]/12 border border-[#4cc38a]/25 px-4 py-3 text-xs text-[#4cc38a]">
           {feedback}
         </div>
+      )}
+
+      {backgroundResult?.result?.candidates.length === 0 && (
+        <p role="status" className="text-xs text-[#a1aaa4]">This scheduled search found no matching businesses.</p>
       )}
 
       {/* Results & Bulk Import Bar */}
@@ -385,6 +486,8 @@ export function CrmLeadFinderView({
                       {c.aiSummary && (
                         <p className="text-xs text-[#a1aaa4] mt-1 line-clamp-2">{c.aiSummary}</p>
                       )}
+                      {!!c.businessServices?.length && <p className="text-xs text-[#a1aaa4] mt-1">{c.businessServices.join(', ')}</p>}
+                      {c.enrichmentProvider === 'nvidia' && <p className="text-xs text-[#a1aaa4] mt-1">NVIDIA enrichment</p>}
 
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-[11px] text-[#8c9890]">
                         {c.address && (

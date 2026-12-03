@@ -198,48 +198,59 @@ export class DocumentParser {
         }
         break;
       }
+      if (!response?.ok) {
+        throw new Error(`Failed to fetch URL: HTTP ${response?.status || 0} ${response?.statusText || ''}`);
+      }
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('text/html') && !contentType.includes('text/plain')) {
+        throw new Error(`Unsupported content type: ${contentType}. Expected text/html or text/plain.`);
+      }
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error('Website returned an empty body.');
+      const decoder = new TextDecoder();
+      let bytes = 0;
+      let html = '';
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          bytes += value.byteLength;
+          if (bytes > this.MAX_URL_FETCH_BYTES) throw new Error('Web page content exceeds 2MB limit.');
+          html += decoder.decode(value, { stream: true });
+        }
+        html += decoder.decode();
+      } finally {
+        void reader.cancel().catch(() => {});
+        reader.releaseLock();
+      }
+
+      const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+      const title = titleMatch ? titleMatch[1].trim() : parsedUrl.hostname;
+
+      const text = html
+        .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, ' ')
+        .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, ' ')
+        .replace(/<noscript\b[^<]*(?:(?!<\/noscript>)<[^<]*)*<\/noscript>/gi, ' ')
+        .replace(/<svg\b[^<]*(?:(?!<\/svg>)<[^<]*)*<\/svg>/gi, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&amp;/gi, '&')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&quot;/gi, '"')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      return {
+        finalUrl: currentUrl,
+        hostname: parsedUrl.hostname,
+        html,
+        text,
+        title,
+      };
     } finally {
       clearTimeout(timeout);
     }
-
-    if (!response || !response.ok) {
-      throw new Error(`Failed to fetch URL: HTTP ${response?.status || 0} ${response?.statusText || ''}`);
-    }
-
-    const contentType = response.headers.get('content-type') || '';
-    if (!contentType.includes('text/html') && !contentType.includes('text/plain')) {
-      throw new Error(`Unsupported content type: ${contentType}. Expected text/html or text/plain.`);
-    }
-
-    const html = await response.text();
-    if (html.length > this.MAX_URL_FETCH_BYTES) {
-      throw new Error('Web page content exceeds 2MB limit.');
-    }
-
-    const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
-    const title = titleMatch ? titleMatch[1].trim() : parsedUrl.hostname;
-
-    const text = html
-      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, ' ')
-      .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, ' ')
-      .replace(/<noscript\b[^<]*(?:(?!<\/noscript>)<[^<]*)*<\/noscript>/gi, ' ')
-      .replace(/<svg\b[^<]*(?:(?!<\/svg>)<[^<]*)*<\/svg>/gi, ' ')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/&nbsp;/gi, ' ')
-      .replace(/&amp;/gi, '&')
-      .replace(/&lt;/gi, '<')
-      .replace(/&gt;/gi, '>')
-      .replace(/&quot;/gi, '"')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-    return {
-      finalUrl: currentUrl,
-      hostname: parsedUrl.hostname,
-      html,
-      text,
-      title,
-    };
   }
 
   /**

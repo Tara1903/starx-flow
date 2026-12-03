@@ -18,7 +18,8 @@ export type ReceptionistJobType =
   | 'delayed_notification'
   | 'review_request'
   | 'winback_followup'
-  | 'agent_execution';
+  | 'agent_execution'
+  | 'lead_discovery';
 
 export type ReceptionistChannel = 
   | 'whatsapp' 
@@ -444,6 +445,16 @@ export class ReceptionistJobScheduler {
 
     let suppressed = false;
     try {
+      if (job.jobType === 'lead_discovery') {
+        const { executeFinderSearch, FinderSearchSchema } = await import('../crm/finderSearch');
+        const query = FinderSearchSchema.parse(job.payload);
+        const result = await executeFinderSearch(query, job.organizationId, job.targetId, `finder-job:${job.id}`, true);
+        const { data, error } = await supabaseAdmin.rpc('complete_lead_discovery_job', {
+          p_job_id: job.id, p_workspace_id: job.organizationId, p_worker_id: workerId, p_result: result,
+        });
+        if (error || data !== true) throw new Error('Discovery results could not be saved under the current job lease.');
+        return { success: true, completed: true };
+      }
       if (job.jobType === 'agent_execution') {
         const { data: agent, error: agentError } = await supabaseAdmin.from('agents')
           .select('id,user_id,organization_id,role,name,is_active,system_prompt,permissions,knowledge_categories,max_execution_steps,require_human_approval')
