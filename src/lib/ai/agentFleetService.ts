@@ -118,7 +118,7 @@ const PERMISSION_TOOL_MAP: Record<string, ToolName[]> = {
 const ALWAYS_ALLOWED_SAFE_TOOLS: ToolName[] = ['lookupCustomer', 'escalateToHuman'];
 
 export function mapPermissionsToAllowedTools(permissions: string[] | undefined): ToolName[] | undefined {
-  if (!Array.isArray(permissions) || permissions.length === 0) return undefined;
+  if (!Array.isArray(permissions)) return undefined;
   if (permissions.includes('*')) return undefined;
 
   const allowed = new Set<ToolName>(ALWAYS_ALLOWED_SAFE_TOOLS);

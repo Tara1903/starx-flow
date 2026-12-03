@@ -45,6 +45,10 @@ async function main() {
   const finderSearchRoute = await import('../src/app/api/crm/finder/search/route');
 
   await check('mapPermissionsToAllowedTools enforces granular agent permissions', () => {
+    const noPermissions = mapPermissionsToAllowedTools([]);
+    assert.deepEqual(noPermissions, ['lookupCustomer', 'escalateToHuman']);
+    assert(!noPermissions?.includes('bookAppointment'), 'Empty permissions must never mean unrestricted tools');
+
     const readOnly = mapPermissionsToAllowedTools(['read_knowledge', 'flag_for_human']);
     assert(readOnly);
     assert(readOnly.includes('lookupCustomer'));
