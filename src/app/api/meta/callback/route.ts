@@ -354,6 +354,26 @@ export async function GET(request: NextRequest) {
       waDisplayPhone = candidateWabaChoices[0].displayPhoneNumber || null;
     }
 
+    // Unified Login SUAT discovery: first inspect `/me/assigned_instagram_accounts`, then fallback to `debug_token`
+    if (!igAccountId) {
+      try {
+        const assignedIgRes = await fetch(
+          `https://graph.facebook.com/${graphVer}/me/assigned_instagram_accounts?fields=id,username,name`,
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        );
+        if (assignedIgRes.ok) {
+          const assignedIgData = await assignedIgRes.json();
+          const firstAssigned = Array.isArray(assignedIgData?.data) ? assignedIgData.data[0] : null;
+          if (firstAssigned?.id) {
+            igAccountId = String(firstAssigned.id);
+            igUsername = firstAssigned.username ? String(firstAssigned.username) : igUsername;
+          }
+        }
+      } catch (assignedErr) {
+        console.warn('[MetaCallback] Unified assigned_instagram_accounts discovery warning:', assignedErr);
+      }
+    }
+
     // Unified Login SUAT discovery via debug_token granular_scopes when no Page was returned
     if (!igAccountId) {
       try {
