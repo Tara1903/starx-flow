@@ -21,7 +21,7 @@ export function IndustryPageClient({ data }: { data: IndustryData }) {
         title={
           <>
             StarX Flow for{" "}
-            <span className="sx-serif-italic">{data.name}.</span>
+            <span className="text-[#34D399]">{data.name}.</span>
           </>
         }
         lead={data.aiSolutions[0]?.description || data.heroSubtitle}

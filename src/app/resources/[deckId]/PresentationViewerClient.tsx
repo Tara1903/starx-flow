@@ -724,7 +724,7 @@ export function PresentationViewerClient() {
   };
 
   return (
-    <div className="flow-deck pt-32 lg:pt-36 pb-12 min-h-screen bg-canvas text-ink flex flex-col justify-between relative overflow-hidden" ref={viewerRef}>
+    <div className="flow-deck pt-8 sm:pt-28 lg:pt-32 pb-20 sm:pb-12 min-h-screen bg-[#010B06] text-[#FAFAFA] flex flex-col justify-between relative overflow-hidden" ref={viewerRef} data-optical-capture="box">
       {/* Dynamic Slide Background emerald glow */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         <div

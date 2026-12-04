@@ -4,7 +4,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 export default function NotFound() {
   return (
     <section
-      className="min-h-[75vh] flex items-center bg-[#010B06] text-[#FAFAFA] pt-28 pb-20"
+      className="min-h-[75vh] flex items-center bg-[#010B06] text-[#FAFAFA] pt-10 sm:pt-28 pb-20"
       data-optical-capture="box"
     >
       <div className="sx-wrap max-w-2xl space-y-6">
@@ -14,7 +14,7 @@ export default function NotFound() {
         </div>
         <h1 className="sx-display-lg" data-optical-capture="text">
           This page is not at{" "}
-          <span className="sx-serif-italic">this address.</span>
+          <span className="text-[#A4C7B5] font-normal">this address.</span>
         </h1>
         <p className="sx-lead" data-optical-capture="text">
           The link may have moved or been updated. Return to the homepage or explore the StarX Flow platform overview.

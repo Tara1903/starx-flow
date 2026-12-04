@@ -88,7 +88,7 @@ export default function AIAutomationPage() {
         title={
           <>
             Automate repeatable work{" "}
-            <span className="sx-serif-italic">without losing oversight.</span>
+            <span className="text-[#A4C7B5] font-normal">without losing oversight.</span>
           </>
         }
         lead="Unify customer intake, live calendar scheduling, CRM updates, and post-visit follow-up inside one workspace where staff remain in command."

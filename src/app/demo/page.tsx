@@ -68,7 +68,7 @@ export default function DemoPage() {
       <JsonLd data={webPageSchema(getCanonicalUrl("/demo"), title, description)} />
 
       <section
-        className="pt-28 sm:pt-36 pb-20 sm:pb-28 bg-[#010B06]"
+        className="pt-8 sm:pt-28 lg:pt-32 pb-16 sm:pb-24 bg-[#010B06]"
         data-optical-capture="box"
         style={{
           backgroundImage:
@@ -83,7 +83,7 @@ export default function DemoPage() {
             </div>
             <h1 className="sx-display-xl" data-optical-capture="text">
               See your operations{" "}
-              <span className="sx-serif-italic">in intelligent flow.</span>
+              <span className="text-[#A4C7B5] font-normal">in live flow.</span>
             </h1>
             <p className="sx-lead" data-optical-capture="text">
               Share your business profile and primary workflow goal. Our team will contact you via your preferred channel to walk through StarX Flow live.

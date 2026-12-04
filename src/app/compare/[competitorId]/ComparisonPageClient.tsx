@@ -14,7 +14,7 @@ export function ComparisonPageClient({ data }: { data: ComparisonData }) {
         title={
           <>
             StarX Flow compared to{" "}
-            <span className="sx-serif-italic">{data.competitor}.</span>
+            <span className="text-[#A4C7B5] font-normal">{data.competitor}.</span>
           </>
         }
         lead={`Compare the architectural scope, scheduling model, AI capabilities, and pricing structure of StarX Flow and ${data.competitor}.`}

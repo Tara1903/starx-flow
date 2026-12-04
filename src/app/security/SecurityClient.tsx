@@ -34,10 +34,11 @@ export function SecurityClient() {
     <div className="sx-surface-obsidian">
       <PublicHero
         section="Security & Privacy"
+        align="center"
         title={
           <>
             Tenant isolation and{" "}
-            <span className="sx-serif-italic">workspace control.</span>
+            <span className="text-[#A4C7B5] font-normal">workspace control.</span>
           </>
         }
         lead="How StarX Flow enforces data boundaries, encrypts credentials and intake submissions, and keeps human operators in command."

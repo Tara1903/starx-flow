@@ -62,7 +62,7 @@ export function ProductClient() {
         title={
           <>
             The Business OS from{" "}
-            <span className="sx-serif-italic">enquiry to outcome.</span>
+            <span className="text-[#A4C7B5] font-normal">enquiry to outcome.</span>
           </>
         }
         lead="StarX Flow bridges the gap between customer conversations and back-office execution. Explore how a single request moves across your inbox, AI workforce, CRM, and calendar."
@@ -78,7 +78,7 @@ export function ProductClient() {
             </div>
             <h2 className="sx-display-lg" data-optical-capture="text">
               Four connected layers,{" "}
-              <span className="sx-serif-italic">one shared data model.</span>
+              <span className="text-[#A4C7B5] font-normal">one shared data model.</span>
             </h2>
             <p className="sx-body" data-optical-capture="text">
               Every module reads from and writes to the same tenant-isolated workspace, eliminating brittle third-party glue between messaging, CRM, and scheduling.

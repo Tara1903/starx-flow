@@ -88,7 +88,7 @@ export default function AIAgentsPage() {
         title={
           <>
             Specialist AI workers with a{" "}
-            <span className="sx-serif-italic">defined remit.</span>
+            <span className="text-[#A4C7B5] font-normal">defined remit.</span>
           </>
         }
         lead="Assign each AI worker clear instructions, grounded workspace knowledge, and strict tool permissions. Validate multi-turn behavior in the isolated Playground before going live."

@@ -92,7 +92,7 @@ export default function BusinessWorkflowAutomationPage() {
         title={
           <>
             Design every operational{" "}
-            <span className="sx-serif-italic">handoff.</span>
+            <span className="text-[#A4C7B5] font-normal">handoff.</span>
           </>
         }
         lead="Configure trigger, condition, and action workflows across customer messages, bookings, CRM stages, and team tasks—with inspectable execution traces."

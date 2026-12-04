@@ -51,7 +51,7 @@ export default function WhatsAppAutomation() {
         title={
           <>
             A booking request in{" "}
-            <span className="sx-serif-italic">WhatsApp.</span>
+            <span className="text-[#34D399]">WhatsApp.</span>
           </>
         }
         lead="See how an authorized business coordinates an incoming messaging request across its Unified Inbox, CRM, and calendar."

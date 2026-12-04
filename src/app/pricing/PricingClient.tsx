@@ -59,10 +59,11 @@ export function PricingClient() {
     <div className="sx-surface-obsidian">
       <PublicHero
         section="Pricing"
+        align="center"
         title={
           <>
             Flat subscriptions.{" "}
-            <span className="sx-serif-italic">Zero booking commissions.</span>
+            <span className="text-[#34D399]">Zero booking commissions.</span>
           </>
         }
         lead="Predictable USD plans sized for solo practitioners, growing multi-staff teams, and multi-location service groups."

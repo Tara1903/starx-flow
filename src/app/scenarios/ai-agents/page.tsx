@@ -53,7 +53,7 @@ export default function AIAgentsScenario() {
         title={
           <>
             An AI assistant for{" "}
-            <span className="sx-serif-italic">service enquiries.</span>
+            <span className="text-[#34D399]">service enquiries.</span>
           </>
         }
         lead="See how a configured AI worker handles an incoming enquiry, checks calendar availability, and hands off edge cases to a teammate."

@@ -87,10 +87,11 @@ export function IntegrationsClient() {
     <div className="sx-surface-obsidian">
       <PublicHero
         section="Integrations Directory"
+        align="center"
         title={
           <>
             Connected to the tools{" "}
-            <span className="sx-serif-italic">you already run.</span>
+            <span className="text-[#A4C7B5] font-normal">you already run.</span>
           </>
         }
         lead="Explore supported customer channels, calendar synchronization providers, AI runtimes, and subscription billing infrastructure."

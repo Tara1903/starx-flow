@@ -42,7 +42,7 @@ export function HowItWorksClient() {
         title={
           <>
             Follow a customer request{" "}
-            <span className="sx-serif-italic">end to end.</span>
+            <span className="text-[#A4C7B5] font-normal">end to end.</span>
           </>
         }
         lead="Inspect how StarX Flow ingests inbound messages, grounds AI workers in workspace knowledge, checks live calendars, and hands control to your team."

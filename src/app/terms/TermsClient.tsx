@@ -6,7 +6,7 @@ import { SUPPORT_EMAIL, getSupportMailto } from "@/lib/support";
 
 export function TermsClient() {
   return (
-    <div className="sx-surface-obsidian pt-28 sm:pt-36 pb-20 min-h-screen relative z-10 overflow-hidden" data-optical-capture="box">
+    <div className="sx-surface-obsidian pt-8 sm:pt-28 lg:pt-32 pb-20 min-h-screen relative z-10 overflow-hidden" data-optical-capture="box">
       <div className="sx-wrap-narrow relative z-10">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="mb-8 text-xs font-mono text-[#A4C7B5] uppercase tracking-widest flex items-center gap-2">
@@ -21,7 +21,7 @@ export function TermsClient() {
             <span>Merchant Operating Agreement</span>
           </div>
           <h1 className="sx-display-lg" data-optical-capture="text">
-            Terms of <span className="sx-serif-italic">Service</span>
+            Terms of <span className="text-[#A4C7B5] font-normal">Service</span>
           </h1>
           <p className="text-[#A4C7B5] font-mono text-xs" data-optical-capture="text">Last updated: December 2, 2026 • Effective upon account creation</p>
         </div>

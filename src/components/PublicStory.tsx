@@ -7,6 +7,7 @@ export function PublicHero({
   title,
   lead,
   aside,
+  align = "left",
   primaryCta = { label: "Start 14-day evaluation", href: "/signup" },
   secondaryCta = { label: "Request a demo", href: "/demo" },
   showActions = true,
@@ -15,13 +16,15 @@ export function PublicHero({
   title: ReactNode;
   lead: string;
   aside?: ReactNode;
+  align?: "left" | "center";
   primaryCta?: { label: string; href: string };
   secondaryCta?: { label: string; href: string };
   showActions?: boolean;
 }) {
+  const isCentered = !aside && align === "center";
   return (
     <header
-      className="relative overflow-hidden border-b border-[#0D4729]/70 bg-[#010B06] pt-28 sm:pt-36 pb-16 sm:pb-24"
+      className="relative overflow-hidden border-b border-[#0D4729]/70 bg-[#010B06] pt-8 sm:pt-28 lg:pt-32 pb-14 sm:pb-22"
       data-optical-capture="box"
       style={{
         backgroundImage:
@@ -33,22 +36,24 @@ export function PublicHero({
           className={
             aside
               ? "grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center"
-              : "max-w-4xl"
+              : isCentered
+                ? "max-w-4xl mx-auto text-center"
+                : "max-w-4xl"
           }
         >
-          <div className={aside ? "lg:col-span-6 space-y-6" : "space-y-6"}>
-            <div className="sx-eyebrow" data-optical-capture="text">
+          <div className={aside ? "lg:col-span-6 space-y-6" : isCentered ? "space-y-6 flex flex-col items-center" : "space-y-6"}>
+            <div className={`sx-eyebrow ${isCentered ? "justify-center" : ""}`} data-optical-capture="text">
               <span className="sx-eyebrow-rule" />
               <span>{section}</span>
             </div>
             <h1 className="sx-display-xl" data-optical-capture="text">
               {title}
             </h1>
-            <p className="sx-lead" data-optical-capture="text">
+            <p className={`sx-lead ${isCentered ? "mx-auto" : ""}`} data-optical-capture="text">
               {lead}
             </p>
             {showActions && (
-              <div className="flex flex-wrap items-center gap-4 pt-1">
+              <div className={`flex flex-wrap items-center gap-4 pt-1 ${isCentered ? "justify-center" : ""}`}>
                 <Link href={primaryCta.href} className="sx-cta-primary">
                   <span>{primaryCta.label}</span>
                   <ArrowUpRight size={16} />

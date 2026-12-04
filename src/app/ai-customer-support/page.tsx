@@ -88,7 +88,7 @@ export default function AICustomerSupportPage() {
         title={
           <>
             One conversation,{" "}
-            <span className="sx-serif-italic">shared team context.</span>
+            <span className="text-[#A4C7B5] font-normal">shared team context.</span>
           </>
         }
         lead="Receive inbound requests, inspect AI-suggested responses grounded in your policies, and hand threads to a teammate with a single click."

@@ -99,10 +99,11 @@ export function FeaturesClient() {
     <div className="sx-surface-obsidian">
       <PublicHero
         section="Capabilities"
+        align="center"
         title={
           <>
             Every capability inside the{" "}
-            <span className="sx-serif-italic">Business OS.</span>
+            <span className="text-[#34D399]">Business OS.</span>
           </>
         }
         lead="Explore the customer communication, AI workforce, automation, and operational tools included in a StarX Flow workspace."

@@ -88,7 +88,7 @@ export default function WhatsAppAIChatbotPage() {
         title={
           <>
             Coordinate bookings inside{" "}
-            <span className="sx-serif-italic">the thread.</span>
+            <span className="text-[#34D399]">the thread.</span>
           </>
         }
         lead="Work with eligible WhatsApp Business accounts to triage customer enquiries, transcribe voice notes, and coordinate calendar availability—subject to Meta approval and workspace permissions."

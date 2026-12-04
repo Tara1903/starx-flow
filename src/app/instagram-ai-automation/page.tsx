@@ -88,7 +88,7 @@ export default function InstagramAIAutomationPage() {
         title={
           <>
             Turn Instagram DMs into{" "}
-            <span className="sx-serif-italic">structured conversations.</span>
+            <span className="text-[#34D399]">structured conversations.</span>
           </>
         }
         lead="Receive eligible professional-account messages inside your Unified Inbox with AI draft assistance and human takeover. Availability depends on Meta authorization and app review approval."

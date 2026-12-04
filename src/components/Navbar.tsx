@@ -55,29 +55,42 @@ const groupKeys = Object.keys(siteGroups) as Group[];
 const obsidianNavGlass: OpticalMaterial = {
   ...opticalMaterials["Crystal Glass"],
   absorption: "obsidian-black",
-  ior: 1.54,
-  thickness: 40,
+  ior: 1.45,
+  thickness: 15,
   density: 0.14,
-  roughness: 0.055,
-  transmission: 0.91,
-  reflection: 1.05,
-  curvature: 0.58,
-  dispersion: 0.012,
-  refraction: 2.3,
+  roughness: 0.085,
+  transmission: 0.86,
+  reflection: 0.36,
+  curvature: 0.17,
+  lighting: 0.48,
+  environment: 0.34,
+  dispersion: 0.005,
+  refraction: 1.5,
 };
 
 const dropdownGlass: OpticalMaterial = {
   ...opticalMaterials["Frosted Liquid"],
   absorption: "obsidian-black",
-  ior: 1.5,
-  thickness: 44,
-  density: 0.36,
-  roughness: 0.26,
-  transmission: 0.84,
-  reflection: 0.88,
-  curvature: 0.32,
-  dispersion: 0.006,
-  refraction: 1.65,
+  ior: 1.45,
+  thickness: 24,
+  density: 0.38,
+  roughness: 0.3,
+  transmission: 0.62,
+  reflection: 0.38,
+  curvature: 0.16,
+  lighting: 0.46,
+  environment: 0.3,
+  dispersion: 0.003,
+  refraction: 1.38,
+};
+
+const navLighting = {
+  key: 0.42,
+  rim: 0.48,
+  bounce: 0.14,
+  ambient: 0.36,
+  azimuth: -0.58,
+  caustics: 0.0,
 };
 
 export function DocumentCapture({ target = "main-content" }: { target?: string }) {
@@ -363,7 +376,13 @@ function SiteMenu({
 
 export function Navbar() {
   const [open, setOpen] = useState<Group | "Menu" | null>(null);
-  const settings = useMemo(() => ({ layerLimit: 4 }), []);
+  const settings = useMemo(
+    () => ({
+      layerLimit: 4,
+      lighting: navLighting,
+    }),
+    []
+  );
 
   return (
     <OpticalScene

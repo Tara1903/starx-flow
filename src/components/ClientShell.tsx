@@ -102,6 +102,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
           <main
             id="main-content"
             aria-label="Main content"
+            data-optical-capture={showNavbar ? 'box' : undefined}
             className={
               isPublicMarketing
                 ? 'sx-public-shell relative z-10 flex-1 flex flex-col'
