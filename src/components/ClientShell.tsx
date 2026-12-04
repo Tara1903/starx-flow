@@ -32,7 +32,9 @@ const DemoModal = dynamic(
 
 export function ClientShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const isOpticalStudio = pathname === '/optical-studio';
   const isAppRoute =
+    isOpticalStudio ||
     pathname?.startsWith('/setup') ||
     pathname?.startsWith('/dashboard') ||
     pathname?.startsWith('/admin');
@@ -43,7 +45,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   const isHomePage = pathname === '/';
   const showNavbar = !isAppRoute;
   const showGlobalChrome = !isAppRoute && !isHomePage;
-  const showMobileBottomNav = !isAuthRoute;
+  const showMobileBottomNav = !isAuthRoute && !isOpticalStudio;
 
   const isSignupOpen = useUIStore((state) => state.isSignupOpen);
   const closeSignup = useUIStore((state) => state.closeSignup);
@@ -113,7 +115,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
               {isDemoOpen && <DemoModal onClose={closeDemo} />}
             </AnimatePresence>
             <ToastViewport />
-            {!isHomePage && <ConsentBanner />}
+            {!isHomePage && !isOpticalStudio && <ConsentBanner />}
           </>
         )}
         </CursorProvider>

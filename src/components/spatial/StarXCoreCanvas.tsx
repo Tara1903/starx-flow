@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { createSpatialRenderer } from "@/lib/optical/webgl";
 
 export function StarXCoreCanvas() {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -11,14 +12,18 @@ export function StarXCoreCanvas() {
     const container = mountRef.current;
     if (!container || window.innerWidth < 768 || container.clientWidth === 0) return;
 
-    // Check WebGL support
+    let renderer: THREE.WebGLRenderer;
     try {
-      const testCanvas = document.createElement("canvas");
-      const gl = testCanvas.getContext("webgl") || testCanvas.getContext("experimental-webgl");
-      if (!gl) {
+      const supported = createSpatialRenderer(
+        document.createElement("canvas"),
+        { alpha: true, antialias: true, powerPreference: "high-performance" },
+        { alpha: true, antialias: true },
+      );
+      if (!supported) {
         setWebGLSupported(false);
         return;
       }
+      renderer = supported.renderer;
     } catch {
       setWebGLSupported(false);
       return;
@@ -40,11 +45,6 @@ export function StarXCoreCanvas() {
     camera.position.set(0, 0.8, 24);
     camera.lookAt(0, 0, 0);
 
-    const renderer = new THREE.WebGLRenderer({
-      alpha: true,
-      antialias: true,
-      powerPreference: "high-performance",
-    });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;

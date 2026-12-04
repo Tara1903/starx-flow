@@ -4,6 +4,8 @@ import { cn } from "../../lib/utils";
 import { motion, HTMLMotionProps, useReducedMotion } from "motion/react";
 import { Loader2 } from "lucide-react";
 import { useMagneticPull } from "../../cursor/MagneticElement";
+import { useOpticalSurface } from "../optical/OpticalContext";
+import type { OpticalPreset } from "@/lib/optical/materials";
 import type { CursorButtonVariant, MagneticStrengthLevel } from "../../cursor/cursorTypes";
 
 export interface GlassButtonProps extends Omit<HTMLMotionProps<"button">, "children"> {
@@ -13,6 +15,7 @@ export interface GlassButtonProps extends Omit<HTMLMotionProps<"button">, "child
   magneticStrength?: MagneticStrengthLevel;
   isLoading?: boolean;
   loadingText?: string;
+  opticalMaterial?: OpticalPreset;
   children?: React.ReactNode;
 }
 
@@ -25,6 +28,7 @@ export const GlassButton = forwardRef<HTMLButtonElement, GlassButtonProps>(
       magneticStrength,
       isLoading = false,
       loadingText,
+      opticalMaterial,
       className,
       children,
       disabled,
@@ -35,6 +39,7 @@ export const GlassButton = forwardRef<HTMLButtonElement, GlassButtonProps>(
     const prefersReduced = useReducedMotion();
     const isBlocked = Boolean(disabled || isLoading);
     const localRef = useRef<HTMLButtonElement | null>(null);
+    const optical = useOpticalSurface(localRef, opticalMaterial ? { material: opticalMaterial, shape: "capsule", layer: 3, interactive: !isBlocked } : null);
 
     const resolvedStrength: MagneticStrengthLevel =
       magneticStrength ?? (magnetic ? "medium" : "none");
@@ -94,9 +99,10 @@ export const GlassButton = forwardRef<HTMLButtonElement, GlassButtonProps>(
         data-cursor-spotlight={isBlocked ? undefined : "button"}
         data-cursor-disabled={isBlocked ? "true" : undefined}
         data-cursor-magnetic={isMagneticActive ? resolvedStrength : undefined}
+        data-optical-surface={optical ? "" : undefined}
         whileHover={prefersReduced || isBlocked ? undefined : { y: -1 }}
         whileTap={prefersReduced || isBlocked ? undefined : { scale: 0.97, y: 1 }}
-        className={cn(baseClasses, variants[variant], sizes[size], className)}
+        className={cn(baseClasses, optical ? "optical-button" : variants[variant], sizes[size], className)}
         {...props}
       >
         {isLoading && <Loader2 className="w-4 h-4 animate-spin flex-shrink-0" />}
