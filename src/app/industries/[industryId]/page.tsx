@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { Metadata } from 'next';
 import { SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
 import { IndustryPageClient } from './IndustryPageClient';
@@ -88,6 +89,7 @@ export default async function IndustryPage({ params }: Props) {
   const { industryId } = await params;
   const data = industryData[industryId];
 
+  if (!data) notFound();
   const schemas: Record<string, unknown>[] = [];
 
   if (data) {
@@ -136,7 +138,7 @@ export default async function IndustryPage({ params }: Props) {
       {schemas.map((schema, index) => (
         <JsonLd key={index} data={schema} />
       ))}
-      <IndustryPageClient />
+      <IndustryPageClient data={data!} />
     </>
   );
 }

@@ -6,37 +6,27 @@ import { SUPPORT_EMAIL, getSupportMailto } from "@/lib/support";
 
 export function TermsClient() {
   return (
-    <div className="pt-32 lg:pt-40 pb-20 min-h-screen relative z-10 bg-canvas text-ink overflow-hidden">
-      {/* Background Emerald Ambient Glow */}
-      <div
-        aria-hidden="true"
-        className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(ellipse at 50% 10%, rgba(40, 223, 160, 0.16) 0%, rgba(16, 185, 129, 0.05) 50%, transparent 80%)",
-        }}
-      />
-
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 relative z-10">
+    <div className="sx-surface-obsidian pt-28 sm:pt-36 pb-20 min-h-screen relative z-10 overflow-hidden" data-optical-capture="box">
+      <div className="sx-wrap-narrow relative z-10">
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="mb-8 text-xs font-mono text-ink-secondary/70 uppercase tracking-widest flex items-center gap-2">
-          <Link href="/" className="hover:text-emerald-400 transition-colors">Home</Link>
+        <nav aria-label="Breadcrumb" className="mb-8 text-xs font-mono text-[#A4C7B5] uppercase tracking-widest flex items-center gap-2">
+          <Link href="/" className="hover:text-[#34D399] transition-colors">Home</Link>
           <span>/</span>
-          <span className="text-emerald-300">Terms of Service</span>
+          <span className="text-[#D6F7E8]">Terms of Service</span>
         </nav>
 
-        <div className="mb-14">
-          <div className="spatial-pill-badge mb-6">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
-            Merchant Operating Agreement
+        <div className="mb-12 space-y-4">
+          <div className="sx-eyebrow" data-optical-capture="text">
+            <span className="sx-eyebrow-rule" />
+            <span>Merchant Operating Agreement</span>
           </div>
-          <h1 className="font-editorial text-4xl md:text-6xl font-bold tracking-tight text-white mb-4">
-            Terms of <span className="text-gradient-emerald">Service</span>
+          <h1 className="sx-display-lg" data-optical-capture="text">
+            Terms of <span className="sx-serif-italic">Service</span>
           </h1>
-          <p className="text-ink-secondary font-mono text-xs">Last updated: December 2, 2026 • Effective upon account creation</p>
+          <p className="text-[#A4C7B5] font-mono text-xs" data-optical-capture="text">Last updated: December 2, 2026 • Effective upon account creation</p>
         </div>
 
-        <div className="glass-panel p-8 md:p-14 rounded-[2.5rem] border-emerald-400/25 shadow-[0_20px_50px_rgba(0,0,0,0.8),0_0_25px_rgba(40,223,160,0.1)]">
+        <div className="rounded-2xl border border-[#0D4729] bg-[#02110A] p-7 sm:p-12" data-optical-capture="box">
           <div className="space-y-12">
             <section>
               <h2 className="font-editorial text-2xl md:text-3xl font-bold text-white mb-4">1. Acceptance of Terms</h2>

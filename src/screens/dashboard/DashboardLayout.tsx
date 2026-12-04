@@ -38,7 +38,7 @@ const TeamSection = React.lazy(() => import("./TeamSection").then(m => ({ defaul
 const OrdersSection = React.lazy(() => import("./OrdersSection").then(m => ({ default: m.OrdersSection })));
 const KnowledgeSection = React.lazy(() => import("./KnowledgeSection").then(m => ({ default: m.KnowledgeSection })));
 
-export function DashboardLayout() {
+export function DashboardLayout({ canManageBilling }: { canManageBilling?: boolean } = {}) {
   const prefersReduced = useReducedMotion();
   const activeSection = useDashboardStore((s) => s.activeSection);
   const setActiveSection = useDashboardStore((s) => s.setActiveSection);
@@ -114,7 +114,7 @@ export function DashboardLayout() {
       case "channels":
         return <ChannelsSection onOpenIntegration={handleOpenIntegration} />;
       case "settings":
-        return <SettingsSection />;
+        return <SettingsSection isBillingAdmin={canManageBilling} />;
       case "workflow_editor":
         return <WorkflowEditor />;
       case "agents":

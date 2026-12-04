@@ -25,12 +25,12 @@ interface RefractiveNavigationProps {
   children?: ReactNode;
 }
 
-const navigationMaterial: OpticalMaterial = {
+export const navigationMaterial: OpticalMaterial = {
   ...opticalMaterials["Crystal Glass"], thickness: 42, curvature: 0.54, density: 0.21,
   roughness: 0.08, transmission: 0.87, refraction: 2.25,
 };
 
-function ActiveIndicator({ id }: { id: string }) {
+export function ActiveIndicator({ id }: { id: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const scene = useOpticalScene();
   const optical = useOpticalSurface(ref, { material: "Optical Mist", shape: "capsule", layer: 4, elevation: 38 });

@@ -14,9 +14,9 @@ export default function OTPVerifyDemoPage() {
   const [resendCooldown, setResendCooldown] = useState(45);
 
   const simulateVerification = async (codeToTest?: string) => {
-    const full = (codeToTest || otpChars.join("")).replace(/\D/g, "");
+    const full = (codeToTest || otpChars.join("")).toUpperCase().replace(/[^23456789ABCDEFGHJKMNPQRSTUVWXYZ]/g, "");
     if (full.length !== 8) {
-      setSubmitError("Please enter all 8 digits.");
+      setSubmitError("Please enter all 8 characters.");
       return;
     }
 
@@ -45,16 +45,16 @@ export default function OTPVerifyDemoPage() {
 
   const simulateValid = () => {
     handleReset();
-    const digits = ["1", "2", "3", "4", "5", "6", "7", "8"];
+    const digits = "23456789".split("");
     setOtpChars(digits);
-    simulateVerification("12345678");
+    simulateVerification("23456789");
   };
 
-  const simulateLeadingZeroes = () => {
+  const simulateMixedCode = () => {
     handleReset();
-    const digits = ["0", "0", "1", "2", "3", "4", "5", "6"];
+    const digits = "AX234567".split("");
     setOtpChars(digits);
-    simulateVerification("00123456");
+    simulateVerification("AX234567");
   };
 
   const simulateInvalid = () => {
@@ -81,14 +81,14 @@ export default function OTPVerifyDemoPage() {
           onClick={simulateValid}
           className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-medium transition-colors cursor-pointer"
         >
-          Valid (12345678)
+          Valid (23456789)
         </button>
         <button
           type="button"
-          onClick={simulateLeadingZeroes}
+          onClick={simulateMixedCode}
           className="px-3 py-1.5 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/40 text-teal-300 font-medium transition-colors cursor-pointer"
         >
-          Leading Zeroes (00123456)
+          Mixed characters (AX234567)
         </button>
         <button
           type="button"

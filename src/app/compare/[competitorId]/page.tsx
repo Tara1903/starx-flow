@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { Metadata } from 'next';
 import { SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
 import { ComparisonPageClient } from './ComparisonPageClient';
@@ -93,6 +94,7 @@ export default async function ComparisonPage({ params }: Props) {
   const { competitorId } = await params;
   const data = comparisonData[competitorId];
 
+  if (!data) notFound();
   const schemas: Record<string, unknown>[] = [];
 
   if (data) {
@@ -132,7 +134,7 @@ export default async function ComparisonPage({ params }: Props) {
       {schemas.map((schema, index) => (
         <JsonLd key={index} data={schema} />
       ))}
-      <ComparisonPageClient />
+      <ComparisonPageClient data={data!} />
     </>
   );
 }

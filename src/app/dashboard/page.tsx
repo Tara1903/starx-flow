@@ -101,5 +101,5 @@ export default function Dashboard() {
     );
   }
 
-  return <>{workspaceSelector}<DashboardLayout /></>;
+  return <>{workspaceSelector}<DashboardLayout canManageBilling={Boolean(activeScope.organizationId && activeScope.organizationId !== userId && activeScope.role === "owner")} /></>;
 }

@@ -7,7 +7,7 @@ import { cn } from "../../lib/utils";
 import { otpCellVariants } from "../../lib/motionVariants";
 
 export interface OTPInputProps {
-  /** Array of 8 numeric characters (strings '0'-'9' or empty string '') */
+  /** Array of 8 characters from the verification alphabet or empty strings */
   value: string[];
   /** Callback fired whenever digits change. Always passes array of 8 string digits. */
   onChange: (nextChars: string[]) => void;
@@ -26,7 +26,7 @@ export interface OTPInputProps {
  * Premium 8-Digit Liquid Glass OTP Input Component.
  * Faithfully reproduces the interaction, visual depth, pulsing cursor,
  * and entry animations demonstrated in Video Reference 05.
- * Strictly 8 numeric digits ('0'-'9'). Preserves leading zeroes as string.
+ * Eight alphanumeric positions, matching the server-generated code.
  */
 export function OTPInput({
   value,
@@ -69,7 +69,7 @@ export function OTPInput({
     if (disabled || isVerifying || success) return;
 
     // Alphanumeric: allow letters and digits, automatically capitalized
-    const cleanChars = raw.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+    const cleanChars = raw.toUpperCase().replace(/[^23456789ABCDEFGHJKMNPQRSTUVWXYZ]/g, "");
 
     // Multi-character paste or autofill event
     if (cleanChars.length > 1) {
@@ -117,6 +117,7 @@ export function OTPInput({
     if (disabled || isVerifying || success) return;
 
     if (e.key === "Backspace") {
+      e.preventDefault();
       if (!chars[index] && index > 0) {
         // Move to previous cell and clear it
         const next = [...chars];
@@ -143,7 +144,7 @@ export function OTPInput({
     if (disabled || isVerifying || success) return;
 
     const pastedText = e.clipboardData.getData("text");
-    const cleanChars = pastedText.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+    const cleanChars = pastedText.toUpperCase().replace(/[^23456789ABCDEFGHJKMNPQRSTUVWXYZ]/g, "");
     if (!cleanChars) return;
 
     // If 8 or more characters pasted, distribute from slot 0 for optimal user convenience

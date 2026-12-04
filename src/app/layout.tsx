@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, Inter, JetBrains_Mono, Cormorant_Garamond } from 'next/font/google';
 import localFont from 'next/font/local';
 import './globals.css';
-import '../styles/starx-flow-stage.css';
+import '../styles/public-obsidian.css';
 import '../styles/starx-motion.css';
 import '../styles/starx-lusion.css';
 import '../cursor/cursor.css';

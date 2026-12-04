@@ -87,6 +87,7 @@ export function createDomBackdrop({ content, viewport }: OpticalBackdropSource, 
   const clip = new Vector4();
   let dirty = true;
   let uploads = 0;
+  let tileY = -1;
   const invalidateTexture = () => {
     dirty = true;
     invalidate();
@@ -108,7 +109,12 @@ export function createDomBackdrop({ content, viewport }: OpticalBackdropSource, 
       const viewportBox = viewport?.getBoundingClientRect() ?? root;
       if (!box.width || !box.height) return false;
       const width = Math.min(box.width, maxSide);
-      const height = Math.min(box.height, maxSide);
+      const height = Math.min(box.height, maxSide, root.height + 768);
+      // Keep the registered texture near the lens on long documents. Small
+      // scrolls translate its coordinates without repainting the page.
+      const offset = Math.max(0, Math.min(box.height - height, Math.floor((root.top - box.top) / 512) * 512 - 128));
+      if (tileY !== offset) { tileY = offset; dirty = true; }
+      const area = new DOMRect(box.left, box.top + offset, width, height);
       if (dirty) {
         const scale = Math.min(window.devicePixelRatio, 1.5, maxSide / Math.max(width, height));
         const nodes = content.querySelectorAll<HTMLElement>(selector);
@@ -116,8 +122,11 @@ export function createDomBackdrop({ content, viewport }: OpticalBackdropSource, 
           bitmap.width = Math.ceil(width * scale);
           bitmap.height = Math.ceil(height * scale);
           brush.setTransform(scale, 0, 0, scale, 0, 0);
-          paintNode(brush, content, box, includeImages);
-          for (const node of nodes) paintNode(brush, node, box, includeImages);
+          paintNode(brush, content, area, includeImages);
+          for (const node of nodes) {
+            const bounds = node.getBoundingClientRect();
+            if (bounds.bottom >= area.top && bounds.top <= area.bottom) paintNode(brush, node, area, includeImages);
+          }
         };
         paint(true);
         // A same-origin image URL can redirect. Keep a tainted capture away from WebGL.
@@ -131,7 +140,7 @@ export function createDomBackdrop({ content, viewport }: OpticalBackdropSource, 
         dirty = false;
       }
       const x = box.left - root.left;
-      const y = box.top - root.top;
+      const y = area.top - root.top;
       const changed = rect.x !== x || rect.y !== y || rect.z !== width || rect.w !== height;
       rect.set(x, y, width, height);
       clip.set(viewportBox.left - root.left, viewportBox.top - root.top,

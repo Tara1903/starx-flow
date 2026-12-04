@@ -31,7 +31,7 @@ import {
   CONSOLE_DIVIDER,
 } from "../../lib/consoleSurface";
 
-export function SettingsSection() {
+export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBillingAdmin?: boolean } = {}) {
   const user = useAuthStore((s) => s.user);
   const subscription = useBillingStore((s) => s.subscription);
   const invoices = useBillingStore((s) => s.invoices);
@@ -109,7 +109,7 @@ export function SettingsSection() {
   const [issuedIntakeLink, setIssuedIntakeLink] = useState<string | null>(null);
   const [viewedSubmission, setViewedSubmission] = useState<any | null>(null);
 
-  const isBillingAdmin = user?.role?.toLowerCase() === "owner";
+  const isBillingAdmin = isBillingAdminProp ?? user?.role?.toLowerCase() === "owner";
 
   const notify = (type: "success" | "error" | "info", message: string) => {
     setActionNotice({ type, message });
