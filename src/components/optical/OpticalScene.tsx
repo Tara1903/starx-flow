@@ -72,20 +72,28 @@ export function OpticalScene({ children, backdrop, settings, onOpticalStatus, cl
   useEffect(() => {
     let disposed = false;
     const registrations = pending.current;
-    void import("@/lib/optical/renderer").then(({ mountOpticalRenderer }) => {
-      if (disposed || !root.current || !canvas.current || !latest.current) return;
-      const handle = mountOpticalRenderer(root.current, canvas.current, latest.current, (status) => statusListener.current?.(status));
-      renderer.current = handle;
-      handle.background(source.current);
-      for (const [node, entry] of registrations) entry.live = handle.register(node, entry.options);
-    }).catch(() => {
-      if (!disposed && root.current) {
-        root.current.dataset.opticalStatus = "fallback";
-        statusListener.current?.("fallback");
-      }
-    });
+    const element = root.current;
+    if (!element) return;
+    const visibility = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      visibility.disconnect();
+      void import("@/lib/optical/renderer").then(({ mountOpticalRenderer }) => {
+        if (disposed || !root.current || !canvas.current || !latest.current) return;
+        const handle = mountOpticalRenderer(root.current, canvas.current, latest.current, (status) => statusListener.current?.(status));
+        renderer.current = handle;
+        handle.background(source.current);
+        for (const [node, entry] of registrations) entry.live = handle.register(node, entry.options);
+      }).catch(() => {
+        if (!disposed && root.current) {
+          root.current.dataset.opticalStatus = "fallback";
+          statusListener.current?.("fallback");
+        }
+      });
+    }, { rootMargin: "200px" });
+    visibility.observe(element);
     return () => {
       disposed = true;
+      visibility.disconnect();
       renderer.current?.dispose();
       renderer.current = null;
       for (const entry of registrations.values()) entry.live = undefined;

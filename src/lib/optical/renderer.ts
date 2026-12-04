@@ -57,6 +57,25 @@ const fields = ["aRect", "aClip", "aShape", "aOptics", "aMaterial", "aMotion", "
 const maxSurfaces = 64;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
+// All scenes share one compositor tick. Publish DOM state only after every
+// visible scene has measured its geometry for the current tick.
+type SceneFrame = (now: number) => void;
+const scheduled = new Set<SceneFrame>();
+const afterMeasurements: Array<() => void> = [];
+let frameRequest = 0;
+function schedule(draw: SceneFrame) {
+  scheduled.add(draw);
+  if (frameRequest) return;
+  frameRequest = requestAnimationFrame(now => {
+    frameRequest = 0;
+    const batch = Array.from(scheduled);
+    scheduled.clear();
+    for (const render of batch) render(now);
+    for (const publish of afterMeasurements) publish();
+    afterMeasurements.length = 0;
+  });
+}
+
 function readPalette(element: HTMLElement) {
   const style = getComputedStyle(element);
   return paletteTokens.map((token) => {
@@ -78,26 +97,34 @@ function makeScene(geometry: BufferGeometry, material: ShaderMaterial) {
   return scene;
 }
 
-function intersectClip(node: HTMLElement, root: HTMLElement, rect: DOMRect, clip: number[]) {
+interface AncestorClip {
+  opacity: number;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+function intersectClip(node: HTMLElement, root: HTMLElement, rect: DOMRect, clip: number[], cache: Map<Element, AncestorClip>) {
   let opacity = 1;
   for (let parent = node.parentElement; parent && parent !== root; parent = parent.parentElement) {
-    const style = getComputedStyle(parent);
-    opacity *= Number(style.opacity);
-    const x = style.overflowX !== "visible";
-    const y = style.overflowY !== "visible";
-    if (!x && !y) continue;
-    const box = parent.getBoundingClientRect();
-    // Use the inner client box to exclude scrollbars and the border.
-    const left = box.left + parent.clientLeft;
-    const top = box.top + parent.clientTop;
-    if (x) {
-      clip[0] = Math.max(clip[0], left - rect.left);
-      clip[2] = Math.min(clip[2], left + parent.clientWidth - rect.left);
+    let bounds = cache.get(parent);
+    if (!bounds) {
+      const style = getComputedStyle(parent);
+      const x = style.overflowX !== "visible";
+      const y = style.overflowY !== "visible";
+      const box = x || y ? parent.getBoundingClientRect() : undefined;
+      const left = x && box ? box.left + parent.clientLeft - rect.left : -Infinity;
+      const top = y && box ? rect.bottom - box.top - parent.clientTop : Infinity;
+      bounds = { opacity: Number(style.opacity), left, right: x ? left + parent.clientWidth : Infinity,
+        top, bottom: y ? top - parent.clientHeight : -Infinity };
+      cache.set(parent, bounds);
     }
-    if (y) {
-      clip[1] = Math.max(clip[1], rect.bottom - (top + parent.clientHeight));
-      clip[3] = Math.min(clip[3], rect.bottom - top);
-    }
+    opacity *= bounds.opacity;
+    clip[0] = Math.max(clip[0], bounds.left);
+    clip[1] = Math.max(clip[1], bounds.bottom);
+    clip[2] = Math.min(clip[2], bounds.right);
+    clip[3] = Math.min(clip[3], bounds.top);
   }
   return opacity;
 }
@@ -200,9 +227,10 @@ export function mountOpticalRenderer(
   const cancellations = { lost: false, failed: false, disposed: false };
   let settings = initial;
   let releaseLight: (() => void) | undefined;
-  let inView = true;
+  let inView = false;
   let ready = false;
-  let raf = 0;
+  let lastSubmission = 0;
+  let interactionQuality = initial.quality;
   let settlesUntil = 0;
   let dirtyBackdrop = true;
   let adaptiveScale = 1;
@@ -276,16 +304,21 @@ export function mountOpticalRenderer(
   }
 
   function invalidate() {
-    if (!inView || document.hidden || useSolid() || raf || cancellations.lost || cancellations.failed || cancellations.disposed) return;
-    raf = requestAnimationFrame(draw);
+    if (!inView || document.hidden || useSolid() ||  cancellations.lost || cancellations.failed || cancellations.disposed) return;
+    schedule(draw);
   }
 
-  function updateBuffers(rect: DOMRect, scale: number) {
-    const quality = opticalQuality[settings.quality];
+  function updateBuffers(rect: DOMRect, scale: number, moving: boolean) {
+    const quality = opticalQuality[interactionQuality];
     const ratio = Math.min(devicePixelRatio || 1, quality.dpr, Math.sqrt(quality.pixels / (rect.width * rect.height)));
-    const w = Math.max(1, Math.floor(rect.width * ratio * scale));
-    const h = Math.max(1, Math.floor(rect.height * ratio * scale));
+    // Perspective transforms change projected bounds by fractions of a pixel.
+    // Reuse attachments while their backing size is within a small margin.
+    const w = Math.max(1, Math.ceil(rect.width * ratio * scale));
+    const h = Math.max(1, Math.ceil(rect.height * ratio * scale));
     size.set(rect.width, rect.height);
+    if (moving && renderWidth && renderHeight &&
+        Math.abs(w - renderWidth) < Math.max(4, w * 0.08) &&
+        Math.abs(h - renderHeight) < Math.max(3, h * 0.08)) return;
     if (w === renderWidth && h === renderHeight) return;
     renderWidth = w;
     renderHeight = h;
@@ -296,11 +329,12 @@ export function mountOpticalRenderer(
   }
 
   function fillSurfaces(rect: DOMRect, dt: number, allowMotion: boolean) {
-    const quality = opticalQuality[settings.quality];
+    const quality = opticalQuality[interactionQuality];
     const clipRoot = [
       Math.max(0, -rect.left), Math.max(0, rect.bottom - window.innerHeight),
       Math.min(rect.width, window.innerWidth - rect.left), Math.min(rect.height, rect.bottom),
     ];
+    const ancestors = new Map<Element, AncestorClip>();
     const visible = [...surfaces.values()].sort((a, b) => (a.options.layer ?? 0) - (b.options.layer ?? 0));
     active.clear();
     for (const batch of batches) batch.geometry.instanceCount = 0;
@@ -317,7 +351,7 @@ export function mountOpticalRenderer(
       const cx = box.left - rect.left + box.width / 2;
       const cy = rect.bottom - box.bottom + box.height / 2;
       const clip = clipRoot.slice();
-      const ancestorOpacity = intersectClip(node, root, rect, clip);
+      const ancestorOpacity = intersectClip(node, root, rect, clip, ancestors);
       if (clip[0] >= clip[2] || clip[1] >= clip[3]
         || cx + box.width / 2 <= clip[0] || cx - box.width / 2 >= clip[2]
         || cy + box.height / 2 <= clip[1] || cy - box.height / 2 >= clip[3]) continue;
@@ -394,9 +428,20 @@ export function mountOpticalRenderer(
   }
 
   function draw(now: number) {
-    raf = 0;
+    if (cancellations.disposed || cancellations.lost || cancellations.failed) return;
+    const interacting = now < settlesUntil;
+    interactionQuality = interacting && settings.quality === "Balanced" && adaptiveScale < 0.85
+      ? "Performance" : settings.quality;
+    // Under sustained pressure, sample the optical field at half cadence.
+    // Scrolling, DOM transforms, input and stage selection retain native cadence.
+    if (interacting && adaptiveScale < 0.55 && now - lastSubmission < 30) {
+      invalidate();
+      return;
+    }
+    lastSubmission = now;
     const rect = root.getBoundingClientRect();
     if (!inView || document.hidden || useSolid() || rect.width < 2 || rect.height < 2) return;
+    if (rect.bottom <= 0 || rect.top >= innerHeight || rect.right <= 0 || rect.left >= innerWidth) return;
     const start = performance.now();
     const interval = previous ? now - previous : 16.67;
     previous = now;
@@ -407,10 +452,10 @@ export function mountOpticalRenderer(
     const { moving, count, layers } = fillSurfaces(rect, dt, allowMotion);
     const continuouslyRendering = animated || moving || now < settlesUntil;
     dirtyBackdrop = (dom?.sync(rect) ?? false) || dirtyBackdrop;
-    const quality = opticalQuality[settings.quality];
+    const quality = opticalQuality[interactionQuality];
     // Keep the animation budget independent of the final, stationary image.
     // The last frame restores the preset's native target after interaction.
-    updateBuffers(rect, continuouslyRendering ? adaptiveScale : 1);
+    updateBuffers(rect, continuouslyRendering ? adaptiveScale : 1, continuouslyRendering);
 
     if (pendingQuery && timer && gl.getQueryParameter(pendingQuery, gl.QUERY_RESULT_AVAILABLE)) {
       if (!gl.getParameter(timer.GPU_DISJOINT_EXT)) {
@@ -445,7 +490,10 @@ export function mountOpticalRenderer(
       dirtyBackdrop = false;
     }
     const inspectBackdrop = settings.view === "scene-colour" || settings.view === "scene-depth";
-    const compose = !inspectBackdrop && (layers > 1 || Boolean(dom));
+    // A transparent DOM backdrop is already painted by the browser. A single
+    // glass layer can sample its colour/depth textures directly into the canvas.
+    const directOverlay = Boolean(dom) && layers <= 1 && settings.view === "material";
+    const compose = !inspectBackdrop && !directOverlay && (layers > 1 || Boolean(dom));
     const bind = (buffer: WebGLRenderTarget) => {
       present.uniforms.uBackdrop.value = optical.uniforms.uBackdrop.value = buffer.texture;
       present.uniforms.uDepth.value = optical.uniforms.uDepth.value = buffer.depthTexture;
@@ -475,7 +523,10 @@ export function mountOpticalRenderer(
     present.depthTest = present.depthWrite = false;
     present.uniforms.uLinear.value = false;
     present.uniforms.uView.value = optical.uniforms.uView.value;
-    renderer.render(presentScene, camera);
+    if (directOverlay) {
+      renderer.setClearColor(0, 0);
+      renderer.clear(true, false, false);
+    } else renderer.render(presentScene, camera);
     if (!compose && !inspectBackdrop && count) renderer.render(batches[0].scene, camera);
     if (query && timer) {
       gl.endQuery(timer.TIME_ELAPSED_EXT);
@@ -487,10 +538,13 @@ export function mountOpticalRenderer(
       return;
     }
     if (!ready) updateStatus("ready");
-    for (const surface of surfaces.values()) {
-      if (active.has(surface)) surface.node.dataset.opticalDrawn = "true";
-      else delete surface.node.dataset.opticalDrawn;
-    }
+    afterMeasurements.push(() => {
+      for (const surface of surfaces.values()) {
+        const drawn = active.has(surface);
+        if (drawn && !surface.node.hasAttribute("data-optical-drawn")) surface.node.dataset.opticalDrawn = "true";
+        if (!drawn && surface.node.hasAttribute("data-optical-drawn")) delete surface.node.dataset.opticalDrawn;
+      }
+    });
 
     const submission = performance.now() - start;
     cpuMs = frameCount ? cpuMs * 0.78 + submission * 0.22 : submission;
@@ -526,6 +580,7 @@ export function mountOpticalRenderer(
   const intersection = new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting;
     if (inView) invalidate();
+    else scheduled.delete(draw);
   });
   intersection.observe(root);
   const motionWindow = () => {
@@ -570,8 +625,7 @@ export function mountOpticalRenderer(
     event.preventDefault();
     cancellations.lost = true;
     pendingQuery = null;
-    cancelAnimationFrame(raf);
-    raf = 0;
+    scheduled.delete(draw);
     updateStatus("recovering");
   }, eventOptions);
   canvas.addEventListener("webglcontextrestored", () => {
@@ -660,7 +714,7 @@ export function mountOpticalRenderer(
       releaseLight?.();
       resize.disconnect();
       intersection.disconnect();
-      cancelAnimationFrame(raf);
+      scheduled.delete(draw);
       if (pendingQuery && !cancellations.lost) gl.deleteQuery(pendingQuery);
       for (const surface of surfaces.values()) {
         surface.unsubscribe?.();

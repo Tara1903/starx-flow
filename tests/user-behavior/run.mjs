@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const allSuites = ['public','forms','interactions','primary-journey','public-booking','scope-acceptance'];
 const suites = process.argv.length > 2 ? process.argv.slice(2) : allSuites;
-if (suites.some(name => name !== 'flagship' && !allSuites.includes(name))) throw new Error('Unknown browser fixture suite');
+if (suites.some(name => name !== 'flagship' && name !== 'optical-perf' && !allSuites.includes(name))) throw new Error('Unknown browser fixture suite');
 const buildDir = await mkdtemp(path.join(tmpdir(),'starx-ux-build-'));
 const systemKeys = /^(path|pathext|systemroot|windir|temp|tmp|tmpdir|home|userprofile|appdata|localappdata|programfiles.*|systemdrive|comspec|number_of_processors|processor_architecture|lang|ssl_cert_file|node_extra_ca_certs|https?_proxy|no_proxy)$/i;
 const env = Object.fromEntries(Object.entries(process.env).filter(([k])=>systemKeys.test(k)));

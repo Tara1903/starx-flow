@@ -237,17 +237,35 @@ float shapeDistance(vec3 p, float kind, vec2 halfSize, float halfDepth) {
   return length(max(sides, vec2(0.0))) + min(max(sides.x, sides.y), 0.0) - bevel;
 }
 
+float displacement(vec2 point, vec2 size, float h) {
+  vec2 relative = point / size;
+  float curve = max(0.0, 1.0 - dot(relative, relative));
+  vec2 fromTouch = (point - vMotion.xy) / max(11.0, min(size.x, size.y) * 0.58);
+  float pressure = vMotion.z * vMotion.w * min(h * 0.48, 9.0) * exp(-dot(fromTouch, fromTouch));
+  return curve * h * vMaterial.w * 0.70 - pressure + dot(relative, vec2(0.06, -0.10)) * h;
+}
+
+// Away from a bevel, a slab has two height-field interfaces. Intersect
+// those directly; bevels, morphs and imported volumes retain the SDF tracer.
+vec3 faceNormal(vec2 point, vec2 size, float h) {
+  vec2 relative = point / size;
+  vec2 slope = vec2(0.06, -0.10) * h / size;
+  if (dot(relative, relative) < 1.0) slope -= 1.4 * h * vMaterial.w * relative / size;
+  float radius = max(11.0, min(size.x, size.y) * 0.58);
+  vec2 delta = (point - vMotion.xy) / radius;
+  slope += 2.0 * delta / radius * vMotion.z * vMotion.w * min(h * 0.48, 9.0) * exp(-dot(delta, delta));
+  return normalize(vec3(-slope, 1.0));
+}
+
+float faceHit(vec3 origin, vec3 ray, vec2 size, float h, float face) {
+  float d = (face + displacement(origin.xy, size, h) - origin.z) / ray.z;
+  return (face + displacement(origin.xy + ray.xy * d, size, h) - origin.z) / ray.z;
+}
+
 float body(vec3 p) {
   vec2 size = max(vec2(2.0), vRect.zw * 0.5 - 0.4);
   float h = max(2.0, vOptics.y * 0.5);
-  vec2 relative = p.xy / size;
-  float curve = max(0.0, 1.0 - dot(relative, relative));
-  vec2 fromTouch = (p.xy - vMotion.xy) / max(11.0, min(size.x, size.y) * 0.58);
-  float pressure = vMotion.z * vMotion.w * min(h * 0.48, 9.0) * exp(-dot(fromTouch, fromTouch));
-  // Curvature and the pointer dent warp the solid itself, so its geometric
-  // normals and both interfaces see the same deformation.
-  p.z -= curve * h * vMaterial.w * 0.70 - pressure;
-  p.z -= dot(relative, vec2(0.06, -0.10)) * h;
+  p.z -= displacement(p.xy, size, h);
   float first = shapeDistance(p, vShape.x, size, h);
   return vShape.z <= 0.001
     ? first
@@ -346,7 +364,15 @@ void main() {
 
   vec3 front = vec3(0.0);
   float frontDistance = 0.0;
-  if (entry >= exitDistance ||
+  vec2 faceSize = max(vec2(2.0), halfSize - 0.4);
+  float cornerRadius = vShape.x > 1.5 ? min(faceSize.x, faceSize.y) : vShape.w;
+  float bevel = min(h * (0.54 + 0.30 * vMaterial.w), max(cornerRadius, 1.0));
+  bool interior = (vShape.x < 0.5 || (vShape.x > 1.5 && vShape.x < 2.5)) && vShape.z < 0.001
+    && roundedRect(local, faceSize, cornerRadius) < -bevel - length(viewRay.xy) * cameraZ - 1.0;
+  if (interior) {
+    frontDistance = faceHit(cameraOrigin, viewRay, faceSize, h, h);
+    front = cameraOrigin + viewRay * frontDistance;
+  } else if (entry >= exitDistance ||
     !trace(cameraOrigin + viewRay * entry, viewRay, exitDistance - entry, false, front, frontDistance)) {
     if (uView != 0) discard;
     float corner = vShape.x > 0.5 ? min(vRect.z, vRect.w) * 0.5 : vShape.w;
@@ -357,18 +383,25 @@ void main() {
     return;
   }
 
-  frontDistance += entry;
+  if (!interior) frontDistance += entry;
   gl_FragDepth = uLayered ? clamp((112.0 - front.z - vLighting.w) / 448.0, 0.001, 0.999) : 0.5;
-  vec3 n = normalAt(front);
+  vec3 n = interior ? faceNormal(front.xy, faceSize, h) : normalAt(front);
   float ior = vOptics.x;
   vec3 internal = refract(viewRay, n, 1.0 / ior);
   vec3 rear;
   float pathLength;
   vec3 start = front + internal * 0.62;
-  bool foundRear = trace(start, internal, cameraZ * 3.3, true, rear, pathLength);
+  bool flatRear = false;
+  if (interior && internal.z < -0.1) {
+    pathLength = faceHit(start, internal, faceSize, h, -h);
+    rear = start + internal * pathLength;
+    flatRear = roundedRect(rear.xy, faceSize, cornerRadius) < -bevel - 1.0;
+  }
+  bool foundRear = flatRear;
+  if (!flatRear) foundRear = trace(start, internal, cameraZ * 3.3, true, rear, pathLength);
   float opticalPath = foundRear ? pathLength + 0.62 : vOptics.y;
   if (!foundRear) rear = front + internal * opticalPath;
-  vec3 rearNormal = foundRear ? -normalAt(rear) : n;
+  vec3 rearNormal = flatRear ? faceNormal(rear.xy, faceSize, h) : (foundRear ? -normalAt(rear) : n);
   vec3 exitRay = refract(internal, rearNormal, ior);
   if (dot(exitRay, exitRay) < 0.01 && foundRear && uBounce) {
     vec3 bounce = reflect(internal, rearNormal);
