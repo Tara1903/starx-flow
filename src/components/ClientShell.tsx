@@ -98,7 +98,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
           </a>
           {showInternalAmbient && <AmbientEnvironment />}
           {mounted && <CommandCenter />}
-          {showNavbar && <Navbar />}
+          {showNavbar && <Navbar enhanced={isPublicMarketing} />}
           <main
             id="main-content"
             aria-label="Main content"
@@ -109,7 +109,10 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
                 : 'relative z-10 flex-1 flex flex-col'
             }
           >
-            <PageTransition className="flex-1 flex flex-col">
+            <PageTransition
+              className="flex-1 flex flex-col"
+              enhanced={isPublicMarketing}
+            >
               {children}
             </PageTransition>
           </main>

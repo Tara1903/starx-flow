@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Bot, CalendarDays, GitBranch, Inbox, ShieldCheck, Users } from "lucide-react";
 import { PublicClosingBand, PublicHero } from "@/components/PublicStory";
 import { ProductWalkthrough } from "@/components/ProductWalkthrough";
+import { ArchitecturalRule, EditorialReveal } from "@/components/PublicMotion";
 
 const architecturePillars = [
   {
@@ -71,7 +72,7 @@ export function ProductClient() {
 
       <section className="py-20 sm:py-28 bg-[#02110A] border-b border-[#0D4729]/70" data-optical-capture="box">
         <div className="sx-wrap space-y-14">
-          <div className="max-w-2xl space-y-4">
+          <EditorialReveal className="max-w-2xl space-y-4">
             <div className="sx-eyebrow" data-optical-capture="text">
               <span className="sx-eyebrow-rule" />
               <span>System Modules</span>
@@ -81,19 +82,21 @@ export function ProductClient() {
               <span className="text-[#A4C7B5] font-normal">one shared data model.</span>
             </h2>
             <p className="sx-body" data-optical-capture="text">
-              Every module reads from and writes to the same tenant-isolated workspace, eliminating brittle third-party glue between messaging, CRM, and scheduling.
+              Every module reads from and writes to the same workspace, eliminating fragile manual copy-paste between messaging, CRM, and scheduling.
             </p>
-          </div>
+          </EditorialReveal>
+
+          <ArchitecturalRule />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {architecturePillars.map((pillar) => {
+            {architecturePillars.map((pillar, idx) => {
               const Icon = pillar.icon;
               return (
-                <article
-                  key={pillar.name}
-                  className="rounded-2xl border border-[#0D4729] bg-[#010B06] p-7 flex flex-col justify-between gap-6"
-                  data-optical-capture="box"
-                >
+                <EditorialReveal key={pillar.name} delay={idx * 0.05}>
+                  <article
+                    className="h-full rounded-2xl border border-[#0D4729] bg-[#010B06] p-7 flex flex-col justify-between gap-6 transition-transform duration-200 hover:-translate-y-0.5"
+                    data-optical-capture="box"
+                  >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#071D13] border border-[#1E623D] text-[#34D399]">
@@ -128,6 +131,7 @@ export function ProductClient() {
                     ))}
                   </ul>
                 </article>
+              </EditorialReveal>
               );
             })}
           </div>

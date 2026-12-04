@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, Check } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { CANONICAL_PLANS, type BillingCycle } from "@/lib/plans";
 import { useAuthStore } from "@/store/authStore";
 import { PublicHero, Questions } from "@/components/PublicStory";
+import { MOTION_EASINGS, MOTION_SPRINGS } from "@/lib/motion/MotionConfig";
 import { SUPPORT_EMAIL, getSupportMailto } from "@/lib/support";
 
 const plans = [
@@ -54,6 +56,7 @@ const formatQuota = (val?: number) => {
 export function PricingClient() {
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
   const loggedIn = useAuthStore((s) => s.isLoggedIn);
+  const prefersReduced = useReducedMotion();
 
   return (
     <div className="sx-surface-obsidian">
@@ -87,21 +90,34 @@ export function PricingClient() {
               role="group"
               aria-label="Billing interval"
             >
-              {(["monthly", "annual"] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={cycle === value}
-                  onClick={() => setCycle(value)}
-                  className={`px-4 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${
-                    cycle === value
-                      ? "bg-[#D6F7E8] text-[#010B06]"
-                      : "text-[#A4C7B5] hover:text-[#FAFAFA]"
-                  }`}
-                >
-                  {value === "monthly" ? "Monthly" : "Annual (2 months free)"}
-                </button>
-              ))}
+              {(["monthly", "annual"] as const).map((value) => {
+                const isSelected = cycle === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => setCycle(value)}
+                    className={`relative px-4 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                      isSelected
+                        ? "text-[#010B06]"
+                        : "text-[#A4C7B5] hover:text-[#FAFAFA]"
+                    }`}
+                  >
+                    {isSelected && (
+                      <motion.span
+                        layoutId="pricing-cycle-pill"
+                        transition={MOTION_SPRINGS.navPill}
+                        className="absolute inset-0 rounded-full bg-[#D6F7E8]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">
+                      {value === "monthly" ? "Monthly" : "Annual (2 months free)"}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -113,7 +129,7 @@ export function PricingClient() {
               return (
                 <article
                   key={plan.id}
-                  className={`rounded-2xl p-7 flex flex-col justify-between gap-8 border ${
+                  className={`rounded-2xl p-7 flex flex-col justify-between gap-8 border transition-transform duration-200 hover:-translate-y-0.5 ${
                     isPopular
                       ? "bg-[#071D13] border-[#34D399]/60 shadow-[0_24px_60px_rgba(1,11,6,0.85)]"
                       : "bg-[#010B06] border-[#0D4729]"
@@ -137,9 +153,23 @@ export function PricingClient() {
                     </p>
 
                     <div className="flex items-baseline gap-1.5" aria-live="polite">
-                      <span className="text-4xl font-semibold tracking-tight text-[#FAFAFA] tabular-nums" data-optical-capture="text">
-                        ${price}
-                      </span>
+                      <AnimatePresence mode="wait">
+                        <motion.span
+                          key={`${plan.id}-${cycle}`}
+                          initial={prefersReduced ? false : { opacity: 0.55, y: 4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={prefersReduced ? undefined : { opacity: 0.45, y: -4 }}
+                          transition={
+                            prefersReduced
+                              ? { duration: 0 }
+                              : { duration: 0.16, ease: MOTION_EASINGS.snappy }
+                          }
+                          className="text-4xl font-semibold tracking-tight text-[#FAFAFA] tabular-nums inline-block"
+                          data-optical-capture="text"
+                        >
+                          ${price}
+                        </motion.span>
+                      </AnimatePresence>
                       <span className="text-sm text-[#A4C7B5]" data-optical-capture="text">
                         USD / {cycle === "annual" ? "year" : "month"}
                       </span>

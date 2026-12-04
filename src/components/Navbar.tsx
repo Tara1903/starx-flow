@@ -12,13 +12,15 @@ import {
   Tags,
   X,
 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useScroll, useTransform } from "motion/react";
 import { OpticalScene } from "./optical/OpticalScene";
 import { OpticalSurface } from "./optical/OpticalSurface";
 import { useOpticalScene } from "./optical/OpticalContext";
 import { ActiveIndicator } from "./optical/RefractiveNavigation";
+import { MagneticAction, usePublicReducedMotion } from "./PublicMotion";
 import { opticalMaterials, type OpticalMaterial } from "@/lib/optical/materials";
 import { spatialMotion } from "@/lib/motion/SpatialChoreography";
+import type { OpticalMotionChannels } from "@/lib/motion/spatial";
 import { useAuthStore } from "@/store/authStore";
 
 type NavEntry = readonly [label: string, href: string, detail: string];
@@ -122,10 +124,13 @@ export function Brand() {
 function SiteMenu({
   open,
   setOpen,
+  navMotion,
 }: {
   open: Group | "Menu" | null;
   setOpen: (next: Group | "Menu" | null) => void;
+  navMotion?: OpticalMotionChannels;
 }) {
+  const AccountAction = navMotion ? MagneticAction : Link;
   const path = usePathname();
   const holder = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
@@ -205,36 +210,47 @@ function SiteMenu({
           layer: 1,
           elevation: 34,
           clearCenter: true,
+          ...(navMotion && { interactive: true, motion: navMotion }),
         }}
       >
         <div className="sx-nav-desktop">
           <Brand />
           <div className="sx-nav-links">
-            {(["Product", "Solutions"] as const).map((group) => (
-              <button
-                key={group}
-                type="button"
-                className="sx-nav-item"
-                aria-expanded={open === group}
-                aria-controls={open === group ? "site-links" : undefined}
-                onClick={(e) => toggle(group, e.currentTarget)}
-              >
-                <span>{group}</span>
-                <ChevronDown
-                  size={13}
-                  style={{
-                    transform: open === group ? "rotate(180deg)" : "rotate(0deg)",
-                    transition: "transform 180ms ease",
-                  }}
-                />
-              </button>
-            ))}
+            {(["Product", "Solutions"] as const).map((group) => {
+              const isGroupActive =
+                open === group ||
+                (!open &&
+                  siteGroups[group].some(([, href]) => path === href));
+              return (
+                <button
+                  key={group}
+                  type="button"
+                  className="sx-nav-item"
+                  aria-expanded={open === group}
+                  aria-controls={open === group ? "site-links" : undefined}
+                  onClick={(e) => toggle(group, e.currentTarget)}
+                >
+                  {navMotion && isGroupActive && <ActiveIndicator id="public-desktop-active" />}
+                  <span>{group}</span>
+                  <ChevronDown
+                    size={13}
+                    style={{
+                      transform: open === group ? "rotate(180deg)" : "rotate(0deg)",
+                      transition: "transform 180ms ease",
+                    }}
+                  />
+                </button>
+              );
+            })}
             <Link
               href="/integrations"
               className="sx-nav-item"
               aria-current={activeAttr("/integrations")}
             >
-              Integrations
+              {!open && path === "/integrations" && (
+                <ActiveIndicator id="public-desktop-active" />
+              )}
+              <span>Integrations</span>
             </Link>
             <button
               type="button"
@@ -243,11 +259,17 @@ function SiteMenu({
               aria-controls={open === "Resources" ? "site-links" : undefined}
               onClick={(e) => toggle("Resources", e.currentTarget)}
             >
+              {navMotion && (open === "Resources" ||
+                (!open &&
+                  siteGroups.Resources.some(([, href]) => path === href))) && (
+                <ActiveIndicator id="public-desktop-active" />
+              )}
               <span>Resources</span>
               <ChevronDown
                 size={13}
                 style={{
-                  transform: open === "Resources" ? "rotate(180deg)" : "rotate(0deg)",
+                  transform:
+                    open === "Resources" ? "rotate(180deg)" : "rotate(0deg)",
                   transition: "transform 180ms ease",
                 }}
               />
@@ -257,7 +279,10 @@ function SiteMenu({
               className="sx-nav-item"
               aria-current={activeAttr("/pricing")}
             >
-              Pricing
+              {!open && path === "/pricing" && (
+                <ActiveIndicator id="public-desktop-active" />
+              )}
+              <span>Pricing</span>
             </Link>
           </div>
           <div className="sx-nav-account">
@@ -266,10 +291,10 @@ function SiteMenu({
                 Sign in
               </Link>
             )}
-            <Link href={accountHref} className="sx-nav-cta">
+            <AccountAction href={accountHref} className="sx-nav-cta">
               <span>{loggedIn ? "Workspace" : "Get started"}</span>
               <ArrowUpRight size={14} />
-            </Link>
+            </AccountAction>
           </div>
         </div>
 
@@ -374,14 +399,30 @@ function SiteMenu({
   );
 }
 
-export function Navbar() {
+export function Navbar({ enhanced = false }: { enhanced?: boolean }) {
   const [open, setOpen] = useState<Group | "Menu" | null>(null);
+  const { scrollYProgress } = useScroll();
+  const curvature = useTransform(scrollYProgress, [0, 0.25, 1], [0.15, 0.21, 0.17]);
+  const thickness = useTransform(scrollYProgress, [0, 0.2, 1], [16, 20, 17]);
+  const lightAzimuth = useTransform(scrollYProgress, [0, 1], [0, 0.85]);
+  const reduced = usePublicReducedMotion();
+  const spatial = enhanced && !reduced;
+
+  const navMotion = useMemo<OpticalMotionChannels>(
+    () => ({
+      curvature,
+      thickness,
+    }),
+    [curvature, thickness]
+  );
+
   const settings = useMemo(
     () => ({
       layerLimit: 4,
       lighting: navLighting,
+      lightMotion: spatial ? lightAzimuth : undefined,
     }),
-    []
+    [spatial, lightAzimuth]
   );
 
   return (
@@ -390,7 +431,7 @@ export function Navbar() {
       data-expanded={open ? "true" : "false"}
       settings={settings}
     >
-      <SiteMenu open={open} setOpen={setOpen} />
+      <SiteMenu open={open} setOpen={setOpen} navMotion={spatial ? navMotion : undefined} />
     </OpticalScene>
   );
 }

@@ -313,11 +313,15 @@
   white-space: nowrap;
 }
 
+.sx-nav-item > :not(.refractive-nav-indicator) {
+  position: relative;
+  z-index: 1;
+}
+
 .sx-nav-item:hover,
 .sx-nav-item[aria-expanded="true"],
 .sx-nav-item[aria-current="page"] {
   color: var(--pub-crystal);
-  background: rgba(1, 11, 6, 0.34);
 }
 
 .sx-nav-account {
@@ -686,4 +690,9 @@
   font-size: 0.94rem;
   line-height: 1.68;
   max-width: 68ch;
+}
+
+@media (min-width: 1024px) and (min-height: 740px) and (prefers-reduced-motion: no-preference) {
+  #business-os-sequence[data-scroll-motion="on"] { min-height: 205vh; }
+  #business-os-sequence[data-scroll-motion="on"] > .sx-wrap { position: sticky; top: 5rem; }
 }

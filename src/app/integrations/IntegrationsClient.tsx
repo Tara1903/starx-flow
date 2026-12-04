@@ -3,7 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { motion } from "motion/react";
 import { PublicClosingBand, PublicHero } from "@/components/PublicStory";
+import { MOTION_SPRINGS } from "@/lib/motion/MotionConfig";
 
 type Category = "All" | "Channels" | "Calendars" | "AI & Billing";
 
@@ -102,22 +104,33 @@ export function IntegrationsClient() {
         <div className="sx-wrap space-y-10">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#0D4729] pb-6">
             <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter integrations">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected === cat}
-                  onClick={() => setSelected(cat)}
-                  className={`px-4 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${
-                    selected === cat
-                      ? "bg-[#D6F7E8] text-[#010B06]"
-                      : "bg-[#010B06] border border-[#0D4729] text-[#A4C7B5] hover:text-[#FAFAFA]"
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
+              {categories.map((cat) => {
+                const isSelected = selected === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setSelected(cat)}
+                    className={`relative px-4 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                      isSelected
+                        ? "text-[#010B06]"
+                        : "bg-[#010B06] border border-[#0D4729] text-[#A4C7B5] hover:text-[#FAFAFA]"
+                    }`}
+                  >
+                    {isSelected && (
+                      <motion.span
+                        layoutId="integrations-filter-pill"
+                        transition={MOTION_SPRINGS.navPill}
+                        className="absolute inset-0 rounded-full bg-[#D6F7E8]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">{cat}</span>
+                  </button>
+                );
+              })}
             </div>
             <p className="text-xs font-mono text-[#A4C7B5]" data-optical-capture="text">
               Showing {visible.length} of {integrationItems.length} integrations

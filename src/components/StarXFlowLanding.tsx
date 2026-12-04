@@ -2,14 +2,10 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { motion, useScroll, useSpring, useTransform } from "motion/react";
 import {
   ArrowRight,
   ArrowUpRight,
-  Bot,
-  CalendarDays,
-  GitBranch,
-  Inbox,
   Lock,
   MessageSquare,
   ShieldCheck,
@@ -17,65 +13,10 @@ import {
   Users,
 } from "lucide-react";
 import { ProductWalkthrough } from "./ProductWalkthrough";
+import { SpatialBusinessSequence } from "./SpatialBusinessSequence";
+import { ArchitecturalRule, EditorialReveal, MagneticAction, usePublicReducedMotion } from "./PublicMotion";
+import { MOTION_EASINGS, MOTION_SPRINGS } from "@/lib/motion/MotionConfig";
 import { CANONICAL_PLANS } from "@/lib/plans";
-
-const operatingLayers = [
-  {
-    step: "01",
-    label: "Unified Inbox",
-    title: "Capture every customer enquiry in one shared queue.",
-    detail:
-      "Website chat, business email, and connected messaging channels converge into a single thread. Staff inspect AI-drafted replies or take over immediately.",
-    artifact: "Web Chat · Email · Staff Takeover",
-    href: "/ai-customer-support",
-    cta: "Explore Unified Inbox",
-    icon: Inbox,
-  },
-  {
-    step: "02",
-    label: "AI Workforce",
-    title: "Deploy trained AI workers with clear permissions.",
-    detail:
-      "Give each worker approved business documents, clear booking and customer lookup permissions, and escalation rules. Test every reply in Playground mode before going live.",
-    artifact: "Business Knowledge · Role Permissions · Safe Preview",
-    href: "/ai-agents",
-    cta: "Explore AI Workforce",
-    icon: Bot,
-  },
-  {
-    step: "03",
-    label: "CRM & Lead Finder",
-    title: "Turn conversations into structured customer context.",
-    detail:
-      "Merge customer profiles across channels into unified records, track deal stages, filter segments, and run opted-in follow-up sequences within plan limits.",
-    artifact: "Unified Profiles · Customer Segments · Opt-in Records",
-    href: "/features",
-    cta: "Explore CRM & Leads",
-    icon: Users,
-  },
-  {
-    step: "04",
-    label: "Workflow Automation",
-    title: "Automate follow-ups with clear activity history.",
-    detail:
-      "Trigger reminders, post-visit review outreach, and team handoffs from live events—backed by reliable scheduling and automatic retry recovery.",
-    artifact: "Rules · Conditions · Activity History",
-    href: "/business-workflow-automation",
-    cta: "Explore Automation",
-    icon: GitBranch,
-  },
-  {
-    step: "05",
-    label: "Calendar & Operations",
-    title: "Coordinate schedules, digital intake, orders, and tasks.",
-    detail:
-      "Check Google Calendar or Microsoft Outlook busy times in your workspace timezone, collect encrypted digital intake forms, and manage service orders.",
-    artifact: "Conflict-Free Slots · Encrypted Intake · Orders",
-    href: "/product",
-    cta: "Explore Business OS",
-    icon: CalendarDays,
-  },
-] as const;
 
 type EcosystemGroup = "All" | "Available" | "Meta Authorization" | "Calendars & Billing";
 
@@ -126,14 +67,30 @@ const ecosystemRows = [
 
 export function StarXFlowLanding() {
   const [ecoFilter, setEcoFilter] = useState<EcosystemGroup>("All");
-  const spineRef = useRef<HTMLDivElement>(null);
-  const prefersReduced = useReducedMotion();
+  const heroRef = useRef<HTMLElement>(null);
+  const mobileSectionRef = useRef<HTMLElement>(null);
+  const prefersReduced = usePublicReducedMotion();
 
-  const { scrollYProgress } = useScroll({
-    target: spineRef,
-    offset: ["start 0.75", "end 0.65"],
+  // Hero scroll transition: gentle depth recede + subtle perspective pivot
+  const { scrollYProgress: heroScroll } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
   });
-  const spineProgress = useTransform(scrollYProgress, [0, 1], [0.08, 1]);
+  const heroSmooth = useSpring(heroScroll, { stiffness: 140, damping: 24, mass: 0.7 });
+  const heroStageScale = useTransform(heroSmooth, [0, 1], [1, 0.965]);
+  const heroStageRotateX = useTransform(heroSmooth, [0, 1], [0, 2.8]);
+  const heroStageY = useTransform(heroSmooth, [0, 1], [0, 28]);
+  const heroGlowScale = useTransform(heroSmooth, [0, 1], [1, 1.12]);
+
+  // Mobile Companion scroll parallax (3D perspective device frame)
+  const { scrollYProgress: mobileScroll } = useScroll({
+    target: mobileSectionRef,
+    offset: ["start end", "end start"],
+  });
+  const mobileSmooth = useSpring(mobileScroll, { stiffness: 130, damping: 24, mass: 0.8 });
+  const phoneRotateY = useTransform(mobileSmooth, [0, 0.5, 1], [7, 0, -4]);
+  const phoneRotateX = useTransform(mobileSmooth, [0, 0.5, 1], [3, 0, -2]);
+  const phoneY = useTransform(mobileSmooth, [0, 1], [24, -18]);
 
   const filteredEcosystem =
     ecoFilter === "All"
@@ -142,8 +99,9 @@ export function StarXFlowLanding() {
 
   return (
     <div className="sx-surface-obsidian">
-      {/* 1. FLAGSHIP PANORAMA HERO */}
+      {/* 1. CINEMATIC PANORAMA HERO */}
       <section
+        ref={heroRef}
         className="relative overflow-hidden border-b border-[#0D4729]/70 pt-8 sm:pt-28 lg:pt-32 pb-16 sm:pb-24 bg-[#010B06]"
         data-optical-capture="box"
         style={{
@@ -152,7 +110,7 @@ export function StarXFlowLanding() {
         }}
       >
         <div className="sx-wrap space-y-10 sm:space-y-14">
-          {/* Centered Authoritative Editorial Header */}
+          {/* Editorial Header: Immediately readable on first paint */}
           <div className="max-w-3xl mx-auto text-center space-y-5 sm:space-y-6">
             <div className="sx-eyebrow justify-center" data-optical-capture="text">
               <span className="sx-eyebrow-rule" />
@@ -173,139 +131,59 @@ export function StarXFlowLanding() {
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3.5 pt-1">
-              <Link href="/signup" className="sx-cta-primary">
+              <MagneticAction href="/signup" className="sx-cta-primary">
                 <span>Start 14-day free trial</span>
                 <ArrowUpRight size={16} />
-              </Link>
-              <Link href="/demo" className="sx-cta-secondary">
+              </MagneticAction>
+              <MagneticAction href="/demo" strength="low" className="sx-cta-secondary">
                 <span>Book a demonstration</span>
                 <ArrowRight size={15} />
-              </Link>
+              </MagneticAction>
             </div>
           </div>
 
-          {/* Volumetric Multilayer Spatial Business OS Centerpiece */}
-          <div className="relative max-w-[1140px] mx-auto">
-            <div
+          {/* Spatial Emergence + Scroll-Linked Perspective Centerpiece */}
+          <div
+            className="relative max-w-[1140px] mx-auto"
+            style={{ perspective: "1400px" }}
+          >
+            <motion.div
               aria-hidden="true"
-              className="pointer-events-none absolute -inset-x-8 -top-8 bottom-12 rounded-[36px] opacity-75"
+              className="pointer-events-none absolute -inset-x-8 -top-8 bottom-12 rounded-[36px] opacity-80"
               style={{
                 background:
                   "radial-gradient(ellipse 70% 55% at 50% 25%, rgba(16, 185, 129, 0.14), transparent 72%)",
+                scale: prefersReduced ? 1 : heroGlowScale,
               }}
             />
-            <div className="relative">
-              <ProductWalkthrough wide />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. SCROLL-LINKED OPERATIONAL SPINE */}
-      <section
-        ref={spineRef}
-        className="py-20 sm:py-28 border-b border-[#0D4729]/70 bg-[#02110A]"
-        data-optical-capture="box"
-      >
-        <div className="sx-wrap">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-            <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-6">
-              <div className="sx-eyebrow" data-optical-capture="text">
-                <span className="sx-eyebrow-rule" />
-                <span>Connected Architecture</span>
-              </div>
-              <h2 className="sx-display-lg" data-optical-capture="text">
-                More than a chatbot.{" "}
-                <span className="sx-serif-italic">One operational spine.</span>
-              </h2>
-              <p className="sx-body" data-optical-capture="text">
-                Point tools leave customer conversations disconnected from
-                schedules, intake forms, and team follow-ups. StarX Flow keeps
-                every handoff inside one tenant-isolated workspace.
-              </p>
-
-              {/* Scroll-linked Progress Bar */}
-              <div className="hidden lg:flex items-center gap-4 pt-2">
-                <div className="relative h-24 w-px bg-[#0D4729] overflow-hidden">
-                  <motion.div
-                    className="absolute inset-x-0 top-0 bottom-0 bg-[#34D399] origin-top"
-                    style={
-                      prefersReduced
-                        ? { scaleY: 1 }
-                        : { scaleY: spineProgress }
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0.9 }}
+              animate={{ opacity: 1 }}
+              transition={
+                prefersReduced
+                  ? { duration: 0 }
+                  : { duration: 0.55, ease: MOTION_EASINGS.premium }
+              }
+              style={
+                prefersReduced
+                  ? undefined
+                  : {
+                      scale: heroStageScale,
+                      rotateX: heroStageRotateX,
+                      y: heroStageY,
+                      transformOrigin: "50% 20%",
                     }
-                  />
-                </div>
-                <div className="space-y-1 text-xs font-mono text-[#A4C7B5]">
-                  <p className="text-[#D6F7E8]">01 — 05 Flow Progression</p>
-                  <p>Inbox → AI → CRM → Automation → Delivery</p>
-                </div>
-              </div>
-
-              <div className="pt-1">
-                <Link href="/product" className="sx-text-action">
-                  <span>Inspect the full platform</span>
-                  <ArrowRight size={15} />
-                </Link>
-              </div>
-            </div>
-
-            <div className="lg:col-span-7 divide-y divide-[#0D4729]">
-              {operatingLayers.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <article
-                    key={item.step}
-                    className="py-8 first:pt-0 last:pb-0 space-y-3"
-                    data-optical-capture="box"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-3">
-                        <span
-                          className="font-mono text-xs text-[#34D399]"
-                          data-optical-capture="text"
-                        >
-                          {item.step}
-                        </span>
-                        <Icon size={16} className="text-[#A4C7B5]" />
-                        <span
-                          className="text-xs font-mono uppercase tracking-wider text-[#A4C7B5]"
-                          data-optical-capture="text"
-                        >
-                          {item.label}
-                        </span>
-                      </div>
-                      <span
-                        className="text-[11px] font-mono text-[#4E9D77]"
-                        data-optical-capture="text"
-                      >
-                        {item.artifact}
-                      </span>
-                    </div>
-
-                    <h3
-                      className="text-xl sm:text-2xl font-medium text-[#FAFAFA] tracking-tight"
-                      data-optical-capture="text"
-                    >
-                      {item.title}
-                    </h3>
-                    <p
-                      className="text-sm sm:text-[15px] leading-relaxed text-[#A4C7B5] max-w-2xl"
-                      data-optical-capture="text"
-                    >
-                      {item.detail}
-                    </p>
-                    <Link href={item.href} className="sx-text-action text-xs pt-1">
-                      <span>{item.cta}</span>
-                      <ArrowUpRight size={14} />
-                    </Link>
-                  </article>
-                );
-              })}
-            </div>
+              }
+              className="relative"
+            >
+              <ProductWalkthrough wide />
+            </motion.div>
           </div>
         </div>
       </section>
+
+      {/* 2. SIGNATURE 7-STAGE 3D SCROLL-CONTROLLED BUSINESS OS SEQUENCE */}
+      <SpatialBusinessSequence />
 
       {/* 3. CONNECTED ECOSYSTEM LEDGER */}
       <section
@@ -314,7 +192,7 @@ export function StarXFlowLanding() {
       >
         <div className="sx-wrap space-y-12">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="space-y-4 max-w-2xl">
+            <EditorialReveal className="space-y-4 max-w-2xl">
               <div className="sx-eyebrow" data-optical-capture="text">
                 <span className="sx-eyebrow-rule" />
                 <span>Connected Ecosystem</span>
@@ -328,7 +206,7 @@ export function StarXFlowLanding() {
                 while Meta messaging channels remain gated on business
                 authorization and Meta App Review approval.
               </p>
-            </div>
+            </EditorialReveal>
 
             <div
               className="flex flex-wrap gap-1.5"
@@ -342,22 +220,33 @@ export function StarXFlowLanding() {
                   "Meta Authorization",
                   "Calendars & Billing",
                 ] as const
-              ).map((group) => (
-                <button
-                  key={group}
-                  type="button"
-                  role="tab"
-                  aria-selected={ecoFilter === group}
-                  onClick={() => setEcoFilter(group)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
-                    ecoFilter === group
-                      ? "bg-[#D6F7E8] text-[#010B06]"
-                      : "bg-[#02110A] border border-[#0D4729] text-[#A4C7B5] hover:text-[#FAFAFA]"
-                  }`}
-                >
-                  {group}
-                </button>
-              ))}
+              ).map((group) => {
+                const isSelected = ecoFilter === group;
+                return (
+                  <button
+                    key={group}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setEcoFilter(group)}
+                    className={`relative px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                      isSelected
+                        ? "text-[#010B06]"
+                        : "bg-[#02110A] border border-[#0D4729] text-[#A4C7B5] hover:text-[#FAFAFA]"
+                    }`}
+                  >
+                    {isSelected && (
+                      <motion.span
+                        layoutId="eco-filter-pill"
+                        transition={MOTION_SPRINGS.navPill}
+                        className="absolute inset-0 rounded-full bg-[#D6F7E8]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">{group}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -365,7 +254,7 @@ export function StarXFlowLanding() {
             {filteredEcosystem.map((row) => (
               <div
                 key={row.name}
-                className="py-5 grid grid-cols-1 md:grid-cols-12 gap-3 items-baseline"
+                className="py-5 grid grid-cols-1 md:grid-cols-12 gap-3 items-baseline transition-colors hover:bg-[#02110A]/75 px-2 -mx-2 rounded-lg"
                 data-optical-capture="box"
               >
                 <div className="md:col-span-4">
@@ -416,13 +305,14 @@ export function StarXFlowLanding() {
         </div>
       </section>
 
-      {/* 4. MOBILE COMPANION & FIELD OPERATIONS */}
+      {/* 4. MOBILE COMPANION & FIELD OPERATIONS (3D Parallax Showcase) */}
       <section
+        ref={mobileSectionRef}
         className="py-20 sm:py-28 border-b border-[#0D4729]/70 bg-[#02110A]"
         data-optical-capture="box"
       >
         <div className="sx-wrap grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6">
+          <EditorialReveal className="lg:col-span-6 space-y-6">
             <div className="sx-eyebrow" data-optical-capture="text">
               <span className="sx-eyebrow-rule" />
               <span>Mobile Companion</span>
@@ -468,11 +358,24 @@ export function StarXFlowLanding() {
                 </p>
               </div>
             </div>
-          </div>
+          </EditorialReveal>
 
-          <div className="lg:col-span-6 flex justify-center">
-            <figure
-              className="relative p-3 rounded-[2rem] border border-[#1E623D]/75 bg-[#010B06] shadow-[0_28px_80px_rgba(1,11,6,0.92)] max-w-[280px]"
+          <div
+            className="lg:col-span-6 flex justify-center"
+            style={{ perspective: "1100px" }}
+          >
+            <motion.figure
+              style={
+                prefersReduced
+                  ? undefined
+                  : {
+                      rotateY: phoneRotateY,
+                      rotateX: phoneRotateX,
+                      y: phoneY,
+                      transformStyle: "preserve-3d",
+                    }
+              }
+              className="relative p-3 rounded-[2rem] border border-[#1E623D]/75 bg-[#010B06] shadow-[0_32px_90px_rgba(1,11,6,0.94),inset_0_1px_0_rgba(214,247,232,0.14)] max-w-[280px]"
               data-optical-capture="box"
             >
               <img
@@ -490,7 +393,7 @@ export function StarXFlowLanding() {
               >
                 StarX Flow Android · Workspace sign-in
               </figcaption>
-            </figure>
+            </motion.figure>
           </div>
         </div>
       </section>
@@ -502,53 +405,62 @@ export function StarXFlowLanding() {
       >
         <div className="sx-wrap">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-            <article className="border-t border-[#1E623D] pt-6 space-y-3" data-optical-capture="box">
-              <ShieldCheck size={18} className="text-[#34D399]" />
-              <h3 className="text-lg font-medium text-[#FAFAFA]" data-optical-capture="text">
-                Private workspace isolation
-              </h3>
-              <p className="text-sm text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
-                Every business workspace keeps its customer threads, uploaded
-                knowledge documents, schedules, and orders strictly separated by
-                team permissions.
-              </p>
-              <Link href="/security" className="sx-text-action text-xs">
-                <span>Read security overview</span>
-                <ArrowUpRight size={14} />
-              </Link>
-            </article>
+            <EditorialReveal delay={0} className="space-y-3">
+              <ArchitecturalRule />
+              <div className="pt-3 space-y-3" data-optical-capture="box">
+                <ShieldCheck size={18} className="text-[#34D399]" />
+                <h3 className="text-lg font-medium text-[#FAFAFA]" data-optical-capture="text">
+                  Private workspace isolation
+                </h3>
+                <p className="text-sm text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
+                  Every business workspace keeps its customer threads, uploaded
+                  knowledge documents, schedules, and orders strictly separated by
+                  team permissions.
+                </p>
+                <Link href="/security" className="sx-text-action text-xs">
+                  <span>Read security overview</span>
+                  <ArrowUpRight size={14} />
+                </Link>
+              </div>
+            </EditorialReveal>
 
-            <article className="border-t border-[#1E623D] pt-6 space-y-3" data-optical-capture="box">
-              <Lock size={18} className="text-[#34D399]" />
-              <h3 className="text-lg font-medium text-[#FAFAFA]" data-optical-capture="text">
-                Encrypted intake &amp; GDPR
-              </h3>
-              <p className="text-sm text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
-                Digital client intake forms encrypt submitted answers and
-                include built-in GDPR export and deletion tools right inside
-                Workspace Settings.
-              </p>
-              <Link href="/privacy" className="sx-text-action text-xs">
-                <span>Review privacy policy</span>
-                <ArrowUpRight size={14} />
-              </Link>
-            </article>
+            <EditorialReveal delay={0.07} className="space-y-3">
+              <ArchitecturalRule />
+              <div className="pt-3 space-y-3" data-optical-capture="box">
+                <Lock size={18} className="text-[#34D399]" />
+                <h3 className="text-lg font-medium text-[#FAFAFA]" data-optical-capture="text">
+                  Encrypted intake &amp; GDPR
+                </h3>
+                <p className="text-sm text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
+                  Digital client intake forms encrypt submitted answers and
+                  include built-in GDPR export and deletion tools right inside
+                  Workspace Settings.
+                </p>
+                <Link href="/privacy" className="sx-text-action text-xs">
+                  <span>Review privacy policy</span>
+                  <ArrowUpRight size={14} />
+                </Link>
+              </div>
+            </EditorialReveal>
 
-            <article className="border-t border-[#1E623D] pt-6 space-y-3" data-optical-capture="box">
-              <Users size={18} className="text-[#34D399]" />
-              <h3 className="text-lg font-medium text-[#FAFAFA]" data-optical-capture="text">
-                Flat USD workspace plans
-              </h3>
-              <p className="text-sm text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
-                Start with a 14-day free trial. Paid plans begin at $
-                {CANONICAL_PLANS.starter.price} USD/month with zero booking
-                commissions, billed via Creem as Merchant of Record.
-              </p>
-              <Link href="/pricing" className="sx-text-action text-xs">
-                <span>Compare plans &amp; quotas</span>
-                <ArrowUpRight size={14} />
-              </Link>
-            </article>
+            <EditorialReveal delay={0.14} className="space-y-3">
+              <ArchitecturalRule />
+              <div className="pt-3 space-y-3" data-optical-capture="box">
+                <Users size={18} className="text-[#34D399]" />
+                <h3 className="text-lg font-medium text-[#FAFAFA]" data-optical-capture="text">
+                  Flat USD workspace plans
+                </h3>
+                <p className="text-sm text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
+                  Start with a 14-day free trial. Paid plans begin at $
+                  {CANONICAL_PLANS.starter.price} USD/month with zero booking
+                  commissions, billed via Creem as Merchant of Record.
+                </p>
+                <Link href="/pricing" className="sx-text-action text-xs">
+                  <span>Compare plans &amp; quotas</span>
+                  <ArrowUpRight size={14} />
+                </Link>
+              </div>
+            </EditorialReveal>
           </div>
         </div>
       </section>
@@ -563,7 +475,7 @@ export function StarXFlowLanding() {
         }}
       >
         <div className="sx-wrap flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-          <div className="space-y-4 max-w-2xl">
+          <EditorialReveal className="space-y-4 max-w-2xl">
             <div className="sx-eyebrow" data-optical-capture="text">
               <span className="sx-eyebrow-rule" />
               <span>Get Started</span>
@@ -575,16 +487,16 @@ export function StarXFlowLanding() {
               Start a 14-day free trial workspace or book a guided walkthrough
               tailored to your messaging channels and team calendar.
             </p>
-          </div>
+          </EditorialReveal>
           <div className="flex flex-wrap items-center gap-4">
-            <Link href="/signup" className="sx-cta-primary">
+            <MagneticAction href="/signup" className="sx-cta-primary">
               <span>Start 14-day free trial</span>
               <ArrowUpRight size={16} />
-            </Link>
-            <Link href="/demo" className="sx-cta-secondary">
+            </MagneticAction>
+            <MagneticAction href="/demo" strength="low" className="sx-cta-secondary">
               <span>Book a demonstration</span>
               <ArrowRight size={15} />
-            </Link>
+            </MagneticAction>
           </div>
         </div>
       </section>

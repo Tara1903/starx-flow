@@ -69,10 +69,11 @@ try {
     });
     await page.goto(origin, { waitUntil: "load" });
     const scene = page.locator(".sx-nav-scene");
-    await scene
-      .locator("[data-optical-drawn]")
-      .first()
-      .waitFor({ timeout: 25000 });
+    try {
+      await scene.locator("[data-optical-drawn]").first().waitFor({ timeout: 25000 });
+    } catch (error) {
+      throw new Error(`Optical navigation at ${width}px: ${await scene.getAttribute("data-optical-status")}`, { cause: error });
+    }
     await page.evaluate(() => document.fonts.ready);
     const consent = page.locator("#consent-essential-only");
     if (await consent.isVisible()) await consent.click();
@@ -123,11 +124,47 @@ try {
       await page.keyboard.press("Escape");
       await page.waitForTimeout(200);
       await page.evaluate(async () => {
+        const intervals = [];
+        let previous;
         for (let i = 0; i < 180; i++) {
           window.scrollBy({ top: 9, behavior: "instant" });
-          await new Promise((r) => requestAnimationFrame(r));
+          const now = await new Promise(requestAnimationFrame);
+          if (previous !== undefined) intervals.push(now - previous);
+          previous = now;
         }
+        intervals.sort((a, b) => a - b);
+        window.flowMetrics.scrollFrameP95Ms = Math.round(intervals[Math.floor(intervals.length * 0.95)]);
       });
+    }
+
+    // Exercise the actual sticky track and compositor transforms after hydration.
+    const sequence = page.locator("#business-os-sequence");
+    const tabs = sequence.getByRole("tab");
+    assert.equal(await tabs.count(), 7);
+    if (width >= 1024) {
+      const transforms = [];
+      for (const index of [0, 1, 2, 3, 4, 5, 6, 0]) {
+        await sequence.evaluate((section, stage) => {
+          const top = scrollY + section.getBoundingClientRect().top;
+          window.scrollTo({ top: top + (section.offsetHeight - innerHeight) * stage / 6, behavior: "instant" });
+        }, index);
+        await page.waitForFunction(i => document.querySelector(`#sequence-tab-${i}`)?.getAttribute("aria-selected") === "true", index);
+        if (index === 0 || index === 3) {
+          const plane = sequence.locator('[style*="preserve-3d"]').first();
+          await page.waitForTimeout(350);
+          transforms.push(await plane.evaluate(el => getComputedStyle(el).transform));
+          if (record && index === 3) {
+            await page.screenshot({ path: join(out, width + "-spatial-workflow.png") });
+          }
+        }
+      }
+      assert.notEqual(transforms[0], transforms[1], "Scrolling must change the scene transform");
+    } else {
+      await tabs.nth(2).click();
+      await page.keyboard.press("ArrowRight");
+      await page.evaluate(() => window.scrollBy({ top: 180, behavior: "instant" }));
+      assert.equal(await tabs.nth(3).getAttribute("aria-selected"), "true");
+      if (record) await page.screenshot({ path: join(out, width + "-spatial-workflow.png") });
     }
 
     metrics.push({ width, ...(await page.evaluate(() => window.flowMetrics)) });
@@ -173,6 +210,12 @@ try {
         : r.abort(),
     );
     const page = await context.newPage();
+    await page.goto(origin);
+    const sequence = page.locator("#business-os-sequence");
+    await page.waitForFunction(() => document.querySelector("#business-os-sequence")?.dataset.scrollMotion === "off");
+    assert.equal(await sequence.locator(":scope > div").first().evaluate(el => getComputedStyle(el).position), "static");
+    await sequence.getByRole("tab").last().click();
+    await sequence.getByRole("tabpanel", { name: /^G/ }).waitFor();
     await page.goto(origin + "/login");
     await page.getByLabel("Email or Username").first().fill(email);
     await page.getByLabel("Password", { exact: true }).first().fill(password);

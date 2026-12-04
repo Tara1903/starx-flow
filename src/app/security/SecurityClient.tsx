@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, KeyRound, Lock, ShieldCheck, UserCheck } from "lucide-react";
 import { PublicClosingBand, PublicHero } from "@/components/PublicStory";
+import { EditorialReveal } from "@/components/PublicMotion";
 
 const safeguards = [
   {
@@ -48,24 +49,25 @@ export function SecurityClient() {
       <section className="py-20 sm:py-24 bg-[#02110A]" data-optical-capture="box">
         <div className="sx-wrap space-y-12">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {safeguards.map((item) => {
+            {safeguards.map((item, idx) => {
               const Icon = item.icon;
               return (
-                <article
-                  key={item.title}
-                  className="rounded-2xl border border-[#0D4729] bg-[#010B06] p-7 space-y-3"
-                  data-optical-capture="box"
-                >
-                  <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#071D13] border border-[#1E623D] text-[#34D399]">
-                    <Icon size={18} />
-                  </span>
-                  <h2 className="text-lg font-medium text-[#FAFAFA]" data-optical-capture="text">
-                    {item.title}
-                  </h2>
-                  <p className="text-sm text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
-                    {item.detail}
-                  </p>
-                </article>
+                <EditorialReveal key={item.title} delay={idx * 0.04} y={10}>
+                  <article
+                    className="h-full rounded-2xl border border-[#0D4729] bg-[#010B06] p-7 space-y-3"
+                    data-optical-capture="box"
+                  >
+                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#071D13] border border-[#1E623D] text-[#34D399]">
+                      <Icon size={18} />
+                    </span>
+                    <h2 className="text-lg font-medium text-[#FAFAFA]" data-optical-capture="text">
+                      {item.title}
+                    </h2>
+                    <p className="text-sm text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
+                      {item.detail}
+                    </p>
+                  </article>
+                </EditorialReveal>
               );
             })}
           </div>

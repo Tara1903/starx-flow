@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
+import { EditorialReveal, MagneticAction } from "./PublicMotion";
 
 export function PublicHero({
   section,
@@ -54,14 +55,14 @@ export function PublicHero({
             </p>
             {showActions && (
               <div className={`flex flex-wrap items-center gap-4 pt-1 ${isCentered ? "justify-center" : ""}`}>
-                <Link href={primaryCta.href} className="sx-cta-primary">
+                <MagneticAction href={primaryCta.href} className="sx-cta-primary">
                   <span>{primaryCta.label}</span>
                   <ArrowUpRight size={16} />
-                </Link>
-                <Link href={secondaryCta.href} className="sx-cta-secondary">
+                </MagneticAction>
+                <MagneticAction href={secondaryCta.href} strength="low" className="sx-cta-secondary">
                   <span>{secondaryCta.label}</span>
                   <ArrowRight size={15} />
-                </Link>
+                </MagneticAction>
               </div>
             )}
           </div>
@@ -178,7 +179,7 @@ export function PublicClosingBand({
       }}
     >
       <div className="sx-wrap flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-        <div className="space-y-3 max-w-2xl">
+        <EditorialReveal className="space-y-3 max-w-2xl">
           <div className="sx-eyebrow" data-optical-capture="text">
             <span className="sx-eyebrow-rule" />
             <span>{eyebrow}</span>
@@ -189,16 +190,16 @@ export function PublicClosingBand({
           <p className="sx-body" data-optical-capture="text">
             {description}
           </p>
-        </div>
+        </EditorialReveal>
         <div className="flex flex-wrap items-center gap-4">
-          <Link href="/signup" className="sx-cta-primary">
-            <span>Create workspace</span>
+          <MagneticAction href="/signup" className="sx-cta-primary">
+            <span>Start 14-day free trial</span>
             <ArrowUpRight size={16} />
-          </Link>
-          <Link href="/demo" className="sx-cta-secondary">
-            <span>Request a demo</span>
+          </MagneticAction>
+          <MagneticAction href="/demo" strength="low" className="sx-cta-secondary">
+            <span>Book a demonstration</span>
             <ArrowRight size={15} />
-          </Link>
+          </MagneticAction>
         </div>
       </div>
     </section>

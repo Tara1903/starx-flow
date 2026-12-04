@@ -1,7 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { usePublicReducedMotion } from "./PublicMotion";
+
+import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion, useMotionValue, useSpring } from "motion/react";
 import {
   ArrowRight,
   Bot,
@@ -165,16 +167,38 @@ export function ProductWalkthrough({
 }) {
   const [index, setIndex] = useState(initial);
   const [humanTakeover, setHumanTakeover] = useState(false);
-  const prefersReduced = useReducedMotion();
+  const prefersReduced = usePublicReducedMotion();
   const active = walkthroughModules[index];
+
+  // Live optical refraction parameters shift smoothly with active workspace module
+  const targetLight = useMotionValue(index * 0.28 - 0.55);
+  const targetCurvature = useMotionValue(0.16 + index * 0.018);
+  const targetThickness = useMotionValue(20 + (index % 3) * 2.5);
+  const smoothLight = useSpring(targetLight, { stiffness: 120, damping: 22 });
+  const smoothCurvature = useSpring(targetCurvature, { stiffness: 150, damping: 24 });
+  const smoothThickness = useSpring(targetThickness, { stiffness: 150, damping: 24 });
+
+  useEffect(() => {
+    targetLight.set(index * 0.28 - 0.55);
+    targetCurvature.set(0.16 + index * 0.018);
+    targetThickness.set(20 + (index % 3) * 2.5);
+  }, [index, targetLight, targetCurvature, targetThickness]);
+
+  const dockMotion = useMemo(
+    () => ({
+      curvature: smoothCurvature,
+      thickness: smoothThickness,
+    }),
+    [smoothCurvature, smoothThickness]
+  );
 
   const sceneSettings = useMemo(
     () => ({
       layerLimit: 4,
-      quality: "Balanced" as const,
       lighting: stageLighting,
+      lightMotion: prefersReduced ? undefined : smoothLight,
     }),
-    []
+    [smoothLight, prefersReduced]
   );
 
   return (
@@ -262,17 +286,25 @@ export function ProductWalkthrough({
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => setIndex(idx)}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                className={`relative flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   isSelected
-                    ? "bg-[#071D13] text-[#FAFAFA] shadow-[inset_0_1px_0_rgba(214,247,232,0.12)]"
+                    ? "text-[#FAFAFA]"
                     : "text-[#A4C7B5] hover:text-[#FAFAFA] hover:bg-[#071D13]/45"
                 }`}
               >
+                {isSelected && (
+                  <motion.span
+                    layoutId={wide ? "pw-rail-wide" : "pw-rail-compact"}
+                    transition={spatialMotion.indicator}
+                    className="absolute inset-0 rounded-xl bg-[#071D13] shadow-[inset_0_1px_0_rgba(214,247,232,0.12)]"
+                    aria-hidden="true"
+                  />
+                )}
                 <Icon
                   size={14}
-                  className={isSelected ? "text-[#34D399]" : "text-[#4E9D77]"}
+                  className={`relative z-10 ${isSelected ? "text-[#34D399]" : "text-[#4E9D77]"}`}
                 />
-                <span>{mod.label}</span>
+                <span className="relative z-10">{mod.label}</span>
               </button>
             );
           })}
@@ -691,6 +723,8 @@ export function ProductWalkthrough({
               elevation: 18,
               radius: 18,
               clearCenter: true,
+              interactive: true,
+              motion: prefersReduced ? undefined : dockMotion,
             }}
             className="w-full rounded-[18px] px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-3 pointer-events-auto"
           >
@@ -702,6 +736,7 @@ export function ProductWalkthrough({
                 layer: 2,
                 elevation: 30,
                 clearCenter: true,
+                motion: prefersReduced ? undefined : dockMotion,
               }}
               className="px-3.5 py-1.5 rounded-full text-[11px] font-mono text-[#E3F3E8]"
             >
@@ -716,6 +751,8 @@ export function ProductWalkthrough({
                 layer: 3,
                 elevation: 44,
                 clearCenter: true,
+                interactive: true,
+                motion: prefersReduced ? undefined : dockMotion,
               }}
               className="rounded-full p-0.5"
             >

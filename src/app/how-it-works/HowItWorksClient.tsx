@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PublicClosingBand, PublicHero } from "@/components/PublicStory";
 import { ProductWalkthrough } from "@/components/ProductWalkthrough";
+import { EditorialReveal } from "@/components/PublicMotion";
 
 const stages = [
   {
@@ -51,7 +52,7 @@ export function HowItWorksClient() {
 
       <section className="py-20 sm:py-28 bg-[#02110A]" data-optical-capture="box">
         <div className="sx-wrap space-y-12">
-          <div className="max-w-2xl space-y-3">
+          <EditorialReveal className="max-w-2xl space-y-3">
             <div className="sx-eyebrow" data-optical-capture="text">
               <span className="sx-eyebrow-rule" />
               <span>Operational Flow</span>
@@ -60,27 +61,28 @@ export function HowItWorksClient() {
               Four clear steps from enquiry to{" "}
               <span className="text-[#A4C7B5] font-normal">confirmed booking.</span>
             </h2>
-          </div>
+          </EditorialReveal>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {stages.map((stage) => (
-              <article
-                key={stage.number}
-                className="rounded-2xl border border-[#0D4729] bg-[#010B06] p-7 space-y-3"
-                data-optical-capture="box"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs text-[#34D399]" data-optical-capture="text">
-                    {stage.number} · {stage.phase}
-                  </span>
-                </div>
-                <h3 className="text-xl font-medium text-[#FAFAFA] tracking-tight" data-optical-capture="text">
-                  {stage.title}
-                </h3>
-                <p className="text-sm text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
-                  {stage.description}
-                </p>
-              </article>
+            {stages.map((stage, idx) => (
+              <EditorialReveal key={stage.number} delay={idx * 0.05}>
+                <article
+                  className="h-full rounded-2xl border border-[#0D4729] bg-[#010B06] p-7 space-y-3 transition-transform duration-200 hover:-translate-y-0.5"
+                  data-optical-capture="box"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs text-[#34D399]" data-optical-capture="text">
+                      {stage.number} · {stage.phase}
+                    </span>
+                  </div>
+                  <h3 className="text-xl font-medium text-[#FAFAFA] tracking-tight" data-optical-capture="text">
+                    {stage.title}
+                  </h3>
+                  <p className="text-sm text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
+                    {stage.description}
+                  </p>
+                </article>
+              </EditorialReveal>
             ))}
           </div>
 
