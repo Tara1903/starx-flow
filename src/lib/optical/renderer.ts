@@ -316,9 +316,11 @@ export function mountOpticalRenderer(
     const w = Math.max(1, Math.ceil(rect.width * ratio * scale));
     const h = Math.max(1, Math.ceil(rect.height * ratio * scale));
     size.set(rect.width, rect.height);
-    if (moving && renderWidth && renderHeight &&
-        Math.abs(w - renderWidth) < Math.max(4, w * 0.08) &&
-        Math.abs(h - renderHeight) < Math.max(3, h * 0.08)) return;
+    const desktop = window.innerWidth >= 1024;
+    const margin = desktop ? 0.20 : 0.08;
+    if ((moving || desktop) && renderWidth && renderHeight &&
+        Math.abs(w - renderWidth) < Math.max(4, w * margin) &&
+        Math.abs(h - renderHeight) < Math.max(3, h * margin)) return;
     if (w === renderWidth && h === renderHeight) return;
     renderWidth = w;
     renderHeight = h;
