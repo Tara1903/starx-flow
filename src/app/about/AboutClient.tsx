@@ -67,7 +67,7 @@ export function AboutClient() {
         <div className="sx-wrap mt-16 grid grid-cols-1 sm:grid-cols-3 gap-6">
           {[
             ["Platform overview", "Explore the Business Operating System", "/product"],
-            ["Security & privacy", "Inspect RLS isolation and GDPR controls", "/security"],
+            ["Security & privacy", "Review workspace isolation and GDPR controls", "/security"],
             ["Book a demo", "Arrange a walkthrough with our team", "/demo"],
           ].map(([title, desc, href]) => (
             <Link

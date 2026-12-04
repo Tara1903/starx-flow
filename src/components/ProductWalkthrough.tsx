@@ -25,76 +25,76 @@ export const walkthroughModules = [
   {
     id: "inbox",
     label: "Inbox",
-    subtitle: "Unified Inbox · Multi-channel triage",
+    subtitle: "Unified Inbox · Shared Queue",
     icon: Inbox,
     title: "Shared conversation & instant human takeover",
     summary:
-      "Every customer thread arrives with history, an optional AI draft grounded in your policies, and one-click staff handoff.",
+      "Every customer thread arrives with history, an optional AI reply grounded in your policies, and one-click staff handoff.",
     context: {
       customer: "Jamie Lee · Returning",
       worker: "Front-Desk Receptionist",
       calendar: "Fri 14:30 · Open slot",
-      status: "Draft awaiting staff review",
+      status: "Reply ready for staff review",
     },
   },
   {
     id: "workforce",
     label: "AI Fleet",
-    subtitle: "AI Workforce · Scoped tool execution",
+    subtitle: "AI Workforce · Role-Bound Access",
     icon: Bot,
-    title: "Role-bound AI workers tested in isolation",
+    title: "Trained AI workers tested safely before launch",
     summary:
-      "Give each worker explicit knowledge sources, Zod-validated tools, and escalation rules—verified in the AI Playground before release.",
+      "Give each AI worker approved business documents, clear scheduling rules, and handoff triggers—verified in Playground mode first.",
     context: {
-      customer: "Policy & FAQ Retrieval",
-      worker: "2 tools allowed · 0 live writes",
-      calendar: "Conflict-check tool enabled",
-      status: "Playground simulation ready",
+      customer: "Approved Services & FAQ",
+      worker: "Check slots & Draft only",
+      calendar: "Live conflict check active",
+      status: "Playground preview ready",
     },
   },
   {
     id: "crm",
     label: "CRM",
-    subtitle: "CRM & Segments · Unified customer identity",
+    subtitle: "Customer Directory · Full Timeline",
     icon: CircleUserRound,
     title: "Customer timeline linked to every thread",
     summary:
-      "Conversations resolve into durable customer profiles with deal stages, segment filters, and explicit channel consent.",
+      "Every enquiry connects to a unified customer profile with booking history, deal stages, and recorded outreach consent.",
     context: {
-      customer: "Segment: High-fit · Opted in",
-      worker: "Identity merged across channels",
+      customer: "High-fit · Opted in",
+      worker: "Combined channel history",
       calendar: "3 prior visits recorded",
-      status: "Booked stage · Follow-up queued",
+      status: "Booked · Follow-up scheduled",
     },
   },
   {
     id: "automation",
     label: "Workflows",
-    subtitle: "Automation · Trigger, condition & action",
+    subtitle: "Automation · Reminders & Handoffs",
     icon: GitBranch,
-    title: "Deterministic handoffs with audit traces",
+    title: "Reliable follow-ups with clear activity history",
     summary:
-      "Connect completed appointments and inbound enquiries to consent-checked sequences, team tasks, and durable queue recovery.",
+      "Connect completed visits and inbound enquiries to consent-checked sequences, team tasks, and automatic retry recovery.",
     context: {
-      customer: "Consent verified before dispatch",
+      customer: "Opt-in confirmed",
       worker: "Post-visit follow-up rule",
-      calendar: "Triggered on visit completion",
-      status: "Execution trace recorded",
+      calendar: "Runs after visit completion",
+      status: "Activity history saved",
     },
   },
   {
     id: "operations",
     label: "Calendar",
-    subtitle: "Scheduling · Google & Outlook sync",
+    subtitle: "Scheduling · Google & Outlook Sync",
     icon: CalendarDays,
     title: "Timezone-aware slot reservation",
     summary:
-      "Evaluate workspace opening hours, service durations, and connected Google or Microsoft calendars to prevent double bookings.",
+      "Check business hours, service durations, and connected Google or Outlook calendars in real time to prevent double bookings.",
     context: {
-      customer: "Jamie Lee · Studio Consultation",
-      worker: "Maya (Senior Stylist)",
-      calendar: "30m · Conflict lock verified",
-      status: "Digital intake waiver linked",
+      customer: "Jamie Lee · Consultation",
+      worker: "Maya (Senior Specialist)",
+      calendar: "30m · No conflicts",
+      status: "Digital intake form linked",
     },
   },
 ] as const;
@@ -103,40 +103,56 @@ const baseGlass: OpticalMaterial = {
   ...opticalMaterials["Architectural Glass"],
   absorption: "obsidian-black",
   ior: 1.46,
-  thickness: 16,
-  density: 0.1,
-  roughness: 0.08,
-  transmission: 0.93,
+  thickness: 22,
+  density: 0.24,
+  roughness: 0.14,
+  transmission: 0.82,
   reflection: 0.42,
-  curvature: 0.18,
-  lighting: 0.55,
-  environment: 0.4,
+  curvature: 0.16,
+  lighting: 0.56,
+  environment: 0.44,
+  dispersion: 0.005,
+  refraction: 1.42,
+};
+
+const midLensGlass: OpticalMaterial = {
+  ...opticalMaterials["Crystal Glass"],
+  absorption: "obsidian-black",
+  ior: 1.47,
+  thickness: 16,
+  density: 0.16,
+  roughness: 0.1,
+  transmission: 0.88,
+  reflection: 0.44,
+  curvature: 0.19,
+  lighting: 0.58,
+  environment: 0.42,
   dispersion: 0.004,
-  refraction: 1.45,
+  refraction: 1.48,
 };
 
 const topLensGlass: OpticalMaterial = {
   ...opticalMaterials["Crystal Glass"],
   absorption: "obsidian-black",
-  ior: 1.48,
+  ior: 1.49,
   thickness: 20,
-  density: 0.08,
-  roughness: 0.055,
-  transmission: 0.95,
+  density: 0.12,
+  roughness: 0.08,
+  transmission: 0.9,
   reflection: 0.48,
-  curvature: 0.28,
-  lighting: 0.58,
-  environment: 0.44,
+  curvature: 0.24,
+  lighting: 0.62,
+  environment: 0.46,
   dispersion: 0.006,
-  refraction: 1.7,
+  refraction: 1.62,
 };
 
 const stageLighting = {
-  key: 0.48,
-  rim: 0.55,
-  bounce: 0.18,
+  key: 0.52,
+  rim: 0.6,
+  bounce: 0.2,
   ambient: 0.36,
-  azimuth: -0.56,
+  azimuth: -0.58,
   caustics: 0.0,
 };
 
@@ -163,15 +179,15 @@ export function ProductWalkthrough({
 
   return (
     <figure
-      className={`relative rounded-2xl border border-[#1E623D]/55 bg-[#02110A] shadow-[0_36px_100px_rgba(1,11,6,0.92)] overflow-hidden text-left ${
+      className={`relative rounded-[22px] bg-[#010B06] border border-[#A4C7B5]/15 shadow-[0_44px_120px_rgba(1,11,6,0.96),inset_0_1px_0_rgba(214,247,232,0.12)] overflow-hidden text-left ${
         wide ? "w-full" : ""
       }`}
       aria-label="Interactive Business OS workspace demonstration"
       data-optical-capture="box"
     >
-      {/* Top Window Chrome */}
+      {/* Top Window Bar */}
       <div
-        className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-[#0D4729] bg-[#010B06]"
+        className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 border-b border-[#A4C7B5]/10 bg-[#010B06]"
         data-optical-capture="box"
       >
         <div className="flex items-center gap-2.5 min-w-0">
@@ -190,10 +206,10 @@ export function ProductWalkthrough({
             Atelier North Studio
           </span>
           <span
-            className="hidden sm:inline text-[11px] font-mono text-[#A4C7B5] border-l border-[#0D4729] pl-2.5 truncate"
+            className="hidden sm:inline text-[11px] font-mono text-[#A4C7B5] border-l border-[#A4C7B5]/15 pl-2.5 truncate"
             data-optical-capture="text"
           >
-            Business OS · Sample workspace
+            Business OS · Live preview
           </span>
         </div>
 
@@ -203,37 +219,37 @@ export function ProductWalkthrough({
             data-optical-capture="text"
           >
             <ShieldCheck size={12} className="text-[#10B981]" />
-            Tenant RLS isolated
+            Private workspace
           </span>
           <span
             className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#34D399]"
             data-optical-capture="text"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
-            Live preview
+            Online
           </span>
         </div>
       </div>
 
-      {/* Main Spatial Cockpit Grid */}
+      {/* Main Spatial Cockpit Grid (Tonal surface layering instead of uniform green borders) */}
       <div
         className={`grid grid-cols-1 ${
           wide ? "lg:grid-cols-12" : ""
         } bg-[#02110A]`}
       >
-        {/* Left Navigation Rail (Wide Hero Mode) or Top Tabs (Compact Mode) */}
+        {/* Left Navigation Rail */}
         <div
           className={
             wide
-              ? "lg:col-span-3 border-b lg:border-b-0 lg:border-r border-[#0D4729] bg-[#010B06]/70 p-2.5 sm:p-3 flex lg:flex-col gap-1 overflow-x-auto"
-              : "border-b border-[#0D4729] bg-[#010B06]/70 px-3 py-2.5 flex items-center gap-1.5 overflow-x-auto"
+              ? "lg:col-span-3 border-b lg:border-b-0 lg:border-r border-[#A4C7B5]/10 bg-[#010B06]/85 p-2.5 sm:p-3.5 flex lg:flex-col gap-1 overflow-x-auto"
+              : "border-b border-[#A4C7B5]/10 bg-[#010B06]/85 px-3 py-2.5 flex items-center gap-1.5 overflow-x-auto"
           }
           role="tablist"
           aria-label="Workspace modules"
         >
           {wide && (
             <p className="hidden lg:block px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-[0.14em] text-[#4E9D77]">
-              Operating Layers
+              Workspace Modules
             </p>
           )}
           {walkthroughModules.map((mod, idx) => {
@@ -248,8 +264,8 @@ export function ProductWalkthrough({
                 onClick={() => setIndex(idx)}
                 className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   isSelected
-                    ? "bg-[#0C3A22]/85 text-[#FAFAFA] border border-[#4E9D77]/60"
-                    : "text-[#A4C7B5] hover:text-[#FAFAFA] hover:bg-[#071D13] border border-transparent"
+                    ? "bg-[#071D13] text-[#FAFAFA] shadow-[inset_0_1px_0_rgba(214,247,232,0.12)]"
+                    : "text-[#A4C7B5] hover:text-[#FAFAFA] hover:bg-[#071D13]/45"
                 }`}
               >
                 <Icon
@@ -262,12 +278,12 @@ export function ProductWalkthrough({
           })}
         </div>
 
-        {/* Center Active Module Surface */}
+        {/* Center Active Module Stage */}
         <div
           className={
             wide
-              ? "lg:col-span-6 p-4 sm:p-6 flex flex-col justify-between min-h-[295px] sm:min-h-[325px]"
-              : "p-4 sm:p-5 flex flex-col justify-between min-h-[280px]"
+              ? "lg:col-span-6 p-4 sm:p-6 flex flex-col justify-between min-h-[295px] sm:min-h-[325px] bg-[#02110A]"
+              : "p-4 sm:p-5 flex flex-col justify-between min-h-[280px] bg-[#02110A]"
           }
         >
           <AnimatePresence mode="wait">
@@ -300,12 +316,12 @@ export function ProductWalkthrough({
               {index === 0 && (
                 <div className="space-y-3">
                   <div
-                    className="rounded-xl border border-[#0D4729] bg-[#010B06] p-3.5 space-y-3"
+                    className="rounded-xl bg-[#010B06]/90 shadow-[inset_0_1px_0_rgba(214,247,232,0.06)] p-4 space-y-3"
                     data-optical-capture="box"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
-                        <span className="w-7 h-7 rounded-full bg-[#0C3A22] border border-[#4E9D77]/40 text-[#D6F7E8] text-[11px] font-mono grid place-items-center">
+                        <span className="w-7 h-7 rounded-full bg-[#0C3A22] text-[#D6F7E8] text-[11px] font-mono grid place-items-center">
                           JL
                         </span>
                         <div>
@@ -327,10 +343,10 @@ export function ProductWalkthrough({
                         type="button"
                         onClick={() => setHumanTakeover((prev) => !prev)}
                         aria-pressed={humanTakeover}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
                           humanTakeover
-                            ? "bg-[#10B981]/15 border-[#34D399]/60 text-[#D6F7E8]"
-                            : "bg-[#071D13] border-[#1E623D] text-[#A4C7B5] hover:text-[#FAFAFA]"
+                            ? "bg-[#10B981]/20 text-[#D6F7E8] shadow-[inset_0_0_0_1px_rgba(52,211,153,0.45)]"
+                            : "bg-[#071D13] text-[#A4C7B5] hover:text-[#FAFAFA]"
                         }`}
                       >
                         <UserCheck size={12} />
@@ -342,7 +358,7 @@ export function ProductWalkthrough({
 
                     <div className="space-y-2 text-xs">
                       <div
-                        className="rounded-lg bg-[#071D13] border border-[#0D4729] px-3 py-2 text-[#E3F3E8] max-w-[92%]"
+                        className="rounded-xl bg-[#071D13]/85 px-3.5 py-2.5 text-[#E3F3E8] max-w-[92%]"
                         data-optical-capture="box"
                       >
                         <span data-optical-capture="text">
@@ -350,7 +366,7 @@ export function ProductWalkthrough({
                         </span>
                       </div>
                       <div
-                        className="rounded-lg bg-[#042515] border border-[#1E623D] px-3 py-2 text-[#D6F7E8] ml-auto max-w-[92%]"
+                        className="rounded-xl bg-[#042515] px-3.5 py-2.5 text-[#D6F7E8] ml-auto max-w-[92%] shadow-[inset_0_1px_0_rgba(52,211,153,0.18)]"
                         data-optical-capture="box"
                       >
                         <p
@@ -362,7 +378,7 @@ export function ProductWalkthrough({
                             : "AI suggested reply · Awaiting approval"}
                         </p>
                         <span data-optical-capture="text">
-                          Friday at 14:30 is open on Maya&apos;s calendar. Shall I lock that slot for you?
+                          Friday at 14:30 is open on Maya&apos;s calendar. Shall I reserve that slot for you?
                         </span>
                       </div>
                     </div>
@@ -373,7 +389,7 @@ export function ProductWalkthrough({
               {index === 1 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div
-                    className="rounded-xl border border-[#0D4729] bg-[#010B06] p-3.5 space-y-2.5"
+                    className="rounded-xl bg-[#010B06]/90 shadow-[inset_0_1px_0_rgba(214,247,232,0.06)] p-4 space-y-2.5"
                     data-optical-capture="box"
                   >
                     <div className="flex items-center justify-between">
@@ -391,22 +407,22 @@ export function ProductWalkthrough({
                       </span>
                     </div>
                     <dl className="space-y-1.5 text-xs">
-                      <div className="flex justify-between gap-2 border-t border-[#0D4729] pt-1.5">
+                      <div className="flex justify-between gap-2 border-t border-[#A4C7B5]/10 pt-1.5">
                         <dt className="text-[#A4C7B5]">Knowledge</dt>
                         <dd className="text-[#FAFAFA]">Services &amp; Hours</dd>
                       </div>
-                      <div className="flex justify-between gap-2 border-t border-[#0D4729] pt-1.5">
-                        <dt className="text-[#A4C7B5]">Tools</dt>
+                      <div className="flex justify-between gap-2 border-t border-[#A4C7B5]/10 pt-1.5">
+                        <dt className="text-[#A4C7B5]">Permissions</dt>
                         <dd className="text-[#FAFAFA]">Check slots, Draft</dd>
                       </div>
-                      <div className="flex justify-between gap-2 border-t border-[#0D4729] pt-1.5">
-                        <dt className="text-[#A4C7B5]">Escalation</dt>
-                        <dd className="text-[#FAFAFA]">Billing &amp; clinical</dd>
+                      <div className="flex justify-between gap-2 border-t border-[#A4C7B5]/10 pt-1.5">
+                        <dt className="text-[#A4C7B5]">Handoff</dt>
+                        <dd className="text-[#FAFAFA]">Billing &amp; special care</dd>
                       </div>
                     </dl>
                   </div>
                   <div
-                    className="rounded-xl border border-[#1E623D] bg-[#042515] p-3.5 space-y-2"
+                    className="rounded-xl bg-[#042515]/90 shadow-[inset_0_1px_0_rgba(52,211,153,0.16)] p-4 space-y-2"
                     data-optical-capture="box"
                   >
                     <div
@@ -414,13 +430,13 @@ export function ProductWalkthrough({
                       data-optical-capture="text"
                     >
                       <Sparkles size={13} className="text-[#34D399]" />
-                      <span>AI Playground · Simulation only</span>
+                      <span>AI Playground · Safe preview</span>
                     </div>
                     <p
                       className="text-xs text-[#A4C7B5] leading-relaxed"
                       data-optical-capture="text"
                     >
-                      Verify prompts and tool calls against uploaded documents with zero live database writes before publishing changes.
+                      Test instructions and booking replies against your business docs without changing any live calendar or customer records.
                     </p>
                   </div>
                 </div>
@@ -428,7 +444,7 @@ export function ProductWalkthrough({
 
               {index === 2 && (
                 <div
-                  className="rounded-xl border border-[#0D4729] bg-[#010B06] p-3.5 space-y-3"
+                  className="rounded-xl bg-[#010B06]/90 shadow-[inset_0_1px_0_rgba(214,247,232,0.06)] p-4 space-y-3"
                   data-optical-capture="box"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -443,23 +459,23 @@ export function ProductWalkthrough({
                         className="text-[11px] text-[#A4C7B5]"
                         data-optical-capture="text"
                       >
-                        Segment: High-fit · Marketing consent: Opted in
+                        High-fit client · Opted in to updates
                       </p>
                     </div>
                     <span
-                      className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#0C3A22] text-[#D6F7E8]"
+                      className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-[#0C3A22] text-[#D6F7E8]"
                       data-optical-capture="text"
                     >
                       Booked stage
                     </span>
                   </div>
-                  <ol className="space-y-2 border-l border-[#1E623D] pl-3 text-xs">
+                  <ol className="space-y-2 border-l border-[#A4C7B5]/20 pl-3 text-xs">
                     <li>
                       <span className="font-mono text-[10px] text-[#4E9D77] mr-2">
                         09:40
                       </span>
                       <span className="text-[#E3F3E8]" data-optical-capture="text">
-                        Enquiry captured from Website Chat
+                        Enquiry received via Website Chat
                       </span>
                     </li>
                     <li>
@@ -467,7 +483,7 @@ export function ProductWalkthrough({
                         09:42
                       </span>
                       <span className="text-[#E3F3E8]" data-optical-capture="text">
-                        Linked to existing customer identity
+                        Matched to returning customer record
                       </span>
                     </li>
                     <li>
@@ -475,7 +491,7 @@ export function ProductWalkthrough({
                         09:44
                       </span>
                       <span className="text-[#E3F3E8]" data-optical-capture="text">
-                        Follow-up task assigned to Maya
+                        Follow-up assigned to Maya
                       </span>
                     </li>
                   </ol>
@@ -484,17 +500,17 @@ export function ProductWalkthrough({
 
               {index === 3 && (
                 <div
-                  className="rounded-xl border border-[#0D4729] bg-[#010B06] p-3.5 space-y-2"
+                  className="rounded-xl bg-[#010B06]/90 shadow-[inset_0_1px_0_rgba(214,247,232,0.06)] p-4 space-y-2"
                   data-optical-capture="box"
                 >
                   {[
-                    ["Trigger", "Appointment marked completed in workspace"],
-                    ["Condition", "Latest channel consent = opted_in"],
-                    ["Action", "Queue post-visit follow-up & update CRM stage"],
+                    ["Trigger", "Appointment completed in workspace"],
+                    ["Condition", "Customer opted in to follow-ups"],
+                    ["Action", "Send post-visit message & update stage"],
                   ].map(([step, desc], i) => (
                     <div
                       key={step}
-                      className="flex items-center justify-between gap-3 rounded-lg bg-[#071D13] border border-[#0D4729] px-3 py-2 text-xs"
+                      className="flex items-center justify-between gap-3 rounded-lg bg-[#071D13]/75 px-3 py-2 text-xs"
                       data-optical-capture="box"
                     >
                       <div className="flex items-center gap-2.5">
@@ -521,10 +537,10 @@ export function ProductWalkthrough({
 
               {index === 4 && (
                 <div
-                  className="rounded-xl border border-[#0D4729] bg-[#010B06] p-3.5 space-y-2.5"
+                  className="rounded-xl bg-[#010B06]/90 shadow-[inset_0_1px_0_rgba(214,247,232,0.06)] p-4 space-y-2.5"
                   data-optical-capture="box"
                 >
-                  <div className="flex items-center justify-between text-xs border-b border-[#0D4729] pb-2">
+                  <div className="flex items-center justify-between text-xs border-b border-[#A4C7B5]/10 pb-2">
                     <span
                       className="font-medium text-[#FAFAFA]"
                       data-optical-capture="text"
@@ -552,20 +568,20 @@ export function ProductWalkthrough({
                           className="text-[11px] text-[#A4C7B5]"
                           data-optical-capture="text"
                         >
-                          Jamie Lee · Conflict lock verified
+                          Jamie Lee · No calendar conflicts
                         </p>
                       </div>
                     </div>
                     <CheckCircle2 size={16} className="text-[#10B981]" />
                   </div>
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#0D4729] text-[11px] text-[#A4C7B5]">
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#A4C7B5]/10 text-[11px] text-[#A4C7B5]">
                     <span className="inline-flex items-center gap-1.5">
                       <ShieldCheck size={13} className="text-[#34D399]" />
-                      Atomic slot reservation
+                      Real-time slot check
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Check size={12} className="text-[#34D399]" />
-                      Intake waiver linked
+                      Intake form linked
                     </span>
                   </div>
                 </div>
@@ -580,13 +596,13 @@ export function ProductWalkthrough({
 
         {/* Right Connected Relationship Spine (Wide Hero Mode) */}
         {wide && (
-          <aside className="lg:col-span-3 border-t lg:border-t-0 lg:border-l border-[#0D4729] bg-[#010B06]/65 p-4 sm:p-5 flex flex-col justify-between gap-4">
+          <aside className="lg:col-span-3 border-t lg:border-t-0 lg:border-l border-[#A4C7B5]/10 bg-[#010B06]/75 p-4 sm:p-5 flex flex-col justify-between gap-4">
             <div className="space-y-3">
               <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#4E9D77]">
                 Linked Context
               </p>
               <dl className="space-y-3 text-xs">
-                <div className="border-t border-[#0D4729] pt-2.5">
+                <div className="border-t border-[#A4C7B5]/10 pt-2.5">
                   <dt className="text-[10px] font-mono uppercase text-[#A4C7B5]">
                     Customer
                   </dt>
@@ -594,17 +610,17 @@ export function ProductWalkthrough({
                     {active.context.customer}
                   </dd>
                 </div>
-                <div className="border-t border-[#0D4729] pt-2.5">
+                <div className="border-t border-[#A4C7B5]/10 pt-2.5">
                   <dt className="text-[10px] font-mono uppercase text-[#A4C7B5]">
-                    AI Remit
+                    AI Role
                   </dt>
                   <dd className="mt-0.5 text-[#FAFAFA]" data-optical-capture="text">
                     {active.context.worker}
                   </dd>
                 </div>
-                <div className="border-t border-[#0D4729] pt-2.5">
+                <div className="border-t border-[#A4C7B5]/10 pt-2.5">
                   <dt className="text-[10px] font-mono uppercase text-[#A4C7B5]">
-                    Operations
+                    Schedule
                   </dt>
                   <dd className="mt-0.5 text-[#FAFAFA]" data-optical-capture="text">
                     {active.context.calendar}
@@ -613,7 +629,7 @@ export function ProductWalkthrough({
               </dl>
             </div>
 
-            <div className="rounded-xl border border-[#0D4729] bg-[#071D13]/70 p-3">
+            <div className="rounded-xl bg-[#071D13]/75 shadow-[inset_0_1px_0_rgba(214,247,232,0.08)] p-3">
               <p className="text-[10px] font-mono uppercase tracking-wider text-[#34D399]">
                 State
               </p>
@@ -625,83 +641,100 @@ export function ProductWalkthrough({
         )}
       </div>
 
-      {/* Multilayer WebGL Optical Control Tray */}
+      {/* Multilayer WebGL Volumetric Optical Control Stage */}
       <OpticalScene
-        className="border-t border-[#0D4729] min-h-[76px]"
+        className="border-t border-[#A4C7B5]/12 min-h-[86px]"
         settings={sceneSettings}
         backdrop={
           <OpticalBackdrop
-            label="Workspace optical telemetry backdrop"
+            label="Workspace optical depth stage"
             className="overflow-hidden"
           >
             <div
-              className="min-h-[76px] px-4 sm:px-5 py-3 flex items-center justify-between gap-4 bg-[#010B06]"
+              className="min-h-[86px] px-5 py-3.5 flex items-center justify-between gap-4 bg-[#010B06]"
               data-optical-capture="box"
             >
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 {walkthroughModules.map((mod, idx) => (
                   <span
                     key={mod.id}
-                    className={`h-3.5 rounded-full transition-all ${
+                    className={`rounded-full transition-all ${
                       idx === index
-                        ? "w-10 bg-[#10B981]/75 border border-[#34D399]/70"
-                        : "w-4 bg-[#071D13] border border-[#1E623D]/70"
+                        ? "h-5 w-14 bg-[#10B981]/65 shadow-[0_0_24px_rgba(16,185,129,0.5)]"
+                        : "h-4 w-5 bg-[#071D13]"
                     }`}
                     data-optical-capture="box"
                   />
                 ))}
               </div>
-              <span
-                className="h-5 w-24 rounded-full border border-[#4E9D77]/45 bg-[#0C3A22]"
-                data-optical-capture="box"
-              />
+              <div className="flex items-center gap-3">
+                <span
+                  className="h-6 w-28 rounded-full bg-[#0C3A22]"
+                  data-optical-capture="box"
+                />
+                <span
+                  className="h-5 w-12 rounded-full bg-[#1E623D]"
+                  data-optical-capture="box"
+                />
+              </div>
             </div>
           </OpticalBackdrop>
         }
       >
-        <div className="min-h-[76px] px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-h-[86px] px-4 sm:px-6 py-3 flex items-center justify-center">
           <OpticalSurface
             as="div"
             optics={{
               material: baseGlass,
-              shape: "capsule",
+              shape: "slab",
               layer: 1,
               elevation: 18,
+              radius: 18,
               clearCenter: true,
             }}
-            className="px-3.5 py-1.5 rounded-full text-[11px] font-mono text-[#E3F3E8] pointer-events-auto"
+            className="w-full rounded-[18px] px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-3 pointer-events-auto"
           >
-            <span data-optical-label="">
-              {active.subtitle}
-            </span>
-          </OpticalSurface>
-
-          <OpticalSurface
-            as="div"
-            optics={{
-              material: topLensGlass,
-              shape: "capsule",
-              layer: 2,
-              elevation: 32,
-              clearCenter: true,
-            }}
-            className="rounded-full p-0.5 pointer-events-auto"
-          >
-            <button
-              type="button"
-              onClick={() => setIndex((index + 1) % walkthroughModules.length)}
-              aria-label="Next sample workflow step"
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium text-[#FAFAFA] cursor-pointer"
-              style={{
-                textShadow: "0 1px 6px rgba(1,11,6,0.95)",
+            <OpticalSurface
+              as="div"
+              optics={{
+                material: midLensGlass,
+                shape: "capsule",
+                layer: 2,
+                elevation: 30,
+                clearCenter: true,
               }}
+              className="px-3.5 py-1.5 rounded-full text-[11px] font-mono text-[#E3F3E8]"
             >
-              <span className="font-mono text-[#A4C7B5]">
-                {index + 1} / {walkthroughModules.length}
-              </span>
-              <span>Next module</span>
-              <ArrowRight size={14} />
-            </button>
+              <span data-optical-label="">{active.subtitle}</span>
+            </OpticalSurface>
+
+            <OpticalSurface
+              as="div"
+              optics={{
+                material: topLensGlass,
+                shape: "capsule",
+                layer: 3,
+                elevation: 44,
+                clearCenter: true,
+              }}
+              className="rounded-full p-0.5"
+            >
+              <button
+                type="button"
+                onClick={() => setIndex((index + 1) % walkthroughModules.length)}
+                aria-label="Next sample workflow step"
+                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium text-[#FAFAFA] cursor-pointer"
+                style={{
+                  textShadow: "0 1px 6px rgba(1,11,6,0.95)",
+                }}
+              >
+                <span className="font-mono text-[#D6F7E8]">
+                  {index + 1} / {walkthroughModules.length}
+                </span>
+                <span>Next module</span>
+                <ArrowRight size={14} />
+              </button>
+            </OpticalSurface>
           </OpticalSurface>
         </div>
       </OpticalScene>

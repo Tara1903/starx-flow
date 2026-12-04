@@ -71,23 +71,23 @@ const featureGroups = [
       {
         title: "Appointments & Calendar Sync",
         detail:
-          "Two-way OAuth synchronization with Google Calendar and Microsoft Outlook, respecting opening hours and service durations.",
+          "Two-way synchronization with Google Calendar and Microsoft Outlook, respecting opening hours and service durations.",
         href: "/integrations",
       },
       {
         title: "Digital Waivers & Intake",
         detail:
-          "Publish intake templates, issue tokenized signing links, and store signed responses encrypted with AES-256-GCM.",
+          "Publish intake forms, issue private signing links, and store signed client responses securely encrypted.",
       },
       {
         title: "Orders & Team Tasks",
         detail:
-          "Create server-validated service orders with idempotent submission and assign operational tasks linked to customer leads.",
+          "Create validated service orders cleanly without duplicates and assign operational tasks linked to customer leads.",
       },
       {
         title: "Business OS Analytics & GDPR",
         detail:
-          "Review workspace telemetry, manage team roles, and execute GDPR Art. 15 export or Art. 17 erasure controls.",
+          "Review workspace performance, manage team roles, and run built-in GDPR data export or deletion controls.",
         href: "/security",
       },
     ],

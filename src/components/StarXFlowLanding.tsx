@@ -25,8 +25,8 @@ const operatingLayers = [
     label: "Unified Inbox",
     title: "Capture every customer enquiry in one shared queue.",
     detail:
-      "Website chat, inbound email, and connected messaging channels converge into a single thread. Staff inspect AI-drafted replies or take over immediately.",
-    artifact: "Web Chat · Resend Email · Human Takeover",
+      "Website chat, business email, and connected messaging channels converge into a single thread. Staff inspect AI-drafted replies or take over immediately.",
+    artifact: "Web Chat · Email · Staff Takeover",
     href: "/ai-customer-support",
     cta: "Explore Unified Inbox",
     icon: Inbox,
@@ -34,10 +34,10 @@ const operatingLayers = [
   {
     step: "02",
     label: "AI Workforce",
-    title: "Deploy scoped AI workers, never unchecked prompts.",
+    title: "Deploy trained AI workers with clear permissions.",
     detail:
-      "Give each worker grounded knowledge documents, Zod-validated tools, and escalation rules. Test multi-turn responses in the isolated Playground before publishing.",
-    artifact: "RAG Grounding · Tool Allowlists · Playground Isolation",
+      "Give each worker approved business documents, clear booking and customer lookup permissions, and escalation rules. Test every reply in Playground mode before going live.",
+    artifact: "Business Knowledge · Role Permissions · Safe Preview",
     href: "/ai-agents",
     cta: "Explore AI Workforce",
     icon: Bot,
@@ -47,8 +47,8 @@ const operatingLayers = [
     label: "CRM & Lead Finder",
     title: "Turn conversations into structured customer context.",
     detail:
-      "Merge channel identities into durable customer records, track deal stages, filter segments, and run opted-in follow-up sequences within workspace quotas.",
-    artifact: "Unified Identity · Segment Filters · Consent Tracking",
+      "Merge customer profiles across channels into unified records, track deal stages, filter segments, and run opted-in follow-up sequences within plan limits.",
+    artifact: "Unified Profiles · Customer Segments · Opt-in Records",
     href: "/features",
     cta: "Explore CRM & Leads",
     icon: Users,
@@ -56,10 +56,10 @@ const operatingLayers = [
   {
     step: "04",
     label: "Workflow Automation",
-    title: "Automate handoffs with inspectable execution traces.",
+    title: "Automate follow-ups with clear activity history.",
     detail:
-      "Trigger reminders, post-visit review outreach, and staff escalations from real events—backed by atomic job queuing and lease recovery.",
-    artifact: "Trigger -> Condition -> Action · Audit Log",
+      "Trigger reminders, post-visit review outreach, and team handoffs from live events—backed by reliable scheduling and automatic retry recovery.",
+    artifact: "Rules · Conditions · Activity History",
     href: "/business-workflow-automation",
     cta: "Explore Automation",
     icon: GitBranch,
@@ -69,8 +69,8 @@ const operatingLayers = [
     label: "Calendar & Operations",
     title: "Coordinate schedules, digital intake, orders, and tasks.",
     detail:
-      "Check Google Calendar or Microsoft Outlook busy times in your workspace timezone, issue AES-256-GCM encrypted intake waivers, and track service orders.",
-    artifact: "Conflict-Free Slots · Encrypted Waivers · Orders",
+      "Check Google Calendar or Microsoft Outlook busy times in your workspace timezone, collect encrypted digital intake forms, and manage service orders.",
+    artifact: "Conflict-Free Slots · Encrypted Intake · Orders",
     href: "/product",
     cta: "Explore Business OS",
     icon: CalendarDays,
@@ -85,42 +85,42 @@ const ecosystemRows = [
     category: "Direct Channel",
     group: "Available" as const,
     status: "Available",
-    detail: "Embeddable cross-origin widget (/widget.js) with signed guest continuity and instant inbox routing.",
+    detail: "Embeddable website chat widget with continuous guest history and instant inbox routing.",
   },
   {
-    name: "Resend Email",
-    category: "Email Infrastructure",
+    name: "Business Email",
+    category: "Email Messaging",
     group: "Available" as const,
     status: "Available",
-    detail: "Verified inbound webhook ingestion and workspace-scoped staff replies with provider receipts.",
+    detail: "Verified inbound email intake and workspace-scoped staff replies with delivery receipts.",
   },
   {
-    name: "Gemini & NVIDIA Inference",
+    name: "Gemini & NVIDIA AI",
     category: "AI Runtime",
     group: "Available" as const,
     status: "Available",
-    detail: "Grounded RAG knowledge retrieval, validated scheduling tools, and Playground simulation.",
+    detail: "Grounded business knowledge answers, verified scheduling actions, and Playground testing.",
   },
   {
     name: "Google Calendar & Microsoft Outlook",
     category: "Scheduling Sync",
     group: "Calendars & Billing" as const,
     status: "Available",
-    detail: "Two-way OAuth calendar availability checks, overlap prevention, and cancellation sync.",
+    detail: "Real-time calendar availability checks, double-booking prevention, and cancellation sync.",
   },
   {
-    name: "WhatsApp Cloud API, Instagram & Messenger",
+    name: "WhatsApp, Instagram & Messenger",
     category: "Meta Messaging",
     group: "Meta Authorization" as const,
     status: "Subject to Meta approval",
-    detail: "Official Graph API integration requiring workspace Meta authorization and applicable app review approval.",
+    detail: "Official Meta business messaging requiring workspace authorization and Meta approval.",
   },
   {
-    name: "Creem Subscriptions",
-    category: "Billing & Quotas",
+    name: "Subscriptions & Billing",
+    category: "Billing & Plans",
     group: "Calendars & Billing" as const,
     status: "Merchant of Record",
-    detail: "Monthly and annual USD subscription plans with webhook-verified workspace entitlements.",
+    detail: "Monthly and annual USD subscription plans with automatic workspace access via Creem.",
   },
 ] as const;
 
@@ -156,7 +156,7 @@ export function StarXFlowLanding() {
           <div className="max-w-3xl mx-auto text-center space-y-5 sm:space-y-6">
             <div className="sx-eyebrow justify-center" data-optical-capture="text">
               <span className="sx-eyebrow-rule" />
-              <span>Business Operating System</span>
+              <span>AI Business Operating System</span>
             </div>
 
             <h1 className="sx-display-xl" data-optical-capture="text">
@@ -167,26 +167,36 @@ export function StarXFlowLanding() {
             </h1>
 
             <p className="sx-lead mx-auto" data-optical-capture="text">
-              StarX Flow connects your shared inbox, scoped AI workforce, CRM
-              records, calendar scheduling, and workflow automation inside one
-              dark-room workspace.
+              StarX Flow brings your shared inbox, AI workforce, CRM records,
+              live calendar scheduling, and workflow automation together inside
+              one dark-room Business OS.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3.5 pt-1">
               <Link href="/signup" className="sx-cta-primary">
-                <span>Start 14-day evaluation</span>
+                <span>Start 14-day free trial</span>
                 <ArrowUpRight size={16} />
               </Link>
               <Link href="/demo" className="sx-cta-secondary">
-                <span>Request a live demo</span>
+                <span>Book a demonstration</span>
                 <ArrowRight size={15} />
               </Link>
             </div>
           </div>
 
-          {/* Full-Width Spatial Multilayer Business OS Centerpiece */}
-          <div className="max-w-[1140px] mx-auto">
-            <ProductWalkthrough wide />
+          {/* Volumetric Multilayer Spatial Business OS Centerpiece */}
+          <div className="relative max-w-[1140px] mx-auto">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-x-8 -top-8 bottom-12 rounded-[36px] opacity-75"
+              style={{
+                background:
+                  "radial-gradient(ellipse 70% 55% at 50% 25%, rgba(16, 185, 129, 0.14), transparent 72%)",
+              }}
+            />
+            <div className="relative">
+              <ProductWalkthrough wide />
+            </div>
           </div>
         </div>
       </section>
@@ -434,12 +444,12 @@ export function StarXFlowLanding() {
                     className="text-sm font-medium text-[#FAFAFA]"
                     data-optical-capture="text"
                   >
-                    Offline SQLDelight outbox
+                    Offline-ready mobile queue
                   </p>
                 </div>
                 <p className="text-xs text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
-                  Pending mutations reconcile cleanly with the selected workspace
-                  when connectivity returns.
+                  Pending updates sync cleanly with the selected workspace as
+                  soon as connectivity returns.
                 </p>
               </div>
               <div className="space-y-1.5">
@@ -453,8 +463,8 @@ export function StarXFlowLanding() {
                   </p>
                 </div>
                 <p className="text-xs text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
-                  Push notifications redact sensitive intake fields while
-                  keeping staff responsive.
+                  Push notifications protect sensitive intake details while
+                  keeping your team responsive.
                 </p>
               </div>
             </div>
@@ -495,15 +505,15 @@ export function StarXFlowLanding() {
             <article className="border-t border-[#1E623D] pt-6 space-y-3" data-optical-capture="box">
               <ShieldCheck size={18} className="text-[#34D399]" />
               <h3 className="text-lg font-medium text-[#FAFAFA]" data-optical-capture="text">
-                Tenant-isolated architecture
+                Private workspace isolation
               </h3>
               <p className="text-sm text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
-                Every database query, knowledge vector lookup, and API mutation
-                binds strictly to the authenticated user&apos;s selected
-                workspace via PostgreSQL Row Level Security.
+                Every business workspace keeps its customer threads, uploaded
+                knowledge documents, schedules, and orders strictly separated by
+                team permissions.
               </p>
               <Link href="/security" className="sx-text-action text-xs">
-                <span>Read security architecture</span>
+                <span>Read security overview</span>
                 <ArrowUpRight size={14} />
               </Link>
             </article>
@@ -514,8 +524,8 @@ export function StarXFlowLanding() {
                 Encrypted intake &amp; GDPR
               </h3>
               <p className="text-sm text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
-                Digital waivers encrypt responses with AES-256-GCM and include
-                built-in Art. 15 export and Art. 17 erasure controls inside
+                Digital client intake forms encrypt submitted answers and
+                include built-in GDPR export and deletion tools right inside
                 Workspace Settings.
               </p>
               <Link href="/privacy" className="sx-text-action text-xs">
@@ -530,9 +540,9 @@ export function StarXFlowLanding() {
                 Flat USD workspace plans
               </h3>
               <p className="text-sm text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
-                Paid plans start at ${CANONICAL_PLANS.starter.price} USD/month
-                with zero booking commissions, billed through Creem as Merchant
-                of Record.
+                Start with a 14-day free trial. Paid plans begin at $
+                {CANONICAL_PLANS.starter.price} USD/month with zero booking
+                commissions, billed via Creem as Merchant of Record.
               </p>
               <Link href="/pricing" className="sx-text-action text-xs">
                 <span>Compare plans &amp; quotas</span>
@@ -562,13 +572,13 @@ export function StarXFlowLanding() {
               Put your customer operations in flow.
             </h2>
             <p className="sx-lead" data-optical-capture="text">
-              Start a 14-day evaluation workspace or schedule a guided
-              walkthrough tailored to your channels and scheduling stack.
+              Start a 14-day free trial workspace or book a guided walkthrough
+              tailored to your messaging channels and team calendar.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <Link href="/signup" className="sx-cta-primary">
-              <span>Create workspace</span>
+              <span>Start 14-day free trial</span>
               <ArrowUpRight size={16} />
             </Link>
             <Link href="/demo" className="sx-cta-secondary">

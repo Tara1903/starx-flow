@@ -29,8 +29,8 @@ export const siteGroups = {
     ["Capabilities", "/features", "Unified inbox, scheduling, CRM, orders, and tasks"],
     ["AI workforce", "/ai-agents", "Configurable AI workers with scoped tools and oversight"],
     ["Unified inbox", "/ai-customer-support", "Web chat, email, and social threads with human takeover"],
-    ["Workflow automation", "/business-workflow-automation", "Trigger, condition, and action execution records"],
-    ["How it works", "/how-it-works", "Webhook ingestion, RAG retrieval, and calendar locking"],
+    ["Workflow automation", "/business-workflow-automation", "Automated follow-ups, team tasks, and execution history"],
+    ["How it works", "/how-it-works", "Follow a customer request from enquiry to confirmed booking"],
   ] as readonly NavEntry[],
   Solutions: [
     ["Beauty & salons", "/industries/beauty-salons", "Consultation triage, stylists, and slot confirmations"],
@@ -42,8 +42,8 @@ export const siteGroups = {
   ] as readonly NavEntry[],
   Resources: [
     ["Resource library", "/resources", "Playbooks, implementation guides, and research articles"],
-    ["Interactive demo", "/demo", "Request a tailored product walkthrough for your team"],
-    ["Security & privacy", "/security", "Tenant isolation, RLS, encryption, and GDPR controls"],
+    ["Interactive demo", "/demo", "Book a tailored product walkthrough for your team"],
+    ["Security & privacy", "/security", "Workspace isolation, encryption, and GDPR controls"],
     ["Compare platforms", "/compare/starx-flow-vs-manychat", "How StarX Flow compares to point-solution tools"],
     ["About StarX Flow", "/about", "Product mission and global service-business focus"],
   ] as readonly NavEntry[],
@@ -56,16 +56,16 @@ const obsidianNavGlass: OpticalMaterial = {
   ...opticalMaterials["Crystal Glass"],
   absorption: "obsidian-black",
   ior: 1.45,
-  thickness: 15,
-  density: 0.14,
-  roughness: 0.085,
-  transmission: 0.86,
-  reflection: 0.36,
-  curvature: 0.17,
-  lighting: 0.48,
+  thickness: 16,
+  density: 0.34,
+  roughness: 0.21,
+  transmission: 0.68,
+  reflection: 0.32,
+  curvature: 0.15,
+  lighting: 0.46,
   environment: 0.34,
-  dispersion: 0.005,
-  refraction: 1.5,
+  dispersion: 0.004,
+  refraction: 1.44,
 };
 
 const dropdownGlass: OpticalMaterial = {
@@ -357,7 +357,7 @@ function SiteMenu({
                         <div>
                           <strong>{loggedIn ? "Open workspace" : "Create workspace"}</strong>
                           <small>
-                            {loggedIn ? "Return to your Business OS console" : "Start a 14-day evaluation"}
+                            {loggedIn ? "Return to your Business OS console" : "Start a 14-day free trial"}
                           </small>
                         </div>
                         <ArrowUpRight size={14} />

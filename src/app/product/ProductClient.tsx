@@ -23,9 +23,9 @@ const architecturePillars = [
     summary:
       "Configure specialized AI workers with bounded tool permissions, explicit escalation policies, and isolated Playground testing prior to deployment.",
     capabilities: [
-      "Grounded RAG retrieval over uploaded service policies and catalogs",
-      "Validated appointment and customer lookup tool schemas",
-      "Zero-write simulation in AI Playground plus execution trace logging",
+      "Grounded answers drawn directly from uploaded service menus and policies",
+      "Verified appointment booking and customer lookup permissions",
+      "Safe preview testing in AI Playground with detailed activity logs",
     ],
   },
   {
@@ -33,11 +33,11 @@ const architecturePillars = [
     href: "/features#customers",
     icon: Users,
     summary:
-      "Connect every conversation to durable customer records, pipeline deal stages, segment filters, and consent-aware follow-up sequences.",
+      "Connect every conversation to complete customer profiles, pipeline deal stages, segment filters, and consent-aware follow-up sequences.",
     capabilities: [
-      "Automatic customer identity linking across supported channels",
-      "Automated Lead Finder discovery with workspace quota enforcement",
-      "Opt-in sequence enrollment with automatic opt-out compliance",
+      "Automatic customer profile matching across supported channels",
+      "Built-in Lead Finder discovery within your workspace plan",
+      "Opt-in sequence enrollment with automatic unsubscribe handling",
     ],
   },
   {
@@ -45,11 +45,11 @@ const architecturePillars = [
     href: "/business-workflow-automation",
     icon: GitBranch,
     summary:
-      "Coordinate triggers, conditions, calendar bookings, digital intake waivers, orders, and team tasks from a single operating environment.",
+      "Coordinate triggers, conditions, calendar bookings, digital intake forms, orders, and team tasks from one AI-powered Business Operating System.",
     capabilities: [
       "Two-way Google Calendar and Microsoft Outlook availability sync",
-      "AES-256-GCM encrypted digital waivers and tokenized intake links",
-      "Order creation, task assignment, and workspace-scoped analytics",
+      "Encrypted digital waivers and private tokenized intake links",
+      "Service order tracking, team tasks, and workspace analytics",
     ],
   },
 ] as const;

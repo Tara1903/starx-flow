@@ -36,9 +36,9 @@ const faqs = [
       "Instagram DM AI automation allows businesses to answer incoming direct messages, qualify prospective clients, and coordinate appointments using conversational AI connected via the official Meta Instagram Graph API (subject to workspace authorization and Meta approval).",
   },
   {
-    question: "Will automated Instagram DMs risk my account getting shadowbanned?",
+    question: "Will automated Instagram DMs risk my account status?",
     answer:
-      "No. StarX Flow integrates strictly through the official Meta Instagram Graph API with authorized webhooks—never unofficial scrapers or headless browsers.",
+      "No. StarX Flow connects strictly through Meta's official Instagram messaging interface with authorized business permissions—never unofficial scrapers or workarounds.",
   },
   {
     question: "Can StarX Flow book appointments directly inside Instagram DMs?",

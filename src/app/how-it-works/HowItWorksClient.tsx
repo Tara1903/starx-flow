@@ -9,28 +9,28 @@ const stages = [
     phase: "Ingestion",
     title: "Verify and route every inbound message.",
     description:
-      "Customer enquiries arrive through the embeddable website widget, verified Resend email webhooks, or authorized Meta channels. Signatures are checked and mapped to the exact workspace.",
+      "Customer enquiries arrive through the embeddable website widget, verified business email, or authorized Meta messaging channels—automatically matched to the right workspace.",
   },
   {
     number: "02",
-    phase: "Context & RAG",
-    title: "Ground the AI worker in your workspace records.",
+    phase: "Business Context",
+    title: "Ground the AI worker in your business records.",
     description:
-      "Before generating a draft or response, StarX Flow retrieves relevant chunks from your uploaded services, opening hours, and cancellation policies alongside customer history.",
+      "Before generating a draft or response, StarX Flow retrieves relevant details from your uploaded services, opening hours, and cancellation policies alongside customer history.",
   },
   {
     number: "03",
-    phase: "Validated Actions",
-    title: "Check real calendar slots with Zod-validated tools.",
+    phase: "Live Scheduling",
+    title: "Check real calendar slots before confirming.",
     description:
-      "Scheduling tools evaluate workspace opening hours, service duration, and live Google or Outlook calendar busy times before proposing or locking an appointment.",
+      "Scheduling checks workspace opening hours, service durations, and live Google or Outlook calendar busy times before proposing or booking an appointment.",
   },
   {
     number: "04",
     phase: "Human Oversight",
     title: "Step in instantly or review queued follow-ups.",
     description:
-      "Staff can take over any thread in the Unified Inbox, pause AI replies automatically, review CRM stage updates, and inspect workflow execution traces.",
+      "Staff can take over any thread in the Unified Inbox, pause AI replies automatically, review CRM stage updates, and inspect workflow activity history.",
   },
 ] as const;
 
@@ -38,14 +38,14 @@ export function HowItWorksClient() {
   return (
     <div className="sx-surface-obsidian">
       <PublicHero
-        section="Technical Workflow"
+        section="Workflow Guide"
         title={
           <>
             Follow a customer request{" "}
             <span className="text-[#A4C7B5] font-normal">end to end.</span>
           </>
         }
-        lead="Inspect how StarX Flow ingests inbound messages, grounds AI workers in workspace knowledge, checks live calendars, and hands control to your team."
+        lead="See how StarX Flow receives inbound messages, grounds AI workers in your business knowledge, checks live calendars, and hands control to your team."
         aside={<ProductWalkthrough />}
       />
 
@@ -54,11 +54,11 @@ export function HowItWorksClient() {
           <div className="max-w-2xl space-y-3">
             <div className="sx-eyebrow" data-optical-capture="text">
               <span className="sx-eyebrow-rule" />
-              <span>Execution Pipeline</span>
+              <span>Operational Flow</span>
             </div>
             <h2 className="sx-display-lg" data-optical-capture="text">
-              Four deterministic steps from message to{" "}
-              <span className="sx-serif-italic">confirmed booking.</span>
+              Four clear steps from enquiry to{" "}
+              <span className="text-[#A4C7B5] font-normal">confirmed booking.</span>
             </h2>
           </div>
 
@@ -90,7 +90,7 @@ export function HowItWorksClient() {
               <ArrowRight size={15} />
             </Link>
             <Link href="/security" className="sx-text-action">
-              <span>Review security &amp; RLS isolation</span>
+              <span>Review security &amp; workspace isolation</span>
               <ArrowRight size={15} />
             </Link>
           </div>

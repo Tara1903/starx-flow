@@ -8,8 +8,8 @@ export function PublicHero({
   lead,
   aside,
   align = "left",
-  primaryCta = { label: "Start 14-day evaluation", href: "/signup" },
-  secondaryCta = { label: "Request a demo", href: "/demo" },
+  primaryCta = { label: "Start 14-day free trial", href: "/signup" },
+  secondaryCta = { label: "Book a demo", href: "/demo" },
   showActions = true,
 }: {
   section: string;

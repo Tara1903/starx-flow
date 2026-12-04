@@ -13,23 +13,23 @@ const integrationItems = [
     category: "Channels" as const,
     status: "Available",
     summary:
-      "Embeddable cross-origin widget (/widget.js) with signed guest continuity and direct Unified Inbox routing.",
-    details: "Workspace allowed-origin enforcement and guest turn metering.",
+      "Embeddable website chat widget with continuous guest history and direct Unified Inbox routing.",
+    details: "Authorized website domains and guest message metering per workspace.",
   },
   {
-    name: "Resend Email",
+    name: "Business Email (Resend)",
     category: "Channels" as const,
     status: "Available",
     summary:
-      "Verified inbound email.received webhook ingestion and workspace-scoped staff replies with provider receipts.",
-    details: "HMAC webhook signature verification and monthly workspace quota enforcement.",
+      "Verified inbound email intake and workspace-scoped staff replies with delivery receipts.",
+    details: "Verified email routing and monthly workspace quota management.",
   },
   {
     name: "WhatsApp Business Cloud API",
     category: "Channels" as const,
     status: "Subject to Meta approval",
     summary:
-      "Official Graph API v25.0 integration with Meta Embedded Signup, WABA selection, and voice-note transcription.",
+      "Official Meta WhatsApp Business connection with Meta Embedded Signup, business account selection, and voice-note transcription.",
     details: "Requires authorized business assets, permissions, and Meta App Review approval.",
   },
   {
@@ -45,24 +45,24 @@ const integrationItems = [
     category: "Calendars" as const,
     status: "Available",
     summary:
-      "Least-privilege OAuth 2.0 integration reading busy slots and creating, updating, or cancelling synced bookings.",
-    details: "AES-256-GCM encrypted refresh tokens and calendar selection per workspace.",
+      "Two-way Google Calendar integration checking busy times and creating, updating, or cancelling synced bookings.",
+    details: "Encrypted connection credentials and dedicated calendar selection per workspace.",
   },
   {
     name: "Microsoft Outlook Calendar",
     category: "Calendars" as const,
     status: "Available",
     summary:
-      "Account OAuth flow connecting Microsoft 365 / Outlook calendar availability with StarX Flow appointments.",
-    details: "Conflict checking and targeted external cancellation sync.",
+      "Microsoft 365 / Outlook calendar synchronization connected directly with StarX Flow appointments.",
+    details: "Real-time conflict checking and external cancellation sync.",
   },
   {
-    name: "Google Gemini & NVIDIA Inference",
+    name: "Google Gemini & NVIDIA AI",
     category: "AI & Billing" as const,
     status: "Available",
     summary:
-      "Multi-provider AI runtime powering grounded RAG retrieval, validated tool calls, and Playground simulation.",
-    details: "Per-workspace atomic turn admission and automatic staff handoff on quota.",
+      "Multi-provider AI engine powering grounded business knowledge answers, scheduling actions, and Playground testing.",
+    details: "Workspace conversation limits with automatic staff handoff when reached.",
   },
   {
     name: "Creem Subscriptions",

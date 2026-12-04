@@ -5,27 +5,27 @@ import { PublicClosingBand, PublicHero } from "@/components/PublicStory";
 const safeguards = [
   {
     icon: Lock,
-    title: "Tenant Isolation & Row Level Security",
+    title: "Strict Workspace Isolation",
     detail:
-      "Every workspace is isolated by PostgreSQL Row Level Security (RLS). Conversations, CRM leads, knowledge vectors, appointments, and orders are scoped strictly to the verified workspace.",
+      "Every business workspace is strictly isolated. Conversations, CRM leads, uploaded knowledge documents, appointments, and orders remain accessible only to authorized team members in your workspace.",
   },
   {
     icon: KeyRound,
-    title: "AES-256-GCM Encrypted Credentials & Intake",
+    title: "Encrypted Credentials & Client Intake",
     detail:
-      "Connected OAuth tokens and signed digital intake responses are encrypted with AES-256-GCM. Transport uses TLS 1.3 with HSTS enforced across endpoints.",
+      "Connected channel tokens and signed digital intake responses are encrypted at rest and protected in transit with modern TLS encryption.",
   },
   {
     icon: ShieldCheck,
-    title: "HMAC-Verified Webhooks & Fail-Closed Guards",
+    title: "Verified Connections & Role Permissions",
     detail:
-      "Inbound webhooks from Meta and Resend validate cryptographic signatures before processing. Administrative and billing mutations enforce server-side role checks.",
+      "Inbound channel messages verify authenticity before processing, and administrative or billing actions enforce server-side team role checks.",
   },
   {
     icon: UserCheck,
     title: "Human Oversight & GDPR Controls",
     detail:
-      "Staff can pause AI automation on any thread with one click. Workspace owners can execute GDPR Art. 15 exports and Art. 17 erasure workflows directly in Settings.",
+      "Staff can pause AI automation on any thread with one click. Workspace owners can run built-in GDPR data export and deletion workflows directly in Settings.",
   },
 ] as const;
 
@@ -37,7 +37,7 @@ export function SecurityClient() {
         align="center"
         title={
           <>
-            Tenant isolation and{" "}
+            Private isolation and{" "}
             <span className="text-[#A4C7B5] font-normal">workspace control.</span>
           </>
         }

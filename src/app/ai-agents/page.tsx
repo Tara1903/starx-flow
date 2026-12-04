@@ -36,14 +36,14 @@ const faqs = [
       "AI agents for business are autonomous software entities powered by large language models that understand context, evaluate goals, and execute real actions through tool calling and API integrations — such as booking calendar slots, looking up customer history, or updating CRM tags.",
   },
   {
-    question: "How do StarX Flow AI agents differ from standard AI chatbots?",
+    question: "How do StarX Flow AI workers differ from basic chatbots?",
     answer:
-      "Standard chatbots only return static text or basic answers. StarX Flow AI agents possess executable operational tools: they can query live Google Calendar availability, execute ISO-8601 conflict checks, create verified appointments, update customer profiles, and trigger automated event workflows.",
+      "Standard chatbots only reply with static text. StarX Flow AI workers connect directly to your operations: they can check live Google Calendar and Outlook availability, prevent scheduling conflicts, book appointments, update customer records, and trigger automated follow-up workflows.",
   },
   {
-    question: "What tools and actions can the AI agents perform?",
+    question: "What actions can the AI workers perform?",
     answer:
-      "Our agents feature strictly validated Zod schemas for: checkCalendarAvailability, bookAppointment, modifyAppointment, cancelAppointment, lookupCustomer, updateCustomerProfile, and getOrderStatus.",
+      "You control exactly what each AI worker can do: check calendar availability, book or reschedule appointments, cancel bookings, look up customer profiles, update client notes, and check service order status.",
   },
   {
     question: "What happens if an AI agent encounters an ambiguous request?",

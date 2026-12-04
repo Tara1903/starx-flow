@@ -506,6 +506,12 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 2px;
     width: 100%;
+    border-radius: 999px;
+    background: linear-gradient(
+      180deg,
+      rgba(1, 11, 6, 0.38) 0%,
+      rgba(1, 11, 6, 0.56) 100%
+    );
   }
 
   .sx-nav-mobile-btn {
@@ -520,10 +526,10 @@
     border-radius: 999px;
     color: var(--pub-white);
     font-size: 0.67rem;
-    font-weight: 560;
+    font-weight: 600;
     text-shadow:
-      0 1px 6px rgba(1, 11, 6, 0.96),
-      0 0 14px rgba(1, 11, 6, 0.92);
+      0 1px 3px rgba(1, 11, 6, 0.98),
+      0 0 10px rgba(1, 11, 6, 0.95);
     cursor: pointer;
   }
 

@@ -36,14 +36,14 @@ const faqs = [
       "A WhatsApp AI chatbot connects to the official WhatsApp Business Cloud API (subject to Meta approval and workspace authorization) to answer customer questions from your workspace knowledge base, check live calendar availability, and coordinate bookings.",
   },
   {
-    question: "How does the WhatsApp AI chatbot connect to my calendar?",
+    question: "How does the WhatsApp AI receptionist connect to my calendar?",
     answer:
-      "StarX Flow provides OAuth 2.0 integration with Google Calendar and Microsoft Outlook. When a customer requests an appointment, the AI checks for conflicts in real time and reserves the selected time slot.",
+      "StarX Flow connects directly with Google Calendar and Microsoft Outlook. When a customer requests an appointment, the AI checks your live schedule for conflicts and reserves the open time slot.",
   },
   {
-    question: "Is this built on the official Meta WhatsApp Business API?",
+    question: "Is this built on the official Meta WhatsApp Business platform?",
     answer:
-      "Yes. StarX Flow connects strictly via the official Meta WhatsApp Business Cloud API (v25.0) and Meta Embedded Signup—never Baileys or QR-linked unofficial clients.",
+      "Yes. StarX Flow connects strictly through Meta's official WhatsApp Business Cloud API and Meta Embedded Signup—never unofficial QR workarounds.",
   },
   {
     question: "Can human staff take over conversations when needed?",
@@ -53,7 +53,7 @@ const faqs = [
   {
     question: "How does the AI know my pricing, hours, and policies?",
     answer:
-      "Through our RAG knowledge engine. You upload your service menu, policies, and FAQs, and responses stay grounded in your verified workspace data.",
+      "You upload your service menu, pricing, hours, and FAQs to your workspace knowledge library, and every reply stays grounded in your verified business information.",
   },
 ];
 
