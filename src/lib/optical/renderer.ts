@@ -6,11 +6,13 @@ import {
 } from "three";
 import {
   defaultOpticalLighting, opticalMaterials, opticalQuality, paletteTokens,
-  type OpticalEnvironment, type OpticalLighting, type OpticalQuality, type OpticalShape,
+  type OpticalMaterial, type OpticalEnvironment, type OpticalLighting, type OpticalQuality, type OpticalShape,
   type OpticalStats, type OpticalSurfaceOptions, type OpticalView, type OpticalVolume,
 } from "./materials";
 import { backdropFragment, fullScreenVertex, opticalFragment, opticalVertex, presentFragment } from "./shaders";
 import { createSpatialRenderer } from "./webgl";
+import { createDomBackdrop, type OpticalBackdropSource } from "./domBackdrop";
+import { stepSpring, type OpticalMotionValue } from "@/lib/motion/spatial";
 
 export interface OpticalSceneSettings {
   quality: OpticalQuality;
@@ -21,6 +23,9 @@ export interface OpticalSceneSettings {
   animate: boolean;
   backdropImage?: string;
   meshVolume?: OpticalVolume;
+  layerLimit?: number;
+  lightMotion?: OpticalMotionValue;
+  solid?: boolean;
   onStats?: (stats: OpticalStats) => void;
 }
 
@@ -37,6 +42,7 @@ interface Surface {
   x: number;
   y: number;
   morph: number;
+  unsubscribe?: () => void;
 }
 
 interface TimerQuerySupport {
@@ -46,7 +52,7 @@ interface TimerQuerySupport {
 
 const shapeIds: Record<OpticalShape, number> = { slab: 0, lens: 1, capsule: 2, sphere: 3, sculpture: 4, mesh: 5 };
 const environments: OpticalEnvironment[] = ["atelier", "grid", "horizon", "image"];
-const views: OpticalView[] = ["material", "normals", "depth", "thickness", "refraction", "fresnel"];
+const views: OpticalView[] = ["material", "normals", "depth", "thickness", "refraction", "fresnel", "scene-colour", "scene-depth", "layers"];
 const fields = ["aRect", "aClip", "aShape", "aOptics", "aMaterial", "aMotion", "aAbsorption", "aLighting"] as const;
 const maxSurfaces = 64;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -103,7 +109,7 @@ export function mountOpticalRenderer(
   setStatus: (status: "ready" | "fallback" | "recovering") => void,
 ) {
   const spatial = createSpatialRenderer(canvas, {
-    alpha: false, antialias: false, depth: false, powerPreference: "low-power",
+    alpha: true, antialias: false, depth: false, powerPreference: "low-power",
   });
   if (!spatial) throw new Error("WebGL 2 is unavailable.");
   const { renderer, context: gl } = spatial;
@@ -119,34 +125,41 @@ export function mountOpticalRenderer(
   renderer.autoClear = false;
   renderer.info.autoReset = false;
   let timer = gl.getExtension("EXT_disjoint_timer_query_webgl2") as TimerQuerySupport | null;
-  const target = new WebGLRenderTarget(1, 1, {
+  const makeTarget = () => new WebGLRenderTarget(1, 1, {
     type: gl.getExtension("EXT_color_buffer_float") ? HalfFloatType : UnsignedByteType,
     depthBuffer: true,
     depthTexture: new DepthTexture(1, 1, UnsignedIntType),
     colorSpace: NoColorSpace,
   });
+  const target = makeTarget();
+  let pair: [WebGLRenderTarget, WebGLRenderTarget] | null = null;
+  let dom: ReturnType<typeof createDomBackdrop> = null;
   const quad = new PlaneGeometry(2, 2);
   const backdrop = makeMaterial(fullScreenVertex, backdropFragment);
   const present = makeMaterial(fullScreenVertex, presentFragment);
   const optical = makeMaterial(opticalVertex, opticalFragment);
-  const geometry = new InstancedBufferGeometry();
-  geometry.setIndex(quad.index);
-  geometry.setAttribute("position", quad.attributes.position);
-  const attributes = fields.map((field) => {
-    const attribute = new InstancedBufferAttribute(new Float32Array(maxSurfaces * 4), 4);
-    attribute.setUsage(DynamicDrawUsage);
-    geometry.setAttribute(field, attribute);
-    return attribute;
-  });
-  geometry.instanceCount = 0;
+  function makeBatch() {
+    const geometry = new InstancedBufferGeometry();
+    geometry.setIndex(quad.index);
+    geometry.setAttribute("position", quad.attributes.position);
+    const attributes = fields.map((field) => {
+      const attribute = new InstancedBufferAttribute(new Float32Array(maxSurfaces * 4), 4);
+      attribute.setUsage(DynamicDrawUsage);
+      geometry.setAttribute(field, attribute);
+      return attribute;
+    });
+    geometry.instanceCount = 0;
+    return { geometry, attributes, scene: makeScene(geometry, optical) };
+  }
+  const batches = [makeBatch()];
   const camera = new Camera();
   const environmentScene = makeScene(quad, backdrop);
   const presentScene = makeScene(quad, present);
-  const glassScene = makeScene(geometry, optical);
   backdrop.depthFunc = AlwaysDepth;
   backdrop.blending = NoBlending;
   present.depthTest = present.depthWrite = false;
   present.blending = NoBlending;
+  present.depthFunc = optical.depthFunc = AlwaysDepth;
   optical.depthTest = optical.depthWrite = false;
   optical.transparent = true;
 
@@ -159,7 +172,14 @@ export function mountOpticalRenderer(
     uCaustics: { value: 0 }, uTime: { value: 0 },
   };
   backdrop.uniforms = { ...common, uImage: { value: null }, uHasImage: { value: false }, uImageAspect: { value: 1 } };
-  present.uniforms = { uBackdrop: { value: target.texture } };
+  Object.assign(backdrop.uniforms, {
+    uDom: { value: null }, uHasDom: { value: false }, uDomRect: { value: new Vector4() },
+    uDomClip: { value: new Vector4() }, uTransparent: { value: false },
+  });
+  present.uniforms = {
+    uBackdrop: { value: target.texture }, uDepth: { value: target.depthTexture },
+    uLinear: { value: false }, uView: { value: 0 },
+  };
   // Keep a complete texture bound even when no custom volume is selected.
   const emptyVolume = new Data3DTexture(new Uint8Array([255]), 1, 1, 1);
   emptyVolume.format = RedFormat;
@@ -167,7 +187,7 @@ export function mountOpticalRenderer(
   optical.uniforms = {
     ...common, uBackdrop: { value: target.texture }, uDepth: { value: target.depthTexture },
     uSteps: { value: 28 }, uTaps: { value: 5 }, uBounce: { value: false }, uDispersion: { value: true },
-    uView: { value: 0 }, uVolume: { value: emptyVolume }, uHasVolume: { value: false }, uVolumeRange: { value: 0.45 },
+    uView: { value: 0 }, uLayered: { value: false }, uLayerIndex: { value: 0 }, uVolume: { value: emptyVolume }, uHasVolume: { value: false }, uVolumeRange: { value: 0.45 },
   };
 
   const surfaces = new Map<HTMLElement, Surface>();
@@ -176,8 +196,10 @@ export function mountOpticalRenderer(
   const eventOptions = { passive: true, signal: listeners.signal };
   const forcedColours = matchMedia("(forced-colors: active)");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const reducedTransparency = matchMedia("(prefers-reduced-transparency: reduce)");
   const cancellations = { lost: false, failed: false, disposed: false };
   let settings = initial;
+  let releaseLight: (() => void) | undefined;
   let inView = true;
   let ready = false;
   let raf = 0;
@@ -249,8 +271,12 @@ export function mountOpticalRenderer(
     optical.uniforms.uVolumeRange.value = distanceRange;
   }
 
+  function useSolid() {
+    return forcedColours.matches || reducedTransparency.matches || settings.solid;
+  }
+
   function invalidate() {
-    if (!inView || document.hidden || forcedColours.matches || raf || cancellations.lost || cancellations.failed || cancellations.disposed) return;
+    if (!inView || document.hidden || useSolid() || raf || cancellations.lost || cancellations.failed || cancellations.disposed) return;
     raf = requestAnimationFrame(draw);
   }
 
@@ -265,6 +291,7 @@ export function mountOpticalRenderer(
     renderHeight = h;
     renderer.setSize(w, h, false);
     target.setSize(w, h);
+    pair?.forEach((buffer) => buffer.setSize(w, h));
     dirtyBackdrop = true;
   }
 
@@ -276,6 +303,10 @@ export function mountOpticalRenderer(
     ];
     const visible = [...surfaces.values()].sort((a, b) => (a.options.layer ?? 0) - (b.options.layer ?? 0));
     active.clear();
+    for (const batch of batches) batch.geometry.instanceCount = 0;
+    const limit = Math.max(1, Math.min(quality.layers, Math.floor(settings.layerLimit ?? 1)));
+    let index = 0;
+    let previousLayer: number | undefined;
     let count = 0;
     let moving = false;
     for (const surface of visible) {
@@ -293,7 +324,7 @@ export function mountOpticalRenderer(
       const style = getComputedStyle(node);
       const opacity = Number(style.opacity) * ancestorOpacity;
       if (style.visibility !== "visible" || opacity <= 0.001) continue;
-      const material = typeof options.material === "string" ? opticalMaterials[options.material]
+      const material: OpticalMaterial = typeof options.material === "string" ? opticalMaterials[options.material]
         : options.material ?? opticalMaterials["Signature Liquid"];
       const hit = allowMotion && options.interactive !== false && pointerInside
         && pointerX >= box.left && pointerX <= box.right && pointerY >= box.top && pointerY <= box.bottom;
@@ -304,15 +335,20 @@ export function mountOpticalRenderer(
         surface.y += (box.top + box.height / 2 - pointerY - surface.y) * decay;
       }
       if (allowMotion) {
-        surface.velocity += ((desired - surface.pressure) * 145 - surface.velocity * 22) * dt;
-        surface.pressure = clamp(surface.pressure + surface.velocity * dt, 0, 1);
+        const next = stepSpring(surface.pressure, surface.velocity, desired, dt);
+        surface.velocity = next.velocity;
+        surface.pressure = clamp(next.position, 0, 1);
       } else {
         surface.pressure = 0;
         surface.velocity = 0;
       }
       moving ||= Math.abs(desired - surface.pressure) > 0.008 || Math.abs(surface.velocity) > 0.025;
 
-      const desiredMorph = clamp(options.morph ?? 0, 0, 1);
+      const value = (key: keyof NonNullable<OpticalSurfaceOptions["motion"]>, fallback: number) => {
+        const animated = allowMotion ? options.motion?.[key]?.get() : undefined;
+        return animated !== undefined && Number.isFinite(animated) ? animated : fallback;
+      };
+      const desiredMorph = clamp(value("morph", options.morph ?? 0), 0, 1);
       if (allowMotion) surface.morph += (desiredMorph - surface.morph) * (1 - Math.exp(-dt * 19));
       else surface.morph = desiredMorph;
       moving ||= Math.abs(desiredMorph - surface.morph) > 0.002;
@@ -322,26 +358,32 @@ export function mountOpticalRenderer(
       const radius = options.radius ?? (style.borderTopLeftRadius.includes("%") ? smaller * radiusValue / 100 : radiusValue);
       const shape = shapeIds[options.shape ?? "slab"];
       const absorption = palette[paletteTokens.indexOf(material.absorption)] ?? palette[6];
-      attributes[0].setXYZW(count, cx, cy, box.width, box.height);
-      attributes[1].setXYZW(count, clip[0], clip[1], clip[2], clip[3]);
-      attributes[2].setXYZW(count, shape, options.morphTo ? shapeIds[options.morphTo] : shape, surface.morph, clamp(radius, 1, smaller * 0.5));
-      attributes[3].setXYZW(count, clamp(material.ior, 1.03, 2.1), clamp(material.thickness, 4, 116), clamp(material.density, 0, 2.5), clamp(material.dispersion, 0, 0.045));
-      attributes[4].setXYZW(count, clamp(material.transmission, 0, 1), clamp(material.roughness, 0.035, 1), clamp(material.reflection, 0, 2), clamp(material.curvature, 0, 1));
-      attributes[5].setXYZW(count, surface.x, surface.y, surface.pressure, clamp(material.deformation, 0, 1) * quality.motion);
-      attributes[6].setXYZW(count, absorption.r, absorption.g, absorption.b, opacity);
-      attributes[7].setXYZW(count, clamp(material.lighting, 0, 2), clamp(material.environment, 0, 2), 0, clamp(options.elevation ?? 0, -20, 64));
+      const layer = options.layer ?? 0;
+      if (previousLayer !== undefined && layer !== previousLayer) index = Math.min(limit - 1, index + 1);
+      previousLayer = layer;
+      if (!batches[index]) batches[index] = makeBatch();
+      const { attributes, geometry } = batches[index];
+      const slot = geometry.instanceCount++;
+      attributes[0].setXYZW(slot, cx, cy, box.width, box.height);
+      attributes[1].setXYZW(slot, clip[0], clip[1], clip[2], clip[3]);
+      attributes[2].setXYZW(slot, shape, options.morphTo ? shapeIds[options.morphTo] : shape, surface.morph, clamp(radius, 1, smaller * 0.5));
+      attributes[3].setXYZW(slot, clamp(material.ior, 1.03, 2.1), clamp(value("thickness", material.thickness), 4, 116), clamp(value("density", material.density), 0, 2.5), clamp(material.dispersion, 0, 0.045));
+      attributes[4].setXYZW(slot, clamp(value("transmission", material.transmission), 0, 1), clamp(value("roughness", material.roughness), 0.035, 1), clamp(value("reflection", material.reflection), 0, 2), clamp(value("curvature", material.curvature), 0, 1));
+      attributes[5].setXYZW(slot, surface.x, surface.y, surface.pressure, clamp(value("deformation", material.deformation), 0, 1) * quality.motion);
+      attributes[6].setXYZW(slot, absorption.r, absorption.g, absorption.b, opacity);
+      attributes[7].setXYZW(slot, clamp(material.lighting, 0, 2), clamp(material.environment, 0, 2), clamp(value("refraction", material.refraction ?? 1), 0, 2.6) * (options.clearCenter ? -1 : 1), clamp(value("elevation", options.elevation ?? 0), -20, 64));
       active.add(surface);
       count++;
     }
-    for (const attribute of attributes) {
-      attribute.clearUpdateRanges();
-      if (count) {
-        attribute.addUpdateRange(0, count * 4);
+    for (const batch of batches) {
+      for (const attribute of batch.attributes) {
+        attribute.clearUpdateRanges();
+        if (!batch.geometry.instanceCount) continue;
+        attribute.addUpdateRange(0, batch.geometry.instanceCount * 4);
         attribute.needsUpdate = true;
       }
     }
-    geometry.instanceCount = count;
-    return moving;
+    return { moving, count, layers: count ? index + 1 : 0 };
   }
 
   function updateStatus(status: "ready" | "fallback" | "recovering") {
@@ -354,7 +396,7 @@ export function mountOpticalRenderer(
   function draw(now: number) {
     raf = 0;
     const rect = root.getBoundingClientRect();
-    if (!inView || document.hidden || rect.width < 2 || rect.height < 2) return;
+    if (!inView || document.hidden || useSolid() || rect.width < 2 || rect.height < 2) return;
     const start = performance.now();
     const interval = previous ? now - previous : 16.67;
     previous = now;
@@ -362,8 +404,9 @@ export function mountOpticalRenderer(
     const allowMotion = !settings.reducedMotion && !reducedMotion.matches;
     const animated = settings.animate && allowMotion;
     if (animated) runtimeMs += clamp(interval, 0, 50);
-    const moving = fillSurfaces(rect, dt, allowMotion);
+    const { moving, count, layers } = fillSurfaces(rect, dt, allowMotion);
     const continuouslyRendering = animated || moving || now < settlesUntil;
+    dirtyBackdrop = (dom?.sync(rect) ?? false) || dirtyBackdrop;
     const quality = opticalQuality[settings.quality];
     // Keep the animation budget independent of the final, stationary image.
     // The last frame restores the preset's native target after interaction.
@@ -383,7 +426,8 @@ export function mountOpticalRenderer(
 
     const { lighting } = settings;
     light.set(lighting.key, lighting.rim, lighting.bounce, lighting.ambient);
-    direction.set(lighting.azimuth, 0.0);
+    const lightPosition = allowMotion ? settings.lightMotion?.get() : undefined;
+    direction.set(lightPosition !== undefined && Number.isFinite(lightPosition) ? clamp(lightPosition, -1, 1) : lighting.azimuth, 0.0);
     common.uCaustics.value = lighting.caustics;
     common.uEnvironment.value = environments.indexOf(settings.environment);
     common.uTime.value = Math.sin(runtimeMs / 1700) * 0.23;
@@ -400,9 +444,39 @@ export function mountOpticalRenderer(
       renderer.render(environmentScene, camera);
       dirtyBackdrop = false;
     }
+    const inspectBackdrop = settings.view === "scene-colour" || settings.view === "scene-depth";
+    const compose = !inspectBackdrop && (layers > 1 || Boolean(dom));
+    const bind = (buffer: WebGLRenderTarget) => {
+      present.uniforms.uBackdrop.value = optical.uniforms.uBackdrop.value = buffer.texture;
+      present.uniforms.uDepth.value = optical.uniforms.uDepth.value = buffer.depthTexture;
+    };
+    let source = target;
+    optical.uniforms.uLayered.value = compose;
+    optical.depthTest = optical.depthWrite = compose;
+    if (compose && layers > 0) {
+      if (!pair) {
+        pair = [makeTarget(), makeTarget()];
+        pair.forEach((buffer) => buffer.setSize(renderWidth, renderHeight));
+      }
+      present.uniforms.uLinear.value = true;
+      present.depthTest = present.depthWrite = true;
+      for (let i = 0; i < layers; i++) {
+        const destination = pair[i % 2];
+        bind(source);
+        renderer.setRenderTarget(destination);
+        renderer.render(presentScene, camera);
+        optical.uniforms.uLayerIndex.value = i + 1;
+        renderer.render(batches[i].scene, camera);
+        source = destination;
+      }
+    }
+    bind(source);
     renderer.setRenderTarget(null);
+    present.depthTest = present.depthWrite = false;
+    present.uniforms.uLinear.value = false;
+    present.uniforms.uView.value = optical.uniforms.uView.value;
     renderer.render(presentScene, camera);
-    if (geometry.instanceCount > 0) renderer.render(glassScene, camera);
+    if (!compose && !inspectBackdrop && count) renderer.render(batches[0].scene, camera);
     if (query && timer) {
       gl.endQuery(timer.TIME_ELAPSED_EXT);
       pendingQuery = query;
@@ -440,7 +514,7 @@ export function mountOpticalRenderer(
     if (!continuouslyRendering || frameCount === 1 || now - previousStats > 320) {
       previousStats = now;
       settings.onStats?.({
-        surfaces: geometry.instanceCount, drawCalls: renderer.info.render.calls,
+        surfaces: count, drawCalls: renderer.info.render.calls, layers, backdropUploads: dom?.uploads ?? 0,
         width: renderWidth, height: renderHeight, cpuMs, gpuMs, frameMs: cadence, frames: frameCount,
       });
     }
@@ -480,16 +554,18 @@ export function mountOpticalRenderer(
   };
   window.addEventListener("pointerup", release, eventOptions);
   window.addEventListener("pointercancel", release, eventOptions);
-  window.addEventListener("scroll", invalidate, captureOptions);
+  window.addEventListener("scroll", motionWindow, captureOptions);
   window.addEventListener("resize", invalidate, eventOptions);
   root.addEventListener("transitionrun", motionWindow, captureOptions);
   root.addEventListener("transitionend", invalidate, captureOptions);
   document.addEventListener("visibilitychange", invalidate, eventOptions);
   reducedMotion.addEventListener("change", invalidate, eventOptions);
-  forcedColours.addEventListener("change", () => {
-    updateStatus("fallback");
-    invalidate();
-  }, eventOptions);
+  const refreshPreferences = () => {
+    if (useSolid()) updateStatus("fallback");
+    else invalidate();
+  };
+  forcedColours.addEventListener("change", refreshPreferences, eventOptions);
+  reducedTransparency.addEventListener("change", refreshPreferences, eventOptions);
   canvas.addEventListener("webglcontextlost", (event) => {
     event.preventDefault();
     cancellations.lost = true;
@@ -508,25 +584,49 @@ export function mountOpticalRenderer(
     invalidate();
   }, eventOptions);
 
+  releaseLight = initial.lightMotion?.on("change", invalidate);
   updateImage(initial.backdropImage);
   updateVolume(initial.meshVolume);
   invalidate();
-  if (forcedColours.matches) updateStatus("fallback");
+  if (useSolid()) updateStatus("fallback");
+
+  function subscribe(surface: Surface) {
+    surface.unsubscribe?.();
+    const subscriptions = Object.values(surface.options.motion ?? {}).map((channel) => channel.on("change", invalidate));
+    surface.unsubscribe = () => subscriptions.forEach((dispose) => dispose());
+  }
 
   return {
+    background(source?: OpticalBackdropSource) {
+      dom?.dispose();
+      dom = source ? createDomBackdrop(source, () => { dirtyBackdrop = true; invalidate(); }) : null;
+      backdrop.uniforms.uDom.value = dom?.texture ?? null;
+      backdrop.uniforms.uHasDom.value = Boolean(dom);
+      backdrop.uniforms.uTransparent.value = Boolean(dom);
+      if (dom) {
+        backdrop.uniforms.uDomRect.value = dom.rect;
+        backdrop.uniforms.uDomClip.value = dom.clip;
+      }
+      dirtyBackdrop = true;
+      invalidate();
+    },
     register(node: HTMLElement, options: OpticalSurfaceOptions) {
-      const surface = { node, options, x: 0, y: 0, pressure: 0, velocity: 0, morph: options.morph ?? 0 };
+      const surface: Surface = { node, options, x: 0, y: 0, pressure: 0, velocity: 0, morph: options.morph ?? 0 };
       surfaces.set(node, surface);
+      subscribe(surface);
       resize.observe(node);
       invalidate();
       return {
         update(value: OpticalSurfaceOptions) {
+          const oldMotion = surface.options.motion;
           surface.options = value;
+          if (oldMotion !== value.motion) subscribe(surface);
           invalidate();
         },
         remove() {
           if (surfaces.get(node) !== surface) return;
           surfaces.delete(node);
+          surface.unsubscribe?.();
           resize.unobserve(node);
           delete node.dataset.opticalDrawn;
           invalidate();
@@ -534,6 +634,10 @@ export function mountOpticalRenderer(
       };
     },
     update(next: OpticalSceneSettings) {
+      if (settings.lightMotion !== next.lightMotion) {
+        releaseLight?.();
+        releaseLight = next.lightMotion?.on("change", invalidate);
+      }
       if (settings.backdropImage !== next.backdropImage) updateImage(next.backdropImage);
       if (settings.meshVolume !== next.meshVolume) updateVolume(next.meshVolume);
       if (settings.quality !== next.quality || settings.animate !== next.animate) {
@@ -547,22 +651,28 @@ export function mountOpticalRenderer(
       }
       settings = next;
       dirtyBackdrop = true;
-      invalidate();
+      refreshPreferences();
     },
     invalidate,
     dispose() {
       cancellations.disposed = true;
       listeners.abort();
+      releaseLight?.();
       resize.disconnect();
       intersection.disconnect();
       cancelAnimationFrame(raf);
       if (pendingQuery && !cancellations.lost) gl.deleteQuery(pendingQuery);
-      for (const node of surfaces.keys()) delete node.dataset.opticalDrawn;
+      for (const surface of surfaces.values()) {
+        surface.unsubscribe?.();
+        delete surface.node.dataset.opticalDrawn;
+      }
       surfaces.clear();
       backdrop.uniforms.uImage.value?.dispose();
       if (optical.uniforms.uVolume.value !== emptyVolume) optical.uniforms.uVolume.value.dispose();
       emptyVolume.dispose();
-      geometry.dispose();
+      batches.forEach(({ geometry }) => geometry.dispose());
+      pair?.forEach((buffer) => buffer.dispose());
+      dom?.dispose();
       quad.dispose();
       optical.dispose();
       present.dispose();

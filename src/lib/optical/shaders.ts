@@ -50,6 +50,11 @@ uniform vec2 uSize;
 uniform sampler2D uImage;
 uniform bool uHasImage;
 uniform float uImageAspect;
+uniform sampler2D uDom;
+uniform bool uHasDom;
+uniform bool uTransparent;
+uniform vec4 uDomRect;
+uniform vec4 uDomClip;
 ${environment}
 
 float line(float d, float width) {
@@ -93,8 +98,17 @@ void main() {
   // Projected caustic cue on the owned background, independent of any DOM content.
   float caustic = line(length((xy + vec2(-0.08 + sweep, 0.24)) * vec2(1.0, 4.2)) - 0.28, 0.006);
   c += uPalette[14] * caustic * uCaustics;
-  fragment = vec4(c, 1.0);
-  gl_FragDepth = depth / 240.0;
+  vec2 point = vec2(vUv.x, 1.0 - vUv.y) * uSize;
+  if (uHasDom && all(greaterThanEqual(point, uDomClip.xy)) && all(lessThan(point, uDomClip.zw))) {
+    vec2 uv = (point - uDomRect.xy) / uDomRect.zw;
+    if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)))) {
+      vec4 dom = texture(uDom, vec2(uv.x, 1.0 - uv.y));
+      c = mix(c, dom.rgb, dom.a);
+      depth = mix(depth, 100.0, dom.a);
+    }
+  }
+  fragment = vec4(c, uTransparent ? 0.0 : 1.0);
+  gl_FragDepth = (depth + 112.0) / 448.0;
 }
 `;
 
@@ -102,9 +116,21 @@ export const presentFragment = /* glsl */ `
 in vec2 vUv;
 out vec4 fragment;
 uniform sampler2D uBackdrop;
+uniform sampler2D uDepth;
+uniform bool uLinear;
+uniform int uView;
 ${colourOutput}
 void main() {
-  fragment = vec4(outputColour(texture(uBackdrop, vUv).rgb), 1.0);
+  vec4 sampleAt = texture(uBackdrop, vUv);
+  float depth = texture(uDepth, vUv).r;
+  gl_FragDepth = depth;
+  if (uLinear) {
+    fragment = sampleAt;
+  } else {
+    vec3 colour = uView == 7 ? vec3(clamp(1.0 - depth, 0.0, 1.0)) : sampleAt.rgb;
+    float alpha = uView == 6 || uView == 7 ? 1.0 : sampleAt.a;
+    fragment = vec4(outputColour(colour) * alpha, alpha);
+  }
 }
 `;
 
@@ -163,6 +189,8 @@ uniform int uTaps;
 uniform bool uDispersion;
 uniform bool uBounce;
 uniform int uView;
+uniform bool uLayered;
+uniform float uLayerIndex;
 uniform highp sampler3D uVolume;
 uniform bool uHasVolume;
 uniform float uVolumeRange;
@@ -252,15 +280,18 @@ bool onScreen(vec2 uv) {
 }
 
 vec2 projectRay(vec2 origin, float z, vec3 direction) {
-  vec2 slope = direction.xy / max(-direction.z, 0.10);
+  vec2 lens = abs((vPoint - vRect.xy) / (vRect.zw * 0.5));
+  float edge = smoothstep(0.33, 0.93, max(lens.x, lens.y));
+  float travel = abs(vLighting.z) * (vLighting.z < 0.0 ? mix(0.22, 1.0, edge) : 1.0);
+  vec2 slope = direction.xy / max(-direction.z, 0.10) * travel;
   vec2 base = origin / uSize;
   // Iterate against the depths of the owned background layers. The colour
   // and depth attachments are sampled in the same coordinates.
-  float depth = texture(uDepth, clamp(base, 0.002, 0.998)).r * 240.0;
-  vec2 rough = base + slope * clamp(depth + z, 10.0, 220.0) / uSize;
+  float depth = texture(uDepth, clamp(base, 0.002, 0.998)).r * 448.0 - 112.0;
+  vec2 rough = base + slope * clamp(depth + z, 2.0, 220.0) / uSize;
   if (!onScreen(rough)) return rough;
-  depth = texture(uDepth, rough).r * 240.0;
-  return base + slope * clamp(depth + z, 10.0, 220.0) / uSize;
+  depth = texture(uDepth, rough).r * 448.0 - 112.0;
+  return base + slope * clamp(depth + z, 2.0, 220.0) / uSize;
 }
 
 vec3 filteredBackdrop(vec2 uv, vec3 direction, float roughness) {
@@ -321,11 +352,13 @@ void main() {
     float corner = vShape.x > 0.5 ? min(vRect.z, vRect.w) * 0.5 : vShape.w;
     float sd = roundedRect(local + vec2(0.0, 5.5), vRect.zw * 0.5, corner);
     float shadow = exp(-max(sd, 0.0) * 0.27) * (1.0 - smoothstep(2.0, 15.0, max(sd, 0.0)));
+    gl_FragDepth = texture(uDepth, vPoint / uSize).r;
     fragment = vec4(0.0, 0.015, 0.007, shadow * 0.27 * vAbsorption.a);
     return;
   }
 
   frontDistance += entry;
+  gl_FragDepth = uLayered ? clamp((112.0 - front.z - vLighting.w) / 448.0, 0.001, 0.999) : 0.5;
   vec3 n = normalAt(front);
   float ior = vOptics.x;
   vec3 internal = refract(viewRay, n, 1.0 / ior);
@@ -401,6 +434,10 @@ void main() {
     colour = vec3(0.5 + delta * 0.018, min(1.0, length(delta) * 0.065));
   }
   if (uView == 5) colour = vec3(fresnel);
-  fragment = vec4(outputColour(colour), vAbsorption.a);
+  if (uView == 8) {
+    vec3 layerCode = mix(uPalette[17], uPalette[16], fract(uLayerIndex * 0.43));
+    colour = mix(colour, layerCode, 0.34 + fresnel * 0.5);
+  }
+  fragment = vec4(uLayered ? colour : outputColour(colour), vAbsorption.a);
 }
 `;

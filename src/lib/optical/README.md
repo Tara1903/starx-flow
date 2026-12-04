@@ -1,6 +1,6 @@
 # StarX Optical Engine 2.0
 
-Run the development server and open `/optical-studio`. The production route returns 404. The Studio uses the same Liquid Emerald primitives as the existing site and can export its material and lighting settings as JSON.
+Run the development server and open `/optical-studio`. The production route returns 404. See the [design integration guide](../design/README.md) for layered scenes, registered DOM capture and motion. The Studio uses the same Liquid Emerald primitives as the existing site and can export its material and lighting settings as JSON.
 
 ## Registering a surface
 
@@ -13,9 +13,9 @@ The scene can render three procedural environments or a same-origin image. For c
 ## Rendering and limits
 
 - A WebGL 2 context renders the owned scene into reusable linear colour and depth attachments. The display pass transforms linear light to sRGB. Three.js supplies resource lifecycle and the WebGL interface. [Three.js colour management](https://threejs.org/manual/en/color-management.html)
-- One instanced glass pass draws up to 64 visible surfaces. Bounded signed-distance tracing locates front and back interfaces. The fragment shader applies Snell refraction, Beer–Lambert attenuation, Schlick Fresnel, and a GGX microfacet highlight. A spring drives a local deformation of the same field used to calculate optical normals.
+- One instanced batch draws each optical phase, with up to 64 visible surfaces per scene. Bounded signed-distance tracing locates front and back interfaces. The fragment shader applies Snell refraction, Beer–Lambert attenuation, Schlick Fresnel, and a GGX microfacet highlight. A spring drives a local deformation of the same field used to calculate optical normals.
 - Rough transmission uses a limited screen-space sample kernel. Environment reflections, contact shadows, and the optional projected caustic are real-time approximations. Ultra supports one bounded total-internal-reflection bounce. Limited transmission rays that leave the owned buffer sample the environment instead. The Performance preset keeps the optical interfaces and disables dispersion and the extra bounce.
-- Only owned background colour and depth are available to refract. Arbitrary HTML, protected foreground, and other glass surfaces stay outside that buffer. Clipping follows axis-aligned DOM and overflow bounds. Supply explicit drawing layers for glass overlap. CSS rotates and skews require a separate integration beyond the axis-aligned DOM mapping.
+- Each phase can refract the owned scene, registered DOM capture and previously composited glass. Protected foreground and unregistered content stay outside the buffer. Clipping follows axis-aligned DOM and overflow bounds. Supply explicit drawing layers for glass overlap. CSS rotates and skews require a separate integration beyond the axis-aligned DOM mapping.
 - Static scenes render when invalidated. Resolution adapts during continuous interaction and the renderer suspends offscreen and in hidden tabs. Reduced motion disables automatic deformation and benchmark animation. Forced colours, unavailable WebGL, and context loss use a solid-surface fallback.
 
 ## Local browser verification

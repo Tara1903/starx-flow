@@ -27,7 +27,7 @@
   font-size: 0.875rem;
 }
 
-.header h1 {
+.header h2 {
   font-size: clamp(1.8rem, 4vw, 3.2rem);
 }
 

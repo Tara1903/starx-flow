@@ -6,6 +6,8 @@ import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { X } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { modalEnter, overlayBackdrop } from "../../lib/motionVariants";
+import { useOpticalScene, useOpticalSurface } from "../optical/OpticalContext";
+import type { OpticalSurfaceOptions } from "@/lib/optical/materials";
 
 export interface GlassModalProps {
   open: boolean;
@@ -15,6 +17,7 @@ export interface GlassModalProps {
   children: React.ReactNode;
   maxWidth?: "sm" | "md" | "lg" | "xl" | "2xl";
   disableClose?: boolean;
+  optics?: OpticalSurfaceOptions;
   className?: string;
 }
 
@@ -26,6 +29,7 @@ export function GlassModal({
   children,
   maxWidth = "md",
   disableClose = false,
+  optics,
   className,
 }: GlassModalProps) {
   const prefersReduced = useReducedMotion();
@@ -33,6 +37,9 @@ export function GlassModal({
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const scene = useOpticalScene();
+  const optical = Boolean(scene && optics);
+  useOpticalSurface(dialogRef, mounted && open && optics ? optics : null);
 
   useEffect(() => {
     setMounted(true);
@@ -104,7 +111,7 @@ export function GlassModal({
     return null;
   }
 
-  return createPortal(
+  const overlay = (
     <AnimatePresence>
       {open && (
         <motion.div
@@ -115,11 +122,14 @@ export function GlassModal({
           onMouseDown={(e) => {
             if (e.target === e.currentTarget && !disableClose) onClose();
           }}
-          className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-md overflow-y-auto"
-          style={{ WebkitBackdropFilter: "blur(12px)" }}
+          className={cn("inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6 overflow-y-auto",
+            optical ? "absolute pointer-events-auto" : "fixed bg-black/70 backdrop-blur-md")}
+          style={optical ? undefined : { WebkitBackdropFilter: "blur(12px)" }}
+          onUpdate={optical ? scene?.invalidate : undefined}
         >
           <motion.div
             ref={dialogRef}
+            data-optical-surface={optical ? "" : undefined}
             role="dialog"
             aria-modal="true"
             aria-labelledby={title ? titleId : undefined}
@@ -129,11 +139,12 @@ export function GlassModal({
             animate="visible"
             exit="exit"
             className={cn(
-              "relative w-full rounded-t-2xl sm:rounded-2xl bg-surface/96 backdrop-blur-xl border border-divider/[0.12] shadow-[0_24px_80px_rgba(0,0,0,0.65)] overflow-y-auto max-h-[90vh] max-h-[90dvh] pb-[env(safe-area-inset-bottom)] sm:my-auto focus:outline-none",
+              "relative w-full rounded-t-2xl sm:rounded-2xl overflow-y-auto max-h-[90vh] max-h-[90dvh] pb-[env(safe-area-inset-bottom)] sm:my-auto focus:outline-none",
+              !optical && "bg-surface/96 backdrop-blur-xl border border-divider/[0.12] shadow-[0_24px_80px_rgba(0,0,0,0.65)]",
               maxWidths[maxWidth],
               className
             )}
-            style={{ WebkitBackdropFilter: "blur(12px)", backdropFilter: "blur(12px)" }}
+            style={optical ? undefined : { WebkitBackdropFilter: "blur(12px)", backdropFilter: "blur(12px)" }}
           >
             {(title || !disableClose) && (
               <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-divider">
@@ -164,7 +175,7 @@ export function GlassModal({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>,
-    document.body
+    </AnimatePresence>
   );
+  return optical ? overlay : createPortal(overlay, document.body);
 }

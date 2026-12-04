@@ -64,3 +64,75 @@
     border-color: CanvasText;
   }
 }
+
+.optical-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.optical-backdrop-content {
+  min-height: 100%;
+  background: var(--sx-canvas-alt);
+}
+.optical-scene-overlay > .optical-canvas {
+  z-index: 1;
+}
+.optical-scene-overlay > .optical-foreground {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.refractive-nav-rail {
+  z-index: 3;
+  position: absolute;
+  inset-inline: var(--sx-edge, 1rem);
+  display: flex;
+  justify-content: center;
+}
+.refractive-nav-top { top: max(1rem, env(safe-area-inset-top)); }
+.refractive-nav-bottom { bottom: max(1rem, env(safe-area-inset-bottom)); }
+.refractive-nav {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.25rem, 1.4vw, 1rem);
+  max-inline-size: 100%;
+  min-block-size: 3.75rem;
+  padding: 0.35rem clamp(0.5rem, 2vw, 1rem);
+  border-radius: 1.65rem;
+  pointer-events: auto;
+}
+.refractive-nav-item {
+  position: relative;
+  min-height: 44px;
+  min-width: 44px;
+}
+.refractive-nav-label {
+  position: relative;
+  color: var(--sx-text);
+  background: var(--sx-canvas);
+  border-radius: 0.35rem;
+  padding: 0.16rem 0.28rem;
+}
+.refractive-nav-indicator {
+  position: absolute;
+  inset: 0.18rem;
+  background: var(--sx-raised);
+  border: 1px solid var(--sx-control-border);
+  border-radius: 999px;
+}
+[data-optical-status="ready"] .refractive-nav { pointer-events: none; }
+[data-optical-status="ready"] .refractive-nav :is(button, a, input, .refractive-menu) { pointer-events: auto; }
+
+@media (prefers-reduced-transparency: reduce) {
+  .optical-scene[data-optical-status="ready"] > .optical-canvas { visibility: hidden; }
+  .optical-scene[data-optical-status="ready"] [data-optical-drawn] {
+    background: var(--sx-surface);
+    border-color: var(--sx-control-border);
+  }
+}

@@ -72,6 +72,7 @@ try {
     await open(page);
     await page.getByText("WebGL 2 · Live optics", { exact: true }).waitFor({ timeout: 90_000 });
     assert.equal(await page.locator(".optical-canvas").count(), 1);
+    await page.locator(".optical-canvas").scrollIntoViewIfNeeded();
     const info = await page.locator("canvas.optical-canvas").evaluate((canvas: HTMLCanvasElement) => {
       const gl = canvas.getContext("webgl2");
       if (!gl) return null;

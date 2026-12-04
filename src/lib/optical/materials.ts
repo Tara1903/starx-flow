@@ -8,7 +8,7 @@ export const paletteTokens = [
 export type OpticalColour = (typeof paletteTokens)[number];
 export type OpticalShape = "slab" | "lens" | "capsule" | "sphere" | "sculpture" | "mesh";
 export type OpticalEnvironment = "atelier" | "grid" | "horizon" | "image";
-export type OpticalView = "material" | "normals" | "depth" | "thickness" | "refraction" | "fresnel";
+export type OpticalView = "material" | "normals" | "depth" | "thickness" | "refraction" | "fresnel" | "scene-colour" | "scene-depth" | "layers";
 
 export interface OpticalMaterial {
   ior: number;
@@ -23,6 +23,8 @@ export interface OpticalMaterial {
   deformation: number;
   lighting: number;
   environment: number;
+  /** Screen-space travel multiplier. The two material interfaces still obey Snell refraction. */
+  refraction?: number;
 }
 
 const signature = {
@@ -44,9 +46,9 @@ export const opticalMaterials = {
 export type OpticalPreset = keyof typeof opticalMaterials;
 
 export const opticalQuality = {
-  Ultra: { dpr: 1.75, pixels: 1_300_000, steps: 38, taps: 9, dispersion: 1, bounce: 1, motion: 1 },
-  Balanced: { dpr: 1.3, pixels: 780_000, steps: 29, taps: 5, dispersion: 1, bounce: 0, motion: 0.8 },
-  Performance: { dpr: 0.95, pixels: 440_000, steps: 22, taps: 3, dispersion: 0, bounce: 0, motion: 0.45 },
+  Ultra: { layers: 5, dpr: 1.5, pixels: 980_000, steps: 34, taps: 7, dispersion: 1, bounce: 1, motion: 1 },
+  Balanced: { layers: 4, dpr: 1.3, pixels: 780_000, steps: 29, taps: 5, dispersion: 1, bounce: 0, motion: 0.8 },
+  Performance: { layers: 3, dpr: 0.95, pixels: 440_000, steps: 22, taps: 3, dispersion: 0, bounce: 0, motion: 0.45 },
 } as const;
 
 export type OpticalQuality = keyof typeof opticalQuality;
@@ -76,8 +78,10 @@ export interface OpticalSurfaceOptions {
   morphTo?: OpticalShape;
   morph?: number;
   radius?: number;
+  clearCenter?: boolean;
   elevation?: number;
   layer?: number;
+  motion?: import("@/lib/motion/spatial").OpticalMotionChannels;
   /** Enable pointer-driven optical deformation for this surface. */
   interactive?: boolean;
 }
@@ -85,6 +89,8 @@ export interface OpticalSurfaceOptions {
 export interface OpticalStats {
   surfaces: number;
   drawCalls: number;
+  layers: number;
+  backdropUploads: number;
   width: number;
   height: number;
   cpuMs: number;

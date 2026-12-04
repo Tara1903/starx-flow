@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { useMotionSystem } from "@/lib/motion/MotionProvider";
 import { defaultOpticalLighting } from "@/lib/optical/materials";
+import type { OpticalBackdropSource } from "@/lib/optical/domBackdrop";
 import type { OpticalRenderer, OpticalSceneSettings } from "@/lib/optical/renderer";
 import { OpticalContext, type OpticalRegistration, type OpticalRegistry } from "./OpticalContext";
 import "./optical.css";
@@ -14,15 +15,17 @@ interface Registration {
 
 interface OpticalSceneProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
+  backdrop?: ReactNode;
   settings?: Partial<OpticalSceneSettings>;
   onOpticalStatus?: (status: "ready" | "fallback" | "recovering") => void;
 }
 
 /** One renderer is shared by the interactive surfaces inside the scene. */
-export function OpticalScene({ children, settings, onOpticalStatus, className, ...props }: OpticalSceneProps) {
+export function OpticalScene({ children, backdrop, settings, onOpticalStatus, className, ...props }: OpticalSceneProps) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<OpticalRenderer | null>(null);
+  const source = useRef<OpticalBackdropSource | undefined>(undefined);
   const pending = useRef(new Map<HTMLElement, Registration>());
   const { isReducedMotion, performanceTier } = useMotionSystem();
   const latest = useRef<OpticalSceneSettings | null>(null);
@@ -41,6 +44,15 @@ export function OpticalScene({ children, settings, onOpticalStatus, className, .
           entry.live?.remove();
           if (pending.current.get(node) === entry) pending.current.delete(node);
         },
+      };
+    },
+    background(value) {
+      source.current = value;
+      renderer.current?.background(value);
+      return () => {
+        if (source.current !== value) return;
+        source.current = undefined;
+        renderer.current?.background();
       };
     },
     invalidate() {
@@ -64,6 +76,7 @@ export function OpticalScene({ children, settings, onOpticalStatus, className, .
       if (disposed || !root.current || !canvas.current || !latest.current) return;
       const handle = mountOpticalRenderer(root.current, canvas.current, latest.current, (status) => statusListener.current?.(status));
       renderer.current = handle;
+      handle.background(source.current);
       for (const [node, entry] of registrations) entry.live = handle.register(node, entry.options);
     }).catch(() => {
       if (!disposed && root.current) {
@@ -81,7 +94,8 @@ export function OpticalScene({ children, settings, onOpticalStatus, className, .
 
   return (
     <OpticalContext.Provider value={registry}>
-      <div {...props} ref={root} className={`optical-scene ${className ?? ""}`} data-optical-status="fallback">
+      <div {...props} ref={root} className={`optical-scene ${backdrop ? "optical-scene-overlay" : ""} ${className ?? ""}`} data-optical-status="fallback">
+        {backdrop}
         <canvas ref={canvas} className="optical-canvas" aria-hidden="true" />
         <div className="optical-foreground">{children}</div>
       </div>

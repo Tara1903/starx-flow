@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, type RefObject } from "react";
+import type { OpticalBackdropSource } from "@/lib/optical/domBackdrop";
 import type { OpticalSurfaceOptions } from "@/lib/optical/materials";
 
 export interface OpticalRegistration {
@@ -10,6 +11,7 @@ export interface OpticalRegistration {
 
 export interface OpticalRegistry {
   register(node: HTMLElement, options: OpticalSurfaceOptions): OpticalRegistration;
+  background(source: OpticalBackdropSource): () => void;
   invalidate(): void;
 }
 

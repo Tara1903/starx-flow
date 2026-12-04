@@ -1,0 +1,56 @@
+.studio { padding-block: clamp(1.1rem, 3vw, 2.5rem); }
+.topline { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: flex-end; gap: 1rem; margin-bottom: 1.2rem; }
+.topline p { margin: 0.45rem 0 0; }
+.tabs { display: flex; gap: 0.35rem; overflow: auto; padding-block: 0.45rem; margin-bottom: 1.2rem; }
+.tabs button { white-space: nowrap; }
+.tabs button[aria-pressed="true"] { background: var(--sx-action); color: var(--sx-on-action); }
+.lab { display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(13rem, 18rem); gap: 1rem; }
+.labStage, .labControls { min-width: 0; border-radius: 1.1rem; border: 1px solid var(--sx-border); background: var(--sx-surface); }
+.labHeader { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.85rem 1rem; }
+.labHeader p { margin-top: 0.25rem; }
+.device { margin-inline: auto; width: 100%; }
+.device[data-preview="tablet"] { max-width: 46rem; }
+.device[data-preview="phone"] { max-width: 26rem; }
+.composition { height: clamp(31rem, 65vh, 46rem); outline: 1px solid var(--sx-border); }
+.source { padding: 5rem clamp(1.1rem, 4vw, 3.7rem) 4.5rem; }
+.sourceIntro { margin-bottom: 1.1rem; }
+.sourceIntro h2 { font: 550 clamp(2.2rem, 5.2vw, 5rem)/1.04 var(--font-cormorant), Georgia, serif; color: var(--sx-text); max-width: 16ch; }
+.sourceLead { max-width: 42ch; margin-top: 0.75rem; color: var(--sx-text-secondary); }
+.sourceCards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; margin-block: 1.25rem; }
+.sourceCards article, .sourceActivity { padding: 0.85rem; border: 1px solid var(--sx-border-strong); border-radius: 0.7rem; background: var(--sx-raised); color: var(--sx-text-secondary); }
+.sourceCards h3 { color: var(--sx-text); margin-block: 0.35rem; font-size: clamp(1rem, 2.3vw, 1.6rem); }
+.sourceCards p { font-size: 0.75rem; }
+.sourceImage { display: block; width: 100%; height: clamp(14rem, 38vw, 21rem); object-fit: cover; border-radius: 0.8rem; margin-block: 1.3rem; }
+.sourceActivity { display: grid; gap: 1.2rem; margin-top: 1rem; }
+.progress { position: absolute; inline-size: 100%; block-size: 2px; background: var(--sx-action); transform-origin: left; z-index: 1; }
+.layerStack { position: absolute; top: 34%; right: 7%; width: min(60%, 25rem); height: 52%; pointer-events: none; }
+.layerStack.bottom { top: 26%; }
+.layerStack article { position: absolute; display: flex; align-items: end; padding: 0.55rem; font-size: 0.72rem; }
+.layerBack { left: 0; top: 0; width: 87%; height: 72%; border-radius: 1.5rem; }
+.layerMiddle { left: 19%; top: 20%; width: 73%; height: 67%; border-radius: 1.25rem; justify-content: end; }
+.layerFront { left: 42%; top: 34%; width: 55%; height: 62%; border-radius: 100%; justify-content: center; align-items: center !important; }
+.menuMotion { position: absolute; top: calc(100% + 0.45rem); right: 0; width: min(21rem, 77vw); }
+:global(.refractive-nav-bottom) .menuMotion { top: auto; bottom: calc(100% + 0.45rem); }
+.megaMenu { padding: 0.7rem; border-radius: 0.85rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+.megaMenu p { font-size: 0.86rem; color: var(--sx-text-secondary); }
+.labControls { padding: 1rem; display: grid; gap: 0.75rem; }
+.labControls h2 { display: flex; gap: 0.4rem; align-items: center; }
+.labControls label { display: grid; gap: 0.27rem; font-size: 0.83rem; color: var(--sx-text-secondary); }
+.labControls label.toggle { display: flex; align-items: center; }
+.labControls input { accent-color: var(--sx-action); }
+.renderStats { padding: 0.75rem 1rem; display: flex; flex-wrap: wrap; gap: 0.7rem 1.35rem; font-size: 0.74rem; }
+.renderStats dt { color: var(--sx-text-secondary); }
+.renderStats dd { font-variant-numeric: tabular-nums; }
+.catalog { display: grid; gap: 1.15rem; }
+.palette { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.62rem; }
+.swatch { display: grid; gap: 0.45rem; color: var(--sx-text-secondary); }
+.swatch span { border: 1px solid var(--sx-border); border-radius: 0.6rem; min-height: 3.4rem; }
+.panelGrid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+.panelGrid form > label { display: grid; gap: 0.25rem; }
+.dragTrack { position: relative; min-height: 6rem; padding: 0.9rem; border: 1px solid var(--sx-control-border); border-radius: 1rem; overflow: hidden; display: flex; align-items: center; }
+.dragSample { touch-action: pan-y; }
+.samples { display: grid; gap: 0.75rem; margin-top: 1rem; }
+.sampleRole { border-bottom: 1px solid var(--sx-border); padding-block: 0.65rem; overflow-wrap: anywhere; }
+.sampleRole p { margin: 0.3rem 0 0; }
+@media (max-width: 58rem) { .lab { grid-template-columns: minmax(0, 1fr); } .labControls { grid-template-columns: repeat(2, minmax(0, 1fr)); } .labControls h2 { grid-column: 1 / -1; } }
+@media (max-width: 35rem) { .labHeader { align-items: flex-start; } .composition { height: 33rem; } .source { padding-inline: 1rem; } .layerStack { width: 67%; right: 7%; } .topline { margin-bottom: 0.65rem; } }

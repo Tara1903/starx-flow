@@ -21,6 +21,7 @@ const environmentLabels: Record<OpticalEnvironment, string> = {
 
 type NumericProperty = Exclude<keyof OpticalMaterial, "absorption">;
 const opticalControls: Array<[NumericProperty, string, number, number, number]> = [
+  ["refraction", "Refraction intensity", 0, 2.6, 0.01],
   ["ior", "Refractive index", 1.03, 2.1, 0.01],
   ["thickness", "Optical thickness (px)", 4, 116, 1],
   ["transmission", "Transmission", 0, 1, 0.01],
@@ -215,7 +216,7 @@ export function OpticalStudio() {
       <header className={styles.header}>
         <div>
           <p>Development lab</p>
-          <h1>StarX Optical Studio</h1>
+          <h2>StarX Optical Studio</h2>
         </div>
         <div className={styles.headerActions}>
           <button type="button" onClick={reset}><RotateCcw size={16} /> Restore defaults</button>
@@ -268,7 +269,7 @@ export function OpticalStudio() {
               {paletteTokens.map((colour) => <option key={colour}>{colour}</option>)}
             </Select>
             {opticalControls.map(([key, label, min, max, step]) => (
-              <Slider key={key} label={label} value={material[key]} min={min} max={max} step={step}
+              <Slider key={key} label={label} value={material[key] ?? 1} min={min} max={max} step={step}
                 change={(value) => setMaterial((current) => ({ ...current, [key]: value }))} />
             ))}
           </fieldset>
