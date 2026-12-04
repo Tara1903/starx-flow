@@ -325,6 +325,7 @@ export function StarXFlowLanding() {
               leads, and receive privacy-redacted notifications from the native
               Android companion—backed by workspace-scoped offline sync.
             </p>
+            <Link href="/app" className="sx-text-action"><span>Explore the mobile app</span><ArrowUpRight size={15} /></Link>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-[#0D4729]">
               <div className="space-y-1.5">

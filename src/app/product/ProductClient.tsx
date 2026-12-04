@@ -169,6 +169,10 @@ export function ProductClient() {
                 <span>Supported integrations</span>
                 <ArrowRight size={14} />
               </Link>
+              <Link href="/app" className="sx-text-action text-xs">
+                <span>Explore the mobile app</span>
+                <ArrowRight size={14} />
+              </Link>
             </div>
           </div>
         </div>

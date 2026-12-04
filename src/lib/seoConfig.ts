@@ -32,6 +32,10 @@ export interface PageMeta {
  * Every public route must have a unique title and description.
  */
 export const PAGE_META: Record<string, PageMeta> = {
+  "/app": {
+    title: "Mobile App",
+    description: "Explore StarX Flow on Android, including your inbox, customer records, appointments, notifications and offline outbox.",
+  },
   "/": {
     title: SEO_CONFIG.defaultTitle,
     description: `${positioning} Manage WhatsApp bookings, CRM, and workflows in one place.`,

@@ -27,6 +27,7 @@ type NavEntry = readonly [label: string, href: string, detail: string];
 
 export const siteGroups = {
   Product: [
+    ["Mobile app", "/app", "Explore StarX Flow on Android"],
     ["Platform overview", "/product", "Conversations, AI workers, and operations in one system"],
     ["Capabilities", "/features", "Unified inbox, scheduling, CRM, orders, and tasks"],
     ["AI workforce", "/ai-agents", "Configurable AI workers with scoped tools and oversight"],
@@ -341,7 +342,7 @@ function SiteMenu({
                   <section key={group} className="sx-nav-panel-section">
                     <h2 className="sx-nav-panel-heading">{group}</h2>
                     <div className="sx-nav-panel-grid">
-                      {siteGroups[group].map(([label, href, detail]) => (
+                      {siteGroups[group].filter(([, href]) => href !== "/app" || (path !== "/login" && path !== "/signup")).map(([label, href, detail]) => (
                         <Link
                           key={href + label}
                           href={href}

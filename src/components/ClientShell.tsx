@@ -11,6 +11,7 @@ import { ConsentBanner } from './ConsentBanner';
 import { Navbar } from './Navbar';
 import { MobileFloatingNavigation } from './MobileFloatingNavigation';
 import { Footer } from './Footer';
+import { MobileAppDiscovery } from './MobileAppDiscovery';
 import { AmbientEnvironment } from './AmbientEnvironment';
 import { PageTransition } from './ui/PageTransition';
 import { ToastViewport } from './ui/ToastViewport';
@@ -62,6 +63,8 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   const isDemoOpen = useUIStore((state) => state.isDemoOpen);
   const closeDemo = useUIStore((state) => state.closeDemo);
   const theme = useUIStore((state) => state.theme);
+  const loggedIn = useAuthStore((state) => state.isLoggedIn);
+  const authLoading = useAuthStore((state) => state.isLoading);
   const initSession = useAuthStore((state) => state.initSession);
 
   const [mounted, setMounted] = useState(false);
@@ -116,7 +119,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
               {children}
             </PageTransition>
           </main>
-          {showFooter && <Footer />}
+          {showFooter && <><Footer /><MobileAppDiscovery automatic={pathname === '/' && !loggedIn && !authLoading && !isSignupOpen && !isDemoOpen} /></>}
           {showInternalMobileNav && <MobileFloatingNavigation />}
 
           {mounted && (

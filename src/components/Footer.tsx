@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { MobileAppDiscoveryButton } from "./MobileAppDiscovery";
 import { ArrowUpRight } from "lucide-react";
 import { SUPPORT_EMAIL, getSupportMailto } from "@/lib/support";
 
 const footerDirectories = {
   Platform: [
+    ["Mobile app", "/app"],
     ["Platform overview", "/product"],
     ["Capabilities", "/features"],
     ["AI workforce", "/ai-agents"],
@@ -39,6 +41,7 @@ export function Footer() {
   return (
     <footer className="sx-footer">
       <div className="sx-wrap">
+        <div className="pb-8 text-sm"><MobileAppDiscoveryButton /></div>
         <div className="sx-footer-grid">
           <div className="space-y-4 pr-4">
             <Link href="/" className="sx-nav-brand">
