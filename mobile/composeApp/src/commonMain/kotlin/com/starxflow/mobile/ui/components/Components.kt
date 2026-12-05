@@ -61,7 +61,7 @@ import com.starxflow.mobile.ui.theme.StarXChannelWeb
 import com.starxflow.mobile.ui.theme.StarXChannelWhatsApp
 import com.starxflow.mobile.ui.theme.StarXCharcoal
 import com.starxflow.mobile.ui.theme.StarXDarkSurface
-import com.starxflow.mobile.ui.theme.StarXDarkGreen
+import com.starxflow.mobile.ui.theme.LiquidEmerald
 import com.starxflow.mobile.ui.theme.StarXElevatedSurface
 import com.starxflow.mobile.ui.theme.StarXFreshGreen
 import com.starxflow.mobile.ui.theme.StarXGreen
@@ -437,7 +437,7 @@ fun MetricCard(
                         modifier = Modifier
                             .size(28.dp)
                             .clip(CircleShape)
-                            .background(Color(0x1F10B981)),
+                            .background(StarXGreen.copy(alpha = 0.12f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -545,15 +545,16 @@ fun StarXAvatar(
     val initial = name.trim().take(1).uppercase().ifEmpty { "S" }
     val elevated = StarXElevatedSurface
     val card = StarXCharcoal
+    val recessed = StarXDarkSurface
     val bucket = (name.hashCode() and 0x7FFFFFFF) % 3
-    val avatarBg = remember(name, elevated, card) {
+    val avatarBg = remember(name, elevated, card, recessed) {
         when (bucket) {
-            0 -> Brush.linearGradient(listOf(StarXGreen, StarXDarkGreen))
+            0 -> Brush.linearGradient(LiquidEmerald.AuroraFlowStops)
             1 -> Brush.linearGradient(listOf(elevated, card))
-            else -> Brush.linearGradient(listOf(Color(0xFF1E3A2F), Color(0xFF11221B)))
+            else -> Brush.linearGradient(listOf(elevated, recessed))
         }
     }
-    val initialColor = if (bucket == 1) StarXTextPrimary else Color.White
+    val initialColor = if (bucket == 0) StarXOnPrimary else StarXTextPrimary
 
     Box(modifier = modifier.size(size)) {
         Box(
@@ -662,7 +663,7 @@ fun AIResponseSuggestionChip(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0x1F10B981))
+            .background(StarXGreen.copy(alpha = 0.12f))
             .border(1.dp, StarXBorderEmerald, RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -703,7 +704,7 @@ fun EmptyState(
                 modifier = Modifier
                     .size(56.dp)
                     .clip(CircleShape)
-                    .background(Color(0x14FFFFFF))
+                    .background(LocalStarXColors.current.iconButtonFill)
                     .border(1.dp, StarXBorder, CircleShape),
                 contentAlignment = Alignment.Center
             ) {

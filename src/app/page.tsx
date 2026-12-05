@@ -1,9 +1,7 @@
 import { Metadata } from 'next';
 import { getPageMeta, SEO_CONFIG } from '@/lib/seoConfig';
-import { JsonLd, organizationSchema, websiteSchema, softwareApplicationSchema, howToSchema } from '@/components/seo/SchemaMarkup';
-import { AIContent } from '@/components/seo/AIContent';
+import { JsonLd, organizationSchema, websiteSchema, softwareApplicationSchema } from '@/components/seo/SchemaMarkup';
 import { StarXFlowLanding } from '@/components/StarXFlowLanding';
-import { VisitorWelcomeOverlay } from '@/components/ui/VisitorWelcomeOverlay';
 
 export async function generateMetadata(): Promise<Metadata> {
   const pageMeta = getPageMeta('/');
@@ -40,33 +38,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function Home() {
-  const jsonLd = [
-    organizationSchema(),
-    websiteSchema(),
-    softwareApplicationSchema(true),
-    howToSchema([
-      { name: 'Connect Your Calendar', text: 'Sync Google Calendar and Microsoft Outlook in one click.' },
-      { name: 'Configure Your AI Receptionist', text: 'Enter your services, staff schedule, pricing, and FAQs.' },
-      { name: 'Go Live on WhatsApp', text: 'Clients message your number. AI engages clients and books slots in real time.' }
-    ])
-  ];
-
-  return (
-    <div className="bg-[#020b08] min-h-screen flex flex-col relative overflow-hidden">
-      {jsonLd.map((schema, i) => (
-        <JsonLd key={i} data={schema} />
-      ))}
-
-      {/* Verified Pixel-Perfect Studio Stage Implementation */}
-      <StarXFlowLanding />
-
-      {/* Lightweight Visitor Welcome Overlay */}
-      <VisitorWelcomeOverlay />
-
-      {/* AI Discovery Engine & Semantic Structured Content (Preserved for SEO crawlers) */}
-      <div className="sr-only" aria-hidden="true">
-        <AIContent />
-      </div>
-    </div>
-  );
+  return <>
+    <JsonLd data={organizationSchema()} />
+    <JsonLd data={websiteSchema()} />
+    <JsonLd data={softwareApplicationSchema(true)} />
+    <StarXFlowLanding />
+  </>;
 }

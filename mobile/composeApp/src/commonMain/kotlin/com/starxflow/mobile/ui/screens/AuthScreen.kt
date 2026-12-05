@@ -37,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +52,7 @@ import com.starxflow.mobile.ui.components.StarXButton
 import com.starxflow.mobile.ui.components.StarXFilterChip
 import com.starxflow.mobile.ui.components.StarXMark
 import com.starxflow.mobile.ui.components.StarXTextField
+import com.starxflow.mobile.ui.theme.LiquidEmerald
 import com.starxflow.mobile.ui.theme.LocalStarXColors
 import com.starxflow.mobile.ui.theme.StarXBlack
 import com.starxflow.mobile.ui.theme.StarXBorder
@@ -94,7 +94,7 @@ fun AuthScreen(
         }
     }
 
-    val radialTop = if (palette.isDark) Color(0xFF0C3A22) else Color(0xFFD6EFE4)
+    val radialTop = if (palette.isDark) LiquidEmerald.LiquidForest else LiquidEmerald.FrostedSilver
 
     Box(
         modifier = modifier

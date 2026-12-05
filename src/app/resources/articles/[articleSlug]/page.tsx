@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { Metadata } from 'next';
 import { getPageMeta, SEO_CONFIG, getCanonicalUrl } from '@/lib/seoConfig';
 import { ArticleViewerClient } from './ArticleViewerClient';
@@ -50,7 +51,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ArticleViewerPage({ params }: Props) {
   const { articleSlug } = await params;
   const article = ARTICLES_DATABASE[articleSlug];
-  if (!article) return <ArticleViewerClient />;
+  if (!article) notFound();
 
   const url = getCanonicalUrl(`/resources/articles/${articleSlug}`);
   const { description } = getPageMeta(`/resources/articles/${articleSlug}`);
@@ -58,7 +59,7 @@ export default async function ArticleViewerPage({ params }: Props) {
     <>
       <JsonLd data={webPageSchema(url, article.title, description)} />
       <JsonLd data={articleSchema({ title: article.title, description, url, authorName: article.author })} />
-      <ArticleViewerClient />
+      <ArticleViewerClient article={article} />
     </>
   );
 }

@@ -329,7 +329,7 @@ export function SignupModal({
         }}
         className={
           isStandalone
-            ? "min-h-screen flex flex-col items-center justify-start pt-28 sm:pt-36 pb-16 px-4 sm:px-6 bg-[#020a07] text-[#f0f5ef] relative z-10 overflow-y-auto"
+            ? "min-h-screen flex flex-col items-center justify-start pt-28 sm:pt-36 pb-16 px-4 sm:px-6 bg-canvas text-ink relative z-10 overflow-y-auto"
             : "fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-xl"
         }
       >
@@ -400,7 +400,7 @@ export function SignupModal({
       }}
       className={
         isStandalone
-          ? "min-h-screen flex flex-col items-center justify-start pt-24 sm:pt-28 pb-12 px-4 sm:px-6 bg-[#080a09] text-[#edf0ee] relative z-10 selection:bg-emerald-500/30 selection:text-emerald-200 overflow-y-auto"
+          ? "min-h-screen flex flex-col items-center justify-start pt-24 sm:pt-28 pb-12 px-4 sm:px-6 bg-canvas text-ink relative z-10 selection:bg-emerald-500/30 selection:text-emerald-200 overflow-y-auto"
           : "fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-xl overflow-y-auto"
       }
       style={
@@ -418,7 +418,7 @@ export function SignupModal({
         aria-modal={isStandalone ? undefined : true}
         aria-labelledby={isStandalone ? undefined : "auth-modal-title"}
         className={cn(
-          "relative w-full max-w-[880px] bg-[#0d1210]/96 backdrop-blur-3xl rounded-[28px] overflow-hidden border border-white/[0.14] shadow-[0_32px_100px_rgba(0,0,0,0.92),0_0_60px_rgba(16,185,129,0.10)] flex flex-col",
+          "relative w-full max-w-[880px] bg-surface/96 backdrop-blur-3xl rounded-[28px] overflow-hidden border border-white/[0.14] shadow-[0_32px_100px_rgba(0,0,0,0.92),0_0_60px_rgba(16,185,129,0.10)] flex flex-col",
           isStandalone ? "mt-2 mb-8" : "my-auto"
         )}
         style={{ WebkitBackdropFilter: "blur(10px) saturate(175%)", backdropFilter: "blur(10px) saturate(175%)" }}
@@ -1010,8 +1010,8 @@ export function SignupModal({
                           </p>
                         </div>
 
-                        <div className="rounded-2xl bg-[#080a09]/85 border border-[#edf0ee]/10 p-4 space-y-2.5">
-                          <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#a1aaa4] pb-2 border-b border-[#edf0ee]/[0.06] whitespace-nowrap">
+                        <div className="rounded-2xl bg-canvas/85 border border-divider p-4 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-ink-secondary pb-2 border-b border-divider whitespace-nowrap">
                             <span>Workspace preview</span>
                             <span className="text-emerald-300">Omnichannel Ready</span>
                           </div>
@@ -1023,8 +1023,8 @@ export function SignupModal({
                             <div key={row.title} className="flex items-start gap-2.5">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-1.5 shrink-0" />
                               <div>
-                                <p className="text-xs font-medium text-[#edf0ee] leading-snug">{row.title}</p>
-                                <p className="text-[11px] text-[#8c9890] leading-snug">{row.detail}</p>
+                                <p className="text-xs font-medium text-ink leading-snug">{row.title}</p>
+                                <p className="text-[11px] text-ink-muted leading-snug">{row.detail}</p>
                               </div>
                             </div>
                           ))}
@@ -1072,8 +1072,8 @@ export function SignupModal({
                           </p>
                         </div>
 
-                        <div className="rounded-2xl bg-[#080a09]/85 border border-[#edf0ee]/10 p-4 space-y-2.5">
-                          <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#a1aaa4] pb-2 border-b border-[#edf0ee]/[0.06] whitespace-nowrap">
+                        <div className="rounded-2xl bg-canvas/85 border border-divider p-4 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-ink-secondary pb-2 border-b border-divider whitespace-nowrap">
                             <span>Workspace preview</span>
                             <span className="text-emerald-300">WhatsApp · IG · Web</span>
                           </div>
@@ -1085,8 +1085,8 @@ export function SignupModal({
                             <div key={row.title} className="flex items-start gap-2.5">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-1.5 shrink-0" />
                               <div>
-                                <p className="text-xs font-medium text-[#edf0ee] leading-snug">{row.title}</p>
-                                <p className="text-[11px] text-[#8c9890] leading-snug">{row.detail}</p>
+                                <p className="text-xs font-medium text-ink leading-snug">{row.title}</p>
+                                <p className="text-[11px] text-ink-muted leading-snug">{row.detail}</p>
                               </div>
                             </div>
                           ))}

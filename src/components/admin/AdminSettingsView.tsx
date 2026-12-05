@@ -61,7 +61,7 @@ export function AdminSettingsView() {
             <h1 className={CONSOLE_HEADING}>System & audit</h1>
             <span className={CONSOLE_BADGE_MUTED}>Stored audit records</span>
           </div>
-          <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
+          <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
             Database connectivity, access guardrails, and administrative trail
           </p>
         </div>
@@ -72,7 +72,7 @@ export function AdminSettingsView() {
           disabled={isSyncing}
           className={CONSOLE_BTN_SECONDARY}
         >
-          <RefreshCw className={cn("w-3.5 h-3.5 text-[#a1aaa4]", isSyncing && "animate-spin")} />
+          <RefreshCw className={cn("w-3.5 h-3.5 text-ink-secondary", isSyncing && "animate-spin")} />
           <span>{isSyncing ? "Loading..." : "Refresh audit"}</span>
         </button>
       </div>
@@ -80,13 +80,13 @@ export function AdminSettingsView() {
       {/* Settings & Audit Trail Split */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className={cn(CONSOLE_PANEL_LG, "space-y-5")}>
-          <div className="flex items-center justify-between border-b border-[#edf0ee]/[0.08] pb-3.5">
+          <div className="flex items-center justify-between border-b border-divider pb-3.5">
             <div>
               <h2 className={cn(CONSOLE_SECTION_TITLE, "flex items-center gap-2")}>
-                <Settings className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
+                <Settings className="w-4 h-4 text-ink-muted" strokeWidth={1.65} />
                 Platform configuration
               </h2>
-              <p className="text-xs text-[#8c9890] mt-0.5">
+              <p className="text-xs text-ink-muted mt-0.5">
                 Audit storage and operator identity
               </p>
             </div>
@@ -95,8 +95,8 @@ export function AdminSettingsView() {
           <div className="space-y-3">
             <div className={cn(CONSOLE_SUBCARD, "flex items-center justify-between p-3.5 gap-3")}>
               <div>
-                <p className="text-xs font-medium text-[#edf0ee]">Audit logging</p>
-                <p className="text-xs text-[#8c9890] mt-0.5">
+                <p className="text-xs font-medium text-ink">Audit logging</p>
+                <p className="text-xs text-ink-muted mt-0.5">
                   Stored records are append-only and cannot be switched off here.
                 </p>
               </div>
@@ -105,10 +105,10 @@ export function AdminSettingsView() {
 
             <div className={cn(CONSOLE_SUBCARD, "p-3.5 space-y-1.5")}>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-[#edf0ee]">Operator account</span>
-                <span className="text-xs text-[#a1aaa4] font-mono">{operatorEmail || 'Unverified'}</span>
+                <span className="text-xs font-medium text-ink">Operator account</span>
+                <span className="text-xs text-ink-secondary font-mono">{operatorEmail || 'Unverified'}</span>
               </div>
-              <p className="text-xs text-[#8c9890]">
+              <p className="text-xs text-ink-muted">
                 Authenticated through Supabase cookie and role verification
               </p>
             </div>
@@ -117,13 +117,13 @@ export function AdminSettingsView() {
 
         <div className={cn(CONSOLE_PANEL_LG, "flex flex-col justify-between")}>
           <div>
-            <div className="flex items-center justify-between border-b border-[#edf0ee]/[0.08] pb-3.5 mb-4">
+            <div className="flex items-center justify-between border-b border-divider pb-3.5 mb-4">
               <div>
                 <h2 className={cn(CONSOLE_SECTION_TITLE, "flex items-center gap-2")}>
-                  <Clock className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
+                  <Clock className="w-4 h-4 text-ink-muted" strokeWidth={1.65} />
                   Recent security events
                 </h2>
-                <p className="text-xs text-[#8c9890] mt-0.5">
+                <p className="text-xs text-ink-muted mt-0.5">
                   Chronological administrative session events
                 </p>
               </div>
@@ -133,7 +133,7 @@ export function AdminSettingsView() {
             <div className="space-y-2.5">
               {auditError && <p role="alert" className="text-xs text-amber-300">{auditError}</p>}
               {!auditError && !isSyncing && auditEvents.length === 0 && (
-                <p className="text-xs text-[#8c9890]">No stored audit events were returned.</p>
+                <p className="text-xs text-ink-muted">No stored audit events were returned.</p>
               )}
               {auditEvents.map((evt) => (
                 <div
@@ -141,12 +141,12 @@ export function AdminSettingsView() {
                   className={cn(CONSOLE_SUBCARD, "p-3 flex items-start justify-between gap-3")}
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-[#edf0ee] truncate">{evt.action}</p>
-                    <p className="text-xs text-[#8c9890] truncate mt-0.5">
+                    <p className="text-xs font-medium text-ink truncate">{evt.action}</p>
+                    <p className="text-xs text-ink-muted truncate mt-0.5">
                       {evt.actor_type} · {evt.target_type}{evt.target_id ? ` ${evt.target_id}` : ''} · workspace {evt.organization_id}
                     </p>
                   </div>
-                  <span className="text-[11px] font-mono text-[#8c9890] whitespace-nowrap">
+                  <span className="text-[11px] font-mono text-ink-muted whitespace-nowrap">
                     {new Date(evt.created_at).toLocaleString()}
                   </span>
                 </div>

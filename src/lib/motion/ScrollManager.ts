@@ -1,7 +1,7 @@
 /**
  * StarX Flow — Scroll Manager
  * High-performance normalized scroll tracking, section progress, direction, and velocity.
- * Writes `--sx-scroll-progress` directly to CSS; notifies registered subscribers via callback.
+ * Notifies registered subscribers via callback.
  */
 
 export type ScrollDirection = "down" | "up" | "idle";
@@ -96,12 +96,6 @@ class ScrollManagerEngine {
 
     this.lastScrollY = currentY;
     this.lastTime = now;
-
-    // Update CSS custom property for zero-re-render scroll animations
-    document.documentElement.style.setProperty(
-      "--sx-scroll-progress",
-      progress.toFixed(4)
-    );
 
     // Notify registered subscribers
     this.subscribers.forEach((sub) => sub(this.state));

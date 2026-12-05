@@ -4,24 +4,24 @@
    ========================================================================== */
 
 :root {
-  /* Exact Reference Color Tokens (Sampled from media_1794672819673_73fe657e.jpg) */
-  --void: #000904;
-  --near-black: #0B1A12;
-  --forest: #246340;
-  --emerald-vibrant: #28DFA0;
-  --mint: #8FFFD0;
-  --orb-core: #4CAB75;
-  --whatsapp-slot: #1C8350;
-  --booking-badge: #3A9363;
-  --shelf-rail: #19643D;
-  --text-pure: #F0F5EF;
-  --text-muted: #B8C9BD;
+  /* Stage and material colours */
+  --void: var(--sx-canvas);
+  --near-black: var(--sx-surface);
+  --forest: var(--sx-border-strong);
+  --emerald-vibrant: var(--sx-action);
+  --mint: var(--sx-selected);
+  --orb-core: var(--metallic-emerald);
+  --whatsapp-slot: var(--sx-border-strong);
+  --booking-badge: var(--metallic-emerald);
+  --shelf-rail: var(--sx-border-strong);
+  --text-pure: var(--sx-text);
+  --text-muted: var(--sx-text-secondary);
 
   /* Atmospheric Depth */
-  --spatial-void: #000904;
-  --spatial-emerald-glow: rgba(40, 223, 160, 0.16);
-  --spatial-emerald-specular: rgba(143, 255, 208, 0.65);
-  --spatial-emerald-beam: rgba(40, 223, 160, 0.32);
+  --spatial-void: var(--sx-canvas);
+  --spatial-emerald-glow: color-mix(in srgb, var(--metallic-emerald) 9.28%, transparent);
+  --spatial-emerald-specular: color-mix(in srgb, var(--silver-mint) 37.7%, transparent);
+  --spatial-emerald-beam: color-mix(in srgb, var(--metallic-emerald) 18.56%, transparent);
 
   /* Optical Vibrancy & Chromatic Specular Bevels (Volumetric 3D Low-Blur Spec) */
   --glass-vibrancy-frost: blur(5px) brightness(1.05) contrast(1.05) saturate(185%);
@@ -29,58 +29,58 @@
   --glass-vibrancy-subtle: blur(4px) brightness(1.04) contrast(1.04) saturate(170%);
 
   --glass-optical-bevel:
-    inset 0 0 12px -3px rgba(143, 255, 208, 0.12),
-    inset 1.5px 2px 1px -1px rgba(255, 255, 255, 0.65),
-    inset -1.5px -2px 1px -1px rgba(143, 255, 208, 0.35),
+    inset 0 0 12px -3px color-mix(in srgb, var(--silver-mint) 6.96%, transparent),
+    inset 1.5px 2px 1px -1px color-mix(in srgb, var(--frosted-silver) 37.7%, transparent),
+    inset -1.5px -2px 1px -1px color-mix(in srgb, var(--silver-mint) 20.3%, transparent),
     inset 0 2px 4px -1px rgba(0, 0, 0, 0.35),
-    inset 2px 1px 4px -1px rgba(110, 231, 183, 0.18),
-    inset -2px -1px 4px -1px rgba(16, 185, 129, 0.14),
-    inset 0 0.5px 2px 0 rgba(255, 255, 255, 0.25);
+    inset 2px 1px 4px -1px color-mix(in srgb, var(--sx-selected) 18%, transparent),
+    inset -2px -1px 4px -1px color-mix(in srgb, var(--sx-action) 14%, transparent),
+    inset 0 0.5px 2px 0 color-mix(in srgb, var(--frosted-silver) 14.5%, transparent);
 
   --glass-optical-bevel-intense:
-    inset 0 0 16px -2px rgba(143, 255, 208, 0.22),
-    inset 2px 2.5px 1.5px -1px rgba(255, 255, 255, 0.80),
-    inset -2px -2.5px 1.5px -1px rgba(143, 255, 208, 0.45),
+    inset 0 0 16px -2px color-mix(in srgb, var(--silver-mint) 12.76%, transparent),
+    inset 2px 2.5px 1.5px -1px color-mix(in srgb, var(--frosted-silver) 46.4%, transparent),
+    inset -2px -2.5px 1.5px -1px color-mix(in srgb, var(--silver-mint) 26.1%, transparent),
     inset 0 2.5px 5px -1px rgba(0, 0, 0, 0.40),
-    inset 2.5px 1.5px 5px -1px rgba(110, 231, 183, 0.25),
-    inset -2.5px -1.5px 5px -1px rgba(16, 185, 129, 0.20),
-    inset 0 0.5px 2px 0 rgba(255, 255, 255, 0.35);
+    inset 2.5px 1.5px 5px -1px color-mix(in srgb, var(--sx-selected) 25%, transparent),
+    inset -2.5px -1.5px 5px -1px color-mix(in srgb, var(--sx-action) 20%, transparent),
+    inset 0 0.5px 2px 0 color-mix(in srgb, var(--frosted-silver) 20.3%, transparent);
 
   --glass-optical-bevel-input:
-    inset 0 0 8px -2px rgba(143, 255, 208, 0.08),
-    inset 1px 1.5px 1px -1px rgba(255, 255, 255, 0.45),
-    inset -1px -1.5px 1px -1px rgba(143, 255, 208, 0.25),
+    inset 0 0 8px -2px color-mix(in srgb, var(--silver-mint) 4.64%, transparent),
+    inset 1px 1.5px 1px -1px color-mix(in srgb, var(--frosted-silver) 26.1%, transparent),
+    inset -1px -1.5px 1px -1px color-mix(in srgb, var(--silver-mint) 14.5%, transparent),
     inset 0 1.5px 3px -1px rgba(0, 0, 0, 0.35);
 
   --glass-surface-gloss:
-    radial-gradient(circle at 50% 20%, rgba(255, 255, 255, 0.06), transparent 55%),
-    linear-gradient(rgba(255, 255, 255, 0.04), transparent 40%);
+    radial-gradient(circle at 50% 20%, color-mix(in srgb, var(--frosted-silver) 3.48%, transparent), transparent 55%),
+    linear-gradient(color-mix(in srgb, var(--frosted-silver) 2.32%, transparent), transparent 40%);
 
   /* Glass Tier 1: Architectural Glass (Backdrop / Arch / Podiums) */
-  --glass-arch-bg: linear-gradient(135deg, rgba(8, 32, 20, 0.45) 0%, rgba(2, 12, 8, 0.75) 100%);
-  --glass-arch-border: 1px solid rgba(40, 223, 160, 0.15);
+  --glass-arch-bg: var(--gradient-midnight-atmosphere);
+  --glass-arch-border: 1px solid var(--sx-border);
   --glass-arch-blur: 7px;
 
   /* Glass Tier 2: Primary Interface Glass (Calendar Slab, Pricing Cards) */
-  --glass-primary-bg: linear-gradient(145deg, rgba(12, 40, 25, 0.65) 0%, rgba(4, 16, 10, 0.82) 100%);
-  --glass-primary-border: 1px solid rgba(40, 223, 160, 0.22);
+  --glass-primary-bg: linear-gradient(145deg, color-mix(in srgb, var(--sx-raised) 80%, transparent), var(--sx-glass));
+  --glass-primary-border: 1px solid var(--sx-border);
   --glass-primary-blur: 5px;
   --glass-primary-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.8), var(--glass-optical-bevel);
 
   /* Glass Tier 3: Secondary Contextual Glass (Capability Cards, Problem Shards) */
-  --glass-secondary-bg: linear-gradient(160deg, rgba(10, 28, 18, 0.50) 0%, rgba(4, 14, 9, 0.75) 100%);
-  --glass-secondary-border: 1px solid rgba(40, 223, 160, 0.14);
+  --glass-secondary-bg: color-mix(in srgb, var(--sx-surface) 92%, transparent);
+  --glass-secondary-border: 1px solid var(--sx-border);
   --glass-secondary-blur: 4px;
   --glass-secondary-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6), var(--glass-optical-bevel-input);
 
   /* Glass Tier 4: Crystal Glass (Badges, WhatsApp Card, Floating Capsules) */
-  --glass-crystal-bg: linear-gradient(135deg, rgba(16, 50, 32, 0.60) 0%, rgba(8, 26, 16, 0.75) 100%);
-  --glass-crystal-border: 1px solid rgba(143, 255, 208, 0.32);
+  --glass-crystal-bg: linear-gradient(135deg, color-mix(in srgb, var(--metallic-emerald) 22%, var(--sx-raised)), var(--sx-glass));
+  --glass-crystal-border: 1px solid var(--sx-border-strong);
   --glass-crystal-blur: 6px;
-  --glass-crystal-shadow: 0 12px 32px rgba(0, 0, 0, 0.7), 0 0 16px rgba(40, 223, 160, 0.18), var(--glass-optical-bevel-intense);
+  --glass-crystal-shadow: 0 12px 32px rgba(0, 0, 0, 0.7), 0 0 16px color-mix(in srgb, var(--metallic-emerald) 10.44%, transparent), var(--glass-optical-bevel-intense);
 
   /* Tier 5: Reflective Platform Sheen */
-  --glass-platform-bg: linear-gradient(180deg, rgba(40, 223, 160, 0.15) 0%, rgba(8, 122, 81, 0.05) 60%, transparent 100%);
+  --glass-platform-bg: linear-gradient(180deg, color-mix(in srgb, var(--metallic-emerald) 8.7%, transparent) 0%, color-mix(in srgb, var(--metallic-emerald) 5%, transparent) 60%, transparent 100%);
 }
 
 /* Material Utility Classes */
@@ -116,9 +116,9 @@
 }
 
 .mat-reflective-shelf {
-  background: var(--glass-platform-bg);
-  border-top: 1px solid rgba(40, 223, 160, 0.3);
-  box-shadow: 0 0 20px rgba(40, 223, 160, 0.2);
+  background: var(--glass-platform-bg), var(--gradient-metallic-glass) center top / 100% 1px no-repeat;
+  border-top: 1px solid color-mix(in srgb, var(--metallic-emerald) 17.4%, transparent);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--metallic-emerald) 11.6%, transparent);
 }
 
 /* Typography Helpers */
@@ -128,10 +128,10 @@
 
 .text-gradient-reference,
 .text-gradient-emerald {
-  color: #f3fbf7;
+  color: var(--sx-text);
   background: none;
   -webkit-background-clip: unset;
-  -webkit-text-fill-color: #f3fbf7;
+  -webkit-text-fill-color: var(--sx-text);
 }
 
 /* Safe protection class */
@@ -146,11 +146,11 @@
 
 .spatial-page-wrapper {
   min-height: 100vh;
-  background-color: #020a07;
+  background-color: var(--sx-canvas);
   background-image: 
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(16, 185, 129, 0.08), transparent 70%),
-    radial-gradient(ellipse 60% 40% at 85% 50%, rgba(5, 150, 105, 0.04), transparent 60%);
-  color: #f0f5ef;
+    radial-gradient(ellipse 80% 50% at 50% -10%, color-mix(in srgb, var(--sx-action) 8%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 85% 50%, color-mix(in srgb, var(--sx-border-strong) 4%, transparent), transparent 60%);
+  color: var(--sx-text);
   position: relative;
   overflow-x: hidden;
 }
@@ -158,19 +158,19 @@
 .glass-panel {
   position: relative;
   background:
-    radial-gradient(ellipse 110% 80% at 50% -20%, rgba(255, 255, 255, 0.16) 0%, transparent 60%),
-    radial-gradient(ellipse 85% 65% at 50% 40%, rgba(20, 52, 38, 0.28) 0%, rgba(8, 20, 15, 0.62) 60%, rgba(3, 9, 7, 0.82) 100%),
-    linear-gradient(155deg, rgba(24, 58, 42, 0.38) 0%, rgba(9, 22, 16, 0.55) 55%, rgba(4, 11, 8, 0.76) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+    radial-gradient(ellipse 110% 80% at 50% -20%, color-mix(in srgb, var(--frosted-silver) 9.28%, transparent) 0%, transparent 60%),
+    radial-gradient(ellipse 85% 65% at 50% 40%, color-mix(in srgb, var(--sx-raised) 28%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 62%, transparent) 60%, color-mix(in srgb, var(--sx-canvas-alt) 82%, transparent) 100%),
+    linear-gradient(155deg, color-mix(in srgb, var(--sx-raised) 38%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 55%, transparent) 55%, color-mix(in srgb, var(--sx-canvas) 76%, transparent) 100%);
+  border: 1px solid color-mix(in srgb, var(--frosted-silver) 8.12%, transparent);
   -webkit-backdrop-filter: var(--glass-vibrancy-frost);
   backdrop-filter: var(--glass-vibrancy-frost);
   box-shadow:
     0 18px 48px -8px rgba(0, 0, 0, 0.82),
-    inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.80),
-    inset 1.5px 2px 2px -0.5px rgba(255, 255, 255, 0.48),
-    inset 2.5px 1.5px 6px -1px rgba(0, 217, 255, 0.20),
+    inset 0 1.5px 1px 0 color-mix(in srgb, var(--frosted-silver) 46.4%, transparent),
+    inset 1.5px 2px 2px -0.5px color-mix(in srgb, var(--frosted-silver) 27.84%, transparent),
+    inset 2.5px 1.5px 6px -1px color-mix(in srgb, var(--metallic-emerald) 11.6%, transparent),
     inset -2.5px -2.5px 6px -1px rgba(0, 0, 0, 0.80),
-    inset 0 0 24px 3px rgba(2, 12, 8, 0.72);
+    inset 0 0 24px 3px color-mix(in srgb, var(--sx-canvas) 72%, transparent);
   border-radius: 1.25rem;
   overflow: hidden;
 }
@@ -179,15 +179,15 @@
   transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
 }
 .glass-panel-hover:hover {
-  border-color: rgba(143, 255, 208, 0.35);
+  border-color: color-mix(in srgb, var(--silver-mint) 20.3%, transparent);
   box-shadow:
     0 24px 60px -10px rgba(0, 0, 0, 0.90),
-    0 0 36px rgba(40, 223, 160, 0.18),
-    inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.92),
-    inset 2px 2.5px 2px -0.5px rgba(255, 255, 255, 0.65),
-    inset 3px 2px 8px -1px rgba(0, 217, 255, 0.28),
+    0 0 36px color-mix(in srgb, var(--metallic-emerald) 10.44%, transparent),
+    inset 0 1.5px 1px 0 color-mix(in srgb, var(--frosted-silver) 53.36%, transparent),
+    inset 2px 2.5px 2px -0.5px color-mix(in srgb, var(--frosted-silver) 37.7%, transparent),
+    inset 3px 2px 8px -1px color-mix(in srgb, var(--metallic-emerald) 16.24%, transparent),
     inset -2.5px -3px 8px -1px rgba(0, 0, 0, 0.88),
-    inset 0 0 28px 4px rgba(2, 12, 8, 0.78);
+    inset 0 0 28px 4px color-mix(in srgb, var(--sx-canvas) 78%, transparent);
 }
 
 .spatial-pill-badge {
@@ -197,19 +197,19 @@
   padding: 0.35rem 0.85rem;
   border-radius: 9999px;
   background:
-    radial-gradient(ellipse 100% 90% at 50% -20%, rgba(255, 255, 255, 0.18) 0%, transparent 60%),
-    linear-gradient(160deg, rgba(16, 44, 30, 0.70) 0%, rgba(6, 16, 12, 0.85) 100%);
+    radial-gradient(ellipse 100% 90% at 50% -20%, color-mix(in srgb, var(--frosted-silver) 10.44%, transparent) 0%, transparent 60%),
+    linear-gradient(160deg, color-mix(in srgb, var(--sx-glass) 70%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 85%, transparent) 100%);
   -webkit-backdrop-filter: blur(4px) saturate(175%);
   backdrop-filter: blur(4px) saturate(175%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid color-mix(in srgb, var(--frosted-silver) 9.28%, transparent);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: normal;
-  color: #a7f3d0;
+  color: var(--crystal-mint);
   box-shadow:
     0 4px 12px rgba(0, 0, 0, 0.45),
-    inset 0 1px 1px rgba(255, 255, 255, 0.50),
+    inset 0 1px 1px color-mix(in srgb, var(--frosted-silver) 29%, transparent),
     inset -1px -1px 2px rgba(0, 0, 0, 0.60);
 }
 
@@ -220,20 +220,20 @@
   gap: 0.5rem;
   padding: 0.75rem 1.75rem;
   border-radius: 9999px;
-  background: #28dfa0;
-  color: #041f13;
+  background: var(--sx-action);
+  color: var(--sx-on-action);
   font-weight: 600;
   font-size: 0.9375rem;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+  border: 1px solid color-mix(in srgb, var(--frosted-silver) 23.2%, transparent);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), inset 0 1px 1px color-mix(in srgb, var(--frosted-silver) 34.8%, transparent);
   transition: background-color 0.2s ease, box-shadow 0.2s ease;
   cursor: pointer;
   text-decoration: none;
 }
 .spatial-btn-primary:hover {
-  background: #34e7a8;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7), inset 0 1px 1px rgba(255, 255, 255, 0.75);
-  color: #02120b;
+  background: var(--sx-hover);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7), inset 0 1px 1px color-mix(in srgb, var(--frosted-silver) 43.5%, transparent);
+  color: var(--sx-canvas-alt);
 }
 
 .spatial-btn-secondary {
@@ -243,11 +243,11 @@
   gap: 0.5rem;
   padding: 0.75rem 1.75rem;
   border-radius: 9999px;
-  background: rgba(8, 22, 15, 0.75);
-  color: #ecfdf5;
+  background: color-mix(in srgb, var(--sx-canvas-alt) 75%, transparent);
+  color: var(--frosted-silver);
   font-weight: 500;
   font-size: 0.9375rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid color-mix(in srgb, var(--frosted-silver) 4.64%, transparent);
   backdrop-filter: var(--glass-vibrancy-subtle);
   -webkit-backdrop-filter: var(--glass-vibrancy-subtle);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
@@ -256,9 +256,9 @@
   text-decoration: none;
 }
 .spatial-btn-secondary:hover {
-  background: rgba(14, 34, 24, 0.85);
-  border-color: rgba(110, 231, 183, 0.28);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--sx-surface) 85%, transparent);
+  border-color: color-mix(in srgb, var(--sx-selected) 28%, transparent);
+  color: var(--sx-text);
 }
 
 /* ==========================================================================
@@ -271,11 +271,11 @@
   .mat-crystal-glass,
   .glass-panel,
   .spatial-btn-secondary {
-    background-color: #07130d !important;
+    background-color: var(--sx-canvas-alt) !important;
     background-image: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-    border-color: rgba(110, 231, 183, 0.35) !important;
+    border-color: color-mix(in srgb, var(--sx-selected) 35%, transparent) !important;
   }
 }
 

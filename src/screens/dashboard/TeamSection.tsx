@@ -171,7 +171,7 @@ export function TeamSection() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className={CONSOLE_HEADING}>Team management</h1>
-          <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
+          <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
             Manage operator seats, role permissions, and organization access
           </p>
         </div>
@@ -200,12 +200,12 @@ export function TeamSection() {
             <div>
               <div className="flex items-start justify-between gap-3 mb-4">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-lg bg-[#19201d] border border-[#edf0ee]/10 flex items-center justify-center text-[#edf0ee] font-medium text-sm flex-shrink-0">
+                  <div className="w-10 h-10 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink font-medium text-sm flex-shrink-0">
                     {m.name.slice(0, 2).toUpperCase()}
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-sm font-medium text-[#edf0ee] truncate">{m.name}</h2>
-                    <div className="flex items-center gap-1.5 text-xs text-[#8c9890] mt-0.5 truncate">
+                    <h2 className="text-sm font-medium text-ink truncate">{m.name}</h2>
+                    <div className="flex items-center gap-1.5 text-xs text-ink-muted mt-0.5 truncate">
                       <Mail className="w-3 h-3 flex-shrink-0" strokeWidth={1.65} />
                       <span className="truncate">{m.email}</span>
                     </div>
@@ -227,10 +227,10 @@ export function TeamSection() {
               </div>
             </div>
 
-            <div className="pt-3 border-t border-[#edf0ee]/[0.06] flex items-center justify-between text-xs gap-2">
+            <div className="pt-3 border-t border-divider flex items-center justify-between text-xs gap-2">
               {m.status === "active" ? (
-                <span className="text-[#4cc38a] flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]" />
+                <span className="text-selected flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-selected" />
                   Active
                 </span>
               ) : (
@@ -242,18 +242,18 @@ export function TeamSection() {
                   <button
                     type="button"
                     onClick={() => handleCopyInvite(m)}
-                    className="p-1.5 rounded-md text-[#a1aaa4] hover:text-[#edf0ee] hover:bg-[#19201d] transition-colors cursor-pointer"
+                    className="p-1.5 rounded-md text-ink-secondary hover:text-ink hover:bg-raised transition-colors cursor-pointer"
                     title="Copy invite link"
                     aria-label="Copy invite link"
                   >
-                    {copiedId === m.id ? <Check className="w-3.5 h-3.5 text-[#34d399]" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedId === m.id ? <Check className="w-3.5 h-3.5 text-action-hover" /> : <Copy className="w-3.5 h-3.5" />}
                   </button>
                 )}
                 {m.role !== "owner" && (
                   <button
                     type="button"
                     onClick={() => handleRemoveMember(m)}
-                    className="p-1.5 rounded-md text-[#8c9890] hover:text-[#f28b8e] hover:bg-[#e5484d]/10 transition-colors cursor-pointer"
+                    className="p-1.5 rounded-md text-ink-muted hover:text-state-error-ink hover:bg-state-error/10 transition-colors cursor-pointer"
                     title="Remove member"
                     aria-label="Remove member"
                   >
@@ -268,25 +268,25 @@ export function TeamSection() {
         <button
           type="button"
           onClick={() => setIsInviteModalOpen(true)}
-          className="rounded-2xl border border-dashed border-[#edf0ee]/14 bg-[#0c100e] p-6 flex flex-col items-center justify-center gap-2.5 hover:border-[#34d399]/35 hover:bg-[#121715] transition-colors cursor-pointer min-h-[144px]"
+          className="rounded-2xl border border-dashed border-divider/14 bg-canvas-alt p-6 flex flex-col items-center justify-center gap-2.5 hover:border-action-hover/35 hover:bg-surface transition-colors cursor-pointer min-h-[144px]"
         >
-          <div className="w-9 h-9 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4]">
+          <div className="w-9 h-9 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink-secondary">
             <Plus className="w-4 h-4" />
           </div>
-          <span className="text-xs font-medium text-[#a1aaa4]">Invite team member</span>
+          <span className="text-xs font-medium text-ink-secondary">Invite team member</span>
         </button>
       </div>
 
       {isInviteModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="rounded-2xl bg-[#0c100e] border border-[#edf0ee]/12 max-w-md w-full p-6 shadow-[0_24px_64px_rgba(0,0,0,0.75)] space-y-4 text-xs">
-            <div className="flex items-center justify-between pb-3 border-b border-[#edf0ee]/[0.08]">
-              <h3 className="text-[#edf0ee] font-semibold text-sm">Invite team member</h3>
+          <div className="rounded-2xl bg-canvas-alt border border-divider/12 max-w-md w-full p-6 shadow-[0_24px_64px_rgba(0,0,0,0.75)] space-y-4 text-xs">
+            <div className="flex items-center justify-between pb-3 border-b border-divider">
+              <h3 className="text-ink font-semibold text-sm">Invite team member</h3>
               <button
                 type="button"
                 onClick={() => setIsInviteModalOpen(false)}
                 aria-label="Close modal"
-                className="text-[#8c9890] hover:text-[#edf0ee] cursor-pointer"
+                className="text-ink-muted hover:text-ink cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -294,7 +294,7 @@ export function TeamSection() {
 
             <form onSubmit={handleInviteSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-[#a1aaa4] mb-1">Full name</label>
+                <label className="block text-ink-secondary mb-1">Full name</label>
                 <input
                   type="text"
                   value={inviteName}
@@ -305,7 +305,7 @@ export function TeamSection() {
               </div>
 
               <div>
-                <label className="block text-[#a1aaa4] mb-1">Email address *</label>
+                <label className="block text-ink-secondary mb-1">Email address *</label>
                 <input
                   type="email"
                   required
@@ -317,7 +317,7 @@ export function TeamSection() {
               </div>
 
               <div>
-                <label className="block text-[#a1aaa4] mb-1">Role</label>
+                <label className="block text-ink-secondary mb-1">Role</label>
                 <select
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value as any)}

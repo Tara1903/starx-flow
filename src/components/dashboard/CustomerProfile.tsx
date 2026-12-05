@@ -44,11 +44,11 @@ interface DuplicateCandidate {
 }
 
 const CHANNEL_ICON_MAP: Record<string, React.ReactNode> = {
-  whatsapp: <MessageCircle className="w-3.5 h-3.5 text-[#a1aaa4]" strokeWidth={1.65} />,
-  instagram: <Instagram className="w-3.5 h-3.5 text-[#a1aaa4]" strokeWidth={1.65} />,
-  email: <Mail className="w-3.5 h-3.5 text-[#a1aaa4]" strokeWidth={1.65} />,
-  web: <Globe className="w-3.5 h-3.5 text-[#a1aaa4]" strokeWidth={1.65} />,
-  sms: <Phone className="w-3.5 h-3.5 text-[#a1aaa4]" strokeWidth={1.65} />,
+  whatsapp: <MessageCircle className="w-3.5 h-3.5 text-ink-secondary" strokeWidth={1.65} />,
+  instagram: <Instagram className="w-3.5 h-3.5 text-ink-secondary" strokeWidth={1.65} />,
+  email: <Mail className="w-3.5 h-3.5 text-ink-secondary" strokeWidth={1.65} />,
+  web: <Globe className="w-3.5 h-3.5 text-ink-secondary" strokeWidth={1.65} />,
+  sms: <Phone className="w-3.5 h-3.5 text-ink-secondary" strokeWidth={1.65} />,
 };
 
 export function CustomerProfile({ thread }: CustomerProfileProps) {
@@ -134,37 +134,37 @@ export function CustomerProfile({ thread }: CustomerProfileProps) {
   };
 
   return (
-    <div className="w-[300px] border-l border-[#edf0ee]/[0.08] bg-[#0c100e] flex flex-col h-full flex-shrink-0 select-none tabular-nums">
-      <div className="p-5 border-b border-[#edf0ee]/[0.08] flex flex-col items-center text-center">
-        <div className="w-12 h-12 rounded-xl bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] mb-3">
+    <div className="w-[300px] border-l border-divider bg-canvas-alt flex flex-col h-full flex-shrink-0 select-none tabular-nums">
+      <div className="p-5 border-b border-divider flex flex-col items-center text-center">
+        <div className="w-12 h-12 rounded-xl bg-raised border border-divider flex items-center justify-center text-ink-secondary mb-3">
           <User className="w-5 h-5" strokeWidth={1.65} />
         </div>
-        <h3 className="text-[#edf0ee] font-medium text-sm truncate w-full">
+        <h3 className="text-ink font-medium text-sm truncate w-full">
           {thread.customerName}
         </h3>
-        <p className="text-[#8c9890] text-xs mt-1 capitalize">
+        <p className="text-ink-muted text-xs mt-1 capitalize">
           Source: {lead.source || thread.channel}
         </p>
       </div>
 
       <div className="p-5 space-y-5 overflow-y-auto console-scroll flex-1">
         <div className="space-y-2.5">
-          <h4 className="text-xs font-medium text-[#8c9890]">Contact details</h4>
+          <h4 className="text-xs font-medium text-ink-muted">Contact details</h4>
 
-          <div className="flex items-center gap-2.5 text-xs text-[#a1aaa4]">
-            <Phone className="w-3.5 h-3.5 text-[#8c9890] flex-shrink-0" strokeWidth={1.65} />
+          <div className="flex items-center gap-2.5 text-xs text-ink-secondary">
+            <Phone className="w-3.5 h-3.5 text-ink-muted flex-shrink-0" strokeWidth={1.65} />
             <span className="truncate">{lead.phone || "No phone on record"}</span>
           </div>
 
-          <div className="flex items-center gap-2.5 text-xs text-[#a1aaa4]">
-            <Mail className="w-3.5 h-3.5 text-[#8c9890] flex-shrink-0" strokeWidth={1.65} />
+          <div className="flex items-center gap-2.5 text-xs text-ink-secondary">
+            <Mail className="w-3.5 h-3.5 text-ink-muted flex-shrink-0" strokeWidth={1.65} />
             <span className="truncate">{lead.email || "No email on record"}</span>
           </div>
         </div>
 
-        <div className="space-y-2.5 pt-4 border-t border-[#edf0ee]/[0.06]">
+        <div className="space-y-2.5 pt-4 border-t border-divider">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-medium text-[#8c9890] flex items-center gap-1.5">
+            <h4 className="text-xs font-medium text-ink-muted flex items-center gap-1.5">
               <Link2 className="w-3.5 h-3.5" strokeWidth={1.65} />
               <span>Linked identities</span>
             </h4>
@@ -180,13 +180,13 @@ export function CustomerProfile({ thread }: CustomerProfileProps) {
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     {CHANNEL_ICON_MAP[id.channel.toLowerCase()] || (
-                      <Globe className="w-3.5 h-3.5 text-[#8c9890]" />
+                      <Globe className="w-3.5 h-3.5 text-ink-muted" />
                     )}
                     <div className="min-w-0">
-                      <p className="text-[#edf0ee] text-xs font-medium truncate capitalize">
+                      <p className="text-ink text-xs font-medium truncate capitalize">
                         {id.channel}
                       </p>
-                      <p className="text-[#8c9890] text-[11px] font-mono truncate">
+                      <p className="text-ink-muted text-[11px] font-mono truncate">
                         {id.external_user_id}
                       </p>
                     </div>
@@ -195,9 +195,9 @@ export function CustomerProfile({ thread }: CustomerProfileProps) {
                 </div>
               ))
             ) : (
-              <div className={cn(CONSOLE_SUBCARD, "p-2.5 flex items-center gap-2 text-xs text-[#a1aaa4]")}>
+              <div className={cn(CONSOLE_SUBCARD, "p-2.5 flex items-center gap-2 text-xs text-ink-secondary")}>
                 {CHANNEL_ICON_MAP[(thread.channel || "").toLowerCase()] || (
-                  <Globe className="w-3.5 h-3.5 text-[#8c9890]" />
+                  <Globe className="w-3.5 h-3.5 text-ink-muted" />
                 )}
                 <span className="truncate">{thread.channel} (Primary)</span>
               </div>
@@ -206,7 +206,7 @@ export function CustomerProfile({ thread }: CustomerProfileProps) {
         </div>
 
         {duplicates.length > 0 && (
-          <div className="space-y-2 pt-4 border-t border-[#edf0ee]/[0.06]">
+          <div className="space-y-2 pt-4 border-t border-divider">
             <div className={CONSOLE_BADGE_WARN}>
               <AlertCircle className="w-3 h-3" />
               <span>Possible duplicate</span>
@@ -225,7 +225,7 @@ export function CustomerProfile({ thread }: CustomerProfileProps) {
                   type="button"
                   onClick={() => handleMerge(dup.leadId)}
                   disabled={isMerging}
-                  className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md bg-amber-300 text-[#080a09] text-xs font-medium hover:bg-amber-200 transition-colors cursor-pointer disabled:opacity-50"
+                  className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md bg-amber-300 text-on-action text-xs font-medium hover:bg-amber-200 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <GitMerge className="w-3 h-3" />
                   <span>{isMerging ? "Merging..." : "Merge profiles"}</span>
@@ -242,8 +242,8 @@ export function CustomerProfile({ thread }: CustomerProfileProps) {
           </div>
         )}
 
-        <div className="space-y-2 pt-4 border-t border-[#edf0ee]/[0.06]">
-          <h4 className="text-xs font-medium text-[#8c9890]">Lead status</h4>
+        <div className="space-y-2 pt-4 border-t border-divider">
+          <h4 className="text-xs font-medium text-ink-muted">Lead status</h4>
           <select
             value={leadStatus}
             onChange={(e) => handleStatusChange(e.target.value)}
@@ -257,11 +257,11 @@ export function CustomerProfile({ thread }: CustomerProfileProps) {
           </select>
         </div>
 
-        <div className="space-y-2 pt-4 border-t border-[#edf0ee]/[0.06]">
-          <h4 className="text-xs font-medium text-[#8c9890]">Thread summary</h4>
+        <div className="space-y-2 pt-4 border-t border-divider">
+          <h4 className="text-xs font-medium text-ink-muted">Thread summary</h4>
           <div className={cn(CONSOLE_SUBCARD, "p-3 flex items-center justify-between text-xs")}>
-            <span className="text-[#a1aaa4]">Messages</span>
-            <span className="font-medium text-[#edf0ee]">{thread.messages?.length || 0}</span>
+            <span className="text-ink-secondary">Messages</span>
+            <span className="font-medium text-ink">{thread.messages?.length || 0}</span>
           </div>
         </div>
       </div>

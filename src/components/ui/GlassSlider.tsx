@@ -46,7 +46,7 @@ export function GlassSlider({
 
       <div className="relative flex items-center w-full h-6 group">
         {/* Optical Glass Track Background */}
-        <div className="absolute inset-x-0 h-2 rounded-full bg-[#07130d]/90 border border-white/[0.14] shadow-[inset_0_1.5px_2px_rgba(0,0,0,0.6),0_1px_1px_rgba(255,255,255,0.1)] overflow-hidden">
+        <div className="absolute inset-x-0 h-2 rounded-full bg-canvas-alt/90 border border-white/[0.14] shadow-[inset_0_1.5px_2px_rgba(0,0,0,0.6),0_1px_1px_rgba(255,255,255,0.1)] overflow-hidden">
           {/* Glowing Emerald Progress Fill (composited scaleX, zero layout recalc) */}
           <div
             className="w-full h-full origin-left bg-gradient-to-r from-emerald-600 via-emerald-400 to-teal-300 rounded-full shadow-[0_0_12px_rgba(40,223,160,0.4)]"

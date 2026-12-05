@@ -1,134 +1,95 @@
-import React from "react";
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
+import { MobileAppDiscoveryButton } from "./MobileAppDiscovery";
+import { ArrowUpRight } from "lucide-react";
 import { SUPPORT_EMAIL, getSupportMailto } from "@/lib/support";
+
+const footerDirectories = {
+  Platform: [
+    ["Mobile app", "/app"],
+    ["Platform overview", "/product"],
+    ["Capabilities", "/features"],
+    ["AI workforce", "/ai-agents"],
+    ["Unified inbox", "/ai-customer-support"],
+    ["Workflow automation", "/business-workflow-automation"],
+    ["How it works", "/how-it-works"],
+  ],
+  Ecosystem: [
+    ["Integrations", "/integrations"],
+    ["WhatsApp automation", "/whatsapp-ai-chatbot"],
+    ["Instagram automation", "/instagram-ai-automation"],
+    ["AI business automation", "/ai-automation"],
+    ["Pricing", "/pricing"],
+  ],
+  Solutions: [
+    ["Beauty & salons", "/industries/beauty-salons"],
+    ["Dental clinics", "/industries/dental-clinics"],
+    ["Gyms & fitness", "/industries/gyms-fitness"],
+    ["Real estate", "/industries/real-estate"],
+    ["Compare platforms", "/compare/starx-flow-vs-manychat"],
+  ],
+  Company: [
+    ["About StarX Flow", "/about"],
+    ["Resources", "/resources"],
+    ["Security & privacy", "/security"],
+    ["Book a demo", "/demo"],
+    ["Privacy policy", "/privacy"],
+    ["Terms of service", "/terms"],
+  ],
+} as const;
 
 export function Footer() {
   return (
-    <footer className="content-defer-fold relative pt-16 pb-12 mt-16 z-10 overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 relative">
-        <div className="p-8 md:p-12 rounded-3xl surface-card-emerald shadow-2xl relative overflow-hidden">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-12 mb-12">
-            {/* Brand block */}
-            <div className="lg:col-span-2 space-y-4">
-              <Link href="/" className="flex items-center gap-2.5 w-fit">
-                <img src="/logo.svg" alt="" className="h-6 w-6 rounded-md object-contain" />
-                <span className="text-base font-semibold text-white font-sans tracking-tight">StarX Flow</span>
-              </Link>
-              <p className="text-zinc-400 text-sm leading-relaxed max-w-sm">
-                The premier operating system and WhatsApp automation engine
-                for appointment-driven businesses. Front-desk intelligence, calendar synchronization, and automated client journeys.
-              </p>
-              <div className="pt-1">
-                <span className="text-xs font-mono text-zinc-400 block mb-1">
-                  Support &amp; Inquiries:
-                </span>
-                <a
-                  href={getSupportMailto()}
-                  className="inline-flex items-center py-1.5 min-h-[30px] text-sm text-emerald-400 hover:text-emerald-300 transition-colors font-medium"
-                >
-                  {SUPPORT_EMAIL}
-                </a>
-              </div>
-            </div>
-
-            {/* Industries */}
+    <footer className="sx-footer">
+      <div className="sx-wrap">
+        <div className="pb-8 text-sm"><MobileAppDiscoveryButton /></div>
+        <div className="sx-footer-grid">
+          <div className="space-y-4 pr-4">
+            <Link href="/" className="sx-nav-brand">
+              <img src="/logo.svg" width="28" height="28" alt="" />
+              <span>StarX Flow</span>
+            </Link>
+            <p className="text-sm leading-relaxed text-[#A4C7B5] max-w-xs">
+              AI-powered Business Operating System designed for service businesses
+              worldwide. Unifying conversations, AI workers, scheduling, and CRM.
+            </p>
             <div>
-              <h4 className="text-zinc-200 font-medium text-sm mb-4">
-                Industries
-              </h4>
-              <ul className="space-y-1 text-sm text-zinc-400 font-normal">
-                {[
-                  { label: "Gyms & Fitness", href: "/industries/gyms-fitness" },
-                  { label: "Dental & Clinics", href: "/industries/dental-clinics" },
-                  { label: "Salons & Beauty", href: "/industries/beauty-salons" },
-                  { label: "Spas & Wellness", href: "/industries/wellness-therapy" },
-                  { label: "Education & Tutors", href: "/industries/education" },
-                ].map((item) => (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      className="inline-flex items-center py-1.5 min-h-[30px] hover:text-zinc-100 transition-colors"
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Architecture */}
-            <div>
-              <h4 className="text-zinc-200 font-medium text-sm mb-4">
-                Platform
-              </h4>
-              <ul className="space-y-1 text-sm text-zinc-400 font-normal">
-                {[
-                  { label: "How It Works", href: "/how-it-works" },
-                  { label: "Security & Privacy", href: "/security" },
-                  { label: "Verified Integrations", href: "/integrations" },
-                  { label: "Product Overview", href: "/product" },
-                  { label: "Features Directory", href: "/features" },
-                ].map((item) => (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      className="inline-flex items-center py-1.5 min-h-[30px] hover:text-zinc-100 transition-colors"
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Company */}
-            <div>
-              <h4 className="text-zinc-200 font-medium text-sm mb-4">
-                Company
-              </h4>
-              <ul className="space-y-1 text-sm text-zinc-400 font-normal">
-                {[
-                  { label: "About Us", href: "/about" },
-                  { label: "Pricing & Plans", href: "/pricing" },
-                  { label: "Resources", href: "/resources" },
-                  { label: "Privacy Policy", href: "/privacy" },
-                  { label: "Terms of Service", href: "/terms" },
-                ].map((item) => (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      className="inline-flex items-center py-1.5 min-h-[30px] hover:text-zinc-100 transition-colors"
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <a
+                href={getSupportMailto()}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#D6F7E8] hover:text-[#34D399] transition-colors"
+              >
+                <span>{SUPPORT_EMAIL}</span>
+                <ArrowUpRight size={14} />
+              </a>
             </div>
           </div>
 
-          <div className="pt-6 border-t border-white/[0.06] flex flex-col lg:flex-row items-center justify-between gap-4 text-xs font-normal text-zinc-400">
-            <span>
-              &copy; {new Date().getFullYear()} StarX Flow. All rights reserved.
-            </span>
-            <div className="flex flex-wrap justify-center gap-4 lg:gap-6 items-center">
-              <Link href="/dashboard" className="inline-flex items-center gap-1.5 py-1.5 min-h-[30px] hover:text-emerald-300 transition-colors font-medium text-emerald-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                Live Dashboard
-              </Link>
-              <span className="hidden sm:inline-block w-1 h-1 rounded-full bg-zinc-700" />
-              <Link href="/admin/login" className="inline-flex items-center py-1.5 min-h-[30px] hover:text-zinc-200 transition-colors">
-                Admin Login
-              </Link>
-              <span className="hidden sm:inline-block w-1 h-1 rounded-full bg-zinc-700" />
-              <span className="font-mono text-zinc-400">starx-flow.runs-on.dev</span>
-              <span className="hidden sm:inline-block w-1 h-1 rounded-full bg-zinc-700" />
-              <span className="flex items-center gap-1.5 text-zinc-400">
-                <ShieldCheck size={14} className="text-emerald-500" />
-                TLS 1.3 Transport &amp; At-Rest Encryption
-              </span>
-            </div>
+          {Object.entries(footerDirectories).map(([heading, links]) => (
+            <section key={heading} className="sx-footer-col">
+              <h2>{heading}</h2>
+              {links.map(([label, href]) => (
+                <Link key={href} href={href}>
+                  {label}
+                </Link>
+              ))}
+            </section>
+          ))}
+        </div>
+
+        <div className="sx-footer-bottom">
+          <span>© {new Date().getFullYear()} StarX Flow. All rights reserved.</span>
+          <div className="flex flex-wrap items-center gap-5">
+            <Link href="/privacy" className="hover:text-[#34D399] transition-colors">
+              Privacy
+            </Link>
+            <Link href="/terms" className="hover:text-[#34D399] transition-colors">
+              Terms
+            </Link>
+            <Link href="/security" className="hover:text-[#34D399] transition-colors">
+              Security
+            </Link>
+            <Link href="/admin/login" className="hover:text-[#34D399] transition-colors">
+              Admin sign in
+            </Link>
           </div>
         </div>
       </div>

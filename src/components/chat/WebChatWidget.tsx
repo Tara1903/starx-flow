@@ -228,7 +228,7 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
             transition={{ duration: 0.2 }}
-            className="w-[360px] sm:w-[400px] h-[520px] max-h-[80vh] bg-[#0d1210]/95 backdrop-blur-xl border border-[#edf0ee]/15 rounded-3xl shadow-2xl flex flex-col overflow-hidden mb-4"
+            className="w-[360px] sm:w-[400px] h-[520px] max-h-[80vh] bg-surface/95 backdrop-blur-xl border border-divider/15 rounded-3xl shadow-2xl flex flex-col overflow-hidden mb-4"
             style={{ WebkitBackdropFilter: "blur(6px) saturate(185%)", backdropFilter: "blur(6px) saturate(185%)" }}
           >
             {/* Header */}
@@ -329,7 +329,7 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
             </div>
 
             {/* Input Bar */}
-            <div className="p-3 bg-[#080a09] border-t border-white/10">
+            <div className="p-3 bg-canvas border-t border-white/10">
               {showContactForm && !contactSaved && (
                 <div className="mb-2.5 p-2.5 rounded-xl bg-white/5 border border-white/10 space-y-2 text-[11px]">
                   <div className="flex items-center justify-between text-zinc-200 font-medium">

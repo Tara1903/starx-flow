@@ -254,7 +254,7 @@ export function BusinessOSSection() {
                   y1={y}
                   x2={width - padding}
                   y2={y}
-                  className="stroke-[#edf0ee]/[0.08] stroke-[1]"
+                  className="stroke-ink/[0.08] stroke-[1]"
                   strokeDasharray="4 4"
                 />
               );
@@ -263,7 +263,7 @@ export function BusinessOSSection() {
             <path
               d={pathD}
               fill="none"
-              className="stroke-[#34d399] stroke-[2]"
+              className="stroke-action-hover stroke-[2]"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
@@ -287,13 +287,13 @@ export function BusinessOSSection() {
                   cx={c.x}
                   cy={c.y}
                   r="4"
-                  className="fill-[#34d399] stroke-[#0d1210] stroke-[2]"
+                  className="fill-action-hover stroke-surface stroke-[2]"
                 />
                 <text
                   x={c.x}
                   y={c.y - 10}
                   textAnchor="middle"
-                  className="fill-[#a1aaa4] text-[10px]"
+                  className="fill-ink-secondary text-[10px]"
                 >
                   {Math.round(c.val)}h
                 </text>
@@ -301,7 +301,7 @@ export function BusinessOSSection() {
                   x={c.x}
                   y={height - padding + 16}
                   textAnchor="middle"
-                  className="fill-[#8c9890] text-[10px]"
+                  className="fill-ink-muted text-[10px]"
                 >
                   Wk {i + 1}
                 </text>
@@ -310,12 +310,12 @@ export function BusinessOSSection() {
           </svg>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#8c9890] pt-2 border-t border-[#edf0ee]/[0.06] tabular-nums">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted pt-2 border-t border-divider tabular-nums">
           <span>
-            Modeled hours saved: <strong className="font-medium text-[#edf0ee]">{Math.round(data[data.length - 1])} hours</strong> over 6 weeks
+            Modeled hours saved: <strong className="font-medium text-ink">{Math.round(data[data.length - 1])} hours</strong> over 6 weeks
           </span>
           <span>
-            Projected labor value: <strong className="font-medium text-[#4cc38a]">${Math.round(data[data.length - 1] * 45)}</strong>
+            Projected labor value: <strong className="font-medium text-selected">${Math.round(data[data.length - 1] * 45)}</strong>
           </span>
         </div>
       </div>
@@ -324,24 +324,24 @@ export function BusinessOSSection() {
 
   return (
     <div className="h-full flex flex-col space-y-6 pb-16">
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-[#edf0ee]/[0.08] pb-4">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-divider pb-4">
         <div>
           <h2 className={CONSOLE_HEADING}>Business OS</h2>
-          <p className="text-xs text-[#8c9890] mt-1">
+          <p className="text-xs text-ink-muted mt-1">
             Manage shared business rules, operational targets, and automation run logs.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-wrap items-center gap-1 bg-[#0c100e] border border-[#edf0ee]/[0.08] p-1 rounded-xl">
+          <div className="flex flex-wrap items-center gap-1 bg-canvas-alt border border-divider p-1 rounded-xl">
             <button
               type="button"
               onClick={() => setActiveTab("cockpit")}
               className={cn(
                 "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
                 activeTab === "cockpit"
-                  ? "bg-[#19201d] text-[#edf0ee] border border-[#edf0ee]/[0.08]"
-                  : "text-[#8c9890] hover:text-[#edf0ee]"
+                  ? "bg-raised text-ink border border-divider"
+                  : "text-ink-muted hover:text-ink"
               )}
             >
               <Cpu className="w-3.5 h-3.5" />
@@ -354,8 +354,8 @@ export function BusinessOSSection() {
               className={cn(
                 "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
                 activeTab === "memory"
-                  ? "bg-[#19201d] text-[#edf0ee] border border-[#edf0ee]/[0.08]"
-                  : "text-[#8c9890] hover:text-[#edf0ee]"
+                  ? "bg-raised text-ink border border-divider"
+                  : "text-ink-muted hover:text-ink"
               )}
             >
               <Database className="w-3.5 h-3.5" />
@@ -368,8 +368,8 @@ export function BusinessOSSection() {
               className={cn(
                 "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
                 activeTab === "goals"
-                  ? "bg-[#19201d] text-[#edf0ee] border border-[#edf0ee]/[0.08]"
-                  : "text-[#8c9890] hover:text-[#edf0ee]"
+                  ? "bg-raised text-ink border border-divider"
+                  : "text-ink-muted hover:text-ink"
               )}
             >
               <Target className="w-3.5 h-3.5" />
@@ -382,8 +382,8 @@ export function BusinessOSSection() {
               className={cn(
                 "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
                 activeTab === "forecasting"
-                  ? "bg-[#19201d] text-[#edf0ee] border border-[#edf0ee]/[0.08]"
-                  : "text-[#8c9890] hover:text-[#edf0ee]"
+                  ? "bg-raised text-ink border border-divider"
+                  : "text-ink-muted hover:text-ink"
               )}
             >
               <BarChart3 className="w-3.5 h-3.5" />
@@ -396,8 +396,8 @@ export function BusinessOSSection() {
               className={cn(
                 "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
                 activeTab === "logs"
-                  ? "bg-[#19201d] text-[#edf0ee] border border-[#edf0ee]/[0.08]"
-                  : "text-[#8c9890] hover:text-[#edf0ee]"
+                  ? "bg-raised text-ink border border-divider"
+                  : "text-ink-muted hover:text-ink"
               )}
             >
               <Terminal className="w-3.5 h-3.5" />
@@ -454,7 +454,7 @@ export function BusinessOSSection() {
                 }}
                 className={CONSOLE_BTN_SECONDARY}
               >
-                <Sparkles className="w-3.5 h-3.5 text-[#34d399]" />
+                <Sparkles className="w-3.5 h-3.5 text-action-hover" />
                 <span>Win-back sweep</span>
               </button>
               <button
@@ -479,29 +479,29 @@ export function BusinessOSSection() {
             <div className={cn(CONSOLE_PANEL, "space-y-4 flex flex-col justify-between")}>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#8c9890]">Autonomy mode</span>
+                  <span className="text-xs font-medium text-ink-muted">Autonomy mode</span>
                   <span className={autonomyMode === "max" ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_WARN}>
                     {autonomyMode === "max" ? "Autonomous" : "Co-pilot"}
                   </span>
                 </div>
-                <h4 className="text-sm font-medium text-[#edf0ee]">
+                <h4 className="text-sm font-medium text-ink">
                   {autonomyMode === "max" ? "Full dispatch automation" : "Human approval required"}
                 </h4>
-                <p className="text-xs text-[#a1aaa4] leading-relaxed">
+                <p className="text-xs text-ink-secondary leading-relaxed">
                   {autonomyMode === "max"
                     ? "Agents respond to inbound inquiries and reserve calendar slots automatically."
                     : "Agents draft responses and require team sign-off before sending."}
                 </p>
               </div>
-              <div className="pt-3 border-t border-[#edf0ee]/[0.06] flex items-center gap-2">
+              <div className="pt-3 border-t border-divider flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => updateOperatingSetting({ autonomyMode: "max" })}
                   className={cn(
                     "flex-1 text-xs font-medium py-1.5 rounded-lg border transition-colors cursor-pointer",
                     autonomyMode === "max"
-                      ? "bg-[#edf0ee] text-[#080a09] border-[#edf0ee]"
-                      : "bg-[#0d1210] text-[#a1aaa4] border-[#edf0ee]/[0.08] hover:text-[#edf0ee]"
+                      ? "bg-ink text-on-action border-divider"
+                      : "bg-surface text-ink-secondary border-divider hover:text-ink"
                   )}
                 >
                   Autonomous
@@ -512,8 +512,8 @@ export function BusinessOSSection() {
                   className={cn(
                     "flex-1 text-xs font-medium py-1.5 rounded-lg border transition-colors cursor-pointer",
                     autonomyMode === "human"
-                      ? "bg-[#edf0ee] text-[#080a09] border-[#edf0ee]"
-                      : "bg-[#0d1210] text-[#a1aaa4] border-[#edf0ee]/[0.08] hover:text-[#edf0ee]"
+                      ? "bg-ink text-on-action border-divider"
+                      : "bg-surface text-ink-secondary border-divider hover:text-ink"
                   )}
                 >
                   Co-pilot
@@ -523,30 +523,30 @@ export function BusinessOSSection() {
 
             {/* Real Workspace State */}
             <div className={cn(CONSOLE_PANEL, "space-y-4")}>
-              <span className="text-xs font-medium text-[#8c9890] block">Knowledge & target coverage</span>
+              <span className="text-xs font-medium text-ink-muted block">Knowledge & target coverage</span>
               <div className="space-y-3.5 tabular-nums">
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-xs">
-                    <span className="text-[#a1aaa4]">Goal completion</span>
-                    <span className="text-[#edf0ee] font-medium">{avgGoalProgress}%</span>
+                    <span className="text-ink-secondary">Goal completion</span>
+                    <span className="text-ink font-medium">{avgGoalProgress}%</span>
                   </div>
-                  <div className="w-full bg-[#0d1210] h-1.5 rounded-full overflow-hidden">
+                  <div className="w-full bg-surface h-1.5 rounded-full overflow-hidden">
                     <div
                       style={{ width: `${avgGoalProgress}%` }}
-                      className="bg-[#34d399] h-full transition-all duration-300"
+                      className="bg-action-hover h-full transition-all duration-300"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-xs">
-                    <span className="text-[#a1aaa4]">Memory footprint ({businessMemories.length} rules)</span>
-                    <span className="text-[#edf0ee] font-medium">{businessMemories.length * 4} KB</span>
+                    <span className="text-ink-secondary">Memory footprint ({businessMemories.length} rules)</span>
+                    <span className="text-ink font-medium">{businessMemories.length * 4} KB</span>
                   </div>
-                  <div className="w-full bg-[#0d1210] h-1.5 rounded-full overflow-hidden">
+                  <div className="w-full bg-surface h-1.5 rounded-full overflow-hidden">
                     <div
                       style={{ width: `${memoryCoveragePct}%` }}
-                      className="bg-[#a1aaa4] h-full transition-all duration-300"
+                      className="bg-ink-secondary h-full transition-all duration-300"
                     />
                   </div>
                 </div>
@@ -555,31 +555,31 @@ export function BusinessOSSection() {
 
             {/* Governance Switches */}
             <div className={cn(CONSOLE_PANEL, "space-y-3.5")}>
-              <span className="text-xs font-medium text-[#8c9890] block">Operating rules</span>
+              <span className="text-xs font-medium text-ink-muted block">Operating rules</span>
 
               <label className="flex items-center justify-between text-xs cursor-pointer">
-                <span className="text-[#a1aaa4] flex items-center gap-2">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#34d399]" />
+                <span className="text-ink-secondary flex items-center gap-2">
+                  <ShieldCheck className="w-3.5 h-3.5 text-action-hover" />
                   <span>Dynamic CRM enrichment</span>
                 </span>
                 <input
                   type="checkbox"
                   checked={leadEnrichment}
                   onChange={(e) => updateOperatingSetting({ leadEnrichment: e.target.checked })}
-                  className="w-4 h-4 accent-[#34d399] cursor-pointer"
+                  className="w-4 h-4 accent-action-hover cursor-pointer"
                 />
               </label>
 
               <label className="flex items-center justify-between text-xs cursor-pointer">
-                <span className="text-[#a1aaa4] flex items-center gap-2">
-                  <Activity className="w-3.5 h-3.5 text-[#a1aaa4]" />
+                <span className="text-ink-secondary flex items-center gap-2">
+                  <Activity className="w-3.5 h-3.5 text-ink-secondary" />
                   <span>Self-tuning agent prompts</span>
                 </span>
                 <input
                   type="checkbox"
                   checked={selfTuning}
                   onChange={(e) => updateOperatingSetting({ selfTuning: e.target.checked })}
-                  className="w-4 h-4 accent-[#34d399] cursor-pointer"
+                  className="w-4 h-4 accent-action-hover cursor-pointer"
                 />
               </label>
             </div>
@@ -587,9 +587,9 @@ export function BusinessOSSection() {
 
           {/* Real Inventory Summary */}
           <div className={cn(CONSOLE_PANEL, "space-y-4")}>
-            <div className="flex items-center justify-between pb-3 border-b border-[#edf0ee]/[0.08]">
+            <div className="flex items-center justify-between pb-3 border-b border-divider">
               <div className="flex items-center gap-2">
-                <Activity className="w-4 h-4 text-[#34d399]" />
+                <Activity className="w-4 h-4 text-action-hover" />
                 <h4 className={CONSOLE_SECTION_TITLE}>Operating state overview</h4>
               </div>
               <span className={CONSOLE_BADGE_LIVE}>Workspace active</span>
@@ -597,22 +597,22 @@ export function BusinessOSSection() {
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 tabular-nums">
               <div className={cn(CONSOLE_SUBCARD, "p-3.5 flex flex-col justify-between space-y-1")}>
-                <span className="text-xs text-[#8c9890]">CRM contacts</span>
-                <span className="text-lg font-semibold text-[#edf0ee]">
+                <span className="text-xs text-ink-muted">CRM contacts</span>
+                <span className="text-lg font-semibold text-ink">
                   {liveOpsSummary ? liveOpsSummary.totalLeads : "—"}
                 </span>
               </div>
 
               <div className={cn(CONSOLE_SUBCARD, "p-3.5 flex flex-col justify-between space-y-1")}>
-                <span className="text-xs text-[#8c9890]">Upcoming bookings</span>
-                <span className="text-lg font-semibold text-[#edf0ee]">
+                <span className="text-xs text-ink-muted">Upcoming bookings</span>
+                <span className="text-lg font-semibold text-ink">
                   {liveOpsSummary ? liveOpsSummary.upcomingBookings : "—"}
                 </span>
               </div>
 
               <div className={cn(CONSOLE_SUBCARD, "p-3.5 flex flex-col justify-between space-y-1")}>
-                <span className="text-xs text-[#8c9890]">Active sequences & AI runs</span>
-                <span className="text-lg font-semibold text-[#edf0ee]">
+                <span className="text-xs text-ink-muted">Active sequences & AI runs</span>
+                <span className="text-lg font-semibold text-ink">
                   {liveOpsSummary
                     ? `${liveOpsSummary.activeSequences} seq · ${liveOpsSummary.totalAiRuns} runs`
                     : "—"}
@@ -620,8 +620,8 @@ export function BusinessOSSection() {
               </div>
 
               <div className={cn(CONSOLE_SUBCARD, "p-3.5 flex flex-col justify-between space-y-1")}>
-                <span className="text-xs text-[#8c9890]">Goals & rules</span>
-                <span className="text-lg font-semibold text-[#edf0ee]">
+                <span className="text-xs text-ink-muted">Goals & rules</span>
+                <span className="text-lg font-semibold text-ink">
                   {activeGoalsCount} active · {businessMemories.length} rules
                 </span>
               </div>
@@ -635,7 +635,7 @@ export function BusinessOSSection() {
         <div className="space-y-4">
           <div className={cn(CONSOLE_PANEL, "flex flex-col md:flex-row items-center justify-between gap-3")}>
             <div className="relative w-full md:w-72">
-              <Search className="w-4 h-4 text-[#8c9890] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search policies, hours, FAQs..."
@@ -654,8 +654,8 @@ export function BusinessOSSection() {
                   className={cn(
                     "px-3 py-1.5 rounded-lg border font-medium transition-colors cursor-pointer capitalize",
                     memoryCategory === cat
-                      ? "bg-[#19201d] text-[#edf0ee] border-[#edf0ee]/15"
-                      : "bg-[#0d1210] border-[#edf0ee]/[0.06] text-[#8c9890] hover:text-[#edf0ee]"
+                      ? "bg-raised text-ink border-divider/15"
+                      : "bg-surface border-divider text-ink-muted hover:text-ink"
                   )}
                 >
                   {cat === "all" ? "All rules" : cat === "faq" ? "FAQ" : cat}
@@ -673,14 +673,14 @@ export function BusinessOSSection() {
                     <button
                       type="button"
                       onClick={() => deleteBusinessMemory(mem.id)}
-                      className="opacity-70 hover:opacity-100 p-1.5 rounded-md hover:bg-[#e5484d]/10 text-[#8c9890] hover:text-[#f28b8e] transition-colors cursor-pointer"
+                      className="opacity-70 hover:opacity-100 p-1.5 rounded-md hover:bg-state-error/10 text-ink-muted hover:text-state-error-ink transition-colors cursor-pointer"
                       aria-label="Remove rule"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <h4 className="text-xs font-mono text-[#4cc38a]">{mem.key}</h4>
-                  <p className="text-xs text-[#a1aaa4] leading-relaxed">{mem.value}</p>
+                  <h4 className="text-xs font-mono text-selected">{mem.key}</h4>
+                  <p className="text-xs text-ink-secondary leading-relaxed">{mem.value}</p>
                 </div>
               </div>
             ))}
@@ -700,17 +700,17 @@ export function BusinessOSSection() {
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h4 className="text-sm font-medium text-[#edf0ee] flex items-center gap-1.5">
+                      <h4 className="text-sm font-medium text-ink flex items-center gap-1.5">
                         <span>{goal.title}</span>
-                        {isCompleted && <CheckCircle2 className="w-4 h-4 text-[#4cc38a]" />}
+                        {isCompleted && <CheckCircle2 className="w-4 h-4 text-selected" />}
                       </h4>
-                      <p className="text-xs text-[#8c9890] mt-0.5 leading-normal">{goal.description}</p>
+                      <p className="text-xs text-ink-muted mt-0.5 leading-normal">{goal.description}</p>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => deleteBusinessGoal(goal.id)}
-                      className="opacity-70 hover:opacity-100 p-1 rounded-md hover:bg-[#e5484d]/10 text-[#8c9890] hover:text-[#f28b8e] transition-colors cursor-pointer"
+                      className="opacity-70 hover:opacity-100 p-1 rounded-md hover:bg-state-error/10 text-ink-muted hover:text-state-error-ink transition-colors cursor-pointer"
                       aria-label="Remove goal"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -719,23 +719,23 @@ export function BusinessOSSection() {
 
                   <div className="space-y-1.5 pt-2 tabular-nums">
                     <div className="flex items-end justify-between text-xs">
-                      <span className="text-[#a1aaa4]">Progress</span>
-                      <span className={cn("font-medium", isCompleted ? "text-[#4cc38a]" : "text-[#edf0ee]")}>
-                        {goal.currentValue} / {goal.targetValue} <span className="text-[#8c9890]">{goal.unit}</span>
+                      <span className="text-ink-secondary">Progress</span>
+                      <span className={cn("font-medium", isCompleted ? "text-selected" : "text-ink")}>
+                        {goal.currentValue} / {goal.targetValue} <span className="text-ink-muted">{goal.unit}</span>
                       </span>
                     </div>
 
-                    <div className="w-full bg-[#0d1210] h-2 rounded-full overflow-hidden">
+                    <div className="w-full bg-surface h-2 rounded-full overflow-hidden">
                       <div
                         style={{ width: `${progress}%` }}
-                        className={cn("h-full transition-all duration-300", isCompleted ? "bg-[#34d399]" : "bg-[#a1aaa4]")}
+                        className={cn("h-full transition-all duration-300", isCompleted ? "bg-action-hover" : "bg-ink-secondary")}
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-[#edf0ee]/[0.06] flex items-center justify-between tabular-nums">
-                  <span className="text-xs text-[#8c9890] flex items-center gap-1.5">
+                <div className="pt-3 border-t border-divider flex items-center justify-between tabular-nums">
+                  <span className="text-xs text-ink-muted flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5" />
                     <span>Target: {goal.targetDate ? new Date(goal.targetDate).toLocaleDateString() : "None"}</span>
                   </span>
@@ -762,10 +762,10 @@ export function BusinessOSSection() {
           <div className={cn(CONSOLE_PANEL, "lg:col-span-8 p-6 space-y-5")}>
             <div>
               <h3 className={cn(CONSOLE_SECTION_TITLE, "flex items-center gap-2")}>
-                <TrendingUp className="w-4 h-4 text-[#34d399]" />
+                <TrendingUp className="w-4 h-4 text-action-hover" />
                 <span>Workload & time-savings projection</span>
               </h3>
-              <p className="text-xs text-[#8c9890] mt-1">
+              <p className="text-xs text-ink-muted mt-1">
                 Scenario model based on your weekly lead volume assumption and curve shape.
               </p>
             </div>
@@ -774,10 +774,10 @@ export function BusinessOSSection() {
           </div>
 
           <div className={cn(CONSOLE_PANEL, "lg:col-span-4 space-y-4")}>
-            <span className="text-xs font-medium text-[#8c9890] block">Model parameters</span>
+            <span className="text-xs font-medium text-ink-muted block">Model parameters</span>
 
             <div className="space-y-1.5">
-              <span className="block text-xs text-[#a1aaa4]">Growth curve</span>
+              <span className="block text-xs text-ink-secondary">Growth curve</span>
               <div className={cn(CONSOLE_SUBCARD, "flex flex-col gap-1 p-1")}>
                 {(
                   [
@@ -792,7 +792,7 @@ export function BusinessOSSection() {
                     onClick={() => setGrowthModel(item.id)}
                     className={cn(
                       "text-xs font-medium py-1.5 rounded-lg transition-colors text-left px-3 cursor-pointer",
-                      growthModel === item.id ? "bg-[#19201d] text-[#34d399]" : "text-[#8c9890] hover:text-[#edf0ee]"
+                      growthModel === item.id ? "bg-raised text-action-hover" : "text-ink-muted hover:text-ink"
                     )}
                   >
                     {item.label}
@@ -803,8 +803,8 @@ export function BusinessOSSection() {
 
             <div className="space-y-2 tabular-nums">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[#a1aaa4]">Weekly lead inflow</span>
-                <span className="text-[#edf0ee] font-medium">{leadInflow} leads / wk</span>
+                <span className="text-ink-secondary">Weekly lead inflow</span>
+                <span className="text-ink font-medium">{leadInflow} leads / wk</span>
               </div>
               <input
                 type="range"
@@ -813,11 +813,11 @@ export function BusinessOSSection() {
                 step="5"
                 value={leadInflow}
                 onChange={(e) => setLeadInflow(parseInt(e.target.value, 10))}
-                className="w-full accent-[#34d399] bg-[#0d1210] h-1 rounded-lg cursor-pointer"
+                className="w-full accent-action-hover bg-surface h-1 rounded-lg cursor-pointer"
               />
             </div>
 
-            <p className="text-xs text-[#8c9890] leading-relaxed">
+            <p className="text-xs text-ink-muted leading-relaxed">
               Interactive projection only; actual ROI depends on response latency and calendar fill rate.
             </p>
           </div>
@@ -829,32 +829,32 @@ export function BusinessOSSection() {
         <div className={cn(CONSOLE_PANEL, "p-6 space-y-5")}>
           <div>
             <h3 className={cn(CONSOLE_SECTION_TITLE, "flex items-center gap-2")}>
-              <Terminal className="w-4 h-4 text-[#34d399]" />
+              <Terminal className="w-4 h-4 text-action-hover" />
               <span>Run loop log</span>
             </h3>
-            <p className="text-xs text-[#8c9890] mt-1">
+            <p className="text-xs text-ink-muted mt-1">
               Recent autonomous triage and calendar handoff events.
             </p>
           </div>
 
           <div className={cn(CONSOLE_SUBCARD, "p-4 font-mono text-xs h-[340px] overflow-y-auto space-y-2.5 console-scroll tabular-nums")}>
             {runLoopLogs.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-[#8c9890] font-sans">
+              <div className="h-full flex items-center justify-center text-ink-muted font-sans">
                 No live execution logs recorded yet. Inbound conversations, workflows, and scheduled jobs appear here in real time.
               </div>
             ) : (
               runLoopLogs.map((log) => (
                 <div key={log.id} className="flex items-start gap-2.5 leading-relaxed">
-                  <span className="text-[#8c9890] shrink-0">[{log.time}]</span>
-                  <span className="text-[#4cc38a] shrink-0">[{log.module}]</span>
-                  <span className="text-[#a1aaa4]">{log.message}</span>
+                  <span className="text-ink-muted shrink-0">[{log.time}]</span>
+                  <span className="text-selected shrink-0">[{log.module}]</span>
+                  <span className="text-ink-secondary">{log.message}</span>
                 </div>
               ))
             )}
           </div>
 
-          <div className={cn(CONSOLE_SUBCARD, "flex items-center gap-2 text-xs text-[#a1aaa4] p-3")}>
-            <Info className="w-4 h-4 text-[#34d399] shrink-0" />
+          <div className={cn(CONSOLE_SUBCARD, "flex items-center gap-2 text-xs text-ink-secondary p-3")}>
+            <Info className="w-4 h-4 text-action-hover shrink-0" />
             <span>
               {jobNotice ||
                 'Logs stream directly from execution_logs and ai_intelligence_traces. Click "Process due jobs" to sweep scheduled reminders and CRM drip sequences.'}
@@ -866,13 +866,13 @@ export function BusinessOSSection() {
       {/* MODAL: ADD BUSINESS MEMORY */}
       {isAddMemoryOpen && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#121715] border border-[#edf0ee]/[0.12] rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#edf0ee]/[0.08] flex items-center justify-between">
+          <div className="bg-surface border border-divider/[0.12] rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-divider flex items-center justify-between">
               <h3 className={CONSOLE_SECTION_TITLE}>Add workspace rule</h3>
               <button
                 type="button"
                 onClick={() => setIsAddMemoryOpen(false)}
-                className="p-1 rounded-md text-[#8c9890] hover:text-[#edf0ee] hover:bg-[#19201d] cursor-pointer"
+                className="p-1 rounded-md text-ink-muted hover:text-ink hover:bg-raised cursor-pointer"
                 aria-label="Close modal"
               >
                 <X className="w-4 h-4" />
@@ -881,7 +881,7 @@ export function BusinessOSSection() {
 
             <form onSubmit={handleAddMemory} className="p-5 space-y-4 text-xs">
               <div className="space-y-1.5">
-                <label className="block text-[#a1aaa4] font-medium">Category</label>
+                <label className="block text-ink-secondary font-medium">Category</label>
                 <select
                   value={newMemoryCat}
                   onChange={(e: any) => setNewMemoryCat(e.target.value)}
@@ -895,7 +895,7 @@ export function BusinessOSSection() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[#a1aaa4] font-medium">Rule key</label>
+                <label className="block text-ink-secondary font-medium">Rule key</label>
                 <input
                   type="text"
                   placeholder="e.g. holiday_schedule"
@@ -907,7 +907,7 @@ export function BusinessOSSection() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[#a1aaa4] font-medium">Rule instructions</label>
+                <label className="block text-ink-secondary font-medium">Rule instructions</label>
                 <textarea
                   rows={4}
                   placeholder="Instructions or business policy details for AI agents..."
@@ -929,13 +929,13 @@ export function BusinessOSSection() {
       {/* MODAL: ADD GOAL */}
       {isAddGoalOpen && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#121715] border border-[#edf0ee]/[0.12] rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#edf0ee]/[0.08] flex items-center justify-between">
+          <div className="bg-surface border border-divider/[0.12] rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-divider flex items-center justify-between">
               <h3 className={CONSOLE_SECTION_TITLE}>Create target goal</h3>
               <button
                 type="button"
                 onClick={() => setIsAddGoalOpen(false)}
-                className="p-1 rounded-md text-[#8c9890] hover:text-[#edf0ee] hover:bg-[#19201d] cursor-pointer"
+                className="p-1 rounded-md text-ink-muted hover:text-ink hover:bg-raised cursor-pointer"
                 aria-label="Close modal"
               >
                 <X className="w-4 h-4" />
@@ -944,7 +944,7 @@ export function BusinessOSSection() {
 
             <form onSubmit={handleAddGoal} className="p-5 space-y-4 text-xs">
               <div className="space-y-1.5">
-                <label className="block text-[#a1aaa4] font-medium">Goal title</label>
+                <label className="block text-ink-secondary font-medium">Goal title</label>
                 <input
                   type="text"
                   placeholder="e.g. Monthly bookings target"
@@ -956,7 +956,7 @@ export function BusinessOSSection() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[#a1aaa4] font-medium">Description</label>
+                <label className="block text-ink-secondary font-medium">Description</label>
                 <input
                   type="text"
                   placeholder="Optional context..."
@@ -968,7 +968,7 @@ export function BusinessOSSection() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="block text-[#a1aaa4] font-medium">Target value</label>
+                  <label className="block text-ink-secondary font-medium">Target value</label>
                   <input
                     type="number"
                     min="1"
@@ -980,7 +980,7 @@ export function BusinessOSSection() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-[#a1aaa4] font-medium">Unit</label>
+                  <label className="block text-ink-secondary font-medium">Unit</label>
                   <select
                     value={newGoalUnit}
                     onChange={(e: any) => setNewGoalUnit(e.target.value)}
@@ -997,7 +997,7 @@ export function BusinessOSSection() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="block text-[#a1aaa4] font-medium">Starting value</label>
+                  <label className="block text-ink-secondary font-medium">Starting value</label>
                   <input
                     type="number"
                     min="0"
@@ -1008,7 +1008,7 @@ export function BusinessOSSection() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-[#a1aaa4] font-medium">Target date</label>
+                  <label className="block text-ink-secondary font-medium">Target date</label>
                   <input
                     type="date"
                     value={newGoalDate}

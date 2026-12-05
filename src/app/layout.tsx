@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, Inter, JetBrains_Mono, Cormorant_Garamond } from 'next/font/google';
 import localFont from 'next/font/local';
 import './globals.css';
-import '../styles/starx-flow-stage.css';
+import '../styles/public-obsidian.css';
 import '../styles/starx-motion.css';
 import '../styles/starx-lusion.css';
 import '../cursor/cursor.css';
@@ -97,7 +97,7 @@ export default function RootLayout({
       <head>
         <meta name="theme-color" content={SEO_CONFIG.themeColor} />
       </head>
-      <body className="min-h-screen text-white font-sans overflow-x-hidden bg-[#030706] flex flex-col relative z-0 selection:bg-emerald-500/30">
+      <body className="min-h-screen text-white font-sans overflow-x-hidden bg-canvas flex flex-col relative z-0 selection:bg-emerald-500/30">
         <ClientShell>{children}</ClientShell>
         <Analytics />
         <SpeedInsights />

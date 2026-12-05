@@ -63,7 +63,7 @@ export function ErrorState({
             {onRetry && (
               <button
                 onClick={onRetry}
-                className="flex items-center gap-1.5 py-2 px-4 bg-red-500 hover:bg-red-400 text-[#050505] font-extrabold text-xs rounded-lg transition-all duration-300 shadow-[0_0_15px_rgba(239,68,68,0.2)]"
+                className="flex items-center gap-1.5 py-2 px-4 bg-red-500 hover:bg-red-400 text-on-action font-extrabold text-xs rounded-lg transition-all duration-300 shadow-[0_0_15px_rgba(239,68,68,0.2)]"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>{retryLabel}</span>

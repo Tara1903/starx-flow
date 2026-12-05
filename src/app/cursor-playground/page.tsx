@@ -28,7 +28,7 @@ export default async function CursorPlaygroundPage({
 
   if (!isDev && !isAuthorizedQa) {
     return (
-      <div className="min-h-screen bg-[#020504] text-zinc-100 flex items-center justify-center px-6 py-24">
+      <div className="min-h-screen bg-canvas text-zinc-100 flex items-center justify-center px-6 py-24">
         <div
           data-testid="pg-production-restricted"
           className="max-w-md w-full rounded-2xl border border-emerald-500/25 bg-[#060f0b] p-8 text-center space-y-4"
@@ -46,7 +46,7 @@ export default async function CursorPlaygroundPage({
           <div className="pt-2">
             <Link
               href="/"
-              className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-emerald-500 text-[#02120c] text-sm font-bold hover:bg-white transition-colors"
+              className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-emerald-500 text-on-action text-sm font-bold hover:bg-white transition-colors"
             >
               Return to StarX Flow
             </Link>

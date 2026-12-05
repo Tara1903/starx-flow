@@ -205,8 +205,8 @@ export function CrmSequencesView({
     <div className="space-y-4">
       <div className={cn(CONSOLE_PANEL, 'flex flex-col sm:flex-row sm:items-center justify-between gap-3')}>
         <div>
-          <h2 className="text-sm font-medium text-[#edf0ee]">Automated Follow-Up Sequences</h2>
-          <p className="text-xs text-[#8c9890] mt-0.5">
+          <h2 className="text-sm font-medium text-ink">Automated Follow-Up Sequences</h2>
+          <p className="text-xs text-ink-muted mt-0.5">
             Multi-step email, WhatsApp, and Instagram cadences powered by StarX Job Scheduler — auto-pauses when prospects reply or convert.
           </p>
         </div>
@@ -217,7 +217,7 @@ export function CrmSequencesView({
       </div>
 
       {actionNotice && (
-        <div className="rounded-xl bg-[#4cc38a]/12 border border-[#4cc38a]/25 px-4 py-3 text-xs text-[#4cc38a]">
+        <div className="rounded-xl bg-selected/12 border border-selected/25 px-4 py-3 text-xs text-selected">
           {actionNotice}
         </div>
       )}
@@ -225,10 +225,10 @@ export function CrmSequencesView({
       {/* Sequences Grid */}
       {sequences.length === 0 ? (
         <div className={cn(CONSOLE_PANEL, 'py-12 text-center')}>
-          <p className="text-sm font-medium text-[#edf0ee]">
+          <p className="text-sm font-medium text-ink">
             {loading ? 'Loading sequences...' : 'No outreach sequences configured yet'}
           </p>
-          <p className="text-xs text-[#8c9890] mt-1">
+          <p className="text-xs text-ink-muted mt-1">
             Create your first multi-channel cadence with dynamic variables like {'{{first_name}}'} and {'{{company}}'}.
           </p>
           <button
@@ -247,13 +247,13 @@ export function CrmSequencesView({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-medium text-[#edf0ee] truncate">{seq.name}</h3>
+                      <h3 className="text-sm font-medium text-ink truncate">{seq.name}</h3>
                       <span className={seq.is_active ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
                         {seq.is_active ? 'Active' : 'Paused'}
                       </span>
                     </div>
                     {seq.description && (
-                      <p className="text-xs text-[#8c9890] mt-0.5 line-clamp-2">{seq.description}</p>
+                      <p className="text-xs text-ink-muted mt-0.5 line-clamp-2">{seq.description}</p>
                     )}
                   </div>
                   {renderChannelBadge(seq.channel)}
@@ -267,13 +267,13 @@ export function CrmSequencesView({
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-medium text-[#edf0ee] tabular-nums">
+                          <span className="font-medium text-ink tabular-nums">
                             Day {step.dayOffset}
                           </span>
-                          <span className="text-[#8c9890]">·</span>
-                          <span className="capitalize text-[#a1aaa4]">{step.channel}</span>
+                          <span className="text-ink-muted">·</span>
+                          <span className="capitalize text-ink-secondary">{step.channel}</span>
                         </div>
-                        <p className="text-[11px] text-[#8c9890] truncate mt-0.5">
+                        <p className="text-[11px] text-ink-muted truncate mt-0.5">
                           {step.subject ? `${step.subject} — ` : ''}
                           {step.messageTemplate}
                         </p>
@@ -283,14 +283,14 @@ export function CrmSequencesView({
                 </div>
 
                 {seq.emailMetrics && (
-                  <p className="text-[11px] text-[#8c9890]">
+                  <p className="text-[11px] text-ink-muted">
                     Email: {seq.emailMetrics.sent} sent · {seq.emailMetrics.delivered} delivered · {seq.emailMetrics.delayed} delayed · {seq.emailMetrics.bounced} bounced · {seq.emailMetrics.failed} failed
                   </p>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#edf0ee]/[0.08]">
-                <span className="text-xs text-[#a1aaa4] tabular-nums">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-divider">
+                <span className="text-xs text-ink-secondary tabular-nums">
                   {seq.activeEnrollmentsCount || 0} active enrollments
                 </span>
                 <div className="flex items-center gap-2">
@@ -330,20 +330,20 @@ export function CrmSequencesView({
       {/* Active Enrollments Monitor */}
       {enrollments.length > 0 && (
         <div className={cn(CONSOLE_PANEL, 'p-0 overflow-hidden')}>
-          <div className="px-4 py-3 border-b border-[#edf0ee]/[0.08] flex items-center justify-between">
-            <h3 className="text-sm font-medium text-[#edf0ee]">Active & Recent Enrollments</h3>
-            <span className="text-xs text-[#8c9890] tabular-nums">{enrollments.length} records</span>
+          <div className="px-4 py-3 border-b border-divider flex items-center justify-between">
+            <h3 className="text-sm font-medium text-ink">Active & Recent Enrollments</h3>
+            <span className="text-xs text-ink-muted tabular-nums">{enrollments.length} records</span>
           </div>
-          <div className="divide-y divide-[#edf0ee]/[0.06]">
+          <div className="divide-y divide-divider">
             {enrollments.slice(0, 20).map((enr) => (
               <div key={enr.id} className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="min-w-0">
-                  <p className="font-medium text-[#edf0ee]">
+                  <p className="font-medium text-ink">
                     {enr.lead?.name || 'Lead'}{' '}
-                    <span className="text-[#8c9890] font-normal">in</span>{' '}
+                    <span className="text-ink-muted font-normal">in</span>{' '}
                     {enr.sequence?.name || 'Sequence'}
                   </p>
-                  <p className="text-[11px] text-[#8c9890] tabular-nums mt-0.5">
+                  <p className="text-[11px] text-ink-muted tabular-nums mt-0.5">
                     Step {enr.current_step + 1} · Status: {enr.status}
                     {enr.last_error ? ` · Note: ${enr.last_error}` : ''}
                   </p>
@@ -387,14 +387,14 @@ export function CrmSequencesView({
       >
         <form onSubmit={handleSaveSequence} className="space-y-4">
           {formError && (
-            <div role="alert" className="rounded-lg bg-[#e5484d]/10 border border-[#e5484d]/25 px-3 py-2 text-xs text-[#f28b8e]">
+            <div role="alert" className="rounded-lg bg-state-error/10 border border-state-error/25 px-3 py-2 text-xs text-state-error-ink">
               {formError}
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#a1aaa4] mb-1">Sequence name *</label>
+              <label className="block text-xs text-ink-secondary mb-1">Sequence name *</label>
               <input
                 type="text"
                 required
@@ -405,7 +405,7 @@ export function CrmSequencesView({
               />
             </div>
             <div>
-              <label className="block text-xs text-[#a1aaa4] mb-1">Primary channel</label>
+              <label className="block text-xs text-ink-secondary mb-1">Primary channel</label>
               <select
                 value={channel}
                 onChange={(e) => setChannel(e.target.value as CrmSequenceChannel)}
@@ -421,7 +421,7 @@ export function CrmSequencesView({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#a1aaa4] mb-1">Trigger mode</label>
+              <label className="block text-xs text-ink-secondary mb-1">Trigger mode</label>
               <select
                 value={triggerType}
                 onChange={(e) => setTriggerType(e.target.value as CrmSequenceTriggerType)}
@@ -434,7 +434,7 @@ export function CrmSequencesView({
               </select>
             </div>
             <div>
-              <label className="block text-xs text-[#a1aaa4] mb-1">Description</label>
+              <label className="block text-xs text-ink-secondary mb-1">Description</label>
               <input
                 type="text"
                 value={description}
@@ -447,7 +447,7 @@ export function CrmSequencesView({
 
           <div className="space-y-2.5 max-h-[260px] overflow-y-auto console-scroll pr-1">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#edf0ee]">Sequence steps</span>
+              <span className="text-xs font-medium text-ink">Sequence steps</span>
               <button type="button" onClick={handleAddStep} className={CONSOLE_BTN_SECONDARY}>
                 <Plus className="w-3 h-3" /> Add step
               </button>
@@ -457,7 +457,7 @@ export function CrmSequencesView({
               <div key={idx} className={cn(CONSOLE_SUBCARD, 'p-3 space-y-2')}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-[#edf0ee]">Step {idx + 1}</span>
+                    <span className="text-xs font-medium text-ink">Step {idx + 1}</span>
                     <input
                       type="number"
                       min={0}
@@ -469,7 +469,7 @@ export function CrmSequencesView({
                       }}
                       className={cn(CONSOLE_INPUT, 'w-16 px-2 py-1 text-xs tabular-nums')}
                     />
-                    <span className="text-[11px] text-[#8c9890]">day offset</span>
+                    <span className="text-[11px] text-ink-muted">day offset</span>
                     <select
                       value={step.channel}
                       onChange={(e) => {
@@ -488,7 +488,7 @@ export function CrmSequencesView({
                     <button
                       type="button"
                       onClick={() => setSteps((prev) => prev.filter((_, i) => i !== idx))}
-                      className="text-[#8c9890] hover:text-[#f28b8e] cursor-pointer"
+                      className="text-ink-muted hover:text-state-error-ink cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -545,7 +545,7 @@ export function CrmSequencesView({
       >
         <form onSubmit={handleEnrollSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs text-[#a1aaa4] mb-1">Choose customer / lead</label>
+            <label className="block text-xs text-ink-secondary mb-1">Choose customer / lead</label>
             <select
               required
               value={selectedLeadId}

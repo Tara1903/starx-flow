@@ -4,7 +4,7 @@ import { SEO_CONFIG } from '@/lib/seoConfig';
 export default function sitemap(): MetadataRoute.Sitemap {
   const currentDate = new Date().toISOString().split('T')[0];
 
-  const baseRoutes = ['', '/product', '/features', '/pricing', '/about', '/resources', '/demo'].map((route) => ({
+  const baseRoutes = ['', '/product', '/features', '/pricing', '/about', '/resources', '/demo', '/app'].map((route) => ({
     url: `${SEO_CONFIG.siteUrl}${route}`,
     lastModified: currentDate,
     changeFrequency: 'daily' as const,

@@ -464,19 +464,19 @@ export function AgentsSection() {
   const getLogBorderColor = (type: SimulationLogEntry["type"]) => {
     switch (type) {
       case "trigger":
-        return "border-l-[#8c9890] text-[#a1aaa4]";
+        return "border-l-ink-muted text-ink-secondary";
       case "handoff":
         return "border-l-sky-300 text-sky-300";
       case "memory":
         return "border-l-amber-300 text-amber-300";
       case "response":
-        return "border-l-[#a1aaa4] text-[#edf0ee]";
+        return "border-l-ink-secondary text-ink";
       case "error":
-        return "border-l-[#e5484d] text-[#f28b8e]";
+        return "border-l-state-error text-state-error-ink";
       case "success":
-        return "border-l-[#34d399] text-[#4cc38a]";
+        return "border-l-action-hover text-selected";
       default:
-        return "border-l-[#8c9890] text-[#a1aaa4]";
+        return "border-l-ink-muted text-ink-secondary";
     }
   };
 
@@ -489,23 +489,23 @@ export function AgentsSection() {
 
   return (
     <div className="space-y-6 select-none pb-24">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#edf0ee]/[0.08] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-divider pb-4">
         <div>
           <h2 className={CONSOLE_HEADING}>AI agents & receptionist brain</h2>
-          <p className="text-xs text-[#8c9890] mt-1">
+          <p className="text-xs text-ink-muted mt-1">
             Configure specialist agents, verified business catalog & policies, CRM customer memories, and live pipeline traces.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 rounded-xl bg-[#0c100e] border border-[#edf0ee]/[0.08] p-1 self-start">
+        <div className="flex flex-wrap items-center gap-1 rounded-xl bg-canvas-alt border border-divider p-1 self-start">
           <button
             type="button"
             onClick={() => setActiveTab("agents")}
             className={cn(
               "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
               activeTab === "agents"
-                ? "bg-[#19201d] text-[#edf0ee] border border-[#edf0ee]/[0.08]"
-                : "text-[#8c9890] hover:text-[#edf0ee]"
+                ? "bg-raised text-ink border border-divider"
+                : "text-ink-muted hover:text-ink"
             )}
           >
             <Bot className="w-3.5 h-3.5" />
@@ -517,8 +517,8 @@ export function AgentsSection() {
             className={cn(
               "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
               activeTab === "business"
-                ? "bg-[#19201d] text-[#edf0ee] border border-[#edf0ee]/[0.08]"
-                : "text-[#8c9890] hover:text-[#edf0ee]"
+                ? "bg-raised text-ink border border-divider"
+                : "text-ink-muted hover:text-ink"
             )}
           >
             <Building2 className="w-3.5 h-3.5" />
@@ -530,8 +530,8 @@ export function AgentsSection() {
             className={cn(
               "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
               activeTab === "memory"
-                ? "bg-[#19201d] text-[#edf0ee] border border-[#edf0ee]/[0.08]"
-                : "text-[#8c9890] hover:text-[#edf0ee]"
+                ? "bg-raised text-ink border border-divider"
+                : "text-ink-muted hover:text-ink"
             )}
           >
             <Database className="w-3.5 h-3.5" />
@@ -543,8 +543,8 @@ export function AgentsSection() {
             className={cn(
               "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
               activeTab === "sandbox"
-                ? "bg-[#19201d] text-[#edf0ee] border border-[#edf0ee]/[0.08]"
-                : "text-[#8c9890] hover:text-[#edf0ee]"
+                ? "bg-raised text-ink border border-divider"
+                : "text-ink-muted hover:text-ink"
             )}
           >
             <Terminal className="w-3.5 h-3.5" />
@@ -556,8 +556,8 @@ export function AgentsSection() {
             className={cn(
               "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
               activeTab === "history"
-                ? "bg-[#19201d] text-[#edf0ee] border border-[#edf0ee]/[0.08]"
-                : "text-[#8c9890] hover:text-[#edf0ee]"
+                ? "bg-raised text-ink border border-divider"
+                : "text-ink-muted hover:text-ink"
             )}
           >
             <BarChart3 className="w-3.5 h-3.5" />
@@ -567,9 +567,9 @@ export function AgentsSection() {
       </div>
 
       {(activeTab === "agents" || activeTab === "history") && <>
-        {fleetError && <p role="alert" className="text-xs text-[#f28b8e]">{fleetError}</p>}
+        {fleetError && <p role="alert" className="text-xs text-state-error-ink">{fleetError}</p>}
         {fleetFeedback && <p role={fleetFeedback.error ? "alert" : "status"}
-          className={cn("text-xs", fleetFeedback.error ? "text-[#f28b8e]" : "text-[#4cc38a]")}>{fleetFeedback.text}</p>}
+          className={cn("text-xs", fleetFeedback.error ? "text-state-error-ink" : "text-selected")}>{fleetFeedback.text}</p>}
       </>}
 
       {/* 1. AGENTS TAB */}
@@ -589,7 +589,7 @@ export function AgentsSection() {
               <span>Create specialist</span>
             </button>}
           </div>
-          {!fleetLoading && !fleet.loading && !fleetError && agents.length === 0 && <p className="text-xs text-[#8c9890]">
+          {!fleetLoading && !fleet.loading && !fleetError && agents.length === 0 && <p className="text-xs text-ink-muted">
             No agents are configured for this workspace.
           </p>}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -609,15 +609,15 @@ export function AgentsSection() {
                       className={cn(
                         "w-9 h-9 rounded-lg flex items-center justify-center border",
                         status === "enabled" && !stopped
-                          ? "bg-[#19201d] border-[#edf0ee]/[0.08] text-[#34d399]"
-                          : "bg-[#0d1210] border-[#edf0ee]/[0.06] text-[#8c9890]"
+                          ? "bg-raised border-divider text-action-hover"
+                          : "bg-surface border-divider text-ink-muted"
                       )}
                     >
                       <Bot className="w-4 h-4" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-medium text-[#edf0ee]">{agent.name}</h3>
-                      <span className="text-xs text-[#8c9890] capitalize block mt-0.5">
+                      <h3 className="text-sm font-medium text-ink">{agent.name}</h3>
+                      <span className="text-xs text-ink-muted capitalize block mt-0.5">
                         {agent.role} specialist
                       </span>
                     </div>
@@ -628,22 +628,22 @@ export function AgentsSection() {
                   </span>
                 </div>
 
-                <p className="text-xs text-[#a1aaa4] leading-relaxed line-clamp-2 select-text">
+                <p className="text-xs text-ink-secondary leading-relaxed line-clamp-2 select-text">
                   {agent.description}
                 </p>
-                <dl className="text-xs text-[#a1aaa4] space-y-1.5 mt-3">
+                <dl className="text-xs text-ink-secondary space-y-1.5 mt-3">
                   <div className="flex gap-1.5">
                     <dt className="inline-flex items-start gap-1.5 shrink-0"><Shield aria-hidden="true" className="w-3.5 h-3.5" /> Background tools</dt>
-                    <dd className="text-[#edf0ee] break-words min-w-0">{agent.effectiveFleetTools ? agent.effectiveFleetTools.join(", ") || "None" : "—"}</dd>
+                    <dd className="text-ink break-words min-w-0">{agent.effectiveFleetTools ? agent.effectiveFleetTools.join(", ") || "None" : "—"}</dd>
                   </div>
                   <div className="flex gap-1.5"><dt>Daily schedule</dt>
-                    <dd className="text-[#edf0ee]">{agent.schedule ? `${agent.schedule.time} · ${agent.schedule.timeZone}` : "Off"}</dd>
+                    <dd className="text-ink">{agent.schedule ? `${agent.schedule.time} · ${agent.schedule.timeZone}` : "Off"}</dd>
                   </div>
-                  <div className="flex gap-1.5"><dt>Inference step limit</dt><dd className="text-[#edf0ee]">{agent.maxExecutionSteps ?? "—"}</dd></div>
+                  <div className="flex gap-1.5"><dt>Inference step limit</dt><dd className="text-ink">{agent.maxExecutionSteps ?? "—"}</dd></div>
                 </dl>
               </div>
 
-              <div className="border-t border-[#edf0ee]/[0.08] pt-3.5 mt-5 flex flex-wrap items-center gap-2">
+              <div className="border-t border-divider pt-3.5 mt-5 flex flex-wrap items-center gap-2">
                 {canManageFleet && <>
                   <button type="button" onClick={() => setRunAgent(agent)} disabled={!canRun} className={CONSOLE_BTN_PRIMARY}>
                     <Play aria-hidden="true" className="w-3.5 h-3.5" /> Run or schedule
@@ -680,19 +680,19 @@ export function AgentsSection() {
       {activeTab === "business" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           <div className={cn(CONSOLE_PANEL, "space-y-4")}>
-            <div className="flex items-center justify-between border-b border-[#edf0ee]/[0.08] pb-3">
+            <div className="flex items-center justify-between border-b border-divider pb-3">
               <div>
                 <h3 className={CONSOLE_SECTION_TITLE}>Business identity & guardrails</h3>
-                <p className="text-xs text-[#8c9890] mt-0.5">
+                <p className="text-xs text-ink-muted mt-0.5">
                   Source of truth injected into every receptionist & web chat reply
                 </p>
               </div>
-              {profileLoading && <RefreshCw className="w-4 h-4 text-[#8c9890] animate-spin" />}
+              {profileLoading && <RefreshCw className="w-4 h-4 text-ink-muted animate-spin" />}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[#a1aaa4] mb-1">Business name</label>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">Business name</label>
                 <input
                   type="text"
                   value={bizName}
@@ -702,7 +702,7 @@ export function AgentsSection() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#a1aaa4] mb-1">Industry / type</label>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">Industry / type</label>
                 <input
                   type="text"
                   value={bizType}
@@ -712,7 +712,7 @@ export function AgentsSection() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#a1aaa4] mb-1">Location / city</label>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">Location / city</label>
                 <input
                   type="text"
                   value={bizLocation}
@@ -722,7 +722,7 @@ export function AgentsSection() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#a1aaa4] mb-1">Timezone</label>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">Timezone</label>
                 <input
                   type="text"
                   value={bizTimezone}
@@ -734,7 +734,7 @@ export function AgentsSection() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#a1aaa4] mb-1">Overview description</label>
+              <label className="block text-xs font-medium text-ink-secondary mb-1">Overview description</label>
               <textarea
                 rows={2}
                 value={bizDescription}
@@ -745,7 +745,7 @@ export function AgentsSection() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#a1aaa4] mb-1">Cancellation & booking policy</label>
+              <label className="block text-xs font-medium text-ink-secondary mb-1">Cancellation & booking policy</label>
               <input
                 type="text"
                 value={bizCancellationPolicy}
@@ -756,7 +756,7 @@ export function AgentsSection() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#a1aaa4] mb-1">Custom receptionist instructions</label>
+              <label className="block text-xs font-medium text-ink-secondary mb-1">Custom receptionist instructions</label>
               <textarea
                 rows={3}
                 value={bizCustomInstructions}
@@ -767,7 +767,7 @@ export function AgentsSection() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#a1aaa4] mb-1">Human escalation rules</label>
+              <label className="block text-xs font-medium text-ink-secondary mb-1">Human escalation rules</label>
               <input
                 type="text"
                 value={bizHandoffRules}
@@ -782,8 +782,8 @@ export function AgentsSection() {
                 className={cn(
                   "rounded-lg border p-3 text-xs flex items-center gap-2",
                   profileMessage.type === "ok"
-                    ? "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#4cc38a]"
-                    : "bg-[#e5484d]/10 border-[#e5484d]/25 text-[#f28b8e]"
+                    ? "bg-selected/10 border-selected/25 text-selected"
+                    : "bg-state-error/10 border-state-error/25 text-state-error-ink"
                 )}
               >
                 {profileMessage.type === "err" && <AlertCircle className="w-3.5 h-3.5 shrink-0" />}
@@ -833,7 +833,7 @@ export function AgentsSection() {
               </div>
 
               {bizServices.length === 0 ? (
-                <p className="text-xs text-[#8c9890] py-2">
+                <p className="text-xs text-ink-muted py-2">
                   No verified services listed yet. Add services above so the AI never guesses pricing.
                 </p>
               ) : (
@@ -844,15 +844,15 @@ export function AgentsSection() {
                       className={cn(CONSOLE_SUBCARD, "px-3 py-2 flex items-center justify-between text-xs")}
                     >
                       <div>
-                        <span className="font-medium text-[#edf0ee]">{svc.name}</span>
-                        <span className="text-[#8c9890] ml-2">
+                        <span className="font-medium text-ink">{svc.name}</span>
+                        <span className="text-ink-muted ml-2">
                           {svc.priceEur !== undefined ? `€${svc.priceEur}` : "Custom"} · {svc.durationMinutes} min
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => setBizServices((prev) => prev.filter((_, i) => i !== idx))}
-                        className="text-[#8c9890] hover:text-[#f28b8e] p-1 cursor-pointer"
+                        className="text-ink-muted hover:text-state-error-ink p-1 cursor-pointer"
                         aria-label="Remove service"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -902,13 +902,13 @@ export function AgentsSection() {
                       className={cn(CONSOLE_SUBCARD, "p-3 flex items-start justify-between gap-2 text-xs")}
                     >
                       <div className="space-y-1">
-                        <p className="font-medium text-[#edf0ee]">{faq.question}</p>
-                        <p className="text-[#a1aaa4] leading-relaxed">{faq.answer}</p>
+                        <p className="font-medium text-ink">{faq.question}</p>
+                        <p className="text-ink-secondary leading-relaxed">{faq.answer}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => setBizFaqs((prev) => prev.filter((_, i) => i !== idx))}
-                        className="text-[#8c9890] hover:text-[#f28b8e] p-1 cursor-pointer shrink-0"
+                        className="text-ink-muted hover:text-state-error-ink p-1 cursor-pointer shrink-0"
                         aria-label="Remove FAQ"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -926,14 +926,14 @@ export function AgentsSection() {
       {activeTab === "memory" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
           <div className={cn(CONSOLE_PANEL, "space-y-4")}>
-            <h3 className={cn(CONSOLE_SECTION_TITLE, "flex items-center gap-2 pb-3 border-b border-[#edf0ee]/[0.08]")}>
-              <Plus className="w-4 h-4 text-[#34d399]" />
+            <h3 className={cn(CONSOLE_SECTION_TITLE, "flex items-center gap-2 pb-3 border-b border-divider")}>
+              <Plus className="w-4 h-4 text-action-hover" />
               <span>Write memory entry</span>
             </h3>
 
             <div className="space-y-3.5">
               <div>
-                <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">Target customer</label>
+                <label className="block text-xs font-medium text-ink-secondary mb-1.5">Target customer</label>
                 <select
                   value={newLead}
                   onChange={(e) => setNewLead(e.target.value)}
@@ -952,7 +952,7 @@ export function AgentsSection() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">Memory key</label>
+                <label className="block text-xs font-medium text-ink-secondary mb-1.5">Memory key</label>
                 <input
                   type="text"
                   value={newKey}
@@ -963,7 +963,7 @@ export function AgentsSection() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">Value</label>
+                <label className="block text-xs font-medium text-ink-secondary mb-1.5">Value</label>
                 <input
                   type="text"
                   value={newValue}
@@ -986,9 +986,9 @@ export function AgentsSection() {
           </div>
 
           <div className={cn(CONSOLE_PANEL, "lg:col-span-2 space-y-4 min-h-[380px]")}>
-            <div className="flex items-center justify-between border-b border-[#edf0ee]/[0.08] pb-3">
+            <div className="flex items-center justify-between border-b border-divider pb-3">
               <h3 className={cn(CONSOLE_SECTION_TITLE, "flex items-center gap-2")}>
-                <Database className="w-4 h-4 text-[#a1aaa4]" />
+                <Database className="w-4 h-4 text-ink-secondary" />
                 <span>Shared cognitive records</span>
               </h3>
 
@@ -1006,9 +1006,9 @@ export function AgentsSection() {
 
             {memories.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
-                <Database className="w-7 h-7 text-[#8c9890] mb-3" />
-                <p className="text-sm font-medium text-[#edf0ee]">No records stored</p>
-                <p className="text-xs text-[#8c9890] mt-1 max-w-xs leading-relaxed">
+                <Database className="w-7 h-7 text-ink-muted mb-3" />
+                <p className="text-sm font-medium text-ink">No records stored</p>
+                <p className="text-xs text-ink-muted mt-1 max-w-xs leading-relaxed">
                   Specialist agents save customer preferences automatically during live conversations or manually here.
                 </p>
               </div>
@@ -1016,24 +1016,24 @@ export function AgentsSection() {
               <div className="overflow-x-auto select-text">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#edf0ee]/[0.08] text-[#8c9890] select-none">
+                    <tr className="border-b border-divider text-ink-muted select-none">
                       <th className="py-2.5 font-medium pl-2">Customer</th>
                       <th className="py-2.5 font-medium">Key</th>
                       <th className="py-2.5 font-medium">Value</th>
                       <th className="py-2.5 font-medium text-right pr-2">Linked agent</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#edf0ee]/[0.06]">
+                  <tbody className="divide-y divide-divider">
                     {memories.map((mem) => (
                       <tr key={mem.id} className={CONSOLE_ROW}>
-                        <td className="py-3 font-medium text-[#edf0ee] pl-2">
+                        <td className="py-3 font-medium text-ink pl-2">
                           <div className="flex items-center gap-2">
-                            <User className="w-3.5 h-3.5 text-[#8c9890]" />
+                            <User className="w-3.5 h-3.5 text-ink-muted" />
                             <span>{resolveLeadLabel(mem.leadId)}</span>
                           </div>
                         </td>
-                        <td className="py-3 text-[#4cc38a] font-mono text-[11px]">{mem.key}</td>
-                        <td className="py-3 text-[#a1aaa4] select-all">{mem.value}</td>
+                        <td className="py-3 text-selected font-mono text-[11px]">{mem.key}</td>
+                        <td className="py-3 text-ink-secondary select-all">{mem.value}</td>
                         <td className="py-3 text-right pr-2 select-none">
                           <span className={CONSOLE_BADGE_MUTED}>
                             {mem.key.includes("time") || mem.key.includes("slot")
@@ -1059,7 +1059,7 @@ export function AgentsSection() {
           <div className={cn(CONSOLE_PANEL, "space-y-4 select-none")}>
             <div>
               <h3 className={CONSOLE_SECTION_TITLE}>Live pipeline trace sandbox</h3>
-              <p className="text-xs text-[#8c9890] mt-1 leading-relaxed">
+              <p className="text-xs text-ink-muted mt-1 leading-relaxed">
                 Runs your real Context Assembler, CRM 360 Dossier, Hybrid RAG retrieval, and LLM tool calls end-to-end.
               </p>
             </div>
@@ -1128,12 +1128,12 @@ export function AgentsSection() {
             </div>
 
             {simFinalResponse && (
-              <div className="border-t border-[#edf0ee]/[0.08] pt-4 space-y-2 select-text">
-                <span className="text-xs font-medium text-[#4cc38a] flex items-center gap-1.5 select-none">
+              <div className="border-t border-divider pt-4 space-y-2 select-text">
+                <span className="text-xs font-medium text-selected flex items-center gap-1.5 select-none">
                   <MessageSquare className="w-3.5 h-3.5" />
                   <span>Live assistant output</span>
                 </span>
-                <p className={cn(CONSOLE_SUBCARD, "p-3.5 text-xs text-[#edf0ee] leading-relaxed select-text whitespace-pre-wrap")}>
+                <p className={cn(CONSOLE_SUBCARD, "p-3.5 text-xs text-ink leading-relaxed select-text whitespace-pre-wrap")}>
                   {simFinalResponse}
                 </p>
               </div>
@@ -1141,16 +1141,16 @@ export function AgentsSection() {
           </div>
 
           <div className={cn(CONSOLE_PANEL, "flex flex-col min-h-[460px]")}>
-            <div className="text-xs font-medium text-[#edf0ee] flex items-center gap-2 border-b border-[#edf0ee]/[0.08] pb-3">
-              <RefreshCw className={cn("w-3.5 h-3.5 text-[#a1aaa4]", isSimulating && "animate-spin text-[#34d399]")} />
+            <div className="text-xs font-medium text-ink flex items-center gap-2 border-b border-divider pb-3">
+              <RefreshCw className={cn("w-3.5 h-3.5 text-ink-secondary", isSimulating && "animate-spin text-action-hover")} />
               <span>Pipeline execution trace</span>
             </div>
 
             {simulationLogs.length === 0 ? (
               <div className="flex-1 flex flex-col items-center justify-center py-20 text-center">
-                <Play className="w-7 h-7 text-[#8c9890] mb-3" />
-                <p className="text-sm font-medium text-[#edf0ee]">Awaiting execution trace</p>
-                <p className="text-xs text-[#8c9890] mt-1 max-w-[260px] leading-relaxed">
+                <Play className="w-7 h-7 text-ink-muted mb-3" />
+                <p className="text-sm font-medium text-ink">Awaiting execution trace</p>
+                <p className="text-xs text-ink-muted mt-1 max-w-[260px] leading-relaxed">
                   Context sources, RAG hits, tool executions, and LLM latency will stream here from /api/ai/sandbox.
                 </p>
               </div>
@@ -1166,12 +1166,12 @@ export function AgentsSection() {
                     )}
                   >
                     <div className="flex items-center gap-2 select-none">
-                      <span className="font-mono text-[11px] text-[#edf0ee] bg-[#19201d] border border-[#edf0ee]/[0.08] rounded px-1.5 py-0.5">
+                      <span className="font-mono text-[11px] text-ink bg-raised border border-divider rounded px-1.5 py-0.5">
                         {log.agent}
                       </span>
-                      <span className="text-xs text-[#8c9890]">{log.action}</span>
+                      <span className="text-xs text-ink-muted">{log.action}</span>
                     </div>
-                    <p className="text-xs text-[#a1aaa4] select-text">{log.detail}</p>
+                    <p className="text-xs text-ink-secondary select-text">{log.detail}</p>
                   </div>
                 ))}
               </div>
@@ -1187,33 +1187,33 @@ export function AgentsSection() {
             agentId={historyAgentId} setAgentId={setHistoryAgentId} refresh={fleet.refresh} />
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className={CONSOLE_PANEL}>
-              <span className="text-xs text-[#8c9890]">AI traces recorded</span>
-              <p className="text-2xl font-semibold text-[#edf0ee] mt-2 tabular-nums">
+              <span className="text-xs text-ink-muted">AI traces recorded</span>
+              <p className="text-2xl font-semibold text-ink mt-2 tabular-nums">
                 {fleetAnalytics?.totalExecutions ?? executionHistory.length}
               </p>
             </div>
             <div className={CONSOLE_PANEL}>
-              <span className="text-xs text-[#8c9890]">Human handoffs</span>
-              <p className="text-2xl font-semibold text-[#edf0ee] mt-2 tabular-nums">
+              <span className="text-xs text-ink-muted">Human handoffs</span>
+              <p className="text-2xl font-semibold text-ink mt-2 tabular-nums">
                 {fleetAnalytics?.handoffCount ?? 0}
               </p>
             </div>
             <div className={CONSOLE_PANEL}>
-              <span className="text-xs text-[#8c9890]">Avg latency</span>
-              <p className="text-2xl font-semibold text-[#edf0ee] mt-2 tabular-nums">
+              <span className="text-xs text-ink-muted">Avg latency</span>
+              <p className="text-2xl font-semibold text-ink mt-2 tabular-nums">
                 {fleetAnalytics?.avgLatencyMs ?? 0}ms
               </p>
             </div>
             <div className={CONSOLE_PANEL}>
-              <span className="text-xs text-[#8c9890]">Est. model cost</span>
-              <p className="text-2xl font-semibold text-[#4cc38a] mt-2 tabular-nums">
+              <span className="text-xs text-ink-muted">Est. model cost</span>
+              <p className="text-2xl font-semibold text-selected mt-2 tabular-nums">
                 ${(fleetAnalytics?.totalCostUsd ?? 0).toFixed(4)}
               </p>
             </div>
           </div>
 
           <div className={CONSOLE_PANEL}>
-            <div className="flex items-center justify-between border-b border-[#edf0ee]/[0.08] pb-3 mb-4">
+            <div className="flex items-center justify-between border-b border-divider pb-3 mb-4">
               <h3 className={CONSOLE_SECTION_TITLE}>Recent AI traces</h3>
               <button
                 type="button"
@@ -1227,14 +1227,14 @@ export function AgentsSection() {
             </div>
 
             {executionHistory.length === 0 ? (
-              <p className="text-xs text-[#8c9890] py-8 text-center">
+              <p className="text-xs text-ink-muted py-8 text-center">
                 No AI fleet executions recorded yet in this workspace.
               </p>
             ) : (
               <div className="overflow-x-auto select-text">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#edf0ee]/[0.08] text-[#8c9890]">
+                    <tr className="border-b border-divider text-ink-muted">
                       <th className="py-2 font-medium">Agent / Role</th>
                       <th className="py-2 font-medium">Channel</th>
                       <th className="py-2 font-medium">Provider</th>
@@ -1243,21 +1243,21 @@ export function AgentsSection() {
                       <th className="py-2 font-medium">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#edf0ee]/[0.06]">
+                  <tbody className="divide-y divide-divider">
                     {executionHistory.map((item) => (
                       <tr key={item.id} className={CONSOLE_ROW}>
-                        <td className="py-2.5 text-[#edf0ee]">
+                        <td className="py-2.5 text-ink">
                           <span className="font-medium">{item.agentName || item.intent}</span>
                           {item.delegatedFromRole && (
-                            <span className="block text-[10px] text-[#8c9890]">
+                            <span className="block text-[10px] text-ink-muted">
                               routed from {item.delegatedFromRole}
                             </span>
                           )}
                         </td>
-                        <td className="py-2.5 text-[#a1aaa4]">{item.channel}</td>
-                        <td className="py-2.5 text-[#a1aaa4] font-mono text-[11px]">{item.provider}</td>
-                        <td className="py-2.5 text-[#a1aaa4] tabular-nums">{item.hopCount}</td>
-                        <td className="py-2.5 text-[#4cc38a] font-mono text-[11px]">
+                        <td className="py-2.5 text-ink-secondary">{item.channel}</td>
+                        <td className="py-2.5 text-ink-secondary font-mono text-[11px]">{item.provider}</td>
+                        <td className="py-2.5 text-ink-secondary tabular-nums">{item.hopCount}</td>
+                        <td className="py-2.5 text-selected font-mono text-[11px]">
                           ${item.estimatedCostUsd.toFixed(5)}
                         </td>
                         <td className="py-2.5">
@@ -1278,15 +1278,15 @@ export function AgentsSection() {
       {/* 5. AGENT TUNE MODAL */}
       {editingAgent && (
         <div className="fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#121715] border border-[#edf0ee]/[0.12] rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl flex flex-col">
-            <div className="px-6 py-4 border-b border-[#edf0ee]/[0.08] flex items-center justify-between gap-4">
+          <div className="bg-surface border border-divider/[0.12] rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl flex flex-col">
+            <div className="px-6 py-4 border-b border-divider flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#34d399]">
+                <div className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-action-hover">
                   <Bot className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-[#edf0ee]">Configure: {editingAgent.name}</h3>
-                  <p className="text-xs text-[#8c9890] mt-0.5 font-mono">role:{editingAgent.role}</p>
+                  <h3 className="text-sm font-semibold text-ink">Configure: {editingAgent.name}</h3>
+                  <p className="text-xs text-ink-muted mt-0.5 font-mono">role:{editingAgent.role}</p>
                 </div>
               </div>
 
@@ -1295,7 +1295,7 @@ export function AgentsSection() {
                   type="button"
                   onClick={() => setEditingAgent(null)}
                   disabled={editBusy}
-                  className="p-1 rounded-md text-[#8c9890] hover:text-[#edf0ee] hover:bg-[#19201d] cursor-pointer disabled:opacity-45"
+                  className="p-1 rounded-md text-ink-muted hover:text-ink hover:bg-raised cursor-pointer disabled:opacity-45"
                   aria-label="Close modal"
                 >
                   <X className="w-4 h-4" />
@@ -1305,14 +1305,14 @@ export function AgentsSection() {
 
             <div className="p-6 space-y-4 max-h-[420px] overflow-y-auto console-scroll">
               <div>
-                <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">Description</label>
-                <p className={cn(CONSOLE_SUBCARD, "text-xs text-[#a1aaa4] leading-relaxed select-text p-3")}>
+                <label className="block text-xs font-medium text-ink-secondary mb-1.5">Description</label>
+                <p className={cn(CONSOLE_SUBCARD, "text-xs text-ink-secondary leading-relaxed select-text p-3")}>
                   {editingAgent.description}
                 </p>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">System instruction prompt</label>
+                <label className="block text-xs font-medium text-ink-secondary mb-1.5">System instruction prompt</label>
                 <textarea
                   value={editPrompt}
                   onChange={(e) => setEditPrompt(e.target.value)}
@@ -1323,7 +1323,7 @@ export function AgentsSection() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#a1aaa4] mb-2">Access permissions</label>
+                <label className="block text-xs font-medium text-ink-secondary mb-2">Access permissions</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {[
                     { key: "read_crm", label: "Read customer CRM" },
@@ -1340,8 +1340,8 @@ export function AgentsSection() {
                         className={cn(
                           "flex items-center justify-between px-3 py-2.5 rounded-lg border text-left text-xs font-medium transition-colors cursor-pointer",
                           hasPerm
-                            ? "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#edf0ee]"
-                            : "bg-[#0d1210] border-[#edf0ee]/[0.08] text-[#a1aaa4] hover:bg-[#19201d]"
+                            ? "bg-selected/10 border-selected/25 text-ink"
+                            : "bg-surface border-divider text-ink-secondary hover:bg-raised"
                         )}
                       >
                         <span>{item.label}</span>
@@ -1349,8 +1349,8 @@ export function AgentsSection() {
                           className={cn(
                             "w-4 h-4 rounded border flex items-center justify-center shrink-0",
                             hasPerm
-                              ? "bg-[#34d399] border-[#34d399] text-[#080a09]"
-                              : "border-[#edf0ee]/20 bg-[#121715]"
+                              ? "bg-action-hover border-action-hover text-on-action"
+                              : "border-divider/20 bg-surface"
                           )}
                         >
                           {hasPerm && <Check className="w-3 h-3 stroke-[3]" />}
@@ -1363,7 +1363,7 @@ export function AgentsSection() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#a1aaa4] mb-1">Knowledge scope tags</label>
+                  <label className="block text-xs font-medium text-ink-secondary mb-1">Knowledge scope tags</label>
                   <input
                     type="text"
                     value={editKnowledgeCats}
@@ -1373,7 +1373,7 @@ export function AgentsSection() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#a1aaa4] mb-1">Allowed handoff roles</label>
+                  <label className="block text-xs font-medium text-ink-secondary mb-1">Allowed handoff roles</label>
                   <input
                     type="text"
                     value={editHandoffRoles}
@@ -1384,16 +1384,16 @@ export function AgentsSection() {
                 </div>
               </div>
 
-              <label className="flex items-center justify-between rounded-lg border border-[#edf0ee]/[0.08] bg-[#0d1210] px-3 py-2.5 text-xs text-[#edf0ee] cursor-pointer">
+              <label className="flex items-center justify-between rounded-lg border border-divider bg-surface px-3 py-2.5 text-xs text-ink cursor-pointer">
                 <span>Require human approval</span>
                 <input
                   type="checkbox"
                   checked={editRequireApproval}
                   onChange={(e) => setEditRequireApproval(e.target.checked)}
-                  className="accent-[#34d399]"
+                  className="accent-action-hover"
                 />
               </label>
-              <label className="block space-y-1 text-xs text-[#a1aaa4]">
+              <label className="block space-y-1 text-xs text-ink-secondary">
                 <span>Maximum inference steps</span>
                 <select className={cn(CONSOLE_INPUT, "block px-3 py-2")} value={editExecutionSteps}
                   onChange={(event) => setEditExecutionSteps(Number(event.target.value))}>
@@ -1401,25 +1401,25 @@ export function AgentsSection() {
                 </select>
               </label>
               <fieldset className={cn(CONSOLE_SUBCARD, "p-3 space-y-3")}>
-                <legend className="text-xs font-medium text-[#edf0ee] px-1">Recurring execution</legend>
-                <label className="flex items-center gap-2 text-xs text-[#edf0ee]">
-                  <input type="checkbox" checked={editScheduleOn} onChange={(event) => setEditScheduleOn(event.target.checked)} className="accent-[#34d399]" />
+                <legend className="text-xs font-medium text-ink px-1">Recurring execution</legend>
+                <label className="flex items-center gap-2 text-xs text-ink">
+                  <input type="checkbox" checked={editScheduleOn} onChange={(event) => setEditScheduleOn(event.target.checked)} className="accent-action-hover" />
                   Run daily
                 </label>
                 {editScheduleOn && <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <label className="block space-y-1 text-xs text-[#a1aaa4]">
+                    <label className="block space-y-1 text-xs text-ink-secondary">
                       <span>Local time</span>
                       <input type="time" value={editScheduleTime} onChange={(event) => setEditScheduleTime(event.target.value)}
                         className={cn(CONSOLE_INPUT, "block w-full px-3 py-2 [color-scheme:dark]")} />
                     </label>
-                    <label className="block space-y-1 text-xs text-[#a1aaa4]">
+                    <label className="block space-y-1 text-xs text-ink-secondary">
                       <span>Timezone</span>
                       <input type="text" value={editScheduleTimeZone} onChange={(event) => setEditScheduleTimeZone(event.target.value)}
                         placeholder="Asia/Kolkata" maxLength={100} className={cn(CONSOLE_INPUT, "block w-full px-3 py-2")} />
                     </label>
                   </div>
-                  <label className="block space-y-1 text-xs text-[#a1aaa4]">
+                  <label className="block space-y-1 text-xs text-ink-secondary">
                     <span>Daily task instructions</span>
                     <textarea value={editScheduleMessage} onChange={(event) => setEditScheduleMessage(event.target.value)}
                       className={cn(CONSOLE_INPUT, "block w-full px-3 py-2")} rows={3} maxLength={4000} />
@@ -1428,8 +1428,8 @@ export function AgentsSection() {
               </fieldset>
             </div>
 
-            {editError && <p className="text-xs text-[#f28b8e] px-6 pb-2" role="alert">{editError}</p>}
-            <div className="px-6 py-4 bg-[#0c100e] border-t border-[#edf0ee]/[0.08] flex flex-wrap items-center justify-between gap-2.5">
+            {editError && <p className="text-xs text-state-error-ink px-6 pb-2" role="alert">{editError}</p>}
+            <div className="px-6 py-4 bg-canvas-alt border-t border-divider flex flex-wrap items-center justify-between gap-2.5">
               <button
                 type="button"
                 onClick={() => void handleDeleteAgent()}
@@ -1468,14 +1468,14 @@ export function AgentsSection() {
         <div className="fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <form
             onSubmit={handleCreateAgent}
-            className="bg-[#121715] border border-[#edf0ee]/[0.12] rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl"
+            className="bg-surface border border-divider/[0.12] rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl"
           >
-            <div className="px-6 py-4 border-b border-[#edf0ee]/[0.08] flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-[#edf0ee]">Create specialist AI agent</h3>
+            <div className="px-6 py-4 border-b border-divider flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-ink">Create specialist AI agent</h3>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="p-1 text-[#8c9890] hover:text-[#edf0ee] cursor-pointer"
+                className="p-1 text-ink-muted hover:text-ink cursor-pointer"
                 aria-label="Close modal"
               >
                 <X className="w-4 h-4" />
@@ -1483,13 +1483,13 @@ export function AgentsSection() {
             </div>
             <div className="p-6 space-y-4">
               {createError && (
-                <div className="rounded-lg border border-[#e5484d]/30 bg-[#e5484d]/10 p-3 text-xs text-[#f28b8e]">
+                <div className="rounded-lg border border-state-error/30 bg-state-error/10 p-3 text-xs text-state-error-ink">
                   {createError}
                 </div>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#a1aaa4] mb-1">Agent name</label>
+                  <label className="block text-xs font-medium text-ink-secondary mb-1">Agent name</label>
                   <input
                     type="text"
                     required
@@ -1500,7 +1500,7 @@ export function AgentsSection() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#a1aaa4] mb-1">Specialist role</label>
+                  <label className="block text-xs font-medium text-ink-secondary mb-1">Specialist role</label>
                   <select
                     value={createRole}
                     onChange={(e) => setCreateRole(e.target.value as AgentRole)}
@@ -1518,7 +1518,7 @@ export function AgentsSection() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#a1aaa4] mb-1">Description</label>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">Description</label>
                 <input
                   type="text"
                   value={createDesc}
@@ -1528,7 +1528,7 @@ export function AgentsSection() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#a1aaa4] mb-1">System prompt</label>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">System prompt</label>
                 <textarea
                   rows={3}
                   value={createPrompt}
@@ -1538,7 +1538,7 @@ export function AgentsSection() {
                 />
               </div>
             </div>
-            <div className="px-6 py-4 bg-[#0c100e] border-t border-[#edf0ee]/[0.08] flex justify-end gap-2.5">
+            <div className="px-6 py-4 bg-canvas-alt border-t border-divider flex justify-end gap-2.5">
               <button type="button" onClick={() => setCreateOpen(false)} disabled={createBusy}
                 className={cn(CONSOLE_BTN_GHOST, "disabled:opacity-45 disabled:cursor-not-allowed")}>
                 Cancel

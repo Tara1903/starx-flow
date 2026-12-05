@@ -321,7 +321,7 @@ export function VoiceSection() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h2 className={CONSOLE_HEADING}>Voice console</h2>
-          <p className="text-xs text-[#8c9890] mt-1">
+          <p className="text-xs text-ink-muted mt-1">
             Review recorded call logs, inspect transcripts, and simulate inbound voice workflows.
           </p>
         </div>
@@ -338,20 +338,20 @@ export function VoiceSection() {
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className={cn(CONSOLE_PANEL, "flex flex-col justify-between")}>
-          <span className="text-xs font-medium text-[#8c9890]">Voice calls logged</span>
+          <span className="text-xs font-medium text-ink-muted">Voice calls logged</span>
           <div className="flex items-baseline justify-between gap-2 mt-3 tabular-nums">
-            <span className="text-2xl font-semibold text-[#edf0ee]">{totalCallsCount}</span>
-            <span className="text-xs text-[#a1aaa4]">
+            <span className="text-2xl font-semibold text-ink">{totalCallsCount}</span>
+            <span className="text-xs text-ink-secondary">
               {completedCallsCount} answered / {missedCallsCount} missed
             </span>
           </div>
         </div>
 
         <div className={cn(CONSOLE_PANEL, "flex flex-col justify-between")}>
-          <span className="text-xs font-medium text-[#8c9890]">Average duration</span>
+          <span className="text-xs font-medium text-ink-muted">Average duration</span>
           <div className="flex items-baseline justify-between gap-2 mt-3 tabular-nums">
-            <span className="text-2xl font-semibold text-[#edf0ee]">{formatDuration(avgDuration)}</span>
-            <span className="text-xs text-[#a1aaa4] inline-flex items-center gap-1">
+            <span className="text-2xl font-semibold text-ink">{formatDuration(avgDuration)}</span>
+            <span className="text-xs text-ink-secondary inline-flex items-center gap-1">
               <Clock className="w-3 h-3" />
               Across {totalCallsCount} calls
             </span>
@@ -359,20 +359,20 @@ export function VoiceSection() {
         </div>
 
         <div className={cn(CONSOLE_PANEL, "flex flex-col justify-between")}>
-          <span className="text-xs font-medium text-[#8c9890]">AI answer rate</span>
+          <span className="text-xs font-medium text-ink-muted">AI answer rate</span>
           <div className="flex items-baseline justify-between gap-2 mt-3 tabular-nums">
-            <span className="text-2xl font-semibold text-[#edf0ee]">{aiResolutionPct}%</span>
-            <span className="text-xs text-[#4cc38a]">
+            <span className="text-2xl font-semibold text-ink">{aiResolutionPct}%</span>
+            <span className="text-xs text-selected">
               {completedCallsCount} of {totalCallsCount} resolved
             </span>
           </div>
         </div>
 
         <div className={cn(CONSOLE_PANEL, "flex flex-col justify-between")}>
-          <span className="text-xs font-medium text-[#8c9890]">Positive sentiment</span>
+          <span className="text-xs font-medium text-ink-muted">Positive sentiment</span>
           <div className="flex items-baseline justify-between gap-2 mt-3 tabular-nums">
-            <span className="text-2xl font-semibold text-[#edf0ee]">{sentimentPct}%</span>
-            <span className="text-xs text-[#a1aaa4]">{positiveSentimentCount} calls</span>
+            <span className="text-2xl font-semibold text-ink">{sentimentPct}%</span>
+            <span className="text-xs text-ink-secondary">{positiveSentimentCount} calls</span>
           </div>
         </div>
       </div>
@@ -383,7 +383,7 @@ export function VoiceSection() {
         <div className="xl:col-span-5 flex flex-col space-y-4">
           <div className={cn(CONSOLE_PANEL, "space-y-3")}>
             <div className="relative">
-              <Search className="w-4 h-4 text-[#8c9890] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search phone, transcripts, or summary..."
@@ -397,7 +397,7 @@ export function VoiceSection() {
               <select
                 value={directionFilter}
                 onChange={(e: any) => setDirectionFilter(e.target.value)}
-                className={cn(CONSOLE_INPUT, "px-2.5 py-1.5 text-xs text-[#a1aaa4]")}
+                className={cn(CONSOLE_INPUT, "px-2.5 py-1.5 text-xs text-ink-secondary")}
               >
                 <option value="all">All directions</option>
                 <option value="inbound">Inbound</option>
@@ -407,7 +407,7 @@ export function VoiceSection() {
               <select
                 value={statusFilter}
                 onChange={(e: any) => setStatusFilter(e.target.value)}
-                className={cn(CONSOLE_INPUT, "px-2.5 py-1.5 text-xs text-[#a1aaa4]")}
+                className={cn(CONSOLE_INPUT, "px-2.5 py-1.5 text-xs text-ink-secondary")}
               >
                 <option value="all">All statuses</option>
                 <option value="completed">Completed</option>
@@ -417,7 +417,7 @@ export function VoiceSection() {
               <select
                 value={sentimentFilter}
                 onChange={(e: any) => setSentimentFilter(e.target.value)}
-                className={cn(CONSOLE_INPUT, "px-2.5 py-1.5 text-xs text-[#a1aaa4]")}
+                className={cn(CONSOLE_INPUT, "px-2.5 py-1.5 text-xs text-ink-secondary")}
               >
                 <option value="all">All sentiments</option>
                 <option value="positive">Positive</option>
@@ -429,8 +429,8 @@ export function VoiceSection() {
 
           <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1 console-scroll">
             {filteredCalls.length === 0 ? (
-              <div className={cn(CONSOLE_PANEL, "p-8 text-center text-[#8c9890]")}>
-                <AlertCircle className="w-6 h-6 text-[#8c9890] mx-auto mb-2" />
+              <div className={cn(CONSOLE_PANEL, "p-8 text-center text-ink-muted")}>
+                <AlertCircle className="w-6 h-6 text-ink-muted mx-auto mb-2" />
                 <span className="text-xs">No calls match your filter settings</span>
               </div>
             ) : (
@@ -444,37 +444,37 @@ export function VoiceSection() {
                     className={cn(
                       "w-full text-left p-4 rounded-xl border transition-colors cursor-pointer relative",
                       isActive
-                        ? "bg-[#19201d] border-[#34d399]/35"
-                        : "bg-[#121715] border-[#edf0ee]/[0.08] hover:bg-[#19201d]/70"
+                        ? "bg-raised border-action-hover/35"
+                        : "bg-surface border-divider hover:bg-raised/70"
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-[#0d1210] border border-[#edf0ee]/[0.08] flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-surface border border-divider flex items-center justify-center shrink-0">
                           {call.status === "missed" ? (
-                            <PhoneMissed className="w-3.5 h-3.5 text-[#f28b8e]" />
+                            <PhoneMissed className="w-3.5 h-3.5 text-state-error-ink" />
                           ) : call.direction === "inbound" ? (
-                            <PhoneIncoming className="w-3.5 h-3.5 text-[#34d399]" />
+                            <PhoneIncoming className="w-3.5 h-3.5 text-action-hover" />
                           ) : (
-                            <PhoneOutgoing className="w-3.5 h-3.5 text-[#a1aaa4]" />
+                            <PhoneOutgoing className="w-3.5 h-3.5 text-ink-secondary" />
                           )}
                         </div>
                         <div className="min-w-0">
-                          <h4 className="text-xs font-medium text-[#edf0ee] truncate">{call.customerName}</h4>
-                          <span className="text-[11px] font-mono text-[#8c9890]">{call.customerPhone}</span>
+                          <h4 className="text-xs font-medium text-ink truncate">{call.customerName}</h4>
+                          <span className="text-[11px] font-mono text-ink-muted">{call.customerPhone}</span>
                         </div>
                       </div>
-                      <span className="text-[11px] font-mono text-[#8c9890] tabular-nums shrink-0">
+                      <span className="text-[11px] font-mono text-ink-muted tabular-nums shrink-0">
                         {new Date(call.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                       </span>
                     </div>
 
-                    <p className="text-xs text-[#a1aaa4] line-clamp-2 mt-2.5 leading-relaxed">
+                    <p className="text-xs text-ink-secondary line-clamp-2 mt-2.5 leading-relaxed">
                       {call.summary || "No call summary generated yet."}
                     </p>
 
-                    <div className="flex items-center gap-2 mt-3 pt-2.5 border-t border-[#edf0ee]/[0.06] tabular-nums">
-                      <span className="text-xs text-[#8c9890]">
+                    <div className="flex items-center gap-2 mt-3 pt-2.5 border-t border-divider tabular-nums">
+                      <span className="text-xs text-ink-muted">
                         {call.status === "missed" ? "Missed call" : formatDuration(call.durationSeconds)}
                       </span>
                       <span className={cn(getSentimentBadgeClass(call.sentiment), "capitalize")}>
@@ -492,14 +492,14 @@ export function VoiceSection() {
         <div className="xl:col-span-7">
           {selectedCall ? (
             <div className={cn(CONSOLE_PANEL, "p-6 space-y-6")}>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#edf0ee]/[0.08]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-divider">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#edf0ee] text-sm font-medium">
+                  <div className="w-10 h-10 rounded-full bg-raised border border-divider flex items-center justify-center text-ink text-sm font-medium">
                     {selectedCall.customerName.charAt(0)}
                   </div>
                   <div>
                     <h3 className={CONSOLE_SECTION_TITLE}>{selectedCall.customerName}</h3>
-                    <p className="text-xs text-[#8c9890] font-mono mt-0.5 tabular-nums">
+                    <p className="text-xs text-ink-muted font-mono mt-0.5 tabular-nums">
                       {selectedCall.customerPhone} · {new Date(selectedCall.createdAt).toLocaleString()}
                     </p>
                   </div>
@@ -516,11 +516,11 @@ export function VoiceSection() {
               </div>
 
               <div className={cn(CONSOLE_SUBCARD, "p-4 space-y-2")}>
-                <div className="flex items-center gap-1.5 text-[#a1aaa4] font-medium text-xs">
-                  <Brain className="w-3.5 h-3.5 text-[#34d399]" />
+                <div className="flex items-center gap-1.5 text-ink-secondary font-medium text-xs">
+                  <Brain className="w-3.5 h-3.5 text-action-hover" />
                   <span>Call summary</span>
                 </div>
-                <p className="text-xs text-[#edf0ee] leading-relaxed">
+                <p className="text-xs text-ink leading-relaxed">
                   {selectedCall.summary || "No summary available."}
                 </p>
               </div>
@@ -541,7 +541,7 @@ export function VoiceSection() {
                           style={{ height: `${height}%` }}
                           className={cn(
                             "flex-1 rounded-full transition-colors duration-200",
-                            isPast ? "bg-[#34d399]" : "bg-[#19201d]"
+                            isPast ? "bg-action-hover" : "bg-raised"
                           )}
                         />
                       );
@@ -553,7 +553,7 @@ export function VoiceSection() {
                       type="button"
                       onClick={togglePlayback}
                       aria-label={isPlaying ? "Pause playback" : "Play recording"}
-                      className="w-8 h-8 rounded-full bg-[#edf0ee] hover:bg-white text-[#080a09] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                      className="w-8 h-8 rounded-full bg-ink hover:bg-white text-on-action flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                     >
                       {isPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current ml-0.5" />}
                     </button>
@@ -564,10 +564,10 @@ export function VoiceSection() {
                       max="100"
                       value={playbackProgress}
                       onChange={handleSeek}
-                      className="w-full accent-[#34d399] bg-[#19201d] h-1 rounded-lg cursor-pointer"
+                      className="w-full accent-action-hover bg-raised h-1 rounded-lg cursor-pointer"
                     />
 
-                    <span className="text-[11px] font-mono text-[#a1aaa4] w-16 text-right tabular-nums">
+                    <span className="text-[11px] font-mono text-ink-secondary w-16 text-right tabular-nums">
                       {currentTime} / {formatDuration(selectedCall.durationSeconds).replace("m ", ":").replace("s", "")}
                     </span>
                   </div>
@@ -575,16 +575,16 @@ export function VoiceSection() {
               )}
 
               <div className="space-y-3">
-                <div className="flex items-center justify-between text-xs pb-2 border-b border-[#edf0ee]/[0.06]">
-                  <span className="flex items-center gap-1.5 text-[#a1aaa4] font-medium">
+                <div className="flex items-center justify-between text-xs pb-2 border-b border-divider">
+                  <span className="flex items-center gap-1.5 text-ink-secondary font-medium">
                     <Volume2 className="w-3.5 h-3.5" />
                     <span>Transcription timeline</span>
                   </span>
-                  <span className="text-xs text-[#8c9890]">Click any line to seek</span>
+                  <span className="text-xs text-ink-muted">Click any line to seek</span>
                 </div>
 
                 {selectedCall.transcription.length === 0 ? (
-                  <p className="text-xs text-[#8c9890] py-4 text-center">No audio recorded or transcribed for this call.</p>
+                  <p className="text-xs text-ink-muted py-4 text-center">No audio recorded or transcribed for this call.</p>
                 ) : (
                   <div className="space-y-2.5 max-h-[300px] overflow-y-auto pr-1 console-scroll">
                     {selectedCall.transcription.map((line, idx) => {
@@ -594,27 +594,27 @@ export function VoiceSection() {
                           type="button"
                           key={idx}
                           onClick={() => handleTranscriptLineClick(line.timestamp)}
-                          className="w-full text-left flex gap-3 p-2.5 rounded-lg bg-[#0d1210] hover:bg-[#19201d] border border-[#edf0ee]/[0.06] transition-colors cursor-pointer"
+                          className="w-full text-left flex gap-3 p-2.5 rounded-lg bg-surface hover:bg-raised border border-divider transition-colors cursor-pointer"
                         >
                           <div
                             className={cn(
                               "w-6 h-6 rounded-md flex items-center justify-center shrink-0 text-[10px] font-mono border",
                               isAgent
-                                ? "bg-[#19201d] border-[#34d399]/25 text-[#34d399]"
-                                : "bg-[#19201d] border-[#edf0ee]/15 text-[#edf0ee]"
+                                ? "bg-raised border-action-hover/25 text-action-hover"
+                                : "bg-raised border-divider/15 text-ink"
                             )}
                           >
                             {isAgent ? "AI" : "CU"}
                           </div>
 
                           <div className="flex-1 space-y-1 min-w-0">
-                            <div className="flex items-center justify-between text-xs text-[#8c9890]">
-                              <span className="font-medium text-[#a1aaa4]">
+                            <div className="flex items-center justify-between text-xs text-ink-muted">
+                              <span className="font-medium text-ink-secondary">
                                 {isAgent ? "AI Receptionist" : selectedCall.customerName}
                               </span>
                               <span className="font-mono text-[11px] tabular-nums">{line.timestamp}</span>
                             </div>
-                            <p className="text-xs text-[#edf0ee] leading-relaxed">{line.text}</p>
+                            <p className="text-xs text-ink leading-relaxed">{line.text}</p>
                           </div>
                         </button>
                       );
@@ -624,8 +624,8 @@ export function VoiceSection() {
               </div>
 
               {selectedCall.callMemory && selectedCall.callMemory.length > 0 && (
-                <div className="pt-4 border-t border-[#edf0ee]/[0.08] space-y-3">
-                  <div className="flex items-center gap-1.5 text-[#a1aaa4] font-medium text-xs">
+                <div className="pt-4 border-t border-divider space-y-3">
+                  <div className="flex items-center gap-1.5 text-ink-secondary font-medium text-xs">
                     <Database className="w-3.5 h-3.5" />
                     <span>Extracted CRM memory</span>
                   </div>
@@ -640,8 +640,8 @@ export function VoiceSection() {
                           className={cn(CONSOLE_SUBCARD, "flex items-center justify-between p-2.5 gap-2 text-xs")}
                         >
                           <div className="min-w-0">
-                            <span className="block text-[11px] font-mono text-[#8c9890]">{mem.key}</span>
-                            <span className="block font-medium text-[#edf0ee] truncate mt-0.5">{mem.value}</span>
+                            <span className="block text-[11px] font-mono text-ink-muted">{mem.key}</span>
+                            <span className="block font-medium text-ink truncate mt-0.5">{mem.value}</span>
                           </div>
                           <button
                             type="button"
@@ -673,9 +673,9 @@ export function VoiceSection() {
             </div>
           ) : (
             <div className={cn(CONSOLE_PANEL, "p-12 text-center h-96 flex flex-col items-center justify-center")}>
-              <Phone className="w-8 h-8 text-[#8c9890] mb-3" />
+              <Phone className="w-8 h-8 text-ink-muted mb-3" />
               <h3 className={CONSOLE_SECTION_TITLE}>No call selected</h3>
-              <p className="text-xs text-[#8c9890] max-w-xs mx-auto mt-1 leading-relaxed">
+              <p className="text-xs text-ink-muted max-w-xs mx-auto mt-1 leading-relaxed">
                 Select a call record from the list to inspect the summary, audio timeline, and transcript.
               </p>
             </div>
@@ -686,21 +686,21 @@ export function VoiceSection() {
       {/* CALL SIMULATOR MODAL */}
       {isSimulating && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#121715] border border-[#edf0ee]/[0.12] rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="px-6 py-4 border-b border-[#edf0ee]/[0.08] flex items-center justify-between">
+          <div className="bg-surface border border-divider/[0.12] rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="px-6 py-4 border-b border-divider flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#34d399]">
+                <div className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-action-hover">
                   <Phone className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className={CONSOLE_SECTION_TITLE}>Voice call simulator</h3>
-                  <span className="text-xs text-[#8c9890]">Preview incoming AI receptionist call handling</span>
+                  <span className="text-xs text-ink-muted">Preview incoming AI receptionist call handling</span>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsSimulating(false)}
-                className="p-1 rounded-md hover:bg-[#19201d] text-[#8c9890] hover:text-[#edf0ee] transition-colors cursor-pointer"
+                className="p-1 rounded-md hover:bg-raised text-ink-muted hover:text-ink transition-colors cursor-pointer"
                 aria-label="Close simulator"
               >
                 <X className="w-4 h-4" />
@@ -710,12 +710,12 @@ export function VoiceSection() {
             <div className="flex-1 overflow-y-auto p-6 space-y-6 console-scroll">
               {simStep === "ringing" && (
                 <div className="py-6 flex flex-col items-center justify-center space-y-5 text-center">
-                  <div className="w-14 h-14 rounded-full bg-[#19201d] border border-[#34d399]/35 flex items-center justify-center text-[#34d399]">
+                  <div className="w-14 h-14 rounded-full bg-raised border border-action-hover/35 flex items-center justify-center text-action-hover">
                     <PhoneIncoming className="w-6 h-6" />
                   </div>
 
                   <div className="space-y-1">
-                    <h4 className="text-base font-semibold text-[#edf0ee]">Configure a simulated call</h4>
+                    <h4 className="text-base font-semibold text-ink">Configure a simulated call</h4>
                   </div>
 
                   <div className="w-full max-w-md space-y-2.5 text-left">
@@ -780,18 +780,18 @@ export function VoiceSection() {
                 <div className="space-y-4">
                   <div className={cn(CONSOLE_SUBCARD, "flex items-center justify-between px-3.5 py-2.5")}>
                     <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-[#34d399]" />
-                      <span className="text-xs text-[#edf0ee] font-medium">Live AI Voice · {simCallerName}</span>
+                      <span className="w-2 h-2 rounded-full bg-action-hover" />
+                      <span className="text-xs text-ink font-medium">Live AI Voice · {simCallerName}</span>
                     </div>
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
                         onClick={() => setSimSpeechAudio(!simSpeechAudio)}
-                        className="text-[11px] text-[#a1aaa4] hover:text-[#edf0ee] cursor-pointer"
+                        className="text-[11px] text-ink-secondary hover:text-ink cursor-pointer"
                       >
                         {simSpeechAudio ? "Audio TTS: On" : "Audio TTS: Off"}
                       </button>
-                      <span className="text-xs font-mono text-[#a1aaa4] tabular-nums">
+                      <span className="text-xs font-mono text-ink-secondary tabular-nums">
                         {formatTimer(simTimer)}
                       </span>
                     </div>
@@ -806,11 +806,11 @@ export function VoiceSection() {
                           className={cn(
                             "max-w-[85%] rounded-xl p-3 text-xs leading-relaxed border",
                             isAgent
-                              ? "bg-[#19201d] border-[#edf0ee]/[0.08] text-[#edf0ee] self-start"
-                              : "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#edf0ee] self-end"
+                              ? "bg-raised border-divider text-ink self-start"
+                              : "bg-selected/10 border-selected/25 text-ink self-end"
                           )}
                         >
-                          <span className="block text-[11px] text-[#8c9890] mb-1">
+                          <span className="block text-[11px] text-ink-muted mb-1">
                             {isAgent ? "StarX AI Receptionist" : simCallerName}
                           </span>
                           {t.text}
@@ -827,7 +827,7 @@ export function VoiceSection() {
                       title="Speak via browser microphone"
                       className={CONSOLE_BTN_SECONDARY}
                     >
-                      <Mic className={cn("w-3.5 h-3.5", isListeningMic && "text-[#34d399]")} />
+                      <Mic className={cn("w-3.5 h-3.5", isListeningMic && "text-action-hover")} />
                     </button>
                     <input
                       type="text"
@@ -862,25 +862,25 @@ export function VoiceSection() {
 
               {simStep === "wrapup" && (
                 <div className="py-16 flex flex-col items-center justify-center space-y-4 text-center">
-                  <Brain className="w-8 h-8 text-[#34d399]" />
+                  <Brain className="w-8 h-8 text-action-hover" />
                   <div className="space-y-1">
-                    <h4 className="text-sm font-medium text-[#edf0ee]">Processing call wrap-up</h4>
+                    <h4 className="text-sm font-medium text-ink">Processing call wrap-up</h4>
                   </div>
                 </div>
               )}
 
               {simStep === "ended" && (
                 <div className="space-y-4">
-                  <div className="bg-[#4cc38a]/10 border border-[#4cc38a]/25 rounded-xl p-4 flex items-center gap-3">
-                    <CheckCircle className="w-5 h-5 text-[#4cc38a] shrink-0" />
+                  <div className="bg-selected/10 border border-selected/25 rounded-xl p-4 flex items-center gap-3">
+                    <CheckCircle className="w-5 h-5 text-selected shrink-0" />
                     <div>
-                      <h4 className="text-xs font-medium text-[#edf0ee]">Simulation complete</h4>
+                      <h4 className="text-xs font-medium text-ink">Simulation complete</h4>
                     </div>
                   </div>
 
                   <div className={cn(CONSOLE_SUBCARD, "p-4 space-y-1.5")}>
-                    <span className="text-xs font-medium text-[#8c9890] block">Summary</span>
-                    <p className="text-xs text-[#edf0ee] leading-relaxed">{simSummary}</p>
+                    <span className="text-xs font-medium text-ink-muted block">Summary</span>
+                    <p className="text-xs text-ink leading-relaxed">{simSummary}</p>
                   </div>
 
                   <button

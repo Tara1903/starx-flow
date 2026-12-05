@@ -1,0 +1,109 @@
+:root {
+  --obsidian-black: #010B06;
+  --midnight-forest: #02110A;
+  --deep-emerald: #071D13;
+  --forest-glass: #042515;
+  --liquid-forest: #0C3A22;
+  --dark-jade: #0D4729;
+  --royal-jade: #1E623D;
+  --metallic-emerald: #4E9D77;
+  --silver-mint: #A4C7B5;
+  --signature-emerald: #10B981;
+  --liquid-mint: #34D399;
+  --aurora-green: #63DFA0;
+  --electric-jade: #8CE8A2;
+  --aurora-lime: #B8EE98;
+  --crystal-mint: #D6F7E8;
+  --liquid-teal: #14B8A6;
+  --frosted-silver: #E3F3E8;
+  --polar-white: #FAFAFA;
+  --success: var(--signature-emerald);
+  --warning: #F59E0B;
+  --error: #EF4444;
+  --information: #3B82F6;
+
+  --gradient-liquid-emerald: linear-gradient(135deg, var(--dark-jade), var(--signature-emerald), var(--aurora-green));
+  --gradient-aurora-flow: linear-gradient(115deg, var(--signature-emerald), var(--aurora-green), var(--aurora-lime));
+  --gradient-metallic-glass: linear-gradient(155deg, var(--deep-emerald), var(--metallic-emerald), var(--crystal-mint), var(--liquid-forest));
+  --gradient-midnight-atmosphere: linear-gradient(155deg, var(--obsidian-black), var(--deep-emerald), var(--dark-jade));
+  --gradient-crystal-glow: linear-gradient(115deg, var(--liquid-teal), var(--liquid-mint), var(--crystal-mint));
+
+  --sx-canvas: var(--obsidian-black);
+  --sx-canvas-alt: var(--midnight-forest);
+  --sx-surface: var(--deep-emerald);
+  --sx-glass: var(--forest-glass);
+  --sx-raised: var(--liquid-forest);
+  --sx-border: var(--dark-jade);
+  --sx-border-strong: var(--royal-jade);
+  --sx-control-border: var(--metallic-emerald);
+  --sx-text: var(--polar-white);
+  --sx-text-secondary: var(--silver-mint);
+  --sx-text-support: var(--frosted-silver);
+  --sx-text-muted: color-mix(in srgb, var(--silver-mint) 86%, var(--deep-emerald));
+  --sx-action: var(--signature-emerald);
+  --sx-hover: var(--liquid-mint);
+  --sx-selected: var(--aurora-green);
+  --sx-on-action: var(--obsidian-black);
+  --sx-premium: var(--aurora-lime);
+  --sx-integration: var(--liquid-teal);
+  --sx-focus: var(--liquid-mint);
+  --sx-success-text: var(--aurora-green);
+  --sx-warning-text: color-mix(in srgb, var(--warning) 75%, var(--polar-white));
+  --sx-error-text: color-mix(in srgb, var(--error) 65%, var(--polar-white));
+  --sx-info-text: color-mix(in srgb, var(--information) 65%, var(--polar-white));
+
+  --button-shadow: color-mix(in srgb, var(--sx-action) 18%, transparent);
+
+  --sx-day-canvas: color-mix(in srgb, var(--polar-white) 70%, var(--frosted-silver));
+  --sx-day-action: color-mix(in srgb, var(--dark-jade) 70%, var(--signature-emerald));
+}
+
+@theme inline {
+  --color-canvas: var(--sx-canvas);
+  --color-canvas-alt: var(--sx-canvas-alt);
+  --color-surface: var(--sx-surface);
+  --color-glass: var(--sx-glass);
+  --color-raised: var(--sx-raised);
+  --color-divider: var(--sx-border);
+  --color-divider-strong: var(--sx-border-strong);
+  --color-control-border: var(--sx-control-border);
+  --color-ink: var(--sx-text);
+  --color-ink-secondary: var(--sx-text-secondary);
+  --color-ink-support: var(--sx-text-support);
+  --color-ink-muted: var(--sx-text-muted);
+  --color-action: var(--sx-action);
+  --color-action-hover: var(--sx-hover);
+  --color-on-action: var(--sx-on-action);
+  --color-selected: var(--sx-selected);
+  --color-state-success: var(--success);
+  --color-state-warning: var(--warning);
+  --color-state-error: var(--error);
+  --color-state-info: var(--information);
+  --color-state-success-ink: var(--sx-success-text);
+  --color-state-warning-ink: var(--sx-warning-text);
+  --color-state-error-ink: var(--sx-error-text);
+  --color-state-info-ink: var(--sx-info-text);
+  --color-integration: var(--sx-integration);
+
+  /* Keep existing utility consumers on the brand scale. */
+  --color-emerald-50: var(--frosted-silver);
+  --color-emerald-100: var(--crystal-mint);
+  --color-emerald-200: var(--electric-jade);
+  --color-emerald-300: var(--sx-selected);
+  --color-emerald-400: var(--sx-hover);
+  --color-emerald-500: var(--sx-action);
+  --color-emerald-600: var(--metallic-emerald);
+  --color-emerald-700: var(--royal-jade);
+  --color-emerald-800: var(--dark-jade);
+  --color-emerald-900: var(--liquid-forest);
+  --color-emerald-950: var(--forest-glass);
+  --color-zinc-100: var(--sx-text);
+  --color-zinc-200: var(--sx-text-support);
+  --color-zinc-300: var(--sx-text-secondary);
+  --color-zinc-400: var(--sx-text-secondary);
+  --color-zinc-500: var(--sx-text-muted);
+  --color-zinc-700: var(--sx-border-strong);
+  --color-zinc-800: var(--sx-border);
+  --color-zinc-900: var(--sx-surface);
+  --color-zinc-950: var(--sx-canvas-alt);
+}

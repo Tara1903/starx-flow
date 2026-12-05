@@ -66,7 +66,7 @@ export function GlassSwitch({
           sizeClasses.track,
           checked
             ? "bg-gradient-to-r from-emerald-500/40 via-emerald-400/50 to-teal-400/40 border border-emerald-400/50 shadow-[0_0_20px_rgba(40,223,160,0.35),inset_0_1px_1.5px_rgba(255,255,255,0.45)]"
-            : "bg-[#07130d]/80 border border-white/[0.14] shadow-[0_4px_12px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)]"
+            : "bg-canvas-alt/80 border border-white/[0.14] shadow-[0_4px_12px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)]"
         )}
       >
         <motion.span
@@ -91,7 +91,7 @@ export function GlassSwitch({
       {(label || description) && (
         <div className="flex flex-col">
           {label && (
-            <span className="text-sm font-medium text-[#f0f5ef]">{label}</span>
+            <span className="text-sm font-medium text-ink">{label}</span>
           )}
           {description && (
             <span className="text-xs text-zinc-400">{description}</span>

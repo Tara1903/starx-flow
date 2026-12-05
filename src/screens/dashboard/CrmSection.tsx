@@ -57,11 +57,11 @@ const STATUS_BADGE: Record<Lead['status'], string> = {
 };
 
 function SourceIcon({ source }: { source: string }) {
-  if (source === 'whatsapp') return <MessageCircle className="w-3.5 h-3.5 text-[#34d399]" />;
+  if (source === 'whatsapp') return <MessageCircle className="w-3.5 h-3.5 text-action-hover" />;
   if (source === 'instagram') return <Instagram className="w-3.5 h-3.5 text-amber-300" />;
-  if (source === 'sms') return <Phone className="w-3.5 h-3.5 text-[#a1aaa4]" />;
-  if (source === 'outbound_finder') return <Sparkles className="w-3.5 h-3.5 text-[#34d399]" />;
-  return <Globe className="w-3.5 h-3.5 text-[#8c9890]" />;
+  if (source === 'sms') return <Phone className="w-3.5 h-3.5 text-ink-secondary" />;
+  if (source === 'outbound_finder') return <Sparkles className="w-3.5 h-3.5 text-action-hover" />;
+  return <Globe className="w-3.5 h-3.5 text-ink-muted" />;
 }
 
 const CRM_TABS: Array<{ id: CrmWorkspaceTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
@@ -345,7 +345,7 @@ export function CrmSection() {
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         <div>
           <h1 className={CONSOLE_HEADING}>Revenue CRM & Customer Hub</h1>
-          <p className="text-xs text-[#8c9890] mt-0.5">
+          <p className="text-xs text-ink-muted mt-0.5">
             Pipeline forecast, 360° customer intelligence, OpenStreetMap prospecting, and automated outreach sequences.
           </p>
         </div>
@@ -397,7 +397,7 @@ export function CrmSection() {
 
       {/* View Switcher + Filter Bar */}
       <div className={cn(CONSOLE_PANEL, 'p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3')}>
-        <div className="flex flex-wrap items-center gap-1 bg-[#0d1210] p-1 rounded-xl border border-[#edf0ee]/[0.08]">
+        <div className="flex flex-wrap items-center gap-1 bg-surface p-1 rounded-xl border border-divider">
           {CRM_TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -406,8 +406,8 @@ export function CrmSection() {
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
                 activeTab === id
-                  ? 'bg-[#19201d] text-[#34d399] border border-[#edf0ee]/10'
-                  : 'text-[#a1aaa4] hover:text-[#edf0ee]'
+                  ? 'bg-raised text-action-hover border border-divider'
+                  : 'text-ink-secondary hover:text-ink'
               )}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -419,7 +419,7 @@ export function CrmSection() {
         {(activeTab === 'pipeline' || activeTab === 'directory') && (
           <div className="flex flex-wrap items-center gap-2 flex-1 lg:justify-end">
             <div className="relative min-w-[200px] flex-1 max-w-xs">
-              <Search className="w-3.5 h-3.5 text-[#8c9890] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
@@ -495,7 +495,7 @@ export function CrmSection() {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-xl bg-[#e5484d]/10 border border-[#e5484d]/25 px-4 py-3 text-xs text-[#f28b8e]">
+        <div role="alert" className="rounded-xl bg-state-error/10 border border-state-error/25 px-4 py-3 text-xs text-state-error-ink">
           {error}
         </div>
       )}
@@ -519,10 +519,10 @@ export function CrmSection() {
 
       {activeTab === 'directory' && (
         <div className={CONSOLE_PANEL_FLUSH}>
-          <div className="px-4 py-3 border-b border-[#edf0ee]/[0.08] flex flex-wrap items-center justify-between gap-2">
+          <div className="px-4 py-3 border-b border-divider flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-medium text-[#edf0ee]">Customer directory & segmentation</h2>
-              <span className="text-xs text-[#8c9890]">{filteredLeads.length} records in segment</span>
+              <h2 className="text-sm font-medium text-ink">Customer directory & segmentation</h2>
+              <span className="text-xs text-ink-muted">{filteredLeads.length} records in segment</span>
             </div>
             {sequences.length > 0 && filteredLeads.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
@@ -567,7 +567,7 @@ export function CrmSection() {
             )}
           </div>
           {segmentNotice && (
-            <div className="px-4 py-2 text-xs text-[#4cc38a] border-b border-[#edf0ee]/[0.06] bg-[#4cc38a]/5">
+            <div className="px-4 py-2 text-xs text-selected border-b border-divider bg-selected/5">
               {segmentNotice}
             </div>
           )}
@@ -575,7 +575,7 @@ export function CrmSection() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#edf0ee]/[0.08] text-[11px] font-medium text-[#8c9890]">
+                <tr className="border-b border-divider text-[11px] font-medium text-ink-muted">
                   <th className="py-3 px-4">Customer & Company</th>
                   <th className="py-3 px-4">Contact</th>
                   <th className="py-3 px-4">Source</th>
@@ -585,10 +585,10 @@ export function CrmSection() {
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#edf0ee]/[0.06] text-xs">
+              <tbody className="divide-y divide-divider text-xs">
                 {filteredLeads.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 px-4 text-center text-[#8c9890]">
+                    <td colSpan={7} className="py-12 px-4 text-center text-ink-muted">
                       {loading
                         ? 'Loading customers...'
                         : 'No customers match the current filter. Try Open Lead Finder or Add Customer.'}
@@ -603,39 +603,39 @@ export function CrmSection() {
                           onClick={() => void openLeadDrawer(lead.id)}
                           className="text-left group cursor-pointer"
                         >
-                          <p className="font-medium text-[#edf0ee] group-hover:text-[#34d399] transition-colors flex items-center gap-1.5">
+                          <p className="font-medium text-ink group-hover:text-action-hover transition-colors flex items-center gap-1.5">
                             <span>{lead.name}</span>
                             <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                           </p>
                           {(lead.company_name || lead.city) && (
-                            <p className="text-[11px] text-[#8c9890] flex items-center gap-1 mt-0.5">
+                            <p className="text-[11px] text-ink-muted flex items-center gap-1 mt-0.5">
                               <Building2 className="w-3 h-3" />
                               {[lead.company_name, lead.city].filter(Boolean).join(' · ')}
                             </p>
                           )}
                         </button>
                       </td>
-                      <td className="py-3 px-4 text-[#a1aaa4] space-y-0.5">
+                      <td className="py-3 px-4 text-ink-secondary space-y-0.5">
                         {lead.email && (
                           <div className="flex items-center gap-1.5">
-                            <Mail className="w-3 h-3 text-[#8c9890]" />
+                            <Mail className="w-3 h-3 text-ink-muted" />
                             <span className="truncate max-w-[190px]">{lead.email}</span>
                           </div>
                         )}
                         {lead.phone && (
                           <div className="flex items-center gap-1.5">
-                            <Phone className="w-3 h-3 text-[#8c9890]" />
+                            <Phone className="w-3 h-3 text-ink-muted" />
                             <span>{lead.phone}</span>
                           </div>
                         )}
                       </td>
                       <td className="py-3 px-4">
-                        <span className="inline-flex items-center gap-1.5 text-[#a1aaa4] capitalize">
+                        <span className="inline-flex items-center gap-1.5 text-ink-secondary capitalize">
                           <SourceIcon source={lead.source} />
                           <span>{lead.source.replace('_', ' ')}</span>
                         </span>
                       </td>
-                      <td className="py-3 px-4 font-medium text-[#edf0ee]">
+                      <td className="py-3 px-4 font-medium text-ink">
                         €{Math.round(Number(lead.deal_value || 0)).toLocaleString()}
                       </td>
                       <td className="py-3 px-4">
@@ -650,7 +650,7 @@ export function CrmSection() {
                           onChange={(e) => void updateLead(lead.id, { status: e.target.value as Lead['status'] })}
                           className={cn(
                             STATUS_BADGE[lead.status] || CONSOLE_BADGE_MUTED,
-                            'cursor-pointer outline-none bg-[#121715]'
+                            'cursor-pointer outline-none bg-surface'
                           )}
                         >
                           <option value="new">New</option>
@@ -673,7 +673,7 @@ export function CrmSection() {
                             type="button"
                             onClick={() => void deleteLead(lead.id)}
                             aria-label={`Delete ${lead.name}`}
-                            className="p-1.5 rounded-lg text-[#8c9890] hover:text-[#f28b8e] hover:bg-[#19201d] cursor-pointer"
+                            className="p-1.5 rounded-lg text-ink-muted hover:text-state-error-ink hover:bg-raised cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -731,14 +731,14 @@ export function CrmSection() {
       >
         <form onSubmit={handleAddCustomer} className="space-y-4">
           {modalError && (
-            <div role="alert" className="rounded-lg bg-[#e5484d]/10 border border-[#e5484d]/25 px-3 py-2 text-xs text-[#f28b8e]">
+            <div role="alert" className="rounded-lg bg-state-error/10 border border-state-error/25 px-3 py-2 text-xs text-state-error-ink">
               {modalError}
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#a1aaa4] mb-1">Full name *</label>
+              <label className="block text-xs text-ink-secondary mb-1">Full name *</label>
               <input
                 type="text"
                 required
@@ -749,7 +749,7 @@ export function CrmSection() {
               />
             </div>
             <div>
-              <label className="block text-xs text-[#a1aaa4] mb-1">Company / business</label>
+              <label className="block text-xs text-ink-secondary mb-1">Company / business</label>
               <input
                 type="text"
                 value={newCustomer.companyName}
@@ -759,7 +759,7 @@ export function CrmSection() {
               />
             </div>
             <div>
-              <label className="block text-xs text-[#a1aaa4] mb-1">Email address</label>
+              <label className="block text-xs text-ink-secondary mb-1">Email address</label>
               <input
                 type="email"
                 value={newCustomer.email}
@@ -769,7 +769,7 @@ export function CrmSection() {
               />
             </div>
             <div>
-              <label className="block text-xs text-[#a1aaa4] mb-1">Phone / WhatsApp</label>
+              <label className="block text-xs text-ink-secondary mb-1">Phone / WhatsApp</label>
               <input
                 type="text"
                 value={newCustomer.phone}
@@ -779,7 +779,7 @@ export function CrmSection() {
               />
             </div>
             <div>
-              <label className="block text-xs text-[#a1aaa4] mb-1">City</label>
+              <label className="block text-xs text-ink-secondary mb-1">City</label>
               <input
                 type="text"
                 value={newCustomer.city}
@@ -789,7 +789,7 @@ export function CrmSection() {
               />
             </div>
             <div>
-              <label className="block text-xs text-[#a1aaa4] mb-1">Industry</label>
+              <label className="block text-xs text-ink-secondary mb-1">Industry</label>
               <input
                 type="text"
                 value={newCustomer.industry}
@@ -799,7 +799,7 @@ export function CrmSection() {
               />
             </div>
             <div>
-              <label className="block text-xs text-[#a1aaa4] mb-1">Expected deal value (€)</label>
+              <label className="block text-xs text-ink-secondary mb-1">Expected deal value (€)</label>
               <input
                 type="number"
                 min={0}
@@ -810,7 +810,7 @@ export function CrmSection() {
               />
             </div>
             <div>
-              <label className="block text-xs text-[#a1aaa4] mb-1">Initial stage</label>
+              <label className="block text-xs text-ink-secondary mb-1">Initial stage</label>
               <select
                 value={newCustomer.stageId || stages[0]?.id || ''}
                 onChange={(e) => setNewCustomer({ ...newCustomer, stageId: e.target.value })}
@@ -826,7 +826,7 @@ export function CrmSection() {
           </div>
 
           <div>
-            <label className="block text-xs text-[#a1aaa4] mb-1">Website</label>
+            <label className="block text-xs text-ink-secondary mb-1">Website</label>
             <input
               type="text"
               value={newCustomer.website}
@@ -837,7 +837,7 @@ export function CrmSection() {
           </div>
 
           <div>
-            <label className="block text-xs text-[#a1aaa4] mb-1">Context / notes</label>
+            <label className="block text-xs text-ink-secondary mb-1">Context / notes</label>
             <textarea
               rows={2}
               value={newCustomer.notes}
@@ -868,7 +868,7 @@ export function CrmSection() {
       >
         <form onSubmit={handleSaveDeal} className="space-y-4">
           <div>
-            <label className="block text-xs text-[#a1aaa4] mb-1">Customer *</label>
+            <label className="block text-xs text-ink-secondary mb-1">Customer *</label>
             <select
               required
               value={dealForm.leadId}
@@ -892,7 +892,7 @@ export function CrmSection() {
           </div>
 
           <div>
-            <label className="block text-xs text-[#a1aaa4] mb-1">Deal title *</label>
+            <label className="block text-xs text-ink-secondary mb-1">Deal title *</label>
             <input
               type="text"
               required
@@ -905,7 +905,7 @@ export function CrmSection() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#a1aaa4] mb-1">Deal value (€)</label>
+              <label className="block text-xs text-ink-secondary mb-1">Deal value (€)</label>
               <input
                 type="number"
                 min={0}
@@ -915,7 +915,7 @@ export function CrmSection() {
               />
             </div>
             <div>
-              <label className="block text-xs text-[#a1aaa4] mb-1">Stage</label>
+              <label className="block text-xs text-ink-secondary mb-1">Stage</label>
               <select
                 value={dealForm.stageId}
                 onChange={(e) => setDealForm({ ...dealForm, stageId: e.target.value })}

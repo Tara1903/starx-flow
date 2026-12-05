@@ -217,7 +217,7 @@ export default function AIConfigStep() {
           </div>
 
           {/* Form to add FAQ */}
-          <div className="p-3 rounded-xl border border-white/[0.06] bg-[#090909] space-y-2.5">
+          <div className="p-3 rounded-xl border border-white/[0.06] bg-canvas space-y-2.5">
             <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">Add Training Question</div>
             
             <input

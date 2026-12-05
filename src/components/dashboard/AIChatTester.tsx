@@ -125,10 +125,10 @@ export function AIChatTester() {
 
   return (
     <div className={cn(CONSOLE_PANEL_FLUSH, "flex flex-col h-[560px]")}>
-      <div className="px-4 py-3 border-b border-[#edf0ee]/[0.08] bg-[#0c100e] flex flex-wrap items-center justify-between gap-2 select-none">
+      <div className="px-4 py-3 border-b border-divider bg-canvas-alt flex flex-wrap items-center justify-between gap-2 select-none">
         <div className="flex items-center gap-2">
-          <Brain className="w-4 h-4 text-[#34d399]" />
-          <span className="text-xs font-medium text-[#edf0ee]">
+          <Brain className="w-4 h-4 text-action-hover" />
+          <span className="text-xs font-medium text-ink">
             {selected ? `${selected.name} live simulator` : "AI intelligence simulator"}
           </span>
           <span className={CONSOLE_BADGE_LIVE}>Simulation Only · No Live Writes</span>
@@ -182,9 +182,9 @@ export function AIChatTester() {
       <div className="flex-1 overflow-y-auto p-4 space-y-3.5 console-scroll" aria-live="polite">
         {chatMessages.length === 0 && (
           <div className="h-full flex flex-col items-center justify-center text-center px-6 select-none">
-            <MessageSquare className="w-7 h-7 text-[#8c9890] mb-3" />
-            <p className="text-sm font-medium text-[#edf0ee]">Test multi-turn AI intelligence</p>
-            <p className="text-xs text-[#8c9890] mt-1 max-w-sm leading-relaxed">
+            <MessageSquare className="w-7 h-7 text-ink-muted mb-3" />
+            <p className="text-sm font-medium text-ink">Test multi-turn AI intelligence</p>
+            <p className="text-xs text-ink-muted mt-1 max-w-sm leading-relaxed">
               Messages run through the live Context Assembler, Business Profile, CRM 360 dossier, Hybrid RAG knowledge retrieval, and Gemini/NVIDIA tool calling.
             </p>
           </div>
@@ -198,21 +198,21 @@ export function AIChatTester() {
               msg.sender === "user" ? "ml-auto items-end" : "mr-auto items-start"
             )}
           >
-            <span className="text-[11px] text-[#8c9890] mb-1 px-1 select-none">
+            <span className="text-[11px] text-ink-muted mb-1 px-1 select-none">
               {msg.sender === "user" ? "Customer" : "Assistant"}
             </span>
             <div
               className={cn(
                 "rounded-xl px-3.5 py-2.5 text-xs leading-relaxed border space-y-2",
                 msg.sender === "user"
-                  ? "bg-[#19201d] border-[#edf0ee]/10 text-[#edf0ee]"
-                  : "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#edf0ee]"
+                  ? "bg-raised border-divider text-ink"
+                  : "bg-selected/10 border-selected/25 text-ink"
               )}
             >
               <p className="whitespace-pre-wrap">{msg.text}</p>
 
               {msg.sender === "ai" && msg.trace && (
-                <div className="pt-2 border-t border-[#edf0ee]/[0.08] flex flex-wrap items-center gap-1.5 text-[11px]">
+                <div className="pt-2 border-t border-divider flex flex-wrap items-center gap-1.5 text-[11px]">
                   <span className={CONSOLE_BADGE_MUTED}>
                     {msg.provider} · {msg.trace.latencyMs}ms
                   </span>
@@ -244,9 +244,9 @@ export function AIChatTester() {
                   {msg.sources.slice(0, 4).map((src, sIdx) => (
                     <span
                       key={sIdx}
-                      className="inline-flex items-center gap-1 rounded bg-[#0d1210] border border-[#edf0ee]/10 px-1.5 py-0.5 text-[11px] text-[#a1aaa4]"
+                      className="inline-flex items-center gap-1 rounded bg-surface border border-divider px-1.5 py-0.5 text-[11px] text-ink-secondary"
                     >
-                      <Sparkles className="w-2.5 h-2.5 text-[#4cc38a]" />
+                      <Sparkles className="w-2.5 h-2.5 text-selected" />
                       {src}
                     </span>
                   ))}
@@ -257,7 +257,7 @@ export function AIChatTester() {
         ))}
 
         {errorBanner && (
-          <div role="alert" className={cn(CONSOLE_SUBCARD, "p-3 border-[#e5484d]/30 bg-[#e5484d]/10 flex items-center justify-between gap-2 text-xs text-[#f28b8e]")}>
+          <div role="alert" className={cn(CONSOLE_SUBCARD, "p-3 border-state-error/30 bg-state-error/10 flex items-center justify-between gap-2 text-xs text-state-error-ink")}>
             <div className="flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorBanner}</span>
@@ -268,7 +268,7 @@ export function AIChatTester() {
                 setChatMessages([]);
                 setErrorBanner(null);
               }}
-              className="text-[11px] font-medium text-[#edf0ee] underline hover:opacity-80 cursor-pointer shrink-0"
+              className="text-[11px] font-medium text-ink underline hover:opacity-80 cursor-pointer shrink-0"
             >
               Reset session
             </button>
@@ -277,18 +277,18 @@ export function AIChatTester() {
 
         {isAiTyping && (
           <div className="flex flex-col items-start max-w-[85%] select-none">
-            <span className="text-[11px] text-[#8c9890] mb-1 px-1">Assembling context & generating reply...</span>
-            <div className="bg-[#0d1210] border border-[#edf0ee]/[0.08] rounded-xl px-4 py-3 flex gap-1.5 items-center">
-              <span className="w-1.5 h-1.5 bg-[#34d399] rounded-full animate-[typing-dot_1.4s_infinite_0s]" />
-              <span className="w-1.5 h-1.5 bg-[#34d399] rounded-full animate-[typing-dot_1.4s_infinite_0.2s]" />
-              <span className="w-1.5 h-1.5 bg-[#34d399] rounded-full animate-[typing-dot_1.4s_infinite_0.4s]" />
+            <span className="text-[11px] text-ink-muted mb-1 px-1">Assembling context & generating reply...</span>
+            <div className="bg-surface border border-divider rounded-xl px-4 py-3 flex gap-1.5 items-center">
+              <span className="w-1.5 h-1.5 bg-action-hover rounded-full animate-[typing-dot_1.4s_infinite_0s]" />
+              <span className="w-1.5 h-1.5 bg-action-hover rounded-full animate-[typing-dot_1.4s_infinite_0.2s]" />
+              <span className="w-1.5 h-1.5 bg-action-hover rounded-full animate-[typing-dot_1.4s_infinite_0.4s]" />
             </div>
           </div>
         )}
         <div ref={chatEndRef} />
       </div>
 
-      <div className="p-3.5 border-t border-[#edf0ee]/[0.08] bg-[#0d1210] space-y-2">
+      <div className="p-3.5 border-t border-divider bg-surface space-y-2">
         <div className="flex gap-2">
           <input
             aria-label="Test customer message"
@@ -310,7 +310,7 @@ export function AIChatTester() {
             <span className="sr-only">Send</span>
           </button>
         </div>
-        <p className="text-[11px] text-[#8c9890]">
+        <p className="text-[11px] text-ink-muted">
           Isolated simulation mode: tests live KB, memory, and tool previews without creating real appointments, orders, or outbound messages.
         </p>
       </div>

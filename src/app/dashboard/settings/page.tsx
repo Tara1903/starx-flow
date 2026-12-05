@@ -13,9 +13,9 @@ export default function DashboardSettingsRedirectPage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-[#080a09] text-[#edf0ee] flex flex-col items-center justify-center font-sans">
-      <div className="w-8 h-8 rounded-full border-2 border-[#edf0ee]/20 border-t-[#34d399] animate-spin mb-3" />
-      <p className="text-xs font-medium text-[#a1aaa4]">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col items-center justify-center font-sans">
+      <div className="w-8 h-8 rounded-full border-2 border-divider/20 border-t-action-hover animate-spin mb-3" />
+      <p className="text-xs font-medium text-ink-secondary">
         Opening workspace settings
       </p>
     </div>

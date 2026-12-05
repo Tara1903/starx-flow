@@ -163,14 +163,14 @@ export function DashboardTopBar({ onNewWorkflowClick }: DashboardTopBarProps) {
           transition={{ duration: prefersReduced ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
           className="flex items-center gap-3 min-w-0"
         >
-          <div className="hidden sm:flex w-8 h-8 rounded-lg bg-[#121715] border border-[#edf0ee]/[0.08] items-center justify-center text-[#a1aaa4] flex-shrink-0">
+          <div className="hidden sm:flex w-8 h-8 rounded-lg bg-surface border border-divider items-center justify-center text-ink-secondary flex-shrink-0">
             <Icon className="w-4 h-4" strokeWidth={1.65} />
           </div>
           <div className="min-w-0">
-            <h1 className="text-[15px] sm:text-base font-semibold text-[#edf0ee] tracking-[-0.01em] truncate">
+            <h1 className="text-[15px] sm:text-base font-semibold text-ink tracking-[-0.01em] truncate">
               {details.title}
             </h1>
-            <p className="hidden md:block text-xs text-[#8c9890] truncate">
+            <p className="hidden md:block text-xs text-ink-muted truncate">
               {details.subtitle}
             </p>
           </div>
@@ -183,24 +183,24 @@ export function DashboardTopBar({ onNewWorkflowClick }: DashboardTopBarProps) {
           type="button"
           onClick={openCommandCenter}
           aria-label="Open command center search (Ctrl+K)"
-          className="hidden sm:inline-flex items-center gap-2 px-3 h-8 rounded-lg bg-[#121715] hover:bg-[#19201d] border border-[#edf0ee]/10 text-xs font-medium text-[#a1aaa4] hover:text-[#edf0ee] transition-colors duration-150 cursor-pointer"
+          className="hidden sm:inline-flex items-center gap-2 px-3 h-8 rounded-lg bg-surface hover:bg-raised border border-divider text-xs font-medium text-ink-secondary hover:text-ink transition-colors duration-150 cursor-pointer"
         >
-          <Search className="w-3.5 h-3.5 text-[#8c9890]" strokeWidth={1.65} />
+          <Search className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.65} />
           <span className="hidden xl:inline">Search</span>
-          <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-[#19201d] border border-[#edf0ee]/10 text-[#a1aaa4]">
+          <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-raised border border-divider text-ink-secondary">
             ⌘K
           </kbd>
         </button>
 
         <div
           suppressHydrationWarning
-          className="hidden lg:inline-flex items-center px-2.5 h-8 rounded-lg bg-[#121715] border border-[#edf0ee]/[0.08] text-xs text-[#a1aaa4] tabular-nums"
+          className="hidden lg:inline-flex items-center px-2.5 h-8 rounded-lg bg-surface border border-divider text-xs text-ink-secondary tabular-nums"
         >
           {formattedDate}
         </div>
 
-        <div className="hidden md:inline-flex items-center gap-2 h-8 px-2.5 rounded-lg bg-[#121715] border border-[#edf0ee]/[0.08] text-xs text-[#a1aaa4] tabular-nums">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#34d399]" aria-hidden="true" />
+        <div className="hidden md:inline-flex items-center gap-2 h-8 px-2.5 rounded-lg bg-surface border border-divider text-xs text-ink-secondary tabular-nums">
+          <span className="w-1.5 h-1.5 rounded-full bg-action-hover" aria-hidden="true" />
           <span>{activeWorkflowsCount} active flows</span>
         </div>
 
@@ -211,7 +211,7 @@ export function DashboardTopBar({ onNewWorkflowClick }: DashboardTopBarProps) {
               onClick={() => setActiveSection("playground")}
               className={cn(CONSOLE_BTN_SECONDARY, "hidden xs:inline-flex h-8 py-0 px-3")}
             >
-              <FlaskConical className="w-3.5 h-3.5 text-[#a1aaa4]" strokeWidth={1.65} />
+              <FlaskConical className="w-3.5 h-3.5 text-ink-secondary" strokeWidth={1.65} />
               <span className="hidden sm:inline">Test AI</span>
             </button>
             {onNewWorkflowClick && (
@@ -244,7 +244,7 @@ export function DashboardTopBar({ onNewWorkflowClick }: DashboardTopBarProps) {
             onClick={() => setActiveSection("playground")}
             className={cn(CONSOLE_BTN_SECONDARY, "h-8 py-0 px-3")}
           >
-            <Brain className="w-3.5 h-3.5 text-[#a1aaa4]" strokeWidth={1.65} />
+            <Brain className="w-3.5 h-3.5 text-ink-secondary" strokeWidth={1.65} />
             <span className="hidden sm:inline">Train receptionist</span>
           </button>
         )}
@@ -252,7 +252,7 @@ export function DashboardTopBar({ onNewWorkflowClick }: DashboardTopBarProps) {
         <button
           type="button"
           onClick={handleLogout}
-          className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#121715] hover:bg-[#19201d] border border-[#edf0ee]/10 text-[#a1aaa4] hover:text-[#edf0ee] transition-colors duration-150 cursor-pointer"
+          className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-surface hover:bg-raised border border-divider text-ink-secondary hover:text-ink transition-colors duration-150 cursor-pointer"
           title="Log out"
           aria-label="Log out"
         >

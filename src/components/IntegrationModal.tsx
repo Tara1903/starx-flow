@@ -512,7 +512,7 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
                 ? wa.templates
                 : [{ id: 'hello_world', name: 'hello_world', language: 'en_US', status: 'APPROVED' }]
               ).map((t) => (
-                <option key={t.id} value={t.name} className="bg-[#0c100e]">
+                <option key={t.id} value={t.name} className="bg-canvas-alt">
                   {t.name} ({t.language})
                 </option>
               ))}
@@ -918,7 +918,7 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-[#28dfa0] hover:bg-[#34e7a8] text-[#041f13] font-semibold text-sm py-3 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 border border-white/20 cursor-pointer"
+                    className="w-full bg-action hover:bg-action-hover text-on-action font-semibold text-sm py-3 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 border border-white/20 cursor-pointer"
                   >
                     {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                     {loading

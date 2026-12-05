@@ -3,7 +3,7 @@
  * High-level coordinator linking viewport observers, scene triggers, scroll dynamics, and 3D scenes.
  */
 
-import { scrollManager, ScrollState } from "./ScrollManager";
+import { scrollManager } from "./ScrollManager";
 import { pointerPhysics } from "./PointerPhysics";
 import { performanceManager } from "./PerformanceManager";
 import { accessibilityMotion } from "./AccessibilityMotion";
@@ -39,10 +39,6 @@ class MotionOrchestratorEngine {
 
     // 4. Setup Intersection Observer for StarX Scenes
     this.setupSceneObserver();
-
-    // 5. Connect Scroll Manager to Scene Progress
-    const unsubScroll = scrollManager.subscribe(this.handleScrollUpdate);
-    motionCleanup.register(unsubScroll);
 
     return () => this.teardown();
   }
@@ -83,16 +79,6 @@ class MotionOrchestratorEngine {
       this.intersectionObserver = null;
     });
   }
-
-  private handleScrollUpdate = (scrollState: ScrollState) => {
-    // Write normalized scroll progress to root
-    if (typeof document !== "undefined") {
-      document.documentElement.style.setProperty(
-        "--sx-scroll-progress",
-        scrollState.progress.toFixed(4)
-      );
-    }
-  };
 
   public getActiveScene(): SceneDefinition {
     return this.activeScene;

@@ -49,7 +49,7 @@ export function GlassSegmentedControl<T extends string = string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex items-center rounded-full bg-[#07130d]/85 backdrop-blur-2xl border border-white/[0.14]",
+        "inline-flex items-center rounded-full bg-canvas-alt/85 backdrop-blur-2xl border border-white/[0.14]",
         "shadow-[0_16px_40px_rgba(0,0,0,0.65),inset_0_1px_1.5px_rgba(255,255,255,0.22)] select-none",
         sizeClasses,
         className

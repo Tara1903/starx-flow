@@ -330,7 +330,7 @@ export function CalendarSection() {
             <h1 className={CONSOLE_HEADING}>Bookings & schedule</h1>
             <span className={CONSOLE_BADGE_MUTED}>Google & Outlook sync</span>
           </div>
-          <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
+          <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
             Appointment queue with double-booking checks and review triggers
           </p>
         </div>
@@ -341,7 +341,7 @@ export function CalendarSection() {
             disabled={!organizationId}
             className={CONSOLE_BTN_SECONDARY}
           >
-            {copiedBooking ? <Check className="w-3.5 h-3.5 text-[#34d399]" /> : <Link2 className="w-3.5 h-3.5" />}
+            {copiedBooking ? <Check className="w-3.5 h-3.5 text-action-hover" /> : <Link2 className="w-3.5 h-3.5" />}
             <span>{copiedBooking ? "Copied link" : "Copy booking page"}</span>
           </button>
           <button
@@ -370,7 +370,7 @@ export function CalendarSection() {
       )}
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-1.5 border-b border-[#edf0ee]/[0.08] pb-3 overflow-x-auto">
+      <div className="flex items-center gap-1.5 border-b border-divider pb-3 overflow-x-auto">
         {(["all", "scheduled", "confirmed", "completed"] as const).map((tab) => (
           <button
             type="button"
@@ -379,29 +379,29 @@ export function CalendarSection() {
             className={cn(
               "px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors cursor-pointer",
               viewFilter === tab
-                ? "bg-[#19201d] text-[#edf0ee] border border-[#edf0ee]/10"
-                : "text-[#8c9890] hover:text-[#edf0ee]"
+                ? "bg-raised text-ink border border-divider"
+                : "text-ink-muted hover:text-ink"
             )}
           >
             {tab}
           </button>
         ))}
-        <span className="ml-auto text-xs text-[#8c9890]">Timezone: {localTimeZone}</span>
+        <span className="ml-auto text-xs text-ink-muted">Timezone: {localTimeZone}</span>
       </div>
 
       {/* Synced Google & Outlook Events */}
       <div className={cn(CONSOLE_PANEL_FLUSH, "p-5 space-y-4")}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#edf0ee]/[0.08] pb-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-divider pb-3.5">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-medium text-[#edf0ee]">Synced Google & Outlook events</h2>
+              <h2 className="text-sm font-medium text-ink">Synced Google & Outlook events</h2>
               <span className={connectedCalendars.length > 0 ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
                 {connectedCalendars.length > 0
                   ? `${externalEvents.length} busy event${externalEvents.length === 1 ? "" : "s"}`
                   : "Not connected"}
               </span>
             </div>
-            <p className="text-xs text-[#8c9890]">
+            <p className="text-xs text-ink-muted">
               {connectedCalendars.length > 0
                 ? connectedCalendars
                     .map((cal) => `${cal.provider === "google_calendar" ? "Google" : "Outlook"}: ${cal.accountIdentifier} (${cal.calendarName})`)
@@ -435,12 +435,12 @@ export function CalendarSection() {
         )}
 
         {isLoadingExternal && externalEvents.length === 0 ? (
-          <div className="flex items-center gap-2 text-xs text-[#8c9890] py-3">
+          <div className="flex items-center gap-2 text-xs text-ink-muted py-3">
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
             <span>Loading synced calendar events...</span>
           </div>
         ) : connectedCalendars.length > 0 && externalEvents.length === 0 ? (
-          <div className="text-xs text-[#8c9890] py-3">
+          <div className="text-xs text-ink-muted py-3">
             No upcoming or recent events found in the connected calendar window (-30 to +60 days). Create an event in Google Calendar and click Sync now.
           </div>
         ) : externalEvents.length > 0 ? (
@@ -448,15 +448,15 @@ export function CalendarSection() {
             {externalEvents.map((evt) => (
               <div
                 key={`${evt.provider}-${evt.externalEventId}`}
-                className="rounded-xl bg-[#0d1210] border border-[#edf0ee]/[0.08] px-3.5 py-3 flex items-start justify-between gap-3"
+                className="rounded-xl bg-surface border border-divider px-3.5 py-3 flex items-start justify-between gap-3"
               >
                 <div className="min-w-0 space-y-1">
-                  <div className="text-xs font-medium text-[#edf0ee] truncate">{evt.title}</div>
-                  <div className="flex items-center gap-1.5 text-[11px] text-[#8c9890] font-mono">
+                  <div className="text-xs font-medium text-ink truncate">{evt.title}</div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-ink-muted font-mono">
                     <Clock className="w-3 h-3 shrink-0" strokeWidth={1.65} />
                     <span className="truncate">{formatEventDateTime(evt.startTime)}</span>
                   </div>
-                  <div className="text-[11px] text-[#8c9890] truncate">
+                  <div className="text-[11px] text-ink-muted truncate">
                     {evt.provider === "google_calendar" ? "Google Calendar" : "Outlook Calendar"} · {evt.calendarName}
                   </div>
                 </div>
@@ -466,7 +466,7 @@ export function CalendarSection() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Open ${evt.title} in external calendar`}
-                    className="p-1.5 rounded-md text-[#8c9890] hover:text-[#edf0ee] hover:bg-[#19201d] shrink-0"
+                    className="p-1.5 rounded-md text-ink-muted hover:text-ink hover:bg-raised shrink-0"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
@@ -482,24 +482,24 @@ export function CalendarSection() {
         <div className="overflow-x-auto flex-1">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[#edf0ee]/[0.08] bg-[#0d1210]">
-                <th className="px-5 py-3 font-medium text-[#8c9890]">Date & time</th>
-                <th className="px-5 py-3 font-medium text-[#8c9890]">Customer</th>
-                <th className="px-5 py-3 font-medium text-[#8c9890]">Service</th>
-                <th className="px-5 py-3 font-medium text-[#8c9890]">Status</th>
-                <th className="px-5 py-3 font-medium text-[#8c9890] text-right">Actions</th>
+              <tr className="border-b border-divider bg-surface">
+                <th className="px-5 py-3 font-medium text-ink-muted">Date & time</th>
+                <th className="px-5 py-3 font-medium text-ink-muted">Customer</th>
+                <th className="px-5 py-3 font-medium text-ink-muted">Service</th>
+                <th className="px-5 py-3 font-medium text-ink-muted">Status</th>
+                <th className="px-5 py-3 font-medium text-ink-muted text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#edf0ee]/[0.06]">
+            <tbody className="divide-y divide-divider">
               {filteredAppointments.map((apt) => {
                 const startDate = new Date(apt.start_time);
                 const endDate = new Date(apt.end_time);
                 const badge = STATUS_BADGES[apt.status] || CONSOLE_BADGE_INFO;
 
                 return (
-                  <tr key={apt.id} className="hover:bg-[#19201d]/60 transition-colors">
+                  <tr key={apt.id} className="hover:bg-raised/60 transition-colors">
                     <td className="px-5 py-3.5">
-                      <div className="font-medium text-[#edf0ee]">
+                      <div className="font-medium text-ink">
                         {startDate.toLocaleDateString("de-DE", {
                           weekday: "short",
                           day: "2-digit",
@@ -507,7 +507,7 @@ export function CalendarSection() {
                           year: "numeric",
                         })}
                       </div>
-                      <div className="flex items-center gap-1.5 text-[#8c9890] text-[11px] mt-0.5 font-mono">
+                      <div className="flex items-center gap-1.5 text-ink-muted text-[11px] mt-0.5 font-mono">
                         <Clock className="w-3 h-3" strokeWidth={1.65} />
                         <span>
                           {startDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} –{" "}
@@ -516,21 +516,21 @@ export function CalendarSection() {
                       </div>
                     </td>
                     <td className="px-5 py-3.5">
-                      <div className="font-medium text-[#edf0ee] flex items-center gap-1.5">
-                        <User className="w-3.5 h-3.5 text-[#8c9890]" strokeWidth={1.65} />
+                      <div className="font-medium text-ink flex items-center gap-1.5">
+                        <User className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.65} />
                         {apt.customer_name}
                       </div>
                       {apt.customer_phone && (
-                        <div className="flex items-center gap-1 text-[#8c9890] text-[11px] mt-0.5 font-mono">
+                        <div className="flex items-center gap-1 text-ink-muted text-[11px] mt-0.5 font-mono">
                           <Phone className="w-3 h-3" strokeWidth={1.65} />
                           <span>{apt.customer_phone}</span>
                         </div>
                       )}
                     </td>
                     <td className="px-5 py-3.5">
-                      <span className="text-[#a1aaa4]">{apt.service_name}</span>
+                      <span className="text-ink-secondary">{apt.service_name}</span>
                       {apt.notes && (
-                        <p className="text-[11px] text-[#8c9890] truncate max-w-xs mt-0.5">
+                        <p className="text-[11px] text-ink-muted truncate max-w-xs mt-0.5">
                           {apt.notes}
                         </p>
                       )}
@@ -543,11 +543,11 @@ export function CalendarSection() {
                         onChange={(e) => void handleStatusChange(apt, e.target.value as Appointment["status"])}
                         className={cn(CONSOLE_INPUT, badge, "px-2.5 py-1 cursor-pointer")}
                       >
-                        <option value="scheduled" disabled={apt.status !== "scheduled"} className="bg-[#0c100e] text-[#edf0ee]">Scheduled</option>
-                        <option value="confirmed" className="bg-[#0c100e] text-[#edf0ee]">Confirmed</option>
-                        <option value="completed" className="bg-[#0c100e] text-[#edf0ee]">Completed</option>
-                        <option value="cancelled" className="bg-[#0c100e] text-[#edf0ee]">Cancelled</option>
-                        <option value="no_show" className="bg-[#0c100e] text-[#edf0ee]">No show</option>
+                        <option value="scheduled" disabled={apt.status !== "scheduled"} className="bg-canvas-alt text-ink">Scheduled</option>
+                        <option value="confirmed" className="bg-canvas-alt text-ink">Confirmed</option>
+                        <option value="completed" className="bg-canvas-alt text-ink">Completed</option>
+                        <option value="cancelled" className="bg-canvas-alt text-ink">Cancelled</option>
+                        <option value="no_show" className="bg-canvas-alt text-ink">No show</option>
                       </select>
                     </td>
                     <td className="px-5 py-3.5 text-right">
@@ -556,7 +556,7 @@ export function CalendarSection() {
                           <button
                             type="button"
                             onClick={() => handleStatusChange(apt, "confirmed")}
-                            className="px-2.5 py-1 rounded-md bg-[#4cc38a]/12 hover:bg-[#4cc38a]/20 text-[#4cc38a] font-medium border border-[#4cc38a]/25 text-[11px] cursor-pointer"
+                            className="px-2.5 py-1 rounded-md bg-selected/12 hover:bg-selected/20 text-selected font-medium border border-selected/25 text-[11px] cursor-pointer"
                           >
                             Confirm
                           </button>
@@ -565,7 +565,7 @@ export function CalendarSection() {
                           <button
                             type="button"
                             onClick={() => handleStatusChange(apt, "completed")}
-                            className="px-2 py-1 rounded-md bg-[#34d399]/10 hover:bg-[#34d399]/20 text-[#34d399] border border-[#34d399]/25 text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                            className="px-2 py-1 rounded-md bg-action-hover/10 hover:bg-action-hover/20 text-action-hover border border-action-hover/25 text-[11px] inline-flex items-center gap-1 cursor-pointer"
                             title="Complete visit & queue Google review request"
                           >
                             <Star className="w-3 h-3" />
@@ -578,7 +578,7 @@ export function CalendarSection() {
                             onClick={() => void handleStatusChange(apt, "cancelled")}
                             disabled={Boolean(cancellationPending)}
                             aria-label={`Cancel appointment for ${apt.customer_name}`}
-                            className="p-1.5 rounded-md text-[#8c9890] hover:text-[#f28b8e] hover:bg-[#e5484d]/10 cursor-pointer"
+                            className="p-1.5 rounded-md text-ink-muted hover:text-state-error-ink hover:bg-state-error/10 cursor-pointer"
                           >
                             <XCircle className="w-4 h-4" />
                           </button>
@@ -588,7 +588,7 @@ export function CalendarSection() {
                             type="button"
                             disabled={Boolean(cancellationPending)}
                             onClick={() => void handleStatusChange(apt, "cancelled")}
-                            className="text-[11px] text-[#a1aaa4] hover:underline disabled:opacity-50"
+                            className="text-[11px] text-ink-secondary hover:underline disabled:opacity-50"
                           >
                             Retry calendar sync
                           </button>
@@ -602,9 +602,9 @@ export function CalendarSection() {
               {filteredAppointments.length === 0 && !isLoading && !loadError && (
                 <tr>
                   <td colSpan={5} className="px-6 py-16 text-center">
-                    <CalendarIcon className="w-7 h-7 text-[#8c9890] mx-auto mb-2.5" strokeWidth={1.5} />
-                    <h3 className="text-[#edf0ee] font-medium text-sm mb-1">No appointments</h3>
-                    <p className="text-[#8c9890] text-xs">
+                    <CalendarIcon className="w-7 h-7 text-ink-muted mx-auto mb-2.5" strokeWidth={1.5} />
+                    <h3 className="text-ink font-medium text-sm mb-1">No appointments</h3>
+                    <p className="text-ink-muted text-xs">
                       Schedule a booking manually or enable WhatsApp scheduling
                     </p>
                   </td>
@@ -620,11 +620,11 @@ export function CalendarSection() {
           <div
             role="dialog"
             aria-label="Schedule new appointment"
-            className="rounded-2xl bg-[#0c100e] border border-[#edf0ee]/12 max-w-md max-h-[90dvh] overflow-y-auto w-full p-6 shadow-[0_24px_64px_rgba(0,0,0,0.75)] space-y-4"
+            className="rounded-2xl bg-canvas-alt border border-divider/12 max-w-md max-h-[90dvh] overflow-y-auto w-full p-6 shadow-[0_24px_64px_rgba(0,0,0,0.75)] space-y-4"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-[#edf0ee]/[0.08]">
-              <h3 className="text-[#edf0ee] font-semibold text-sm flex items-center gap-2">
-                <CalendarIcon className="w-4 h-4 text-[#a1aaa4]" strokeWidth={1.65} />
+            <div className="flex items-center justify-between pb-3 border-b border-divider">
+              <h3 className="text-ink font-semibold text-sm flex items-center gap-2">
+                <CalendarIcon className="w-4 h-4 text-ink-secondary" strokeWidth={1.65} />
                 Schedule appointment
               </h3>
               <button
@@ -632,7 +632,7 @@ export function CalendarSection() {
                 disabled={isSubmitting}
                 onClick={() => setIsModalOpen(false)}
                 aria-label="Close modal"
-                className="text-[#8c9890] hover:text-[#edf0ee] cursor-pointer"
+                className="text-ink-muted hover:text-ink cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -650,7 +650,7 @@ export function CalendarSection() {
 
             <form onSubmit={handleCreateSubmit} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-[#a1aaa4] mb-1">Customer name *</label>
+                <label className="block text-ink-secondary mb-1">Customer name *</label>
                 <input
                   type="text"
                   required
@@ -663,7 +663,7 @@ export function CalendarSection() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[#a1aaa4] mb-1">Phone</label>
+                  <label className="block text-ink-secondary mb-1">Phone</label>
                   <input
                     type="text"
                     value={customerPhone}
@@ -673,7 +673,7 @@ export function CalendarSection() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[#a1aaa4] mb-1">Email</label>
+                  <label className="block text-ink-secondary mb-1">Email</label>
                   <input
                     type="email"
                     value={customerEmail}
@@ -685,7 +685,7 @@ export function CalendarSection() {
               </div>
 
               <div>
-                <label className="block text-[#a1aaa4] mb-1">Service *</label>
+                <label className="block text-ink-secondary mb-1">Service *</label>
                 <input
                   type="text"
                   required
@@ -698,7 +698,7 @@ export function CalendarSection() {
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="block text-[#a1aaa4] mb-1">Date</label>
+                  <label className="block text-ink-secondary mb-1">Date</label>
                   <input
                     type="date"
                     required
@@ -708,7 +708,7 @@ export function CalendarSection() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[#a1aaa4] mb-1">Start</label>
+                  <label className="block text-ink-secondary mb-1">Start</label>
                   <input
                     type="time"
                     required
@@ -718,7 +718,7 @@ export function CalendarSection() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[#a1aaa4] mb-1">End</label>
+                  <label className="block text-ink-secondary mb-1">End</label>
                   <input
                     type="time"
                     required
@@ -730,7 +730,7 @@ export function CalendarSection() {
               </div>
 
               <div>
-                <label className="block text-[#a1aaa4] mb-1">Notes</label>
+                <label className="block text-ink-secondary mb-1">Notes</label>
                 <textarea
                   rows={2}
                   value={notes}

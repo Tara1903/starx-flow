@@ -11,6 +11,7 @@ import { ConsentBanner } from './ConsentBanner';
 import { Navbar } from './Navbar';
 import { MobileFloatingNavigation } from './MobileFloatingNavigation';
 import { Footer } from './Footer';
+import { MobileAppDiscovery } from './MobileAppDiscovery';
 import { AmbientEnvironment } from './AmbientEnvironment';
 import { PageTransition } from './ui/PageTransition';
 import { ToastViewport } from './ui/ToastViewport';
@@ -31,28 +32,40 @@ const DemoModal = dynamic(
 );
 
 export function ClientShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const isAppRoute =
-    pathname?.startsWith('/setup') ||
-    pathname?.startsWith('/dashboard') ||
-    pathname?.startsWith('/admin');
+  const pathname = usePathname() || '/';
+  const isOpticalStudio = pathname === '/optical-studio';
+  const isInternalRoute =
+    pathname.startsWith('/setup') ||
+    pathname.startsWith('/dashboard') ||
+    pathname.startsWith('/admin');
   const isAuthRoute =
     pathname === '/login' ||
     pathname === '/signup' ||
-    pathname === '/admin/login';
-  const isHomePage = pathname === '/';
-  const showNavbar = !isAppRoute;
-  const showGlobalChrome = !isAppRoute && !isHomePage;
-  const showMobileBottomNav = !isAuthRoute;
+    pathname === '/admin/login' ||
+    pathname.startsWith('/auth/');
+  const isStandaloneFlow =
+    pathname.startsWith('/book/') ||
+    pathname.startsWith('/intake/') ||
+    pathname.startsWith('/pay/') ||
+    pathname === '/chat' ||
+    pathname === '/cursor-playground';
+
+  const isPublicMarketing =
+    !isOpticalStudio && !isInternalRoute && !isAuthRoute && !isStandaloneFlow;
+  const showNavbar = isPublicMarketing || pathname === '/login' || pathname === '/signup';
+  const showFooter = isPublicMarketing;
+  const showInternalAmbient = !isOpticalStudio && !isPublicMarketing;
+  const showInternalMobileNav =
+    (isInternalRoute || isStandaloneFlow) && !isAuthRoute && !isOpticalStudio;
 
   const isSignupOpen = useUIStore((state) => state.isSignupOpen);
   const closeSignup = useUIStore((state) => state.closeSignup);
-  const openFirstVisitPrompt = useUIStore((state) => state.openFirstVisitPrompt);
   const isDemoOpen = useUIStore((state) => state.isDemoOpen);
   const closeDemo = useUIStore((state) => state.closeDemo);
   const theme = useUIStore((state) => state.theme);
+  const loggedIn = useAuthStore((state) => state.isLoggedIn);
+  const authLoading = useAuthStore((state) => state.isLoading);
   const initSession = useAuthStore((state) => state.initSession);
-  const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
 
   const [mounted, setMounted] = useState(false);
 
@@ -63,59 +76,62 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     return cleanup;
   }, [initSession]);
 
-  // First-visit auto-popups disabled to maintain premium, non-intrusive luxury UX
   useEffect(() => {
-    // No-op: do not hijack visitor screens with unsolicited auth popups
-  }, []);
-
-  useEffect(() => {
+    if (isPublicMarketing) {
+      document.documentElement.classList.add('dark');
+      return;
+    }
     if (theme === 'dark') {
       document.documentElement.classList.add('dark');
     } else {
       document.documentElement.classList.remove('dark');
     }
-  }, [theme]);
+  }, [theme, isPublicMarketing]);
 
   return (
     <MotionConfig reducedMotion="user">
       <MotionProvider>
         <CursorProvider>
-        <OpticalGlassFilter />
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[9999] focus:bg-emerald-500 focus:text-black focus:px-4 focus:py-2 focus:rounded-lg focus:font-bold"
-        >
-          Skip to main content
-        </a>
-        {showGlobalChrome && <AmbientEnvironment />}
-        {mounted && <CommandCenter />}
-        {showNavbar && <Navbar />}
-        <main
-          id="main-content"
-          aria-label="Main content"
-          className="relative z-10 flex-1 flex flex-col"
-        >
-          <PageTransition className="flex-1 flex flex-col">
-            {children}
-          </PageTransition>
-        </main>
-        {showGlobalChrome && (
-          <div className="pb-20 md:pb-0">
-            <Footer />
-          </div>
-        )}
-        {showMobileBottomNav && <MobileFloatingNavigation />}
+          <OpticalGlassFilter />
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[9999] focus:bg-emerald-500 focus:text-black focus:px-4 focus:py-2 focus:rounded-lg focus:font-bold"
+          >
+            Skip to main content
+          </a>
+          {showInternalAmbient && <AmbientEnvironment />}
+          {mounted && <CommandCenter />}
+          {showNavbar && <Navbar enhanced={isPublicMarketing} />}
+          <main
+            id="main-content"
+            aria-label="Main content"
+            data-optical-capture={showNavbar ? 'box' : undefined}
+            className={
+              isPublicMarketing
+                ? 'sx-public-shell relative z-10 flex-1 flex flex-col'
+                : 'relative z-10 flex-1 flex flex-col'
+            }
+          >
+            <PageTransition
+              className="flex-1 flex flex-col"
+              enhanced={isPublicMarketing}
+            >
+              {children}
+            </PageTransition>
+          </main>
+          {showFooter && <><Footer /><MobileAppDiscovery automatic={pathname === '/' && !loggedIn && !authLoading && !isSignupOpen && !isDemoOpen} /></>}
+          {showInternalMobileNav && <MobileFloatingNavigation />}
 
-        {mounted && (
-          <>
-            <AnimatePresence>
-              {isSignupOpen && <SignupModal onClose={closeSignup} />}
-              {isDemoOpen && <DemoModal onClose={closeDemo} />}
-            </AnimatePresence>
-            <ToastViewport />
-            {!isHomePage && <ConsentBanner />}
-          </>
-        )}
+          {mounted && (
+            <>
+              <AnimatePresence>
+                {isSignupOpen && <SignupModal onClose={closeSignup} />}
+                {isDemoOpen && <DemoModal onClose={closeDemo} />}
+              </AnimatePresence>
+              <ToastViewport />
+              {isPublicMarketing && pathname !== '/' && <ConsentBanner />}
+            </>
+          )}
         </CursorProvider>
       </MotionProvider>
     </MotionConfig>

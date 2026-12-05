@@ -249,19 +249,19 @@ export function CrmLeadDrawer({
       <div
         role="dialog"
         aria-label="Customer 360 Dossier"
-        className="w-full max-w-2xl h-full bg-[#0c100e] border-l border-[#edf0ee]/[0.08] flex flex-col shadow-2xl tabular-nums"
+        className="w-full max-w-2xl h-full bg-canvas-alt border-l border-divider flex flex-col shadow-2xl tabular-nums"
       >
         {/* Top Header */}
-        <div className="px-5 py-4 border-b border-[#edf0ee]/[0.08] flex items-start justify-between gap-3">
+        <div className="px-5 py-4 border-b border-divider flex items-start justify-between gap-3">
           {lead ? (
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/10 flex items-center justify-center text-[#34d399]">
+                <div className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-action-hover">
                   <User className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-base font-semibold text-[#edf0ee] truncate">{lead.name}</h2>
-                  <p className="text-xs text-[#a1aaa4] truncate">
+                  <h2 className="text-base font-semibold text-ink truncate">{lead.name}</h2>
+                  <p className="text-xs text-ink-secondary truncate">
                     {[lead.job_title, lead.company_name, lead.city].filter(Boolean).join(' · ') ||
                       `Source: ${lead.source}`}
                   </p>
@@ -280,7 +280,7 @@ export function CrmLeadDrawer({
                     className={cn(CONSOLE_INPUT, 'text-xs px-2.5 py-1.5 cursor-pointer')}
                   >
                     {stages.map((s) => (
-                      <option key={s.id} value={s.id} className="bg-[#0c100e]">
+                      <option key={s.id} value={s.id} className="bg-canvas-alt">
                         Stage: {s.name} ({s.probability}%)
                       </option>
                     ))}
@@ -295,7 +295,7 @@ export function CrmLeadDrawer({
                 >
                   <option value="">Unassigned owner</option>
                   {workspace?.teamMembers.map((m) => (
-                    <option key={m.userId} value={m.userId} className="bg-[#0c100e]">
+                    <option key={m.userId} value={m.userId} className="bg-canvas-alt">
                       Owner: {m.name}
                     </option>
                   ))}
@@ -307,8 +307,8 @@ export function CrmLeadDrawer({
               </div>
             </div>
           ) : (
-            <div className="flex items-center gap-2 text-xs text-[#a1aaa4]">
-              <Loader2 className="w-4 h-4 animate-spin text-[#34d399]" />
+            <div className="flex items-center gap-2 text-xs text-ink-secondary">
+              <Loader2 className="w-4 h-4 animate-spin text-action-hover" />
               <span>Loading 360° Customer Dossier...</span>
             </div>
           )}
@@ -317,14 +317,14 @@ export function CrmLeadDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close dossier"
-            className="p-1.5 rounded-lg text-[#8c9890] hover:text-[#edf0ee] hover:bg-[#19201d] cursor-pointer"
+            className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-raised cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Sub-Navigation Tabs */}
-        <div className="px-5 py-2 border-b border-[#edf0ee]/[0.08] flex items-center gap-1 overflow-x-auto console-scroll bg-[#080a09]">
+        <div className="px-5 py-2 border-b border-divider flex items-center gap-1 overflow-x-auto console-scroll bg-canvas">
           {(
             [
               ['timeline', 'Timeline'],
@@ -342,8 +342,8 @@ export function CrmLeadDrawer({
               className={cn(
                 'px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
                 tab === key
-                  ? 'bg-[#19201d] text-[#34d399] border border-[#edf0ee]/10'
-                  : 'text-[#a1aaa4] hover:text-[#edf0ee]'
+                  ? 'bg-raised text-action-hover border border-divider'
+                  : 'text-ink-secondary hover:text-ink'
               )}
             >
               {label}
@@ -358,8 +358,8 @@ export function CrmLeadDrawer({
               className={cn(
                 'rounded-xl px-3.5 py-2.5 text-xs border',
                 banner.kind === 'ok'
-                  ? 'bg-[#4cc38a]/12 border-[#4cc38a]/25 text-[#4cc38a]'
-                  : 'bg-[#e5484d]/10 border-[#e5484d]/25 text-[#f28b8e]'
+                  ? 'bg-selected/12 border-selected/25 text-selected'
+                  : 'bg-state-error/10 border-state-error/25 text-state-error-ink'
               )}
             >
               {banner.text}
@@ -367,12 +367,12 @@ export function CrmLeadDrawer({
           )}
 
           {loading && !workspace ? (
-            <div className="py-16 flex items-center justify-center gap-2 text-xs text-[#8c9890]">
-              <Loader2 className="w-4 h-4 animate-spin text-[#34d399]" />
+            <div className="py-16 flex items-center justify-center gap-2 text-xs text-ink-muted">
+              <Loader2 className="w-4 h-4 animate-spin text-action-hover" />
               <span>Aggregating conversations, calendar bookings, tasks, and deals...</span>
             </div>
           ) : !lead ? (
-            <div className="py-16 text-center text-xs text-[#8c9890]">Customer record unavailable.</div>
+            <div className="py-16 text-center text-xs text-ink-muted">Customer record unavailable.</div>
           ) : (
             <>
               {tab === 'timeline' && (
@@ -380,8 +380,8 @@ export function CrmLeadDrawer({
                   {/* AI Intelligence & Website Enrich */}
                   <div className={cn(CONSOLE_SUBCARD, 'p-3.5 space-y-2')}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-[#edf0ee] flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-[#34d399]" />
+                      <span className="text-xs font-medium text-ink flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-action-hover" />
                         Customer intelligence
                       </span>
                       {lead.website && (
@@ -400,7 +400,7 @@ export function CrmLeadDrawer({
                         </button>
                       )}
                     </div>
-                    <p className="text-xs text-[#a1aaa4]">
+                    <p className="text-xs text-ink-secondary">
                       {lead.ai_summary ||
                         lead.notes ||
                         'Add notes, send an outbound message, or crawl the prospect website to build full context.'}
@@ -425,7 +425,7 @@ export function CrmLeadDrawer({
                     }}
                     className={cn(CONSOLE_SUBCARD, 'p-3.5 space-y-2.5')}
                   >
-                    <label className="block text-xs font-medium text-[#edf0ee]">Log note / call summary</label>
+                    <label className="block text-xs font-medium text-ink">Log note / call summary</label>
                     <textarea
                       rows={2}
                       value={noteBody}
@@ -442,21 +442,21 @@ export function CrmLeadDrawer({
 
                   {/* Immutable Timeline Feed */}
                   <div className="space-y-2">
-                    <h4 className="text-xs font-medium text-[#8c9890]">Activity timeline</h4>
+                    <h4 className="text-xs font-medium text-ink-muted">Activity timeline</h4>
                     {workspace.activities.length === 0 ? (
-                      <p className="text-xs text-[#8c9890] py-4">No activities logged yet.</p>
+                      <p className="text-xs text-ink-muted py-4">No activities logged yet.</p>
                     ) : (
                       workspace.activities.map((act) => (
                         <div key={act.id} className={cn(CONSOLE_SUBCARD, 'p-3 flex items-start gap-2.5 text-xs')}>
-                          <Activity className="w-3.5 h-3.5 text-[#34d399] mt-0.5 flex-shrink-0" />
+                          <Activity className="w-3.5 h-3.5 text-action-hover mt-0.5 flex-shrink-0" />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-medium text-[#edf0ee]">{act.title}</span>
-                              <span className="text-[11px] text-[#8c9890]">
+                              <span className="font-medium text-ink">{act.title}</span>
+                              <span className="text-[11px] text-ink-muted">
                                 {new Date(act.created_at).toLocaleString()}
                               </span>
                             </div>
-                            {act.body && <p className="text-[#a1aaa4] mt-1">{act.body}</p>}
+                            {act.body && <p className="text-ink-secondary mt-1">{act.body}</p>}
                           </div>
                         </div>
                       ))
@@ -488,7 +488,7 @@ export function CrmLeadDrawer({
                     className={cn(CONSOLE_SUBCARD, 'p-3.5 space-y-2.5')}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-[#edf0ee]">Send direct message</span>
+                      <span className="text-xs font-medium text-ink">Send direct message</span>
                       <select
                         value={msgChannel}
                         onChange={(e) => setMsgChannel(e.target.value as any)}
@@ -523,15 +523,15 @@ export function CrmLeadDrawer({
                   </form>
 
                   <div className="space-y-2">
-                    <h4 className="text-xs font-medium text-[#8c9890]">Linked Inbox Threads</h4>
+                    <h4 className="text-xs font-medium text-ink-muted">Linked Inbox Threads</h4>
                     {workspace.conversations.length === 0 ? (
-                      <p className="text-xs text-[#8c9890] py-4">No conversations started with this lead yet.</p>
+                      <p className="text-xs text-ink-muted py-4">No conversations started with this lead yet.</p>
                     ) : (
                       workspace.conversations.map((c) => (
                         <div key={c.id} className={cn(CONSOLE_SUBCARD, 'p-3 flex items-center justify-between text-xs')}>
                           <div>
-                            <p className="font-medium text-[#edf0ee]">{c.channel} Thread</p>
-                            <p className="text-[#a1aaa4] mt-0.5 line-clamp-1">{c.last_message || 'Active thread'}</p>
+                            <p className="font-medium text-ink">{c.channel} Thread</p>
+                            <p className="text-ink-secondary mt-0.5 line-clamp-1">{c.last_message || 'Active thread'}</p>
                           </div>
                           <span className={CONSOLE_BADGE_INFO}>{c.status}</span>
                         </div>
@@ -562,8 +562,8 @@ export function CrmLeadDrawer({
                     }}
                     className={cn(CONSOLE_SUBCARD, 'p-3.5 space-y-2.5')}
                   >
-                    <h4 className="text-xs font-medium text-[#edf0ee] flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-[#34d399]" /> Quick book appointment
+                    <h4 className="text-xs font-medium text-ink flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-action-hover" /> Quick book appointment
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <input
@@ -604,12 +604,12 @@ export function CrmLeadDrawer({
                   </form>
 
                   <div className="space-y-2">
-                    <h4 className="text-xs font-medium text-[#8c9890]">Appointments ({workspace.appointments.length})</h4>
+                    <h4 className="text-xs font-medium text-ink-muted">Appointments ({workspace.appointments.length})</h4>
                     {workspace.appointments.map((apt) => (
                       <div key={apt.id} className={cn(CONSOLE_SUBCARD, 'p-3 flex items-center justify-between text-xs')}>
                         <div>
-                          <p className="font-medium text-[#edf0ee]">{apt.service_name}</p>
-                          <p className="text-[#a1aaa4] mt-0.5">{new Date(apt.start_time).toLocaleString()}</p>
+                          <p className="font-medium text-ink">{apt.service_name}</p>
+                          <p className="text-ink-secondary mt-0.5">{new Date(apt.start_time).toLocaleString()}</p>
                         </div>
                         <span className={CONSOLE_BADGE_LIVE}>{apt.status}</span>
                       </div>
@@ -617,14 +617,14 @@ export function CrmLeadDrawer({
                   </div>
 
                   <div className="space-y-2 pt-2">
-                    <h4 className="text-xs font-medium text-[#8c9890]">Orders ({workspace.orders.length})</h4>
+                    <h4 className="text-xs font-medium text-ink-muted">Orders ({workspace.orders.length})</h4>
                     {workspace.orders.map((ord) => (
                       <div key={ord.id} className={cn(CONSOLE_SUBCARD, 'p-3 flex items-center justify-between text-xs')}>
                         <div className="flex items-center gap-2">
-                          <ShoppingBag className="w-3.5 h-3.5 text-[#34d399]" />
+                          <ShoppingBag className="w-3.5 h-3.5 text-action-hover" />
                           <div>
-                            <p className="font-medium text-[#edf0ee]">Order #{ord.id.slice(0, 8)}</p>
-                            <p className="text-[#a1aaa4]">{new Date(ord.created_at).toLocaleDateString()}</p>
+                            <p className="font-medium text-ink">Order #{ord.id.slice(0, 8)}</p>
+                            <p className="text-ink-secondary">{new Date(ord.created_at).toLocaleDateString()}</p>
                           </div>
                         </div>
                         <span className={CONSOLE_BADGE_LIVE}>€{Number(ord.total_amount || 0).toFixed(2)}</span>
@@ -657,7 +657,7 @@ export function CrmLeadDrawer({
                     }}
                     className={cn(CONSOLE_SUBCARD, 'p-3.5 space-y-2.5')}
                   >
-                    <h4 className="text-xs font-medium text-[#edf0ee]">Create follow-up task</h4>
+                    <h4 className="text-xs font-medium text-ink">Create follow-up task</h4>
                     <input
                       type="text"
                       required
@@ -690,13 +690,13 @@ export function CrmLeadDrawer({
 
                   <div className="space-y-2">
                     {workspace.tasks.length === 0 ? (
-                      <p className="text-xs text-[#8c9890] py-4">No tasks linked to this lead yet.</p>
+                      <p className="text-xs text-ink-muted py-4">No tasks linked to this lead yet.</p>
                     ) : (
                       workspace.tasks.map((t) => (
                         <div key={t.id} className={cn(CONSOLE_SUBCARD, 'p-3 flex items-center justify-between text-xs')}>
                           <div>
-                            <p className="font-medium text-[#edf0ee]">{t.title}</p>
-                            <p className="text-[#a1aaa4] mt-0.5 capitalize">
+                            <p className="font-medium text-ink">{t.title}</p>
+                            <p className="text-ink-secondary mt-0.5 capitalize">
                               Priority: {t.priority} {t.due_date ? `· Due ${new Date(t.due_date).toLocaleDateString()}` : ''}
                             </p>
                           </div>
@@ -753,13 +753,13 @@ export function CrmLeadDrawer({
 
                   <div className="space-y-2">
                     {workspace.enrollments.length === 0 ? (
-                      <p className="text-xs text-[#8c9890] py-4">This lead is not enrolled in any sequence.</p>
+                      <p className="text-xs text-ink-muted py-4">This lead is not enrolled in any sequence.</p>
                     ) : (
                       workspace.enrollments.map((enr) => (
                         <div key={enr.id} className={cn(CONSOLE_SUBCARD, 'p-3 flex items-center justify-between text-xs')}>
                           <div>
-                            <p className="font-medium text-[#edf0ee]">{enr.sequence?.name || 'Sequence'}</p>
-                            <p className="text-[#a1aaa4] mt-0.5">
+                            <p className="font-medium text-ink">{enr.sequence?.name || 'Sequence'}</p>
+                            <p className="text-ink-secondary mt-0.5">
                               Step {enr.current_step + 1} · Status: {enr.status}
                             </p>
                           </div>
@@ -786,7 +786,7 @@ export function CrmLeadDrawer({
                   <form onSubmit={handleSaveProfile} className={cn(CONSOLE_SUBCARD, 'p-3.5 space-y-3')}>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[11px] text-[#a1aaa4] mb-1">Full name *</label>
+                        <label className="block text-[11px] text-ink-secondary mb-1">Full name *</label>
                         <input
                           type="text"
                           required
@@ -796,7 +796,7 @@ export function CrmLeadDrawer({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] text-[#a1aaa4] mb-1">Company</label>
+                        <label className="block text-[11px] text-ink-secondary mb-1">Company</label>
                         <input
                           type="text"
                           value={profileForm.companyName}
@@ -805,7 +805,7 @@ export function CrmLeadDrawer({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] text-[#a1aaa4] mb-1">Email</label>
+                        <label className="block text-[11px] text-ink-secondary mb-1">Email</label>
                         <input
                           type="email"
                           value={profileForm.email}
@@ -814,7 +814,7 @@ export function CrmLeadDrawer({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] text-[#a1aaa4] mb-1">Phone</label>
+                        <label className="block text-[11px] text-ink-secondary mb-1">Phone</label>
                         <input
                           type="text"
                           value={profileForm.phone}
@@ -823,7 +823,7 @@ export function CrmLeadDrawer({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] text-[#a1aaa4] mb-1">Website</label>
+                        <label className="block text-[11px] text-ink-secondary mb-1">Website</label>
                         <input
                           type="text"
                           value={profileForm.website}
@@ -832,7 +832,7 @@ export function CrmLeadDrawer({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] text-[#a1aaa4] mb-1">City</label>
+                        <label className="block text-[11px] text-ink-secondary mb-1">City</label>
                         <input
                           type="text"
                           value={profileForm.city}
@@ -841,7 +841,7 @@ export function CrmLeadDrawer({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] text-[#a1aaa4] mb-1">Industry</label>
+                        <label className="block text-[11px] text-ink-secondary mb-1">Industry</label>
                         <input
                           type="text"
                           value={profileForm.industry}
@@ -850,7 +850,7 @@ export function CrmLeadDrawer({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] text-[#a1aaa4] mb-1">Deal value (€)</label>
+                        <label className="block text-[11px] text-ink-secondary mb-1">Deal value (€)</label>
                         <input
                           type="number"
                           min={0}
@@ -861,7 +861,7 @@ export function CrmLeadDrawer({
                       </div>
                     </div>
                     <div>
-                      <label className="block text-[11px] text-[#a1aaa4] mb-1">Notes</label>
+                      <label className="block text-[11px] text-ink-secondary mb-1">Notes</label>
                       <textarea
                         rows={3}
                         value={profileForm.notes}
@@ -888,27 +888,27 @@ export function CrmLeadDrawer({
 
                   {/* Linked Identities */}
                   <div className={cn(CONSOLE_SUBCARD, 'p-3.5 space-y-2')}>
-                    <h4 className="text-xs font-medium text-[#edf0ee] flex items-center gap-1.5">
-                      <Link2 className="w-3.5 h-3.5 text-[#34d399]" /> Cross-channel identities ({workspace.identities.length})
+                    <h4 className="text-xs font-medium text-ink flex items-center gap-1.5">
+                      <Link2 className="w-3.5 h-3.5 text-action-hover" /> Cross-channel identities ({workspace.identities.length})
                     </h4>
                     {workspace.identities.length === 0 ? (
-                      <p className="text-xs text-[#8c9890]">No linked channel identities yet.</p>
+                      <p className="text-xs text-ink-muted">No linked channel identities yet.</p>
                     ) : (
                       workspace.identities.map((id) => (
                         <div key={id.id} className="flex items-center justify-between text-xs py-1">
-                          <span className="capitalize text-[#edf0ee] flex items-center gap-1.5">
+                          <span className="capitalize text-ink flex items-center gap-1.5">
                             {id.channel === 'whatsapp' ? (
-                              <MessageCircle className="w-3.5 h-3.5 text-[#34d399]" />
+                              <MessageCircle className="w-3.5 h-3.5 text-action-hover" />
                             ) : id.channel === 'instagram' ? (
                               <Instagram className="w-3.5 h-3.5 text-amber-300" />
                             ) : id.channel === 'email' ? (
                               <Mail className="w-3.5 h-3.5 text-sky-300" />
                             ) : (
-                              <Building2 className="w-3.5 h-3.5 text-[#a1aaa4]" />
+                              <Building2 className="w-3.5 h-3.5 text-ink-secondary" />
                             )}
                             {id.channel}
                           </span>
-                          <span className="font-mono text-[11px] text-[#8c9890]">{id.external_user_id}</span>
+                          <span className="font-mono text-[11px] text-ink-muted">{id.external_user_id}</span>
                         </div>
                       ))
                     )}
@@ -924,7 +924,7 @@ export function CrmLeadDrawer({
                       {workspace.duplicates.map((dup) => (
                         <div key={dup.leadId} className="flex items-center justify-between gap-2 text-xs pt-1">
                           <div>
-                            <p className="text-[#edf0ee] font-medium">{dup.name}</p>
+                            <p className="text-ink font-medium">{dup.name}</p>
                             <p className="text-[11px] text-amber-200/80 font-mono">
                               {dup.matchReason}: {dup.email || dup.phone}
                             </p>

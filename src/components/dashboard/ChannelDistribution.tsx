@@ -52,7 +52,7 @@ export function ChannelDistribution() {
           ? `${visibleTotal.toLocaleString()} runs across active channels`
           : "Filter channels below to inspect traffic share"
       }
-      icon={<Hash className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />}
+      icon={<Hash className="w-4 h-4 text-ink-muted" strokeWidth={1.65} />}
       isEmpty={groupedChannels.length === 0}
       emptyTitle="No connected channels yet"
       emptyDescription="Connect WhatsApp, SMS, Instagram, or Web Chat to compare traffic share"
@@ -70,8 +70,8 @@ export function ChannelDistribution() {
                   className={cn(
                     "px-2 py-0.5 rounded-md text-[11px] font-medium border transition-colors cursor-pointer",
                     isHidden
-                      ? "opacity-45 border-[#edf0ee]/[0.06] bg-[#0d1210] text-[#8c9890]"
-                      : "border-[#edf0ee]/12 bg-[#19201d] text-[#a1aaa4] hover:text-[#edf0ee]"
+                      ? "opacity-45 border-divider bg-surface text-ink-muted"
+                      : "border-divider/12 bg-raised text-ink-secondary hover:text-ink"
                   )}
                 >
                   {channel}
@@ -105,19 +105,19 @@ export function ChannelDistribution() {
             >
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-2">
-                  <span className="text-[#8c9890] flex-shrink-0">
+                  <span className="text-ink-muted flex-shrink-0">
                     {CHANNEL_ICON[channel] || <Globe className="w-3.5 h-3.5" />}
                   </span>
-                  <span className="text-xs font-medium text-[#edf0ee]">{channel}</span>
+                  <span className="text-xs font-medium text-ink">{channel}</span>
                 </div>
                 <div className="flex items-center gap-2 tabular-nums">
-                  <span className="text-xs text-[#8c9890]">
+                  <span className="text-xs text-ink-muted">
                     {count.toLocaleString()} runs
                   </span>
                   <span
                     className={cn(
                       "text-xs font-medium",
-                      isLead ? "text-[#4cc38a]" : "text-[#a1aaa4]"
+                      isLead ? "text-selected" : "text-ink-secondary"
                     )}
                   >
                     {pct}%
@@ -125,7 +125,7 @@ export function ChannelDistribution() {
                 </div>
               </div>
 
-              <div className="h-1.5 bg-[#0d1210] border border-[#edf0ee]/[0.06] rounded-full overflow-hidden">
+              <div className="h-1.5 bg-surface border border-divider rounded-full overflow-hidden">
                 <motion.div
                   initial={prefersReduced ? false : { scaleX: 0 }}
                   animate={{ scaleX: pct / 100 }}
@@ -137,7 +137,7 @@ export function ChannelDistribution() {
                   style={{ originX: 0 }}
                   className={cn(
                     "h-full w-full rounded-full transition-colors",
-                    isLead || isHighlighted ? "bg-[#34d399]" : "bg-[#8c9890]/55"
+                    isLead || isHighlighted ? "bg-action-hover" : "bg-ink-muted/55"
                   )}
                 />
               </div>

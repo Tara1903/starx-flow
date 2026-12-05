@@ -59,7 +59,7 @@ export function SpatialDemoChamber() {
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            "radial-gradient(ellipse 55% 65% at 55% 55%, rgba(8,122,81,0.2) 0%, transparent 70%)",
+            "radial-gradient(ellipse 55% 65% at 55% 55%, color-mix(in srgb, var(--metallic-emerald) 20%, transparent) 0%, transparent 70%)",
         }}
       />
 
@@ -74,7 +74,7 @@ export function SpatialDemoChamber() {
               className="font-mono uppercase tracking-widest mb-0.5"
               style={{
                 fontSize: "8.5px",
-                color: "#28DFA0",
+                color: "var(--sx-action)",
                 letterSpacing: "0.22em",
                 fontWeight: 600,
               }}
@@ -124,14 +124,14 @@ export function SpatialDemoChamber() {
               24/7 WhatsApp Bookings
             </h3>
             <p
-              className="text-[#B8C9BD] text-[9.5px] leading-[1.38] mb-2"
+              className="text-ink-secondary text-[9.5px] leading-[1.38] mb-2"
               style={{ maxWidth: "205px" }}
             >
               Turn enquiries into confirmed appointments automatically, anytime, day no night.
             </p>
             <a
               href="#explore"
-              className="inline-flex items-center gap-1 text-[9.5px] font-semibold text-[#28DFA0] hover:text-[#8FFFD0] transition-colors"
+              className="inline-flex items-center gap-1 text-[9.5px] font-semibold text-selected hover:text-selected transition-colors"
             >
               <span>Explore the Workflow</span>
               <ArrowRight className="w-3 h-3 stroke-[2.5]" />
@@ -147,9 +147,9 @@ export function SpatialDemoChamber() {
               width: "142px",
               height: "172px",
               transform: "perspective(1200px) rotateX(14deg) rotateY(-22deg) rotateZ(6deg)",
-              background: "#051A12",
+              background: "var(--sx-surface)",
               border: "2px solid rgba(143,255,208,0.45)",
-              boxShadow: "0 24px 50px rgba(0,0,0,0.8), 0 0 24px rgba(40,223,160,0.22)",
+              boxShadow: "0 24px 50px rgba(0,0,0,0.8), 0 0 24px color-mix(in srgb, var(--metallic-emerald) 12.76%, transparent)",
               zIndex: 5,
             }}
           >
@@ -157,17 +157,17 @@ export function SpatialDemoChamber() {
             <div
               className="w-full flex items-center justify-between px-2.5 py-1"
               style={{
-                background: "rgba(8,122,81,0.4)",
+                background: "color-mix(in srgb, var(--metallic-emerald) 40%, transparent)",
                 borderBottom: "1px solid rgba(40,223,160,0.18)",
               }}
             >
               <div className="flex items-center gap-1">
-                <div className="w-3 h-3 rounded-full bg-[#28DFA0]/20 flex items-center justify-center">
-                  <MessageSquare className="w-1.5 h-1.5 text-[#28DFA0]" />
+                <div className="w-3 h-3 rounded-full bg-action/20 flex items-center justify-center">
+                  <MessageSquare className="w-1.5 h-1.5 text-selected" />
                 </div>
                 <div>
                   <div className="text-[6.5px] font-bold text-white leading-none">Your Business</div>
-                  <div className="text-[5.5px] text-[#28DFA0] leading-none">Online</div>
+                  <div className="text-[5.5px] text-selected leading-none">Online</div>
                 </div>
               </div>
               <div className="w-6 h-0.5 rounded-full bg-black/40" />
@@ -180,7 +180,7 @@ export function SpatialDemoChamber() {
                 <div
                   className="rounded-lg rounded-tr-none px-1.5 py-0.5 text-[6.5px] text-white"
                   style={{
-                    background: "rgba(255,255,255,0.1)",
+                    background: "color-mix(in srgb, var(--frosted-silver) 5.8%, transparent)",
                     border: "1px solid rgba(255,255,255,0.15)",
                   }}
                 >
@@ -193,12 +193,12 @@ export function SpatialDemoChamber() {
                 <div
                   className="rounded-lg rounded-tl-none px-1.5 py-1 text-[6.5px]"
                   style={{
-                    background: "rgba(8,122,81,0.5)",
+                    background: "color-mix(in srgb, var(--metallic-emerald) 50%, transparent)",
                     border: "1px solid rgba(40,223,160,0.25)",
-                    color: "#F0F5EF",
+                    color: "var(--sx-text)",
                   }}
                 >
-                  <div className="text-[#8FFFD0] font-medium mb-0.5">Sure! Available slots:</div>
+                  <div className="text-selected font-medium mb-0.5">Sure! Available slots:</div>
                   <div className="space-y-0.5">
                     {slots.map((s, idx) => (
                       <div
@@ -234,7 +234,7 @@ export function SpatialDemoChamber() {
             <svg viewBox="0 0 120 30" fill="none" className="w-full h-full">
               <path
                 d="M 10 20 Q 60 5 110 15"
-                stroke="#28DFA0"
+                stroke="var(--sx-action)"
                 strokeWidth="1.5"
                 strokeDasharray="4 2"
                 style={{ filter: "drop-shadow(0 0 6px #28DFA0)" }}
@@ -252,21 +252,21 @@ export function SpatialDemoChamber() {
               height: "94px",
               zIndex: 8,
               border: "1.5px solid rgba(143,255,208,0.4)",
-              boxShadow: "0 16px 40px rgba(0,0,0,0.7), 0 0 24px rgba(40,223,160,0.3)",
+              boxShadow: "0 16px 40px rgba(0,0,0,0.7), 0 0 24px color-mix(in srgb, var(--metallic-emerald) 17.4%, transparent)",
             }}
           >
             {/* Green Circle Checkmark Badge */}
             <div
               className="w-8 h-8 rounded-full flex items-center justify-center mb-1.5 shadow-[0_0_12px_rgba(40,223,160,0.6)]"
-              style={{ background: "#28DFA0" }}
+              style={{ background: "var(--sx-action)" }}
             >
-              <CheckCircle2 className="w-5 h-5 text-[#000904] stroke-[2.5]" />
+              <CheckCircle2 className="w-5 h-5 text-on-action stroke-[2.5]" />
             </div>
 
             <div className="text-[11.5px] font-bold text-white leading-tight">
               Booking Confirmed
             </div>
-            <div className="text-[9.5px] font-mono text-[#8FFFD0] mt-0.5">
+            <div className="text-[9.5px] font-mono text-selected mt-0.5">
               Tue, 10:00 AM
             </div>
           </div>

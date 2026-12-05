@@ -114,7 +114,7 @@ export default function PublicIntakePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#020a07] text-[#f0f5ef] py-10 px-4">
+    <div className="min-h-screen bg-canvas text-ink py-10 px-4">
       <div className="max-w-xl mx-auto glass-card-obsidian border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6">
         {loading ? (
           <div className="py-12 flex flex-col items-center gap-3 text-xs text-zinc-400">

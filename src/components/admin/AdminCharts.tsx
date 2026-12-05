@@ -73,17 +73,17 @@ export function RevenueVelocityChart({
       )}
     >
       {/* Header & Filter Switch */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#edf0ee]/[0.08]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-divider">
         <div>
-          <h3 className="text-sm font-medium text-[#edf0ee]">
+          <h3 className="text-sm font-medium text-ink">
             Platform velocity & revenue
           </h3>
-          <p className="text-xs text-[#8c9890] mt-0.5">
+          <p className="text-xs text-ink-muted mt-0.5">
             Live subscription MRR and workflow throughput across tenants
           </p>
         </div>
 
-        <div className="flex items-center p-1 rounded-lg bg-[#0d1210] border border-[#edf0ee]/[0.08] self-start sm:self-auto">
+        <div className="flex items-center p-1 rounded-lg bg-surface border border-divider self-start sm:self-auto">
           {(["overview", "revenue", "executions"] as const).map((tab) => {
             const isActive = activeTab === tab;
             return (
@@ -94,8 +94,8 @@ export function RevenueVelocityChart({
                 className={cn(
                   "px-2.5 py-1 text-xs font-medium rounded-md capitalize transition-colors cursor-pointer",
                   isActive
-                    ? "bg-[#19201d] text-[#edf0ee] border border-[#edf0ee]/10"
-                    : "text-[#8c9890] hover:text-[#edf0ee]"
+                    ? "bg-raised text-ink border border-divider"
+                    : "text-ink-muted hover:text-ink"
                 )}
               >
                 {tab}
@@ -153,32 +153,32 @@ export function RevenueVelocityChart({
       </div>
 
       {/* Bottom Metric Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-[#edf0ee]/[0.08]">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-divider">
         <div className={cn(CONSOLE_SUBCARD, "p-3")}>
-          <p className="text-xs text-[#8c9890]">Active MRR</p>
-          <p className="text-base font-semibold text-[#edf0ee] mt-0.5 tabular-nums">
+          <p className="text-xs text-ink-muted">Active MRR</p>
+          <p className="text-base font-semibold text-ink mt-0.5 tabular-nums">
             ${totalRevenue.toLocaleString()}
           </p>
         </div>
 
         <div className={cn(CONSOLE_SUBCARD, "p-3")}>
-          <p className="text-xs text-[#8c9890]">Total runs</p>
-          <p className="text-base font-semibold text-[#edf0ee] mt-0.5 tabular-nums">
+          <p className="text-xs text-ink-muted">Total runs</p>
+          <p className="text-base font-semibold text-ink mt-0.5 tabular-nums">
             {totalExecutions.toLocaleString()}
           </p>
         </div>
 
         <div className={cn(CONSOLE_SUBCARD, "p-3")}>
-          <p className="text-xs text-[#8c9890]">MRR per active flow</p>
-          <p className="text-base font-semibold text-[#edf0ee] mt-0.5 tabular-nums">
+          <p className="text-xs text-ink-muted">MRR per active flow</p>
+          <p className="text-base font-semibold text-ink mt-0.5 tabular-nums">
             ${avgPlanMrr.toLocaleString()}
-            <span className="text-xs text-[#8c9890] font-normal">/mo</span>
+            <span className="text-xs text-ink-muted font-normal">/mo</span>
           </p>
         </div>
 
         <div className={cn(CONSOLE_SUBCARD, "p-3")}>
-          <p className="text-xs text-[#8c9890]">Deployed flows</p>
-          <p className="text-base font-semibold text-[#edf0ee] mt-0.5 tabular-nums">
+          <p className="text-xs text-ink-muted">Deployed flows</p>
+          <p className="text-base font-semibold text-ink mt-0.5 tabular-nums">
             {activeWorkflows.toLocaleString()}
           </p>
         </div>
@@ -217,10 +217,10 @@ export function MonthlyGoalGauge({
         "w-full flex flex-col justify-between select-none tabular-nums"
       )}
     >
-      <div className="flex items-center justify-between pb-3 border-b border-[#edf0ee]/[0.08]">
+      <div className="flex items-center justify-between pb-3 border-b border-divider">
         <div>
-          <h3 className="text-sm font-medium text-[#edf0ee]">Monthly target</h3>
-          <p className="text-xs text-[#8c9890] mt-0.5">Goal {targetAmount} MRR</p>
+          <h3 className="text-sm font-medium text-ink">Monthly target</h3>
+          <p className="text-xs text-ink-muted mt-0.5">Goal {targetAmount} MRR</p>
         </div>
         <span className={clamped >= 100 ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
           {clamped >= 100 ? "Target reached" : `${clamped}% funded`}
@@ -251,28 +251,28 @@ export function MonthlyGoalGauge({
         </svg>
 
         <div className="absolute top-[52px] flex flex-col items-center">
-          <span className="text-3xl font-semibold text-[#edf0ee] tracking-[-0.02em]">
+          <span className="text-3xl font-semibold text-ink tracking-[-0.02em]">
             {clamped}%
           </span>
-          <span className="text-xs text-[#8c9890] mt-0.5">of monthly goal</span>
+          <span className="text-xs text-ink-muted mt-0.5">of monthly goal</span>
         </div>
       </div>
 
       {/* Real Derived Summary */}
-      <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#edf0ee]/[0.08] text-left">
+      <div className="grid grid-cols-3 gap-2 pt-3 border-t border-divider text-left">
         <div className={cn(CONSOLE_SUBCARD, "p-2.5")}>
-          <p className="text-[11px] text-[#8c9890]">Current</p>
-          <p className="text-xs font-medium text-[#edf0ee] mt-0.5">{currentAmount}</p>
+          <p className="text-[11px] text-ink-muted">Current</p>
+          <p className="text-xs font-medium text-ink mt-0.5">{currentAmount}</p>
         </div>
         <div className={cn(CONSOLE_SUBCARD, "p-2.5")}>
-          <p className="text-[11px] text-[#8c9890]">Remaining</p>
-          <p className="text-xs font-medium text-[#edf0ee] mt-0.5">
+          <p className="text-[11px] text-ink-muted">Remaining</p>
+          <p className="text-xs font-medium text-ink mt-0.5">
             ${remaining.toLocaleString()}
           </p>
         </div>
         <div className={cn(CONSOLE_SUBCARD, "p-2.5")}>
-          <p className="text-[11px] text-[#8c9890]">Target</p>
-          <p className="text-xs font-medium text-[#4cc38a] mt-0.5">{targetAmount}</p>
+          <p className="text-[11px] text-ink-muted">Target</p>
+          <p className="text-xs font-medium text-selected mt-0.5">{targetAmount}</p>
         </div>
       </div>
     </div>

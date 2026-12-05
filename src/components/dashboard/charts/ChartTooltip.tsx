@@ -33,15 +33,15 @@ export function ChartTooltip({
           exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 2, scale: 0.98 }}
           transition={{ duration: 0.14 }}
           className={cn(
-            "pointer-events-none z-30 min-w-[120px] rounded-lg bg-[#0c100e] border border-[#edf0ee]/12 px-3 py-2 shadow-[0_12px_28px_rgba(0,0,0,0.65)] tabular-nums",
+            "pointer-events-none z-30 min-w-[120px] rounded-lg bg-canvas-alt border border-divider/12 px-3 py-2 shadow-[0_12px_28px_rgba(0,0,0,0.65)] tabular-nums",
             className
           )}
         >
-          <p className="text-[11px] font-medium text-[#8c9890]">{label}</p>
-          <p className="text-xs font-semibold text-[#edf0ee] mt-0.5">{value}</p>
-          {sublabel && <p className="text-[11px] text-[#4cc38a] mt-0.5">{sublabel}</p>}
+          <p className="text-[11px] font-medium text-ink-muted">{label}</p>
+          <p className="text-xs font-semibold text-ink mt-0.5">{value}</p>
+          {sublabel && <p className="text-[11px] text-selected mt-0.5">{sublabel}</p>}
           {comparison && (
-            <p className="text-[11px] text-[#a1aaa4] mt-1 border-t border-[#edf0ee]/[0.08] pt-1">
+            <p className="text-[11px] text-ink-secondary mt-1 border-t border-divider pt-1">
               {comparison}
             </p>
           )}

@@ -95,10 +95,10 @@ export default function AdminPage() {
   // Loading spinner
   if (isChecking || (isLoading && clients.length === 0 && demoLeads.length === 0)) {
     return (
-      <div className="min-h-screen bg-[#080a09] text-[#edf0ee] flex items-center justify-center font-sans">
+      <div className="min-h-screen bg-canvas text-ink flex items-center justify-center font-sans">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 rounded-full border-2 border-[#edf0ee]/20 border-t-[#34d399] animate-spin" />
-          <p className="text-xs font-medium text-[#a1aaa4]">
+          <div className="w-8 h-8 rounded-full border-2 border-divider/20 border-t-action-hover animate-spin" />
+          <p className="text-xs font-medium text-ink-secondary">
             Loading StarX Admin
           </p>
         </div>

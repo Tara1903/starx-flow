@@ -17,7 +17,7 @@ export function SpatialConnectedOperations() {
     {
       id: "missed",
       title: "Missed\nenquiries",
-      icon: <MessageSquare className="w-4 h-4 text-[#28DFA0]" />,
+      icon: <MessageSquare className="w-4 h-4 text-selected" />,
       left: "14px",
       top: "22px",
       width: "72px",
@@ -27,7 +27,7 @@ export function SpatialConnectedOperations() {
     {
       id: "manual",
       title: "Manual\nbookings",
-      icon: <Calendar className="w-4 h-4 text-[#28DFA0]" />,
+      icon: <Calendar className="w-4 h-4 text-selected" />,
       left: "98px",
       top: "6px",
       width: "76px",
@@ -37,7 +37,7 @@ export function SpatialConnectedOperations() {
     {
       id: "scheduling",
       title: "Scheduling\nconflicts",
-      icon: <Layers className="w-4 h-4 text-[#28DFA0]" />,
+      icon: <Layers className="w-4 h-4 text-selected" />,
       left: "186px",
       top: "28px",
       width: "74px",
@@ -47,7 +47,7 @@ export function SpatialConnectedOperations() {
     {
       id: "noshows",
       title: "No-shows",
-      icon: <UserX className="w-4 h-4 text-[#28DFA0]" />,
+      icon: <UserX className="w-4 h-4 text-selected" />,
       left: "272px",
       top: "16px",
       width: "68px",
@@ -71,7 +71,7 @@ export function SpatialConnectedOperations() {
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            "radial-gradient(ellipse 50% 60% at 75% 55%, rgba(8,122,81,0.22) 0%, transparent 70%), radial-gradient(ellipse 40% 60% at 20% 50%, rgba(4,20,14,0.6) 0%, transparent 70%)",
+            "radial-gradient(ellipse 50% 60% at 75% 55%, color-mix(in srgb, var(--metallic-emerald) 22%, transparent) 0%, transparent 70%), radial-gradient(ellipse 40% 60% at 20% 50%, color-mix(in srgb, var(--sx-canvas-alt) 60%, transparent) 0%, transparent 70%)",
         }}
       />
 
@@ -89,7 +89,7 @@ export function SpatialConnectedOperations() {
             className="font-mono uppercase tracking-widest mb-1"
             style={{
               fontSize: "9px",
-              color: "#28DFA0",
+              color: "var(--sx-action)",
               letterSpacing: "0.22em",
               fontWeight: 600,
             }}
@@ -124,14 +124,14 @@ export function SpatialConnectedOperations() {
             >
               <polygon
                 points="10,65 50,35 110,50 170,25 240,45 300,20 340,65"
-                fill="#051911"
-                stroke="rgba(40,223,160,0.12)"
+                fill="var(--sx-surface)"
+                stroke="color-mix(in srgb, var(--metallic-emerald) 6.96%, transparent)"
                 strokeWidth="1"
               />
               <polygon
                 points="0,70 60,42 120,58 190,32 260,52 320,30 350,70"
-                fill="#020E08"
-                stroke="rgba(40,223,160,0.06)"
+                fill="var(--sx-canvas)"
+                stroke="color-mix(in srgb, var(--metallic-emerald) 3.48%, transparent)"
                 strokeWidth="0.8"
               />
             </svg>
@@ -148,12 +148,12 @@ export function SpatialConnectedOperations() {
                   height: tile.height,
                   transform: tile.tilt,
                   zIndex: 3,
-                  boxShadow: "0 8px 24px rgba(0,0,0,0.65), inset 0 1px 0 rgba(143,255,208,0.15)",
+                  boxShadow: "0 8px 24px rgba(0,0,0,0.65), inset 0 1px 0 color-mix(in srgb, var(--silver-mint) 8.7%, transparent)",
                 }}
               >
                 <div className="mb-1">{tile.icon}</div>
                 <span
-                  className="font-sans text-[8px] text-[#B8C9BD] leading-tight font-medium whitespace-pre-line"
+                  className="font-sans text-[8px] text-ink-secondary leading-tight font-medium whitespace-pre-line"
                 >
                   {tile.title}
                 </span>
@@ -181,9 +181,9 @@ export function SpatialConnectedOperations() {
           >
             <defs>
               <linearGradient id="sRibbonGrad" x1="0" y1="0" x2="160" y2="218" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#28DFA0" stopOpacity="0.75" />
-                <stop offset="0.5" stopColor="#087A51" stopOpacity="0.3" />
-                <stop offset="1" stopColor="#8FFFD0" stopOpacity="0.6" />
+                <stop stopColor="var(--sx-action)" stopOpacity="0.75" />
+                <stop offset="0.5" stopColor="var(--metallic-emerald)" stopOpacity="0.3" />
+                <stop offset="1" stopColor="var(--sx-selected)" stopOpacity="0.6" />
               </linearGradient>
             </defs>
             {/* Sweeping S-wave curved path */}
@@ -197,7 +197,7 @@ export function SpatialConnectedOperations() {
             {/* Secondary translucent wave fill */}
             <path
               d="M 135 0 C 95 50, 55 100, 85 150 C 105 180, 125 200, 75 218 L 160 218 L 160 0 Z"
-              fill="rgba(8,122,81,0.08)"
+              fill="color-mix(in srgb, var(--metallic-emerald) 8%, transparent)"
             />
           </svg>
         </div>
@@ -212,7 +212,7 @@ export function SpatialConnectedOperations() {
             className="font-mono uppercase tracking-widest mb-1"
             style={{
               fontSize: "9px",
-              color: "#28DFA0",
+              color: "var(--sx-action)",
               letterSpacing: "0.22em",
               fontWeight: 600,
             }}
@@ -246,8 +246,8 @@ export function SpatialConnectedOperations() {
               style={{ zIndex: 1 }}
             >
               {/* Concentric Saucer Rings Under Orb */}
-              <ellipse cx="180" cy="80" rx="65" ry="14" fill="rgba(8,122,81,0.2)" stroke="#28DFA0" strokeWidth="1" strokeOpacity="0.4" />
-              <ellipse cx="180" cy="82" rx="80" ry="17" stroke="#8FFFD0" strokeWidth="0.8" strokeOpacity="0.25" />
+              <ellipse cx="180" cy="80" rx="65" ry="14" fill="color-mix(in srgb, var(--metallic-emerald) 20%, transparent)" stroke="var(--sx-action)" strokeWidth="1" strokeOpacity="0.4" />
+              <ellipse cx="180" cy="82" rx="80" ry="17" stroke="var(--sx-selected)" strokeWidth="0.8" strokeOpacity="0.25" />
 
               {/* Dashed Orbit Ring */}
               <ellipse
@@ -255,7 +255,7 @@ export function SpatialConnectedOperations() {
                 cy="62"
                 rx="115"
                 ry="46"
-                stroke="#28DFA0"
+                stroke="var(--sx-action)"
                 strokeWidth="1"
                 strokeDasharray="3 4"
                 strokeOpacity="0.45"
@@ -271,8 +271,8 @@ export function SpatialConnectedOperations() {
                 width: "78px",
                 height: "78px",
                 zIndex: 6,
-                background: "radial-gradient(circle at 35% 35%, #8FFFD0 0%, #28DFA0 30%, #087A51 65%, #020C08 100%)",
-                boxShadow: "0 0 35px rgba(40,223,160,0.55), inset 0 2px 4px rgba(255,255,255,0.7), inset 0 -4px 8px rgba(0,0,0,0.6)",
+                background: "radial-gradient(circle at 35% 35%, var(--sx-selected) 0%, var(--sx-action) 30%, var(--metallic-emerald) 65%, var(--sx-canvas) 100%)",
+                boxShadow: "0 0 35px color-mix(in srgb, var(--metallic-emerald) 31.9%, transparent), inset 0 2px 4px color-mix(in srgb, var(--frosted-silver) 40.6%, transparent), inset 0 -4px 8px rgba(0,0,0,0.6)",
                 border: "1px solid rgba(143,255,208,0.5)",
               }}
             >
@@ -280,7 +280,7 @@ export function SpatialConnectedOperations() {
               <svg viewBox="0 0 24 24" fill="none" className="w-7 h-7 text-white drop-shadow-[0_0_8px_#FFFFFF]">
                 <path
                   d="M12 1L14.5 9.5L23 12L14.5 14.5L12 23L9.5 14.5L1 12L9.5 9.5L12 1Z"
-                  fill="#FFFFFF"
+                  fill="var(--sx-text)"
                 />
               </svg>
             </div>
@@ -291,10 +291,10 @@ export function SpatialConnectedOperations() {
               className="absolute flex flex-col items-center pointer-events-auto"
               style={{ left: "158px", top: "0px", zIndex: 7 }}
             >
-              <div className="w-7 h-7 rounded-full bg-[#05251B] border border-[#28DFA0]/50 flex items-center justify-center shadow-[0_0_10px_rgba(40,223,160,0.3)]">
-                <Calendar className="w-3.5 h-3.5 text-[#28DFA0]" />
+              <div className="w-7 h-7 rounded-full bg-glass border border-action/50 flex items-center justify-center shadow-[0_0_10px_rgba(40,223,160,0.3)]">
+                <Calendar className="w-3.5 h-3.5 text-selected" />
               </div>
-              <span className="text-[7.5px] font-semibold text-[#8FFFD0] mt-0.5">Bookings</span>
+              <span className="text-[7.5px] font-semibold text-selected mt-0.5">Bookings</span>
             </div>
 
             {/* 2. Customers (Top Right) */}
@@ -302,10 +302,10 @@ export function SpatialConnectedOperations() {
               className="absolute flex flex-col items-center pointer-events-auto"
               style={{ left: "260px", top: "16px", zIndex: 7 }}
             >
-              <div className="w-7 h-7 rounded-full bg-[#05251B] border border-[#28DFA0]/50 flex items-center justify-center shadow-[0_0_10px_rgba(40,223,160,0.3)]">
-                <Users className="w-3.5 h-3.5 text-[#28DFA0]" />
+              <div className="w-7 h-7 rounded-full bg-glass border border-action/50 flex items-center justify-center shadow-[0_0_10px_rgba(40,223,160,0.3)]">
+                <Users className="w-3.5 h-3.5 text-selected" />
               </div>
-              <span className="text-[7.5px] font-semibold text-[#8FFFD0] mt-0.5">Customers</span>
+              <span className="text-[7.5px] font-semibold text-selected mt-0.5">Customers</span>
             </div>
 
             {/* 3. Operations (Mid Right) */}
@@ -313,10 +313,10 @@ export function SpatialConnectedOperations() {
               className="absolute flex flex-col items-center pointer-events-auto"
               style={{ left: "288px", top: "50px", zIndex: 7 }}
             >
-              <div className="w-7 h-7 rounded-full bg-[#05251B] border border-[#28DFA0]/50 flex items-center justify-center shadow-[0_0_10px_rgba(40,223,160,0.3)]">
-                <BarChart3 className="w-3.5 h-3.5 text-[#28DFA0]" />
+              <div className="w-7 h-7 rounded-full bg-glass border border-action/50 flex items-center justify-center shadow-[0_0_10px_rgba(40,223,160,0.3)]">
+                <BarChart3 className="w-3.5 h-3.5 text-selected" />
               </div>
-              <span className="text-[7.5px] font-semibold text-[#8FFFD0] mt-0.5">Operations</span>
+              <span className="text-[7.5px] font-semibold text-selected mt-0.5">Operations</span>
             </div>
 
             {/* 4. Automation (Bottom Right) */}
@@ -324,10 +324,10 @@ export function SpatialConnectedOperations() {
               className="absolute flex flex-col items-center pointer-events-auto"
               style={{ left: "250px", top: "86px", zIndex: 7 }}
             >
-              <div className="w-7 h-7 rounded-full bg-[#05251B] border border-[#28DFA0]/50 flex items-center justify-center shadow-[0_0_10px_rgba(40,223,160,0.3)]">
-                <RefreshCw className="w-3.5 h-3.5 text-[#28DFA0]" />
+              <div className="w-7 h-7 rounded-full bg-glass border border-action/50 flex items-center justify-center shadow-[0_0_10px_rgba(40,223,160,0.3)]">
+                <RefreshCw className="w-3.5 h-3.5 text-selected" />
               </div>
-              <span className="text-[7.5px] font-semibold text-[#8FFFD0] mt-0.5">Automation</span>
+              <span className="text-[7.5px] font-semibold text-selected mt-0.5">Automation</span>
             </div>
 
             {/* 5. Scheduling (Bottom Left) */}
@@ -335,10 +335,10 @@ export function SpatialConnectedOperations() {
               className="absolute flex flex-col items-center pointer-events-auto"
               style={{ left: "95px", top: "86px", zIndex: 7 }}
             >
-              <div className="w-7 h-7 rounded-full bg-[#05251B] border border-[#28DFA0]/50 flex items-center justify-center shadow-[0_0_10px_rgba(40,223,160,0.3)]">
-                <Clock className="w-3.5 h-3.5 text-[#28DFA0]" />
+              <div className="w-7 h-7 rounded-full bg-glass border border-action/50 flex items-center justify-center shadow-[0_0_10px_rgba(40,223,160,0.3)]">
+                <Clock className="w-3.5 h-3.5 text-selected" />
               </div>
-              <span className="text-[7.5px] font-semibold text-[#8FFFD0] mt-0.5">Scheduling</span>
+              <span className="text-[7.5px] font-semibold text-selected mt-0.5">Scheduling</span>
             </div>
 
             {/* 6. Communication (Mid Left) */}
@@ -346,10 +346,10 @@ export function SpatialConnectedOperations() {
               className="absolute flex flex-col items-center pointer-events-auto"
               style={{ left: "55px", top: "50px", zIndex: 7 }}
             >
-              <div className="w-7 h-7 rounded-full bg-[#05251B] border border-[#28DFA0]/50 flex items-center justify-center shadow-[0_0_10px_rgba(40,223,160,0.3)]">
-                <MessageSquare className="w-3.5 h-3.5 text-[#28DFA0]" />
+              <div className="w-7 h-7 rounded-full bg-glass border border-action/50 flex items-center justify-center shadow-[0_0_10px_rgba(40,223,160,0.3)]">
+                <MessageSquare className="w-3.5 h-3.5 text-selected" />
               </div>
-              <span className="text-[7.5px] font-semibold text-[#8FFFD0] mt-0.5">Communication</span>
+              <span className="text-[7.5px] font-semibold text-selected mt-0.5">Communication</span>
             </div>
           </div>
         </div>

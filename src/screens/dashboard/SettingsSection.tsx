@@ -31,7 +31,7 @@ import {
   CONSOLE_DIVIDER,
 } from "../../lib/consoleSurface";
 
-export function SettingsSection() {
+export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBillingAdmin?: boolean } = {}) {
   const user = useAuthStore((s) => s.user);
   const subscription = useBillingStore((s) => s.subscription);
   const invoices = useBillingStore((s) => s.invoices);
@@ -109,7 +109,7 @@ export function SettingsSection() {
   const [issuedIntakeLink, setIssuedIntakeLink] = useState<string | null>(null);
   const [viewedSubmission, setViewedSubmission] = useState<any | null>(null);
 
-  const isBillingAdmin = user?.role?.toLowerCase() === "owner";
+  const isBillingAdmin = isBillingAdminProp ?? user?.role?.toLowerCase() === "owner";
 
   const notify = (type: "success" | "error" | "info", message: string) => {
     setActionNotice({ type, message });
@@ -887,7 +887,7 @@ export function SettingsSection() {
     <div className="max-w-5xl space-y-6 select-none">
       <div>
         <h2 className={CONSOLE_HEADING}>Workspace settings</h2>
-        <p className="text-xs text-[#8c9890] mt-1">
+        <p className="text-xs text-ink-muted mt-1">
           Configure business details, connected channels, billing plans, and privacy controls.
         </p>
       </div>
@@ -897,8 +897,8 @@ export function SettingsSection() {
           role="status"
           className={cn(
             "rounded-xl px-4 py-3 text-xs font-medium flex items-center justify-between gap-3 border",
-            actionNotice.type === "success" && "bg-[#4cc38a]/10 border-[#4cc38a]/25 text-[#4cc38a]",
-            actionNotice.type === "error" && "bg-[#e5484d]/10 border-[#e5484d]/25 text-[#f28b8e]",
+            actionNotice.type === "success" && "bg-selected/10 border-selected/25 text-selected",
+            actionNotice.type === "error" && "bg-state-error/10 border-state-error/25 text-state-error-ink",
             actionNotice.type === "info" && "bg-amber-400/10 border-amber-400/25 text-amber-300"
           )}
         >
@@ -917,15 +917,15 @@ export function SettingsSection() {
         <div className="md:col-span-2 space-y-5">
           {/* Business Profile */}
           <form onSubmit={handleSave} className={cn(CONSOLE_PANEL, "space-y-4")}>
-            <div className="flex items-center gap-2 pb-3 border-b border-[#edf0ee]/[0.08]">
-              <User className="w-4 h-4 text-[#a1aaa4]" />
+            <div className="flex items-center gap-2 pb-3 border-b border-divider">
+              <User className="w-4 h-4 text-ink-secondary" />
               <h3 className={CONSOLE_SECTION_TITLE}>Business profile</h3>
             </div>
 
             <div className="space-y-4 select-text">
               <div>
-                <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">Account email</label>
-                <div className="flex items-center rounded-lg bg-[#0d1210] border border-[#edf0ee]/[0.06] px-3.5 py-2.5 text-[#8c9890] cursor-not-allowed">
+                <label className="block text-xs font-medium text-ink-secondary mb-1.5">Account email</label>
+                <div className="flex items-center rounded-lg bg-surface border border-divider px-3.5 py-2.5 text-ink-muted cursor-not-allowed">
                   <Mail className="w-4 h-4 mr-2.5 flex-shrink-0" />
                   <span className="text-xs font-mono">{user?.email || "Not signed in"}</span>
                 </div>
@@ -933,14 +933,14 @@ export function SettingsSection() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">Owner or contact name</label>
+                  <label className="block text-xs font-medium text-ink-secondary mb-1.5">Owner or contact name</label>
                   <div className={cn(CONSOLE_INPUT, "flex items-center px-3")}>
-                    <User className="w-4 h-4 text-[#8c9890] mr-2 flex-shrink-0" />
+                    <User className="w-4 h-4 text-ink-muted mr-2 flex-shrink-0" />
                     <input
                       type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="bg-transparent border-none text-xs text-[#edf0ee] outline-none py-2.5 w-full placeholder-[#8c9890]"
+                      className="bg-transparent border-none text-xs text-ink outline-none py-2.5 w-full placeholder-ink-muted"
                       placeholder="e.g. Sarah Jenkins"
                       required
                     />
@@ -948,14 +948,14 @@ export function SettingsSection() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">Business name</label>
+                  <label className="block text-xs font-medium text-ink-secondary mb-1.5">Business name</label>
                   <div className={cn(CONSOLE_INPUT, "flex items-center px-3")}>
-                    <Building className="w-4 h-4 text-[#8c9890] mr-2 flex-shrink-0" />
+                    <Building className="w-4 h-4 text-ink-muted mr-2 flex-shrink-0" />
                     <input
                       type="text"
                       value={businessName}
                       onChange={(e) => setBusinessName(e.target.value)}
-                      className="bg-transparent border-none text-xs text-[#edf0ee] outline-none py-2.5 w-full placeholder-[#8c9890]"
+                      className="bg-transparent border-none text-xs text-ink outline-none py-2.5 w-full placeholder-ink-muted"
                       placeholder="e.g. Zenith Hair Lounge"
                       required
                     />
@@ -964,7 +964,7 @@ export function SettingsSection() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">Business category</label>
+                <label className="block text-xs font-medium text-ink-secondary mb-1.5">Business category</label>
                 <select
                   value={businessType}
                   onChange={(e) => setBusinessType(e.target.value)}
@@ -980,7 +980,7 @@ export function SettingsSection() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">Google Review URL</label>
+                  <label className="block text-xs font-medium text-ink-secondary mb-1.5">Google Review URL</label>
                   <input
                     type="url"
                     value={googleReviewUrl}
@@ -990,7 +990,7 @@ export function SettingsSection() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">Widget Allowed Domains</label>
+                  <label className="block text-xs font-medium text-ink-secondary mb-1.5">Widget Allowed Domains</label>
                   <input
                     type="text"
                     value={allowedOriginsText}
@@ -1009,7 +1009,7 @@ export function SettingsSection() {
                 className={cn(
                   saved ? CONSOLE_BTN_SECONDARY : CONSOLE_BTN_PRIMARY,
                   "w-full py-2.5",
-                  saved && "border-[#4cc38a]/30 text-[#4cc38a]"
+                  saved && "border-selected/30 text-selected"
                 )}
               >
                 {saving ? (
@@ -1026,15 +1026,15 @@ export function SettingsSection() {
 
           {/* External Integrations */}
           <div className={cn(CONSOLE_PANEL, "space-y-4")}>
-            <div className="flex items-center justify-between pb-3 border-b border-[#edf0ee]/[0.08]">
+            <div className="flex items-center justify-between pb-3 border-b border-divider">
               <div className="flex items-center gap-2">
-                <Layers className="w-4 h-4 text-[#a1aaa4]" />
+                <Layers className="w-4 h-4 text-ink-secondary" />
                 <h3 className={CONSOLE_SECTION_TITLE}>External integrations & channels</h3>
               </div>
               <span className={CONSOLE_BADGE_MUTED}>AES-256-GCM</span>
             </div>
 
-            <p className="text-xs text-[#a1aaa4] leading-relaxed">
+            <p className="text-xs text-ink-secondary leading-relaxed">
               Connect your external calendars, verified email domain, and Meta Instagram account. All credentials are encrypted at rest.
             </p>
 
@@ -1043,17 +1043,17 @@ export function SettingsSection() {
               <div className={cn(CONSOLE_SUBCARD, "p-3.5 space-y-3")}>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink-secondary shrink-0">
                       <Calendar className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h4 className="text-xs font-medium text-[#edf0ee]">Google Calendar</h4>
+                        <h4 className="text-xs font-medium text-ink">Google Calendar</h4>
                         <span className={hasGoogleCalendar ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
                           {hasGoogleCalendar ? "Connected" : "Ready"}
                         </span>
                       </div>
-                      <p className="text-xs text-[#8c9890] mt-0.5 truncate">
+                      <p className="text-xs text-ink-muted mt-0.5 truncate">
                         {googleCalendarConn
                           ? `${googleCalendarConn.accountIdentifier || "Google account"} • Synced: ${googleCalendarConn.calendarName || "Primary"}`
                           : "Two-way event sync and busy slot reservation"}
@@ -1094,8 +1094,8 @@ export function SettingsSection() {
                 </div>
 
                 {hasGoogleCalendar && googleCalendarOptions.length > 0 && (
-                  <div className="pt-2 border-t border-[#edf0ee]/[0.06] flex flex-col sm:flex-row sm:items-center gap-2">
-                    <label htmlFor="google-cal-select" className="text-[11px] text-[#a1aaa4] shrink-0">
+                  <div className="pt-2 border-t border-divider flex flex-col sm:flex-row sm:items-center gap-2">
+                    <label htmlFor="google-cal-select" className="text-[11px] text-ink-secondary shrink-0">
                       Target Google Calendar:
                     </label>
                     <select
@@ -1105,7 +1105,7 @@ export function SettingsSection() {
                       className={cn(CONSOLE_INPUT, "text-xs px-2.5 py-1.5 w-full sm:max-w-xs cursor-pointer")}
                     >
                       {googleCalendarOptions.map((cal) => (
-                        <option key={cal.id} value={cal.id} className="bg-[#0c100e] text-[#edf0ee]">
+                        <option key={cal.id} value={cal.id} className="bg-canvas-alt text-ink">
                           {cal.name}{cal.isPrimary ? " (Primary)" : ""}
                         </option>
                       ))}
@@ -1117,17 +1117,17 @@ export function SettingsSection() {
               {/* Microsoft Outlook Calendar */}
               <div className={cn(CONSOLE_SUBCARD, "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5")}>
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink-secondary shrink-0">
                     <Calendar className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h4 className="text-xs font-medium text-[#edf0ee]">Microsoft Outlook Calendar</h4>
+                      <h4 className="text-xs font-medium text-ink">Microsoft Outlook Calendar</h4>
                       <span className={hasMicrosoftCalendar ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
                         {hasMicrosoftCalendar ? "Connected" : "Ready"}
                       </span>
                     </div>
-                    <p className="text-xs text-[#8c9890] mt-0.5 truncate">
+                    <p className="text-xs text-ink-muted mt-0.5 truncate">
                       Microsoft Graph calendar sync and booking lock
                     </p>
                   </div>
@@ -1157,20 +1157,20 @@ export function SettingsSection() {
               {/* Resend Email Channel */}
               <div className={cn(CONSOLE_SUBCARD, "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5")}>
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#34d399] shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-action-hover shrink-0">
                     <Mail className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h4 className="text-xs font-medium text-[#edf0ee]">Resend Email System</h4>
+                      <h4 className="text-xs font-medium text-ink">Resend Email System</h4>
                       <span className={CONSOLE_BADGE_LIVE}>Active</span>
                     </div>
-                    <p className="text-xs text-[#8c9890] mt-0.5 truncate">
+                    <p className="text-xs text-ink-muted mt-0.5 truncate">
                       Sending: notifications@starx-flow.runs-on.dev • Receiving: starx-flow@aisilalune.resend.app
                     </p>
                   </div>
                 </div>
-                <span className="text-[11px] font-mono text-[#a1aaa4] bg-[#19201d] px-2.5 py-1 rounded-md border border-[#edf0ee]/[0.08] shrink-0">
+                <span className="text-[11px] font-mono text-ink-secondary bg-raised px-2.5 py-1 rounded-md border border-divider shrink-0">
                   starx-flow@aisilalune.resend.app
                 </span>
               </div>
@@ -1178,17 +1178,17 @@ export function SettingsSection() {
               {/* Instagram Messaging */}
               <div className={cn(CONSOLE_SUBCARD, "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5")}>
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink-secondary shrink-0">
                     <Instagram className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h4 className="text-xs font-medium text-[#edf0ee]">Instagram Direct Messaging</h4>
+                      <h4 className="text-xs font-medium text-ink">Instagram Direct Messaging</h4>
                       <span className={instagramConnected ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
                         {instagramConnected ? "Connected" : "Ready"}
                       </span>
                     </div>
-                    <p className="text-xs text-[#8c9890] mt-0.5 truncate">
+                    <p className="text-xs text-ink-muted mt-0.5 truncate">
                       {instagramConnected
                         ? `Meta Page @${instagramPageId} — 24h messaging window active`
                         : "Meta Graph API, HMAC signature verification, and 24h window monitor"}
@@ -1219,17 +1219,17 @@ export function SettingsSection() {
               {/* WhatsApp Business Cloud API */}
               <div className={cn(CONSOLE_SUBCARD, "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5")}>
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink-secondary shrink-0">
                     <MessageCircle className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h4 className="text-xs font-medium text-[#edf0ee]">WhatsApp Business Cloud API</h4>
+                      <h4 className="text-xs font-medium text-ink">WhatsApp Business Cloud API</h4>
                       <span className={whatsappConnected ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
                         {whatsappConnected ? "Connected" : "Configure"}
                       </span>
                     </div>
-                    <p className="text-xs text-[#8c9890] mt-0.5 truncate">
+                    <p className="text-xs text-ink-muted mt-0.5 truncate">
                       {whatsappConnected
                         ? `${whatsappLabel} — official Cloud API webhooks & template messaging active`
                         : "Connect or manage your official Meta WhatsApp Business phone number and templates"}
@@ -1249,17 +1249,17 @@ export function SettingsSection() {
               {/* Facebook Messenger API */}
               <div className={cn(CONSOLE_SUBCARD, "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5")}>
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink-secondary shrink-0">
                     <MessageSquare className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h4 className="text-xs font-medium text-[#edf0ee]">Facebook Messenger</h4>
+                      <h4 className="text-xs font-medium text-ink">Facebook Messenger</h4>
                       <span className={messengerConnected ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
                         {messengerConnected ? "Connected" : "Ready"}
                       </span>
                     </div>
-                    <p className="text-xs text-[#8c9890] mt-0.5 truncate">
+                    <p className="text-xs text-ink-muted mt-0.5 truncate">
                       {messengerConnected
                         ? `${messengerPageName || `Page ${messengerPageId}`}${
                             messengerPageEngagement?.followersCount != null
@@ -1305,12 +1305,12 @@ export function SettingsSection() {
                 return (
                   <div className={cn(CONSOLE_SUBCARD, "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5")}>
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-[#19201d] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4] shrink-0">
+                      <div className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink-secondary shrink-0">
                         <Layers className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="text-xs font-medium text-[#edf0ee]">Meta Product Catalog</h4>
+                          <h4 className="text-xs font-medium text-ink">Meta Product Catalog</h4>
                           <span
                             className={
                               erroredCatalog
@@ -1329,7 +1329,7 @@ export function SettingsSection() {
                                   : "Ready"}
                           </span>
                         </div>
-                        <p className="text-xs text-[#8c9890] mt-0.5 truncate">
+                        <p className="text-xs text-ink-muted mt-0.5 truncate">
                           {erroredCatalog
                             ? `Sync error on ${erroredCatalog.name}: ${erroredCatalog.lastSyncError}`
                             : selectedCatalogs.length > 0
@@ -1383,19 +1383,19 @@ export function SettingsSection() {
             const canChangePlan = !subscription?.cancelAtPeriodEnd && ["active", "trialing"].includes(subscription?.status || "");
             return (
           <div className={cn(CONSOLE_PANEL, "space-y-4")}>
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#edf0ee]/[0.08]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-divider">
               <div className="flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-[#a1aaa4]" />
+                <CreditCard className="w-4 h-4 text-ink-secondary" />
                 <h3 className={CONSOLE_SECTION_TITLE}>Subscription plan & limits</h3>
               </div>
               <div className="flex items-center gap-2">
-                <div className="inline-flex rounded-lg bg-[#0d1210] border border-[#edf0ee]/[0.08] p-0.5 text-[11px]">
+                <div className="inline-flex rounded-lg bg-surface border border-divider p-0.5 text-[11px]">
                   <button
                     type="button"
                     onClick={() => setBillingCycle("monthly")}
                     className={cn(
                       "px-2.5 py-1 rounded-md transition-colors cursor-pointer",
-                      billingCycle === "monthly" ? "bg-[#19201d] text-[#edf0ee] font-medium" : "text-[#8c9890]",
+                      billingCycle === "monthly" ? "bg-raised text-ink font-medium" : "text-ink-muted",
                     )}
                   >
                     Monthly
@@ -1405,7 +1405,7 @@ export function SettingsSection() {
                     onClick={() => setBillingCycle("annual")}
                     className={cn(
                       "px-2.5 py-1 rounded-md transition-colors cursor-pointer",
-                      billingCycle === "annual" ? "bg-[#19201d] text-[#34d399] font-medium" : "text-[#8c9890]",
+                      billingCycle === "annual" ? "bg-raised text-action-hover font-medium" : "text-ink-muted",
                     )}
                   >
                     Annual (2 mo free)
@@ -1424,10 +1424,10 @@ export function SettingsSection() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className={cn(CONSOLE_SUBCARD, "p-3.5")}>
-                <span className="text-xs text-[#8c9890]">Current tier</span>
-                <div className="text-sm font-semibold text-[#edf0ee] mt-1 flex items-center gap-2 tabular-nums">
+                <span className="text-xs text-ink-muted">Current tier</span>
+                <div className="text-sm font-semibold text-ink mt-1 flex items-center gap-2 tabular-nums">
                   <span>{activePlan.name} Plan</span>
-                  <span className="text-xs text-[#a1aaa4] font-normal">
+                  <span className="text-xs text-ink-secondary font-normal">
                     {activePlan.id === "free"
                       ? "($0 / 14-day trial)"
                       : activeCycle === "annual"
@@ -1435,24 +1435,24 @@ export function SettingsSection() {
                         : `($${activePlan.price}/mo)`}
                   </span>
                 </div>
-                <p className="text-xs text-[#8c9890] mt-1">
+                <p className="text-xs text-ink-muted mt-1">
                   Flat subscription billing processed via Creem Merchant of Record with zero booking commissions.
                 </p>
               </div>
 
               <div className={cn(CONSOLE_SUBCARD, "p-3.5")}>
-                <span className="text-xs text-[#8c9890]">Plan inclusions</span>
-                <ul className="text-xs text-[#a1aaa4] mt-1.5 space-y-1.5">
+                <span className="text-xs text-ink-muted">Plan inclusions</span>
+                <ul className="text-xs text-ink-secondary mt-1.5 space-y-1.5">
                   <li className="flex items-center gap-1.5 tabular-nums">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-action-hover shrink-0" />
                     <span>{activePlan.limits.ai_conversations.toLocaleString()} AI conversations / month</span>
                   </li>
                   <li className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-action-hover shrink-0" />
                     <span>Two-way Google & Outlook calendar sync</span>
                   </li>
                   <li className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-action-hover shrink-0" />
                     <span>PostgreSQL exclusion lock concurrency protection</span>
                   </li>
                 </ul>
@@ -1462,8 +1462,8 @@ export function SettingsSection() {
             {Object.keys(usageMetrics).length > 0 && (
               <div className={cn(CONSOLE_SUBCARD, "p-3.5 space-y-2.5 tabular-nums")}>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#a1aaa4] font-medium">Live monthly usage</span>
-                  <span className="text-[11px] text-[#8c9890]">Database-enforced quotas</span>
+                  <span className="text-ink-secondary font-medium">Live monthly usage</span>
+                  <span className="text-[11px] text-ink-muted">Database-enforced quotas</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {[
@@ -1480,16 +1480,16 @@ export function SettingsSection() {
                     return (
                       <div key={key} className="space-y-1">
                         <div className="flex items-center justify-between text-[11px]">
-                          <span className="text-[#a1aaa4]">{label}</span>
-                          <span className="font-mono text-[#edf0ee]">
+                          <span className="text-ink-secondary">{label}</span>
+                          <span className="font-mono text-ink">
                             {m.currentUsage}/{unlimited ? "∞" : m.limit}
                           </span>
                         </div>
-                        <div className="h-1.5 w-full rounded-full bg-[#0c100e] overflow-hidden">
+                        <div className="h-1.5 w-full rounded-full bg-canvas-alt overflow-hidden">
                           <div
                             className={cn(
                               "h-full rounded-full transition-all",
-                              m.percentUsed >= 85 ? "bg-amber-400" : "bg-[#34d399]"
+                              m.percentUsed >= 85 ? "bg-amber-400" : "bg-action-hover"
                             )}
                             style={{ width: `${unlimited ? 10 : Math.min(100, m.percentUsed)}%` }}
                           />
@@ -1574,19 +1574,19 @@ export function SettingsSection() {
             {invoices.length > 0 && (
               <div className={cn(CONSOLE_SUBCARD, "p-3.5 space-y-2")}>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#a1aaa4] font-medium">Recent billing receipts</span>
-                  <span className="text-[11px] text-[#8c9890]">{invoices.length} record{invoices.length === 1 ? "" : "s"}</span>
+                  <span className="text-ink-secondary font-medium">Recent billing receipts</span>
+                  <span className="text-[11px] text-ink-muted">{invoices.length} record{invoices.length === 1 ? "" : "s"}</span>
                 </div>
                 <div className="space-y-1.5">
                   {invoices.map((inv) => (
-                    <div key={inv.id} className="flex items-center justify-between text-xs py-1 border-b border-[#edf0ee]/[0.05] last:border-b-0">
-                      <span className="text-[#edf0ee] font-mono">
+                    <div key={inv.id} className="flex items-center justify-between text-xs py-1 border-b border-divider last:border-b-0">
+                      <span className="text-ink font-mono">
                         ${inv.amount.toFixed(2)} {inv.currency} · {inv.status}
                       </span>
-                      <div className="flex items-center gap-3 text-[#8c9890]">
+                      <div className="flex items-center gap-3 text-ink-muted">
                         <span>{new Date(inv.paidAt || inv.createdAt).toLocaleDateString()}</span>
                         {inv.receiptUrl && (
-                          <a href={inv.receiptUrl} target="_blank" rel="noreferrer" className="text-[#34d399] hover:underline">
+                          <a href={inv.receiptUrl} target="_blank" rel="noreferrer" className="text-action-hover hover:underline">
                             Receipt
                           </a>
                         )}
@@ -1597,11 +1597,11 @@ export function SettingsSection() {
               </div>
             )}
 
-            <div className={cn(CONSOLE_SUBCARD, "p-3 text-xs text-[#a1aaa4] flex flex-wrap items-center justify-between gap-2")}>
+            <div className={cn(CONSOLE_SUBCARD, "p-3 text-xs text-ink-secondary flex flex-wrap items-center justify-between gap-2")}>
               <span>Need multi-location SLAs or direct invoicing?</span>
               <a
                 href={getSupportMailto("Plan Upgrade Inquiry")}
-                className="text-[#34d399] hover:text-[#4cc38a] font-medium transition-colors"
+                className="text-action-hover hover:text-selected font-medium transition-colors"
               >
                 Contact enterprise sales
               </a>
@@ -1612,15 +1612,15 @@ export function SettingsSection() {
 
           {/* GDPR Article 20 & Article 17 Compliance */}
           <div className={cn(CONSOLE_PANEL, "space-y-4")}>
-            <div className="flex items-center justify-between pb-3 border-b border-[#edf0ee]/[0.08]">
+            <div className="flex items-center justify-between pb-3 border-b border-divider">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#34d399]" />
+                <ShieldCheck className="w-4 h-4 text-action-hover" />
                 <h3 className={CONSOLE_SECTION_TITLE}>GDPR & privacy compliance</h3>
               </div>
               <span className={CONSOLE_BADGE_LIVE}>EU Regulation 2016/679</span>
             </div>
 
-            <p className="text-xs text-[#a1aaa4] leading-relaxed">
+            <p className="text-xs text-ink-secondary leading-relaxed">
               Your organization retains full control over personal data portability and automated erasure. Technical export/erasure tools do not by themselves constitute legal compliance advice.
             </p>
 
@@ -1631,7 +1631,7 @@ export function SettingsSection() {
                 disabled={isExporting}
                 className={cn(CONSOLE_BTN_SECONDARY, "py-2.5")}
               >
-                {isExporting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5 text-[#34d399]" />}
+                {isExporting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5 text-action-hover" />}
                 <span>Export data (Art. 20)</span>
               </button>
 
@@ -1648,15 +1648,15 @@ export function SettingsSection() {
 
           {/* Digital Waivers & Health Intake */}
           <div className={cn(CONSOLE_PANEL, "space-y-4")}>
-            <div className="flex items-center justify-between pb-3 border-b border-[#edf0ee]/[0.08]">
+            <div className="flex items-center justify-between pb-3 border-b border-divider">
               <div className="flex items-center gap-2">
-                <FileSignature className="w-4 h-4 text-[#34d399]" />
+                <FileSignature className="w-4 h-4 text-action-hover" />
                 <h3 className={CONSOLE_SECTION_TITLE}>Digital waivers & health intake</h3>
               </div>
               <span className={CONSOLE_BADGE_MUTED}>{intakeTemplates.length} templates</span>
             </div>
 
-            <p className="text-xs text-[#8c9890] leading-relaxed">
+            <p className="text-xs text-ink-muted leading-relaxed">
               Encrypted pre-visit waivers and intake forms. Health responses are excluded from AI, analytics, marketing segmentation, and offline caches. Use synthetic data for testing until lawful special-category safeguards are established.
             </p>
 
@@ -1688,7 +1688,7 @@ export function SettingsSection() {
             </div>
 
             {intakeTemplates.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-[#edf0ee]/[0.06]">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-divider">
                 <select
                   value={intakeTemplateId}
                   onChange={(e) => setIntakeTemplateId(e.target.value)}
@@ -1720,7 +1720,7 @@ export function SettingsSection() {
 
             {issuedIntakeLink && (
               <div className={cn(CONSOLE_SUBCARD, "p-2.5 flex items-center justify-between gap-2 text-xs")}>
-                <span className="font-mono text-[11px] text-[#4cc38a] truncate">{issuedIntakeLink}</span>
+                <span className="font-mono text-[11px] text-selected truncate">{issuedIntakeLink}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -1740,8 +1740,8 @@ export function SettingsSection() {
                 {intakeRequests.slice(0, 10).map((req) => (
                   <div key={req.id} className={cn(CONSOLE_SUBCARD, "px-3 py-2 flex items-center justify-between gap-2 text-xs")}>
                     <div>
-                      <span className="font-medium text-[#edf0ee]">{req.customerName}</span>
-                      <span className="text-[#8c9890] ml-2">
+                      <span className="font-medium text-ink">{req.customerName}</span>
+                      <span className="text-ink-muted ml-2">
                         {req.templateTitle || "Intake"} v{req.templateVersion} · {req.status}
                       </span>
                     </div>
@@ -1764,23 +1764,23 @@ export function SettingsSection() {
             )}
 
             {viewedSubmission && (
-              <div className={cn(CONSOLE_SUBCARD, "p-3 space-y-2 text-xs border-[#34d399]/30")}>
+              <div className={cn(CONSOLE_SUBCARD, "p-3 space-y-2 text-xs border-action-hover/30")}>
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-[#edf0ee]">
+                  <span className="font-medium text-ink">
                     {viewedSubmission.customerName} — {viewedSubmission.templateTitle}
                   </span>
                   <button
                     type="button"
                     onClick={() => setViewedSubmission(null)}
-                    className="text-[#8c9890] hover:text-[#edf0ee] cursor-pointer"
+                    className="text-ink-muted hover:text-ink cursor-pointer"
                   >
                     Close
                   </button>
                 </div>
                 {viewedSubmission.erased ? (
-                  <p className="text-[#8c9890]">Submission erased on {viewedSubmission.erasedAt}.</p>
+                  <p className="text-ink-muted">Submission erased on {viewedSubmission.erasedAt}.</p>
                 ) : (
-                  <pre className="text-[11px] font-mono text-[#a1aaa4] bg-[#0d1210] p-2 rounded overflow-x-auto">
+                  <pre className="text-[11px] font-mono text-ink-secondary bg-surface p-2 rounded overflow-x-auto">
                     {JSON.stringify(viewedSubmission.responses, null, 2)}
                   </pre>
                 )}
@@ -1793,38 +1793,38 @@ export function SettingsSection() {
         <div className="space-y-4">
           <div className={cn(CONSOLE_PANEL, "space-y-3")}>
             <div className="flex items-center gap-2">
-              <Globe className="w-4 h-4 text-[#a1aaa4]" />
+              <Globe className="w-4 h-4 text-ink-secondary" />
               <h3 className={CONSOLE_SECTION_TITLE}>Data localization</h3>
             </div>
-            <p className="text-xs text-[#8c9890] leading-relaxed">
+            <p className="text-xs text-ink-muted leading-relaxed">
               Your database records, vector indexes, and telemetry reside on managed cloud infrastructure with TLS 1.3 transport and AES-256 storage encryption.
             </p>
             <div className="space-y-2 text-xs pt-1">
-              <div className="flex items-center justify-between border-b border-[#edf0ee]/[0.06] pb-1.5">
-                <span className="text-[#8c9890]">Region</span>
-                <span className="font-mono text-[11px] text-[#edf0ee]">eu-central-1</span>
+              <div className="flex items-center justify-between border-b border-divider pb-1.5">
+                <span className="text-ink-muted">Region</span>
+                <span className="font-mono text-[11px] text-ink">eu-central-1</span>
               </div>
-              <div className="flex items-center justify-between border-b border-[#edf0ee]/[0.06] pb-1.5">
-                <span className="text-[#8c9890]">Subscription billing</span>
-                <span className="font-mono text-[11px] text-[#edf0ee]">USD ($)</span>
+              <div className="flex items-center justify-between border-b border-divider pb-1.5">
+                <span className="text-ink-muted">Subscription billing</span>
+                <span className="font-mono text-[11px] text-ink">USD ($)</span>
               </div>
-              <div className="flex items-center justify-between border-b border-[#edf0ee]/[0.06] pb-1.5">
-                <span className="text-[#8c9890]">Booking checkout currency</span>
-                <span className="font-mono text-[11px] text-[#4cc38a]">EUR (€)</span>
+              <div className="flex items-center justify-between border-b border-divider pb-1.5">
+                <span className="text-ink-muted">Booking checkout currency</span>
+                <span className="font-mono text-[11px] text-selected">EUR (€)</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[#8c9890]">Timezone</span>
-                <span className="font-mono text-[11px] text-[#edf0ee]">Europe/Berlin</span>
+                <span className="text-ink-muted">Timezone</span>
+                <span className="font-mono text-[11px] text-ink">Europe/Berlin</span>
               </div>
             </div>
           </div>
 
           <div className={cn(CONSOLE_PANEL, "space-y-3")}>
             <div className="flex items-center gap-2">
-              <Key className="w-4 h-4 text-[#a1aaa4]" />
+              <Key className="w-4 h-4 text-ink-secondary" />
               <h3 className={CONSOLE_SECTION_TITLE}>Tenant isolation</h3>
             </div>
-            <p className="text-xs text-[#8c9890] leading-relaxed">
+            <p className="text-xs text-ink-muted leading-relaxed">
               Multi-tenant architecture enforces PostgreSQL Row-Level Security (RLS) across all 14 database tables.
             </p>
             <span className={CONSOLE_BADGE_LIVE}>RLS enforced</span>
@@ -1832,10 +1832,10 @@ export function SettingsSection() {
 
           <div className={cn(CONSOLE_PANEL, "space-y-3")}>
             <div className="flex items-center gap-2">
-              <LogOut className="w-4 h-4 text-[#a1aaa4]" />
+              <LogOut className="w-4 h-4 text-ink-secondary" />
               <h3 className={CONSOLE_SECTION_TITLE}>Session</h3>
             </div>
-            <p className="text-xs text-[#8c9890] leading-relaxed">
+            <p className="text-xs text-ink-muted leading-relaxed">
               Sign out of your active workspace session on this browser.
             </p>
             <button
@@ -1855,19 +1855,19 @@ export function SettingsSection() {
         onClose={() => !isDeleting && setDeleteConfirmOpen(false)}
         disableClose={isDeleting}
         maxWidth="md"
-        className="border-[#e5484d]/30"
+        className="border-state-error/30"
         title={
-          <span className="flex items-center gap-2.5 text-[#f28b8e] text-sm font-semibold">
+          <span className="flex items-center gap-2.5 text-state-error-ink text-sm font-semibold">
             <AlertTriangle className="w-4 h-4 flex-shrink-0" />
             <span>Permanent right to erasure</span>
           </span>
         }
       >
         <div className="space-y-4">
-          <p className="text-xs text-[#a1aaa4] leading-relaxed">
+          <p className="text-xs text-ink-secondary leading-relaxed">
             Are you sure you want to permanently delete all leads, conversations, messages, appointments, orders, and knowledge base chunks? This action cannot be undone.
           </p>
-          <div className="flex justify-end gap-2 pt-3 border-t border-[#edf0ee]/[0.08]">
+          <div className="flex justify-end gap-2 pt-3 border-t border-divider">
             <GlassButton
               variant="ghost"
               size="sm"
@@ -1898,8 +1898,8 @@ export function SettingsSection() {
         disableClose={igConnecting}
         maxWidth="md"
         title={
-          <span className="flex items-center gap-2.5 text-[#edf0ee] text-sm font-semibold">
-            <Instagram className="w-4 h-4 text-[#a1aaa4] flex-shrink-0" />
+          <span className="flex items-center gap-2.5 text-ink text-sm font-semibold">
+            <Instagram className="w-4 h-4 text-ink-secondary flex-shrink-0" />
             <span>Connect Instagram Business</span>
           </span>
         }
@@ -1918,15 +1918,15 @@ export function SettingsSection() {
             <span>Continue with Meta / Instagram OAuth</span>
           </button>
 
-          <div className="flex items-center gap-2 text-[11px] text-[#8c9890]">
-            <div className="h-px flex-1 bg-[#edf0ee]/[0.08]" />
+          <div className="flex items-center gap-2 text-[11px] text-ink-muted">
+            <div className="h-px flex-1 bg-ink/[0.08]" />
             <span>or enter credentials manually</span>
-            <div className="h-px flex-1 bg-[#edf0ee]/[0.08]" />
+            <div className="h-px flex-1 bg-ink/[0.08]" />
           </div>
 
           <form onSubmit={handleConnectInstagram} className="space-y-3.5">
           <div>
-            <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">
+            <label className="block text-xs font-medium text-ink-secondary mb-1.5">
               Instagram Page or Account ID
             </label>
             <input
@@ -1939,7 +1939,7 @@ export function SettingsSection() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">
+            <label className="block text-xs font-medium text-ink-secondary mb-1.5">
               Page Access Token (AES-256 encrypted)
             </label>
             <input
@@ -1951,7 +1951,7 @@ export function SettingsSection() {
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-4 border-t border-[#edf0ee]/[0.08]">
+          <div className="flex justify-end gap-2 pt-4 border-t border-divider">
             <GlassButton
               variant="ghost"
               size="sm"
@@ -1982,8 +1982,8 @@ export function SettingsSection() {
         disableClose={fbConnecting || messengerSelectingPage}
         maxWidth="md"
         title={
-          <span className="flex items-center gap-2.5 text-[#edf0ee] text-sm font-semibold">
-            <MessageSquare className="w-4 h-4 text-[#a1aaa4] flex-shrink-0" />
+          <span className="flex items-center gap-2.5 text-ink text-sm font-semibold">
+            <MessageSquare className="w-4 h-4 text-ink-secondary flex-shrink-0" />
             <span>Connect Facebook Messenger</span>
           </span>
         }
@@ -1991,12 +1991,12 @@ export function SettingsSection() {
       >
         <div className="space-y-4 pt-1">
           {messengerPageChoices.length > 0 && (
-            <div className="rounded-xl border border-[#34d399]/30 bg-[#19201d] p-3.5 space-y-3">
+            <div className="rounded-xl border border-action-hover/30 bg-raised p-3.5 space-y-3">
               <div>
-                <h5 className="text-xs font-semibold text-[#edf0ee]">
+                <h5 className="text-xs font-semibold text-ink">
                   Select Facebook Page from Meta Authorization
                 </h5>
-                <p className="text-[11px] text-[#8c9890] mt-0.5">
+                <p className="text-[11px] text-ink-muted mt-0.5">
                   Choose the exact Page to connect for Messenger webhooks and Inbox messaging.
                 </p>
               </div>
@@ -2009,8 +2009,8 @@ export function SettingsSection() {
                       className={cn(
                         "flex items-center justify-between gap-3 p-2.5 rounded-lg border cursor-pointer transition-colors",
                         isSelected
-                          ? "border-[#34d399] bg-[#34d399]/10"
-                          : "border-[#edf0ee]/10 bg-[#111715] hover:border-[#edf0ee]/25"
+                          ? "border-action-hover bg-action-hover/10"
+                          : "border-divider bg-[#111715] hover:border-divider/25"
                       )}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -2020,20 +2020,20 @@ export function SettingsSection() {
                           value={p.pageId}
                           checked={isSelected}
                           onChange={() => setSelectedMessengerPageId(p.pageId)}
-                          className="accent-[#34d399]"
+                          className="accent-action-hover"
                         />
                         <div className="min-w-0">
-                          <div className="text-xs font-medium text-[#edf0ee] truncate">
+                          <div className="text-xs font-medium text-ink truncate">
                             {p.pageName}
                           </div>
-                          <div className="text-[11px] text-[#8c9890] font-mono truncate">
+                          <div className="text-[11px] text-ink-muted font-mono truncate">
                             ID: {p.pageId}
                             {p.category ? ` · ${p.category}` : ""}
                             {p.hasInstagram ? " · Instagram linked" : ""}
                           </div>
                         </div>
                       </div>
-                      {isSelected && <CheckCircle2 className="w-4 h-4 text-[#34d399] shrink-0" />}
+                      {isSelected && <CheckCircle2 className="w-4 h-4 text-action-hover shrink-0" />}
                     </label>
                   );
                 })}
@@ -2072,15 +2072,15 @@ export function SettingsSection() {
             <span>Continue with Facebook Messenger OAuth</span>
           </button>
 
-          <div className="flex items-center gap-2 text-[11px] text-[#8c9890]">
-            <div className="h-px flex-1 bg-[#edf0ee]/[0.08]" />
+          <div className="flex items-center gap-2 text-[11px] text-ink-muted">
+            <div className="h-px flex-1 bg-ink/[0.08]" />
             <span>or enter Page credentials manually</span>
-            <div className="h-px flex-1 bg-[#edf0ee]/[0.08]" />
+            <div className="h-px flex-1 bg-ink/[0.08]" />
           </div>
 
           <form onSubmit={handleConnectMessenger} className="space-y-3.5">
             <div>
-              <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">
+              <label className="block text-xs font-medium text-ink-secondary mb-1.5">
                 Facebook Page ID
               </label>
               <input
@@ -2093,7 +2093,7 @@ export function SettingsSection() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">
+              <label className="block text-xs font-medium text-ink-secondary mb-1.5">
                 Page Display Name (optional)
               </label>
               <input
@@ -2106,7 +2106,7 @@ export function SettingsSection() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">
+              <label className="block text-xs font-medium text-ink-secondary mb-1.5">
                 Page Access Token (AES-256 encrypted)
               </label>
               <input
@@ -2118,7 +2118,7 @@ export function SettingsSection() {
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-[#edf0ee]/[0.08]">
+            <div className="flex justify-end gap-2 pt-4 border-t border-divider">
               <GlassButton
                 variant="ghost"
                 size="sm"
@@ -2149,8 +2149,8 @@ export function SettingsSection() {
         disableClose={catalogBusy}
         maxWidth="lg"
         title={
-          <span className="flex items-center gap-2.5 text-[#edf0ee] text-sm font-semibold">
-            <Layers className="w-4 h-4 text-[#a1aaa4] flex-shrink-0" />
+          <span className="flex items-center gap-2.5 text-ink text-sm font-semibold">
+            <Layers className="w-4 h-4 text-ink-secondary flex-shrink-0" />
             <span>Meta Product Catalog (Read-Only AI Knowledge)</span>
           </span>
         }
@@ -2195,7 +2195,7 @@ export function SettingsSection() {
           </div>
 
           <form onSubmit={(e) => handleConnectCatalogToken(e, false)} className="space-y-2">
-            <label className="block text-xs font-medium text-[#a1aaa4]">
+            <label className="block text-xs font-medium text-ink-secondary">
               {catalogConnected ? "Rotate Access Token or Add Catalog ID" : "Or enter Meta Access Token manually"}
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -2222,18 +2222,18 @@ export function SettingsSection() {
           </form>
 
           {/* Discovered Catalogs */}
-          <div className="space-y-2 border-t border-[#edf0ee]/[0.08] pt-3">
+          <div className="space-y-2 border-t border-divider pt-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-medium text-[#edf0ee]">
+              <h4 className="text-xs font-medium text-ink">
                 Discovered Catalogs ({catalogList.length})
               </h4>
-              <span className="text-[11px] text-[#8c9890]">
+              <span className="text-[11px] text-ink-muted">
                 Active items indexed: {catalogProductCount}
               </span>
             </div>
 
             {catalogList.length === 0 ? (
-              <p className="text-xs text-[#8c9890] py-2">
+              <p className="text-xs text-ink-muted py-2">
                 No Meta Product Catalogs discovered yet. Authorize a Meta Business account with `catalog_management` to browse your catalogs.
               </p>
             ) : (
@@ -2241,18 +2241,18 @@ export function SettingsSection() {
                 {catalogList.map((cat) => (
                   <div
                     key={cat.id}
-                    className="p-3 rounded-lg bg-[#0d110f] border border-[#edf0ee]/[0.08] flex flex-col gap-1.5"
+                    className="p-3 rounded-lg bg-canvas-alt border border-divider flex flex-col gap-1.5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs font-medium text-[#edf0ee] truncate">{cat.name}</span>
-                          <span className="text-[10px] font-mono text-[#8c9890]">ID: {cat.externalCatalogId}</span>
+                          <span className="text-xs font-medium text-ink truncate">{cat.name}</span>
+                          <span className="text-[10px] font-mono text-ink-muted">ID: {cat.externalCatalogId}</span>
                           <span className={cat.syncStatus === "error" ? "text-[10px] text-red-400" : cat.isSelected ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
                             {cat.syncStatus === "error" ? "Error" : cat.isSelected ? `${cat.syncStatus} (${cat.lastSyncCount})` : "Unselected"}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#8c9890] mt-0.5">
+                        <p className="text-[11px] text-ink-muted mt-0.5">
                           {cat.businessName ? `${cat.businessName} · ` : ""}
                           {cat.vertical || "Commerce"}
                           {cat.lastSyncedAt ? ` · Last synced: ${new Date(cat.lastSyncedAt).toLocaleString()}` : ""}
@@ -2291,13 +2291,13 @@ export function SettingsSection() {
           </div>
 
           {catalogPreviewProducts.length > 0 && (
-            <div className="space-y-1.5 border-t border-[#edf0ee]/[0.08] pt-3">
-              <h4 className="text-xs font-medium text-[#edf0ee]">Sample Synced Products (Read-Only)</h4>
+            <div className="space-y-1.5 border-t border-divider pt-3">
+              <h4 className="text-xs font-medium text-ink">Sample Synced Products (Read-Only)</h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-1">
                 {catalogPreviewProducts.slice(0, 6).map((p) => (
-                  <div key={p.id} className="p-2 rounded bg-[#0d110f] border border-[#edf0ee]/[0.06] text-[11px]">
-                    <div className="font-medium text-[#edf0ee] truncate">{p.title}</div>
-                    <div className="text-[#8c9890] flex items-center justify-between gap-2 mt-0.5">
+                  <div key={p.id} className="p-2 rounded bg-canvas-alt border border-divider text-[11px]">
+                    <div className="font-medium text-ink truncate">{p.title}</div>
+                    <div className="text-ink-muted flex items-center justify-between gap-2 mt-0.5">
                       <span>{p.formattedPrice || `${p.priceAmount ?? ""} ${p.currency || ""}`.trim() || "—"}</span>
                       <span className="capitalize">{p.availability}</span>
                     </div>
@@ -2307,7 +2307,7 @@ export function SettingsSection() {
             </div>
           )}
 
-          <div className="flex justify-end pt-2 border-t border-[#edf0ee]/[0.08]">
+          <div className="flex justify-end pt-2 border-t border-divider">
             <GlassButton variant="ghost" size="sm" type="button" onClick={() => setShowCatalogModal(false)}>
               Close
             </GlassButton>

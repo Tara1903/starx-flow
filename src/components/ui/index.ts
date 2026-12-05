@@ -28,3 +28,4 @@ export * from "./GlassInput";
 export * from "./GlassSwitch";
 export * from "./GlassSegmentedControl";
 export * from "./GlassSlider";
+export * from "./SpatialPrimitives";

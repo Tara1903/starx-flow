@@ -70,7 +70,7 @@ export default function WelcomeStep() {
           Welcome to <span className="text-gradient-emerald">StarX Flow</span>
         </h1>
         
-        <p className="text-[#b8c9bd] text-sm md:text-base leading-relaxed mb-8 max-w-lg font-normal">
+        <p className="text-ink-secondary text-sm md:text-base leading-relaxed mb-8 max-w-lg font-normal">
           Let&apos;s get your business connected. In about 10 minutes, we&apos;ll set up your channels, train your AI assistant, and send a test message to ensure everything works flawlessly.
         </p>
 
@@ -86,7 +86,7 @@ export default function WelcomeStep() {
               </div>
               <div>
                 <h3 className="text-sm font-bold text-white">{benefit.title}</h3>
-                <p className="text-xs text-[#b8c9bd] mt-0.5 leading-relaxed font-normal">{benefit.desc}</p>
+                <p className="text-xs text-ink-secondary mt-0.5 leading-relaxed font-normal">{benefit.desc}</p>
               </div>
             </div>
           ))}
@@ -111,7 +111,7 @@ export default function WelcomeStep() {
         </div>
 
         {/* Secure badge */}
-        <div className="flex items-center gap-1.5 mt-8 text-[10px] font-mono font-bold text-[#b8c9bd]/60 uppercase tracking-widest">
+        <div className="flex items-center gap-1.5 mt-8 text-[10px] font-mono font-bold text-ink-secondary/60 uppercase tracking-widest">
           <Shield className="w-3.5 h-3.5 text-emerald-400" />
           <span>Enterprise-Grade End-to-End Encryption</span>
         </div>

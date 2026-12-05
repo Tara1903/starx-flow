@@ -133,15 +133,15 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
         animate={{ scale: 1, y: 0 }}
         exit={{ scale: 0.97, y: 8 }}
         transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-lg rounded-2xl bg-[#0c100e] border border-[#edf0ee]/12 overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.75)]"
+        className="w-full max-w-lg rounded-2xl bg-canvas-alt border border-divider/12 overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.75)]"
       >
-        <div className="flex items-center justify-between p-5 border-b border-[#edf0ee]/[0.08]">
+        <div className="flex items-center justify-between p-5 border-b border-divider">
           <div>
-            <h3 className="text-sm font-semibold text-[#edf0ee]">
+            <h3 className="text-sm font-semibold text-ink">
               {wizStep === 5 ? "Workflow activated" : "Create workflow"}
             </h3>
             {wizStep < 5 && (
-              <p className="text-xs text-[#8c9890] mt-0.5 tabular-nums">Step {wizStep} of 4</p>
+              <p className="text-xs text-ink-muted mt-0.5 tabular-nums">Step {wizStep} of 4</p>
             )}
           </div>
           <button
@@ -152,16 +152,16 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
               onClose();
               reset();
             }}
-            className="text-[#8c9890] hover:text-[#edf0ee] transition-colors p-1.5 rounded-lg hover:bg-[#19201d] cursor-pointer"
+            className="text-ink-muted hover:text-ink transition-colors p-1.5 rounded-lg hover:bg-raised cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {wizStep < 5 && (
-          <div className="h-0.5 bg-[#121715] w-full">
+          <div className="h-0.5 bg-surface w-full">
             <motion.div
-              className="h-full bg-[#34d399]"
+              className="h-full bg-action-hover"
               animate={{ width: `${(wizStep / 4) * 100}%` }}
               transition={{ duration: 0.25 }}
             />
@@ -169,7 +169,7 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
         )}
 
         {error && (
-          <p role="alert" className="px-5 pt-4 text-xs text-[#f28b8e]">
+          <p role="alert" className="px-5 pt-4 text-xs text-state-error-ink">
             {error}
           </p>
         )}
@@ -186,7 +186,7 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
                 className="space-y-4"
               >
                 <div>
-                  <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">
+                  <label className="block text-xs font-medium text-ink-secondary mb-1.5">
                     Workflow name
                   </label>
                   <input
@@ -197,7 +197,7 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">
+                  <label className="block text-xs font-medium text-ink-secondary mb-1.5">
                     Description
                   </label>
                   <textarea
@@ -219,7 +219,7 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
                 exit={{ opacity: 0, x: -10 }}
                 transition={{ duration: 0.15 }}
               >
-                <p className="text-xs text-[#8c9890] mb-3">
+                <p className="text-xs text-ink-muted mb-3">
                   Select the trigger event
                 </p>
                 <div className="space-y-2 h-[260px] overflow-y-auto console-scroll pr-1">
@@ -233,16 +233,16 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
                         className={cn(
                           "w-full flex items-center gap-3 p-3 rounded-xl border text-left transition-colors text-xs cursor-pointer",
                           trigger === opt.value
-                            ? "bg-[#19201d] border-[#34d399]/40 text-[#edf0ee]"
-                            : "bg-[#121715] border-[#edf0ee]/[0.06] text-[#a1aaa4] hover:border-[#edf0ee]/14 hover:text-[#edf0ee]"
+                            ? "bg-raised border-action-hover/40 text-ink"
+                            : "bg-surface border-divider text-ink-secondary hover:border-divider/14 hover:text-ink"
                         )}
                       >
-                        <div className="w-8 h-8 rounded-lg bg-[#0d1210] border border-[#edf0ee]/[0.08] flex items-center justify-center text-[#a1aaa4]">
+                        <div className="w-8 h-8 rounded-lg bg-surface border border-divider flex items-center justify-center text-ink-secondary">
                           <Icon className="w-4 h-4" strokeWidth={1.65} />
                         </div>
                         <span className="font-medium">{opt.label}</span>
                         {trigger === opt.value && (
-                          <Check className="w-4 h-4 text-[#34d399] ml-auto flex-shrink-0" />
+                          <Check className="w-4 h-4 text-action-hover ml-auto flex-shrink-0" />
                         )}
                       </button>
                     );
@@ -259,7 +259,7 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
                 exit={{ opacity: 0, x: -10 }}
                 transition={{ duration: 0.15 }}
               >
-                <p className="text-xs text-[#8c9890] mb-3">
+                <p className="text-xs text-ink-muted mb-3">
                   Select the automated response
                 </p>
                 <div className="grid grid-cols-2 gap-3">
@@ -273,8 +273,8 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
                         className={cn(
                           "flex flex-col items-center gap-2 p-4 rounded-xl border text-center transition-colors text-xs justify-center min-h-[88px] cursor-pointer",
                           action === opt.value
-                            ? "bg-[#19201d] border-[#34d399]/40 text-[#edf0ee]"
-                            : "bg-[#121715] border-[#edf0ee]/[0.06] text-[#a1aaa4] hover:border-[#edf0ee]/14 hover:text-[#edf0ee]"
+                            ? "bg-raised border-action-hover/40 text-ink"
+                            : "bg-surface border-divider text-ink-secondary hover:border-divider/14 hover:text-ink"
                         )}
                       >
                         <Icon className="w-4 h-4" strokeWidth={1.65} />
@@ -296,7 +296,7 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
                 className="space-y-4"
               >
                 <div>
-                  <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">
+                  <label className="block text-xs font-medium text-ink-secondary mb-1.5">
                     Response tone
                   </label>
                   <div className="grid grid-cols-4 gap-2">
@@ -308,8 +308,8 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
                         className={cn(
                           "text-xs font-medium py-2 rounded-lg border transition-colors cursor-pointer",
                           tone === t
-                            ? "bg-[#19201d] border-[#34d399]/35 text-[#edf0ee]"
-                            : "bg-[#121715] border-[#edf0ee]/[0.06] text-[#8c9890] hover:text-[#edf0ee]"
+                            ? "bg-raised border-action-hover/35 text-ink"
+                            : "bg-surface border-divider text-ink-muted hover:text-ink"
                         )}
                       >
                         {t}
@@ -318,7 +318,7 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#a1aaa4] mb-1.5">
+                  <label className="block text-xs font-medium text-ink-secondary mb-1.5">
                     Prompt instructions
                   </label>
                   <textarea
@@ -340,13 +340,13 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
                 transition={{ duration: 0.18 }}
                 className="text-center py-6"
               >
-                <div className="w-12 h-12 rounded-xl bg-[#4cc38a]/12 border border-[#4cc38a]/25 flex items-center justify-center mx-auto mb-4 text-[#4cc38a]">
+                <div className="w-12 h-12 rounded-xl bg-selected/12 border border-selected/25 flex items-center justify-center mx-auto mb-4 text-selected">
                   <CheckCircle2 className="w-6 h-6" strokeWidth={1.65} />
                 </div>
-                <h4 className="text-base font-semibold text-[#edf0ee] mb-1.5">
+                <h4 className="text-base font-semibold text-ink mb-1.5">
                   Workflow Deployed!
                 </h4>
-                <p className="text-xs text-[#8c9890] mb-6 max-w-[280px] mx-auto leading-relaxed">
+                <p className="text-xs text-ink-muted mb-6 max-w-[280px] mx-auto leading-relaxed">
                   {name || "Untitled workflow"} is now monitoring incoming channel triggers.
                 </p>
                 <button

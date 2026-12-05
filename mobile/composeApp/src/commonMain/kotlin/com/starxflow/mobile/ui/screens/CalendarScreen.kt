@@ -364,7 +364,7 @@ fun CalendarScreen(
                                         modifier = Modifier
                                             .size(42.dp)
                                             .clip(RoundedCornerShape(10.dp))
-                                            .background(Color(0x1F10B981))
+                                            .background(StarXGreen.copy(alpha = 0.12f))
                                             .border(1.dp, StarXBorderEmerald, RoundedCornerShape(10.dp)),
                                         contentAlignment = Alignment.Center
                                     ) {

@@ -11,7 +11,7 @@ function ChatContent() {
   const orgId = searchParams.get("orgId") || searchParams.get("businessId") || undefined;
 
   return (
-    <div className="min-h-screen bg-[#020a07] text-[#f0f5ef] flex flex-col items-center justify-center p-6 pt-32 pb-20 relative overflow-hidden font-sans selection:bg-emerald-500/30">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col items-center justify-center p-6 pt-32 pb-20 relative overflow-hidden font-sans selection:bg-emerald-500/30">
       {/* Background Emerald Ambient Glow */}
       <div
         aria-hidden="true"
@@ -33,7 +33,7 @@ function ChatContent() {
           <span className="text-gradient-emerald">Live AI Chat</span>
         </h1>
 
-        <p className="text-[#b8c9bd] text-sm sm:text-base leading-relaxed font-normal">
+        <p className="text-ink-secondary text-sm sm:text-base leading-relaxed font-normal">
           Communicate with our 24/7 AI Receptionist designed for service businesses worldwide. Click the floating chat bubble to inquire about services, opening hours, pricing, or to book an appointment.
         </p>
 
@@ -43,21 +43,21 @@ function ChatContent() {
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
               Instant Response
             </h4>
-            <p className="text-[#b8c9bd] text-xs leading-relaxed font-normal">Replies in under 1 second with grounded business knowledge.</p>
+            <p className="text-ink-secondary text-xs leading-relaxed font-normal">Replies in under 1 second with grounded business knowledge.</p>
           </div>
           <div className="glass-panel p-5 border-emerald-500/20">
             <h4 className="text-white font-bold text-sm mb-1.5 flex items-center gap-2">
               <Shield className="w-4 h-4 text-emerald-400" />
               GDPR Compliant
             </h4>
-            <p className="text-[#b8c9bd] text-xs leading-relaxed font-normal">Full privacy, zero prompt injection leakage, and tenant isolation.</p>
+            <p className="text-ink-secondary text-xs leading-relaxed font-normal">Full privacy, zero prompt injection leakage, and tenant isolation.</p>
           </div>
         </div>
 
         <div className="pt-6">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 text-sm text-[#b8c9bd] hover:text-emerald-300 transition-colors font-medium"
+            className="inline-flex items-center gap-2 text-sm text-ink-secondary hover:text-emerald-300 transition-colors font-medium"
           >
             <span>Return to Dashboard</span>
             <ArrowRight className="w-4 h-4" />
@@ -73,7 +73,7 @@ function ChatContent() {
 
 export default function ChatTestPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#020a07] text-[#b8c9bd] flex items-center justify-center">Loading AI Receptionist...</div>}>
+    <Suspense fallback={<div className="min-h-screen bg-canvas text-ink-secondary flex items-center justify-center">Loading AI Receptionist...</div>}>
       <ChatContent />
     </Suspense>
   );

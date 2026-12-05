@@ -39,9 +39,9 @@ const LEAD_STATUS_CONFIG: Record<
   new: { label: "New", badge: CONSOLE_BADGE_INFO, dot: "bg-sky-400" },
   contacted: { label: "Contacted", badge: CONSOLE_BADGE_WARN, dot: "bg-amber-400" },
   scheduled: { label: "Scheduled", badge: CONSOLE_BADGE_INFO, dot: "bg-sky-400" },
-  completed: { label: "Completed", badge: CONSOLE_BADGE_MUTED, dot: "bg-[#a1aaa4]" },
-  converted: { label: "Converted", badge: CONSOLE_BADGE_LIVE, dot: "bg-[#4cc38a]" },
-  disqualified: { label: "Disqualified", badge: CONSOLE_BADGE_MUTED, dot: "bg-[#8c9890]" },
+  completed: { label: "Completed", badge: CONSOLE_BADGE_MUTED, dot: "bg-ink-secondary" },
+  converted: { label: "Converted", badge: CONSOLE_BADGE_LIVE, dot: "bg-selected" },
+  disqualified: { label: "Disqualified", badge: CONSOLE_BADGE_MUTED, dot: "bg-ink-muted" },
 };
 
 interface AdminLeadsViewProps {
@@ -124,13 +124,13 @@ export function AdminLeadsView({
             <h1 className={CONSOLE_HEADING}>Demo inquiries</h1>
             {newCount > 0 && <span className={CONSOLE_BADGE_LIVE}>{newCount} new</span>}
           </div>
-          <p className="text-xs sm:text-sm text-[#8c9890] mt-0.5">
+          <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
             Incoming demo requests, scheduled consultations, and conversion status
           </p>
         </div>
 
         <button type="button" onClick={exportCSV} className={CONSOLE_BTN_SECONDARY}>
-          <Download className="w-3.5 h-3.5 text-[#a1aaa4]" strokeWidth={1.65} />
+          <Download className="w-3.5 h-3.5 text-ink-secondary" strokeWidth={1.65} />
           <span>Export CSV</span>
         </button>
       </div>
@@ -139,38 +139,38 @@ export function AdminLeadsView({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-[#a1aaa4]">New inquiries</span>
-            <Inbox className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
+            <span className="text-xs font-medium text-ink-secondary">New inquiries</span>
+            <Inbox className="w-4 h-4 text-ink-muted" strokeWidth={1.65} />
           </div>
-          <p className="text-2xl font-semibold text-[#edf0ee]">{newCount}</p>
-          <p className="text-xs text-[#8c9890] mt-1">Awaiting initial review</p>
+          <p className="text-2xl font-semibold text-ink">{newCount}</p>
+          <p className="text-xs text-ink-muted mt-1">Awaiting initial review</p>
         </div>
 
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-[#a1aaa4]">Contacted</span>
-            <Clock className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
+            <span className="text-xs font-medium text-ink-secondary">Contacted</span>
+            <Clock className="w-4 h-4 text-ink-muted" strokeWidth={1.65} />
           </div>
-          <p className="text-2xl font-semibold text-[#edf0ee]">{contactedCount}</p>
-          <p className="text-xs text-[#8c9890] mt-1">Awaiting confirmation</p>
+          <p className="text-2xl font-semibold text-ink">{contactedCount}</p>
+          <p className="text-xs text-ink-muted mt-1">Awaiting confirmation</p>
         </div>
 
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-[#a1aaa4]">Scheduled demos</span>
-            <Calendar className="w-4 h-4 text-[#8c9890]" strokeWidth={1.65} />
+            <span className="text-xs font-medium text-ink-secondary">Scheduled demos</span>
+            <Calendar className="w-4 h-4 text-ink-muted" strokeWidth={1.65} />
           </div>
-          <p className="text-2xl font-semibold text-[#edf0ee]">{scheduledCount}</p>
-          <p className="text-xs text-[#8c9890] mt-1">Walkthroughs booked</p>
+          <p className="text-2xl font-semibold text-ink">{scheduledCount}</p>
+          <p className="text-xs text-ink-muted mt-1">Walkthroughs booked</p>
         </div>
 
         <div className={CONSOLE_PANEL}>
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-[#a1aaa4]">Converted</span>
-            <CheckCircle2 className="w-4 h-4 text-[#4cc38a]" strokeWidth={1.65} />
+            <span className="text-xs font-medium text-ink-secondary">Converted</span>
+            <CheckCircle2 className="w-4 h-4 text-selected" strokeWidth={1.65} />
           </div>
-          <p className="text-2xl font-semibold text-[#4cc38a]">{convertedCount}</p>
-          <p className="text-xs text-[#8c9890] mt-1">Active converted accounts</p>
+          <p className="text-2xl font-semibold text-selected">{convertedCount}</p>
+          <p className="text-xs text-ink-muted mt-1">Active converted accounts</p>
         </div>
       </div>
 
@@ -179,7 +179,7 @@ export function AdminLeadsView({
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8c9890]"
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted"
               strokeWidth={1.65}
             />
             <input
@@ -201,8 +201,8 @@ export function AdminLeadsView({
                   className={cn(
                     "px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors border whitespace-nowrap cursor-pointer",
                     statusFilter === st
-                      ? "bg-[#19201d] text-[#edf0ee] border-[#34d399]/35"
-                      : "bg-[#0d1210] text-[#8c9890] border-[#edf0ee]/[0.06] hover:text-[#edf0ee]"
+                      ? "bg-raised text-ink border-action-hover/35"
+                      : "bg-surface text-ink-muted border-divider hover:text-ink"
                   )}
                 >
                   {st === "All" ? "All leads" : LEAD_STATUS_CONFIG[st as DemoLead["status"]]?.label || st}
@@ -215,7 +215,7 @@ export function AdminLeadsView({
 
       {/* Leads Table */}
       <div className={CONSOLE_PANEL_FLUSH}>
-        <div className="hidden lg:grid grid-cols-12 gap-4 px-5 py-3 border-b border-[#edf0ee]/[0.08] bg-[#0d1210] text-xs font-medium text-[#8c9890]">
+        <div className="hidden lg:grid grid-cols-12 gap-4 px-5 py-3 border-b border-divider bg-surface text-xs font-medium text-ink-muted">
           <div className="col-span-3">Prospect & business</div>
           <div className="col-span-3">Contact</div>
           <div className="col-span-3">Automation need</div>
@@ -223,12 +223,12 @@ export function AdminLeadsView({
           <div className="col-span-1 text-right">Details</div>
         </div>
 
-        <div className="divide-y divide-[#edf0ee]/[0.06]">
+        <div className="divide-y divide-divider">
           {filteredLeads.length === 0 ? (
             <div className="py-14 text-center">
-              <Inbox className="w-8 h-8 text-[#8c9890] mx-auto mb-2.5" strokeWidth={1.5} />
-              <p className="text-sm font-medium text-[#edf0ee]">No demo leads found</p>
-              <p className="text-xs text-[#8c9890] mt-1 max-w-sm mx-auto">
+              <Inbox className="w-8 h-8 text-ink-muted mx-auto mb-2.5" strokeWidth={1.5} />
+              <p className="text-sm font-medium text-ink">No demo leads found</p>
+              <p className="text-xs text-ink-muted mt-1 max-w-sm mx-auto">
                 No inquiries match your current status filter or search query
               </p>
             </div>
@@ -240,33 +240,33 @@ export function AdminLeadsView({
                 <div
                   key={lead.id}
                   onClick={() => setSelectedLead(lead)}
-                  className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 px-5 py-3.5 hover:bg-[#19201d]/60 cursor-pointer transition-colors duration-150 items-center"
+                  className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 px-5 py-3.5 hover:bg-raised/60 cursor-pointer transition-colors duration-150 items-center"
                 >
                   <div className="lg:col-span-3 flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-lg bg-[#19201d] border border-[#edf0ee]/10 flex items-center justify-center text-[#edf0ee] font-medium text-sm flex-shrink-0">
+                    <div className="w-9 h-9 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink font-medium text-sm flex-shrink-0">
                       {lead.fullName.charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-[#edf0ee] truncate">
+                      <p className="text-sm font-medium text-ink truncate">
                         {lead.fullName}
                       </p>
-                      <p className="text-xs text-[#8c9890] truncate">
+                      <p className="text-xs text-ink-muted truncate">
                         {lead.businessName} · {lead.businessType}
                       </p>
                     </div>
                   </div>
 
                   <div className="lg:col-span-3 min-w-0">
-                    <p className="text-xs text-[#a1aaa4] truncate">{lead.workEmail}</p>
-                    <p className="text-[11px] text-[#8c9890] mt-0.5 truncate">
+                    <p className="text-xs text-ink-secondary truncate">{lead.workEmail}</p>
+                    <p className="text-[11px] text-ink-muted mt-0.5 truncate">
                       {lead.phone ? `${lead.phone} · ` : ""}
                       <span className="capitalize">{lead.preferredContact}</span>
                     </p>
                   </div>
 
                   <div className="lg:col-span-3 min-w-0">
-                    <p className="text-xs text-[#a1aaa4] line-clamp-2">{lead.primaryNeed}</p>
-                    <p className="text-[11px] text-[#8c9890] mt-0.5">
+                    <p className="text-xs text-ink-secondary line-clamp-2">{lead.primaryNeed}</p>
+                    <p className="text-[11px] text-ink-muted mt-0.5">
                       Team {lead.businessSize} · {new Date(lead.createdAt).toLocaleDateString()}
                     </p>
                   </div>
@@ -297,7 +297,7 @@ export function AdminLeadsView({
                         setSelectedLead(lead);
                       }}
                       aria-label={`View ${lead.fullName}`}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-[#8c9890] hover:text-[#edf0ee] hover:bg-[#19201d] transition-colors cursor-pointer"
+                      className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-raised transition-colors cursor-pointer"
                     >
                       <Eye className="w-4 h-4" strokeWidth={1.65} />
                     </button>
@@ -326,16 +326,16 @@ export function AdminLeadsView({
               animate={{ scale: 1, y: 0, opacity: 1 }}
               exit={prefersReduced ? { opacity: 0 } : { scale: 0.97, y: 8, opacity: 0 }}
               transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className="w-full max-w-lg rounded-2xl bg-[#0c100e] border border-[#edf0ee]/12 shadow-[0_24px_64px_rgba(0,0,0,0.75)] overflow-hidden"
+              className="w-full max-w-lg rounded-2xl bg-canvas-alt border border-divider/12 shadow-[0_24px_64px_rgba(0,0,0,0.75)] overflow-hidden"
             >
-              <div className="flex items-center justify-between p-5 border-b border-[#edf0ee]/[0.08]">
+              <div className="flex items-center justify-between p-5 border-b border-divider">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#19201d] border border-[#edf0ee]/10 flex items-center justify-center text-[#edf0ee] font-semibold text-base">
+                  <div className="w-10 h-10 rounded-xl bg-raised border border-divider flex items-center justify-center text-ink font-semibold text-base">
                     {selectedLead.fullName.charAt(0).toUpperCase()}
                   </div>
                   <div>
-                    <h3 className="text-base font-semibold text-[#edf0ee]">{selectedLead.fullName}</h3>
-                    <p className="text-xs text-[#8c9890]">
+                    <h3 className="text-base font-semibold text-ink">{selectedLead.fullName}</h3>
+                    <p className="text-xs text-ink-muted">
                       {selectedLead.businessName} · {selectedLead.businessType}
                     </p>
                   </div>
@@ -345,51 +345,51 @@ export function AdminLeadsView({
                   type="button"
                   onClick={() => setSelectedLead(null)}
                   aria-label="Close modal"
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-[#8c9890] hover:text-[#edf0ee] hover:bg-[#19201d] transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-raised transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <div className="p-5 space-y-5 max-h-[75vh] overflow-y-auto console-scroll">
-                <div className="grid grid-cols-2 gap-4 text-xs text-[#a1aaa4]">
+                <div className="grid grid-cols-2 gap-4 text-xs text-ink-secondary">
                   <div className="space-y-2.5">
                     <div className="flex items-center gap-2">
-                      <Mail className="w-3.5 h-3.5 text-[#8c9890]" />
+                      <Mail className="w-3.5 h-3.5 text-ink-muted" />
                       <a
                         href={`mailto:${selectedLead.workEmail}`}
-                        className="hover:text-[#edf0ee] transition-colors truncate"
+                        className="hover:text-ink transition-colors truncate"
                       >
                         {selectedLead.workEmail}
                       </a>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Phone className="w-3.5 h-3.5 text-[#8c9890]" />
+                      <Phone className="w-3.5 h-3.5 text-ink-muted" />
                       <span>{selectedLead.phone || "No phone listed"}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Building className="w-3.5 h-3.5 text-[#8c9890]" />
+                      <Building className="w-3.5 h-3.5 text-ink-muted" />
                       <span>Team size: {selectedLead.businessSize}</span>
                     </div>
                   </div>
 
                   <div className="space-y-2.5">
                     <div className="flex items-center gap-2">
-                      <MessageSquare className="w-3.5 h-3.5 text-[#8c9890]" />
+                      <MessageSquare className="w-3.5 h-3.5 text-ink-muted" />
                       <span className="capitalize">Channel: {selectedLead.preferredContact}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Calendar className="w-3.5 h-3.5 text-[#8c9890]" />
+                      <Calendar className="w-3.5 h-3.5 text-ink-muted" />
                       <span>{new Date(selectedLead.createdAt).toLocaleString()}</span>
                     </div>
                     {selectedLead.website && (
                       <div className="flex items-center gap-2">
-                        <ExternalLink className="w-3.5 h-3.5 text-[#8c9890]" />
+                        <ExternalLink className="w-3.5 h-3.5 text-ink-muted" />
                         <a
                           href={selectedLead.website}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[#4cc38a] hover:underline truncate"
+                          className="text-selected hover:underline truncate"
                         >
                           {selectedLead.website}
                         </a>
@@ -399,23 +399,23 @@ export function AdminLeadsView({
                 </div>
 
                 <div className={cn(CONSOLE_SUBCARD, "p-4")}>
-                  <p className="text-xs font-medium text-[#8c9890] mb-1.5">
+                  <p className="text-xs font-medium text-ink-muted mb-1.5">
                     Primary requirement
                   </p>
-                  <p className="text-xs sm:text-sm text-[#edf0ee] leading-relaxed">
+                  <p className="text-xs sm:text-sm text-ink leading-relaxed">
                     {selectedLead.primaryNeed}
                   </p>
                 </div>
 
                 {selectedLead.notes && (
                   <div className={cn(CONSOLE_SUBCARD, "p-4")}>
-                    <p className="text-xs font-medium text-[#8c9890] mb-1.5">Internal notes</p>
-                    <p className="text-xs text-[#a1aaa4]">{selectedLead.notes}</p>
+                    <p className="text-xs font-medium text-ink-muted mb-1.5">Internal notes</p>
+                    <p className="text-xs text-ink-secondary">{selectedLead.notes}</p>
                   </div>
                 )}
 
-                <div className="pt-4 border-t border-[#edf0ee]/[0.08] space-y-3">
-                  <p className="text-xs font-medium text-[#a1aaa4]">Update stage</p>
+                <div className="pt-4 border-t border-divider space-y-3">
+                  <p className="text-xs font-medium text-ink-secondary">Update stage</p>
                   <div className="grid grid-cols-3 gap-2">
                     {(
                       [
@@ -441,8 +441,8 @@ export function AdminLeadsView({
                           className={cn(
                             "px-3 py-2 rounded-lg text-xs font-medium border transition-colors flex items-center justify-center gap-1.5 cursor-pointer",
                             isCur
-                              ? "bg-[#19201d] text-[#edf0ee] border-[#34d399]/40"
-                              : "bg-[#0d1210] text-[#8c9890] border-[#edf0ee]/[0.06] hover:text-[#edf0ee]"
+                              ? "bg-raised text-ink border-action-hover/40"
+                              : "bg-surface text-ink-muted border-divider hover:text-ink"
                           )}
                         >
                           <span className={cn("w-1.5 h-1.5 rounded-full", cfg.dot)} />
