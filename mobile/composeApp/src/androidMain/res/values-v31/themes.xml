@@ -1,5 +1,5 @@
 <resources>
-    <style name="Theme.StarX" parent="Theme.StarX.Base">
+    <style name="Theme.StarX" parent="Theme.StarX.Api27">
         <item name="android:windowSplashScreenBackground">@color/starx_launch_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/starx_launcher_mark</item>
     </style>

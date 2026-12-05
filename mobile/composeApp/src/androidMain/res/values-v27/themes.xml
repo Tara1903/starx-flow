@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.StarX.Api27" parent="Theme.StarX.Base">
+        <item name="android:windowLightNavigationBar">@bool/starx_light_system_bars</item>
+    </style>
+    <style name="Theme.StarX" parent="Theme.StarX.Api27" />
+</resources>
