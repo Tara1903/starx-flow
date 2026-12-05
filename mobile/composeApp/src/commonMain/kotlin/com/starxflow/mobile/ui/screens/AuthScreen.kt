@@ -25,7 +25,6 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +51,7 @@ import com.starxflow.mobile.ui.components.GlassSurface
 import com.starxflow.mobile.ui.components.GlassTier
 import com.starxflow.mobile.ui.components.StarXButton
 import com.starxflow.mobile.ui.components.StarXFilterChip
+import com.starxflow.mobile.ui.components.StarXMark
 import com.starxflow.mobile.ui.components.StarXTextField
 import com.starxflow.mobile.ui.theme.LocalStarXColors
 import com.starxflow.mobile.ui.theme.StarXBlack
@@ -60,7 +60,6 @@ import com.starxflow.mobile.ui.theme.StarXBorderEmerald
 import com.starxflow.mobile.ui.theme.StarXDarkSurface
 import com.starxflow.mobile.ui.theme.StarXFreshGreen
 import com.starxflow.mobile.ui.theme.StarXGreen
-import com.starxflow.mobile.ui.theme.StarXOnPrimary
 import com.starxflow.mobile.ui.theme.StarXStatusError
 import com.starxflow.mobile.ui.theme.StarXTextMuted
 import com.starxflow.mobile.ui.theme.StarXTextPrimary
@@ -95,7 +94,7 @@ fun AuthScreen(
         }
     }
 
-    val radialTop = if (palette.isDark) Color(0xFF0F261E) else Color(0xFFD6EFE4)
+    val radialTop = if (palette.isDark) Color(0xFF0C3A22) else Color(0xFFD6EFE4)
 
     Box(
         modifier = modifier
@@ -120,16 +119,11 @@ fun AuthScreen(
                 modifier = Modifier
                     .size(64.dp)
                     .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(StarXGreen, StarXFreshGreen)))
-                    .border(2.dp, StarXBorderEmerald, CircleShape),
+                    .background(StarXDarkSurface)
+                    .border(1.dp, StarXBorderEmerald, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Default.Shield,
-                    contentDescription = "StarX Logo",
-                    tint = StarXOnPrimary,
-                    modifier = Modifier.size(36.dp)
-                )
+                StarXMark(Modifier.size(48.dp))
             }
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -145,7 +139,7 @@ fun AuthScreen(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = "Build Smarter. Automate Everything.",
+                text = "Business operating system",
                 color = StarXTextSecondary,
                 fontSize = 14.sp
             )

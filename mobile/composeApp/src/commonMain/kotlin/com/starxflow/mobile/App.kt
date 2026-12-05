@@ -20,16 +20,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CalendarToday
@@ -46,6 +50,7 @@ import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -67,6 +72,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -178,6 +185,7 @@ fun App(
         // Remember ViewModels with repository bindings
         val authViewModel = remember { AuthViewModel(authRepo, telemetry) }
         val currentUser by authViewModel.currentUser.collectAsState()
+        var restoringSession by remember(authRepo) { mutableStateOf(true) }
         val syncStatus by offlineSyncManager.status.collectAsState()
         val notificationPrefs by notificationController.preferences.collectAsState()
         val notificationFeed by notificationController.feed.collectAsState()
@@ -185,7 +193,11 @@ fun App(
         val telemetryConsent by telemetry.consentEnabled.collectAsState()
         val pushState = rememberDevicePushRegistration(currentUser?.organizationId, notificationController)
         LaunchedEffect(authRepo) {
-            authRepo.restoreSession()
+            try {
+                authRepo.restoreSession()
+            } finally {
+                restoringSession = false
+            }
             remoteConfigProvider.refresh()
         }
 
@@ -195,7 +207,12 @@ fun App(
                 .background(StarXBlack)
                 .statusBarsPadding()
         ) {
-            if (currentUser == null) {
+            if (restoringSession && currentUser == null) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                    color = StarXGreen
+                )
+            } else if (currentUser == null) {
                 AuthScreen(viewModel = authViewModel)
             } else {
                 val dashboardViewModel = remember(currentUser?.id, currentUser?.organizationId) { DashboardViewModel(dashboardRepo) }
@@ -240,6 +257,8 @@ fun App(
 
                 var currentTab by remember(currentUser?.id, currentUser?.organizationId) { mutableStateOf(NavigationTab.DASHBOARD) }
                 var showMoreSheet by remember(currentUser?.id, currentUser?.organizationId) { mutableStateOf(false) }
+                val uriHandler = LocalUriHandler.current
+                var webLaunchFailed by remember(showMoreSheet) { mutableStateOf(false) }
                 var showNotificationsSheet by remember(currentUser?.id, currentUser?.organizationId) { mutableStateOf(false) }
                 var showWorkspaceSheet by remember(currentUser?.id, currentUser?.organizationId) { mutableStateOf(false) }
 
@@ -551,6 +570,7 @@ fun App(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .selectableGroup()
                                 .padding(horizontal = 10.dp, vertical = 7.dp),
                             horizontalArrangement = Arrangement.SpaceAround,
                             verticalAlignment = Alignment.CenterVertically
@@ -582,10 +602,12 @@ fun App(
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
                                         .scale(scale)
                                         .clip(RoundedCornerShape(16.dp))
                                         .background(if (isSelected) StarXGreen.copy(alpha = 0.16f) else Color.Transparent)
-                                        .clickable {
+                                        .selectable(selected = isSelected, role = Role.Tab) {
                                             if (tab == NavigationTab.MORE) {
                                                 showMoreSheet = !showMoreSheet
                                             } else {
@@ -593,12 +615,12 @@ fun App(
                                                 currentTab = tab
                                             }
                                         }
-                                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                                        .padding(vertical = 6.dp)
                                 ) {
                                     Box {
                                         Icon(
                                             imageVector = tab.icon,
-                                            contentDescription = tab.label,
+                                            contentDescription = null,
                                             tint = if (isSelected) StarXGreen else StarXTextMuted,
                                             modifier = Modifier.size(21.dp)
                                         )
@@ -661,15 +683,10 @@ fun App(
                                 ) {
                                     Column {
                                         Text(
-                                            text = "Business Operations Hub",
+                                            text = "Business tools",
                                             color = StarXTextPrimary,
                                             fontSize = 18.sp,
                                             fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            text = "Management & Operating System Modules",
-                                            color = StarXTextMuted,
-                                            fontSize = 12.sp
                                         )
                                     }
                                     StarXIconButton(
@@ -761,6 +778,32 @@ fun App(
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
+
+                                Spacer(modifier = Modifier.height(16.dp))
+                                MoreItemCard(
+                                    title = "Open web dashboard",
+                                    subtitle = "AI Playground, Lead Finder, segments, sequences, calendar connections, waivers and recovery tools",
+                                    icon = Icons.AutoMirrored.Filled.OpenInNew,
+                                    onClick = {
+                                        try {
+                                            uriHandler.openUri("${Constants.DEFAULT_API_BASE_URL}/dashboard")
+                                            showMoreSheet = false
+                                        } catch (_: IllegalArgumentException) {
+                                            webLaunchFailed = true
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Text(
+                                    text = if (webLaunchFailed) {
+                                        "A browser could not open. Visit the StarX Flow dashboard in your browser."
+                                    } else {
+                                        "Sign in and select the workspace in your browser. Access depends on your role and plan."
+                                    },
+                                    color = StarXTextMuted,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.padding(top = 8.dp)
+                                )
                             }
                         }
                     }

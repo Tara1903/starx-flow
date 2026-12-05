@@ -43,25 +43,25 @@ data class StarXColors(
 
 val DarkStarXColors = StarXColors(
     isDark = true,
-    background = Color(0xFF060B08),
-    secondaryBg = Color(0xFF0B120E),
-    cardSurface = Color(0xFF0F1713),
-    elevatedSurface = Color(0xFF14221A),
-    recessedSurface = Color(0xFF101C16),
-    textPrimary = Color(0xFFF5F7F5),
-    textSecondary = Color(0xFFA0AAA4),
-    textMuted = Color(0xFF69766E),
-    freshGreen = Color(0xFF34D399),
-    border = Color(0x1FFFFFFF),
+    background = Color(0xFF010B06),
+    secondaryBg = Color(0xFF02110A),
+    cardSurface = Color(0xFF071D13),
+    elevatedSurface = Color(0xFF0C3A22),
+    recessedSurface = Color(0xFF042515),
+    textPrimary = Color(0xFFFAFAFA),
+    textSecondary = Color(0xFFA4C7B5),
+    textMuted = Color(0xFF89AA99),
+    freshGreen = Color(0xFF63DFA0),
+    border = Color(0x454E9D77),
     borderEmerald = Color(0x3310B981),
     borderActive = Color(0x6634D399),
-    scrim = Color(0x8A060B08),
+    scrim = Color(0xB3010B06),
     iconButtonFill = Color(0x14FFFFFF),
     disabledButtonStart = Color(0xFF1E2822),
     disabledButtonEnd = Color(0xFF161F1A),
-    glassSubtle = listOf(Color(0x0FFFFFFF), Color(0x0A10B981), Color(0x550F1713)),
-    glassPremium = listOf(Color(0x1F10B981), Color(0x2E14221A), Color(0x8A0F1713)),
-    glassFocal = listOf(Color(0xEB0E1813), Color(0xE613221B), Color(0xF50B120E))
+    glassSubtle = listOf(Color(0x1534D399), Color(0x0A4E9D77), Color(0x55071D13)),
+    glassPremium = listOf(Color(0x264E9D77), Color(0x480C3A22), Color(0xD9071D13)),
+    glassFocal = listOf(Color(0xF5042515), Color(0xF5071D13), Color(0xFA02110A))
 )
 
 val LightStarXColors = StarXColors(

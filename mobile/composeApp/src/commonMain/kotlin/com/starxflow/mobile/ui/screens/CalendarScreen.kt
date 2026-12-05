@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.starxflow.mobile.PlatformBackHandler
+import com.starxflow.mobile.ui.components.AppointmentTimePicker
 import com.starxflow.mobile.ui.components.EmptyState
 import com.starxflow.mobile.ui.components.GlassSurface
 import com.starxflow.mobile.ui.components.GlassTier
@@ -79,6 +80,9 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration.Companion.hours
 
+private fun appointmentLocalTime(value: String, zone: TimeZone) =
+    runCatching { Instant.parse(value).toLocalDateTime(zone) }.getOrNull()
+
 @Composable
 fun CalendarScreen(
     viewModel: CalendarViewModel,
@@ -90,10 +94,11 @@ fun CalendarScreen(
     var localValidationError by remember { mutableStateOf<String?>(null) }
 
     val now = Clock.System.now()
-    fun defaultSlot(offsetHours: Long): Pair<String, String> {
+    val deviceZone = TimeZone.currentSystemDefault()
+    fun defaultSlot(offsetHours: Long): Pair<Instant, Instant> {
         val start = now + offsetHours.hours
         val end = start + 1.hours
-        return start.toString() to end.toString()
+        return start to end
     }
 
     var customerNameInput by remember { mutableStateOf("") }
@@ -121,9 +126,9 @@ fun CalendarScreen(
             }
         }
     }
-    val today = now.toLocalDateTime(TimeZone.UTC).date.toEpochDays()
+    val today = now.toLocalDateTime(deviceZone).date.toEpochDays()
     val displayedAppointments = state.appointments.filter { appointment ->
-        val day = runCatching { Instant.parse(appointment.startTime).toLocalDateTime(TimeZone.UTC).date.toEpochDays() }.getOrNull()
+        val day = appointmentLocalTime(appointment.startTime, deviceZone)?.date?.toEpochDays()
         day != null && when (selectedDayFilter) {
             "Today" -> day == today
             "Tomorrow" -> day == today + 1
@@ -154,7 +159,7 @@ fun CalendarScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Schedule shown in UTC",
+                    text = "Schedule shown in ${deviceZone.id}",
                     color = StarXTextMuted,
                     fontSize = 12.sp
                 )
@@ -260,18 +265,29 @@ fun CalendarScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    StarXTextField(
+                    Text("Appointment times shown in ${deviceZone.id}", color = StarXTextSecondary, fontSize = 12.sp)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    AppointmentTimePicker(
+                        label = "Starts",
                         value = startTimeInput,
-                        onValueChange = { startTimeInput = it },
-                        placeholder = "Start time (UTC, ISO 8601)",
+                        zone = deviceZone,
+                        onValueChange = {
+                            startTimeInput = it
+                            if (endTimeInput <= it) endTimeInput = it + 1.hours
+                            localValidationError = null
+                        },
                         modifier = Modifier.fillMaxWidth()
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
-                    StarXTextField(
+                    AppointmentTimePicker(
+                        label = "Ends",
                         value = endTimeInput,
-                        onValueChange = { endTimeInput = it },
-                        placeholder = "End time (UTC, ISO 8601)",
+                        zone = deviceZone,
+                        onValueChange = {
+                            endTimeInput = it
+                            localValidationError = null
+                        },
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(modifier = Modifier.height(14.dp))
@@ -287,10 +303,8 @@ fun CalendarScreen(
                                 localValidationError = "Customer and service names are required."
                                 return@StarXButton
                             }
-                            val parsedStart = runCatching { Instant.parse(startTimeInput.trim()) }.getOrNull()
-                            val parsedEnd = runCatching { Instant.parse(endTimeInput.trim()) }.getOrNull()
-                            if (parsedStart == null || parsedEnd == null || parsedEnd <= parsedStart) {
-                                localValidationError = "Enter valid UTC timestamps with end time after start time."
+                            if (endTimeInput <= startTimeInput) {
+                                localValidationError = "Choose an end time after the start time."
                                 return@StarXButton
                             }
                             localValidationError = null
@@ -300,8 +314,8 @@ fun CalendarScreen(
                                     customerName = customerNameInput,
                                     customerPhone = null,
                                     serviceName = serviceNameInput,
-                                    startTime = startTimeInput.trim(),
-                                    endTime = endTimeInput.trim()
+                                    startTime = startTimeInput.toString(),
+                                    endTime = endTimeInput.toString()
                                 )
                             }
                         },
@@ -379,7 +393,9 @@ fun CalendarScreen(
                                         )
                                         Spacer(modifier = Modifier.height(2.dp))
                                         Text(
-                                            text = appt.startTime.take(16).replace("T", " "),
+                                            text = appointmentLocalTime(appt.startTime, deviceZone)?.let {
+                                                "${it.date} ${it.time.toString().take(5)}"
+                                            } ?: "Appointment time unavailable",
                                             color = StarXGreen,
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Medium
