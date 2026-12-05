@@ -42,7 +42,7 @@ private class InMemoryMutationQueueStorage : MutationQueueStorage {
         rows.values.filter {
             it.userId == userId &&
                 it.organizationId == organizationId &&
-                (it.status == MutationStatus.PENDING.name || it.status == MutationStatus.FAILED.name) &&
+                it.status in setOf(MutationStatus.PENDING.name, MutationStatus.FAILED.name, MutationStatus.SYNCING.name) &&
                 it.attempts < 5
         }.sortedBy { it.createdAt }
 
@@ -145,6 +145,30 @@ class OfflineSyncAndSessionTest {
         assertEquals(1, statusAfter.failedCount)
         assertNotNull(statusAfter.lastSyncedAtEpoch)
         assertTrue(statusAfter.items.any { it.entityId == "lead-conflict" && it.status == MutationStatus.REJECTED.name })
+    }
+
+    @Test
+    fun reconnectRecoversInterruptedUpdatesWithoutReplayingBookingCreation() = runTest {
+        val storage = InMemoryMutationQueueStorage()
+        val sessions = MobileSessionStore(InMemorySessionPersistence()) { storage.clearAll() }
+        sessions.activate(fakeSession("user-1", "org-a"))
+        val dispatched = mutableListOf<String>()
+        val sync = OfflineSyncManager(storage, sessions, dispatcher = {
+            dispatched += it.entityId
+            StarXResult.Success(true)
+        })
+        val lead = assertNotNull(sync.enqueueLeadStatus("lead-1", "qualified"))
+        val booking = assertNotNull(sync.enqueue(
+            com.starxflow.shared.data.sync.MutationEntityTypes.APPOINTMENT_CREATE, "booking-1", "{}"
+        ))
+        storage.updateState(lead.id, MutationStatus.SYNCING.name, 0, null, 1)
+        storage.updateState(booking.id, MutationStatus.SYNCING.name, 0, null, 1)
+
+        assertEquals(1, sync.syncPending(automatic = true).syncedCount)
+        assertEquals(listOf("lead-1"), dispatched)
+        assertEquals(1, sync.syncPending().rejectedCount)
+        assertEquals(listOf("lead-1"), dispatched)
+        assertEquals(MutationStatus.REJECTED.name, storage.rows.getValue(booking.id).status)
     }
 
     @Test

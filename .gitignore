@@ -71,5 +71,6 @@ mobile/iosApp/**/GoogleService-Info.plist
 *.pkcs12
 keystore.properties
 mobile/keystore.properties
+mobile/release/
 *.apk
 *.aab

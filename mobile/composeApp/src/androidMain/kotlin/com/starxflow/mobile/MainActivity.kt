@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.core.view.doOnPreDraw
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -29,19 +30,21 @@ class MainActivity : ComponentActivity() {
 
         AndroidNotificationBridge.ensureNotificationChannel(this)
         handleIncomingIntent(intent)
+        val processContext = applicationContext
+        val networkEvents = validatedNetworkEvents(processContext)
 
         if (GlobalContext.getOrNull() == null) {
             startKoin {
-                androidContext(this@MainActivity)
+                androidContext(processContext)
                 modules(
                     sharedModule,
                     module {
-                        single { DriverFactory(this@MainActivity) }
-                        single { SecureStorage(this@MainActivity) }
-                        single<AppCheckTokenProvider> { AndroidAppCheckTokenProvider(this@MainActivity) }
+                        single { DriverFactory(processContext) }
+                        single { SecureStorage(processContext) }
+                        single<AppCheckTokenProvider> { AndroidAppCheckTokenProvider(processContext) }
                         single<StarXTelemetry> {
                             AndroidStarXTelemetry(
-                                context = this@MainActivity,
+                                context = processContext,
                                 secureStorage = get()
                             ).apply {
                                 initialize(
@@ -50,7 +53,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                         }
-                        single<RemoteConfigProvider> { AndroidRemoteConfigProvider(this@MainActivity) }
+                        single<RemoteConfigProvider> { AndroidRemoteConfigProvider(processContext) }
                     }
                 )
             }
@@ -66,11 +69,12 @@ class MainActivity : ComponentActivity() {
                 initialRouteWorkspace = initialRouteWorkspace,
                 initialRouteEntityId = initialRouteEntityId,
                 initialRouteEventType = initialRouteEventType,
-                appVersionCode = BuildConfig.VERSION_CODE.toLong()
+                appVersionCode = BuildConfig.VERSION_CODE.toLong(),
+                networkEvents = networkEvents
             )
         }
 
-        startupTrace.stop()
+        window.decorView.doOnPreDraw { startupTrace.stop() }
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -17,8 +17,7 @@ import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.logging.LogLevel
-import io.ktor.client.plugins.logging.Logging
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -73,9 +72,6 @@ class StarXApiClient(
             connectTimeoutMillis = 6000
             socketTimeoutMillis = 6000
         }
-        install(Logging) {
-            level = LogLevel.INFO
-        }
     }
 
     private suspend fun getAuthToken(): String? {
@@ -110,6 +106,50 @@ class StarXApiClient(
                 null
             }
             StarXResult.Loading -> null
+        }
+    }
+
+    suspend fun previewAgentReply(message: String): StarXResult<AgentPreviewResponse> {
+        val prompt = message.trim()
+        if (prompt.length !in 1..4000) return StarXResult.Error("Enter a prompt between 1 and 4,000 characters.")
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Sign in to use AI Playground.", statusCode = 401)
+        val token = getAuthToken()
+        if (token == null || sessions.current()?.scope !== scope) {
+            return StarXResult.Error("Your active workspace changed. Open AI Playground again.", statusCode = 401)
+        }
+
+        return try {
+            val response = httpClient.post("$baseUrl/api/ai/sandbox") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+                timeout {
+                    requestTimeoutMillis = 35_000
+                    socketTimeoutMillis = 35_000
+                }
+                setBody(AgentPreviewRequest(message = prompt))
+            }
+            if (sessions.current()?.scope !== scope) {
+                return StarXResult.Error("Your active workspace changed.", statusCode = 401)
+            }
+            if (!response.status.isSuccess()) {
+                val message = when (response.status.value) {
+                    401, 403 -> "Your current session does not have access to AI Playground."
+                    429 -> "AI Playground is rate limited. Try again later."
+                    else -> "The preview could not be generated. Try again."
+                }
+                return StarXResult.Error(message, statusCode = response.status.value)
+            }
+            val preview: AgentPreviewResponse = response.body()
+            if (preview.success && preview.simulationMode && preview.reply.isNotBlank()) {
+                StarXResult.Success(preview)
+            } else {
+                StarXResult.Error("The server did not confirm a preview.")
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            StarXResult.Error("The preview could not be loaded. Check your connection and try again.")
         }
     }
 

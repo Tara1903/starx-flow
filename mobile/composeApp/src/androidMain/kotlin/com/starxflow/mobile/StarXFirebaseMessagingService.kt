@@ -132,7 +132,7 @@ class StarXFirebaseMessagingService : FirebaseMessagingService() {
 
         // Enforce workspace isolation on device before rendering notification
         val storedOrgId = runCatching { SecureStorage(this).getString(Constants.KEY_ORG_ID) }.getOrNull()
-        if (!storedOrgId.isNullOrBlank() && !storedOrgId.equals(workspaceId, ignoreCase = true)) {
+        if (storedOrgId.isNullOrBlank() || !storedOrgId.equals(workspaceId, ignoreCase = true)) {
             return
         }
 

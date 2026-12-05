@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.TaskAlt
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -58,7 +59,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -84,6 +90,7 @@ import com.starxflow.mobile.ui.components.StarXAvatar
 import com.starxflow.mobile.ui.components.StarXCard
 import com.starxflow.mobile.ui.components.StarXIconButton
 import com.starxflow.mobile.ui.screens.AgentScreen
+import com.starxflow.mobile.ui.screens.AiPlaygroundScreen
 import com.starxflow.mobile.ui.screens.AnalyticsScreen
 import com.starxflow.mobile.ui.screens.AuthScreen
 import com.starxflow.mobile.ui.screens.CalendarScreen
@@ -111,6 +118,9 @@ import com.starxflow.mobile.ui.theme.StarXTextPrimary
 import com.starxflow.mobile.ui.theme.StarXTextSecondary
 import com.starxflow.mobile.ui.theme.StarXTheme
 import com.starxflow.mobile.ui.theme.StarXThemeMode
+import com.starxflow.mobile.ui.theme.LocalStarXColors
+import com.starxflow.mobile.ui.theme.navigationReflection
+import com.starxflow.mobile.ui.theme.rememberNavigationFeedback
 import com.starxflow.mobile.ui.viewmodel.AgentViewModel
 import com.starxflow.mobile.ui.viewmodel.AuthViewModel
 import com.starxflow.mobile.ui.viewmodel.CalendarViewModel
@@ -124,6 +134,7 @@ import com.starxflow.mobile.ui.viewmodel.WorkflowViewModel
 import com.starxflow.shared.auth.SecureStorage
 import com.starxflow.shared.core.Constants
 import com.starxflow.shared.data.notifications.MobileNotificationController
+import com.starxflow.shared.data.network.StarXApiClient
 import com.starxflow.shared.data.sync.MutationStatus
 import com.starxflow.shared.data.sync.OfflineSyncManager
 import com.starxflow.shared.domain.repository.AgentRepository
@@ -151,8 +162,11 @@ enum class NavigationTab(val label: String, val icon: ImageVector) {
     TASKS("Tasks", Icons.Default.TaskAlt),
     AUTOMATION("Flows", Icons.Default.Bolt),
     ANALYTICS("Analytics", Icons.Default.BarChart),
-    SETTINGS("Settings", Icons.Default.Settings)
+    SETTINGS("Settings", Icons.Default.Settings),
+    PLAYGROUND("AI Playground", Icons.Default.Science)
 }
+
+private val ForegroundOnlyNetworkEvents = flowOf(Unit)
 
 @Composable
 fun App(
@@ -160,7 +174,8 @@ fun App(
     initialRouteWorkspace: String? = null,
     initialRouteEntityId: String? = null,
     initialRouteEventType: String? = null,
-    appVersionCode: Long = 1L
+    appVersionCode: Long = 1L,
+    networkEvents: Flow<Unit> = ForegroundOnlyNetworkEvents
 ) {
     val secureStorage: SecureStorage = koinInject()
     var themeMode by remember {
@@ -170,6 +185,8 @@ fun App(
     StarXTheme(themeMode = themeMode) {
         // Resolve Repositories and Services from Koin
         val authRepo: AuthRepository = koinInject()
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        val apiClient: StarXApiClient = koinInject()
         val dashboardRepo: DashboardRepository = koinInject()
         val inboxRepo: InboxRepository = koinInject()
         val crmRepo: CrmRepository = koinInject()
@@ -258,8 +275,10 @@ fun App(
                 val unreadTotal = inboxState.conversations.sumOf { it.unreadCount }
 
                 var currentTab by remember(currentUser?.id, currentUser?.organizationId) { mutableStateOf(NavigationTab.DASHBOARD) }
+                var inboxAlertTarget by remember(currentUser?.id, currentUser?.organizationId) { mutableStateOf<String?>(null) }
                 var showMoreSheet by remember(currentUser?.id, currentUser?.organizationId) { mutableStateOf(false) }
                 val uriHandler = LocalUriHandler.current
+                val navigationFeedback = rememberNavigationFeedback()
                 var webLaunchFailed by remember(showMoreSheet) { mutableStateOf(false) }
                 var showNotificationsSheet by remember(currentUser?.id, currentUser?.organizationId) { mutableStateOf(false) }
                 var showWorkspaceSheet by remember(currentUser?.id, currentUser?.organizationId) { mutableStateOf(false) }
@@ -281,21 +300,27 @@ fun App(
                         telemetry.logEvent("workspace_selected")
                     }
                     offlineSyncManager.refreshStatus()
-                    val syncSummary = telemetry.traceSuspend("offline_sync") {
-                        offlineSyncManager.syncPending()
-                    }
-                    if (!syncSummary.skippedDueToSession && (syncSummary.syncedCount > 0 || syncSummary.failedCount > 0)) {
-                        telemetry.logEvent(
-                            "offline_sync_completed",
-                            mapOf(
-                                "synced" to syncSummary.syncedCount.toString(),
-                                "failed" to syncSummary.failedCount.toString()
-                            )
-                        )
-                    }
                     notificationController.loadPreferences()
-                    notificationController.loadFeed()
-                    remoteConfigProvider.refresh()
+                }
+
+                LaunchedEffect(lifecycle, networkEvents, currentUser?.id, currentUser?.organizationId) {
+                    lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                        networkEvents.collect {
+                            val status = offlineSyncManager.status.value
+                            if (status.pendingCount > 0 || status.failedCount > 0) {
+                                val summary = telemetry.traceSuspend("offline_sync") {
+                                    offlineSyncManager.syncPending(automatic = true)
+                                }
+                                if (!summary.skippedDueToSession && (summary.syncedCount > 0 || summary.failedCount > 0)) {
+                                    telemetry.logEvent(
+                                        "offline_sync_completed",
+                                        mapOf("synced" to summary.syncedCount.toString(), "failed" to summary.failedCount.toString())
+                                    )
+                                }
+                            }
+                            notificationController.loadFeed()
+                        }
+                    }
                 }
 
                 LaunchedEffect(currentTab, currentUser?.id) {
@@ -307,12 +332,12 @@ fun App(
                         NavigationTab.AGENTS -> "agents_opened"
                         NavigationTab.AUTOMATION -> "automation_opened"
                         NavigationTab.ANALYTICS -> "analytics_opened"
-                        NavigationTab.ORDERS, NavigationTab.TASKS, NavigationTab.SETTINGS, NavigationTab.MORE -> null
+                        NavigationTab.ORDERS, NavigationTab.TASKS, NavigationTab.SETTINGS, NavigationTab.PLAYGROUND, NavigationTab.MORE -> null
                     }
                     if (event != null) telemetry.logEvent(event)
                 }
 
-                LaunchedEffect(initialRouteTab, initialRouteWorkspace, initialRouteEntityId, initialRouteEventType, currentUser?.id) {
+                LaunchedEffect(initialRouteTab, initialRouteWorkspace, initialRouteEntityId, initialRouteEventType, currentUser?.id, currentUser?.organizationId) {
                     if (initialRouteWorkspace != null && initialRouteWorkspace != currentUser?.organizationId) return@LaunchedEffect
                     val targetTab = when (initialRouteTab) {
                         "inbox" -> NavigationTab.INBOX
@@ -331,6 +356,7 @@ fun App(
                         val navTrace = telemetry.startTrace("notification_navigation")
                         navTrace.putAttribute("target_tab", targetTab.name.lowercase())
                         currentTab = targetTab
+                        if (targetTab == NavigationTab.INBOX) inboxAlertTarget = initialRouteEntityId
                         telemetry.logEvent(
                             "notification_opened",
                             mapOf(
@@ -339,6 +365,18 @@ fun App(
                             )
                         )
                         navTrace.stop()
+                    }
+                }
+
+                LaunchedEffect(currentTab, inboxAlertTarget, inboxState.conversations) {
+                    val target = inboxAlertTarget ?: return@LaunchedEffect
+                    if (currentTab != NavigationTab.INBOX) {
+                        inboxAlertTarget = null
+                        return@LaunchedEffect
+                    }
+                    inboxState.conversations.firstOrNull { it.id == target }?.let {
+                        inboxViewModel.selectConversation(it)
+                        inboxAlertTarget = null
                     }
                 }
 
@@ -508,6 +546,10 @@ fun App(
                                 )
                                 NavigationTab.INBOX -> InboxScreen(viewModel = inboxViewModel)
                                 NavigationTab.AGENTS -> AgentScreen(viewModel = agentViewModel)
+                                NavigationTab.PLAYGROUND -> AiPlaygroundScreen(
+                                    workspaceId = currentUser?.organizationId.orEmpty(),
+                                    previewAgentReply = apiClient::previewAgentReply
+                                )
                                 NavigationTab.CALENDAR -> CalendarScreen(viewModel = calendarViewModel)
                                 NavigationTab.CRM -> CrmScreen(viewModel = crmViewModel)
                                 NavigationTab.ORDERS -> OrdersScreen(viewModel = ordersViewModel)
@@ -564,6 +606,9 @@ fun App(
                             .navigationBarsPadding()
                             .padding(bottom = 14.dp, start = 20.dp, end = 20.dp)
                     ) {
+                    val navigationGlass = if (LocalStarXColors.current.isDark) {
+                        Modifier.navigationReflection()
+                    } else Modifier
                     GlassSurface(
                         tier = GlassTier.FOCAL,
                         shape = RoundedCornerShape(30.dp),
@@ -572,6 +617,7 @@ fun App(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .then(navigationGlass)
                                 .selectableGroup()
                                 .padding(horizontal = 10.dp, vertical = 7.dp),
                             horizontalArrangement = Arrangement.SpaceAround,
@@ -591,6 +637,7 @@ fun App(
                                         NavigationTab.TASKS,
                                         NavigationTab.AUTOMATION,
                                         NavigationTab.ANALYTICS,
+                                        NavigationTab.PLAYGROUND,
                                         NavigationTab.SETTINGS
                                     )
                                     else -> currentTab == tab && !showMoreSheet
@@ -610,6 +657,7 @@ fun App(
                                         .clip(RoundedCornerShape(16.dp))
                                         .background(if (isSelected) StarXGreen.copy(alpha = 0.16f) else Color.Transparent)
                                         .selectable(selected = isSelected, role = Role.Tab) {
+                                            if (tab != currentTab) navigationFeedback()
                                             if (tab == NavigationTab.MORE) {
                                                 showMoreSheet = !showMoreSheet
                                             } else {
@@ -783,8 +831,19 @@ fun App(
 
                                 Spacer(modifier = Modifier.height(16.dp))
                                 MoreItemCard(
+                                    title = "AI Playground",
+                                    subtitle = "Preview a workspace AI reply without sending a customer message",
+                                    icon = Icons.Default.Science,
+                                    onClick = {
+                                        currentTab = NavigationTab.PLAYGROUND
+                                        showMoreSheet = false
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                MoreItemCard(
                                     title = "Open web dashboard",
-                                    subtitle = "AI Playground, Lead Finder, segments, sequences, calendar connections, waivers and recovery tools",
+                                    subtitle = "Lead Finder, segments, sequences, calendar connections, waivers and recovery tools",
                                     icon = Icons.AutoMirrored.Filled.OpenInNew,
                                     onClick = {
                                         try {
@@ -1060,6 +1119,11 @@ fun App(
                                                                 "automation" -> NavigationTab.AUTOMATION
                                                                 "analytics" -> NavigationTab.ANALYTICS
                                                                 else -> NavigationTab.DASHBOARD
+                                                            }
+                                                            if (currentTab == NavigationTab.INBOX) {
+                                                                inboxAlertTarget = alert.deepLinkRoute
+                                                                    .removePrefix("starxflow://inbox/")
+                                                                    .substringBefore('/')
                                                             }
                                                             telemetry.logEvent(
                                                                 "notification_opened",

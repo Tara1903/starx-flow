@@ -66,6 +66,28 @@ class MobileApiContractsAndSyncTest {
     }
 
     @Test
+    fun playgroundUsesActiveWorkspaceAndDisablesTools() = runTest {
+        val sessions = activeSessions()
+        val engine = MockEngine { request ->
+            assertEquals("/api/ai/sandbox", request.url.encodedPath)
+            assertEquals("22222222-2222-4222-8222-222222222222", request.headers["x-organization-id"])
+            assertEquals("Bearer test-jwt", request.headers[HttpHeaders.Authorization])
+            val body = (request.body as TextContent).text
+            assertTrue(body.contains("\"channel\":\"Sandbox\""))
+            assertTrue(body.contains("\"enableTools\":false"))
+            respond(
+                content = """{"success":true,"simulationMode":true,"reply":"Fixture preview","providerMode":"rule_fallback"}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            )
+        }
+        val api = StarXApiClient(sessions = sessions, baseUrl = "http://fixture.invalid", engine = engine)
+        val preview = api.previewAgentReply("Could I book a session?")
+        assertTrue(preview is StarXResult.Success)
+        assertEquals("rule_fallback", preview.data.providerMode)
+    }
+
+    @Test
     fun strictBackendContractsOmitNullsAndBindWorkspaceHeader() = runTest {
         val sessions = activeSessions()
         var orderCreateBody = ""

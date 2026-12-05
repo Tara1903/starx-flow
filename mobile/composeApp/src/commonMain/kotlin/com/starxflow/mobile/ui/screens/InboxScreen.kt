@@ -39,9 +39,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -89,6 +90,15 @@ fun InboxScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val selected = state.selectedConversation
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(viewModel, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                viewModel.refreshVisibleInbox()
+                delay(20_000)
+            }
+        }
+    }
 
     PlatformBackHandler(enabled = selected != null) {
         viewModel.selectConversation(null)
@@ -98,13 +108,17 @@ fun InboxScreen(
         ChatDetailView(
             conversation = selected,
             messages = state.messages,
+            isMessagesLoading = state.isMessagesLoading,
             isSending = state.isSending,
+            isUpdatingControl = state.isUpdatingControl,
+            messageText = state.replyText,
             isSuggestingDraft = state.isSuggestingDraft,
             suggestedDraft = state.suggestedDraft,
             suggestedProvider = state.suggestedProvider,
-            error = state.error,
+            error = state.error ?: state.threadReadError,
             onBack = { viewModel.selectConversation(null) },
-            onSendMessage = { viewModel.sendMessage(it) },
+            onSendMessage = viewModel::sendMessage,
+            onMessageChange = viewModel::updateReply,
             onRequestAiDraft = { viewModel.requestAiSuggestedDraft(it) },
             onConsumeDraft = { viewModel.consumeSuggestedDraft() },
             onToggleTakeover = { mode, reason -> viewModel.toggleControlMode(mode, reason) },
@@ -217,7 +231,7 @@ private fun ConversationListView(
         if (state.filteredConversations.isEmpty()) {
             EmptyState(
                 title = "No Conversations Found",
-                description = "No messages match your selected search or channel filter. Inbound customer chats from WhatsApp, Instagram and Web will stream here in real time.",
+                description = "No conversations match this search or channel filter.",
                 icon = Icons.Default.Chat
             )
         } else {
@@ -225,7 +239,7 @@ private fun ConversationListView(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                items(state.filteredConversations) { convo ->
+                items(state.filteredConversations, key = { it.id }) { convo ->
                     StarXCard(
                         tier = GlassTier.SUBTLE,
                         onClick = { onSelectConversation(convo) }
@@ -317,24 +331,27 @@ private fun ConversationListView(
 private fun ChatDetailView(
     conversation: Conversation,
     messages: List<Message>,
+    isMessagesLoading: Boolean,
     isSending: Boolean,
+    isUpdatingControl: Boolean,
+    messageText: String,
     isSuggestingDraft: Boolean,
     suggestedDraft: String?,
     suggestedProvider: String?,
     error: String?,
     onBack: () -> Unit,
-    onSendMessage: (String) -> Unit,
+    onSendMessage: () -> Unit,
+    onMessageChange: (String) -> Unit,
     onRequestAiDraft: (String?) -> Unit,
     onConsumeDraft: () -> Unit,
     onToggleTakeover: (String, String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var messageText by remember { mutableStateOf("") }
     val isHumanMode = conversation.controlMode == "human"
 
     LaunchedEffect(suggestedDraft) {
         if (!suggestedDraft.isNullOrBlank()) {
-            messageText = suggestedDraft
+            onMessageChange(suggestedDraft)
             onConsumeDraft()
         }
     }
@@ -416,7 +433,7 @@ private fun ChatDetailView(
                             if (isHumanMode) StarXStatusWarning.copy(alpha = 0.5f) else StarXBorderEmerald,
                             RoundedCornerShape(20.dp)
                         )
-                        .clickable {
+                        .clickable(enabled = !isUpdatingControl) {
                             if (isHumanMode) {
                                 onToggleTakeover("ai", null)
                             } else {
@@ -434,7 +451,11 @@ private fun ChatDetailView(
                         )
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
-                            text = if (isHumanMode) "Human Mode" else "AI Active",
+                            text = when {
+                                isUpdatingControl -> "Updating…"
+                                isHumanMode -> "Human Mode"
+                                else -> "AI Active"
+                            },
                             color = if (isHumanMode) StarXStatusWarning else StarXGreen,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -454,7 +475,10 @@ private fun ChatDetailView(
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(messages) { msg ->
+            if (isMessagesLoading) {
+                item { CircularProgressIndicator(modifier = Modifier.size(24.dp), color = StarXGreen) }
+            }
+            items(messages, key = { it.id }) { msg ->
                 val isInbound = msg.direction == "inbound"
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -549,7 +573,7 @@ private fun ChatDetailView(
                 AIResponseSuggestionChip(
                     text = suggestion,
                     onClick = {
-                        messageText = suggestion
+                        onMessageChange(suggestion)
                     }
                 )
             }
@@ -571,7 +595,7 @@ private fun ChatDetailView(
             ) {
                 StarXTextField(
                     value = messageText,
-                    onValueChange = { messageText = it },
+                    onValueChange = onMessageChange,
                     placeholder = "Type a staff reply...",
                     modifier = Modifier.weight(1f)
                 )
@@ -580,14 +604,10 @@ private fun ChatDetailView(
 
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .background(if (messageText.isNotBlank()) StarXGreen else StarXDarkSurface)
-                        .clickable(enabled = messageText.isNotBlank() && !isSending) {
-                            val textToSend = messageText
-                            messageText = ""
-                            onSendMessage(textToSend)
-                        },
+                        .clickable(enabled = messageText.isNotBlank() && !isSending, onClick = onSendMessage),
                     contentAlignment = Alignment.Center
                 ) {
                     if (isSending) {

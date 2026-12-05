@@ -307,7 +307,7 @@ selectSyncableMutationsForScope:
 SELECT * FROM PendingMutation
 WHERE userId = :userId
   AND organizationId = :organizationId
-  AND status IN ('PENDING', 'FAILED')
+  AND status IN ('PENDING', 'FAILED', 'SYNCING')
   AND attempts < 5
 ORDER BY createdAt ASC;
 

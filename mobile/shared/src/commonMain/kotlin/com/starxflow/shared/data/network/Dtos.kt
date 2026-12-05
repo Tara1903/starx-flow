@@ -7,6 +7,23 @@ import kotlinx.serialization.json.JsonNames
 import com.starxflow.shared.domain.model.OrderItem
 
 @Serializable
+internal data class AgentPreviewRequest(
+    val message: String,
+    val channel: String = "Sandbox",
+    val enableTools: Boolean = false
+)
+
+@Serializable
+data class AgentPreviewResponse(
+    val success: Boolean,
+    val simulationMode: Boolean,
+    val reply: String,
+    val providerMode: String? = null,
+    val provider: String? = null,
+    val requiresHumanHandoff: Boolean = false,
+    val handoffReason: String? = null
+)
+@Serializable
 data class SendOtpRequest(
     val email: String,
     val purpose: String = "login",

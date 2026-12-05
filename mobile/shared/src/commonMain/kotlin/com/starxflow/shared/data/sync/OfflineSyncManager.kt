@@ -396,14 +396,16 @@ class OfflineSyncManager internal constructor(
         return saved
     }
 
-    suspend fun syncPending(): SyncPassSummary = syncMutex.withLock {
+    suspend fun syncPending(automatic: Boolean = false): SyncPassSummary = syncMutex.withLock {
         val scope = sessions.current()?.scope ?: run {
             _status.value = OfflineSyncStatus()
             return SyncPassSummary(skippedDueToSession = true)
         }
 
         val queue = sessions.inScope(scope) {
-            storage.listSyncableForScope(scope.userId, scope.organizationId)
+            storage.listSyncableForScope(scope.userId, scope.organizationId).filter {
+                !automatic || it.entityType != MutationEntityTypes.APPOINTMENT_CREATE
+            }
         } ?: return SyncPassSummary(skippedDueToSession = true)
 
         if (queue.isEmpty()) {
@@ -416,56 +418,51 @@ class OfflineSyncManager internal constructor(
         var failed = 0
         var rejected = 0
 
-        for (item in queue) {
-            if (sessions.current()?.scope !== scope) {
-                refreshStatus()
-                return SyncPassSummary(synced, failed, rejected, skippedDueToSession = true)
-            }
+        try {
+            for (item in queue) {
+                val interruptedBooking = item.entityType == MutationEntityTypes.APPOINTMENT_CREATE &&
+                    item.status == MutationStatus.SYNCING.name
+                val prepared = sessions.inScope(scope) {
+                    storage.updateState(
+                        item.id,
+                        if (interruptedBooking) MutationStatus.REJECTED.name else MutationStatus.SYNCING.name,
+                        item.attempts,
+                        if (interruptedBooking) {
+                            "Booking confirmation was interrupted. Check the calendar before creating another booking."
+                        } else item.lastError,
+                        nowEpochSeconds()
+                    )
+                }
+                if (prepared == null) return SyncPassSummary(synced, failed, rejected, skippedDueToSession = true)
+                if (interruptedBooking) {
+                    rejected++
+                    continue
+                }
 
-            storage.updateState(item.id, MutationStatus.SYNCING.name, item.attempts, item.lastError, nowEpochSeconds())
-            when (val res = dispatcher.dispatch(item)) {
-                is StarXResult.Success -> {
-                    if (res.data) {
+                val result = dispatcher.dispatch(item)
+                val recorded = sessions.inScope(scope) {
+                    if (result is StarXResult.Success && result.data) {
                         storage.delete(item.id)
                         synced++
                     } else {
+                        val error = result as? StarXResult.Error
+                        val isRejected = result is StarXResult.Success || error?.let(::isNonRetryableRejection) == true
                         storage.updateState(
                             id = item.id,
-                            status = MutationStatus.REJECTED.name,
+                            status = if (isRejected) MutationStatus.REJECTED.name else MutationStatus.FAILED.name,
                             attempts = item.attempts + 1,
-                            lastError = "Server did not confirm mutation.",
+                            lastError = error?.message ?: "Server did not confirm mutation.",
                             updatedAt = nowEpochSeconds()
                         )
-                        rejected++
+                        if (isRejected) rejected++ else failed++
                     }
                 }
-                is StarXResult.Error -> {
-                    if (isNonRetryableRejection(res)) {
-                        storage.updateState(
-                            id = item.id,
-                            status = MutationStatus.REJECTED.name,
-                            attempts = item.attempts + 1,
-                            lastError = res.message,
-                            updatedAt = nowEpochSeconds()
-                        )
-                        rejected++
-                    } else {
-                        storage.updateState(
-                            id = item.id,
-                            status = MutationStatus.FAILED.name,
-                            attempts = item.attempts + 1,
-                            lastError = res.message,
-                            updatedAt = nowEpochSeconds()
-                        )
-                        failed++
-                    }
-                }
-                StarXResult.Loading -> Unit
+                if (recorded == null) return SyncPassSummary(synced, failed, rejected, skippedDueToSession = true)
             }
+        } finally {
+            val lastSynced = if (synced > 0) nowEpochSeconds() else _status.value.lastSyncedAtEpoch
+            refreshStatus(lastSyncedAtEpochOverride = lastSynced)
         }
-
-        val lastSynced = if (synced > 0) nowEpochSeconds() else _status.value.lastSyncedAtEpoch
-        refreshStatus(lastSyncedAtEpochOverride = lastSynced)
         return SyncPassSummary(syncedCount = synced, failedCount = failed, rejectedCount = rejected)
     }
 
