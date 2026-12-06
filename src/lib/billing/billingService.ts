@@ -208,7 +208,7 @@ export async function mutateWorkspaceSubscription(
   const isPlanChange = input.action === 'upgrade' || input.action === 'downgrade';
   const plan = isPlanChange ? input.targetPlanId : currentPlan;
   const cycle = isPlanChange ? input.billingCycle || currentCycle : currentCycle;
-  if (!plan || plan === 'free') {
+  if (!plan || plan === 'free' || plan === 'trial') {
     throw new BillingAccessError('A paid subscription plan is required.', 400);
   }
 
