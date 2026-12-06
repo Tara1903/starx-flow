@@ -1066,20 +1066,20 @@ export function getConfiguredCreemProductId(
 ): string | undefined {
   const envMap: Record<PaidPlanTier, Record<BillingCycle, string | undefined>> = {
     single_platform: {
-      monthly: process.env.CREEM_SINGLE_PLATFORM_MONTHLY_PRODUCT_ID,
-      annual: process.env.CREEM_SINGLE_PLATFORM_ANNUAL_PRODUCT_ID,
+      monthly: process.env.CREEM_SINGLE_PLATFORM_MONTHLY_PRODUCT_ID || process.env.CREEM_PRODUCT_SINGLE_PLATFORM_MONTHLY,
+      annual: process.env.CREEM_SINGLE_PLATFORM_ANNUAL_PRODUCT_ID || process.env.CREEM_PRODUCT_SINGLE_PLATFORM_ANNUAL,
     },
     starter: {
-      monthly: process.env.CREEM_STARTER_MONTHLY_PRODUCT_ID || process.env.CREEM_STARTER_PRODUCT_ID,
-      annual: process.env.CREEM_STARTER_ANNUAL_PRODUCT_ID,
+      monthly: process.env.CREEM_STARTER_MONTHLY_PRODUCT_ID || process.env.CREEM_STARTER_PRODUCT_ID || process.env.CREEM_PRODUCT_STARTER_MONTHLY,
+      annual: process.env.CREEM_STARTER_ANNUAL_PRODUCT_ID || process.env.CREEM_PRODUCT_STARTER_ANNUAL,
     },
     growth: {
-      monthly: process.env.CREEM_GROWTH_MONTHLY_PRODUCT_ID || process.env.CREEM_GROWTH_PRODUCT_ID,
-      annual: process.env.CREEM_GROWTH_ANNUAL_PRODUCT_ID,
+      monthly: process.env.CREEM_GROWTH_MONTHLY_PRODUCT_ID || process.env.CREEM_GROWTH_PRODUCT_ID || process.env.CREEM_PRODUCT_GROWTH_MONTHLY,
+      annual: process.env.CREEM_GROWTH_ANNUAL_PRODUCT_ID || process.env.CREEM_PRODUCT_GROWTH_ANNUAL,
     },
     pro: {
-      monthly: process.env.CREEM_PRO_MONTHLY_PRODUCT_ID || process.env.CREEM_PRO_PRODUCT_ID,
-      annual: process.env.CREEM_PRO_ANNUAL_PRODUCT_ID,
+      monthly: process.env.CREEM_PRO_MONTHLY_PRODUCT_ID || process.env.CREEM_PRO_PRODUCT_ID || process.env.CREEM_PRODUCT_PRO_MONTHLY,
+      annual: process.env.CREEM_PRO_ANNUAL_PRODUCT_ID || process.env.CREEM_PRODUCT_PRO_ANNUAL,
     },
   };
   return envMap[planId][billingCycle]?.trim() || undefined;
