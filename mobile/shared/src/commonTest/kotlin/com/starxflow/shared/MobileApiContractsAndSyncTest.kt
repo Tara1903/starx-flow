@@ -66,6 +66,50 @@ class MobileApiContractsAndSyncTest {
     }
 
     @Test
+    fun restoresProvisionedWorkspaceOnlyForAnUnambiguousPersonalScope() = runTest {
+        val store = activeSessions()
+        val initial = checkNotNull(store.current()).credentials
+        val userId = initial.user.id
+        val workspaceId = checkNotNull(initial.user.organizationId)
+        var multipleWorkspaces = false
+        var membershipRequests = 0
+        val engine = MockEngine { request ->
+            val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            val target = request.headers["x-organization-id"]
+            when (request.url.encodedPath) {
+                "/auth/v1/token" -> respond("""{"access_token":"new-test","refresh_token":"new-refresh","expires_in":3600}""", headers = json)
+                "/api/team/workspaces" -> {
+                    membershipRequests++
+                    assertEquals(null, target)
+                    assertEquals("Bearer new-test", request.headers[HttpHeaders.Authorization])
+                    val additional = if (multipleWorkspaces) """,{"id":"other","name":"Other","role":"owner"}""" else ""
+                    respond("""{"userId":"$userId","workspaces":[{"id":"$workspaceId","name":"Test Studio","role":"owner"}$additional]}""", headers = json)
+                }
+                "/api/settings/profile" -> if (target == workspaceId && membershipRequests == 1) {
+                    respond(
+                        """{"success":true,"profile":{"userId":"$userId","organizationId":"$workspaceId","email":"owner@example.test","role":"owner","name":"QA Owner","businessName":"Test Studio","businessType":"Salon"}}""",
+                        headers = json
+                    )
+                } else {
+                    respond("{}", status = HttpStatusCode.Forbidden, headers = json)
+                }
+                else -> error("Unexpected fixture path")
+            }
+        }
+        val api = StarXApiClient(store, baseUrl = "http://fixture.invalid", supabaseUrl = "http://fixture.invalid", engine = engine)
+        val personal = initial.copy(user = initial.user.copy(organizationId = userId))
+        val recovered = api.renewSession(personal)
+        assertTrue(recovered is StarXResult.Success)
+        assertEquals(workspaceId, recovered.data.user.organizationId)
+        multipleWorkspaces = true
+        val ambiguous = api.renewSession(personal)
+        assertTrue(ambiguous is StarXResult.Error && ambiguous.statusCode == 403)
+        val existing = api.renewSession(initial)
+        assertTrue(existing is StarXResult.Error && existing.statusCode == 403)
+        assertEquals(2, membershipRequests)
+    }
+
+    @Test
     fun playgroundUsesActiveWorkspaceAndDisablesTools() = runTest {
         val sessions = activeSessions()
         val engine = MockEngine { request ->

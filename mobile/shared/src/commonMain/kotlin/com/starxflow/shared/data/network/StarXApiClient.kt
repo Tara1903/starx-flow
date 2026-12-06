@@ -572,15 +572,49 @@ class StarXApiClient(
 
     internal suspend fun renewSession(stored: StoredSession): StarXResult<StoredSession> =
         when (val tokens = refreshToken(stored.refreshToken)) {
-            is StarXResult.Success -> verifySession(
-                tokens = tokens.data,
-                userId = stored.user.id,
-                onboardingComplete = stored.user.onboardingComplete,
-                targetOrganizationId = stored.user.organizationId
-            )
+            is StarXResult.Success -> {
+                val verified = verifySession(
+                    tokens = tokens.data,
+                    userId = stored.user.id,
+                    onboardingComplete = stored.user.onboardingComplete,
+                    targetOrganizationId = stored.user.organizationId
+                )
+                if (verified is StarXResult.Error && verified.statusCode == 403 &&
+                    stored.user.organizationId == stored.user.id
+                ) {
+                    recoverProvisionedWorkspace(tokens.data, stored, verified)
+                } else verified
+            }
             is StarXResult.Error -> tokens
             StarXResult.Loading -> StarXResult.Loading
         }
+
+    private suspend fun recoverProvisionedWorkspace(
+        tokens: SupabaseTokenResponse,
+        stored: StoredSession,
+        previousError: StarXResult.Error
+    ): StarXResult<StoredSession> {
+        val accessToken = tokens.accessToken ?: return previousError
+        return try {
+            val response = httpClient.get("$baseUrl/api/team/workspaces") {
+                header("Authorization", "Bearer $accessToken")
+            }
+            if (!response.status.isSuccess()) {
+                return StarXResult.Error("Could not confirm your new workspace.", statusCode = response.status.value)
+            }
+            val membership = response.body<WorkspacesListResponse>()
+            val workspace = membership.workspaces.singleOrNull()
+            if (membership.userId != stored.user.id || workspace == null ||
+                workspace.id.isBlank() || workspace.id == stored.user.id || workspace.role != "owner"
+            ) return previousError
+
+            verifySession(tokens, stored.user.id, stored.user.onboardingComplete, workspace.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            StarXResult.Error("Could not confirm your new workspace. Please try again.")
+        }
+    }
 
     internal suspend fun verifySession(
         tokens: SupabaseTokenResponse,
@@ -611,6 +645,7 @@ class StarXApiClient(
             val profile = body.profile
             if (!body.success || profile == null || profile.userId != userId ||
                 profile.email.isBlank() || profile.organizationId.isBlank() ||
+                (targetOrganizationId != null && profile.organizationId != targetOrganizationId) ||
                 profile.role !in setOf("owner", "admin", "agent")
             ) {
                 return StarXResult.Error("The workspace session could not be confirmed.", statusCode = 401)

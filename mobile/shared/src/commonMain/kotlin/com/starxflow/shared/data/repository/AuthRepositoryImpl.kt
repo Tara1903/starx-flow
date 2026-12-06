@@ -140,8 +140,16 @@ class AuthRepositoryImpl(
     override suspend fun getSettingsProfile(): StarXResult<WorkspaceSettingsProfile> =
         apiClient.getFullSettingsProfile()
 
-    override suspend fun updateSettingsProfile(request: UpdateSettingsProfileRequest): StarXResult<Boolean> =
-        apiClient.updateSettingsProfile(request)
+    override suspend fun updateSettingsProfile(request: UpdateSettingsProfileRequest): StarXResult<Boolean> {
+        val scope = sessions.current()?.scope
+        val result = apiClient.updateSettingsProfile(request)
+        if (result is StarXResult.Success && result.data && scope != null && scope.userId == scope.organizationId &&
+            sessions.current()?.scope === scope
+        ) {
+            refreshSession()
+        }
+        return result
+    }
 
     override suspend fun exportGdprData(): StarXResult<GdprExportSummary> =
         apiClient.exportGdprData()
