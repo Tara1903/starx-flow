@@ -16,6 +16,11 @@ const features = [
   { icon: CloudOff, title: "An offline outbox", text: "Supported changes can be queued offline and reconciled when connectivity returns." },
 ];
 
+const screenshots = [
+  { path: "/android-leads.webp", label: "Customer pipeline", alt: "Android CRM showing a synthetic lead in the contacted stage" },
+  { path: "/android-calendar.webp", label: "Appointments", alt: "Android calendar and booking controls in the test workspace" },
+];
+
 export function MobileAppPage({ downloadEnabled }: { downloadEnabled: boolean }) {
   const section = useRef<HTMLElement>(null);
   const reduced = usePublicReducedMotion();
@@ -41,8 +46,8 @@ export function MobileAppPage({ downloadEnabled }: { downloadEnabled: boolean })
           </EditorialReveal>
           <div className="flex justify-center" style={{ perspective: "1100px" }}>
             <motion.figure style={reduced ? undefined : { y, rotateY: rotate, rotateX: 3, transformStyle: "preserve-3d" }} className="relative w-[250px] sm:w-[290px] rounded-[2.6rem] p-3 border border-[#4E9D77]/50 bg-[#010B06] shadow-[0_35px_110px_rgba(16,185,129,0.14)]">
-              <img src="/android-sign-in.webp" width="320" height="711" alt="StarX Flow Android application sign-in screen" className="block w-full rounded-[1.9rem]" />
-              <figcaption className="mt-3 text-center text-xs text-[#A4C7B5]">Android workspace sign-in · build {release.versionCode}</figcaption>
+              <img src="/android-dashboard.webp" width="640" height="1338" alt="StarX Flow Android dashboard with workspace metrics and shortcuts" className="block w-full rounded-[1.9rem]" />
+              <figcaption className="mt-3 text-center text-xs text-[#A4C7B5]">Android dashboard · test workspace</figcaption>
             </motion.figure>
           </div>
         </div>
@@ -51,6 +56,14 @@ export function MobileAppPage({ downloadEnabled }: { downloadEnabled: boolean })
         <EditorialReveal className="max-w-2xl space-y-4"><div className="sx-eyebrow"><span className="sx-eyebrow-rule" />Connected on the move</div><h2 className="sx-display-lg">The work follows your team.</h2><p className="sx-body">Move between desktop and mobile with your workspace context close at hand.</p></EditorialReveal>
         <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {features.map(({ icon: Icon, title, text }) => <EditorialReveal key={title} className="h-full rounded-2xl border border-[#1E623D]/50 bg-[#02110A] p-6"><Icon className="text-[#34D399]" size={20} /><h3 className="mt-6 text-lg text-[#FAFAFA]">{title}</h3><p className="mt-3 text-sm leading-6 text-[#A4C7B5]">{text}</p></EditorialReveal>)}
+        </div>
+        <div className="mt-12 grid justify-items-center gap-8 sm:grid-cols-2">
+          {screenshots.map(({ path, label, alt }) => (
+            <figure key={path} className="w-full max-w-[290px] rounded-[2.6rem] border border-[#4E9D77]/50 bg-[#010B06] p-3">
+              <img src={path} width="640" height="1338" alt={alt} loading="lazy" className="block w-full rounded-[1.9rem]" />
+              <figcaption className="mt-3 text-center text-xs text-[#A4C7B5]">{label}</figcaption>
+            </figure>
+          ))}
         </div>
       </section>
       <section id="download" className="border-t border-[#0D4729] bg-[#02110A] py-20 sm:py-28">

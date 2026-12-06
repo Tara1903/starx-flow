@@ -1,9 +1,9 @@
 export const ANDROID_RELEASE = {
   version: "1.0.0",
-  versionCode: 3,
+  versionCode: 6,
   minAndroid: "8.0",
   bytes: 4_273_286,
-  sha256: "d99e022d3f0e515d9bf28a548038261d0908a98876200e123f01ee8be18d7bee",
+  sha256: "5651e683291dcfcae42e9316d1615923bf29d6b4f340647bcdc92787d5dc64e8",
   filename: "StarX-Flow-1.0.0.apk",
   downloadPath: "/api/downloads/android",
   iconPath: "/assets/starx-flow-android-icon.webp",

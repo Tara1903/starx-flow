@@ -1,6 +1,6 @@
 # Consolidated release runbook
 
-The original project directory and its consolidated release branch hold the production-main lineage, finalized Optical Engine design and Android build 3 changes. The Android packages were built from `b3f8227ebed9afa2cdf143d8ea1df2d72e3fc14a` and are held in the ignored `mobile/release/` directory. The later website changes do not require resigning the mobile binaries.
+The original project directory and its consolidated release branch hold the production-main lineage, finalized Optical Engine design and Android build 6 changes. The Android packages were built from `9a675234db6dcafd34fdee4a31fac67db2de6cf6` and are held in the ignored `mobile/release/` directory. The later website changes do not require resigning the mobile binaries.
 
 ## Validation and promotion
 

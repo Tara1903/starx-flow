@@ -15,8 +15,12 @@ try {
     page.on("pageerror", error => errors.push(error.message));
     await page.goto(origin + "/app");
     await page.getByRole("heading", { name: /your workspace/i }).waitFor();
-    assert.equal(await page.locator('img[src="/android-sign-in.webp"]').count(), 1);
-    assert.ok(await page.getByText(/Version 1\.0\.0 · Build 3/).count() >= 1);
+    for (const screenshot of ["/android-dashboard.webp", "/android-leads.webp", "/android-calendar.webp"]) {
+      const image = page.locator(`img[src="${screenshot}"]`);
+      await image.scrollIntoViewIfNeeded();
+      assert.ok(await image.evaluate(async element => { await element.decode(); return element.naturalWidth > 0; }));
+    }
+    assert.ok(await page.getByText(/Version 1\.0\.0 · Build 6/).count() >= 1);
     assert.equal(await page.locator('a[href="/api/downloads/android"]').count(), 0);
     assert.equal(await page.locator('img[src="/assets/starx-flow-android-download.svg"]').count(), 0);
     assert.equal((await context.request.get(origin + "/api/downloads/android")).status(), 404);
@@ -24,6 +28,7 @@ try {
     assert.ok(await page.getByText("Apple App Store - Coming soon").count() >= 1);
     assert.equal(await page.locator('a[href$=".apk"]').count(), 0);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: path.join(output, width + "-app.png"), fullPage: true });
     await page.getByRole("button", { name: "Discover the mobile app" }).click();
     const dialog = page.getByRole("dialog");

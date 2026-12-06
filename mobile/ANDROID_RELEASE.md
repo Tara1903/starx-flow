@@ -1,14 +1,16 @@
 # StarX Flow Android 1.0.0
 
-Build 3 uses application ID `com.starxflow.mobile`, targets Android API 35, and supports API 26 and later. Its API base is `https://starx-flow.runs-on.dev`.
+Build 6 uses application ID `com.starxflow.mobile`, targets Android API 35, and supports API 26 and later. Its API base is `https://starx-flow.runs-on.dev`.
 
 ## Mobile changes
 
 - The dark Compose palette follows website revision `d4685a2`. The launcher, splash, and sign-in use the supplied emerald glass emblem. The Android launcher adapts to the system mask and includes a monochrome layer.
 - Navigation announces the selected tab, provides 48 dp touch targets, and uses native selection feedback. On hardware-accelerated Android 13 and later the dark navigation dock uses a cached highlight shader. The existing Compose surfaces provide the fallback.
-- Appointment creation uses a date picker and local time entry. The agenda and appointment form use the device time zone. The API still receives UTC instants.
+- Appointment creation uses a scrollable dialog with a date picker and local time entry. The agenda and appointment form use the device time zone. The API still receives UTC instants.
 - Android disables cleartext HTTP by default. Its backup and transfer configuration excludes the offline database and shared preferences.
 - The foreground inbox refreshes the visible list or thread, scopes results to the selected conversation, and preserves drafts when delivery fails or is unconfirmed.
+- When a personal session gains its first workspace, Android rebinds the session only if the server confirms exactly one owned workspace for the same account. Android verifies the new workspace before opening it and clears the previous scope's cached data.
+- Cold starts verify the saved workspace with the current access token while it remains valid. Android retries a temporary restoration failure when the network validates again. Firebase delivery uses the saved verified workspace to scope system notifications even when the app is in the background.
 - When Android regains a validated connection, the app refreshes notifications and retries eligible workspace updates. Appointment creation stays in the manual outbox. Interrupted booking creation requires calendar verification before another attempt.
 - The More menu opens the existing authenticated web dashboard in the system browser. The browser manages its own sign-in and workspace selection. The native app passes no session or workspace identifier.
 
