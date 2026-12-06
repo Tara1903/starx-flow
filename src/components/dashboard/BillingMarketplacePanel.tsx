@@ -252,10 +252,30 @@ export function BillingMarketplacePanel() {
             </div>
             <button
               type="button"
-              onClick={() => setStatusMsg("Live add-on checkout is gated until Creem add-on products are activated by the workspace owner.")}
-              className="px-4 py-2 rounded-lg bg-[#10B981] text-[#010B06] font-medium cursor-pointer"
+              disabled={busy || !quote.valid || cartLines.length !== 1}
+              onClick={async () => {
+                setBusy(true);
+                setStatusMsg(null);
+                try {
+                  const res = await fetch("/api/addons/checkout", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    credentials: "include",
+                    body: JSON.stringify({ lines: cartLines }),
+                  });
+                  const json = await res.json().catch(() => ({}));
+                  if (res.ok && json?.url) {
+                    window.location.href = json.url;
+                  } else {
+                    setStatusMsg(json?.error || "Could not start add-on checkout.");
+                  }
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              className="px-4 py-2 rounded-lg bg-[#10B981] text-[#010B06] font-medium cursor-pointer disabled:opacity-50"
             >
-              Checkout (${(quote.totalCents / 100).toFixed(2)})
+              {busy ? "Opening Checkout..." : `Checkout ($${(quote.totalCents / 100).toFixed(2)})`}
             </button>
           </div>
         )}
