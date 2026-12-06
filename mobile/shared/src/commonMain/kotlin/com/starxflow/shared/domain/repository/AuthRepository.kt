@@ -17,6 +17,7 @@ interface AuthRepository {
     suspend fun verifyOtp(email: String, code: String): StarXResult<User>
     suspend fun refreshSession(): Boolean
     suspend fun logout()
+    fun hasSavedSession(): Boolean
     suspend fun restoreSession(): Boolean
     suspend fun listWorkspaces(): StarXResult<List<WorkspaceOption>>
     suspend fun switchWorkspace(workspace: WorkspaceOption): StarXResult<User>

@@ -219,6 +219,15 @@ fun App(
             }
             remoteConfigProvider.refresh()
         }
+        LaunchedEffect(authRepo, networkEvents, restoringSession) {
+            if (!restoringSession && authRepo.currentUser.value == null && authRepo.hasSavedSession()) {
+                networkEvents.collect {
+                    if (authRepo.currentUser.value == null && authRepo.hasSavedSession()) {
+                        authRepo.restoreSession()
+                    }
+                }
+            }
+        }
 
         Box(
             modifier = Modifier

@@ -98,9 +98,7 @@ class StarXApiClient(
                 sessions.current()
             }
             is StarXResult.Error -> {
-                if (renewed.statusCode in setOf(400, 401, 403) ||
-                    active.credentials.expiresAt <= Clock.System.now().epochSeconds
-                ) {
+                if (renewed.statusCode in setOf(400, 401, 403)) {
                     sessions.clear()
                 }
                 null
@@ -567,6 +565,24 @@ class StarXApiClient(
             }
         } catch (e: Exception) {
             StarXResult.Error(e.message ?: "Network error during token refresh", e)
+        }
+    }
+
+    internal suspend fun restoreVerifiedSession(stored: StoredSession): StarXResult<StoredSession> {
+        val remaining = stored.expiresAt - Clock.System.now().epochSeconds
+        if (remaining !in 31..86400) return renewSession(stored)
+
+        val result = verifySession(
+            tokens = SupabaseTokenResponse(stored.accessToken, stored.refreshToken, expiresIn = remaining),
+            userId = stored.user.id,
+            onboardingComplete = stored.user.onboardingComplete,
+            targetOrganizationId = stored.user.organizationId
+        )
+        return when {
+            result is StarXResult.Success -> StarXResult.Success(result.data.copy(expiresAt = stored.expiresAt))
+            result is StarXResult.Error && (result.statusCode == 401 ||
+                (result.statusCode == 403 && stored.user.organizationId == stored.user.id)) -> renewSession(stored)
+            else -> result
         }
     }
 

@@ -9,6 +9,7 @@ import com.starxflow.shared.data.network.CreateOrderRequest
 import com.starxflow.shared.data.network.CreateTaskRequest
 import com.starxflow.shared.data.network.StarXApiClient
 import com.starxflow.shared.data.network.UpdateSettingsProfileRequest
+import com.starxflow.shared.data.repository.AuthRepositoryImpl
 import com.starxflow.shared.database.StarXMigratingSchema
 import com.starxflow.shared.domain.model.OrderItem
 import com.starxflow.shared.domain.model.User
@@ -27,6 +28,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.Clock
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -107,6 +109,37 @@ class MobileApiContractsAndSyncTest {
         val existing = api.renewSession(initial)
         assertTrue(existing is StarXResult.Error && existing.statusCode == 403)
         assertEquals(2, membershipRequests)
+    }
+
+    @Test
+    fun coldRestoreRetriesTheSavedWorkspaceWithoutRotatingAValidToken() = runTest {
+        val persistence = ContractTestSessionPersistence()
+        val saved = checkNotNull(activeSessions().current()).credentials.copy(
+            expiresAt = Clock.System.now().epochSeconds + 600
+        )
+        MobileSessionStore(persistence) {}.activate(saved)
+        val restarted = MobileSessionStore(persistence) {}
+        var available = false
+        val engine = MockEngine { request ->
+            assertEquals("/api/settings/profile", request.url.encodedPath)
+            assertEquals(saved.user.organizationId, request.headers["x-organization-id"])
+            assertEquals("Bearer ${saved.accessToken}", request.headers[HttpHeaders.Authorization])
+            val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            if (available) {
+                respond("""{"success":true,"profile":{"userId":"${saved.user.id}","organizationId":"${saved.user.organizationId}","email":"owner@example.test","role":"owner","name":"QA Owner","businessName":"Test Studio","businessType":"Salon"}}""", headers = json)
+            } else {
+                respond("{}", status = HttpStatusCode.ServiceUnavailable, headers = json)
+            }
+        }
+        val api = StarXApiClient(restarted, baseUrl = "http://fixture.invalid", engine = engine)
+        val auth = AuthRepositoryImpl(api, restarted)
+        assertFalse(auth.restoreSession())
+        assertEquals(null, restarted.current())
+        assertEquals(saved, restarted.readStored())
+        available = true
+        assertTrue(auth.restoreSession())
+        assertEquals(saved.expiresAt, restarted.current()?.credentials?.expiresAt)
+        assertEquals(saved.user.organizationId, restarted.current()?.scope?.organizationId)
     }
 
     @Test

@@ -42,6 +42,19 @@ internal class SecureSessionPersistence(private val storage: SecureStorage) : Se
     }
 }
 
+/** Checks the saved, verified workspace even when the app process has no active UI session. */
+fun SecureStorage.isVerifiedWorkspace(organizationId: String): Boolean =
+    decodeSession(SecureSessionPersistence(this).read())?.user?.organizationId
+        ?.equals(organizationId, ignoreCase = true) == true
+
+private fun decodeSession(value: String?): StoredSession? = value?.let {
+    try {
+        Json.decodeFromString<StoredSession>(it)
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+}
+
 class MobileSessionStore internal constructor(
     private val persistence: SessionPersistence,
     private val clearOfflineCache: () -> Unit
@@ -63,14 +76,7 @@ class MobileSessionStore internal constructor(
             if (active.value?.scope === scope) block() else null
         }
 
-    internal fun readStored(): StoredSession? {
-        val value = persistence.read() ?: return null
-        return try {
-            Json.decodeFromString<StoredSession>(value)
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-    }
+    internal fun readStored(): StoredSession? = decodeSession(persistence.read())
 
     // Call inside serialized. Old data is removed before a different account can become visible.
     internal fun activate(credentials: StoredSession, restored: StoredSession? = null) {

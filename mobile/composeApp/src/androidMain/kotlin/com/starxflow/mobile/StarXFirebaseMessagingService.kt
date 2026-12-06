@@ -26,7 +26,7 @@ import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.starxflow.shared.auth.SecureStorage
-import com.starxflow.shared.core.Constants
+import com.starxflow.shared.auth.isVerifiedWorkspace
 import com.starxflow.shared.data.notifications.MobileNotificationController
 import com.starxflow.shared.telemetry.StarXTelemetry
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -131,10 +131,8 @@ class StarXFirebaseMessagingService : FirebaseMessagingService() {
         if (uri.scheme != "starxflow" || uri.host !in ALLOWED_HOSTS) return
 
         // Enforce workspace isolation on device before rendering notification
-        val storedOrgId = runCatching { SecureStorage(this).getString(Constants.KEY_ORG_ID) }.getOrNull()
-        if (storedOrgId.isNullOrBlank() || !storedOrgId.equals(workspaceId, ignoreCase = true)) {
-            return
-        }
+        val isActiveWorkspace = runCatching { SecureStorage(this).isVerifiedWorkspace(workspaceId) }.getOrDefault(false)
+        if (!isActiveWorkspace) return
 
         // Deduplicate rapid/redelivered notifications by alertId
         if (!markAlertSeen(alertId)) return

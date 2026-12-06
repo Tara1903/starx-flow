@@ -22,6 +22,8 @@ class AuthRepositoryImpl(
     override val currentUser = sessions.currentUser
     override val isLoggedIn = sessions.isLoggedIn
 
+    override fun hasSavedSession(): Boolean = sessions.readStored() != null
+
     override suspend fun restoreSession(): Boolean = sessions.serialized {
         if (sessions.current() != null) {
             offlineSyncManager?.refreshStatus()
@@ -33,7 +35,7 @@ class AuthRepositoryImpl(
             offlineSyncManager?.clearOnSessionReset()
             return@serialized false
         }
-        when (val verified = apiClient.renewSession(stored)) {
+        when (val verified = apiClient.restoreVerifiedSession(stored)) {
             is StarXResult.Success -> {
                 sessions.activate(verified.data, restored = stored)
                 offlineSyncManager?.refreshStatus()
