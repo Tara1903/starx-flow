@@ -391,6 +391,7 @@ export async function createCreemCheckoutSession(
       user_id: input.actor.userId,
       plan_id: input.planId,
       billing_cycle: input.billingCycle,
+      selected_platform: input.selectedPlatform ?? null,
       email: input.actor.email,
     },
   };

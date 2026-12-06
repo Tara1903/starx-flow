@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
-import { isPaidPlan, normalizePlanId } from '@/lib/plans';
+import { isPaidPlan, normalizePlanId, PLATFORM_CHANNELS, type PlatformChannel } from '@/lib/plans';
 import { BillingAccessError, startWorkspaceCheckout } from '@/lib/billing/billingService';
 import { CreemApiError } from '@/lib/billing/creemClient';
 
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     const normalizedPlan = normalizePlanId(planIdRaw);
     if (!isPaidPlan(normalizedPlan)) {
       return NextResponse.json(
-        { error: 'Invalid plan selected. Must be one of: starter, growth, pro' },
+        { error: 'Select a valid paid subscription plan.' },
         { status: 400 },
       );
     }
@@ -38,7 +38,21 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Verify your account email before opening checkout.' }, { status: 403 });
     }
 
-    const billingCycleRaw = typeof bodyObj.billingCycle === 'string' ? bodyObj.billingCycle : 'monthly';
+    const billingCycleRaw = bodyObj.billingCycle === undefined ? 'monthly' : bodyObj.billingCycle;
+    if (billingCycleRaw !== 'monthly' && billingCycleRaw !== 'annual') {
+      return NextResponse.json({ error: 'Select monthly or annual billing.' }, { status: 400 });
+    }
+    let selectedPlatform: PlatformChannel | undefined;
+    if (normalizedPlan === 'single_platform') {
+      const rawPlatform = typeof bodyObj.selectedPlatform === 'string' ? bodyObj.selectedPlatform.trim().toLowerCase() : '';
+      if (!PLATFORM_CHANNELS.includes(rawPlatform as PlatformChannel)) {
+        return NextResponse.json(
+          { error: 'Select one valid communication platform (whatsapp, instagram, messenger, email, or web_chat).' },
+          { status: 400 },
+        );
+      }
+      selectedPlatform = rawPlatform as PlatformChannel;
+    }
     const discountCode = typeof bodyObj.discountCode === 'string' ? bodyObj.discountCode : undefined;
     const appUrl = (
       process.env.APP_URL ||
@@ -55,6 +69,7 @@ export async function POST(request: Request) {
       },
       planId: normalizedPlan,
       billingCycle: billingCycleRaw,
+      selectedPlatform,
       originUrl: appUrl,
       successUrl: `${appUrl}/dashboard?payment=success&provider=creem`,
       discountCode,

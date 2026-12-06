@@ -1,4 +1,4 @@
-import type { BillingCycle, PaidPlanTier, PlanTier } from '@/lib/plans';
+import type { BillingCycle, PaidPlanTier, PlanTier, PlatformChannel } from '@/lib/plans';
 
 export type BillingProviderId = 'creem' | 'legacy_manual' | 'polar' | 'none';
 
@@ -28,6 +28,7 @@ export interface BillingWorkspaceActor {
 export interface CheckoutRequestInput {
   planId: PaidPlanTier;
   billingCycle: BillingCycle;
+  selectedPlatform?: PlatformChannel;
   actor: BillingWorkspaceActor;
   successUrl?: string;
   originUrl?: string;

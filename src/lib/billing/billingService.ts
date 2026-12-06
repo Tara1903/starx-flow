@@ -5,6 +5,7 @@ import {
   isPaidPlan,
   type BillingCycle,
   type PaidPlanTier,
+  type PlatformChannel,
 } from '@/lib/plans';
 import {
   CreemApiError,
@@ -70,6 +71,7 @@ export async function startWorkspaceCheckout(params: {
   actor: BillingWorkspaceActor;
   planId: string;
   billingCycle?: string | null;
+  selectedPlatform?: PlatformChannel;
   successUrl?: string;
   originUrl?: string;
   discountCode?: string;
@@ -79,6 +81,9 @@ export async function startWorkspaceCheckout(params: {
   const normalizedPlan = normalizePlanId(params.planId);
   if (!isPaidPlan(normalizedPlan)) {
     throw new BillingAccessError(`Invalid paid subscription plan requested: ${params.planId}`, 400);
+  }
+  if (normalizedPlan === 'single_platform') {
+    throw new BillingAccessError('Single Platform checkout is unavailable until channel selection can be confirmed.', 409);
   }
 
   const billingCycle = normalizeBillingCycle(params.billingCycle);
@@ -122,7 +127,7 @@ export async function startWorkspaceCheckout(params: {
       let checkout: CheckoutSessionResult;
       try {
         checkout = await creemBillingAdapter.createCheckout({
-          planId, billingCycle, actor: params.actor, successUrl: params.successUrl,
+          planId, billingCycle, selectedPlatform: params.selectedPlatform, actor: params.actor, successUrl: params.successUrl,
           originUrl: params.originUrl, discountCode: discountCode || undefined, requestId: pending.request_id,
         });
       } catch (err) {
@@ -210,6 +215,9 @@ export async function mutateWorkspaceSubscription(
   const cycle = isPlanChange ? input.billingCycle || currentCycle : currentCycle;
   if (!plan || plan === 'free' || plan === 'trial') {
     throw new BillingAccessError('A paid subscription plan is required.', 400);
+  }
+  if (isPlanChange && plan === 'single_platform' && currentPlan !== 'single_platform') {
+    throw new BillingAccessError('Changing to Single Platform is unavailable until channel selection can be confirmed.', 409);
   }
 
   const before = await getCreemSubscription(subId);

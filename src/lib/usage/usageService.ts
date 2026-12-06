@@ -13,7 +13,7 @@ import {
   MonthlyUsageSummary,
 } from './types';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
-import { CANONICAL_PLANS, normalizePlanId } from '../plans';
+import { CANONICAL_PLANS, normalizePlanId, type PaidPlanTier } from '../plans';
 import { isValidUuid } from '../crm/organizationHelper';
 
 export const CONFIGURABLE_PLANS: Record<string, PlanConfig> = {
@@ -145,6 +145,11 @@ export const CONFIGURABLE_PLANS: Record<string, PlanConfig> = {
   },
 };
 
+function resolveUsagePlan(planId?: string | null): PlanConfig {
+  const normalized = normalizePlanId(planId);
+  return CONFIGURABLE_PLANS[normalized === 'trial' ? 'free' : normalized];
+}
+
 export class UsageService {
   private static recordedKeys = new Map<string, number>();
   private static inMemoryTotals = new Map<string, number>();
@@ -242,14 +247,14 @@ export class UsageService {
     planOverride?: string
   ): Promise<PlanConfig> {
     if (planOverride) {
-      return CONFIGURABLE_PLANS[normalizePlanId(planOverride)];
+      return resolveUsagePlan(planOverride);
     }
 
     if (!isSupabaseAdminConfigured) return CONFIGURABLE_PLANS.free;
     const { data, error } = await supabaseAdmin.from(organizationId ? 'organizations' : 'profiles')
       .select('plan').eq('id', organizationId ?? userId).maybeSingle();
     if (error || (organizationId && !data)) throw new UsageReadError('Could not load the current plan.');
-    return CONFIGURABLE_PLANS[normalizePlanId(data?.plan)];
+    return resolveUsagePlan(data?.plan);
   }
 
   private static async getPersistedPeriodTotals(

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { renderPaymentReceiptEmail } from '@/lib/email/templates';
 import { ResendEmailAdapter } from '@/lib/integrations/email/resendEmailAdapter';
-import { CANONICAL_PLANS, getPlanByCreemProductId, ADDON_PRODUCTS_BY_ID, type BillingCycle, type PaidPlanTier } from '@/lib/plans';
+import { CANONICAL_PLANS, getPlanByCreemProductId, type BillingCycle, type PaidPlanTier } from '@/lib/plans';
 import {
   getCreemTransaction,
   resolveCreemConfig,
@@ -366,6 +366,27 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
 
     const amountMinor = planDetails.productPriceMinor ?? 0;
 
+    // Validate the payment evidence before applying any state from a paid event.
+    const orderRec = asRecord(object.order);
+    let txRec = (asRecord(object.last_transaction) || asRecord(subscriptionObj?.last_transaction)) as CreemTransaction | null;
+    const transactionId = asString(txRec?.id) || idOf(orderRec?.transaction) || asString(subscriptionObj?.last_transaction_id);
+    const shouldRecordOrder = eventType === 'subscription.paid' || (isCheckoutCompleted && mappedStatus === 'active');
+
+    if (shouldRecordOrder && !txRec && transactionId) {
+      txRec = await getCreemTransaction(transactionId);
+      if (txRec.id !== transactionId) throw new Error('Creem returned an unexpected transaction');
+    }
+    const orderId = asString(orderRec?.id) || idOf(txRec?.order) || transactionId;
+    const txCurrency = (asString(txRec?.currency) || asString(orderRec?.currency) || '').toUpperCase();
+    const paidMinorRaw = asNumber(txRec?.amount_paid) ?? asNumber(orderRec?.amount_paid) ??
+      (orderRec?.status === 'paid' ? asNumber(orderRec.amount) : null);
+    if (shouldRecordOrder && (!orderId || txCurrency !== 'USD' || paidMinorRaw === null ||
+      !Number.isSafeInteger(paidMinorRaw) || paidMinorRaw < 0 ||
+      (idOf(txRec?.subscription) && idOf(txRec?.subscription) !== providerSubscriptionId))) {
+      await markEventFailed('Invalid or mismatched payment evidence on Creem paid event.');
+      return NextResponse.json({ received: false, error: 'Invalid paid order evidence' }, { status: 422 });
+    }
+
     if (providerSubscriptionId) {
       const { data: applyResult, error: subError } = await supabaseAdmin.rpc(
         'apply_verified_billing_subscription',
@@ -403,35 +424,11 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
       }
     }
 
-    // Record paid order / receipt for initial checkout or subscription renewal
-    const orderRec = asRecord(object.order);
-    let txRec = (asRecord(object.last_transaction) || asRecord(subscriptionObj?.last_transaction)) as CreemTransaction | null;
-    const transactionId = asString(txRec?.id) || idOf(orderRec?.transaction) || asString(subscriptionObj?.last_transaction_id);
-    const shouldRecordOrder = eventType === 'subscription.paid' ||
-      (isCheckoutCompleted && mappedStatus !== 'trialing' &&
-        (orderRec?.status === 'paid' || asNumber(orderRec?.amount_paid) !== null));
-
-    if (shouldRecordOrder) {
-      if (eventType === 'subscription.paid' && !txRec && transactionId) {
-        txRec = await getCreemTransaction(transactionId);
-        if (txRec.id !== transactionId || (idOf(txRec.subscription) && idOf(txRec.subscription) !== providerSubscriptionId)) {
-          throw new Error('Creem transaction did not match the subscription');
-        }
-      }
-      const orderId = asString(orderRec?.id) || idOf(txRec?.order) || transactionId;
-      const txCurrency = (asString(txRec?.currency) || asString(orderRec?.currency) || '').toUpperCase();
-      const paidMinorRaw = asNumber(txRec?.amount_paid) ?? asNumber(orderRec?.amount_paid) ??
-        (orderRec?.status === 'paid' ? asNumber(orderRec.amount) : null);
-
+    if (shouldRecordOrder && orderId && paidMinorRaw !== null) {
       const receiptUrl =
         asString(orderRec?.receipt_url) ||
         asString(object.receipt_url) ||
         null;
-
-      if (!orderId || txCurrency !== 'USD' || paidMinorRaw === null || paidMinorRaw < 0) {
-        await markEventFailed('Invalid invoice currency or amount on Creem paid event.');
-        return NextResponse.json({ received: false, error: 'Invalid paid order currency or amount' }, { status: 422 });
-      }
 
       const paidAt = toIsoTimestamp(orderRec?.created_at ?? txRec?.created_at, eventAt);
       const { data: orderResult, error: orderErr } = await supabaseAdmin.rpc('record_verified_billing_order', {
@@ -515,26 +512,17 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
       }
 
       const metaRec = asRecord(object.metadata);
-      const addonId = asString(metaRec?.addon_id);
-      if (isCheckoutCompleted && addonId && ADDON_PRODUCTS_BY_ID[addonId]) {
-        const addon = ADDON_PRODUCTS_BY_ID[addonId];
-        const qty = Math.max(1, Math.min(addon.maxPurchaseQuantity, Number(metaRec?.quantity || 1)));
-        const expiresAt = addon.kind === 'consumption_pack'
-          ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
-          : null;
-        await supabaseAdmin.from('subscription_addons').insert({
-          organization_id: organizationId,
-          addon_id: addon.id,
-          kind: addon.kind,
-          resource: addon.resource,
-          initial_quantity: addon.quantity * qty,
-          remaining_quantity: addon.quantity * qty,
-          unit_price_cents: addon.priceInCents,
-          billing_interval: addon.kind === 'consumption_pack' ? 'one_time' : 'monthly',
-          status: 'active',
-          creem_order_id: asString(asRecord(object.order)?.id) || asString(object.id),
-          expires_at: expiresAt,
-        });
+      const selectedPlatformMeta = asString(metaRec?.selected_platform);
+      if (planDetails?.planId === 'single_platform' && selectedPlatformMeta) {
+        await supabaseAdmin
+          .from('subscriptions')
+          .update({ selected_platform: selectedPlatformMeta })
+          .eq('organization_id', organizationId);
+      } else if (planDetails?.planId && planDetails.planId !== 'single_platform') {
+        await supabaseAdmin
+          .from('subscriptions')
+          .update({ selected_platform: null })
+          .eq('organization_id', organizationId);
       }
     }
 
