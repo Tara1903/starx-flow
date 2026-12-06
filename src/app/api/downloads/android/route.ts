@@ -1,4 +1,4 @@
-import { ANDROID_RELEASE, getAndroidDownloadObject } from "@/lib/androidRelease";
+import { resolveActiveAndroidDownload } from "@/lib/androidReleaseStore";
 import { isSupabaseAdminConfigured, supabaseAdmin } from "@/lib/supabaseAdmin";
 
 export const dynamic = "force-dynamic";
@@ -9,16 +9,16 @@ const privateHeaders = {
 };
 
 export async function GET() {
-  const object = getAndroidDownloadObject();
-  if (!object || !isSupabaseAdminConfigured) {
+  const active = await resolveActiveAndroidDownload(process.env);
+  if (!active || !isSupabaseAdminConfigured) {
     return new Response("Android download is unavailable.", { status: 404, headers: privateHeaders });
   }
 
   try {
     const { data, error } = await supabaseAdmin.storage.from("mobile-releases").createSignedUrl(
-      object,
+      active.object,
       120,
-      { download: ANDROID_RELEASE.filename },
+      { download: active.release.filename },
     );
     if (!error && data?.signedUrl) {
       return new Response(null, {

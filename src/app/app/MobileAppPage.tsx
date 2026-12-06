@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { motion, useScroll, useSpring, useTransform } from "motion/react";
 import { ArrowDown, ArrowUpRight, Bell, CalendarDays, CloudOff, Inbox, Users } from "lucide-react";
 import { EditorialReveal, usePublicReducedMotion } from "@/components/PublicMotion";
-import { ANDROID_RELEASE } from "@/lib/androidRelease";
+import { ANDROID_RELEASE, type AndroidReleaseManifestEntry } from "@/lib/androidRelease";
 
 const features = [
   { icon: Inbox, title: "Conversations in reach", text: "Review shared inbox threads and take over a conversation when your team needs you." },
@@ -21,10 +21,15 @@ const screenshots = [
   { path: "/android-calendar.webp", label: "Appointments", alt: "Android calendar and booking controls in the test workspace" },
 ];
 
-export function MobileAppPage({ downloadEnabled }: { downloadEnabled: boolean }) {
+export function MobileAppPage({
+  downloadEnabled,
+  release = ANDROID_RELEASE,
+}: {
+  downloadEnabled: boolean;
+  release?: AndroidReleaseManifestEntry;
+}) {
   const section = useRef<HTMLElement>(null);
   const reduced = usePublicReducedMotion();
-  const release = ANDROID_RELEASE;
   const { scrollYProgress } = useScroll({ target: section, offset: ["start end", "end start"] });
   const progress = useSpring(scrollYProgress, { stiffness: 110, damping: 25 });
   const y = useTransform(progress, [0, 1], [32, -32]);
@@ -78,6 +83,16 @@ export function MobileAppPage({ downloadEnabled }: { downloadEnabled: boolean })
             )}
             <p className="text-sm text-[#A4C7B5]">Version {release.version} · Build {release.versionCode} · {(release.bytes / 1_000_000).toFixed(2)} MB</p>
             <p className="break-all text-xs text-[#A4C7B5]">SHA-256 {release.sha256}</p>
+            {release.releaseNotes.length > 0 && (
+              <div className="rounded-xl border border-[#1E623D]/40 bg-[#010B06]/80 p-4 space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#34D399]">Release notes · v{release.version}</p>
+                <ul className="space-y-1 text-xs leading-5 text-[#A4C7B5]">
+                  {release.releaseNotes.map((note) => (
+                    <li key={note}>• {note}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div className="flex flex-wrap gap-3">
               <span className="rounded-full border border-[#1E623D] px-5 py-3 text-sm text-[#A4C7B5]">Google Play - Coming soon</span>
               <span className="rounded-full border border-[#1E623D] px-5 py-3 text-sm text-[#A4C7B5]">Apple App Store - Coming soon</span>

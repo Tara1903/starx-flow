@@ -1,16 +1,16 @@
 import { NextResponse } from "next/server";
-import { getPublicAndroidReleaseManifest } from "@/lib/androidRelease";
+import { resolvePublicAndroidReleaseManifest } from "@/lib/androidReleaseStore";
 
 export const dynamic = "force-dynamic";
 
 const headers = {
-  "Cache-Control": "public, max-age=60, s-maxage=60",
+  "Cache-Control": "public, max-age=30, s-maxage=30",
 };
 
 export async function GET() {
   const baseUrl =
     process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || "https://starx-flow.runs-on.dev";
-  const manifest = getPublicAndroidReleaseManifest(process.env, baseUrl);
+  const manifest = await resolvePublicAndroidReleaseManifest(process.env, baseUrl);
   return NextResponse.json(
     {
       success: true,

@@ -5,18 +5,49 @@ export interface AndroidReleaseManifestEntry {
   version: string;
   versionCode: number;
   channel: "production" | "beta";
-  publishedAt: string;
+  publishedAt: string | null;
   minAndroid: string;
   minAndroidSdk: number;
   minSupportedVersionCode: number;
   updatePolicy: ReleaseUpdatePolicy;
   approvalStatus: ReleaseApprovalStatus;
+  isActive?: boolean;
   bytes: number;
   sha256: string;
   filename: string;
   downloadPath: string;
   iconPath: string;
   releaseNotes: string[];
+}
+
+export interface PublicAndroidReleaseManifest {
+  applicationId: string;
+  versionName: string;
+  versionCode: number;
+  channel: "production" | "beta";
+  publishedAt: string;
+  bytes: number;
+  sha256: string;
+  filename: string;
+  downloadUrl: string;
+  minAndroid: string;
+  minAndroidSdk: number;
+  minSupportedVersionCode: number;
+  updatePolicy: ReleaseUpdatePolicy;
+  approvalStatus: ReleaseApprovalStatus;
+  approved: boolean;
+  releaseNotes: string[];
+}
+
+export interface AndroidReleaseAuditEntry {
+  id: string;
+  versionCode: number | null;
+  actorId: string | null;
+  actorEmail: string | null;
+  action: "register" | "update_metadata" | "approve_publish" | "withdraw" | "announce_fcm";
+  summary: string;
+  details: Record<string, unknown>;
+  createdAt: string;
 }
 
 export const ANDROID_RELEASE: AndroidReleaseManifestEntry = {
@@ -29,6 +60,7 @@ export const ANDROID_RELEASE: AndroidReleaseManifestEntry = {
   minSupportedVersionCode: 6,
   updatePolicy: "optional",
   approvalStatus: "approved",
+  isActive: true,
   bytes: 4_273_286,
   sha256: "5651e683291dcfcae42e9316d1615923bf29d6b4f340647bcdc92787d5dc64e8",
   filename: "StarX-Flow-1.0.0.apk",
@@ -42,63 +74,109 @@ export const ANDROID_RELEASE: AndroidReleaseManifestEntry = {
 export const ANDROID_RELEASE_HISTORY: AndroidReleaseManifestEntry[] = [
   {
     version: "1.0.1",
-    versionCode: 8,
+    versionCode: 9,
     channel: "production",
-    publishedAt: "2026-12-06T15:24:00Z",
+    publishedAt: null,
     minAndroid: "8.0",
     minAndroidSdk: 26,
     minSupportedVersionCode: 6,
     updatePolicy: "optional",
     approvalStatus: "prepared",
-    bytes: 4_322_902,
-    sha256: "560f0bc5c9b79c39af42fec9de76a8870da61dcecbbe01cc106db130577090e0",
+    isActive: false,
+    bytes: 4_322_930,
+    sha256: "1561122d4d74d40ffb8a1376f92485d15f4c3c7e36eab8f711a29e349127a29a",
     filename: "StarX-Flow-1.0.1.apk",
     downloadPath: "/api/downloads/android",
     iconPath: "/assets/starx-flow-android-icon.webp",
     releaseNotes: [
       "Added native Subscription & Usage Center showing active plan, 7-day trial countdown, AI credit wallet, resource quotas, purchased add-ons, and entitlement flags.",
-      "Added Native In-App Update System with background update discovery, release notes modal, SHA-256 and signing-certificate verification, and Android FileProvider installer.",
-      "Added Firebase app_update notification routing directly to Settings → Application Updates.",
+      "Added Native In-App Update System with JobScheduler battery-efficient background discovery, HTTP Range & cached-APK download recovery, SHA-256 and signing-certificate verification, and Android FileProvider installer.",
+      "Added Firebase app_update notification routing directly to Settings -> Application Updates.",
     ],
   },
   ANDROID_RELEASE,
 ];
 
-export function getAndroidDownloadObject(env: NodeJS.ProcessEnv = process.env): string | null {
-  if (
-    env.VERCEL_ENV !== "production" ||
-    env.STARX_ANDROID_APPROVED_SHA256 !== ANDROID_RELEASE.sha256 ||
-    !env.SUPABASE_SERVICE_ROLE_KEY ||
-    !(env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL)
-  ) return null;
+export function formatPublicReleaseManifest(
+  entry: AndroidReleaseManifestEntry,
+  env: NodeJS.ProcessEnv = process.env,
+  baseUrl = "https://starx-flow.runs-on.dev",
+): PublicAndroidReleaseManifest {
+  const checksumApproved =
+    env.VERCEL_ENV === "production"
+      ? env.STARX_ANDROID_APPROVED_SHA256 === entry.sha256
+      : !env.STARX_ANDROID_APPROVED_SHA256 || env.STARX_ANDROID_APPROVED_SHA256 === entry.sha256;
+  const approved = entry.approvalStatus === "approved" && checksumApproved;
 
-  return `android/${ANDROID_RELEASE.sha256}/${ANDROID_RELEASE.filename}`;
+  return {
+    applicationId: "com.starxflow.mobile",
+    versionName: entry.version,
+    versionCode: entry.versionCode,
+    channel: entry.channel,
+    publishedAt: entry.publishedAt || new Date(0).toISOString(),
+    bytes: entry.bytes,
+    sha256: entry.sha256,
+    filename: entry.filename,
+    downloadUrl: `${baseUrl.replace(/\/+$/, "")}${entry.downloadPath}`,
+    minAndroid: entry.minAndroid,
+    minAndroidSdk: entry.minAndroidSdk,
+    minSupportedVersionCode: entry.minSupportedVersionCode,
+    updatePolicy: entry.updatePolicy,
+    approvalStatus: approved
+      ? "approved"
+      : entry.approvalStatus === "withdrawn"
+        ? "withdrawn"
+        : "prepared",
+    approved,
+    releaseNotes: entry.releaseNotes,
+  };
 }
 
 export function getPublicAndroidReleaseManifest(
   env: NodeJS.ProcessEnv = process.env,
   baseUrl = "https://starx-flow.runs-on.dev",
-) {
-  const approved =
-    env.VERCEL_ENV === "production"
-      ? env.STARX_ANDROID_APPROVED_SHA256 === ANDROID_RELEASE.sha256
-      : true;
+): PublicAndroidReleaseManifest {
+  return formatPublicReleaseManifest(ANDROID_RELEASE, env, baseUrl);
+}
+
+export function getAndroidDownloadObject(
+  env: NodeJS.ProcessEnv = process.env,
+  release: AndroidReleaseManifestEntry = ANDROID_RELEASE,
+): string | null {
+  if (
+    release.approvalStatus !== "approved" ||
+    env.VERCEL_ENV !== "production" ||
+    env.STARX_ANDROID_APPROVED_SHA256 !== release.sha256 ||
+    !env.SUPABASE_SERVICE_ROLE_KEY ||
+    !(env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL)
+  ) {
+    return null;
+  }
+
+  return `android/${release.sha256}/${release.filename}`;
+}
+
+export function mapDbReleaseRow(row: Record<string, unknown>): AndroidReleaseManifestEntry {
+  const rawNotes = Array.isArray(row.release_notes) ? row.release_notes : [];
   return {
-    applicationId: "com.starxflow.mobile",
-    versionName: ANDROID_RELEASE.version,
-    versionCode: ANDROID_RELEASE.versionCode,
-    channel: ANDROID_RELEASE.channel,
-    publishedAt: ANDROID_RELEASE.publishedAt,
-    bytes: ANDROID_RELEASE.bytes,
-    sha256: ANDROID_RELEASE.sha256,
-    filename: ANDROID_RELEASE.filename,
-    downloadUrl: `${baseUrl.replace(/\/+$/, "")}${ANDROID_RELEASE.downloadPath}`,
-    minAndroid: ANDROID_RELEASE.minAndroid,
-    minAndroidSdk: ANDROID_RELEASE.minAndroidSdk,
-    minSupportedVersionCode: ANDROID_RELEASE.minSupportedVersionCode,
-    updatePolicy: ANDROID_RELEASE.updatePolicy,
-    approvalStatus: approved ? ANDROID_RELEASE.approvalStatus : ("withdrawn" as ReleaseApprovalStatus),
-    approved,
-    releaseNotes: ANDROID_RELEASE.releaseNotes,
+    version: String(row.version_name ?? "1.0.0"),
+    versionCode: Number(row.version_code ?? 0),
+    channel: row.channel === "beta" ? "beta" : "production",
+    publishedAt: row.published_at ? String(row.published_at) : null,
+    minAndroid: String(row.min_android ?? "8.0"),
+    minAndroidSdk: Number(row.min_android_sdk ?? 26),
+    minSupportedVersionCode: Number(row.min_supported_version_code ?? 6),
+    updatePolicy: row.update_policy === "mandatory" ? "mandatory" : "optional",
+    approvalStatus:
+      row.approval_status === "approved" || row.approval_status === "withdrawn"
+        ? row.approval_status
+        : "prepared",
+    isActive: Boolean(row.is_active),
+    bytes: Number(row.bytes ?? 0),
+    sha256: String(row.sha256 ?? ""),
+    filename: String(row.filename ?? "StarX-Flow.apk"),
+    downloadPath: String(row.download_path ?? "/api/downloads/android"),
+    iconPath: String(row.icon_path ?? "/assets/starx-flow-android-icon.webp"),
+    releaseNotes: rawNotes.filter((item): item is string => typeof item === "string" && item.trim().length > 0),
   };
 }

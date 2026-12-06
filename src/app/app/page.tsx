@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { SEO_CONFIG } from "@/lib/seoConfig";
 import { JsonLd, webPageSchema } from "@/components/seo/SchemaMarkup";
 import { MobileAppPage } from "./MobileAppPage";
-import { getAndroidDownloadObject } from "@/lib/androidRelease";
-import { isSupabaseAdminConfigured } from "@/lib/supabaseAdmin";
+import { ANDROID_RELEASE } from "@/lib/androidRelease";
+import { getActiveAndroidRelease, resolveActiveAndroidDownload } from "@/lib/androidReleaseStore";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +14,19 @@ export const metadata: Metadata = {
   alternates: { canonical: `${SEO_CONFIG.siteUrl}/app` },
   openGraph: { title, description, url: `${SEO_CONFIG.siteUrl}/app`, images: [SEO_CONFIG.defaultOgImage] },
 };
-export default function AppPage() {
-  return <><JsonLd data={webPageSchema(`${SEO_CONFIG.siteUrl}/app`, title, description)} /><MobileAppPage downloadEnabled={Boolean(getAndroidDownloadObject()) && isSupabaseAdminConfigured} /></>;
+export default async function AppPage() {
+  const [activeRelease, downloadArtifact] = await Promise.all([
+    getActiveAndroidRelease(),
+    resolveActiveAndroidDownload(process.env),
+  ]);
+  const release = activeRelease ?? { ...ANDROID_RELEASE, approvalStatus: "withdrawn" as const, isActive: false };
+  return (
+    <>
+      <JsonLd data={webPageSchema(`${SEO_CONFIG.siteUrl}/app`, title, description)} />
+      <MobileAppPage
+        release={release}
+        downloadEnabled={Boolean(downloadArtifact) && release.approvalStatus === "approved"}
+      />
+    </>
+  );
 }

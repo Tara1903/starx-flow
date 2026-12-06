@@ -332,3 +332,129 @@ export async function sendAndroidAlert(job: ReceptionistJob) {
 
   return { success: true };
 }
+
+export async function sendAndroidAppUpdateAnnouncement(params: {
+  versionCode: number;
+  versionName: string;
+  updatePolicy: 'optional' | 'mandatory';
+  title?: string;
+  body?: string;
+}): Promise<{
+  success: boolean;
+  attempted: number;
+  delivered: number;
+  revoked: number;
+  failed: number;
+  error?: string;
+}> {
+  const source = process.env.FCM_SERVICE_ACCOUNT_JSON;
+  if (!source || !isSupabaseAdminConfigured) {
+    return {
+      success: false,
+      attempted: 0,
+      delivered: 0,
+      revoked: 0,
+      failed: 0,
+      error: 'Firebase push provider or database is unavailable.',
+    };
+  }
+
+  const { data: devices, error } = await supabaseAdmin
+    .from('mobile_push_devices')
+    .select('token,user_id,organization_id,updated_at')
+    .eq('platform', 'android')
+    .eq('enabled', true)
+    .is('revoked_at', null)
+    .limit(500);
+
+  if (error) {
+    return {
+      success: false,
+      attempted: 0,
+      delivered: 0,
+      revoked: 0,
+      failed: 0,
+      error: 'Could not query registered Android devices.',
+    };
+  }
+  if (!devices?.length) {
+    return { success: true, attempted: 0, delivered: 0, revoked: 0, failed: 0 };
+  }
+
+  const { project, token } = await authorizeFirebase(source);
+  const safeTitle = (
+    params.title?.trim() ||
+    (params.updatePolicy === 'mandatory'
+      ? `Required StarX Flow update (${params.versionName})`
+      : `StarX Flow ${params.versionName} available`)
+  ).slice(0, 80);
+  const safeBody = (
+    params.body?.trim() ||
+    `Build ${params.versionCode} is ready in Settings -> Application Updates.`
+  ).slice(0, 160);
+  const alertId = `app_update_b${params.versionCode}_${Date.now().toString(36)}`.slice(0, 80);
+
+  let delivered = 0;
+  let revoked = 0;
+  let failed = 0;
+
+  for (let offset = 0; offset < devices.length; offset += 10) {
+    await Promise.all(
+      devices.slice(offset, offset + 10).map(async (device) => {
+        if (!isValidUuid(device.organization_id)) return;
+        const response = await fetch(`https://fcm.googleapis.com/v1/projects/${project}/messages:send`, {
+          method: 'POST',
+          signal: AbortSignal.timeout(4000),
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: {
+              token: device.token,
+              data: {
+                title: safeTitle,
+                body: safeBody,
+                organizationId: device.organization_id,
+                route: 'starxflow://settings',
+                alertId,
+                eventType: 'app_update',
+                category: 'security',
+              },
+              android: {
+                priority: params.updatePolicy === 'mandatory' ? 'high' : 'normal',
+                ttl: '86400s',
+              },
+            },
+          }),
+        });
+        const body = (await response.json()) as {
+          name?: string;
+          error?: { status?: string; message?: string; details?: Array<{ errorCode?: string }> };
+        };
+        if (response.ok && body.name) {
+          delivered++;
+          return;
+        }
+        if (isTokenInvalidError(body)) {
+          const { error: revokeError } = await supabaseAdmin
+            .from('mobile_push_devices')
+            .update({ enabled: false, revoked_at: new Date().toISOString() })
+            .eq('platform', 'android')
+            .eq('token', device.token)
+            .eq('user_id', device.user_id)
+            .eq('organization_id', device.organization_id)
+            .is('revoked_at', null);
+          if (!revokeError) revoked++;
+          return;
+        }
+        failed++;
+      }),
+    );
+  }
+
+  return {
+    success: failed === 0 || delivered > 0,
+    attempted: devices.length,
+    delivered,
+    revoked,
+    failed,
+  };
+}

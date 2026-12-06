@@ -4,7 +4,7 @@ import com.starxflow.shared.data.network.AppReleaseManifestDto
 
 actual object AppUpdatePlatform {
     actual fun currentVersionName(): String = "1.0.1"
-    actual fun currentVersionCode(): Int = 8
+    actual fun currentVersionCode(): Int = 9
     actual suspend fun downloadVerifyAndInstall(
         manifest: AppReleaseManifestDto,
         onProgress: (downloaded: Long, total: Long, stage: String) -> Unit

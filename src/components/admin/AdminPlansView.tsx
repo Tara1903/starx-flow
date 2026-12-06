@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { Check, CheckCircle2, ShieldAlert, Users } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Bell, Check, CheckCircle2, ShieldAlert, UploadCloud, Users } from "lucide-react";
 import {
   CONSOLE_PANEL,
   CONSOLE_PANEL_LG,
@@ -12,7 +12,32 @@ import {
 import { cn } from "../../lib/utils";
 import type { Client } from "../../store/adminStore";
 import { ADDON_PRODUCTS, CANONICAL_PLANS, normalizePlanId } from "@/lib/plans";
-import { ANDROID_RELEASE } from "@/lib/androidRelease";
+import {
+  ANDROID_RELEASE,
+  ANDROID_RELEASE_HISTORY,
+  type AndroidReleaseAuditEntry,
+  type AndroidReleaseManifestEntry,
+  type ReleaseUpdatePolicy,
+} from "@/lib/androidRelease";
+
+interface AdminReleaseStatePayload {
+  publishedRelease: AndroidReleaseManifestEntry | null;
+  history: AndroidReleaseManifestEntry[];
+  auditLogs: AndroidReleaseAuditEntry[];
+  envApprovedShaConfigured: boolean;
+  envApprovedShaMatchesActive: boolean;
+  fcmConfigured: boolean;
+  registeredAndroidDevicesCount: number;
+}
+
+function getAdminBearerToken(): string {
+  const token = typeof window !== "undefined" ? localStorage.getItem("sb-iotuxpcqewdzvqzncpad-auth-token") : null;
+  try {
+    return token ? JSON.parse(token)?.access_token || "" : "";
+  } catch {
+    return "";
+  }
+}
 
 interface AdminPlansViewProps {
   clients: Client[];
@@ -37,14 +62,132 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
   const [overrideReason, setOverrideReason] = useState("");
   const [overrideMsg, setOverrideMsg] = useState<string | null>(null);
 
+  const [releaseState, setReleaseState] = useState<AdminReleaseStatePayload>({
+    publishedRelease: ANDROID_RELEASE,
+    history: ANDROID_RELEASE_HISTORY,
+    auditLogs: [],
+    envApprovedShaConfigured: true,
+    envApprovedShaMatchesActive: true,
+    fcmConfigured: false,
+    registeredAndroidDevicesCount: 0,
+  });
+  const [releaseBusy, setReleaseBusy] = useState(false);
+  const [releaseFeedback, setReleaseFeedback] = useState<string | null>(null);
+  const [notesDrafts, setNotesDrafts] = useState<Record<number, string>>({});
+  const [policyDrafts, setPolicyDrafts] = useState<Record<number, ReleaseUpdatePolicy>>({});
+  const [minBuildDrafts, setMinBuildDrafts] = useState<Record<number, string>>({});
+  const [newVersionName, setNewVersionName] = useState("1.0.1");
+  const [newVersionCode, setNewVersionCode] = useState("9");
+  const [newBytes, setNewBytes] = useState("4322902");
+  const [newSha256, setNewSha256] = useState("");
+  const [newFilename, setNewFilename] = useState("StarX-Flow-1.0.1.apk");
+  const [newPolicy, setNewPolicy] = useState<ReleaseUpdatePolicy>("optional");
+  const [newMinBuild, setNewMinBuild] = useState("6");
+  const [newNotes, setNewNotes] = useState(
+    "Added Subscription & Usage Center, background update discovery, and verified in-app APK updater.",
+  );
+
+  const syncDraftsFromHistory = useCallback((history: AndroidReleaseManifestEntry[]) => {
+    setNotesDrafts((prev) => {
+      const next = { ...prev };
+      for (const r of history) {
+        if (next[r.versionCode] === undefined) next[r.versionCode] = r.releaseNotes.join("\n");
+      }
+      return next;
+    });
+    setPolicyDrafts((prev) => {
+      const next = { ...prev };
+      for (const r of history) {
+        if (next[r.versionCode] === undefined) next[r.versionCode] = r.updatePolicy;
+      }
+      return next;
+    });
+    setMinBuildDrafts((prev) => {
+      const next = { ...prev };
+      for (const r of history) {
+        if (next[r.versionCode] === undefined) next[r.versionCode] = String(r.minSupportedVersionCode);
+      }
+      return next;
+    });
+  }, []);
+
+  const loadReleaseState = useCallback(async () => {
+    const bearer = getAdminBearerToken();
+    if (!bearer) return;
+    try {
+      const res = await fetch("/api/admin/releases", {
+        headers: { Authorization: `Bearer ${bearer}` },
+      });
+      if (!res.ok) return;
+      const payload = (await res.json()) as AdminReleaseStatePayload & { success?: boolean };
+      if (payload.success) {
+        setReleaseState({
+          publishedRelease: payload.publishedRelease,
+          history: payload.history,
+          auditLogs: payload.auditLogs ?? [],
+          envApprovedShaConfigured: payload.envApprovedShaConfigured,
+          envApprovedShaMatchesActive: payload.envApprovedShaMatchesActive,
+          fcmConfigured: payload.fcmConfigured,
+          registeredAndroidDevicesCount: payload.registeredAndroidDevicesCount ?? 0,
+        });
+        syncDraftsFromHistory(payload.history);
+      }
+    } catch {
+      // Keep UI fallback state on transient fetch error
+    }
+  }, [syncDraftsFromHistory]);
+
+  useEffect(() => {
+    void loadReleaseState();
+  }, [loadReleaseState]);
+
+  const postReleaseAction = async (body: Record<string, unknown>, successMessage: string) => {
+    setReleaseBusy(true);
+    setReleaseFeedback(null);
+    try {
+      const bearer = getAdminBearerToken();
+      const res = await fetch("/api/admin/releases", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+        },
+        body: JSON.stringify(body),
+      });
+      const payload = (await res.json().catch(() => ({}))) as Partial<AdminReleaseStatePayload> & {
+        error?: string;
+        announcement?: { delivered: number; attempted: number };
+      };
+      if (payload.history) {
+        setReleaseState((prev) => ({
+          publishedRelease: payload.publishedRelease ?? prev.publishedRelease,
+          history: payload.history ?? prev.history,
+          auditLogs: payload.auditLogs ?? prev.auditLogs,
+          envApprovedShaConfigured: payload.envApprovedShaConfigured ?? prev.envApprovedShaConfigured,
+          envApprovedShaMatchesActive: payload.envApprovedShaMatchesActive ?? prev.envApprovedShaMatchesActive,
+          fcmConfigured: payload.fcmConfigured ?? prev.fcmConfigured,
+          registeredAndroidDevicesCount: payload.registeredAndroidDevicesCount ?? prev.registeredAndroidDevicesCount,
+        }));
+        syncDraftsFromHistory(payload.history);
+      }
+      if (!res.ok) {
+        setReleaseFeedback(payload.error || "Release action failed.");
+      } else if (payload.announcement) {
+        setReleaseFeedback(
+          `${successMessage} (${payload.announcement.delivered}/${payload.announcement.attempted} Android devices notified)`,
+        );
+      } else {
+        setReleaseFeedback(successMessage);
+      }
+    } finally {
+      setReleaseBusy(false);
+    }
+  };
+
   const handleGrantOverride = async (e: React.FormEvent) => {
     e.preventDefault();
     setOverrideMsg(null);
-    const token = typeof window !== "undefined" ? localStorage.getItem("sb-iotuxpcqewdzvqzncpad-auth-token") : null;
-    let bearer = "";
-    try {
-      bearer = token ? JSON.parse(token)?.access_token || "" : "";
-    } catch {}
+    const bearer = getAdminBearerToken();
     const res = await fetch("/api/admin/commercial", {
       method: "POST",
       headers: {
@@ -393,40 +536,306 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
       </div>
 
       {/* Application Release Management */}
-      <div className={cn(CONSOLE_PANEL_LG, "p-6 space-y-4")}>
+      <div className={cn(CONSOLE_PANEL_LG, "p-6 space-y-5")}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-ink">Application Release Management (Android)</h2>
             <p className="text-xs text-ink-muted mt-0.5">
-              Canonical release manifest for com.starxflow.mobile synced with /api/mobile/v1/releases/latest and /api/downloads/android.
+              Canonical release controls for com.starxflow.mobile synced with /api/mobile/v1/releases/latest, /api/downloads/android, /app, and FCM announcements.
             </p>
           </div>
-          <span className={CONSOLE_BADGE_LIVE}>{ANDROID_RELEASE.approvalStatus}</span>
+          <div className="flex items-center gap-2">
+            <span className={releaseState.publishedRelease ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
+              {releaseState.publishedRelease?.approvalStatus ?? "withdrawn"}
+            </span>
+            <span className={releaseState.envApprovedShaMatchesActive ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
+              {releaseState.envApprovedShaMatchesActive ? "SHA-256 Env Synced" : "Env SHA Pending"}
+            </span>
+          </div>
         </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           <div className="p-3 rounded-lg bg-surface border border-divider">
             <div className="text-ink-muted">Published Release</div>
             <div className="font-mono font-semibold text-ink mt-1">
-              v{ANDROID_RELEASE.version} (build {ANDROID_RELEASE.versionCode})
+              {releaseState.publishedRelease
+                ? `v${releaseState.publishedRelease.version} (build ${releaseState.publishedRelease.versionCode})`
+                : "None active (disabled)"}
             </div>
           </div>
           <div className="p-3 rounded-lg bg-surface border border-divider">
             <div className="text-ink-muted">Update Policy</div>
             <div className="font-mono text-ink mt-1">
-              {ANDROID_RELEASE.updatePolicy} · min build {ANDROID_RELEASE.minSupportedVersionCode}
+              {releaseState.publishedRelease
+                ? `${releaseState.publishedRelease.updatePolicy} · min build ${releaseState.publishedRelease.minSupportedVersionCode}`
+                : "—"}
             </div>
           </div>
           <div className="p-3 rounded-lg bg-surface border border-divider">
-            <div className="text-ink-muted">Artifact Size</div>
-            <div className="font-mono text-ink mt-1">{ANDROID_RELEASE.bytes.toLocaleString()} bytes</div>
+            <div className="text-ink-muted">Artifact & Push Fleet</div>
+            <div className="font-mono text-ink mt-1">
+              {releaseState.publishedRelease ? `${releaseState.publishedRelease.bytes.toLocaleString()} B` : "—"} · {releaseState.registeredAndroidDevicesCount} devices
+            </div>
           </div>
           <div className="p-3 rounded-lg bg-surface border border-divider">
-            <div className="text-ink-muted">Approved SHA-256</div>
-            <div className="font-mono text-[11px] text-ink truncate mt-1" title={ANDROID_RELEASE.sha256}>
-              {ANDROID_RELEASE.sha256}
+            <div className="text-ink-muted">Active SHA-256</div>
+            <div className="font-mono text-[11px] text-ink truncate mt-1" title={releaseState.publishedRelease?.sha256}>
+              {releaseState.publishedRelease?.sha256 || "—"}
             </div>
           </div>
         </div>
+
+        {releaseFeedback && (
+          <div className="px-3 py-2 rounded-lg bg-surface border border-divider text-xs text-ink-secondary">
+            {releaseFeedback}
+          </div>
+        )}
+
+        {/* Register Signed Release Candidate */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void postReleaseAction(
+              {
+                action: "register",
+                versionName: newVersionName.trim(),
+                versionCode: Number(newVersionCode),
+                bytes: Number(newBytes),
+                sha256: newSha256.trim().toLowerCase(),
+                filename: newFilename.trim(),
+                updatePolicy: newPolicy,
+                minSupportedVersionCode: Number(newMinBuild),
+                releaseNotes: newNotes
+                  .split("\n")
+                  .map((s) => s.trim())
+                  .filter(Boolean),
+              },
+              `Registered candidate v${newVersionName} (build ${newVersionCode}).`,
+            );
+          }}
+          className="p-4 rounded-xl bg-surface border border-divider space-y-3"
+        >
+          <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+            <UploadCloud className="w-4 h-4 text-accent" />
+            Register Signed Android Release Candidate
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-6 gap-2 text-xs">
+            <input
+              value={newVersionName}
+              onChange={(e) => setNewVersionName(e.target.value)}
+              placeholder="Version (1.0.1)"
+              required
+              className="px-2.5 py-2 rounded-lg bg-elevated border border-divider text-ink"
+            />
+            <input
+              type="number"
+              value={newVersionCode}
+              onChange={(e) => setNewVersionCode(e.target.value)}
+              placeholder="Build Code"
+              required
+              className="px-2.5 py-2 rounded-lg bg-elevated border border-divider text-ink"
+            />
+            <input
+              type="number"
+              value={newBytes}
+              onChange={(e) => setNewBytes(e.target.value)}
+              placeholder="APK Bytes"
+              required
+              className="px-2.5 py-2 rounded-lg bg-elevated border border-divider text-ink"
+            />
+            <input
+              value={newFilename}
+              onChange={(e) => setNewFilename(e.target.value)}
+              placeholder="StarX-Flow-1.0.1.apk"
+              required
+              className="px-2.5 py-2 rounded-lg bg-elevated border border-divider text-ink"
+            />
+            <select
+              value={newPolicy}
+              onChange={(e) => setNewPolicy(e.target.value as ReleaseUpdatePolicy)}
+              className="px-2.5 py-2 rounded-lg bg-elevated border border-divider text-ink"
+            >
+              <option value="optional">optional</option>
+              <option value="mandatory">mandatory</option>
+            </select>
+            <input
+              type="number"
+              value={newMinBuild}
+              onChange={(e) => setNewMinBuild(e.target.value)}
+              placeholder="Min Build"
+              required
+              className="px-2.5 py-2 rounded-lg bg-elevated border border-divider text-ink"
+            />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+            <input
+              value={newSha256}
+              onChange={(e) => setNewSha256(e.target.value)}
+              placeholder="Verified 64-char SHA-256 hex digest"
+              required
+              className="px-2.5 py-2 rounded-lg bg-elevated border border-divider text-ink font-mono md:col-span-2"
+            />
+            <button
+              type="submit"
+              disabled={releaseBusy}
+              className="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold disabled:opacity-50"
+            >
+              Stage Candidate
+            </button>
+          </div>
+          <textarea
+            value={newNotes}
+            onChange={(e) => setNewNotes(e.target.value)}
+            rows={2}
+            placeholder="One release note per line"
+            className="w-full px-2.5 py-2 rounded-lg bg-elevated border border-divider text-xs text-ink"
+          />
+        </form>
+
+        {/* Release History & Controls */}
+        <div className="space-y-3">
+          <div className="text-xs font-semibold text-ink">Release History & Lifecycle Controls</div>
+          {releaseState.history.map((rel) => {
+            const draftNotes = notesDrafts[rel.versionCode] ?? rel.releaseNotes.join("\n");
+            const draftPolicy = policyDrafts[rel.versionCode] ?? rel.updatePolicy;
+            const draftMinBuild = minBuildDrafts[rel.versionCode] ?? String(rel.minSupportedVersionCode);
+            return (
+              <div key={rel.versionCode} className="p-4 rounded-xl bg-surface border border-divider space-y-3 text-xs">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <div className="font-mono font-semibold text-ink">
+                      v{rel.version} (build {rel.versionCode}) · {rel.filename} ({rel.bytes.toLocaleString()} bytes)
+                    </div>
+                    <div className="font-mono text-[11px] text-ink-muted break-all">SHA-256: {rel.sha256}</div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={rel.approvalStatus === "approved" ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
+                      {rel.approvalStatus}
+                    </span>
+                    {rel.isActive && <span className={CONSOLE_BADGE_LIVE}>Active Public</span>}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                  <select
+                    value={draftPolicy}
+                    onChange={(e) =>
+                      setPolicyDrafts((p) => ({ ...p, [rel.versionCode]: e.target.value as ReleaseUpdatePolicy }))
+                    }
+                    className="px-2.5 py-1.5 rounded-lg bg-elevated border border-divider text-ink"
+                  >
+                    <option value="optional">optional update</option>
+                    <option value="mandatory">mandatory update</option>
+                  </select>
+                  <input
+                    type="number"
+                    value={draftMinBuild}
+                    onChange={(e) => setMinBuildDrafts((p) => ({ ...p, [rel.versionCode]: e.target.value }))}
+                    placeholder="Min supported build"
+                    className="px-2.5 py-1.5 rounded-lg bg-elevated border border-divider text-ink"
+                  />
+                  <button
+                    type="button"
+                    disabled={releaseBusy}
+                    onClick={() =>
+                      void postReleaseAction(
+                        {
+                          action: "update_metadata",
+                          versionCode: rel.versionCode,
+                          updatePolicy: draftPolicy,
+                          minSupportedVersionCode: Number(draftMinBuild),
+                          releaseNotes: draftNotes
+                            .split("\n")
+                            .map((s) => s.trim())
+                            .filter(Boolean),
+                        },
+                        `Saved policy and notes for build ${rel.versionCode}.`,
+                      )
+                    }
+                    className="px-3 py-1.5 rounded-lg bg-elevated hover:bg-surface border border-divider font-medium text-ink disabled:opacity-50"
+                  >
+                    Save Policy & Notes
+                  </button>
+                  <div className="flex flex-wrap gap-1.5">
+                    {!rel.isActive && (
+                      <button
+                        type="button"
+                        disabled={releaseBusy}
+                        onClick={() =>
+                          void postReleaseAction(
+                            {
+                              action: "approve_publish",
+                              versionCode: rel.versionCode,
+                              updatePolicy: draftPolicy,
+                              minSupportedVersionCode: Number(draftMinBuild),
+                            },
+                            `Approved & published v${rel.version} (build ${rel.versionCode}).`,
+                          )
+                        }
+                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold disabled:opacity-50"
+                      >
+                        Approve & Publish
+                      </button>
+                    )}
+                    {rel.approvalStatus !== "withdrawn" && (
+                      <button
+                        type="button"
+                        disabled={releaseBusy}
+                        onClick={() =>
+                          void postReleaseAction(
+                            { action: "withdraw", versionCode: rel.versionCode, reason: "Withdrawn by administrator" },
+                            `Withdrew build ${rel.versionCode}.`,
+                          )
+                        }
+                        className="px-3 py-1.5 rounded-lg bg-rose-700/80 hover:bg-rose-600 text-white font-semibold disabled:opacity-50"
+                      >
+                        Withdraw
+                      </button>
+                    )}
+                    {rel.approvalStatus === "approved" && (
+                      <button
+                        type="button"
+                        disabled={releaseBusy || !releaseState.fcmConfigured}
+                        onClick={() =>
+                          void postReleaseAction(
+                            { action: "announce_fcm", versionCode: rel.versionCode },
+                            `Dispatched Firebase app_update notice for v${rel.version}`,
+                          )
+                        }
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-elevated border border-divider text-ink hover:border-emerald-500/60 disabled:opacity-50"
+                      >
+                        <Bell className="w-3.5 h-3.5" />
+                        Announce FCM
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <textarea
+                  value={draftNotes}
+                  onChange={(e) => setNotesDrafts((p) => ({ ...p, [rel.versionCode]: e.target.value }))}
+                  rows={2}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-elevated border border-divider text-ink"
+                />
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Audit Logs */}
+        {releaseState.auditLogs.length > 0 && (
+          <div className="space-y-2 pt-2 border-t border-divider">
+            <div className="text-xs font-semibold text-ink">Release Audit Trail</div>
+            <div className="space-y-1 max-h-40 overflow-y-auto text-[11px] font-mono text-ink-muted">
+              {releaseState.auditLogs.map((log) => (
+                <div key={log.id} className="flex justify-between gap-3 py-1 border-b border-divider/40">
+                  <span className="text-ink-secondary">{log.action}: {log.summary}</span>
+                  <span>{log.createdAt.slice(0, 19).replace("T", " ")}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
