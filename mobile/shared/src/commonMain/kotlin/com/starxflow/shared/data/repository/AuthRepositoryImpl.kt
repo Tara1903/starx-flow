@@ -165,6 +165,9 @@ class AuthRepositoryImpl(
     override suspend fun getEntitlementsOverview() =
         apiClient.getEntitlementsOverview()
 
+    override suspend fun getLatestAppRelease() =
+        apiClient.getLatestAppRelease()
+
     companion object {
         const val KEY_PUSH_TOKEN = "${Constants.KEY_ACCESS_TOKEN}_push_token"
         const val KEY_PUSH_PLATFORM = "${Constants.KEY_ACCESS_TOKEN}_push_platform"

@@ -12,6 +12,7 @@ import {
 import { cn } from "../../lib/utils";
 import type { Client } from "../../store/adminStore";
 import { ADDON_PRODUCTS, CANONICAL_PLANS, normalizePlanId } from "@/lib/plans";
+import { ANDROID_RELEASE } from "@/lib/androidRelease";
 
 interface AdminPlansViewProps {
   clients: Client[];
@@ -389,6 +390,43 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
           </button>
         </form>
         {overrideMsg && <p className="text-xs text-ink-secondary">{overrideMsg}</p>}
+      </div>
+
+      {/* Application Release Management */}
+      <div className={cn(CONSOLE_PANEL_LG, "p-6 space-y-4")}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-ink">Application Release Management (Android)</h2>
+            <p className="text-xs text-ink-muted mt-0.5">
+              Canonical release manifest for com.starxflow.mobile synced with /api/mobile/v1/releases/latest and /api/downloads/android.
+            </p>
+          </div>
+          <span className={CONSOLE_BADGE_LIVE}>{ANDROID_RELEASE.approvalStatus}</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div className="p-3 rounded-lg bg-surface border border-divider">
+            <div className="text-ink-muted">Published Release</div>
+            <div className="font-mono font-semibold text-ink mt-1">
+              v{ANDROID_RELEASE.version} (build {ANDROID_RELEASE.versionCode})
+            </div>
+          </div>
+          <div className="p-3 rounded-lg bg-surface border border-divider">
+            <div className="text-ink-muted">Update Policy</div>
+            <div className="font-mono text-ink mt-1">
+              {ANDROID_RELEASE.updatePolicy} · min build {ANDROID_RELEASE.minSupportedVersionCode}
+            </div>
+          </div>
+          <div className="p-3 rounded-lg bg-surface border border-divider">
+            <div className="text-ink-muted">Artifact Size</div>
+            <div className="font-mono text-ink mt-1">{ANDROID_RELEASE.bytes.toLocaleString()} bytes</div>
+          </div>
+          <div className="p-3 rounded-lg bg-surface border border-divider">
+            <div className="text-ink-muted">Approved SHA-256</div>
+            <div className="font-mono text-[11px] text-ink truncate mt-1" title={ANDROID_RELEASE.sha256}>
+              {ANDROID_RELEASE.sha256}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

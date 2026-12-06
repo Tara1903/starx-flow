@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         AndroidNotificationBridge.ensureNotificationChannel(this)
+        AppUpdatePlatform.init(applicationContext)
         handleIncomingIntent(intent)
         val processContext = applicationContext
         val networkEvents = validatedNetworkEvents(processContext)

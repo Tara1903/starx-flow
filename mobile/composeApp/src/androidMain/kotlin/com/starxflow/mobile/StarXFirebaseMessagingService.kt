@@ -154,6 +154,7 @@ class StarXFirebaseMessagingService : FirebaseMessagingService() {
             "automation_failure" -> "Automation alert" to "A workspace automation step needs attention."
             "agent_fleet_alert" -> "AI Workforce alert" to "An autonomous AI agent reported an event."
             "security_alert" -> "Workspace security update" to "Review recent account or workspace security activity."
+            "app_update" -> "StarX Flow update available" to "Tap to open Application Updates and install the latest release."
             else -> return
         }
 

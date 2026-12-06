@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.Download
@@ -23,6 +24,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,11 +36,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.starxflow.mobile.AppUpdateUiState
 import com.starxflow.mobile.ui.components.GlassTier
 import com.starxflow.mobile.ui.components.StarXButton
 import com.starxflow.mobile.ui.components.StarXCard
@@ -47,6 +51,7 @@ import com.starxflow.mobile.ui.components.StarXTextField
 import com.starxflow.mobile.ui.theme.StarXBlack
 import com.starxflow.mobile.ui.theme.StarXGreen
 import com.starxflow.mobile.ui.theme.StarXStatusError
+import com.starxflow.mobile.ui.theme.StarXStatusWarning
 import com.starxflow.mobile.ui.theme.StarXTextMuted
 import com.starxflow.mobile.ui.theme.StarXTextPrimary
 import com.starxflow.mobile.ui.theme.StarXTextSecondary
@@ -66,6 +71,9 @@ fun SettingsScreen(
     onOpenNotificationsCenter: () -> Unit,
     onOpenWorkspacePicker: () -> Unit,
     onLogout: () -> Unit,
+    updateState: AppUpdateUiState = AppUpdateUiState(),
+    onCheckForUpdates: () -> Unit = {},
+    onStartUpdate: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -510,6 +518,141 @@ fun SettingsScreen(
                         lineHeight = 16.sp
                     )
                 }
+            }
+        }
+
+        // Application Updates
+        StarXCard(tier = GlassTier.SUBTLE) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        androidx.compose.material3.Icon(Icons.Default.Sync, contentDescription = null, tint = StarXGreen)
+                        Text("Application Updates", color = StarXTextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    val badgeText = when {
+                        updateState.isMandatory -> "Required"
+                        updateState.hasUpdate -> "Update Ready"
+                        updateState.latestRelease != null -> "Up to Date"
+                        else -> "Installed"
+                    }
+                    val badgeColor = when {
+                        updateState.isMandatory -> StarXStatusWarning
+                        updateState.hasUpdate -> StarXGreen
+                        else -> StarXTextMuted
+                    }
+                    Text(
+                        text = badgeText,
+                        color = badgeColor,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Text(
+                    text = "Installed: v${updateState.installedVersionName} (build ${updateState.installedVersionCode})",
+                    color = StarXTextSecondary,
+                    fontSize = 12.sp
+                )
+
+                val latest = updateState.latestRelease
+                if (latest != null) {
+                    val mbTenths = (latest.bytes * 10L) / (1024L * 1024L)
+                    val sizeLabel = if (latest.bytes > 0L) " • ${mbTenths / 10}.${mbTenths % 10} MB" else ""
+                    Text(
+                        text = "Latest Official Release: v${latest.versionName} (build ${latest.versionCode})$sizeLabel",
+                        color = if (updateState.hasUpdate) StarXGreen else StarXTextMuted,
+                        fontSize = 11.sp,
+                        fontWeight = if (updateState.hasUpdate) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                    if (updateState.hasUpdate && latest.releaseNotes.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            latest.releaseNotes.take(4).forEach { note ->
+                                Text(
+                                    text = "• $note",
+                                    color = StarXTextSecondary,
+                                    fontSize = 11.sp,
+                                    lineHeight = 15.sp
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (updateState.isDownloading) {
+                    if (updateState.totalBytes > 0L) {
+                        LinearProgressIndicator(
+                            progress = {
+                                (updateState.bytesDownloaded.toFloat() / updateState.totalBytes.toFloat()).coerceIn(0f, 1f)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(3.dp)),
+                            color = StarXGreen
+                        )
+                    } else {
+                        LinearProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(3.dp)),
+                            color = StarXGreen
+                        )
+                    }
+                    Text(
+                        text = "${updateState.downloadStage ?: "Downloading…"} (${updateState.bytesDownloaded / 1024L} KB" +
+                            "${if (updateState.totalBytes > 0L) " / ${updateState.totalBytes / 1024L} KB" else ""})",
+                        color = StarXTextSecondary,
+                        fontSize = 11.sp
+                    )
+                } else {
+                    val stage = updateState.downloadStage
+                    if (!stage.isNullOrBlank()) {
+                        Text(text = stage, color = StarXGreen, fontSize = 11.sp)
+                    }
+                }
+
+                val updateErr = updateState.error
+                if (!updateErr.isNullOrBlank()) {
+                    Text(
+                        text = updateErr,
+                        color = StarXStatusError,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp
+                    )
+                }
+
+                if (updateState.hasUpdate) {
+                    StarXButton(
+                        text = if (updateState.isDownloading) {
+                            "Updating…"
+                        } else {
+                            "Download & Install v${latest?.versionName ?: ""}"
+                        },
+                        onClick = onStartUpdate,
+                        enabled = !updateState.isDownloading,
+                        isLoading = updateState.isDownloading,
+                        leadingIcon = Icons.Default.Download,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                StarXButton(
+                    text = if (updateState.isChecking) "Checking for Updates…" else "Check for Updates",
+                    onClick = onCheckForUpdates,
+                    enabled = !updateState.isChecking && !updateState.isDownloading,
+                    isLoading = updateState.isChecking,
+                    isSecondary = updateState.hasUpdate,
+                    leadingIcon = Icons.Default.Sync,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
 

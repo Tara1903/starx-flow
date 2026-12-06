@@ -2,6 +2,7 @@ package com.starxflow.shared.domain.repository
 
 import kotlinx.coroutines.flow.StateFlow
 import com.starxflow.shared.core.StarXResult
+import com.starxflow.shared.data.network.AppReleaseManifestDto
 import com.starxflow.shared.data.network.EntitlementsOverviewResponse
 import com.starxflow.shared.data.network.UpdateSettingsProfileRequest
 import com.starxflow.shared.domain.model.GdprExportSummary
@@ -28,4 +29,5 @@ interface AuthRepository {
     suspend fun getMetaCatalogStatus(): StarXResult<MetaCatalogStatusSnapshot>
     suspend fun syncMetaCatalog(): StarXResult<Int>
     suspend fun getEntitlementsOverview(): StarXResult<EntitlementsOverviewResponse>
+    suspend fun getLatestAppRelease(): StarXResult<AppReleaseManifestDto>
 }

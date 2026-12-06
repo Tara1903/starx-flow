@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -48,8 +49,10 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.filled.Science
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -60,6 +63,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.cancel
@@ -87,6 +91,7 @@ import org.koin.compose.koinInject
 import com.starxflow.mobile.ui.components.GlassSurface
 import com.starxflow.mobile.ui.components.GlassTier
 import com.starxflow.mobile.ui.components.StarXAvatar
+import com.starxflow.mobile.ui.components.StarXButton
 import com.starxflow.mobile.ui.components.StarXCard
 import com.starxflow.mobile.ui.components.StarXIconButton
 import com.starxflow.mobile.ui.screens.AgentScreen
@@ -101,6 +106,7 @@ import com.starxflow.mobile.ui.screens.OrdersScreen
 import com.starxflow.mobile.ui.screens.SettingsScreen
 import com.starxflow.mobile.ui.screens.TasksScreen
 import com.starxflow.mobile.ui.screens.WorkflowScreen
+import com.starxflow.mobile.ui.theme.StarXStatusError
 import com.starxflow.mobile.ui.theme.StarXStatusWarning
 import com.starxflow.mobile.ui.theme.LiquidEmerald
 import com.starxflow.mobile.ui.theme.StarXBlack
@@ -133,6 +139,7 @@ import com.starxflow.mobile.ui.viewmodel.TasksViewModel
 import com.starxflow.mobile.ui.viewmodel.WorkflowViewModel
 import com.starxflow.shared.auth.SecureStorage
 import com.starxflow.shared.core.Constants
+import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.data.notifications.MobileNotificationController
 import com.starxflow.shared.data.network.StarXApiClient
 import com.starxflow.shared.data.sync.MutationStatus
@@ -211,7 +218,104 @@ fun App(
         val remoteConfig by remoteConfigProvider.config.collectAsState()
         val telemetryConsent by telemetry.consentEnabled.collectAsState()
         val pushState = rememberDevicePushRegistration(currentUser?.organizationId, notificationController)
+        var updateState by remember {
+            mutableStateOf(
+                AppUpdateUiState(
+                    dismissedVersionCode = secureStorage.getString("starx_dismissed_update_vc")?.toIntOrNull()
+                )
+            )
+        }
+        var forceShowUpdateDialog by remember { mutableStateOf(false) }
+
+        fun triggerUpdateCheck(manual: Boolean = false) {
+            if (updateState.isChecking || updateState.isDownloading) return
+            updateState = updateState.copy(isChecking = true, error = if (manual) null else updateState.error)
+            appScope.launch {
+                when (val res = authRepo.getLatestAppRelease()) {
+                    is StarXResult.Success -> {
+                        val release = res.data
+                        val dismissed = if (release.versionCode > AppUpdatePlatform.currentVersionCode()) {
+                            secureStorage.getString("starx_dismissed_update_vc")?.toIntOrNull()
+                        } else null
+                        updateState = updateState.copy(
+                            latestRelease = release,
+                            isChecking = false,
+                            error = null,
+                            dismissedVersionCode = dismissed
+                        )
+                        if (manual && release.approved && release.versionCode > updateState.installedVersionCode) {
+                            forceShowUpdateDialog = true
+                        }
+                        telemetry.logEvent(
+                            "app_update_checked",
+                            mapOf(
+                                "installed" to updateState.installedVersionCode.toString(),
+                                "latest" to release.versionCode.toString(),
+                                "has_update" to (release.approved && release.versionCode > updateState.installedVersionCode).toString()
+                            )
+                        )
+                    }
+                    is StarXResult.Error -> {
+                        updateState = updateState.copy(
+                            isChecking = false,
+                            error = if (manual) res.message else updateState.error
+                        )
+                    }
+                    StarXResult.Loading -> Unit
+                }
+            }
+        }
+
+        fun startInAppUpdate() {
+            val manifest = updateState.latestRelease ?: return
+            if (updateState.isDownloading) return
+            updateState = updateState.copy(
+                isDownloading = true,
+                bytesDownloaded = 0L,
+                totalBytes = manifest.bytes,
+                downloadStage = "Connecting to StarX release server…",
+                error = null
+            )
+            appScope.launch {
+                val result = AppUpdatePlatform.downloadVerifyAndInstall(manifest) { downloaded, total, stage ->
+                    updateState = updateState.copy(
+                        bytesDownloaded = downloaded,
+                        totalBytes = if (total > 0L) total else manifest.bytes,
+                        downloadStage = stage
+                    )
+                }
+                result.fold(
+                    onSuccess = {
+                        updateState = updateState.copy(
+                            isDownloading = false,
+                            downloadStage = "Installer launched — complete installation on device."
+                        )
+                        telemetry.logEvent(
+                            "app_update_installer_launched",
+                            mapOf("target" to manifest.versionCode.toString())
+                        )
+                    },
+                    onFailure = { err ->
+                        updateState = updateState.copy(
+                            isDownloading = false,
+                            downloadStage = null,
+                            error = err.message ?: "Update installation failed."
+                        )
+                        telemetry.logEvent(
+                            "app_update_failed",
+                            mapOf("reason" to (err.message ?: "unknown").take(80))
+                        )
+                    }
+                )
+            }
+        }
+
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            triggerUpdateCheck(manual = false)
+        }
+
         LaunchedEffect(authRepo) {
+            triggerUpdateCheck(manual = false)
             try {
                 authRepo.restoreSession()
             } finally {
@@ -454,6 +558,33 @@ fun App(
 
                             val alertBadgeCount = unreadTotal + notificationFeed.unreadCount + syncStatus.pendingCount + syncStatus.failedCount + syncStatus.rejectedCount
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (updateState.hasUpdate) {
+                                    val pillColor = if (updateState.isMandatory) StarXStatusWarning else StarXGreen
+                                    Row(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(pillColor.copy(alpha = 0.18f))
+                                            .border(1.dp, pillColor, RoundedCornerShape(14.dp))
+                                            .clickable { forceShowUpdateDialog = true }
+                                            .padding(horizontal = 9.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Download,
+                                            contentDescription = "App update available",
+                                            tint = pillColor,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = if (updateState.isDownloading) "Updating…" else "Update",
+                                            color = pillColor,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                }
                                 StarXIconButton(
                                     icon = Icons.Default.Notifications,
                                     onClick = {
@@ -583,7 +714,10 @@ fun App(
                                     onLogout = {
                                         notificationController.reset()
                                         authViewModel.logout()
-                                    }
+                                    },
+                                    updateState = updateState,
+                                    onCheckForUpdates = { triggerUpdateCheck(manual = true) },
+                                    onStartUpdate = { startInAppUpdate() }
                                 )
                                 NavigationTab.MORE -> DashboardScreen(
                                     user = currentUser,
@@ -1428,6 +1562,154 @@ fun App(
                                         )
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Native In-App Update Prompt & Progress Modal
+            val manifestForDialog = updateState.latestRelease
+            val showUpdateModal = manifestForDialog != null &&
+                manifestForDialog.approved &&
+                manifestForDialog.versionCode > updateState.installedVersionCode &&
+                (updateState.shouldShowDialog || forceShowUpdateDialog || updateState.isDownloading)
+            if (showUpdateModal && manifestForDialog != null) {
+                val canDismiss = !updateState.isMandatory && !updateState.isDownloading
+                val mbTenths = (manifestForDialog.bytes * 10L) / (1024L * 1024L)
+                val sizeLabel = if (manifestForDialog.bytes > 0L) " • ${mbTenths / 10}.${mbTenths % 10} MB" else ""
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(StarXScrim)
+                        .clickable {
+                            if (canDismiss) {
+                                forceShowUpdateDialog = false
+                                secureStorage.putString("starx_dismissed_update_vc", manifestForDialog.versionCode.toString())
+                                updateState = updateState.copy(dismissedVersionCode = manifestForDialog.versionCode)
+                            }
+                        }
+                        .padding(20.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    GlassSurface(
+                        tier = GlassTier.FOCAL,
+                        shape = RoundedCornerShape(24.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = false) {}
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (updateState.isMandatory) "Required Update" else "StarX Flow Update Available",
+                                    color = if (updateState.isMandatory) StarXStatusWarning else StarXTextPrimary,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                if (canDismiss) {
+                                    StarXIconButton(
+                                        icon = Icons.Default.Close,
+                                        onClick = {
+                                            forceShowUpdateDialog = false
+                                            secureStorage.putString("starx_dismissed_update_vc", manifestForDialog.versionCode.toString())
+                                            updateState = updateState.copy(dismissedVersionCode = manifestForDialog.versionCode)
+                                        },
+                                        contentDescription = "Dismiss update dialog"
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = "Installed: v${updateState.installedVersionName} (build ${updateState.installedVersionCode}) → " +
+                                    "New: v${manifestForDialog.versionName} (build ${manifestForDialog.versionCode})$sizeLabel",
+                                color = StarXGreen,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+
+                            if (manifestForDialog.releaseNotes.isNotEmpty()) {
+                                StarXCard(tier = GlassTier.SUBTLE) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text("What's New", color = StarXTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                        manifestForDialog.releaseNotes.take(5).forEach { note ->
+                                            Text(
+                                                text = "• $note",
+                                                color = StarXTextSecondary,
+                                                fontSize = 11.sp,
+                                                lineHeight = 16.sp
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (updateState.isDownloading) {
+                                if (updateState.totalBytes > 0L) {
+                                    LinearProgressIndicator(
+                                        progress = {
+                                            (updateState.bytesDownloaded.toFloat() / updateState.totalBytes.toFloat()).coerceIn(0f, 1f)
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp)
+                                            .clip(RoundedCornerShape(3.dp)),
+                                        color = StarXGreen
+                                    )
+                                } else {
+                                    LinearProgressIndicator(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp)
+                                            .clip(RoundedCornerShape(3.dp)),
+                                        color = StarXGreen
+                                    )
+                                }
+                                Text(
+                                    text = "${updateState.downloadStage ?: "Downloading…"} (${updateState.bytesDownloaded / 1024L} KB" +
+                                        "${if (updateState.totalBytes > 0L) " / ${updateState.totalBytes / 1024L} KB" else ""})",
+                                    color = StarXTextSecondary,
+                                    fontSize = 11.sp
+                                )
+                            } else {
+                                val modalErr = updateState.error
+                                if (!modalErr.isNullOrBlank()) {
+                                    Text(
+                                        text = modalErr,
+                                        color = StarXStatusError,
+                                        fontSize = 11.sp,
+                                        lineHeight = 15.sp
+                                    )
+                                }
+                            }
+
+                            StarXButton(
+                                text = if (updateState.isDownloading) "Installing…" else "Download & Update",
+                                onClick = { startInAppUpdate() },
+                                enabled = !updateState.isDownloading,
+                                isLoading = updateState.isDownloading,
+                                leadingIcon = Icons.Default.Download,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            if (canDismiss) {
+                                StarXButton(
+                                    text = "Remind Me Later",
+                                    onClick = {
+                                        forceShowUpdateDialog = false
+                                        secureStorage.putString("starx_dismissed_update_vc", manifestForDialog.versionCode.toString())
+                                        updateState = updateState.copy(dismissedVersionCode = manifestForDialog.versionCode)
+                                    },
+                                    isSecondary = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
                         }
                     }

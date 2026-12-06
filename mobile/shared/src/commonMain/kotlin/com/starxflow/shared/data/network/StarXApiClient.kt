@@ -1434,4 +1434,22 @@ class StarXApiClient(
             StarXResult.Error(e.message ?: "Network error loading subscription", e)
         }
     }
+
+    suspend fun getLatestAppRelease(): StarXResult<AppReleaseManifestDto> {
+        return try {
+            val response = httpClient.get("$baseUrl/api/mobile/v1/releases/latest")
+            if (response.status.isSuccess()) {
+                val body: AppReleaseLatestResponse = response.body()
+                val release = body.release
+                if (body.success && release != null) StarXResult.Success(release)
+                else StarXResult.Error("No approved release manifest returned")
+            } else {
+                StarXResult.Error("Failed to check for updates (${response.status.value})", statusCode = response.status.value)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error checking for updates", e)
+        }
+    }
 }

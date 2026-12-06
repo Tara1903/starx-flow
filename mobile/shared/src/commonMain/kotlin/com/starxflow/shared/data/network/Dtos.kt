@@ -811,4 +811,31 @@ data class EntitlementsOverviewResponse(
     val error: String? = null
 )
 
+@Serializable
+data class AppReleaseManifestDto(
+    val applicationId: String = "com.starxflow.mobile",
+    val versionName: String = "",
+    val versionCode: Int = 0,
+    val channel: String = "production",
+    val publishedAt: String = "",
+    val bytes: Long = 0L,
+    val sha256: String = "",
+    val filename: String = "StarX-Flow.apk",
+    val downloadUrl: String = "",
+    val minAndroid: String = "8.0",
+    val minAndroidSdk: Int = 26,
+    val minSupportedVersionCode: Int = 6,
+    val updatePolicy: String = "optional",
+    val approvalStatus: String = "approved",
+    val approved: Boolean = false,
+    val releaseNotes: List<String> = emptyList()
+)
+
+@Serializable
+data class AppReleaseLatestResponse(
+    val success: Boolean = false,
+    val release: AppReleaseManifestDto? = null
+)
+
+
 
