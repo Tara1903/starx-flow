@@ -7,6 +7,7 @@ import { useDashboardStore } from "../../store/dashboardStore";
 import { WorkflowCard } from "../../components/dashboard/WorkflowCard";
 import { ExecutionConsole } from "../../components/dashboard/ExecutionConsole";
 import { CreateWorkflowWizard } from "../../components/dashboard/CreateWorkflowWizard";
+import { ContextualQuotaBanner } from "../../components/commercial/ContextualQuotaBanner";
 import {
   CONSOLE_PANEL,
   CONSOLE_INPUT,
@@ -37,6 +38,7 @@ export function WorkflowsSection() {
 
   return (
     <div className="space-y-6 select-none tabular-nums">
+      <ContextualQuotaBanner resource="automation_executions_per_month" label="Automation Runs" />
       {/* Header Row */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-2.5">

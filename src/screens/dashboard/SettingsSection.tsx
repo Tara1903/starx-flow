@@ -1418,7 +1418,7 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                     : needsPayment ? "Payment needs attention"
                     : (!subscription || ["trial", "trialing"].includes(subscription.status)) && trialStatus
                       ? trialStatus
-                      : subscription?.status || "Free plan"}
+                      : subscription?.status || "7-day trial"}
                 </span>
               </div>
             </div>

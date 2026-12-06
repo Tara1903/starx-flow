@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { ShoppingBag, Search, Plus, Clock, RefreshCw, Euro, X } from "lucide-react";
 import { useOrderStore } from "../../store/orderStore";
+import { ContextualQuotaBanner } from "../../components/commercial/ContextualQuotaBanner";
 import { useToastStore } from "../../store/toastStore";
 import { formatEuro, formatEuropeanDate } from "../../lib/locale";
 import {
@@ -251,6 +252,7 @@ export function OrdersSection() {
 
   return (
     <div className="space-y-6 select-none tabular-nums">
+      <ContextualQuotaBanner resource="orders_per_month" label="Monthly Orders" />
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
         <h1 className={CONSOLE_HEADING}>Orders</h1>

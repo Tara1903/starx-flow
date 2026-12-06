@@ -802,7 +802,7 @@ export function SignupModal({
                   </h2>
                 )}
                 <p className="text-xs text-zinc-400 mt-1 mb-3">
-                  Start your 14-day free trial &bull; No card required
+                  Start your 7-day free trial &bull; No card required
                 </p>
 
                 {/* Google OAuth Button */}
@@ -1138,7 +1138,7 @@ export function SignupModal({
                       <h2 className="text-2xl font-bold text-white tracking-tight">Create your workspace</h2>
                     )}
                     <p className="text-xs text-zinc-400 mt-0.5">
-                      Start your 14-day free trial &bull; No card required
+                      Start your 7-day free trial &bull; No card required
                     </p>
                   </div>
 

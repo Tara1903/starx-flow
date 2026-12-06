@@ -132,7 +132,7 @@ export function StarXFlowLanding() {
 
             <div className="flex flex-wrap items-center justify-center gap-3.5 pt-1">
               <MagneticAction href="/signup" className="sx-cta-primary">
-                <span>Start 14-day free trial</span>
+                <span>Start 7-day free trial</span>
                 <ArrowUpRight size={16} />
               </MagneticAction>
               <MagneticAction href="/demo" strength="low" className="sx-cta-secondary">
@@ -452,7 +452,7 @@ export function StarXFlowLanding() {
                   Flat USD workspace plans
                 </h3>
                 <p className="text-sm text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
-                  Start with a 14-day free trial. Paid plans begin at $
+                  Start with a 7-day free trial. Paid plans begin at $
                   {CANONICAL_PLANS.starter.price} USD/month with zero booking
                   commissions, billed via Creem as Merchant of Record.
                 </p>
@@ -485,13 +485,13 @@ export function StarXFlowLanding() {
               Put your customer operations in flow.
             </h2>
             <p className="sx-lead" data-optical-capture="text">
-              Start a 14-day free trial workspace or book a guided walkthrough
+              Start a 7-day free trial workspace or book a guided walkthrough
               tailored to your messaging channels and team calendar.
             </p>
           </EditorialReveal>
           <div className="flex flex-wrap items-center gap-4">
             <MagneticAction href="/signup" className="sx-cta-primary">
-              <span>Start 14-day free trial</span>
+              <span>Start 7-day free trial</span>
               <ArrowUpRight size={16} />
             </MagneticAction>
             <MagneticAction href="/demo" strength="low" className="sx-cta-secondary">

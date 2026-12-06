@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { ContextualQuotaBanner } from "../../components/commercial/ContextualQuotaBanner";
 import {
   BookOpen,
   Plus,
@@ -111,6 +112,7 @@ export function KnowledgeSection() {
 
   return (
     <div className="space-y-6 select-none tabular-nums">
+      <ContextualQuotaBanner resource="kb_storage_mb" label="Knowledge Base Storage" unit="MB" />
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">

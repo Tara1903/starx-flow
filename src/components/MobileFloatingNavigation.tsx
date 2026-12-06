@@ -239,7 +239,7 @@ export function MobileFloatingNavigation() {
     {
       category: "Resources & Comparisons",
       items: [
-        { label: "Pricing & Plans", href: "/pricing", icon: DollarSign, desc: "Transparent plans with 14-day free trial" },
+        { label: "Pricing & Plans", href: "/pricing", icon: DollarSign, desc: "Transparent plans with 7-day free trial" },
         { label: "Interactive Live Demo", href: "/demo", icon: Compass, desc: "Test StarX Flow live in your browser" },
         { label: "Resources & Playbooks", href: "/resources", icon: BookOpen, desc: "Guides, decks & editorial playbooks" },
         { label: "Compare vs ManyChat", href: "/compare/manychat", icon: GitCompare, desc: "Why businesses switch to StarX Flow" },

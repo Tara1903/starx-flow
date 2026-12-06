@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ContextualQuotaBanner } from '../../components/commercial/ContextualQuotaBanner';
 import {
   BarChart3,
   Briefcase,
@@ -341,6 +342,7 @@ export function CrmSection() {
 
   return (
     <div className="space-y-5 tabular-nums">
+      <ContextualQuotaBanner resource="crm_contacts" label="CRM Contacts" />
       {/* Top CRM Header & Toolbar */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         <div>

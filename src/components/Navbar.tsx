@@ -383,7 +383,7 @@ function SiteMenu({
                         <div>
                           <strong>{loggedIn ? "Open workspace" : "Create workspace"}</strong>
                           <small>
-                            {loggedIn ? "Return to your Business OS console" : "Start a 14-day free trial"}
+                            {loggedIn ? "Return to your Business OS console" : "Start a 7-day free trial"}
                           </small>
                         </div>
                         <ArrowUpRight size={14} />

@@ -82,7 +82,7 @@ export function SpatialConversionScene() {
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-xs sm:text-sm text-zinc-300">
             {[
               "10-Minute Instant Setup",
-              "14-Day Free Evaluation",
+              "7-Day Free Evaluation",
               "Zero Booking Fees",
               "Cancel Anytime",
             ].map((item, idx) => (

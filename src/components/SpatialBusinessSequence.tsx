@@ -92,7 +92,7 @@ const sequenceStages = [
     detail:
       "Every conversation, booking, CRM update, and team task settles cleanly into the workspace audit trail ready for the next customer.",
     href: "/signup",
-    cta: "Start 14-day free trial",
+    cta: "Start 7-day free trial",
   },
 ] as const;
 

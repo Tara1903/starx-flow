@@ -110,7 +110,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   "/pricing": {
     title: "Pricing",
     description:
-      "Simple flat-rate plans with zero booking commissions. Start with a 14-day free trial. Plans from $29/mo for solo practitioners to $99/mo for multi-location businesses.",
+      "Simple flat-rate plans with zero booking commissions. Start with a 7-day free trial. Plans from $19/mo for Single Platform or $29/mo Starter to $99/mo Pro for multi-location businesses.",
     ogType: "product",
   },
   "/resources": {

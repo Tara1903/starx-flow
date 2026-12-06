@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { ContextualQuotaBanner } from "../../components/commercial/ContextualQuotaBanner";
 import { Plus, Mail, Trash2, X, Loader2, Copy, Check } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/authStore";
@@ -168,6 +169,7 @@ export function TeamSection() {
 
   return (
     <div className="h-full flex flex-col max-w-7xl mx-auto space-y-6 select-none">
+      <ContextualQuotaBanner resource="team_members" label="Team Seats" />
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className={CONSOLE_HEADING}>Team management</h1>

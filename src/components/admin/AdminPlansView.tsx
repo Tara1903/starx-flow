@@ -215,7 +215,7 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
           <p className="text-[28px] font-semibold text-ink tracking-[-0.02em] mt-2 leading-none">
             {activePaidCount}
           </p>
-          <p className="text-xs text-ink-muted mt-2">{freeTrialCount} in 14-day trials</p>
+          <p className="text-xs text-ink-muted mt-2">{freeTrialCount} in 7-day trials</p>
         </div>
 
         <div className={CONSOLE_PANEL}>

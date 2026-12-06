@@ -14,7 +14,7 @@ interface Props {
 }
 
 export function LandingCTAButtons({
-  primaryText = "Start 14-Day Free Trial",
+  primaryText = "Start 7-Day Free Trial",
   secondaryText = "Test Live AI Demo",
   secondaryHref = "/chat",
   align = "center",

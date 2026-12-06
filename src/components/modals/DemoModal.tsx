@@ -317,7 +317,7 @@ export function DemoModal({ onClose }: DemoModalProps) {
 
               <div className="flex items-center justify-center gap-2 text-[11px] text-zinc-400 pt-1">
                 <ShieldCheck size={12} className="text-emerald-400" />
-                <span>Zero obligation · 14-day evaluation included · GDPR compliant</span>
+                <span>Zero obligation · 7-day evaluation included · GDPR compliant</span>
               </div>
             </form>
           </div>

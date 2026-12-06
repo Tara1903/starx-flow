@@ -9,7 +9,7 @@ export function PublicHero({
   lead,
   aside,
   align = "left",
-  primaryCta = { label: "Start 14-day free trial", href: "/signup" },
+  primaryCta = { label: "Start 7-day free trial", href: "/signup" },
   secondaryCta = { label: "Book a demo", href: "/demo" },
   showActions = true,
 }: {
@@ -193,7 +193,7 @@ export function PublicClosingBand({
         </EditorialReveal>
         <div className="flex flex-wrap items-center gap-4">
           <MagneticAction href="/signup" className="sx-cta-primary">
-            <span>Start 14-day free trial</span>
+            <span>Start 7-day free trial</span>
             <ArrowUpRight size={16} />
           </MagneticAction>
           <MagneticAction href="/demo" strength="low" className="sx-cta-secondary">

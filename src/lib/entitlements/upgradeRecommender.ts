@@ -36,11 +36,15 @@ export function checkAddonEligibility(
   if (isReadOnly) {
     return { eligible: false, reason: 'Workspace is read-only. Reactivate your subscription to purchase add-ons.' };
   }
-  if (!product.enabled) {
+  if (!product.enabled || !product.creemProductId ||
+      (product.kind === 'recurring_capacity' && !product.creemAnnualProductId)) {
     return { eligible: false, reason: 'This add-on is currently gated pending infrastructure capacity validation.' };
   }
-  if (quantity < 1 || quantity > product.maxPurchaseQuantity) {
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > product.maxPurchaseQuantity) {
     return { eligible: false, reason: `Quantity must be between 1 and ${product.maxPurchaseQuantity}.` };
+  }
+  if (product.samePlatformOnlyOnSingle && normalized === 'single_platform' && !selectedPlatform) {
+    return { eligible: false, reason: 'Select a workspace channel before adding a connected account.' };
   }
   if (!product.eligiblePlans.includes(normalized as PaidPlanTier)) {
     return { eligible: false, reason: `Not available on ${CANONICAL_PLANS[normalized].name}.` };
@@ -121,8 +125,14 @@ export function quoteAddonCart(
   let oneTimeCents = 0;
   let recurringMonthlyCents = 0;
   const errors: string[] = [];
+  const seenProducts = new Set<string>();
 
   for (const line of lines) {
+    if (seenProducts.has(line.productId)) {
+      errors.push(`Duplicate add-on product: ${line.productId}`);
+      continue;
+    }
+    seenProducts.add(line.productId);
     const product = ADDON_PRODUCTS_BY_ID[line.productId];
     if (!product) {
       errors.push(`Unknown add-on product: ${line.productId}`);

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
+import { ContextualQuotaBanner } from "../../components/commercial/ContextualQuotaBanner";
 import {
   Calendar as CalendarIcon,
   Plus,
@@ -324,6 +325,7 @@ export function CalendarSection() {
 
   return (
     <div className="h-full flex flex-col max-w-7xl mx-auto space-y-6 select-none tabular-nums">
+      <ContextualQuotaBanner resource="appointments_per_month" label="Monthly Appointments" />
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">

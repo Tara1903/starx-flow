@@ -24,6 +24,7 @@ import { useAuthStore } from "../../store/authStore";
 import { useDashboardStore, type DashboardSection } from "../../store/dashboardStore";
 import { useCrmStore } from "../../store/crmStore";
 import { useUIStore } from "../../store/uiStore";
+import { useEntitlements } from "../commercial/useEntitlements";
 import { ConsoleSidebar, type ConsoleSidebarGroup } from "../shared/ConsoleSidebar";
 
 export function DashboardSidebar() {
@@ -195,6 +196,10 @@ export function DashboardSidebar() {
     router.push("/");
   };
 
+  const { snapshot } = useEntitlements();
+  const planBadge = snapshot?.entitlements?.planName || "Trial";
+  const isReadOnly = Boolean(snapshot?.entitlements?.isReadOnly);
+
   return (
     <ConsoleSidebar<DashboardSection>
       asideAriaLabel="Dashboard sidebar"
@@ -205,7 +210,7 @@ export function DashboardSidebar() {
       layoutIdPrefix="dashboard-sidebar"
       brandTitle="StarX Flow"
       brandSubtitle={workspaceLabel}
-      brandBadge="Pro"
+      brandBadge={planBadge}
       groups={groups}
       activeSection={activeSection}
       onSelectSection={setActiveSection}
