@@ -5,7 +5,7 @@ import path from "node:path";
 const origin = "http://127.0.0.1:3243";
 const output = path.resolve("test-results/mobile-launch");
 await mkdir(output, { recursive: true });
-const browser = await chromium.launch({ args: ["--enable-gpu", "--use-angle=d3d11"] });
+const browser = await chromium.launch();
 try {
   for (const width of [390, 1440]) {
     const context = await browser.newContext({ viewport: { width, height: width < 768 ? 844 : 900 }, reducedMotion: "reduce" });
@@ -16,6 +16,10 @@ try {
     await page.goto(origin + "/app");
     await page.getByRole("heading", { name: /your workspace/i }).waitFor();
     assert.equal(await page.locator('img[src="/android-sign-in.webp"]').count(), 1);
+    assert.ok(await page.getByText(/Version 1\.0\.0 · Build 3/).count() >= 1);
+    assert.equal(await page.locator('a[href="/api/downloads/android"]').count(), 0);
+    assert.equal(await page.locator('img[src="/assets/starx-flow-android-download.svg"]').count(), 0);
+    assert.equal((await context.request.get(origin + "/api/downloads/android")).status(), 404);
     assert.ok(await page.getByText("Google Play - Coming soon").count() >= 1);
     assert.ok(await page.getByText("Apple App Store - Coming soon").count() >= 1);
     assert.equal(await page.locator('a[href$=".apk"]').count(), 0);
@@ -40,7 +44,7 @@ try {
   await context.addInitScript(() => {
     localStorage.setItem("starx_consent", JSON.stringify({ version: "1.0", essential: true, analytics: false, timestamp: new Date().toISOString() }));
     const original = window.setTimeout;
-    window.setTimeout = (handler, delay, ...args) => original(handler, delay === 45000 ? 250 : delay, ...args);
+    window.setTimeout = (handler, delay, ...args) => original.call(window, handler, delay === 45000 ? 250 : delay, ...args);
   });
   const page = await context.newPage();
   await page.goto(origin);

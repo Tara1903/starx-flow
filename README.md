@@ -1,63 +1,55 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
-
 # StarX Flow
 
-StarX Flow is an AI-powered Business Operating System designed for European service businesses.
+StarX Flow brings customer conversations, bookings, CRM, orders, tasks and AI-assisted work into one workspace for service businesses. Staff can take over conversations and see the work that follows from them. The Android companion shares the same workspace and API contracts as the web console.
 
-[StarX Flow website](https://starx-flow.runs-on.dev) · [AI Studio project](https://ai.studio/apps/9da4525b-72b0-46b2-b2d6-28ceda678e7e)
+[Product website](https://starx-flow.runs-on.dev) · [Android build guide](mobile/ANDROID_RELEASE.md) · [Release runbook](docs/development/CONSOLIDATED-RELEASE.md) · [Codex evidence](docs/codex-evidence/README.md)
 
-## Run Locally
+## Architecture
 
-**Prerequisites:**  Node.js
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
-
-## Check system status
-
-Run both frontend checks together:
-
-```bash
-npm run check-system
+```mermaid
+flowchart LR
+  Browser[Public website and workspace console] --> Web[Next.js routes]
+  Android[Compose Multiplatform app] --> Web
+  Android --> Cache[Scoped SQLDelight cache and outbox]
+  Web --> Auth[Supabase Auth and workspace roles]
+  Web --> DB[PostgreSQL and Supabase Storage]
+  Web --> AI[Gemini and NVIDIA adapters]
+  Web --> Delivery[Authorized messaging and calendar providers]
+  Web --> Jobs[Workspace job processor]
+  Jobs --> Push[Firebase Cloud Messaging]
+  Push --> Android
+  Web --> Download[Approved APK release route]
+  Download --> DB
 ```
 
-## Deploy on GitHub / Vercel
+- **Web** uses Next.js, React, TypeScript, Tailwind and Motion. The public optical engine implements WebGL surfaces, layered materials and navigation refraction with reduced-motion and rendering fallbacks. The mobile showcase lives at `/app`.
+- **Server** checks the authenticated user and selected workspace before protected operations. Supabase stores tenant data and job state. AI, delivery and billing providers use server-side configuration. Feature access depends on provider approval and workspace entitlements.
+- **Mobile** uses Kotlin Multiplatform and Compose, with Android 8.0 as the minimum. Android uses the shared API client, scoped offline storage and Firebase for notifications. iOS packaging needs Xcode and device verification.
 
-This repository now includes a GitHub Actions workflow at `.github/workflows/vercel-deploy.yml`.
+## Run locally
 
-### Required GitHub secrets
-
-Add these secrets to your GitHub repository settings:
-
-- `VERCEL_TOKEN`
-- `VERCEL_ORG_ID`
-- `VERCEL_PROJECT_ID_ROOT`
-- `VERCEL_PROJECT_ID_OUTREACH`
-
-If you only want to deploy the root app, add `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID_ROOT`.
-
-> Note: this workflow deploys the two frontend apps only. The backend service in `ai-outreach/outreachai-backend` is not currently configured for Vercel deployment and requires a separate host or server setup.
-
-### How it works
-
-On push to `main`, the workflow will:
-
-1. install dependencies for both frontend apps
-2. run the `npm run lint:all` check
-3. deploy the root app to Vercel
-4. deploy the nested outreach frontend to Vercel
-
-### Local deploy test
-
-You can also run the production build locally:
+Install Node.js 22 and npm. Use `.env.example` with a local or isolated development project. Leave unrelated provider settings blank. Keep signing configuration and all credentials outside Git.
 
 ```bash
-npm run build
-cd ai-outreach/ai-outreach-automation-system
+npm ci
+npm run dev
+```
+
+Open `http://localhost:3000`. The browser regression runner uses synthetic data and loopback services.
+
+```bash
+npm run lint
+npm run test:seo
+npm run test:integrity
+node --import tsx tests/test-android-download.ts
+npm run test:user-behavior -- mobile-launch
 npm run build
 ```
+
+For Android, install JDK 17 or later and Android SDK 35, then run from `mobile` on Windows:
+
+```powershell
+.\gradlew.bat :shared:testDebugUnitTest :composeApp:assembleDebug
+```
+
+Production promotion is a separate step. The manual Vercel workflow runs CI checks. See the release runbook for migration review, preview isolation, rollback identification and the APK approval gate.

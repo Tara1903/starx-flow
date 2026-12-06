@@ -5,20 +5,21 @@ import { useRef } from "react";
 import { motion, useScroll, useSpring, useTransform } from "motion/react";
 import { ArrowDown, ArrowUpRight, Bell, CalendarDays, CloudOff, Inbox, Users } from "lucide-react";
 import { EditorialReveal, usePublicReducedMotion } from "@/components/PublicMotion";
-import { getAndroidRelease } from "@/lib/androidRelease";
+import { ANDROID_RELEASE } from "@/lib/androidRelease";
 
 const features = [
   { icon: Inbox, title: "Conversations in reach", text: "Review shared inbox threads and take over a conversation when your team needs you." },
   { icon: Users, title: "Customer context", text: "Work with customer and lead records in your selected workspace." },
+  { icon: Bell, title: "AI Workforce", text: "Review your agent fleet and preview a receptionist reply in AI Playground before working in the inbox." },
   { icon: CalendarDays, title: "Appointments and operations", text: "Inspect appointments and keep track of the work around each customer." },
   { icon: Bell, title: "Privacy-conscious alerts", text: "Receive workspace notifications designed to protect sensitive details." },
   { icon: CloudOff, title: "An offline outbox", text: "Supported changes can be queued offline and reconciled when connectivity returns." },
 ];
 
-export function MobileAppPage() {
+export function MobileAppPage({ downloadEnabled }: { downloadEnabled: boolean }) {
   const section = useRef<HTMLElement>(null);
   const reduced = usePublicReducedMotion();
-  const release = getAndroidRelease();
+  const release = ANDROID_RELEASE;
   const { scrollYProgress } = useScroll({ target: section, offset: ["start end", "end start"] });
   const progress = useSpring(scrollYProgress, { stiffness: 110, damping: 25 });
   const y = useTransform(progress, [0, 1], [32, -32]);
@@ -29,16 +30,19 @@ export function MobileAppPage() {
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_40%,rgba(12,90,51,0.25),transparent_52%)]" />
         <div className="sx-wrap relative grid items-center gap-14 lg:grid-cols-2">
           <EditorialReveal immediate className="space-y-7 max-w-xl">
-            <div className="sx-eyebrow"><span className="sx-eyebrow-rule" />StarX Flow for Android</div>
+            <div className="flex items-center gap-3">
+              <img src={release.iconPath} alt="" width={44} height={44} className="rounded-xl" />
+              <div className="sx-eyebrow"><span className="sx-eyebrow-rule" />StarX Flow for Android</div>
+            </div>
             <h1 className="sx-display-xl">Your workspace, <span className="sx-serif-italic">wherever work takes you.</span></h1>
             <p className="sx-body">Keep conversations, customers and appointments close with the StarX Flow mobile companion.</p>
-            <a href="#download" className="sx-cta-primary inline-flex items-center gap-2">Download information <ArrowDown size={16} /></a>
+            <a href="#download" className="sx-cta-primary inline-flex items-center gap-2">{downloadEnabled ? "Download Now" : "Download information"} <ArrowDown size={16} /></a>
             <p className="text-sm text-[#A4C7B5]">Google Play - Coming soon &nbsp;&nbsp; Apple App Store - Coming soon</p>
           </EditorialReveal>
           <div className="flex justify-center" style={{ perspective: "1100px" }}>
             <motion.figure style={reduced ? undefined : { y, rotateY: rotate, rotateX: 3, transformStyle: "preserve-3d" }} className="relative w-[250px] sm:w-[290px] rounded-[2.6rem] p-3 border border-[#4E9D77]/50 bg-[#010B06] shadow-[0_35px_110px_rgba(16,185,129,0.14)]">
-              <img src="/android-sign-in.webp" width="320" height="718" alt="StarX Flow Android application sign-in screen" className="block w-full rounded-[1.9rem]" />
-              <figcaption className="mt-3 text-center text-xs text-[#A4C7B5]">Android workspace sign-in</figcaption>
+              <img src="/android-sign-in.webp" width="320" height="711" alt="StarX Flow Android application sign-in screen" className="block w-full rounded-[1.9rem]" />
+              <figcaption className="mt-3 text-center text-xs text-[#A4C7B5]">Android workspace sign-in · build {release.versionCode}</figcaption>
             </motion.figure>
           </div>
         </div>
@@ -51,8 +55,32 @@ export function MobileAppPage() {
       </section>
       <section id="download" className="border-t border-[#0D4729] bg-[#02110A] py-20 sm:py-28">
         <div className="sx-wrap grid gap-10 lg:grid-cols-2">
-          <div className="space-y-5"><div className="sx-eyebrow"><span className="sx-eyebrow-rule" />Availability</div><h2 className="sx-display-lg">Get ready for mobile.</h2>{release ? <><a href={release.url} className="sx-cta-primary">Download Android APK</a><p className="text-sm text-[#A4C7B5]">Version {release.version} · {release.released} · {release.size}</p><p className="break-all text-xs text-[#A4C7B5]">SHA-256 {release.sha256}</p></> : <p className="sx-body">A verified signed Android release is not available yet. Download details will appear here when available.</p>}<div className="flex flex-wrap gap-3"><span className="rounded-full border border-[#1E623D] px-5 py-3 text-sm text-[#A4C7B5]">Google Play - Coming soon</span><span className="rounded-full border border-[#1E623D] px-5 py-3 text-sm text-[#A4C7B5]">Apple App Store - Coming soon</span></div></div>
-          <div className="rounded-2xl border border-[#1E623D]/50 bg-[#010B06] p-7 space-y-4"><h3 className="text-xl text-[#FAFAFA]">Android installation</h3><p className="text-sm leading-6 text-[#A4C7B5]">Requires Android 8.0 or later. When the verified APK is available, download it to your device, open the file, and follow Android prompts to allow installation from your chosen source.</p><p className="text-sm leading-6 text-[#A4C7B5]">Release version, date, file size and SHA-256 checksum will be published with the verified package.</p><Link href="/product" className="sx-text-action"><span>Explore the platform</span><ArrowUpRight size={15} /></Link></div>
+          <div className="space-y-5">
+            <div className="sx-eyebrow"><span className="sx-eyebrow-rule" />Availability</div>
+            <h2 className="sx-display-lg">Get ready for mobile.</h2>
+            {downloadEnabled ? (
+              <a href={release.downloadPath} className="sx-cta-primary">Download Android APK</a>
+            ) : (
+              <p className="sx-body">The signed Android release is undergoing device acceptance. Public downloads will open after approval.</p>
+            )}
+            <p className="text-sm text-[#A4C7B5]">Version {release.version} · Build {release.versionCode} · {(release.bytes / 1_000_000).toFixed(2)} MB</p>
+            <p className="break-all text-xs text-[#A4C7B5]">SHA-256 {release.sha256}</p>
+            <div className="flex flex-wrap gap-3">
+              <span className="rounded-full border border-[#1E623D] px-5 py-3 text-sm text-[#A4C7B5]">Google Play - Coming soon</span>
+              <span className="rounded-full border border-[#1E623D] px-5 py-3 text-sm text-[#A4C7B5]">Apple App Store - Coming soon</span>
+            </div>
+          </div>
+          <div className="rounded-2xl border border-[#1E623D]/50 bg-[#010B06] p-7 space-y-4">
+            <h3 className="text-xl text-[#FAFAFA]">Android installation</h3>
+            <p className="text-sm leading-6 text-[#A4C7B5]">Requires Android {release.minAndroid} or later. When the download opens, get the APK on your device and follow the Android installation prompts.</p>
+            {downloadEnabled && (
+              <figure className="hidden items-center gap-4 lg:flex">
+                <img src="/assets/starx-flow-android-download.svg" width={120} height={120} alt="" className="rounded-lg" />
+                <figcaption className="text-sm text-[#A4C7B5]">Scan with your Android phone to open this download page.</figcaption>
+              </figure>
+            )}
+            <Link href="/product" className="sx-text-action"><span>Explore the platform</span><ArrowUpRight size={15} /></Link>
+          </div>
         </div>
       </section>
     </div>
