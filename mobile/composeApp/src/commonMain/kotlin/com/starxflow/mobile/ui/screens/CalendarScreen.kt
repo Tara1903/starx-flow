@@ -1,8 +1,5 @@
 package com.starxflow.mobile.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,7 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.starxflow.mobile.PlatformBackHandler
+import androidx.compose.ui.window.Dialog
 import com.starxflow.mobile.ui.components.AppointmentTimePicker
 import com.starxflow.mobile.ui.components.EmptyState
 import com.starxflow.mobile.ui.components.GlassSurface
@@ -106,7 +103,7 @@ fun CalendarScreen(
     var startTimeInput by remember { mutableStateOf(defaultSlot(1).first) }
     var endTimeInput by remember { mutableStateOf(defaultSlot(1).second) }
 
-    PlatformBackHandler(enabled = showBookingDialog) {
+    val closeBooking = {
         showBookingDialog = false
         viewModel.clearBookingError()
         localValidationError = null
@@ -148,10 +145,10 @@ fun CalendarScreen(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(
                     text = "Calendar & Bookings",
                     color = StarXTextPrimary,
@@ -187,18 +184,11 @@ fun CalendarScreen(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // Create Booking Bottom Sheet / Dialog
-        AnimatedVisibility(
-            visible = showBookingDialog,
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
+        if (showBookingDialog) Dialog(onDismissRequest = closeBooking) {
             GlassSurface(
                 tier = GlassTier.FOCAL,
                 shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp)
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier
@@ -218,7 +208,7 @@ fun CalendarScreen(
                         )
                         StarXIconButton(
                             icon = Icons.Default.Close,
-                            onClick = { showBookingDialog = false }
+                            onClick = closeBooking
                         )
                     }
 
