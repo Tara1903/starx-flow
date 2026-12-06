@@ -3,6 +3,7 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { summarizePaidOrderAmounts } from '@/lib/mobile/dashboardRevenue';
+import { loadOrganizationEntitlements } from '@/lib/entitlements/enforceEntitlement';
 
 export async function GET(req: NextRequest) {
   try {
@@ -121,8 +122,11 @@ export async function GET(req: NextRequest) {
       lastMessageAt: c.last_message_at
     }));
 
+    const entitlements = await loadOrganizationEntitlements(tenantId);
+
     return NextResponse.json({
       success: true,
+      entitlements,
       summary: {
         totalRevenue,
         revenueCurrency,

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { renderPaymentReceiptEmail } from '@/lib/email/templates';
 import { ResendEmailAdapter } from '@/lib/integrations/email/resendEmailAdapter';
-import { CANONICAL_PLANS, getPlanByCreemProductId, type BillingCycle, type PaidPlanTier } from '@/lib/plans';
+import { CANONICAL_PLANS, getPlanByCreemProductId, ADDON_PRODUCTS_BY_ID, type BillingCycle, type PaidPlanTier } from '@/lib/plans';
 import {
   getCreemTransaction,
   resolveCreemConfig,
@@ -490,6 +490,54 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
         .eq('organization_id', organizationId).eq('mode', mode).eq('request_id', checkoutRequest);
       if (error) throw error;
     }
+
+    if (organizationId) {
+      const eventStatus = mapCreemStatus(eventType, asString(object.status)).status;
+      if (eventStatus === 'past_due') {
+        const graceEnd = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();
+        await supabaseAdmin
+          .from('subscriptions')
+          .update({ grace_period_ends_at: graceEnd })
+          .eq('organization_id', organizationId)
+          .is('grace_period_ends_at', null);
+      } else if (eventStatus === 'expired') {
+        const nowIso = new Date().toISOString();
+        const recoveryIso = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+        await supabaseAdmin
+          .from('subscriptions')
+          .update({ read_only_since: nowIso, data_recovery_until: recoveryIso })
+          .eq('organization_id', organizationId);
+      } else if (eventStatus === 'active') {
+        await supabaseAdmin
+          .from('subscriptions')
+          .update({ grace_period_ends_at: null, read_only_since: null })
+          .eq('organization_id', organizationId);
+      }
+
+      const metaRec = asRecord(object.metadata);
+      const addonId = asString(metaRec?.addon_id);
+      if (isCheckoutCompleted && addonId && ADDON_PRODUCTS_BY_ID[addonId]) {
+        const addon = ADDON_PRODUCTS_BY_ID[addonId];
+        const qty = Math.max(1, Math.min(addon.maxPurchaseQuantity, Number(metaRec?.quantity || 1)));
+        const expiresAt = addon.kind === 'consumption_pack'
+          ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
+          : null;
+        await supabaseAdmin.from('subscription_addons').insert({
+          organization_id: organizationId,
+          addon_id: addon.id,
+          kind: addon.kind,
+          resource: addon.resource,
+          initial_quantity: addon.quantity * qty,
+          remaining_quantity: addon.quantity * qty,
+          unit_price_cents: addon.priceInCents,
+          billing_interval: addon.kind === 'consumption_pack' ? 'one_time' : 'monthly',
+          status: 'active',
+          creem_order_id: asString(asRecord(object.order)?.id) || asString(object.id),
+          expires_at: expiresAt,
+        });
+      }
+    }
+
     await markEventProcessed();
     return NextResponse.json({ received: true, duplicate: false, eventType }, { status: 200 });
   } catch (err: unknown) {

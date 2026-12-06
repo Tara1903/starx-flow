@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { AIProvider } from '@/lib/ai/provider';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
 const SandboxRequestSchema = z.object({
@@ -39,6 +40,13 @@ export async function POST(req: NextRequest) {
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
+    const entCheck = await enforceEntitlement({
+      organizationId: auth.session.organizationId,
+      userId: auth.session.user.id,
+      category: 'ai_requests_per_min',
+      requireWriteAccess: true,
+    });
+    if (!entCheck.allowed) return entCheck.response;
 
     let rawBody: unknown;
     try {

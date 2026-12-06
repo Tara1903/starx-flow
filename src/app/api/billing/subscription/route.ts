@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     if (typeof bodyObj.planId === 'string') {
       const normalized = normalizePlanId(bodyObj.planId);
       if (!isPaidPlan(normalized)) {
-        return NextResponse.json({ error: 'Target plan must be starter, growth, or pro.' }, { status: 400 });
+        return NextResponse.json({ error: 'Target plan must be single_platform, starter, growth, or pro.' }, { status: 400 });
       }
       targetPlanId = normalized as PaidPlanTier;
     }

@@ -6,6 +6,7 @@ import { resolveValidOrganizationId } from '@/lib/crm/organizationHelper';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 
 const StaffAppointmentSchema = z.object({
   customer_name: z.string().trim().min(1).max(120),
@@ -56,6 +57,13 @@ export async function POST(req: Request) {
       ? await resolveValidOrganizationId(user.id)
       : auth.session.organizationId;
     if (!organizationId) return apiErrorResponse(503, 'BOOKING_UNAVAILABLE', 'The workspace calendar is unavailable.');
+    const entCheck = await enforceEntitlement({
+      organizationId,
+      userId: user.id,
+      category: 'calendar_ops_per_min',
+      requireWriteAccess: true,
+    });
+    if (!entCheck.allowed) return entCheck.response;
     const result = await reserveAppointment({
       userId: user.id,
       organizationId,

@@ -8,6 +8,7 @@ import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
 import {
   canonicalPayloadDigest, extractIdempotencyKey, IdempotencyConflictError, runWithIdempotency,
 } from '@/lib/idempotency';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 
 const CreateOrder = z.object({
   customerName: z.string().trim().min(1).max(180),
@@ -37,6 +38,13 @@ export async function GET(req: NextRequest) {
   const pageResult = z.coerce.number().int().min(1).max(10000).safeParse(req.nextUrl.searchParams.get('page') ?? '1');
   if (!pageResult.success) return apiErrorResponse(422, 'ORDER_PAGE_INVALID', 'Invalid order page.');
   const { userId, organizationId } = orderScope(auth.session);
+  const entCheck = await enforceEntitlement({
+    organizationId: organizationId ?? userId,
+    userId,
+    category: 'db_writes_per_min',
+    requireWriteAccess: true,
+  });
+  if (!entCheck.allowed) return entCheck.response;
   const page = pageResult.data;
   const pageSize = 100;
   const query = supabaseAdmin.from('orders').select('*', { count: 'exact' });
@@ -59,6 +67,13 @@ export async function POST(req: NextRequest) {
   const parsed = CreateOrder.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return zodValidationError(parsed.error, 'Invalid order');
   const { userId, organizationId } = orderScope(auth.session);
+  const entCheck = await enforceEntitlement({
+    organizationId: organizationId ?? userId,
+    userId,
+    category: 'db_writes_per_min',
+    requireWriteAccess: true,
+  });
+  if (!entCheck.allowed) return entCheck.response;
   const rawKey = extractIdempotencyKey(req);
   const scopedKey = rawKey ? `order:${organizationId ?? userId}:${userId}:${rawKey}` : null;
   const totalCents = parsed.data.items.reduce((sum, item) => sum + Math.round(item.price * 100) * item.quantity, 0);
@@ -125,6 +140,13 @@ export async function PATCH(req: NextRequest) {
   const parsed = PatchOrder.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return zodValidationError(parsed.error, 'Only fulfillment status can be changed here');
   const { userId, organizationId } = orderScope(auth.session);
+  const entCheck = await enforceEntitlement({
+    organizationId: organizationId ?? userId,
+    userId,
+    category: 'db_writes_per_min',
+    requireWriteAccess: true,
+  });
+  if (!entCheck.allowed) return entCheck.response;
   const query = supabaseAdmin.from('orders').update({
     status: parsed.data.status,
     updated_at: new Date().toISOString(),

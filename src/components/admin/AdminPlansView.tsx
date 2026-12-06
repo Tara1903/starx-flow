@@ -11,7 +11,7 @@ import {
 } from "../../lib/consoleSurface";
 import { cn } from "../../lib/utils";
 import type { Client } from "../../store/adminStore";
-import { CANONICAL_PLANS, normalizePlanId } from "@/lib/plans";
+import { ADDON_PRODUCTS, CANONICAL_PLANS, normalizePlanId } from "@/lib/plans";
 
 interface AdminPlansViewProps {
   clients: Client[];
@@ -33,13 +33,23 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
   const tiers: PlanTier[] = [
     {
       id: "free",
-      name: CANONICAL_PLANS.free.name,
-      price: `$${CANONICAL_PLANS.free.price}`,
-      cadence: "14-day trial",
-      badge: "Sandbox",
-      description: CANONICAL_PLANS.free.description,
-      features: CANONICAL_PLANS.free.features,
-      activePlanKey: "free",
+      name: CANONICAL_PLANS.trial.name,
+      price: `$${CANONICAL_PLANS.trial.price}`,
+      cadence: "7-day trial",
+      badge: "Evaluation",
+      description: CANONICAL_PLANS.trial.description,
+      features: CANONICAL_PLANS.trial.features,
+      activePlanKey: "trial",
+    },
+    {
+      id: "single_platform",
+      name: CANONICAL_PLANS.single_platform.name,
+      price: `$${CANONICAL_PLANS.single_platform.price}`,
+      cadence: "per month",
+      badge: "Single channel",
+      description: CANONICAL_PLANS.single_platform.description,
+      features: CANONICAL_PLANS.single_platform.features,
+      activePlanKey: "single_platform",
     },
     {
       id: "starter",
@@ -92,8 +102,10 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
   ];
 
   const freeTrialCount = clients.filter(
-    (c) => normalizePlanId(c.plan) === "free" || c.status?.toLowerCase() === "trial"
+    (c) => normalizePlanId(c.plan) === "trial" || c.status?.toLowerCase() === "trial"
   ).length;
+  const enabledAddonsCount = ADDON_PRODUCTS.filter((a) => a.enabled).length;
+  void enabledAddonsCount;
   const starterCount = clients.filter(
     (c) => normalizePlanId(c.plan) === "starter" && c.status?.toLowerCase() !== "trial"
   ).length;
@@ -257,6 +269,49 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
             </div>
           );
         })}
+      </div>
+
+      {/* Add-ons v1.0 & Infrastructure Capacity Governance */}
+      <div className={cn(CONSOLE_PANEL_LG, "p-6 space-y-4")}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-ink">
+              Add-on Marketplace Catalog ({ADDON_PRODUCTS.length} products)
+            </h2>
+            <p className="text-xs text-ink-muted mt-0.5">
+              Selective launch activation: {ADDON_PRODUCTS.filter((a) => a.enabled).length} initial launch products enabled; demand &amp; infra-dependent products remain gated.
+            </p>
+          </div>
+          <span className={CONSOLE_BADGE_MUTED}>Version 1.0.0</span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr className="border-b border-divider text-ink-muted">
+                <th className="py-2 pr-4">Product</th>
+                <th className="py-2 pr-4">Type</th>
+                <th className="py-2 pr-4">Price</th>
+                <th className="py-2 pr-4">Launch Tier</th>
+                <th className="py-2">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-divider">
+              {ADDON_PRODUCTS.slice(0, 18).map((item) => (
+                <tr key={item.id}>
+                  <td className="py-2 pr-4 font-medium text-ink">{item.name}</td>
+                  <td className="py-2 pr-4 text-ink-secondary">{item.kind === "consumption_pack" ? "One-time (12m)" : "Recurring"}</td>
+                  <td className="py-2 pr-4 font-mono text-ink">${item.priceUsd}</td>
+                  <td className="py-2 pr-4 font-mono text-ink-muted">{item.launchTier}</td>
+                  <td className="py-2">
+                    <span className={item.enabled ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
+                      {item.enabled ? "Enabled" : "Gated"}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

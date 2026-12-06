@@ -8,6 +8,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { extractIdempotencyKey } from '@/lib/idempotency';
 import { getPlanById } from '@/lib/plans';
 import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
 const LeadStatusSchema = z.enum(['new', 'contacted', 'qualified', 'converted', 'lost']);
@@ -87,6 +88,13 @@ export async function POST(req: NextRequest) {
     }
 
     const { organizationId, user } = auth.session;
+    const entCheck = await enforceEntitlement({
+      organizationId,
+      userId: user.id,
+      category: 'db_writes_per_min',
+      requireWriteAccess: true,
+    });
+    if (!entCheck.allowed) return entCheck.response;
     const pipelines = await CrmService.ensureDefaultPipeline(organizationId);
     const defaultPipeline = pipelines.find((p) => p.is_default) || pipelines[0];
 
@@ -101,7 +109,7 @@ export async function POST(req: NextRequest) {
       if (workspaceError || !workspace) {
         return apiErrorResponse(503, 'CRM_UNAVAILABLE', 'Could not verify workspace contact capacity');
       }
-      const contactLimit = getPlanById(workspace.plan).limits.contacts;
+      const contactLimit = entCheck.entitlements.limits.crm_contacts;
 
       const requestedOwners = Array.from(new Set(parsedBulk.data.items.map((item) => item.ownerId).filter((id): id is string => Boolean(id && id !== user.id))));
       if (requestedOwners.length) {

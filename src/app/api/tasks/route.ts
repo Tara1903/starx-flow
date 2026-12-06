@@ -4,6 +4,7 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 
 const CreateTask = z.object({
   title: z.string().trim().min(1).max(180),
@@ -23,6 +24,13 @@ export async function GET(req: NextRequest) {
   if (!isSupabaseAdminConfigured) return apiErrorResponse(503, 'TASKS_UNAVAILABLE', 'Task storage is unavailable.');
 
   const { organizationId, user } = auth.session;
+  const entCheck = await enforceEntitlement({
+    organizationId,
+    userId: user.id,
+    category: 'db_writes_per_min',
+    requireWriteAccess: true,
+  });
+  if (!entCheck.allowed) return entCheck.response;
   const isWorkspace = auth.session.memberships?.some(m => m.organization_id === organizationId) ?? false;
   const pageResult = z.coerce.number().int().min(1).max(10000).safeParse(req.nextUrl.searchParams.get('page') ?? '1');
   if (!pageResult.success) return apiErrorResponse(422, 'TASK_PAGE_INVALID', 'Invalid task page.');
@@ -60,6 +68,13 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return zodValidationError(parsed.error, 'Invalid task');
 
   const { organizationId, user } = auth.session;
+  const entCheck = await enforceEntitlement({
+    organizationId,
+    userId: user.id,
+    category: 'db_writes_per_min',
+    requireWriteAccess: true,
+  });
+  if (!entCheck.allowed) return entCheck.response;
   const isWorkspace = auth.session.memberships?.some(m => m.organization_id === organizationId) ?? false;
   const { assigneeId, leadId, dealId, dueDate, ...fields } = parsed.data;
   if (!isWorkspace && (assigneeId || leadId || dealId)) {

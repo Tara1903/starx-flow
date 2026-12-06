@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { InviteCreationError, TeamService } from '@/lib/team/teamService';
 import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import {
   canonicalPayloadDigest,
@@ -32,6 +33,13 @@ export async function GET(req: NextRequest) {
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, auth.status === 403 ? 'FORBIDDEN' : 'UNAUTHORIZED', auth.error);
     }
+    const entCheck = await enforceEntitlement({
+      organizationId: auth.session.organizationId,
+      userId: auth.session.user.id,
+      category: 'db_writes_per_min',
+      requireWriteAccess: true,
+    });
+    if (!entCheck.allowed) return entCheck.response;
 
     const { searchParams } = new URL(req.url);
     const parsedQuery = TeamListQuerySchema.safeParse({
@@ -72,6 +80,13 @@ export async function POST(req: NextRequest) {
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, auth.status === 403 ? 'FORBIDDEN' : 'UNAUTHORIZED', auth.error);
     }
+    const entCheck = await enforceEntitlement({
+      organizationId: auth.session.organizationId,
+      userId: auth.session.user.id,
+      category: 'db_writes_per_min',
+      requireWriteAccess: true,
+    });
+    if (!entCheck.allowed) return entCheck.response;
 
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== 'object') {
@@ -125,6 +140,13 @@ export async function DELETE(req: NextRequest) {
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, auth.status === 403 ? 'FORBIDDEN' : 'UNAUTHORIZED', auth.error);
     }
+    const entCheck = await enforceEntitlement({
+      organizationId: auth.session.organizationId,
+      userId: auth.session.user.id,
+      category: 'db_writes_per_min',
+      requireWriteAccess: true,
+    });
+    if (!entCheck.allowed) return entCheck.response;
 
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id')?.trim();
