@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { ShoppingBag, Search, Plus, Clock, RefreshCw, Euro, X } from "lucide-react";
 import { useOrderStore } from "../../store/orderStore";
 import { ContextualQuotaBanner } from "../../components/commercial/ContextualQuotaBanner";
+import { useEntitlements } from "../../components/commercial/useEntitlements";
 import { useToastStore } from "../../store/toastStore";
 import { formatEuro, formatEuropeanDate } from "../../lib/locale";
 import {
@@ -45,6 +46,8 @@ export function OrdersSection() {
     updateOrderStatus,
   } = useOrderStore();
   const pushToast = useToastStore((s) => s.pushToast);
+  const { snapshot: entSnapshot } = useEntitlements();
+  const isReadOnly = Boolean(entSnapshot?.entitlements?.isReadOnly);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -261,7 +264,12 @@ export function OrdersSection() {
           </p>
         </div>
 
-        <button type="button" onClick={handleOpenNewModal} className={CONSOLE_BTN_PRIMARY}>
+        <button
+          type="button"
+          onClick={handleOpenNewModal}
+          disabled={isReadOnly}
+          className={cn(CONSOLE_BTN_PRIMARY, "disabled:opacity-50 disabled:cursor-not-allowed")}
+        >
           <Plus className="w-3.5 h-3.5" />
           <span>Create Order</span>
         </button>

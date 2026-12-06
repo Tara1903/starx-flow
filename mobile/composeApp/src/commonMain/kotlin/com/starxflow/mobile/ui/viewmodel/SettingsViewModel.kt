@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import com.starxflow.shared.core.StarXResult
+import com.starxflow.shared.data.network.EntitlementsOverviewResponse
 import com.starxflow.shared.data.network.UpdateSettingsProfileRequest
 import com.starxflow.shared.domain.model.GdprExportSummary
 import com.starxflow.shared.domain.model.MetaCatalogStatusSnapshot
@@ -24,6 +25,7 @@ data class SettingsUiState(
     val isExportingGdpr: Boolean = false,
     val isSyncingCatalog: Boolean = false,
     val catalogStatus: MetaCatalogStatusSnapshot? = null,
+    val entitlements: EntitlementsOverviewResponse? = null,
     val gdprSummary: GdprExportSummary? = null,
     val statusMessage: String? = null,
     val error: String? = null
@@ -49,11 +51,13 @@ class SettingsViewModel(
             val profileRes = authRepository.getSettingsProfile()
             val workspacesRes = authRepository.listWorkspaces()
             val catalogRes = authRepository.getMetaCatalogStatus()
+            val entRes = authRepository.getEntitlementsOverview()
             _uiState.value = _uiState.value.copy(
                 isLoading = false,
                 profile = (profileRes as? StarXResult.Success)?.data ?: _uiState.value.profile,
                 workspaces = (workspacesRes as? StarXResult.Success)?.data ?: _uiState.value.workspaces,
                 catalogStatus = (catalogRes as? StarXResult.Success)?.data ?: _uiState.value.catalogStatus,
+                entitlements = (entRes as? StarXResult.Success)?.data ?: _uiState.value.entitlements,
                 error = (profileRes as? StarXResult.Error)?.message
                     ?: (workspacesRes as? StarXResult.Error)?.message
             )

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { ContextualQuotaBanner } from "../../components/commercial/ContextualQuotaBanner";
+import { useEntitlements } from "../../components/commercial/useEntitlements";
 import { Plus, Mail, Trash2, X, Loader2, Copy, Check } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/authStore";
@@ -32,6 +33,8 @@ interface TeamMember {
 
 export function TeamSection() {
   const user = useAuthStore((s) => s.user);
+  const { snapshot: entSnapshot } = useEntitlements();
+  const isReadOnly = Boolean(entSnapshot?.entitlements?.isReadOnly);
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
@@ -179,8 +182,9 @@ export function TeamSection() {
         </div>
         <button
           type="button"
+          disabled={isReadOnly}
           onClick={() => setIsInviteModalOpen(true)}
-          className={CONSOLE_BTN_PRIMARY}
+          className={cn(CONSOLE_BTN_PRIMARY, "disabled:opacity-50 disabled:cursor-not-allowed")}
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Invite Member</span>

@@ -8,6 +8,7 @@ import { WorkflowCard } from "../../components/dashboard/WorkflowCard";
 import { ExecutionConsole } from "../../components/dashboard/ExecutionConsole";
 import { CreateWorkflowWizard } from "../../components/dashboard/CreateWorkflowWizard";
 import { ContextualQuotaBanner } from "../../components/commercial/ContextualQuotaBanner";
+import { useEntitlements } from "../../components/commercial/useEntitlements";
 import {
   CONSOLE_PANEL,
   CONSOLE_INPUT,
@@ -35,6 +36,10 @@ export function WorkflowsSection() {
   );
 
   const liveCount = workflows.filter((w) => w.isActive).length;
+  const { snapshot } = useEntitlements();
+  const isReadOnly = Boolean(snapshot?.entitlements?.isReadOnly);
+  const workflowLimit = snapshot?.entitlements?.limits?.active_workflows ?? Number.MAX_SAFE_INTEGER;
+  const workflowExhausted = workflows.length >= workflowLimit;
 
   return (
     <div className="space-y-6 select-none tabular-nums">
@@ -63,14 +68,16 @@ export function WorkflowsSection() {
 
           <button
             type="button"
+            disabled={isReadOnly || workflowExhausted}
+            title={isReadOnly ? "Workspace is read-only" : workflowExhausted ? "Active workflow limit reached" : undefined}
             onClick={() => {
               useAuthStore.setState({ selectedWorkflowId: null });
               setActiveSection("workflow_editor");
             }}
-            className={cn(CONSOLE_BTN_PRIMARY, "h-9")}
+            className={cn(CONSOLE_BTN_PRIMARY, "h-9 disabled:opacity-50 disabled:cursor-not-allowed")}
           >
             <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
-            <span>Create flow</span>
+            <span>{isReadOnly ? "Read-only" : workflowExhausted ? "Limit reached" : "Create flow"}</span>
           </button>
         </div>
       </div>

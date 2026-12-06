@@ -1412,4 +1412,26 @@ class StarXApiClient(
             StarXResult.Error(e.message ?: "Network error syncing Meta catalog", e)
         }
     }
+
+    suspend fun getEntitlementsOverview(): StarXResult<EntitlementsOverviewResponse> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.get("$baseUrl/api/entitlements") {
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+            }
+            if (response.status.isSuccess()) {
+                val body: EntitlementsOverviewResponse = response.body()
+                if (body.success) StarXResult.Success(body)
+                else StarXResult.Error(body.error ?: "Entitlements load failed")
+            } else {
+                StarXResult.Error("Failed to load subscription (${response.status.value})", statusCode = response.status.value)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error loading subscription", e)
+        }
+    }
 }

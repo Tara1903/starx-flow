@@ -183,6 +183,131 @@ fun SettingsScreen(
             }
         }
 
+        // Native Subscription & Usage Center Card
+        state.entitlements?.let { overview ->
+            val sub = overview.subscriptionDetails
+            val ent = overview.entitlements
+            val wallet = overview.creditWallet
+            val limits = ent?.limits
+            val flags = ent?.featureFlags
+            val usage = overview.liveUsage
+
+            StarXCard(tier = GlassTier.SUBTLE) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                "Subscription & Usage Center",
+                                color = StarXTextPrimary,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "${sub?.planName ?: "7-Day Free Trial"} · ${sub?.lifecycleState ?: "trialing"}${sub?.selectedPlatform?.let { " · $it" } ?: ""}",
+                                color = StarXGreen,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        if (sub != null) {
+                            Text(
+                                "$${sub.basePriceUsd.toInt()}/${if (sub.billingCycle == "annual") "yr" else "mo"}",
+                                color = StarXTextPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    val trialEnd = sub?.trialEndsAt
+                    if (ent?.isReadOnly == true) {
+                        Text(
+                            "Subscription or trial expired — read-only mode. Offline mutations will sync only after reactivation.",
+                            color = StarXStatusError,
+                            fontSize = 11.sp
+                        )
+                    } else if (sub?.planId == "trial" && !trialEnd.isNullOrBlank()) {
+                        Text(
+                            "7-day trial ends: ${trialEnd.take(10)} (non-renewable; upgrades at web billing)",
+                            color = StarXTextSecondary,
+                            fontSize = 11.sp
+                        )
+                    }
+
+                    if (wallet != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("AI Credit Wallet", color = StarXTextSecondary, fontSize = 12.sp)
+                            Text(
+                                "${wallet.availableTotal} avail (Incl ${wallet.includedRemaining} + Packs ${wallet.purchasedRemaining})",
+                                color = StarXGreen,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    if (limits != null) {
+                        val quotaRows = listOf(
+                            Triple("AI Credits", usage["ai_credits_per_month"] ?: 0, limits.aiCreditsPerMonth),
+                            Triple("Automation Runs", usage["automation_executions_per_month"] ?: 0, limits.automationExecutionsPerMonth),
+                            Triple("CRM Contacts", usage["crm_contacts"] ?: 0, limits.crmContacts),
+                            Triple("Orders (mo)", usage["orders_per_month"] ?: 0, limits.ordersPerMonth),
+                            Triple("Appointments (mo)", usage["appointments_per_month"] ?: 0, limits.appointmentsPerMonth),
+                            Triple("Team Seats", usage["team_members"] ?: 0, limits.teamMembers),
+                            Triple("Storage (MB)", usage["kb_storage_mb"] ?: 0, limits.totalStorageMb)
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            quotaRows.forEach { (label, usedVal, limitVal) ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(label, color = StarXTextMuted, fontSize = 11.sp)
+                                    Text(
+                                        "$usedVal / $limitVal",
+                                        color = if (limitVal > 0 && usedVal >= limitVal) StarXStatusError else StarXTextPrimary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (overview.purchasedAddons.isNotEmpty()) {
+                        Text(
+                            "Purchased Add-ons (${overview.purchasedAddons.size})",
+                            color = StarXTextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        overview.purchasedAddons.take(5).forEach { addon ->
+                            Text(
+                                "• ${addon.name}: ${addon.remainingQuantity}/${addon.initialQuantity} (${addon.status}${addon.expiresAt?.let { ", exp ${it.take(10)}" } ?: ""})",
+                                color = StarXTextMuted,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+
+                    if (flags != null) {
+                        Text(
+                            "Features: Inbox=${if (flags.unifiedCrossChannelInbox) "On" else "Locked"} · Waivers=${if (flags.digitalWaivers) "On" else "Locked"} · Analytics=${if (flags.advancedAnalytics) "Growth+" else "Standard"} · Reports=${if (flags.customReporting) "Pro" else "Locked"}",
+                            color = StarXTextMuted,
+                            fontSize = 10.sp
+                        )
+                    }
+                }
+            }
+        }
+
         // Appearance Theme Card
         StarXCard(tier = GlassTier.SUBTLE) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -11,6 +11,8 @@ import {
   Shield,
 } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
+import { useEntitlements } from "../commercial/useEntitlements";
+import type { PlatformChannel } from "@/lib/plans";
 import {
   CONSOLE_PANEL,
   CONSOLE_BTN_PRIMARY,
@@ -62,6 +64,14 @@ const CHANNEL_SERVICES = [
 export function ChannelGrid({ onOpenIntegration }: ChannelGridProps) {
   const connectedChannels = useAuthStore((s) => s.connectedChannels) || [];
   const activeCount = connectedChannels.filter((c) => c.isConnected).length;
+  const { snapshot } = useEntitlements();
+  const ent = snapshot?.entitlements;
+  const mapKeyToChannel = (key: string): PlatformChannel | null => {
+    if (key === "WhatsApp") return "whatsapp";
+    if (key === "Instagram") return "instagram";
+    if (key === "Web") return "web_chat";
+    return null;
+  };
 
   return (
     <div className="space-y-5 select-none tabular-nums">
@@ -82,6 +92,10 @@ export function ChannelGrid({ onOpenIntegration }: ChannelGridProps) {
           const connectedState = connectedChannels.find((c) => c.channelKey === ch.key);
           const isConnected = connectedState?.isConnected || false;
           const isDeferred = Boolean((ch as { deferred?: boolean }).deferred);
+          const mappedChannel = mapKeyToChannel(ch.key);
+          const lockedBySinglePlatform =
+            Boolean(ent && ent.planId === "single_platform" && mappedChannel && ent.selectedPlatform && ent.selectedPlatform !== mappedChannel);
+          const lockedByReadOnly = Boolean(ent?.isReadOnly && !isConnected);
           const Icon = ch.icon;
 
           return (
@@ -101,6 +115,10 @@ export function ChannelGrid({ onOpenIntegration }: ChannelGridProps) {
 
                 {isDeferred && !isConnected ? (
                   <span className={CONSOLE_BADGE_MUTED}>Deferred</span>
+                ) : lockedBySinglePlatform ? (
+                  <span className={CONSOLE_BADGE_MUTED}>Starter+ required</span>
+                ) : lockedByReadOnly ? (
+                  <span className={CONSOLE_BADGE_MUTED}>Read-only</span>
                 ) : (
                   <button
                     type="button"

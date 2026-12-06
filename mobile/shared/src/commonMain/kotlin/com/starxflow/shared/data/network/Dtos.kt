@@ -720,3 +720,95 @@ data class MetaCatalogSyncResponse(
     val error: String? = null
 )
 
+@Serializable
+data class PlanLimitsDto(
+    val workspaces: Int = 1,
+    @SerialName("team_members") val teamMembers: Int = 2,
+    val platforms: Int = 5,
+    @SerialName("connected_accounts") val connectedAccounts: Int = 5,
+    @SerialName("ai_agents") val aiAgents: Int = 1,
+    @SerialName("crm_contacts") val crmContacts: Int = 100,
+    @SerialName("orders_per_month") val ordersPerMonth: Int = 50,
+    @SerialName("appointments_per_month") val appointmentsPerMonth: Int = 25,
+    @SerialName("active_workflows") val activeWorkflows: Int = 3,
+    @SerialName("automation_executions_per_month") val automationExecutionsPerMonth: Int = 100,
+    @SerialName("ai_credits_per_month") val aiCreditsPerMonth: Int = 100,
+    @SerialName("total_storage_mb") val totalStorageMb: Int = 100
+)
+
+@Serializable
+data class FeatureFlagsDto(
+    @SerialName("unified_cross_channel_inbox") val unifiedCrossChannelInbox: Boolean = false,
+    @SerialName("cross_platform_automation") val crossPlatformAutomation: Boolean = false,
+    @SerialName("digital_waivers") val digitalWaivers: Boolean = false,
+    @SerialName("health_intake_forms") val healthIntakeForms: Boolean = false,
+    @SerialName("multiple_workspaces") val multipleWorkspaces: Boolean = false,
+    @SerialName("advanced_analytics") val advancedAnalytics: Boolean = false,
+    @SerialName("custom_reporting") val customReporting: Boolean = false
+)
+
+@Serializable
+data class EffectiveEntitlementsDto(
+    val organizationId: String = "",
+    val planId: String = "trial",
+    val planName: String = "7-Day Free Trial",
+    val selectedPlatform: String? = null,
+    val lifecycleState: String = "trialing",
+    val isReadOnly: Boolean = false,
+    val canPurchaseAddons: Boolean = false,
+    val limits: PlanLimitsDto = PlanLimitsDto(),
+    val featureFlags: FeatureFlagsDto = FeatureFlagsDto()
+)
+
+@Serializable
+data class SubscriptionDetailsDto(
+    val planId: String = "trial",
+    val planName: String = "7-Day Free Trial",
+    val status: String = "trialing",
+    val lifecycleState: String = "trialing",
+    val billingCycle: String = "monthly",
+    val basePriceUsd: Double = 0.0,
+    val recurringAddonsMonthlyUsd: Double = 0.0,
+    val selectedPlatform: String? = null,
+    val currentPeriodEnd: String? = null,
+    val nextResetAt: String? = null,
+    val trialStartedAt: String? = null,
+    val trialEndsAt: String? = null,
+    val cancelAtPeriodEnd: Boolean = false
+)
+
+@Serializable
+data class CreditWalletDto(
+    val includedTotal: Int = 0,
+    val includedUsed: Int = 0,
+    val includedRemaining: Int = 0,
+    val purchasedRemaining: Int = 0,
+    val reservedCredits: Int = 0,
+    val availableTotal: Int = 0
+)
+
+@Serializable
+data class PurchasedAddonDto(
+    val id: String,
+    val addonId: String,
+    val name: String,
+    val kind: String,
+    val resource: String,
+    val initialQuantity: Int = 0,
+    val remainingQuantity: Int = 0,
+    val status: String = "active",
+    val expiresAt: String? = null
+)
+
+@Serializable
+data class EntitlementsOverviewResponse(
+    val success: Boolean = false,
+    val entitlements: EffectiveEntitlementsDto? = null,
+    val subscriptionDetails: SubscriptionDetailsDto? = null,
+    val creditWallet: CreditWalletDto? = null,
+    val purchasedAddons: List<PurchasedAddonDto> = emptyList(),
+    val liveUsage: Map<String, Int> = emptyMap(),
+    val error: String? = null
+)
+
+

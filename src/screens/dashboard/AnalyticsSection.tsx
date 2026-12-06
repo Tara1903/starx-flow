@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { Activity, Brain, Database, RefreshCw, Sparkles, TrendingUp, Wrench } from "lucide-react";
 import { KPIGrid } from "../../components/dashboard/KPIGrid";
+import { FeatureLockGate } from "../../components/commercial/ContextualQuotaBanner";
 import { ExecutionChart } from "../../components/dashboard/ExecutionChart";
 import { ChannelDistribution } from "../../components/dashboard/ChannelDistribution";
 import { crmFetch } from "../../lib/crm/crmApi";
@@ -96,6 +97,11 @@ export function AnalyticsSection() {
       </div>
 
       {/* Live AI Pipeline & CRM Telemetry Strip */}
+      <FeatureLockGate
+        feature="advanced_analytics"
+        title="Advanced AI Pipeline & Revenue Attribution"
+        requiredPlanLabel="Growth or Pro"
+      >
       <div className={cn(CONSOLE_PANEL, "space-y-5 tabular-nums")}>
         <div className="flex items-center justify-between gap-3 border-b border-divider pb-3.5">
           <div>
@@ -222,6 +228,7 @@ export function AnalyticsSection() {
           </div>
         )}
       </div>
+      </FeatureLockGate>
     </div>
   );
 }
