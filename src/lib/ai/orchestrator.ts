@@ -8,6 +8,7 @@ import { ReceptionistJobScheduler } from '../jobs/receptionistJobScheduler';
 import { ToolExecutor } from './tools/toolExecutor';
 import { isValidUuid, newUuid, resolveValidOrganizationId } from '../crm/organizationHelper';
 import { WorkflowExecutionEngine } from '../workflows/workflowExecutionEngine';
+import { loadOrganizationEntitlements } from '../entitlements/enforceEntitlement';
 
 export interface InboundMessageEvent {
   userId: string;
@@ -547,7 +548,26 @@ export class AIOrchestrator {
     let executionStatus: 'completed' | 'handoff' | 'failed' = 'completed';
     let executionError: string | null = null;
 
+    const commercialEnt = await loadOrganizationEntitlements(effectiveOrgId || userId);
+    const cappedAgentSteps = Math.min(
+      fleetPlan.maxExecutionSteps ?? commercialEnt.limits.max_agent_steps,
+      commercialEnt.limits.max_agent_steps,
+    );
+
     try {
+      if (commercialEnt.isReadOnly) {
+        executionStatus = 'handoff';
+        aiResult = {
+          replyText: 'Our team is reviewing your message and will respond shortly.',
+          confidence: 1,
+          requiresHumanHandoff: true,
+          handoffReason: 'Subscription or trial read-only mode',
+          suggestedAction: { type: 'human_handoff' },
+          sources: [],
+          model: 'none',
+          provider: 'fallback',
+        };
+      } else {
       aiResult = await AIProvider.executeAgent({
         userId,
         organizationId: effectiveOrgId || undefined,
@@ -560,7 +580,7 @@ export class AIOrchestrator {
         allowedTools: fleetPlan.allowedTools,
         knowledgeCategories: fleetPlan.knowledgeCategories,
         requireHumanApproval: fleetPlan.requireHumanApproval,
-        maxExecutionSteps: fleetPlan.maxExecutionSteps,
+        maxExecutionSteps: cappedAgentSteps,
         channel,
         customerMessage: messageText,
         customerName: resolvedName,
@@ -578,6 +598,7 @@ export class AIOrchestrator {
         publicContextOnly: suppressPrivateTools,
       });
       if (aiResult.requiresHumanHandoff) executionStatus = 'handoff';
+      }
     } catch (err: any) {
       executionStatus = 'failed';
       executionError = String(err?.message || 'AI execution failed').slice(0, 400);

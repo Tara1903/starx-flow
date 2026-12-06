@@ -3,6 +3,8 @@ import { MultiTenantRAG } from '@/lib/rag/multiTenantRAG';
 import { DocumentParser } from '@/lib/rag/documentParser';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
+import { BYTES_PER_MB } from '@/lib/addonsCatalog';
 
 export async function POST(req: NextRequest) {
   try {
@@ -15,6 +17,22 @@ export async function POST(req: NextRequest) {
     const { title, documentType, content, sourceUrl, fileBase64 } = body;
     const userId = auth.session.user.id;
     const organizationId = auth.session.organizationId;
+    const entCheck = await enforceEntitlement({
+      organizationId,
+      userId,
+      category: 'file_uploads_per_min',
+      requireWriteAccess: true,
+    });
+    if (!entCheck.allowed) return entCheck.response;
+    if (fileBase64) {
+      const approxBytes = Math.ceil((String(fileBase64).length * 3) / 4);
+      if (approxBytes > entCheck.entitlements.limits.max_upload_mb * BYTES_PER_MB) {
+        return NextResponse.json(
+          { error: `Upload exceeds your plan maximum of ${entCheck.entitlements.limits.max_upload_mb} MB.` },
+          { status: 413 },
+        );
+      }
+    }
 
     if (!title || !documentType) {
       return NextResponse.json(

@@ -5,6 +5,7 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { CredentialEncryption } from '@/lib/security/encryption';
 import { isValidUuid, resolveValidOrganizationId } from '@/lib/crm/organizationHelper';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import {
   getWhatsAppGraphVersion,
   maskSecretToken,
@@ -48,6 +49,17 @@ export async function POST(req: NextRequest) {
       userId;
 
     const providerKey = channelKey.toLowerCase();
+
+    if (!disconnect && (channelKey === 'WhatsApp' || channelKey === 'Web')) {
+      const entCheck = await enforceEntitlement({
+        organizationId: orgId,
+        userId,
+        channel: channelKey === 'WhatsApp' ? 'whatsapp' : 'web_chat',
+        category: 'db_writes_per_min',
+        requireWriteAccess: true,
+      });
+      if (!entCheck.allowed) return entCheck.response;
+    }
 
     if (channelKey === 'SMS' && !disconnect && process.env.ENABLE_DEFERRED_TWILIO !== 'true') {
       return apiErrorResponse(

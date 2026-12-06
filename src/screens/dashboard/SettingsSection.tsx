@@ -16,6 +16,7 @@ import { getSupportMailto } from "../../lib/support";
 import { useToastStore } from "../../store/toastStore";
 import { crmFetch } from "../../lib/crm/crmApi";
 import { PermissionGate, GlassModal, GlassButton } from "../../components/ui";
+import { BillingMarketplacePanel } from "../../components/dashboard/BillingMarketplacePanel";
 import { cn } from "../../lib/utils";
 import {
   CONSOLE_PANEL,
@@ -1428,8 +1429,8 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                 <div className="text-sm font-semibold text-ink mt-1 flex items-center gap-2 tabular-nums">
                   <span>{activePlan.name} Plan</span>
                   <span className="text-xs text-ink-secondary font-normal">
-                    {activePlan.id === "free"
-                      ? "($0 / 14-day trial)"
+                    {activePlan.id === "trial" || activePlan.id === "free"
+                      ? "($0 / 7-day trial)"
                       : activeCycle === "annual"
                         ? `($${activePlan.annualPrice}/yr)`
                         : `($${activePlan.price}/mo)`}
@@ -1645,6 +1646,9 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
               </button>
             </div>
           </div>
+
+          {/* Live Usage, Add-on Marketplace & Invoices */}
+          <BillingMarketplacePanel />
 
           {/* Digital Waivers & Health Intake */}
           <div className={cn(CONSOLE_PANEL, "space-y-4")}>

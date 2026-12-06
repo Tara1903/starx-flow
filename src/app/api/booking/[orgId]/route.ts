@@ -12,6 +12,8 @@ import { isValidCalendarDate, nextWorkspaceDate, publicSchedule, serviceDuration
 import { CalendarSyncService } from '@/lib/integrations/calendar/calendarSyncService';
 import { authorizedBookingId, bookingManagementToken } from '@/lib/booking/managementToken';
 import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
+import { loadOrganizationEntitlements } from '@/lib/entitlements/enforceEntitlement';
+import { SECURITY_RATE_LIMITS, sharedRateLimiter } from '@/lib/entitlements/rateLimiter';
 import {
   canonicalPayloadDigest,
   extractIdempotencyKey,
@@ -173,6 +175,24 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ org
     // The database resolves overlaps atomically and returns successful concurrent retries.
     if (availability.slots[0].conflictReason?.startsWith('Slot occupied (external_')) {
       return apiErrorResponse(409, 'BOOKING_CONFLICT', 'This time is occupied. Please choose another slot.');
+    }
+
+    const visitorIp = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'visitor';
+    const bookingRl = sharedRateLimiter.consumeMemory({
+      bucketKey: `booking:${resolvedOrg}:${visitorIp}`,
+      capacityPerWindow: SECURITY_RATE_LIMITS.publicBookingPerVisitor.limit,
+      windowSeconds: SECURITY_RATE_LIMITS.publicBookingPerVisitor.windowSeconds,
+      burstMultiplier: 1,
+    });
+    if (!bookingRl.allowed) {
+      return NextResponse.json(
+        { error: 'Too many booking attempts. Please try again later.', code: 'RATE_LIMIT_EXCEEDED' },
+        { status: 429, headers: { 'Retry-After': String(bookingRl.retryAfterSeconds) } },
+      );
+    }
+    const bookingEnt = await loadOrganizationEntitlements(resolvedOrg);
+    if (bookingEnt.isReadOnly) {
+      return apiErrorResponse(403, 'BOOKING_PAUSED', 'This workspace is currently in read-only mode.');
     }
 
     const booking = await ToolExecutor.executeTool(

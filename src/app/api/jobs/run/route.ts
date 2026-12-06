@@ -5,6 +5,7 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { processDueJobBatch } from '@/lib/jobs/jobBatchProcessor';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 
 const TriggerJobsSchema = z.strictObject({
   batchSize: z.number().int().min(1).max(50).optional().default(25),
@@ -16,6 +17,13 @@ export async function GET(req: NextRequest) {
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, auth.status === 403 ? 'FORBIDDEN' : 'UNAUTHORIZED', auth.error);
     }
+    const entCheck = await enforceEntitlement({
+      organizationId: auth.session.organizationId,
+      userId: auth.session.user.id,
+      category: 'api_requests_per_min',
+      requireWriteAccess: true,
+    });
+    if (!entCheck.allowed) return entCheck.response;
 
     const orgId = auth.session.organizationId || auth.session.user.id;
     if (!isSupabaseAdminConfigured || !isValidUuid(orgId)) {
@@ -63,6 +71,13 @@ export async function POST(req: NextRequest) {
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, auth.status === 403 ? 'FORBIDDEN' : 'UNAUTHORIZED', auth.error);
     }
+    const entCheck = await enforceEntitlement({
+      organizationId: auth.session.organizationId,
+      userId: auth.session.user.id,
+      category: 'api_requests_per_min',
+      requireWriteAccess: true,
+    });
+    if (!entCheck.allowed) return entCheck.response;
 
     let rawBody: unknown = {};
     try {
