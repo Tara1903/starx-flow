@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { Check, CheckCircle2, Users } from "lucide-react";
+import React, { useState } from "react";
+import { Check, CheckCircle2, ShieldAlert, Users } from "lucide-react";
 import {
   CONSOLE_PANEL,
   CONSOLE_PANEL_LG,
@@ -30,6 +30,38 @@ interface PlanTier {
 }
 
 export function AdminPlansView({ clients }: AdminPlansViewProps) {
+  const [overrideOrgId, setOverrideOrgId] = useState("");
+  const [overrideResource, setOverrideResource] = useState("ai_credits_per_month");
+  const [overrideValue, setOverrideValue] = useState("5000");
+  const [overrideReason, setOverrideReason] = useState("");
+  const [overrideMsg, setOverrideMsg] = useState<string | null>(null);
+
+  const handleGrantOverride = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setOverrideMsg(null);
+    const token = typeof window !== "undefined" ? localStorage.getItem("sb-iotuxpcqewdzvqzncpad-auth-token") : null;
+    let bearer = "";
+    try {
+      bearer = token ? JSON.parse(token)?.access_token || "" : "";
+    } catch {}
+    const res = await fetch("/api/admin/commercial", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+      },
+      body: JSON.stringify({
+        action: "grant_override",
+        organizationId: overrideOrgId.trim(),
+        resource: overrideResource.trim(),
+        overrideValue: Number(overrideValue),
+        reason: overrideReason.trim(),
+        expiresInDays: 30,
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    setOverrideMsg(res.ok ? "Audited entitlement override saved." : json?.error || "Failed to save override.");
+  };
   const tiers: PlanTier[] = [
     {
       id: "free",
@@ -312,6 +344,51 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
             </tbody>
           </table>
         </div>
+      </div>
+      {/* Audited Entitlement Overrides */}
+      <div className={cn(CONSOLE_PANEL_LG, "p-6 space-y-4")}>
+        <div className="flex items-center gap-2">
+          <ShieldAlert className="w-4 h-4 text-selected" />
+          <h2 className="text-base font-semibold text-ink">Grant Audited Entitlement Override</h2>
+        </div>
+        <form onSubmit={handleGrantOverride} className="grid grid-cols-1 md:grid-cols-5 gap-3 text-xs">
+          <input
+            type="text"
+            required
+            placeholder="Organization UUID"
+            value={overrideOrgId}
+            onChange={(e) => setOverrideOrgId(e.target.value)}
+            className="px-3 py-2 rounded-lg bg-surface border border-divider text-ink"
+          />
+          <input
+            type="text"
+            required
+            placeholder="Resource key"
+            value={overrideResource}
+            onChange={(e) => setOverrideResource(e.target.value)}
+            className="px-3 py-2 rounded-lg bg-surface border border-divider text-ink"
+          />
+          <input
+            type="number"
+            required
+            min={0}
+            value={overrideValue}
+            onChange={(e) => setOverrideValue(e.target.value)}
+            className="px-3 py-2 rounded-lg bg-surface border border-divider text-ink"
+          />
+          <input
+            type="text"
+            required
+            placeholder="Audit reason"
+            value={overrideReason}
+            onChange={(e) => setOverrideReason(e.target.value)}
+            className="px-3 py-2 rounded-lg bg-surface border border-divider text-ink"
+          />
+          <button type="submit" className="px-3 py-2 rounded-lg bg-action-hover text-white font-medium cursor-pointer">
+            Grant Override (30d)
+          </button>
+        </form>
+        {overrideMsg && <p className="text-xs text-ink-secondary">{overrideMsg}</p>}
       </div>
     </div>
   );

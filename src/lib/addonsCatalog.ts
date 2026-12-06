@@ -52,6 +52,8 @@ export interface AddonProduct {
   enabled: boolean;
   effectiveDate: string;
   creemExternalId: string;
+  creemProductId?: string;
+  creemAnnualProductId?: string;
 }
 
 const ALL_PAID: PaidPlanTier[] = ['single_platform', 'starter', 'growth', 'pro'];
@@ -130,18 +132,18 @@ function recurring(
 
 export const ADDON_PRODUCTS: AddonProduct[] = [
   // 1. AI credit packs (7)
-  pack('ai_credits_1000', '1,000 AI Credits', 'ai_credits', 'ai_credits', 1000, 'credits', 5, 'initial', true),
-  pack('ai_credits_2000', '2,000 AI Credits', 'ai_credits', 'ai_credits', 2000, 'credits', 8, 'initial', true),
-  pack('ai_credits_5000', '5,000 AI Credits', 'ai_credits', 'ai_credits', 5000, 'credits', 18, 'initial', true),
-  pack('ai_credits_10000', '10,000 AI Credits', 'ai_credits', 'ai_credits', 10000, 'credits', 34, 'initial', true),
+  pack('ai_credits_1000', '1,000 AI Credits', 'ai_credits', 'ai_credits', 1000, 'credits', 5, 'initial', true, { creemProductId: 'prod_3b7UG40hHsh1tQLsLKiYES' }),
+  pack('ai_credits_2000', '2,000 AI Credits', 'ai_credits', 'ai_credits', 2000, 'credits', 8, 'initial', true, { creemProductId: 'prod_4sYIG9RnR2HmAE6rdpiD2n' }),
+  pack('ai_credits_5000', '5,000 AI Credits', 'ai_credits', 'ai_credits', 5000, 'credits', 18, 'initial', true, { creemProductId: 'prod_3d7e5rIHWYibPwDBGbztT0' }),
+  pack('ai_credits_10000', '10,000 AI Credits', 'ai_credits', 'ai_credits', 10000, 'credits', 34, 'initial', true, { creemProductId: 'prod_S1Lsxw7LYbcXhR2Vg2q97' }),
   pack('ai_credits_25000', '25,000 AI Credits', 'ai_credits', 'ai_credits', 25000, 'credits', 79, 'infra_dependent', false),
   pack('ai_credits_50000', '50,000 AI Credits', 'ai_credits', 'ai_credits', 50000, 'credits', 149, 'infra_dependent', false),
   pack('ai_credits_100000', '100,000 AI Credits', 'ai_credits', 'ai_credits', 100000, 'credits', 279, 'infra_dependent', false),
 
   // 2. Automation execution packs (8)
-  pack('automation_2500', '2,500 Automation Executions', 'automation_executions', 'automation_executions', 2500, 'executions', 5, 'initial', true),
-  pack('automation_5000', '5,000 Automation Executions', 'automation_executions', 'automation_executions', 5000, 'executions', 8, 'initial', true),
-  pack('automation_10000', '10,000 Automation Executions', 'automation_executions', 'automation_executions', 10000, 'executions', 12, 'initial', true),
+  pack('automation_2500', '2,500 Automation Executions', 'automation_executions', 'automation_executions', 2500, 'executions', 5, 'initial', true, { creemProductId: 'prod_7GqXq3mLdCNFpEVYUMe2zA' }),
+  pack('automation_5000', '5,000 Automation Executions', 'automation_executions', 'automation_executions', 5000, 'executions', 8, 'initial', true, { creemProductId: 'prod_5giO4g9tvMzb9lA5DZuNS8' }),
+  pack('automation_10000', '10,000 Automation Executions', 'automation_executions', 'automation_executions', 10000, 'executions', 12, 'initial', true, { creemProductId: 'prod_wnfyws7M7d5f40iaRRkmM' }),
   pack('automation_25000', '25,000 Automation Executions', 'automation_executions', 'automation_executions', 25000, 'executions', 27, 'infra_dependent', false),
   pack('automation_50000', '50,000 Automation Executions', 'automation_executions', 'automation_executions', 50000, 'executions', 49, 'infra_dependent', false),
   pack('automation_100000', '100,000 Automation Executions', 'automation_executions', 'automation_executions', 100000, 'executions', 89, 'infra_dependent', false),
@@ -149,8 +151,8 @@ export const ADDON_PRODUCTS: AddonProduct[] = [
   pack('automation_500000', '500,000 Automation Executions', 'automation_executions', 'automation_executions', 500000, 'executions', 369, 'infra_dependent', false),
 
   // 3. Automated messaging packs (7)
-  pack('messages_5000', '5,000 Automated Messages', 'automated_messages', 'automated_outbound_messages', 5000, 'messages', 5, 'initial', true),
-  pack('messages_10000', '10,000 Automated Messages', 'automated_messages', 'automated_outbound_messages', 10000, 'messages', 9, 'initial', true),
+  pack('messages_5000', '5,000 Automated Messages', 'automated_messages', 'automated_outbound_messages', 5000, 'messages', 5, 'initial', true, { creemProductId: 'prod_6zSCplYgRMUxIw07L97CvG' }),
+  pack('messages_10000', '10,000 Automated Messages', 'automated_messages', 'automated_outbound_messages', 10000, 'messages', 9, 'initial', true, { creemProductId: 'prod_5iUWA2UJAPudwZesACWSUT' }),
   pack('messages_25000', '25,000 Automated Messages', 'automated_messages', 'automated_outbound_messages', 25000, 'messages', 19, 'infra_dependent', false),
   pack('messages_50000', '50,000 Automated Messages', 'automated_messages', 'automated_outbound_messages', 50000, 'messages', 35, 'infra_dependent', false),
   pack('messages_100000', '100,000 Automated Messages', 'automated_messages', 'automated_outbound_messages', 100000, 'messages', 65, 'infra_dependent', false),
@@ -167,14 +169,14 @@ export const ADDON_PRODUCTS: AddonProduct[] = [
   pack('emails_100000', '100,000 Platform-Funded Emails', 'email_delivery', 'platform_funded_emails', 100000, 'emails', 219, 'infra_dependent', false, { eligibleChannels: ['email'] }),
 
   // 5. Team and workspace recurring add-ons (5)
-  recurring('team_members_2', '2 Additional Team Members', 'team_workspace', 'team_members', 2, 'members', 9, 'initial', true),
-  recurring('connected_account_1', '1 Additional Connected Account', 'team_workspace', 'connected_accounts', 1, 'account', 7, 'initial', true, { samePlatformOnlyOnSingle: true }),
-  recurring('ai_agents_3', '3 Additional AI Workforce Agents', 'team_workspace', 'ai_agents', 3, 'agents', 9, 'initial', true),
+  recurring('team_members_2', '2 Additional Team Members', 'team_workspace', 'team_members', 2, 'members', 9, 'initial', true, { creemProductId: 'prod_vcy7yQqOtpuDCDu1Bb5nt', creemAnnualProductId: 'prod_2s1RJo9hsNs5UJhvbM4uvh' }),
+  recurring('connected_account_1', '1 Additional Connected Account', 'team_workspace', 'connected_accounts', 1, 'account', 7, 'initial', true, { samePlatformOnlyOnSingle: true, creemProductId: 'prod_6fEecUfIjxpQUdPPDGZnnQ', creemAnnualProductId: 'prod_76GCJKHlPvwdzjwzuZZiZh' }),
+  recurring('ai_agents_3', '3 Additional AI Workforce Agents', 'team_workspace', 'ai_agents', 3, 'agents', 9, 'initial', true, { creemProductId: 'prod_1t6DebOVngK8t5lB2hqZlw', creemAnnualProductId: 'prod_1TVwoxNT0YeoV9Ca5TDAx4' }),
   recurring('workspace_1', '1 Additional Workspace', 'team_workspace', 'workspaces', 1, 'workspace', 15, 'demand', false, { eligiblePlans: GROWTH_PRO, requiredFeature: 'multiple_workspaces' }),
   recurring('custom_roles_10', '10 Additional Custom Team Roles', 'team_workspace', 'custom_roles', 10, 'roles', 5, 'demand', false),
 
   // 6. Storage (5), Bandwidth (5), Knowledge-base capacity (4) - Decimal storage (1 GB = 1,000 MB)
-  recurring('storage_20gb', '20 GB Additional Storage', 'storage_kb', 'total_storage_mb', 20_000, 'MB', 9, 'initial', true),
+  recurring('storage_20gb', '20 GB Additional Storage', 'storage_kb', 'total_storage_mb', 20_000, 'MB', 9, 'initial', true, { creemProductId: 'prod_5fQygmteXerTcZYgecEe36', creemAnnualProductId: 'prod_5U6lYY1Mfg90cNJh6jqHNC' }),
   recurring('storage_50gb', '50 GB Additional Storage', 'storage_kb', 'total_storage_mb', 50_000, 'MB', 19, 'demand', false),
   recurring('storage_100gb', '100 GB Additional Storage', 'storage_kb', 'total_storage_mb', 100_000, 'MB', 35, 'infra_dependent', false),
   recurring('storage_250gb', '250 GB Additional Storage', 'storage_kb', 'total_storage_mb', 250_000, 'MB', 79, 'infra_dependent', false),
@@ -192,7 +194,7 @@ export const ADDON_PRODUCTS: AddonProduct[] = [
   recurring('kb_25gb', '25 GB Knowledge-Base Capacity', 'storage_kb', 'kb_storage_mb', 25_000, 'MB', 55, 'infra_dependent', false),
 
   // 7. CRM add-ons (9)
-  recurring('crm_contacts_10k', '10,000 Additional CRM Contacts', 'crm', 'crm_contacts', 10_000, 'contacts', 12, 'initial', true),
+  recurring('crm_contacts_10k', '10,000 Additional CRM Contacts', 'crm', 'crm_contacts', 10_000, 'contacts', 12, 'initial', true, { creemProductId: 'prod_1Fj1m7JGDG8sIIBlSeijeo', creemAnnualProductId: 'prod_2QZWUi3THhujBLLokYpNtN' }),
   recurring('crm_contacts_25k', '25,000 Additional CRM Contacts', 'crm', 'crm_contacts', 25_000, 'contacts', 25, 'demand', false),
   recurring('crm_contacts_50k', '50,000 Additional CRM Contacts', 'crm', 'crm_contacts', 50_000, 'contacts', 45, 'infra_dependent', false),
   recurring('crm_contacts_100k', '100,000 Additional CRM Contacts', 'crm', 'crm_contacts', 100_000, 'contacts', 79, 'infra_dependent', false),
