@@ -6,6 +6,7 @@ import { isAssignableCrmOwner, leadWorkspaceFilter } from '@/lib/crm/leadScope';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { extractIdempotencyKey } from '@/lib/idempotency';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
 const CreateDealSchema = z.object({
   leadId: z.string().uuid(),
@@ -45,6 +46,8 @@ export async function POST(req: NextRequest) {
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
+    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'routine_crm');
+    if (restrictedDenial) return restrictedDenial;
 
     const body = await req.json().catch(() => null);
     const parsed = CreateDealSchema.safeParse(body);

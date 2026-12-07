@@ -10,6 +10,7 @@ import { getPlanById } from '@/lib/plans';
 import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
 import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
 const LeadStatusSchema = z.enum(['new', 'contacted', 'qualified', 'converted', 'lost']);
 const LeadSourceSchema = z.enum([
@@ -58,6 +59,8 @@ export async function GET(req: NextRequest) {
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
+    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'routine_crm');
+    if (restrictedDenial) return restrictedDenial;
 
     const { searchParams } = new URL(req.url);
     const snapshot = await CrmService.listSnapshot({
@@ -81,6 +84,8 @@ export async function POST(req: NextRequest) {
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
+    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'routine_crm');
+    if (restrictedDenial) return restrictedDenial;
 
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== 'object') {

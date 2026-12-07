@@ -7,6 +7,7 @@ import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/l
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
 import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
 const StaffAppointmentSchema = z.object({
   customer_name: z.string().trim().min(1).max(120),
@@ -49,6 +50,8 @@ export async function POST(req: Request) {
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, auth.status === 401 ? 'UNAUTHORIZED' : 'FORBIDDEN', auth.error);
     }
+    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'calendar_writes');
+    if (restrictedDenial) return restrictedDenial;
     const parsed = StaffAppointmentSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return zodValidationError(parsed.error, 'Invalid appointment request');
     const data = parsed.data;

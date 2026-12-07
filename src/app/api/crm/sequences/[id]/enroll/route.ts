@@ -4,6 +4,7 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { CrmSequenceService } from '@/lib/crm/sequenceService';
 import { extractIdempotencyKey } from '@/lib/idempotency';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
 const EnrollLeadsSchema = z.object({
   leadIds: z.array(z.string().uuid()).min(1).max(200),
@@ -15,6 +16,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
+    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'sequence_execution');
+    if (restrictedDenial) return restrictedDenial;
 
     const { id: sequenceId } = await params;
     if (!z.string().uuid().safeParse(sequenceId).success) {

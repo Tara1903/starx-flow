@@ -14,7 +14,10 @@ export type CrmActivityType =
   | 'order'
   | 'task'
   | 'enrichment'
-  | 'sequence';
+  | 'sequence'
+  | 'demo_outcome'
+  | 'campaign'
+  | 'approval';
 
 export type CrmSequenceChannel = 'whatsapp' | 'email' | 'instagram' | 'multi';
 export type CrmSequenceTriggerType = 'manual' | 'new_lead' | 'stage_qualified' | 'finder_import';

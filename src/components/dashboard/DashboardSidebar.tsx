@@ -19,6 +19,7 @@ import {
   Bot,
   Phone,
   Cpu,
+  ShieldCheck,
 } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
 import { useDashboardStore, type DashboardSection } from "../../store/dashboardStore";
@@ -36,6 +37,19 @@ export function DashboardSidebar() {
 
   const activeSection = useDashboardStore((s) => s.activeSection);
   const setActiveSection = useDashboardStore((s) => s.setActiveSection);
+  const [salesOpsEnabled, setSalesOpsEnabled] = React.useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/sales/v1/capabilities", { credentials: "include" })
+      .then((res) => {
+        if (active && res.ok) setSalesOpsEnabled(true);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const conversations = useDashboardStore((s) => s.conversations);
 
   const isCollapsed = useDashboardStore((s) => s.isSidebarCollapsed);
@@ -161,6 +175,9 @@ export function DashboardSidebar() {
       items: [
         { id: "knowledge", label: "Knowledge", icon: BookOpen, group: "ops" },
         { id: "tasks", label: "Tasks", icon: CheckSquare, group: "ops" },
+        ...(salesOpsEnabled
+          ? [{ id: "sales" as DashboardSection, label: "Sales Ops", icon: ShieldCheck, group: "ops" }]
+          : []),
         { id: "team", label: "Team", icon: Contact, group: "ops" },
         { id: "analytics", label: "Analytics", icon: BarChart3, group: "ops" },
         {

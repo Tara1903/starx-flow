@@ -5,6 +5,7 @@ import { InviteCreationError, TeamService } from '@/lib/team/teamService';
 import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
 import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 import {
   canonicalPayloadDigest,
   extractIdempotencyKey,
@@ -80,6 +81,8 @@ export async function POST(req: NextRequest) {
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, auth.status === 403 ? 'FORBIDDEN' : 'UNAUTHORIZED', auth.error);
     }
+    const salesGuard = await guardRestrictedSalesAccess(req, auth.session, 'team_invites');
+    if (salesGuard) return salesGuard;
     const entCheck = await enforceEntitlement({
       organizationId: auth.session.organizationId,
       userId: auth.session.user.id,
@@ -140,6 +143,8 @@ export async function DELETE(req: NextRequest) {
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, auth.status === 403 ? 'FORBIDDEN' : 'UNAUTHORIZED', auth.error);
     }
+    const salesGuard = await guardRestrictedSalesAccess(req, auth.session, 'team_invites');
+    if (salesGuard) return salesGuard;
     const entCheck = await enforceEntitlement({
       organizationId: auth.session.organizationId,
       userId: auth.session.user.id,

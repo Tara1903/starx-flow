@@ -14,6 +14,7 @@ import {
 } from '@/lib/meta/windowStatus';
 import { isValidUuid, resolveValidOrganizationId } from '@/lib/crm/organizationHelper';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -166,6 +167,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       useHumanAgentTag = false,
       role: requestedRole,
     } = body;
+
+    const msgGuard = await guardRestrictedSalesAccess(
+      req,
+      auth.session,
+      isInternal === true ? 'proposals' : 'outbound_messaging'
+    );
+    if (msgGuard) return msgGuard;
 
     const channelLower = String(access.conversation?.channel || '').toLowerCase();
     if (useHumanAgentTag) {

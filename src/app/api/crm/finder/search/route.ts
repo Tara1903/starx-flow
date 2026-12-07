@@ -7,6 +7,7 @@ import { ReceptionistJobScheduler } from '@/lib/jobs/receptionistJobScheduler';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { extractIdempotencyKey } from '@/lib/idempotency';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
 const RequestSchema = FinderSearchSchema.extend({ scheduledFor: z.iso.datetime({ offset: true }).optional() });
 
@@ -17,13 +18,15 @@ async function authenticateWorkspace(req: NextRequest) {
   if (!memberships?.some((membership) => membership.organization_id === organizationId)) {
     return { error: apiErrorResponse(403, 'WORKSPACE_REQUIRED', 'Select a workspace to use Lead Finder.') };
   }
-  return { organizationId, userId: user.id };
+  return { organizationId, userId: user.id, session: auth.session };
 }
 
 export async function GET(req: NextRequest) {
   try {
     const auth = await authenticateWorkspace(req);
     if (auth.error) return auth.error;
+    const salesGuard = await guardRestrictedSalesAccess(req, auth.session!, 'routine_crm');
+    if (salesGuard) return salesGuard;
     const jobId = req.nextUrl.searchParams.get('job');
     let query = supabaseAdmin.from('receptionist_jobs')
       .select(jobId ? 'id,status,scheduled_for,last_error,payload' : 'id,status,scheduled_for,last_error')
@@ -46,6 +49,8 @@ export async function POST(req: NextRequest) {
   try {
     const auth = await authenticateWorkspace(req);
     if (auth.error) return auth.error;
+    const salesGuard = await guardRestrictedSalesAccess(req, auth.session!, 'routine_crm');
+    if (salesGuard) return salesGuard;
     const body = await req.json().catch(() => null);
     const parsed = RequestSchema.safeParse(body);
     if (!parsed.success) return zodValidationError(parsed.error, 'Invalid Lead Finder search');

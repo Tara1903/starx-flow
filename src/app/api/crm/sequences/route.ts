@@ -4,6 +4,7 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { CrmSequenceService } from '@/lib/crm/sequenceService';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
 const SequenceStepSchema = z.object({
   dayOffset: z.number().int().min(0).max(90),
@@ -62,6 +63,8 @@ export async function POST(req: NextRequest) {
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
+    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'sequence_execution');
+    if (restrictedDenial) return restrictedDenial;
 
     const body = await req.json().catch(() => null);
     const parsed = CreateSequenceSchema.safeParse(body);
@@ -99,6 +102,8 @@ export async function PATCH(req: NextRequest) {
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
+    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'sequence_execution');
+    if (restrictedDenial) return restrictedDenial;
 
     const body = await req.json().catch(() => null);
     const parsed = PatchSequenceSchema.safeParse(body);
@@ -214,6 +219,8 @@ export async function DELETE(req: NextRequest) {
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
+    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'sequence_execution');
+    if (restrictedDenial) return restrictedDenial;
 
     const id = req.nextUrl.searchParams.get('id');
     if (!id || !z.string().uuid().safeParse(id).success) {

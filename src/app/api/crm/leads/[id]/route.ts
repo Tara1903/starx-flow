@@ -5,6 +5,7 @@ import { CrmService, mapStageToLeadStatus } from '@/lib/crm/crmService';
 import { isAssignableCrmOwner, leadWorkspaceFilter } from '@/lib/crm/leadScope';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
 const PatchLeadSchema = z.object({
   name: z.string().trim().min(1).max(140).optional(),
@@ -32,6 +33,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
+    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'routine_crm');
+    if (restrictedDenial) return restrictedDenial;
 
     const { id } = await params;
     if (!z.string().uuid().safeParse(id).success) {
@@ -130,6 +133,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
+    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'routine_crm');
+    if (restrictedDenial) return restrictedDenial;
 
     const { id } = await params;
     if (!z.string().uuid().safeParse(id).success) {

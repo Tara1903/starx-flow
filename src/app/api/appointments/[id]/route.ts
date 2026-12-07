@@ -5,6 +5,7 @@ import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { CalendarSyncService } from '@/lib/integrations/calendar/calendarSyncService';
 import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
 const StatusChange = z.object({
   status: z.enum(['scheduled', 'confirmed', 'completed', 'cancelled', 'no_show']),
@@ -16,6 +17,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, auth.status === 401 ? 'UNAUTHORIZED' : 'FORBIDDEN', auth.error);
     }
+    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'calendar_writes');
+    if (restrictedDenial) return restrictedDenial;
     if (!isSupabaseAdminConfigured) {
       return apiErrorResponse(503, 'CALENDAR_UNAVAILABLE', 'The workspace calendar is unavailable.');
     }

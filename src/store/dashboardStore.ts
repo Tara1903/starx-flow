@@ -10,7 +10,7 @@ const inFlightMessageSends = new Set<string>();
 const dashboardSections = [
   'overview', 'conversations', 'crm', 'calendar', 'orders', 'knowledge', 'tasks',
   'team', 'workflows', 'playground', 'analytics', 'channels', 'settings',
-  'workflow_editor', 'agents', 'voice', 'os',
+  'workflow_editor', 'agents', 'voice', 'os', 'sales',
 ] as const;
 export type DashboardSection = typeof dashboardSections[number];
 
