@@ -33,7 +33,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
-    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'destructive_crm');
+    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'routine_crm');
     if (restrictedDenial) return restrictedDenial;
 
     const { id } = await params;
