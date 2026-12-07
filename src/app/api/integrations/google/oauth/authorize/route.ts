@@ -2,12 +2,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { GoogleCalendarAdapter } from '@/lib/integrations/calendar/googleCalendarAdapter';
 import { OAuthStateManager } from '@/lib/security/oauthState';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
 export async function GET(req: NextRequest) {
   const auth = await authenticateStaffRequest(req);
   if (!auth.authenticated) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
+  const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'calendar_writes');
+  if (restrictedDenial) return restrictedDenial;
 
   const { organizationId, user } = auth.session;
   const adapter = new GoogleCalendarAdapter();

@@ -5,6 +5,7 @@ import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/l
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
 import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
 const CreateTask = z.object({
   title: z.string().trim().min(1).max(180),
@@ -21,6 +22,8 @@ const noStore = { 'Cache-Control': 'private, no-store' };
 export async function GET(req: NextRequest) {
   const auth = await authenticateStaffRequest(req);
   if (!auth.authenticated) return apiErrorResponse(auth.status, 'TASK_ACCESS_DENIED', auth.error);
+  const salesGuard = await guardRestrictedSalesAccess(req, auth.session, 'routine_crm');
+  if (salesGuard) return salesGuard;
   if (!isSupabaseAdminConfigured) return apiErrorResponse(503, 'TASKS_UNAVAILABLE', 'Task storage is unavailable.');
 
   const { organizationId, user } = auth.session;
@@ -63,6 +66,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const auth = await authenticateStaffRequest(req);
   if (!auth.authenticated) return apiErrorResponse(auth.status, 'TASK_ACCESS_DENIED', auth.error);
+  const salesGuard = await guardRestrictedSalesAccess(req, auth.session, 'routine_crm');
+  if (salesGuard) return salesGuard;
   if (!isSupabaseAdminConfigured) return apiErrorResponse(503, 'TASKS_UNAVAILABLE', 'Task storage is unavailable.');
   const parsed = CreateTask.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return zodValidationError(parsed.error, 'Invalid task');

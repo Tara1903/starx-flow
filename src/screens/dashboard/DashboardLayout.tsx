@@ -37,6 +37,7 @@ const TasksSection = React.lazy(() => import("./TasksSection").then(m => ({ defa
 const TeamSection = React.lazy(() => import("./TeamSection").then(m => ({ default: m.TeamSection })));
 const OrdersSection = React.lazy(() => import("./OrdersSection").then(m => ({ default: m.OrdersSection })));
 const KnowledgeSection = React.lazy(() => import("./KnowledgeSection").then(m => ({ default: m.KnowledgeSection })));
+const SalesOpsSection = React.lazy(() => import("./SalesOpsSection").then(m => ({ default: m.SalesOpsSection })));
 
 export function DashboardLayout({ canManageBilling }: { canManageBilling?: boolean } = {}) {
   const prefersReduced = useReducedMotion();
@@ -123,6 +124,8 @@ export function DashboardLayout({ canManageBilling }: { canManageBilling?: boole
         return <VoiceSection />;
       case "os":
         return <BusinessOSSection />;
+      case "sales":
+        return <SalesOpsSection />;
       default:
         return (
           <OverviewSection

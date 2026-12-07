@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { InstagramAdapter } from '@/lib/integrations/instagram/instagramAdapter';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
 export async function POST(req: NextRequest) {
   const auth = await authenticateStaffRequest(req);
@@ -9,6 +10,8 @@ export async function POST(req: NextRequest) {
   }
 
   const { organizationId } = auth.session;
+  const salesGuard = await guardRestrictedSalesAccess(req, auth.session, 'outbound_messaging');
+  if (salesGuard) return salesGuard;
   const body = await req.json().catch(() => ({}));
 
   const { recipientIgsid, text, messageTag, isInternal, role } = body;

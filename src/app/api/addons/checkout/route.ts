@@ -6,6 +6,7 @@ import { quoteAddonCart } from '@/lib/entitlements/upgradeRecommender';
 import { isCreemHostedUrl, resolveCreemConfig } from '@/lib/billing/creemClient';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { normalizeBillingCycle } from '@/lib/plans';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
 export async function POST(request: Request) {
   try {
@@ -15,6 +16,8 @@ export async function POST(request: Request) {
     }
 
     const { user, organizationId, role } = auth.session;
+    const salesGuard = await guardRestrictedSalesAccess(request, auth.session, 'billing_checkout');
+    if (salesGuard) return salesGuard;
     if (role !== 'owner' || organizationId === user.id) {
       return NextResponse.json(
         { error: 'A workspace owner must select a verified workspace for add-on checkout.' },

@@ -23,6 +23,7 @@ import {
   LogOut,
   ShoppingBag,
   BookOpen,
+  ShieldCheck,
 } from "lucide-react";
 import { useDashboardStore, type DashboardSection } from "../../store/dashboardStore";
 import { useAuthStore } from "../../store/authStore";
@@ -123,6 +124,11 @@ const SECTION_META: Record<
     title: "Business OS",
     subtitle: "Goals, operating rules, and autonomous loop logs",
     icon: Cpu,
+  },
+  sales: {
+    title: "Sales Operations",
+    subtitle: "Staging review queue, Founding 100 governance, and audit logs",
+    icon: ShieldCheck,
   },
 };
 

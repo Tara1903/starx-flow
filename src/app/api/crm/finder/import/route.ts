@@ -5,6 +5,7 @@ import { LeadFinderService } from '@/lib/crm/leadFinder';
 import { CrmSequenceService } from '@/lib/crm/sequenceService';
 import { extractIdempotencyKey } from '@/lib/idempotency';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
 const CandidateSchema = z.object({
   externalId: z.string().trim().min(1).max(160),
@@ -48,6 +49,9 @@ export async function POST(req: NextRequest) {
     if (!auth.session.memberships?.some((membership) => membership.organization_id === auth.session.organizationId)) {
       return apiErrorResponse(403, 'WORKSPACE_REQUIRED', 'Select a workspace before importing prospects.');
     }
+
+    const salesGuard = await guardRestrictedSalesAccess(req, auth.session, 'routine_crm');
+    if (salesGuard) return salesGuard;
 
     const body = await req.json().catch(() => null);
     const parsed = ImportFinderSchema.safeParse(body);

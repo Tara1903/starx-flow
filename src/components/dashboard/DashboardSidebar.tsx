@@ -19,6 +19,7 @@ import {
   Bot,
   Phone,
   Cpu,
+  ShieldCheck,
 } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
 import { useDashboardStore, type DashboardSection } from "../../store/dashboardStore";
@@ -161,6 +162,7 @@ export function DashboardSidebar() {
       items: [
         { id: "knowledge", label: "Knowledge", icon: BookOpen, group: "ops" },
         { id: "tasks", label: "Tasks", icon: CheckSquare, group: "ops" },
+        { id: "sales", label: "Sales Ops", icon: ShieldCheck, badge: "Staging", group: "ops" },
         { id: "team", label: "Team", icon: Contact, group: "ops" },
         { id: "analytics", label: "Analytics", icon: BarChart3, group: "ops" },
         {

@@ -3,6 +3,7 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { CalendarSyncService } from '@/lib/integrations/calendar/calendarSyncService';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { z } from 'zod';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
 function serializeConnections(
   connections: Awaited<ReturnType<typeof CalendarSyncService.getActiveConnections>>,
@@ -57,6 +58,11 @@ export async function POST(req: NextRequest) {
 
   const { organizationId } = auth.session;
   const body = await req.json().catch(() => ({}));
+
+  if (body.action === 'sync_external' || body.action === 'select_calendar' || body.action === 'sync_appointment' || body.action === 'cancel_appointment') {
+    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'calendar_writes');
+    if (restrictedDenial) return restrictedDenial;
+  }
 
   if (body.action === 'list_events' || body.action === 'sync_external') {
     const timeMin = typeof body.timeMin === 'string' ? body.timeMin : undefined;

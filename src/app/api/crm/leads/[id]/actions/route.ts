@@ -8,6 +8,7 @@ import { reserveAppointment } from '@/lib/booking/appointmentReservation';
 import { leadWorkspaceFilter } from '@/lib/crm/leadScope';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
 const LeadActionSchema = z.discriminatedUnion('action', [
   z.object({
@@ -141,6 +142,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
 
     if (payload.action === 'create_booking') {
+      const bookingGuard = await guardRestrictedSalesAccess(req, auth.session, 'calendar_writes');
+      if (bookingGuard) return bookingGuard;
       if (new Date(payload.endTime).getTime() <= new Date(payload.startTime).getTime()) {
         return apiErrorResponse(422, 'VALIDATION_ERROR', 'Booking endTime must be after startTime');
       }
@@ -177,6 +180,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
 
     if (payload.action === 'send_message') {
+      const msgGuard = await guardRestrictedSalesAccess(req, auth.session, 'outbound_messaging');
+      if (msgGuard) return msgGuard;
       const recipient =
         payload.channel === 'Email'
           ? lead.email

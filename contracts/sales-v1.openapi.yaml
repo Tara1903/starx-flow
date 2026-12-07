@@ -1,0 +1,312 @@
+openapi: 3.1.0
+info:
+  title: StarX Flow Sales Operations & Founding 100 API
+  version: 1.0.0
+  description: >
+    Transport-independent REST contract for StarX Flow Sales Operations (staging and controlled production rollout).
+    Enforces workspace isolation, restricted capability profiles, optimistic lead concurrency control,
+    human-in-the-loop proposal review queues, durable idempotency, and Founding 100 capacity guarantees.
+servers:
+  - url: /api/sales/v1
+    description: Workspace Sales API v1
+security:
+  - BearerAuth: []
+  - CookieSession: []
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Scoped OAuth access token (sxf_mcp_...) or workspace staff bearer token
+    CookieSession:
+      type: apiKey
+      in: cookie
+      name: sb-access-token
+  schemas:
+    ErrorEnvelope:
+      type: object
+      additionalProperties: false
+      required: [ok, error, request_id]
+      properties:
+        ok: { const: false }
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message, retryable]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            retryable: { type: boolean }
+        request_id: { type: string }
+    LeadProjection:
+      type: object
+      additionalProperties: false
+      required:
+        - lead_id
+        - display_name
+        - stage
+        - version
+        - contactability
+        - qualification_score
+        - updated_at
+      properties:
+        lead_id: { type: string, format: uuid }
+        business_id: { type: [string, 'null'], format: uuid }
+        display_name: { type: string }
+        company_name: { type: [string, 'null'] }
+        company_domain: { type: [string, 'null'] }
+        stage: { type: string, enum: [new, contacted, qualified, converted, lost] }
+        version: { type: integer, minimum: 1 }
+        contactability: { type: string, enum: [contactable, replied_stop, suppressed, bounced, unsubscribed] }
+        suppression_reason: { type: [string, 'null'] }
+        qualification_score: { type: integer, minimum: 0, maximum: 100 }
+        qualification_note: { type: [string, 'null'] }
+        source_ref: { type: [string, 'null'] }
+        next_follow_up_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: string, format: date-time }
+    ProposalBatchRequest:
+      type: object
+      additionalProperties: false
+      required: [schema, snapshot_id, proposals]
+      properties:
+        schema: { const: sales-proposals.v1 }
+        snapshot_id: { type: string, format: uuid }
+        source_mode: { type: string, enum: [browser, api, manual_import, mcp] }
+        proposals:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { type: object }
+    OfferPreviewRequest:
+      type: object
+      additionalProperties: false
+      required: [business_id, lead_id, tier, interval]
+      properties:
+        business_id: { type: string, format: uuid }
+        lead_id: { type: string, format: uuid }
+        tier: { type: string, enum: [single_platform, starter, growth, pro] }
+        interval: { type: string, enum: [monthly, annual] }
+        selected_platform: { type: string, enum: [whatsapp, instagram, messenger, email, web_chat] }
+        monthly_discount_bps: { type: integer, minimum: 0, maximum: 2000 }
+        addon_ids: { type: array, items: { type: string }, maxItems: 5 }
+        coupon_code: { type: string, maxLength: 64 }
+paths:
+  /capabilities:
+    get:
+      operationId: getSalesCapabilities
+      summary: Inspect caller role, capability flags, scopes, and staging workspace policy
+      responses:
+        '200': { description: Capability profile resolved }
+  /leads:
+    get:
+      operationId: listSalesLeads
+      summary: Paginated minimal lead projections for active workspace
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: stage
+          in: query
+          schema: { type: string, enum: [new, contacted, qualified, converted, lost] }
+        - name: business_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+      responses:
+        '200': { description: Lead list }
+    post:
+      operationId: createSalesLead
+      summary: Direct lead creation (blocked for restricted sales_proposer profile)
+      responses:
+        '201': { description: Lead created }
+        '403': { description: Capability denied }
+  /leads/{id}:
+    patch:
+      operationId: patchSalesLead
+      summary: Optimistically locked lead update requiring If-Match or body.version
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Lead updated }
+        '409': { description: Stale version or missing conversion evidence }
+  /leads/{id}/timeline:
+    get:
+      operationId: getLeadTimeline
+      summary: Bounded lead activity timeline
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Timeline activities }
+  /leads/{id}/activities:
+    post:
+      operationId: appendLeadActivity
+      summary: Append immutable sales note or demo outcome directly
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '201': { description: Activity appended }
+  /follow-ups:
+    get:
+      operationId: listFollowUps
+      summary: List follow-up tasks in workspace
+      responses:
+        '200': { description: Follow-up tasks }
+    post:
+      operationId: createFollowUp
+      summary: Create follow-up task (blocked on suppressed leads)
+      responses:
+        '201': { description: Follow-up created }
+        '409': { description: Suppressed lead blocked }
+  /snapshots/export:
+    post:
+      operationId: exportSalesSnapshot
+      summary: Export bounded sales-snapshot.v1 JSON payload (24h expiry)
+      responses:
+        '200': { description: Snapshot exported }
+  /review-batches:
+    get:
+      operationId: listReviewBatches
+      summary: List proposal review batches
+      responses:
+        '200': { description: Review batches }
+    post:
+      operationId: createReviewBatch
+      summary: Submit sales-proposals.v1 draft batch into human review queue (zero live CRM mutations)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProposalBatchRequest' }
+      responses:
+        '201': { description: Proposal batch queued }
+        '413': { description: Exceeds 1 MiB ceiling }
+  /review-batches/{id}:
+    get:
+      operationId: getReviewBatch
+      summary: Fetch one review batch with item diffs and conflicts
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Review batch details }
+  /review-batches/{id}/apply:
+    post:
+      operationId: applyReviewBatch
+      summary: Human owner/editor applies selected review batch proposals atomically
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Proposals applied / conflicts reported }
+        '403': { description: Restricted proposer cannot apply }
+  /campaigns/founding-100:
+    get:
+      operationId: getFounding100Campaign
+      summary: Read Founding 100 campaign state and remaining slots
+      responses:
+        '200': { description: Campaign metrics and policy caps }
+  /offers/preview:
+    post:
+      operationId: previewFounding100Offer
+      summary: Non-binding Founding 100 pricing, cap, and eligibility preview
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfferPreviewRequest' }
+      responses:
+        '200': { description: Offer preview }
+  /offers/approvals:
+    post:
+      operationId: createOfferApproval
+      summary: Founder-only signed offer terms approval
+      responses:
+        '201': { description: Approval created }
+        '403': { description: Founder approval required }
+  /offers:
+    get:
+      operationId: listFounding100Offers
+      summary: List workspace Founding 100 offers
+      responses:
+        '200': { description: Offers list }
+    post:
+      operationId: issueFounding100Offer
+      summary: Reserve 1/100 capacity hold and generate provider discount code (founder-only)
+      responses:
+        '201': { description: Hold reserved }
+        '409': { description: Capacity full or duplicate claim }
+  /offers/{id}:
+    get:
+      operationId: getFounding100Offer
+      summary: Read single Founding 100 offer state
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Offer status }
+  /offers/{id}/checkout:
+    post:
+      operationId: createOfferCheckout
+      summary: Open isolated test-mode / authorized live Creem checkout for held offer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '201': { description: Checkout session created }
+  /offers/{id}/revoke:
+    post:
+      operationId: revokeFounding100Offer
+      summary: Revoke unredeemed hold (fails if remotely completed)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Offer revoked }
+  /reports/summary:
+    get:
+      operationId: getSalesReportSummary
+      summary: Bounded <= 90-day pipeline and Founding 100 metrics report
+      responses:
+        '200': { description: Report summary }
+  /governance:
+    get:
+      operationId: getSalesGovernance
+      summary: Read workspace policy, restricted profiles, and immutable audit entries
+      responses:
+        '200': { description: Governance state }
+    post:
+      operationId: mutateSalesGovernance
+      summary: Toggle emergency kill switch, update staging flags, configure restricted profiles, or reconcile holds
+      responses:
+        '200': { description: Governance updated }
+  /webhooks/creem:
+    post:
+      operationId: receiveFounding100CreemWebhook
+      summary: Signed Creem webhook processor for Founding 100 fulfillment and refunds
+      responses:
+        '200': { description: Webhook processed or deduplicated }
+        '403': { description: Invalid signature }

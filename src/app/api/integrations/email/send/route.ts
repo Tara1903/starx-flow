@@ -4,6 +4,7 @@ import { ResendEmailAdapter } from '@/lib/integrations/email/resendEmailAdapter'
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
 export async function POST(req: NextRequest) {
   const auth = await authenticateStaffRequest(req);
@@ -12,6 +13,8 @@ export async function POST(req: NextRequest) {
   }
 
   const { organizationId } = auth.session;
+  const salesGuard = await guardRestrictedSalesAccess(req, auth.session, 'outbound_messaging');
+  if (salesGuard) return salesGuard;
   if (!isSupabaseAdminConfigured || !isValidUuid(organizationId)) {
     return NextResponse.json({ error: 'Email delivery is unavailable' }, { status: 503 });
   }
