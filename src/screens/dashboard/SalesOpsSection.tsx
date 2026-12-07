@@ -410,7 +410,7 @@ export function SalesOpsSection() {
               <ShieldCheck className="h-4 w-4" />
               <span>Sales Operations &amp; Founding 100 Console</span>
               <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] text-amber-300 border border-amber-500/30">
-                {caps?.environment?.toUpperCase() || "STAGING"} ISOLATED
+                {caps?.environment === "production" ? "PRODUCTION · INTERNAL" : "STAGING ISOLATED"}
               </span>
             </div>
             <h1 className="mt-1 text-2xl font-bold tracking-tight">

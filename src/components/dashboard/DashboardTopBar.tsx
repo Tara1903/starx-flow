@@ -127,7 +127,7 @@ const SECTION_META: Record<
   },
   sales: {
     title: "Sales Operations",
-    subtitle: "Staging review queue, Founding 100 governance, and audit logs",
+    subtitle: "Internal review queue, Founding 100 governance, and audit logs",
     icon: ShieldCheck,
   },
 };

@@ -1581,19 +1581,23 @@ export async function mutateSalesGovernance(actor: ResolvedSalesActor, rawBody: 
   const now = new Date().toISOString();
 
   if (input.action === 'toggle_kill_switch') {
+    const cur = await loadWorkspaceSalesPolicy(actor.organizationId);
     if (isSupabaseAdminConfigured) {
       await supabaseAdmin.from('sales_workspace_policies').upsert({
         organization_id: actor.organizationId,
-        environment: 'staging',
-        allow_external_actions: false,
-        founding100_live: false,
-        checkout_live: false,
+        environment: cur.environment,
+        allow_external_actions: cur.allowExternalActions,
+        founding100_live: cur.founding100Live,
+        checkout_live: cur.checkoutLive,
         emergency_kill_switch: input.engaged,
+        autonomous_routine_crm: cur.autonomousRoutineCrm,
+        max_discount_bps: cur.maxDiscountBps,
+        default_daily_action_limit: cur.defaultDailyActionLimit,
+        policy_metadata: { internal_sales_ops_enabled: Boolean(cur.internalSalesOpsEnabled) },
         updated_by: actor.userId,
         updated_at: now,
       });
     } else {
-      const cur = await loadWorkspaceSalesPolicy(actor.organizationId);
       setInMemoryWorkspacePolicy({ ...cur, emergencyKillSwitch: input.engaged });
     }
     await recordSalesAudit({
@@ -1630,6 +1634,7 @@ export async function mutateSalesGovernance(actor: ResolvedSalesActor, rawBody: 
         autonomous_routine_crm: next.autonomousRoutineCrm,
         max_discount_bps: next.maxDiscountBps,
         default_daily_action_limit: next.defaultDailyActionLimit,
+        policy_metadata: { internal_sales_ops_enabled: Boolean(cur.internalSalesOpsEnabled) },
         updated_by: actor.userId,
         updated_at: now,
       });

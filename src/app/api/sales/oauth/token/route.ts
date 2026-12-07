@@ -3,6 +3,12 @@ import { exchangeOAuthAuthorizationCode } from '@/lib/sales/oauthServer';
 import { SalesApiError } from '@/lib/sales/salesApiService';
 
 export async function POST(req: NextRequest) {
+  if (process.env.SALES_MCP_ENABLED !== 'true' && process.env.NODE_ENV !== 'test') {
+    return NextResponse.json(
+      { error: 'temporarily_unavailable', error_description: 'Custom MCP OAuth token exchange is currently disabled.' },
+      { status: 503 }
+    );
+  }
   try {
     const contentType = req.headers.get('content-type') || '';
     let params: Record<string, string> = {};

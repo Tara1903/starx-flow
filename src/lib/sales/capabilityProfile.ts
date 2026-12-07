@@ -42,6 +42,7 @@ export type RestrictedCapabilityKey =
 export interface SalesWorkspacePolicy {
   organizationId: string;
   environment: 'staging' | 'production';
+  internalSalesOpsEnabled?: boolean;
   allowExternalActions: boolean;
   founding100Live: boolean;
   checkoutLive: boolean;
@@ -287,10 +288,10 @@ function computePermissionsForActor(params: {
       sequence_execution: !isKilled,
       calendar_writes: !isKilled,
       offer_preview: true,
-      offer_approval: isFounderOrAdmin && !isKilled,
+      offer_approval: isFounderOrAdmin && !isKilled && (policy.environment === 'staging' || policy.founding100Live),
       offer_issuance: isFounderOrAdmin && !isKilled && (policy.environment === 'staging' || policy.founding100Live),
       offer_revoke: isFounderOrAdmin && !isKilled,
-      billing_checkout: staffRole === 'owner' && !isKilled && (policy.environment === 'staging' || policy.checkoutLive),
+      billing_checkout: staffRole === 'owner' && !isKilled && (policy.environment === 'staging' || (policy.founding100Live && policy.checkoutLive)),
       team_invites: isFounderOrAdmin && !isKilled,
       report_read: true,
     };
@@ -351,10 +352,10 @@ function computePermissionsForActor(params: {
     sequence_execution: externalAllowed && profile.allowSequenceExecution,
     calendar_writes: externalAllowed && profile.allowCalendarWrites,
     offer_preview: profile.isActive && profile.allowOfferPreview,
-    offer_approval: active && isFounderProfile && profile.allowOfferApproval,
+    offer_approval: active && isFounderProfile && profile.allowOfferApproval && (policy.environment === 'staging' || policy.founding100Live),
     offer_issuance: active && isFounderProfile && profile.allowOfferIssuance && (policy.environment === 'staging' || policy.founding100Live),
     offer_revoke: active && isFounderProfile && profile.allowOfferApproval,
-    billing_checkout: active && isFounderProfile && profile.allowBillingCheckout && (policy.environment === 'staging' || policy.checkoutLive),
+    billing_checkout: active && isFounderProfile && profile.allowBillingCheckout && (policy.environment === 'staging' || (policy.founding100Live && policy.checkoutLive)),
     team_invites: externalAllowed && isFounderProfile && profile.allowTeamInvites,
     report_read: profile.isActive && profile.allowCrmRead,
   };
@@ -399,9 +400,11 @@ export async function loadWorkspaceSalesPolicy(organizationId: string): Promise<
         .maybeSingle();
 
       if (data) {
+        const meta = (data.policy_metadata && typeof data.policy_metadata === 'object' ? data.policy_metadata : {}) as Record<string, unknown>;
         return {
           organizationId: data.organization_id,
           environment: data.environment === 'production' ? 'production' : 'staging',
+          internalSalesOpsEnabled: Boolean(meta.internal_sales_ops_enabled),
           allowExternalActions: Boolean(data.allow_external_actions),
           founding100Live: Boolean(data.founding100_live),
           checkoutLive: Boolean(data.checkout_live),
@@ -763,6 +766,37 @@ export async function authenticateSalesRequest(
     loadWorkspaceSalesPolicy(organizationId),
     loadRestrictedSalesProfile(organizationId, user.id),
   ]);
+
+  const allowEnvIds = (process.env.INTERNAL_SALES_WORKSPACE_IDS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const internalWorkspaceAuthorized =
+    !isSupabaseAdminConfigured ||
+    process.env.NODE_ENV === 'test' ||
+    Boolean(policy.internalSalesOpsEnabled) ||
+    allowEnvIds.includes(organizationId);
+
+  if (!internalWorkspaceAuthorized) {
+    await recordSalesAudit({
+      organizationId,
+      actorId: user.id,
+      actorProfile: restrictedProfile?.profileRole || role,
+      action: 'sales.workspace.denied',
+      resourceType: 'sales_api',
+      requestId,
+      permissionChecked: 'internal_sales_workspace',
+      outcome: 'denied',
+      details: { reason: 'NOT_INTERNAL_SALES_WORKSPACE' },
+    });
+    return {
+      ok: false,
+      status: 403,
+      code: 'INTERNAL_SALES_WORKSPACE_REQUIRED',
+      message: 'Sales Operations is restricted to authorized internal StarX Flow company workspaces.',
+      requestId,
+    };
+  }
 
   const computed = computePermissionsForActor({
     staffRole: role,

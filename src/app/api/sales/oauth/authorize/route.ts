@@ -9,6 +9,12 @@ import {
 } from '@/lib/sales/oauthServer';
 
 export async function GET(req: NextRequest) {
+  if (process.env.SALES_MCP_ENABLED !== 'true' && process.env.NODE_ENV !== 'test') {
+    return NextResponse.json(
+      { error: 'temporarily_unavailable', error_description: 'Custom MCP OAuth authorization is currently disabled.' },
+      { status: 503 }
+    );
+  }
   const auth = await authenticateStaffRequest(req);
   if (!auth.authenticated) {
     return NextResponse.json({ error: 'login_required', error_description: auth.error }, { status: 401 });

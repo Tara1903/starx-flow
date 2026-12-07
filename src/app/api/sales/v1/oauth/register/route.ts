@@ -3,6 +3,12 @@ import { registerSalesOAuthClient } from '@/lib/sales/oauthServer';
 import { SalesApiError } from '@/lib/sales/salesApiService';
 
 export async function POST(req: NextRequest) {
+  if (process.env.SALES_MCP_ENABLED !== 'true' && process.env.NODE_ENV !== 'test') {
+    return NextResponse.json(
+      { error: 'temporarily_unavailable', error_description: 'Custom MCP OAuth registration is currently disabled.' },
+      { status: 503 }
+    );
+  }
   try {
     const body = await req.json().catch(() => null);
     const client = await registerSalesOAuthClient(req.nextUrl.origin, body);

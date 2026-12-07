@@ -5,6 +5,12 @@ import { expectedMcpResourceUri } from '@/lib/sales/oauthServer';
 import { SalesApiError } from '@/lib/sales/salesApiService';
 
 export async function POST(req: NextRequest) {
+  if (process.env.SALES_MCP_ENABLED !== 'true' && process.env.NODE_ENV !== 'test') {
+    return NextResponse.json(
+      { jsonrpc: '2.0', error: { code: -32001, message: 'Custom MCP connector is disabled pending confirmation.' } },
+      { status: 503 }
+    );
+  }
   const resourceUri = expectedMcpResourceUri(req.nextUrl.origin);
 
   // Reject query-string tokens strictly per OAuth 2.1 / MCP security best practices
