@@ -3,6 +3,7 @@ import robots from '../src/app/robots';
 import { SEO_CONFIG, PAGE_META } from '../src/lib/seoConfig';
 import { organizationSchema, websiteSchema, softwareApplicationSchema, productSchema } from '../src/components/seo/SchemaMarkup';
 import { CANONICAL_PLANS } from '../src/lib/plans';
+import { SUPPORT_EMAIL } from '../src/lib/support';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -111,26 +112,38 @@ async function runSeoGovernanceTests() {
     Array.isArray(r.userAgent) && r.userAgent.includes('OAI-SearchBot')
   );
   assert(
-    aiSearchRule !== undefined,
-    'Dedicated AI search retrieval crawler rule exists for OAI-SearchBot & PerplexityBot'
+    aiSearchRule !== undefined &&
+      Array.isArray(aiSearchRule.allow) &&
+      aiSearchRule.allow.includes('/llms.txt') &&
+      aiSearchRule.allow.includes('/llms-full.txt'),
+    'Dedicated AI search retrieval crawler rule allows OAI-SearchBot & PerplexityBot access to /llms.txt and /llms-full.txt'
   );
 
-  // Domain D: llms.txt Consistency & Semantic Accuracy
+  // Domain D: llms.txt & llms-full.txt Consistency & Semantic Accuracy
   console.log('\n--- Domain D: llms.txt Consistency & Semantic Accuracy ---');
   const llmsPath = path.join(process.cwd(), 'public', 'llms.txt');
+  const llmsFullPath = path.join(process.cwd(), 'public', 'llms-full.txt');
   assert(fs.existsSync(llmsPath), 'public/llms.txt file exists on disk');
+  assert(fs.existsSync(llmsFullPath), 'public/llms-full.txt file exists on disk');
 
   const llmsContent = fs.readFileSync(llmsPath, 'utf8');
+  const llmsFullContent = fs.readFileSync(llmsFullPath, 'utf8');
   assert(
-    llmsContent.includes('https://starx-flow.runs-on.dev'),
-    'llms.txt references canonical production domain'
+    llmsContent.includes('https://starx-flow.runs-on.dev') && llmsFullContent.includes('https://starx-flow.runs-on.dev'),
+    'llms.txt and llms-full.txt reference canonical production domain'
   );
   assert(
-    [CANONICAL_PLANS.starter, CANONICAL_PLANS.growth, CANONICAL_PLANS.pro].every(
+    [CANONICAL_PLANS.single_platform, CANONICAL_PLANS.starter, CANONICAL_PLANS.growth, CANONICAL_PLANS.pro].every(
       ({ name, price, annualPrice }) =>
-        llmsContent.includes(`**${name}** ($${price}/mo or $${annualPrice}/yr)`)
+        llmsContent.includes(`**${name}** ($${price}/mo or $${annualPrice}/yr)`) &&
+        llmsFullContent.includes(`$${price}/month`)
     ),
-    'llms.txt documents the active Creem monthly & annual plan names and prices'
+    'llms.txt and llms-full.txt document all 4 active Creem monthly & annual plans ($19/$29/$59/$99)'
+  );
+  assert(
+    llmsContent.includes('Tara Singh') && llmsContent.includes('business.starxflow@gmail.com') &&
+      llmsFullContent.includes('Tara Singh') && llmsFullContent.includes('business.starxflow@gmail.com'),
+    'llms.txt and llms-full.txt publish authoritative founder (Tara Singh) and business email'
   );
   assert(
     llmsContent.includes('Creem') && llmsContent.includes('Merchant of Record'),
@@ -179,8 +192,16 @@ async function runSeoGovernanceTests() {
     'Organization schema contains accurate name, type, and canonical URL'
   );
   assert(
-    (org as any).email === 'starx-flow@aisilalune.resend.app',
-    'Organization schema specifies official support email'
+    (org as any).email === 'business.starxflow@gmail.com' && SUPPORT_EMAIL === 'business.starxflow@gmail.com',
+    'Organization schema specifies authoritative business email (business.starxflow@gmail.com)'
+  );
+  assert(
+    (org as any).founder?.name === 'Tara Singh' && (org as any).areaServed === 'Global',
+    'Organization schema specifies founder (Tara Singh) and Global market'
+  );
+  assert(
+    !(org as any).address && !(org as any).parentOrganization && !(org as any).subOrganization,
+    'Organization schema contains no private address or incorrect parent/sub organization links'
   );
 
   const website = websiteSchema();
@@ -207,10 +228,12 @@ async function runSeoGovernanceTests() {
       product['@id'] === software['@id'] &&
       product.brand.name === org.name &&
       product.offers.seller['@id'] === org['@id'] &&
-      software.offers?.priceCurrency === CANONICAL_PLANS.starter.currency &&
-      software.offers.lowPrice === CANONICAL_PLANS.starter.price &&
-      software.offers.highPrice === CANONICAL_PLANS.pro.price,
-    'Software and product markup identify the same product, organization, and commercial plans'
+      software.offers?.priceCurrency === CANONICAL_PLANS.single_platform.currency &&
+      software.offers.lowPrice === CANONICAL_PLANS.single_platform.price &&
+      software.offers.highPrice === CANONICAL_PLANS.pro.price &&
+      software.offers.offerCount === 4 &&
+      product.offers.price === CANONICAL_PLANS.single_platform.price,
+    'Software and product markup identify StarX Flow, all 4 plans ($19-$99), and organization entity'
   );
 
   console.log('\n----------------------------------------------------------------');

@@ -3,7 +3,7 @@ package com.starxflow.shared.core
 object Constants {
     // StarX Flow production backend URL (Vercel canonical domain)
     const val DEFAULT_API_BASE_URL = "https://starx-flow.runs-on.dev"
-    const val SUPPORT_EMAIL = "starx-flow@aisilalune.resend.app"
+    const val SUPPORT_EMAIL = "business.starxflow@gmail.com"
     
     // Supabase Configuration (Anon Key only - Service Role is strictly prohibited in mobile client)
     const val SUPABASE_URL = "https://iotuxpcqewdzvqzncpad.supabase.co"

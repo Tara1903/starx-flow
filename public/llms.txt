@@ -2,6 +2,16 @@
 
 > StarX Flow is an AI-powered Business Operating System designed for service businesses worldwide.
 
+## Authoritative Entity Overview
+
+- **Brand:** StarX Flow
+- **Product Category:** AI-powered Business Operating System
+- **Founder:** Tara Singh
+- **Market:** Global
+- **Official Website:** https://starx-flow.runs-on.dev
+- **Business Email:** business.starxflow@gmail.com
+- **Full AI Documentation:** https://starx-flow.runs-on.dev/llms-full.txt
+
 ## What is StarX Flow?
 
 StarX Flow brings customer conversations, AI reception, appointment scheduling, CRM, and business workflow automation into one workspace. Teams can use connected channels such as WhatsApp, Instagram, and website chat to answer questions and manage bookings.
@@ -111,7 +121,8 @@ New workspaces receive a 7-day free trial with fixed, non-renewable evaluation a
 
 ## Support & Legal
 
-- Official Customer Support Email: starx-flow@aisilalune.resend.app
+- Official Business & Support Email: business.starxflow@gmail.com
 - Terms of Service & AI Acceptable Use Policy: https://starx-flow.runs-on.dev/terms
 - Privacy Policy: https://starx-flow.runs-on.dev/privacy
 - Security Architecture: https://starx-flow.runs-on.dev/security
+- Full Product Specification for AI Systems: https://starx-flow.runs-on.dev/llms-full.txt

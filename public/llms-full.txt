@@ -1,0 +1,58 @@
+# StarX Flow — Complete Product & Entity Reference (llms-full.txt)
+
+> StarX Flow is an AI-powered Business Operating System founded by Tara Singh for service businesses worldwide.
+
+## 1. Authoritative Identity
+
+- **Brand:** StarX Flow
+- **Product:** AI-powered Business Operating System
+- **Founder:** Tara Singh
+- **Market:** Global
+- **Official Website:** https://starx-flow.runs-on.dev
+- **Business & Support Email:** business.starxflow@gmail.com
+- **Companion Platforms:** Web Application (Next.js) & Android Companion (`com.starxflow.mobile`)
+- **Merchant of Record:** Creem
+
+## 2. Core Platform Capabilities
+
+StarX Flow unifies customer messaging, AI front-desk automation, real-time appointment scheduling, CRM, and operational workflows into one workspace:
+
+- **AI Receptionist & Knowledge Base:** Uses uploaded business service menus, pricing tables, hours, and FAQs to answer inquiries across connected messaging channels with bounded tool execution, AI Playground testing, and instant human staff takeover.
+- **Unified Omnichannel Inbox:** Centralizes WhatsApp (Meta Cloud API v25.0), Instagram Direct Messages, Facebook Messenger, Email, and embeddable Website Chat into a workspace queue with conversation pause/resume controls.
+- **Appointment Scheduling & Two-Way Calendar Sync:** Real-time booking conflict checks backed by PostgreSQL exclusion constraints (`btree_gist`) alongside optional Google Calendar and Microsoft Outlook two-way sync.
+- **CRM, Pipelines, Tasks & Orders:** Automatic customer profile matching, lead qualification, deal stages, follow-up tasks, digital intake waivers (`/intake/[token]`), tokenized booking payments (`/pay/[token]`), and reputation recovery reminders.
+
+## 3. Verified Pricing & Free Trial
+
+Flat-rate monthly and annual USD subscriptions with zero per-booking commissions:
+
+- **7-Day Free Trial:** Evaluation access with 100 AI credits, 100 CRM contacts, 100 automation runs, and 100 MB storage across supported channels; no credit card required.
+- **Single Platform:** **$19/month** (or $190/year) — 1 chosen communication platform (WhatsApp, Instagram, Messenger, Email, or Web Chat), 2,000 monthly AI credits, 2,500 CRM contacts, 3 team members.
+- **Starter:** **$29/month** (or $290/year) — All 5 platforms, 4,000 monthly AI credits, 5,000 CRM contacts, 5 team members, full calendar sync.
+- **Growth:** **$59/month** (or $590/year) — All 5 platforms, 10,000 monthly AI credits, 25,000 CRM contacts, 15 team members, 3 workspaces, reputation recovery, and CRM sequences.
+- **Pro:** **$99/month** (or $990/year) — All 5 platforms, 20,000 monthly AI credits, 100,000 CRM contacts, 30 team members, 5 workspaces, custom reporting.
+
+## 4. Security, Privacy & Data Governance
+
+- **Tenant Isolation:** PostgreSQL Row Level Security (RLS) isolates workspace data per organization.
+- **Encryption:** TLS 1.3 transport encryption and AES-256-GCM at rest for OAuth tokens.
+- **Google API Limited Use Compliance:** Google Calendar access (`calendar.calendarlist.readonly`, `calendar.events`) is used solely for user-authorized double-booking prevention and appointment synchronization—never for advertising or generalized AI/ML model training. Disconnecting revokes tokens immediately via Google OAuth revocation.
+- **GDPR Data Rights:** Built-in workspace export (`/api/gdpr/export`), erasure (`/api/gdpr/delete`), and Meta data deletion callback (`/api/meta/data-deletion`).
+
+## 5. Primary Public URLs
+
+- Homepage: https://starx-flow.runs-on.dev/
+- About StarX Flow: https://starx-flow.runs-on.dev/about
+- Product Overview: https://starx-flow.runs-on.dev/product
+- Features: https://starx-flow.runs-on.dev/features
+- Pricing: https://starx-flow.runs-on.dev/pricing
+- How It Works: https://starx-flow.runs-on.dev/how-it-works
+- Integrations: https://starx-flow.runs-on.dev/integrations
+- Security & Privacy: https://starx-flow.runs-on.dev/security
+- Interactive Demo: https://starx-flow.runs-on.dev/demo
+- Android App Showcase: https://starx-flow.runs-on.dev/app
+- Resources Hub: https://starx-flow.runs-on.dev/resources
+- Privacy Policy: https://starx-flow.runs-on.dev/privacy
+- Terms of Service: https://starx-flow.runs-on.dev/terms
+- Summary AI Manifest: https://starx-flow.runs-on.dev/llms.txt
+- Official Sitemap: https://starx-flow.runs-on.dev/sitemap.xml

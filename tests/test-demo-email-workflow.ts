@@ -122,13 +122,13 @@ async function runTests() {
 
     assert.deepEqual(confirmMail.to, ['alice@clinic.example']);
     assert.equal(confirmMail.from, 'StarX Flow <notifications@starx-flow.runs-on.dev>');
-    assert.equal(confirmMail.reply_to, 'starx-flow@aisilalune.resend.app');
+    assert.equal(confirmMail.reply_to, 'business.starxflow@gmail.com');
     assert.ok(confirmMail.html.includes(body1.referenceId));
     assert.ok(!confirmMail.html.includes('<script>alert(1)</script>'), 'Escapes XSS in confirmation HTML');
 
-    assert.deepEqual(internalMail.to, ['starx-flow@aisilalune.resend.app']);
+    assert.deepEqual(internalMail.to, ['business.starxflow@gmail.com']);
     assert.equal(internalMail.from, 'StarX Flow <notifications@starx-flow.runs-on.dev>');
-    assert.equal(internalMail.reply_to, 'starx-flow@aisilalune.resend.app');
+    assert.equal(internalMail.reply_to, 'business.starxflow@gmail.com');
     assert.ok(internalMail.html.includes(body1.referenceId));
     assert.ok(internalMail.html.includes('Emerald Care Clinic'));
 

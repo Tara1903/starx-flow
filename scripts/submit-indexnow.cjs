@@ -18,9 +18,13 @@ const URL_LIST = [
   `https://${HOST}/features`,
   `https://${HOST}/pricing`,
   `https://${HOST}/about`,
+  `https://${HOST}/demo`,
+  `https://${HOST}/app`,
   `https://${HOST}/resources`,
   `https://${HOST}/privacy`,
   `https://${HOST}/terms`,
+  `https://${HOST}/llms.txt`,
+  `https://${HOST}/llms-full.txt`,
   // Trust & Architecture
   `https://${HOST}/how-it-works`,
   `https://${HOST}/security`,
@@ -66,6 +70,9 @@ const URL_LIST = [
   `https://${HOST}/resources/articles/calendar-integration`,
   `https://${HOST}/resources/articles/clinic-receptionist`,
   `https://${HOST}/resources/articles/google-reviews-seo`,
+  `https://${HOST}/resources/articles/gym-onboarding`,
+  `https://${HOST}/resources/articles/spa-no-shows`,
+  `https://${HOST}/resources/articles/scaling-failures`,
 ];
 
 const payload = JSON.stringify({

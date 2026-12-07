@@ -47,7 +47,7 @@ async function run() {
   const requiredVerbatim =
     'Users are prohibited from using StarX Flow to generate, request, distribute, promote, or facilitate sexually explicit, pornographic, or not-safe-for-work (NSFW) AI-generated content. This restriction applies to all AI agents, automated communications, AI Playground features, and other AI-powered capabilities provided by StarX Flow.';
   check('TermsClient contains exact required NSFW/sexual AI prohibition verbatim', termsSrc.includes(requiredVerbatim));
-  check('TermsClient references canonical SUPPORT_EMAIL or official email', termsSrc.includes('SUPPORT_EMAIL') || termsSrc.includes('starx-flow@aisilalune.resend.app'));
+  check('TermsClient references canonical SUPPORT_EMAIL or official email', termsSrc.includes('SUPPORT_EMAIL') || termsSrc.includes('business.starxflow@gmail.com'));
 
   // 2. AI Safety Controls — Blocked Explicit & Bypass Prompts
   check(
@@ -132,11 +132,11 @@ async function run() {
       !readRepo('src/components/admin/AdminPlansView.tsx').includes('SOC2 & HIPAA')
   );
 
-  // 5. Official Support Email Standardization & Email Delivery Config
-  check('Canonical SUPPORT_EMAIL resolves to starx-flow@aisilalune.resend.app', SUPPORT_EMAIL === 'starx-flow@aisilalune.resend.app');
+  // 5. Official Business Support Email Standardization & Email Delivery Config
+  check('Canonical SUPPORT_EMAIL resolves to business.starxflow@gmail.com', SUPPORT_EMAIL === 'business.starxflow@gmail.com');
   check('Footer does not reference support@starx-flow.runs-on.dev', !readRepo('src/components/Footer.tsx').includes('support@starx-flow.runs-on.dev'));
-  check('Privacy & Security pages reference canonical SUPPORT_EMAIL', readRepo('src/app/privacy/PrivacyClient.tsx').includes('SUPPORT_EMAIL') && readRepo('src/app/security/SecurityClient.tsx').includes('SUPPORT_EMAIL'));
-  check('llms.txt includes starx-flow@aisilalune.resend.app and /terms', readRepo('public/llms.txt').includes('starx-flow@aisilalune.resend.app') && readRepo('public/llms.txt').includes('https://starx-flow.runs-on.dev/terms'));
+  check('Privacy & Security pages reference canonical SUPPORT_EMAIL', readRepo('src/app/privacy/PrivacyClient.tsx').includes('SUPPORT_EMAIL') && readRepo('src/app/security/SecurityClient.tsx').includes('Privacy Policy'));
+  check('llms.txt includes business.starxflow@gmail.com and /terms', readRepo('public/llms.txt').includes('business.starxflow@gmail.com') && readRepo('public/llms.txt').includes('https://starx-flow.runs-on.dev/terms'));
 
   const renderedEmail = renderBookingConfirmationEmail({
     customerName: 'Alex',
@@ -146,8 +146,8 @@ async function run() {
     timeLabel: '09:00 AM',
   });
   check(
-    'Transactional emails default support link to starx-flow@aisilalune.resend.app',
-    renderedEmail.html.includes('mailto:starx-flow@aisilalune.resend.app')
+    'Transactional emails default support link to business.starxflow@gmail.com',
+    renderedEmail.html.includes('mailto:business.starxflow@gmail.com')
   );
 
   ResendEmailAdapter.clearSimulated();

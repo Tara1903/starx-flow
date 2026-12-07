@@ -45,7 +45,7 @@ export function TermsClient() {
             <section>
               <h2 className="font-editorial text-2xl md:text-3xl font-bold text-white mb-4">3. Flat Subscriptions &amp; Zero Commission Policy</h2>
               <p className="text-base md:text-lg text-ink-secondary leading-relaxed font-normal">
-                StarX Flow operates strictly on transparent monthly software subscription tiers ($29 Starter, $59 Growth, $99 Pro). We charge zero percent (0%) commissions on appointments booked, services completed, or revenue processed through your platform.
+                StarX Flow operates strictly on transparent monthly software subscription tiers ($19 Single Platform, $29 Starter, $59 Growth, $99 Pro) in USD, with a 7-day free trial for new workspaces. We charge zero percent (0%) commissions on appointments booked, services completed, or revenue processed through your platform.
               </p>
             </section>
 

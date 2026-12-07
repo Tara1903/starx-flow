@@ -2,7 +2,7 @@
  * Canonical public customer support address configuration for StarX Flow.
  */
 
-export const DEFAULT_SUPPORT_EMAIL = 'starx-flow@aisilalune.resend.app';
+export const DEFAULT_SUPPORT_EMAIL = 'business.starxflow@gmail.com';
 
 const envSupport = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim();
 export const SUPPORT_EMAIL: string =

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { PublicClosingBand, PublicHero } from "@/components/PublicStory";
+import { SUPPORT_EMAIL, getSupportMailto } from "@/lib/support";
 
 const principles = [
   {
@@ -64,7 +65,27 @@ export function AboutClient() {
           </div>
         </div>
 
-        <div className="sx-wrap mt-16 grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div className="sx-wrap mt-16 rounded-2xl border border-[#0D4729] bg-[#010B06] p-7 sm:p-9 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" data-optical-capture="box">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-[#34D399]">Brand &amp; Product</p>
+            <p className="text-base font-medium text-[#FAFAFA] mt-1">StarX Flow</p>
+            <p className="text-sm text-[#A4C7B5] mt-1">AI-powered Business Operating System for service businesses worldwide.</p>
+          </div>
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-[#34D399]">Founder &amp; Market</p>
+            <p className="text-base font-medium text-[#FAFAFA] mt-1">Tara Singh</p>
+            <p className="text-sm text-[#A4C7B5] mt-1">Global market focus across WhatsApp, Instagram, Messenger, Email, and Web Chat.</p>
+          </div>
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-[#34D399]">Plans &amp; Contact</p>
+            <p className="text-sm text-[#FAFAFA] mt-1">$19, $29, $59, and $99/mo · 7-day free trial</p>
+            <a href={getSupportMailto()} className="inline-block text-sm text-[#34D399] hover:underline mt-1">
+              {SUPPORT_EMAIL}
+            </a>
+          </div>
+        </div>
+
+        <div className="sx-wrap mt-10 grid grid-cols-1 sm:grid-cols-3 gap-6">
           {[
             ["Platform overview", "Explore the Business Operating System", "/product"],
             ["Security & privacy", "Review workspace isolation and GDPR controls", "/security"],

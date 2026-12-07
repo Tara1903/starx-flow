@@ -453,7 +453,7 @@ export function StarXFlowLanding() {
                 </h3>
                 <p className="text-sm text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
                   Start with a 7-day free trial. Paid plans begin at $
-                  {CANONICAL_PLANS.starter.price} USD/month with zero booking
+                  {CANONICAL_PLANS.single_platform.price} USD/month with zero booking
                   commissions, billed via Creem as Merchant of Record.
                 </p>
                 <Link href="/pricing" className="sx-text-action text-xs">

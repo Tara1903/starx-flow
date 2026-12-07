@@ -20,7 +20,7 @@ export default function robots(): MetadataRoute.Robots {
           'PerplexityBot',
           'Claude-SearchBot',
         ],
-        allow: ['/', '/llms.txt'],
+        allow: ['/', '/llms.txt', '/llms-full.txt'],
         disallow: privatePaths,
       },
       // 3. User-Triggered Interactive Fetching (On-demand URL retrieval by end users)
@@ -28,7 +28,7 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: [
           'ChatGPT-User',
         ],
-        allow: ['/', '/llms.txt'],
+        allow: ['/', '/llms.txt', '/llms-full.txt'],
         disallow: privatePaths,
       },
       // 4. Foundation Model Training & Data Mining (Authorized for StarX-Flow AI discovery)
@@ -39,7 +39,7 @@ export default function robots(): MetadataRoute.Robots {
           'Google-Extended',
           'Applebot-Extended',
         ],
-        allow: ['/', '/llms.txt'],
+        allow: ['/', '/llms.txt', '/llms-full.txt'],
         disallow: privatePaths,
       },
       // 5. Aggressive Bulk Scrapers & Low-Attribution Harvesters
