@@ -4,6 +4,8 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
+import { CredentialEncryption } from '@/lib/security/encryption';
+import { CalendarSyncService } from '@/lib/integrations/calendar/calendarSyncService';
 
 const GdprDeleteSchema = z.object({
   confirmErasure: z.literal(true, {
@@ -136,6 +138,44 @@ export async function POST(request: NextRequest) {
       }, { status: 409 });
     }
     if (invoiceError) throw new Error('Could not unlink retained invoice records');
+
+    // Revoke any connected Google Calendar OAuth tokens before erasing database rows
+    try {
+      let accountQuery = supabaseAdmin
+        .from('connected_accounts')
+        .select('organization_id, provider, encrypted_credentials')
+        .eq('provider', 'google_calendar');
+      accountQuery = workspaceIds.length
+        ? accountQuery.or(`user_id.eq.${userId},organization_id.in.(${workspaceIds.join(',')})`)
+        : accountQuery.eq('user_id', userId);
+      const { data: googleAccounts } = await accountQuery;
+
+      for (const acc of googleAccounts || []) {
+        CalendarSyncService.clearConnectionCache(acc.organization_id, 'google_calendar');
+        if (!acc.encrypted_credentials) continue;
+        const creds = CredentialEncryption.tryDecrypt<{ accessToken?: string; refreshToken?: string }>(
+          acc.encrypted_credentials
+        );
+        const tokenToRevoke = creds?.refreshToken || creds?.accessToken;
+        if (tokenToRevoke && !tokenToRevoke.includes('simulated')) {
+          await fetch('https://oauth2.googleapis.com/revoke', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({ token: tokenToRevoke }),
+            signal: AbortSignal.timeout(4000),
+          }).catch(() => {});
+        }
+      }
+
+      if (workspaceIds.length) {
+        await supabaseAdmin.from('external_calendar_events').delete().in('organization_id', workspaceIds);
+        await supabaseAdmin.from('external_calendars').delete().in('organization_id', workspaceIds);
+        await supabaseAdmin.from('integration_sync_logs').delete().in('organization_id', workspaceIds);
+        await supabaseAdmin.from('connected_accounts').delete().in('organization_id', workspaceIds);
+      }
+    } catch {
+      // Continue cascading user-owned deletions even if external revocation times out
+    }
 
     const userOwnedTables = [
       'calls',

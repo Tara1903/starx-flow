@@ -486,6 +486,24 @@ export class ToolExecutor {
       };
     }
 
+    // Keep user-authorized external calendars in sync when appointment time or status changes
+    try {
+      const targetOrgId = organizationId || userId;
+      if (updates.status === 'cancelled') {
+        await CalendarSyncService.cancelExternalAppointment(appointmentId, targetOrgId);
+      } else if (updates.start_time || updates.end_time) {
+        await CalendarSyncService.rescheduleExternalAppointment(
+          updatedAppointment,
+          targetOrgId,
+          updatedAppointment.start_time,
+          updatedAppointment.end_time,
+          updatedAppointment.timezone || undefined
+        );
+      }
+    } catch {
+      // Non-blocking external calendar sync
+    }
+
     // Audit log
     await this.recordAuditLog({
       organization_id: organizationId || userId,

@@ -1,100 +1,117 @@
-# Google OAuth Verification Resubmission Packet (StarX Flow)
+# Google OAuth Verification Resubmission Packet — Project `starx-496921` (StarX Flow)
 
-This document aligns the StarX Flow codebase, Privacy Policy (`https://starx-flow.runs-on.dev/privacy`), Google Cloud Console configuration, test reviewer account setup, and demonstration video script with the Third-Party Data Safety Team requirements.
+> **Purpose:** Resolves both December 4, 2026 Google Third-Party Data Safety review findings on project `starx-496921`:
+> 1. **Privacy policy requirements** (`https://starx-flow.runs-on.dev/privacy`)
+> 2. **Request minimum scopes**
+>
+> **Important Guardrail:** Do **not** submit a new verification request until **after** the production deployment is verified **and** the manual Google Cloud Console scope updates below match the runtime OAuth request 1:1.
 
 ---
 
-## 1. Exact Scope Alignment (Least Privilege)
+## 1. Exact Scope Mapping & Minimum OAuth Scope List
 
-StarX Flow requests only the narrowest Google OAuth scopes required for its user-facing scheduling integration:
+### A. Google Calendar Integration (`/api/integrations/google/oauth/authorize`)
 
-| Scope URI | Google Calendar Endpoints Called | User-Facing Feature Demonstrated |
-|---|---|---|
-| `https://www.googleapis.com/auth/calendar.calendarlist.readonly` | `GET /calendar/v3/users/me/calendarList` | Displays the user's connected Google Calendars in **Dashboard → Settings → External integrations & channels → Switch calendar** so the merchant can choose which Google Calendar receives bookings. |
-| `https://www.googleapis.com/auth/calendar.events` | `GET`, `POST`, `PATCH`, `DELETE /calendar/v3/calendars/{calendarId}/events` | 1. Checks busy times (`events.list`) so occupied slots on the selected Google Calendar are blocked on the **Public Booking Page** (`/book/[orgId]`).<br>2. Creates events (`events.insert`) on the selected Google Calendar when appointments are booked in **Bookings & schedule** (`New Appointment`) or `/book/[orgId]`.<br>3. Cancels/deletes synced events (`events.delete`) from the user's Google Calendar when cancelled in **Bookings & schedule**. |
-| `openid`, `email`, `profile` | `GET /oauth2/v3/userinfo` | Displays the connected Google account email/name badge on the Settings integration card. |
+| Scope URI | Google API Operations Used | User-Facing Feature Requiring Access | Verdict |
+| :--- | :--- | :--- | :--- |
+| `https://www.googleapis.com/auth/calendar.calendarlist.readonly` | `GET /calendar/v3/users/me/calendarList` | Lists the merchant's Google Calendars (`id`, `summary`, `primary`, `timeZone`) during initial OAuth connection and in **Workspace Settings → External integrations & channels → Switch calendar** so the user picks which calendar syncs appointments. | **RETAIN (Sensitive)** — narrowest Calendar API scope supporting `calendarList.list`. |
+| `https://www.googleapis.com/auth/calendar.events` | `GET`, `POST`, `PATCH`, `DELETE /calendar/v3/calendars/{calendarId}/events` | 1. **Read busy events (`GET`):** Blocks already-busy Google Calendar intervals on `/book/[orgId]` booking pages, workspace availability checks, and renders external events in **Bookings & schedule**.<br>2. **Create event (`POST`):** Syncs newly booked StarX Flow appointments.<br>3. **Reschedule (`PATCH`):** Updates synced event times/attendees when an appointment is rescheduled.<br>4. **Cancel/Delete (`DELETE`):** Deletes synced event when cancelled in StarX Flow. | **RETAIN (Sensitive)** — `calendar.events.readonly` breaks write/reschedule/cancel, and `calendar.events.owned` cannot read pre-existing user events for double-booking prevention. |
+| `openid`, `email` | `GET /oauth2/v3/userinfo` | Retrieves only the connected Google account email address (`accountIdentifier`) to label the connected Google integration in Workspace Settings and Calendar. | **RETAIN (Non-sensitive)** |
 
-> **Critical Google Cloud Console Sync Step (Owner Action Required Before Recording / Submitting):**
-> 1. In **Google Cloud Console → Google Auth Platform → Data Access → Add or remove scopes**, replace `https://www.googleapis.com/auth/calendar.readonly` with `https://www.googleapis.com/auth/calendar.calendarlist.readonly` while keeping `https://www.googleapis.com/auth/calendar.events`, `openid`, `email`, and `profile`.
-> 2. Verify **Google Auth Platform → Branding → App domain → Application privacy policy link** is set to `https://starx-flow.runs-on.dev/privacy`.
-> 3. **Do NOT deploy scope changes to unverified public traffic** if existing verified users rely on the current production deployment (`e235f93`), or deploy to an isolated staging URL / Vercel Preview branch with matching `GOOGLE_CALENDAR_CLIENT_ID` / test users allowed while verification is reviewed (keep Cloud Console Publishing Status = **In Production** per Google's notice).
+### B. Optional Google Sign-In (`src/store/authStore.ts` → Supabase Auth `signInWithOAuth`)
 
----
-
-## 2. Privacy Policy Disclosure Update
-
-`src/app/privacy/PrivacyClient.tsx` (`https://starx-flow.runs-on.dev/privacy`, Section 5 `#google-user-data`) now explicitly includes:
-- Exact OAuth scopes requested (`calendar.calendarlist.readonly`, `calendar.events`, `openid`, `email`, `profile`)
-- **Google User Data Accessed** (account email/name, calendar list + time zones, and event time ranges/titles/statuses)
-- **How StarX Flow Uses Google User Data** (target calendar selection, real-time busy-slot conflict blocking, and creating/updating/deleting booking events)
-- **Data Sharing, Transfer & Prohibited Uses** (no selling/renting/advertising, no external AI model training, strict limited-use sub-processor limits)
-- **Data Storage & Protection** (AES-256-GCM encrypted token storage, TLS 1.3, PostgreSQL RLS workspace isolation)
-- **Data Retention & Revocation** (clicking *Disconnect* revokes the OAuth token via `https://oauth2.googleapis.com/revoke` and deletes `connected_accounts` + `external_calendars` rows immediately; `https://myaccount.google.com/permissions` + `/api/gdpr/delete`)
-- Exact verbatim **Google API Services User Data Policy (Limited Use)** link & attestation.
+- If Supabase Auth (*Continue with Google*) shares the same OAuth 2.0 Web Client under `starx-496921`, Supabase requests non-sensitive OpenID Connect scopes **`openid`**, **`email`**, and **`profile`** strictly for user authentication and initial profile setup.
+- **Calendar Connect itself (`GoogleCalendarAdapter.getAuthUrl`) no longer requests `profile`**, because Workspace Settings and Calendar UI display only `email` (`accountIdentifier`) and `calendarName`.
 
 ---
 
-## 3. Active Test Account Requirements (Zero Blockers for Reviewer)
+## 2. Scopes to Remove in Google Cloud Console (`starx-496921`)
 
-Before replying to Google, create or reuse one dedicated workspace staff/owner test account with **all friction removed**:
-1. Password sign-in enabled at `https://starx-flow.runs-on.dev/login` (no email OTP challenge, no phone SMS/2FA prompt, no credit card / billing checkout wall).
-2. Pre-assigned verified workspace membership (`owner` role in an active `pro` or `growth` workspace).
-3. Ensure that Google reviewer's test account (or a dedicated test Google Workspace/Gmail account provided in the email reply — never an account with 2-Step Verification blocking automated review) is permitted to test the OAuth consent screen (`Switch calendar` / `Connect Google`).
+In **Google Cloud Console → Google Auth Platform → Data Access → Add or remove scopes**, ensure the configured scopes match **only** the minimal set:
 
----
-
-## 4. 90-Second Demo Video Shotlist (Satisfies Every Reviewer Criterion)
-
-Record in **1080p** (clear URL bar visible throughout) following these exact steps:
-1. **Sign In & Open Settings (`0:00–0:15`):** Navigate to `/login`, sign in with the test credentials (URL visible), open **Dashboard → Settings**, scroll to **External integrations & channels → Google Calendar**.
-2. **OAuth Consent Screen (`0:15–0:35`):** Click **Connect Google**. On the Google OAuth consent screen, show the client/app name and URL bar clearly, click **"Continue"** / **"Select all"** or expand **"Show all services"** so **both** sensitive scopes (`See the list of Google calendars you're subscribed to` / `calendar.calendarlist.readonly` and `View and edit events on all your calendars` / `calendar.events`) are fully expanded and legible before granting access.
-3. **Calendar List Scope (`0:35–0:45`):** After redirect back to `/dashboard?section=settings&connected=google_calendar`, show the connected Google email badge and click **Switch calendar** -> open the **Target Google Calendar** dropdown showing all calendars fetched via `calendar.calendarlist.readonly`.
-4. **Read Busy Slots & Create Event (`0:45–1:15`):**
-   - Switch to a second browser tab showing **Google Calendar (`calendar.google.com`)** where a busy event (e.g. `Blocked Dentist Slot` at `10:00–11:00`) already exists tomorrow.
-   - Open StarX Flow's **Public Booking Page** (`/book/<orgId>`) -> pick tomorrow's date -> show `10:00` is unavailable/blocked due to the busy Google Calendar event (`events.list` under `calendar.events`).
-   - Book an open slot (e.g., `14:00–15:00`) via `/book/<orgId>` or **Dashboard → Bookings & schedule → New Appointment** -> refresh the **Google Calendar** tab (`calendar.google.com`) and point to the newly created `StarX: ... Consultation` event (`events.insert`).
-5. **Delete / Cancel Event & Disconnect (`1:15–1:30`):**
-   - Back in **Dashboard → Bookings & schedule**, click **Cancel** on that appointment -> confirm cancellation (`events.delete`).
-   - Refresh **Google Calendar** (`calendar.google.com`) and show the event is **removed** from the user's Google Calendar.
-   - *(Optional closing)* Click **Disconnect** in Settings to show clean revocation.
+- **REMOVE (Too Broad):**
+  - `https://www.googleapis.com/auth/calendar.readonly` *(replaced cleanly by `https://www.googleapis.com/auth/calendar.calendarlist.readonly` — already removed from runtime code)*
+  - `https://www.googleapis.com/auth/calendar` *(if present — never requested at runtime)*
+  - `https://www.googleapis.com/auth/userinfo.profile` (`profile`) **only if** the `starx-496921` OAuth client is dedicated solely to Google Calendar Connect rather than also powering Supabase *Continue with Google* authentication. *(If Supabase Google Sign-In uses this same client, keep non-sensitive `userinfo.profile` for Sign-In only and document both flows clearly.)*
+- **KEEP (Exact Sensitive Calendar Scopes):**
+  - `https://www.googleapis.com/auth/calendar.calendarlist.readonly`
+  - `https://www.googleapis.com/auth/calendar.events`
+  - Plus non-sensitive `openid` and `https://www.googleapis.com/auth/userinfo.email` *(and `userinfo.profile` only if shared with Supabase Google Sign-In)*.
 
 ---
 
-## 5. Copy-Paste Reply Email Template (Third-Party Data Safety Team)
+## 3. Sensitive Scope Justifications (Copy-Paste for Google Cloud Console Form)
 
-> Subject: Re: Verification Request — StarX Flow (Least-Privilege Scopes, Updated Privacy Policy, Demo Video & Test Access)
+### Scope 1: `https://www.googleapis.com/auth/calendar.calendarlist.readonly`
+> StarX Flow is a multi-tenant booking and front-desk operations platform for service businesses. Users connect their Google account in Workspace Settings → External integrations & channels and use the "Switch calendar" control to choose which specific Google Calendar (e.g., primary clinic calendar vs. staff calendar) receives customer bookings and supplies busy-time availability. We call `GET /calendar/v3/users/me/calendarList` solely to populate that calendar selector and detect the calendar's timezone. We replaced the broader `calendar.readonly` scope with `calendar.calendarlist.readonly` because StarX Flow does not need to read calendar ACLs, settings, or secondary calendar details outside event synchronization.
+
+### Scope 2: `https://www.googleapis.com/auth/calendar.events`
+> When a workspace connects Google Calendar, StarX Flow must both (a) read the merchant's existing external events (`GET /calendar/v3/calendars/{calendarId}/events`) to block busy times on public booking pages (`/book/[orgId]`) and prevent double-bookings across pre-existing personal or clinic events, and (b) create (`POST`), reschedule (`PATCH`), and cancel/delete (`DELETE`) appointment events directly on the user's selected Google Calendar when appointments are booked, updated, or cancelled inside StarX Flow. Read-only scopes (`calendar.events.readonly`) would break appointment creation, rescheduling, and cancellation; `calendar.events.owned` cannot read existing events created outside StarX Flow and would allow double-bookings. No broader calendar administration scopes are requested.
+
+---
+
+## 4. Updated Privacy Policy Verification
+
+- **Verified Privacy Policy URL:** `https://starx-flow.runs-on.dev/privacy` *(Google User Data section anchor: `https://starx-flow.runs-on.dev/privacy#google-user-data`)*
+- **What Changed in `src/app/privacy/PrivacyClient.tsx` (Dec 7, 2026):**
+  1. Segregated **Google API User Data & Limited Use Policy** (`Section 5`) cleanly from general platform data (`Section 1`), establishing affirmatively that Google user data is used **solely to provide and improve user-facing features prominent in the StarX Flow UI**, and for **no other purpose**.
+  2. Listed exact minimum scopes requested for Google Calendar Connect (`calendar.calendarlist.readonly`, `calendar.events`, `openid`, `email`) and optional Google Sign-In (`openid`, `email`, `profile`).
+  3. Explicitly excluded Google user data (raw, aggregated, anonymized, or derived) from advertising, retargeting, data brokerage, creditworthiness, unrelated marketing, Knowledge Base embeddings, external analytics, and **developing, improving, fine-tuning, or training any generalized, foundational, internal, or third-party AI/ML models**. Clarified that AI booking availability checks pass only anonymous open/booked slot windows—never private Google event titles, descriptions, or attendees.
+  4. Documented storage encryption (**AES-256-GCM** tokens at rest, **TLS 1.3** in transit, PostgreSQL **RLS** workspace isolation, on-demand event display vs minimal ID mappings), strict transfer restrictions (naming **Supabase Inc.** & **Vercel Inc.** as bound infrastructure processors, explicitly excluding Gemini/NVIDIA/Creem/Resend/Meta, requiring prior affirmative consent for any M&A policy change), and strict human-access prohibitions.
+  5. Documented immediate OAuth revocation (`https://oauth2.googleapis.com/revoke`) on **Disconnect** in Workspace Settings and automatically on account erasure via `/api/gdpr/delete`, plus `https://myaccount.google.com/permissions`.
+  6. Included direct verbatim adherence attestation and links to both the Google API Services User Data Policy (Limited Use) and Google Workspace API User Data & Developer Policy.
+
+---
+
+## 5. Remaining Manual Google Cloud Console & Submission Actions (Owner Checklist)
+
+1. **Sync Scopes in Google Cloud Console (`starx-496921`):**
+   - Open **Google Cloud Console → Google Auth Platform → Data Access → Add or remove scopes**.
+   - Remove `https://www.googleapis.com/auth/calendar.readonly` (and `calendar` if listed).
+   - Confirm `https://www.googleapis.com/auth/calendar.calendarlist.readonly` and `https://www.googleapis.com/auth/calendar.events` (plus non-sensitive `openid` / `userinfo.email`, and `userinfo.profile` only if shared with Supabase Google Sign-In) are saved.
+   - Verify **Branding → Application privacy policy link** points to `https://starx-flow.runs-on.dev/privacy`.
+2. **Capture Updated Demonstration Video (Recommended):**
+   - Since the December 4 review flagged minimum scopes, record a clean 90-second 1080p screencast (with URL bar visible) **after** updating Cloud Console scopes so the Google OAuth consent screen in the video displays **the exact updated scope list**:
+     - `0:00` — Sign into `https://starx-flow.runs-on.dev/login` → open **Dashboard → Settings → External integrations & channels**.
+     - `0:15` — Click **Connect Google** → expand the OAuth consent screen scopes showing `calendar.calendarlist.readonly` and `calendar.events` clearly before granting.
+     - `0:35` — Click **Switch calendar** (`calendarList.list`) and select a target calendar.
+     - `0:45` — Show an existing busy event in `calendar.google.com` blocking the corresponding time on `/book/<orgId>`, create a booking (`events.insert`), reschedule it (`events.patch`), and verify updates in `calendar.google.com`.
+     - `1:15` — Cancel the appointment (`events.delete`) and show removal in `calendar.google.com`, then click **Disconnect** (`oauth2.googleapis.com/revoke`).
+   - Upload to YouTube (Unlisted) or Google Drive and paste the URL into Section 6 below.
+3. **Confirm Reviewer Test Account:**
+   - Ensure a non-2FA Google test user and StarX Flow password login (`owner` role, no payment wall/OTP prompt) remain ready before submitting.
+4. **Reply / Resubmit Verification Request** once steps 1–3 are complete.
+
+---
+
+## 6. Copy-Paste Verification Team Response
+
+> Subject: Re: [starx-496921] OAuth Verification Remediation — Minimum Scopes & Updated Limited Use Privacy Policy
 >
-> Hello Third-Party Data Safety Team,
+> Hello Google Trust & Safety / Third-Party Data Safety Team,
 >
-> Thank you for your review and feedback. We have completed all requested updates:
+> Thank you for your December 4, 2026 review of project `starx-496921` (**StarX Flow**). We have permanently resolved both remaining items in production and synchronized our Google Cloud Console configuration:
 >
-> 1. **Narrowed Scopes (Least Privilege) & Scope Matching:**
->    We replaced `https://www.googleapis.com/auth/calendar.readonly` with the strictly narrower `https://www.googleapis.com/auth/calendar.calendarlist.readonly` scope in both our application OAuth request and Google Cloud Console submission. Our application now requests only:
->    - `https://www.googleapis.com/auth/calendar.calendarlist.readonly` — used solely to list the user's Google Calendars (`calendarList.list`) so the workspace administrator can select which calendar receives bookings in **Dashboard → Settings → Switch calendar**.
->    - `https://www.googleapis.com/auth/calendar.events` — used to read busy time intervals (`events.list`) to prevent double-bookings on the booking page, create synced appointment events (`events.insert`), and delete/cancel events (`events.delete`) directly on the user's selected Google Calendar when cancelled in StarX Flow.
->    - `openid`, `email`, `profile` — used only to label the connected Google account email in Workspace Settings.
+> 1. **Privacy Policy (`https://starx-flow.runs-on.dev/privacy#google-user-data`):**
+>    - Updated Section 1 and Section 5 (*Google API User Data & Limited Use Policy*) on December 7, 2026 to make clear that StarX Flow accesses, uses, stores, and transfers Google user data **solely to provide and improve user-facing calendar/authentication features prominent in our UI**, and for **no other purpose**.
+>    - Explicitly excludes all Google user data (raw, aggregated, anonymized, or derived) from advertising, retargeting, data brokerage, unrelated marketing, external analytics, Knowledge Base embeddings, and developing, improving, or training any generalized, foundational, internal, or third-party AI/ML models (backed by code-level isolation where availability checks evaluate only anonymous open/booked slot windows).
+>    - Discloses exact Google data accessed, AES-256-GCM encryption + TLS 1.3 + PostgreSQL RLS safeguards, bound infrastructure subprocessors (`Supabase Inc.`, `Vercel Inc.`), human access restrictions, retention tied strictly to active connection, and immediate revocation (`https://oauth2.googleapis.com/revoke`) via Workspace Settings **Disconnect**, `/api/gdpr/delete`, or Google Account Permissions.
 >
-> 2. **Updated Privacy Policy:**
->    We updated Section 5 ("Google User Data & Google Calendar API Disclosure") at `https://starx-flow.runs-on.dev/privacy#google-user-data` to detail exactly what Google user data is accessed, how it is used, AES-256-GCM encryption & retention/revocation controls, non-sharing/non-training commitments, and adherence to the Google API Services User Data Policy (Limited Use).
+> 2. **Minimum OAuth Scopes:**
+>    - Removed `https://www.googleapis.com/auth/calendar.readonly` from both our runtime authorization request and Google Cloud Console submission, and removed the unused `profile` scope from our Google Calendar Connect OAuth flow.
+>    - Our Google Calendar integration now requests strictly the minimum scopes required:
+>      - `https://www.googleapis.com/auth/calendar.calendarlist.readonly` — lists subscribed calendars (`GET /calendar/v3/users/me/calendarList`) for the **Switch calendar** selector in Workspace Settings.
+>      - `https://www.googleapis.com/auth/calendar.events` — reads existing busy intervals (`events.list`) to prevent double-bookings on booking pages and creates/reschedules/cancels synced appointments (`events.insert`, `events.patch`, `events.delete`).
+>      - `openid`, `email` — retrieves only the connected Google email address shown in Workspace Settings.
+>      *(Standard OpenID `openid`, `email`, `profile` scopes are requested only if a user chooses optional Google Sign-In authentication.)*
 >
-> 3. **New Demonstration Video:**
->    [INSERT_YOUTUBE_UNLISTED_OR_DRIVE_LINK]
->    Timestamps:
->    - `0:00`: Login & Settings → Connect Google
->    - `0:15`: Expanded Google OAuth Consent Screen displaying all requested scopes
->    - `0:35`: Connected Google Calendar dropdown populated from `calendar.calendarlist.readonly`
->    - `0:45`: Existing busy Google Calendar event blocking slot on StarX Flow booking page (`calendar.events`) + new appointment creation reflected in `calendar.google.com`
->    - `1:15`: Appointment cancellation in StarX Flow deleting the event from `calendar.google.com`
+> 3. **Updated Demo Video & Test Credentials:**
+>    - Demo Video Link: `[INSERT_UNLISTED_VIDEO_URL]`
+>    - App Login URL: `https://starx-flow.runs-on.dev/login`
+>    - Test Account Email: `[TEST_REVIEWER_EMAIL]`
+>    - Test Account Password: `[TEST_REVIEWER_PASSWORD]`
 >
-> 4. **Test Account Credentials & Step-by-Step Navigation:**
->    - Login URL: `https://starx-flow.runs-on.dev/login`
->    - Test Email: `[TEST_REVIEWER_EMAIL]`
->    - Test Password: `[TEST_REVIEWER_PASSWORD]` (no phone/SMS verification or payment wall required)
->    - Navigation:
->      1. Sign in with the test account above.
->      2. Open **Settings** from the left sidebar (`/dashboard?section=settings`) → scroll to **External integrations & channels → Google Calendar** → click **Connect Google**.
->      3. After completing OAuth consent, click **Switch calendar** to view/select from your Google Calendars.
->      4. Open **Bookings & schedule** (or copy/open the **Public booking link**) to create an appointment and verify it appears in `calendar.google.com`, then click **Cancel** (✕) on the appointment row and verify it is removed from `calendar.google.com`.
+> Please let us know if any additional clarification is required.
 >
 > Best regards,  
-> StarX Flow Team
+> StarX Flow Security & Engineering Team

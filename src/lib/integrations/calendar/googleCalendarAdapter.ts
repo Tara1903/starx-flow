@@ -55,7 +55,6 @@ export class GoogleCalendarAdapter implements CalendarProviderAdapter {
         'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
         'openid',
         'email',
-        'profile',
       ].join(' '),
       access_type: 'offline',
       prompt: 'consent',
@@ -106,7 +105,7 @@ export class GoogleCalendarAdapter implements CalendarProviderAdapter {
 
     const data = await response.json();
 
-    // Fetch user profile to extract email identifier
+    // Fetch verified email identifier via OpenID userinfo (no profile scope required)
     let accountIdentifier = 'google_user@calendar.google.com';
     let accountName = 'Google Calendar Account';
 
@@ -117,7 +116,7 @@ export class GoogleCalendarAdapter implements CalendarProviderAdapter {
       if (userinfoRes.ok) {
         const profile = await userinfoRes.json();
         accountIdentifier = profile.email || accountIdentifier;
-        accountName = profile.name || accountName;
+        accountName = profile.email || accountName;
       }
     } catch {
       // Fallback identifier

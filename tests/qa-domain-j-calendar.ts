@@ -19,6 +19,8 @@
  *    - External calendar in Org A does not block slots in Org B.
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { CalendarSyncService } from '../src/lib/integrations/calendar/calendarSyncService';
 import { OAuthStateManager } from '../src/lib/security/oauthState';
 import { GoogleCalendarAdapter } from '../src/lib/integrations/calendar/googleCalendarAdapter';
@@ -262,9 +264,12 @@ async function runDomainJTests() {
         'Google OAuth requests narrower calendar.calendarlist.readonly scope',
         scopes.includes('https://www.googleapis.com/auth/calendar.calendarlist.readonly')
       );
+      check('Google OAuth requests openid and email scopes', scopes.includes('openid') && scopes.includes('email'));
       check(
-        'Google OAuth does NOT request broad calendar.readonly scope',
-        !scopes.includes('https://www.googleapis.com/auth/calendar.readonly')
+        'Google OAuth excludes overly broad calendar.readonly, calendar, and unused profile scopes',
+        !scopes.includes('https://www.googleapis.com/auth/calendar.readonly') &&
+          !scopes.includes('https://www.googleapis.com/auth/calendar') &&
+          !scopes.includes('profile')
       );
     } finally {
       if (prevId !== undefined) process.env.GOOGLE_CALENDAR_CLIENT_ID = prevId;
@@ -356,6 +361,36 @@ async function runDomainJTests() {
     check(
       'Multi-tenant: Unconnected workspace receives zero external events',
       otherFeedRes.events.length === 0
+    );
+
+    // -------------------------------------------------------------
+    // Test 7: Google API Limited Use Privacy Policy & GDPR Revocation Guards
+    // -------------------------------------------------------------
+    const privacySource = fs.readFileSync(path.join(process.cwd(), 'src/app/privacy/PrivacyClient.tsx'), 'utf8');
+    check(
+      'Privacy policy establishes sole UI functionality purpose & Limited Use compliance',
+      privacySource.includes('solely to provide and improve user-facing features that are prominent in the StarX Flow user interface') &&
+        privacySource.includes('Google API Services User Data Policy') &&
+        privacySource.includes('Google Workspace API User Data and Developer Policy')
+    );
+    check(
+      'Privacy policy excludes Google data from advertising, brokerage, and generalized AI training',
+      privacySource.includes('never uses or transfers Google user data') &&
+        privacySource.includes('develop, improve, fine-tune, or train any AI or machine learning models')
+    );
+    check(
+      'Privacy policy discloses minimum scopes, human access rules, subprocessors, and revocation',
+      privacySource.includes('calendar.calendarlist.readonly') &&
+        privacySource.includes('calendar.events') &&
+        privacySource.includes('oauth2.googleapis.com/revoke') &&
+        privacySource.includes('myaccount.google.com/permissions')
+    );
+
+    const gdprDeleteSource = fs.readFileSync(path.join(process.cwd(), 'src/app/api/gdpr/delete/route.ts'), 'utf8');
+    check(
+      'GDPR account erasure revokes Google OAuth tokens before deleting connected accounts',
+      gdprDeleteSource.includes('oauth2.googleapis.com/revoke') &&
+        gdprDeleteSource.includes('external_calendar_events')
     );
   }
 

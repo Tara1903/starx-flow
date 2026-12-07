@@ -78,7 +78,7 @@ export function SecurityClient() {
                 Google Calendar &amp; Meta Platform Disclosures
               </h2>
               <p className="text-sm text-[#A4C7B5]" data-optical-capture="text">
-                StarX Flow never sells Google user data or trains third-party AI models on merchant customer conversations.
+                StarX Flow never sells Google user data or trains any generalized or third-party AI models on Google user data or merchant customer conversations.
               </p>
             </div>
             <div className="flex flex-wrap gap-4 shrink-0">

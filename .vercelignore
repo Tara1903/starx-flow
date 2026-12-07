@@ -31,4 +31,5 @@ supabase/.temp/
 .gradle/
 *.apk
 *.aab
+competition-submission/
 
