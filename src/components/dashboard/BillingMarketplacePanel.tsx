@@ -15,7 +15,7 @@ import {
   Sparkles,
   Wallet,
 } from "lucide-react";
-import { ADDON_PRODUCTS, type PaidPlanTier } from "@/lib/plans";
+import { ADDON_PRODUCTS, PLATFORM_CHANNEL_LABELS, type PaidPlanTier, type PlatformChannel } from "@/lib/plans";
 import { checkAddonEligibility, quoteAddonCart } from "@/lib/entitlements/upgradeRecommender";
 import { evaluateUsageThreshold } from "@/lib/entitlements/entitlementEngine";
 import { useEntitlements } from "@/components/commercial/useEntitlements";
@@ -182,7 +182,9 @@ export function BillingMarketplacePanel() {
           <p className="text-xs text-[#A4C7B5] mt-0.5">
             Plan: <strong className="text-[#34D399]">{sub?.planName || (loading ? "Loading..." : "7-Day Free Trial")}</strong> · State:{" "}
             <span className="font-mono">{sub?.lifecycleState || "trialing"}</span>
-            {sub?.selectedPlatform ? ` · Channel: ${sub.selectedPlatform}` : ""}
+            {sub?.selectedPlatform
+              ? ` · Channel: ${PLATFORM_CHANNEL_LABELS[sub.selectedPlatform as PlatformChannel] || sub.selectedPlatform}`
+              : ""}
             {trialCountdown ? ` · Trial: ${trialCountdown}` : ""}
           </p>
         </div>

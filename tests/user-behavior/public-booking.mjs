@@ -91,7 +91,32 @@ try {
   await page.getByRole('heading', { name: 'Appointment Cancelled' }).waitFor();
   assert.deepEqual((await (await fetch(`${endpoint}?date=${date}&service=Full%20Treatment`)).json()).availableSlots, ['10:30 - 12:00']);
   assert.equal((await create(payload, 'valid-reservation')).status, 409);
-  console.log('Public booking fixture passed: tenant scoping, overlap, UTC persistence, booking changes and replay.');
+
+  // Isolated /book/demo demonstration flow (stateless, zero DB writes)
+  const demoEndpoint = `${origin}/api/booking/demo`;
+  const demoGet = await fetch(`${demoEndpoint}?date=${date}`);
+  assert.equal(demoGet.status, 200);
+  const demoInfo = await demoGet.json();
+  assert.equal(demoInfo.isDemo, true);
+  assert.equal(demoInfo.organizationId, 'demo');
+  assert.equal((await fetch(demoEndpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ customerName: 'Demo Visitor', customerEmail: 'demo@example.test', serviceName: demoInfo.services[0].name, date, startHour: '12:00' }),
+  })).status, 409);
+  const demoCreate = await fetch(demoEndpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ customerName: 'Demo Visitor', customerEmail: 'demo@example.test', serviceName: demoInfo.services[0].name, date, startHour: '10:30' }),
+  });
+  assert.equal(demoCreate.status, 201);
+  const demoCreated = await demoCreate.json();
+  assert.equal(demoCreated.simulated, true);
+  assert.ok(demoCreated.managementToken?.startsWith('demo.'));
+  await page.goto(`${origin}/book/demo#manage=${demoCreated.managementToken}`);
+  await page.getByText('Isolated Interactive Demonstration').waitFor();
+  await page.getByRole('heading', { name: 'Appointment Confirmed' }).waitFor();
+  console.log('Public booking fixture passed: tenant scoping, overlap, UTC persistence, booking changes, /book/demo sandbox and replay.');
 } finally {
   await browser?.close();
   fixture.closeAllConnections();

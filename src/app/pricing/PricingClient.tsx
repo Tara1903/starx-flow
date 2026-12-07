@@ -9,6 +9,8 @@ import {
   CANONICAL_PLANS,
   PLATFORM_CHANNELS,
   PLATFORM_CHANNEL_LABELS,
+  SINGLE_PLATFORM_CHANNEL_AVAILABILITY,
+  isSinglePlatformChannelAvailable,
   type BillingCycle,
   type PaidPlanTier,
   type PlatformChannel,
@@ -52,7 +54,7 @@ const pricingFaqs = [
   {
     question: "How does Single Platform work?",
     answer:
-      "Single Platform ($19/mo or $190/yr) lets you choose one communication channel—WhatsApp, Instagram, Messenger, Email, or Web Chat—with 2,000 monthly AI credits. Upgrade to Starter or higher anytime for all 5 platforms.",
+      "Single Platform ($19/mo or $190/yr) includes one communication channel and 2,000 monthly AI credits. Web Chat and Email are commercially available today, while WhatsApp, Instagram, and Messenger await Meta provider approval. Upgrade to Starter or higher anytime for all 5 platforms.",
   },
   {
     question: "How are subscriptions and add-ons billed?",
@@ -69,7 +71,7 @@ const formatQuota = (val?: number) => {
 export function PricingClient() {
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
   const [selectedPlan, setSelectedPlan] = useState<PaidPlanTier>("starter");
-  const [selectedPlatform, setSelectedPlatform] = useState<PlatformChannel>("whatsapp");
+  const [selectedPlatform, setSelectedPlatform] = useState<PlatformChannel>("web_chat");
   const [addonKind, setAddonKind] = useState<"consumption_pack" | "recurring_capacity">("consumption_pack");
   const [addonSearch, setAddonSearch] = useState("");
   const [cart, setCart] = useState<Record<string, number>>({});
@@ -217,24 +219,41 @@ export function PricingClient() {
                     {isSingle && (
                       <div className="space-y-2 pt-2">
                         <p className="text-[11px] font-mono uppercase tracking-wider text-[#A4C7B5]">
-                          Choose 1 platform
+                          Choose 1 available channel
                         </p>
                         <div className="flex flex-wrap gap-1.5">
-                          {PLATFORM_CHANNELS.map((ch) => (
-                            <button
-                              key={ch}
-                              type="button"
-                              onClick={() => setSelectedPlatform(ch)}
-                              className={`px-2.5 py-1 rounded-md text-xs border transition-colors cursor-pointer ${
-                                selectedPlatform === ch
-                                  ? "bg-[#10B981]/20 border-[#34D399] text-[#D6F7E8]"
-                                  : "bg-[#02110A] border-[#0D4729] text-[#A4C7B5] hover:text-[#FAFAFA]"
-                              }`}
-                            >
-                              {PLATFORM_CHANNEL_LABELS[ch]}
-                            </button>
-                          ))}
+                          {PLATFORM_CHANNELS.map((ch) => {
+                            const availability = SINGLE_PLATFORM_CHANNEL_AVAILABILITY[ch];
+                            const selected = selectedPlatform === ch;
+                            return (
+                              <button
+                                key={ch}
+                                type="button"
+                                disabled={!availability.available}
+                                title={!availability.available ? availability.detail : availability.statusLabel}
+                                onClick={() => {
+                                  if (!availability.available) return;
+                                  setSelectedPlatform(ch);
+                                }}
+                                className={`px-2.5 py-1 rounded-md text-xs border transition-colors ${
+                                  !availability.available
+                                    ? "bg-[#010B06] border-[#0D4729]/60 text-[#6D9481] opacity-70 cursor-not-allowed"
+                                    : selected
+                                      ? "bg-[#10B981]/20 border-[#34D399] text-[#D6F7E8] cursor-pointer"
+                                      : "bg-[#02110A] border-[#0D4729] text-[#A4C7B5] hover:text-[#FAFAFA] cursor-pointer"
+                                }`}
+                              >
+                                <span>{availability.label}</span>
+                                <span className="ml-1.5 text-[10px] font-mono opacity-80">
+                                  {availability.available ? "• Live" : "• Meta pending"}
+                                </span>
+                              </button>
+                            );
+                          })}
                         </div>
+                        <p className="text-[11px] text-[#A4C7B5] leading-snug">
+                          Web Chat and Email are available for purchase today. WhatsApp, Instagram, and Messenger await Meta approval and remain blocked from checkout until approved.
+                        </p>
                       </div>
                     )}
 
@@ -253,14 +272,25 @@ export function PricingClient() {
                   </div>
 
                   <Link
-                    href={loggedIn ? "/dashboard?section=settings#billing" : "/signup"}
+                    href={
+                      loggedIn
+                        ? isSingle
+                          ? `/dashboard?section=settings&plan=single_platform&channel=${selectedPlatform}#billing`
+                          : "/dashboard?section=settings#billing"
+                        : "/signup"
+                    }
+                    onClick={() => {
+                      if (typeof window !== "undefined" && isSingle && isSinglePlatformChannelAvailable(selectedPlatform)) {
+                        window.localStorage.setItem("starx_selected_single_platform", selectedPlatform);
+                      }
+                    }}
                     className={isPopular ? "sx-cta-primary w-full" : "sx-cta-secondary w-full"}
                   >
                     <span>
                       {loggedIn
                         ? "Open workspace billing"
                         : isSingle
-                          ? `Start for ${PLATFORM_CHANNEL_LABELS[selectedPlatform]}`
+                          ? `Start 7-day trial · ${PLATFORM_CHANNEL_LABELS[selectedPlatform]}`
                           : `Start 7-day trial`}
                     </span>
                     <ArrowUpRight size={15} />

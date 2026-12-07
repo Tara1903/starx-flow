@@ -55,6 +55,7 @@ export interface SubscriptionActionInput {
   actor: BillingWorkspaceActor;
   targetPlanId?: PaidPlanTier;
   billingCycle?: BillingCycle;
+  selectedPlatform?: PlatformChannel;
   cancelMode?: 'scheduled' | 'immediate';
 }
 
@@ -63,6 +64,7 @@ export interface SubscriptionActionResult {
   status: SubscriptionStatus;
   planId: PlanTier;
   billingCycle: BillingCycle;
+  selectedPlatform?: PlatformChannel | null;
   providerSubscriptionId: string;
   cancelAt?: string | null;
 }

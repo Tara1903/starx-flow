@@ -8,7 +8,7 @@ import { useAuthStore } from '../../../store/authStore';
 import { useOnboardingStore } from '../../../store/onboardingStore';
 import { StepCard } from '../../../components/setup/StepCard';
 import { StepHeader } from '../../../components/setup/StepHeader';
-import { supabase, isSupabaseConfigured } from '../../../lib/supabase';
+import { crmFetch } from '@/lib/crm/crmApi';
 import { Building2, User, Phone, Briefcase, ArrowRight, Loader2, Check } from 'lucide-react';
 
 export default function AccountStep() {
@@ -50,18 +50,16 @@ export default function AccountStep() {
     setErrorMsg('');
 
     try {
-      if (isSupabaseConfigured && user) {
-        // Save to Supabase profiles table
-        const { error } = await supabase
-          .from('profiles')
-          .update({
-            owner_name: formData.ownerName,
-            business_name: formData.businessName,
-            business_type: formData.businessType
-          })
-          .eq('id', user.id);
-
-        if (error) throw error;
+      if (user) {
+        const res = await crmFetch('/api/settings/profile', {
+          method: 'PUT',
+          body: JSON.stringify({
+            name: formData.ownerName.trim(),
+            businessName: formData.businessName.trim(),
+            businessType: formData.businessType,
+          }),
+        });
+        if (!res.ok) throw new Error(res.error || 'Failed to save business profile.');
       }
 
       // Sync state to authStore

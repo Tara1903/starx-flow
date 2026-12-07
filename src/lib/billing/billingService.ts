@@ -1,8 +1,11 @@
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import {
+  isPaidPlan,
+  isSinglePlatformChannelAvailable,
   normalizeBillingCycle,
   normalizePlanId,
-  isPaidPlan,
+  PLATFORM_CHANNEL_LABELS,
+  PLATFORM_CHANNELS,
   type BillingCycle,
   type PaidPlanTier,
   type PlatformChannel,
@@ -83,7 +86,16 @@ export async function startWorkspaceCheckout(params: {
     throw new BillingAccessError(`Invalid paid subscription plan requested: ${params.planId}`, 400);
   }
   if (normalizedPlan === 'single_platform') {
-    throw new BillingAccessError('Single Platform checkout is unavailable until channel selection can be confirmed.', 409);
+    const ch = params.selectedPlatform;
+    if (!ch || !PLATFORM_CHANNELS.includes(ch)) {
+      throw new BillingAccessError('Select one communication platform for the Single Platform plan.', 400);
+    }
+    if (!isSinglePlatformChannelAvailable(ch)) {
+      throw new BillingAccessError(
+        `${PLATFORM_CHANNEL_LABELS[ch]} is awaiting Meta provider approval and is unavailable for Single Platform checkout.`,
+        409,
+      );
+    }
   }
 
   const billingCycle = normalizeBillingCycle(params.billingCycle);
@@ -93,20 +105,26 @@ export async function startWorkspaceCheckout(params: {
 
   const { mode } = resolveCreemConfig();
   const planId = normalizedPlan as PaidPlanTier;
+  const resolvedPlatform = planId === 'single_platform' ? (params.selectedPlatform ?? null) : null;
   const product = await ensureCreemProduct(planId, billingCycle);
   const { organizationId, userId } = params.actor;
   const discountCode = params.discountCode?.trim() || null;
 
   for (let attempt = 0; attempt < 2; attempt++) {
     const { data: pending, error } = await supabaseAdmin.rpc('reserve_creem_workspace_checkout', {
-      p_organization_id: organizationId, p_user_id: userId, p_mode: mode,
-      p_product_id: product.id, p_discount_code: discountCode,
+      p_organization_id: organizationId,
+      p_user_id: userId,
+      p_mode: mode,
+      p_product_id: product.id,
+      p_discount_code: discountCode,
+      p_selected_platform: resolvedPlatform,
     });
     if (error) throw error;
     if (!pending?.request_id) {
       throw new BillingAccessError('Manage or recover the existing workspace subscription before starting checkout.', 409);
     }
     const reservation = supabaseAdmin.from('creem_workspace_checkouts');
+    const matchesPendingPlatform = (pending.selected_platform ?? null) === resolvedPlatform;
     if (pending.checkout_id) {
       const checkout = await getCreemCheckout(pending.checkout_id);
       if (checkout.id !== pending.checkout_id || checkout.request_id !== pending.request_id) {
@@ -120,10 +138,11 @@ export async function startWorkspaceCheckout(params: {
       }
       if (checkout.status === 'pending' && pending.user_id === userId &&
           pending.product_id === product.id && pending.discount_code === discountCode &&
-          isCreemHostedUrl(checkout.checkout_url)) {
+          matchesPendingPlatform && isCreemHostedUrl(checkout.checkout_url)) {
         return { checkoutId: checkout.id, url: checkout.checkout_url, productId: product.id, planId, billingCycle, mode };
       }
-    } else if (pending.user_id === userId && pending.product_id === product.id && pending.discount_code === discountCode) {
+    } else if (pending.user_id === userId && pending.product_id === product.id &&
+               pending.discount_code === discountCode && matchesPendingPlatform) {
       let checkout: CheckoutSessionResult;
       try {
         checkout = await creemBillingAdapter.createCheckout({
@@ -194,7 +213,7 @@ export async function mutateWorkspaceSubscription(
 
   const { data: sub, error } = await supabaseAdmin
     .from('subscriptions')
-    .select('user_id, provider_subscription_id, provider_customer_id, provider_product_id, plan_id, billing_cycle')
+    .select('user_id, provider_subscription_id, provider_customer_id, provider_product_id, plan_id, billing_cycle, selected_platform')
     .eq('organization_id', input.actor.organizationId)
     .eq('billing_provider', 'creem')
     .not('provider_subscription_id', 'is', null)
@@ -216,8 +235,24 @@ export async function mutateWorkspaceSubscription(
   if (!plan || plan === 'free' || plan === 'trial') {
     throw new BillingAccessError('A paid subscription plan is required.', 400);
   }
-  if (isPlanChange && plan === 'single_platform' && currentPlan !== 'single_platform') {
-    throw new BillingAccessError('Changing to Single Platform is unavailable until channel selection can be confirmed.', 409);
+  const existingSelectedPlatform = PLATFORM_CHANNELS.includes(sub.selected_platform as PlatformChannel)
+    ? (sub.selected_platform as PlatformChannel)
+    : null;
+  let resolvedPlatform: PlatformChannel | null = null;
+  if (plan === 'single_platform') {
+    resolvedPlatform = input.selectedPlatform ?? existingSelectedPlatform;
+    if (!resolvedPlatform || !PLATFORM_CHANNELS.includes(resolvedPlatform)) {
+      throw new BillingAccessError('Select an eligible communication platform for Single Platform.', 400);
+    }
+    if (
+      (isPlanChange || input.selectedPlatform) &&
+      !isSinglePlatformChannelAvailable(resolvedPlatform)
+    ) {
+      throw new BillingAccessError(
+        `${PLATFORM_CHANNEL_LABELS[resolvedPlatform]} is awaiting Meta provider approval and cannot be selected for Single Platform yet.`,
+        409,
+      );
+    }
   }
 
   const before = await getCreemSubscription(subId);
@@ -279,11 +314,26 @@ export async function mutateWorkspaceSubscription(
     }
   }
 
+  if (isPlanChange && plan === 'single_platform' && resolvedPlatform !== existingSelectedPlatform) {
+    await supabaseAdmin
+      .from('subscriptions')
+      .update({ selected_platform: resolvedPlatform })
+      .eq('billing_provider', 'creem')
+      .eq('provider_subscription_id', subId);
+  } else if (isPlanChange && plan !== 'single_platform' && existingSelectedPlatform !== null) {
+    await supabaseAdmin
+      .from('subscriptions')
+      .update({ selected_platform: null })
+      .eq('billing_provider', 'creem')
+      .eq('provider_subscription_id', subId);
+  }
+
   return {
     action: input.action,
     status,
     planId: status === 'active' || status === 'trialing' ? plan : 'free',
     billingCycle: cycle,
+    selectedPlatform: status === 'active' || status === 'trialing' ? resolvedPlatform : null,
     providerSubscriptionId: subId,
     cancelAt,
   };

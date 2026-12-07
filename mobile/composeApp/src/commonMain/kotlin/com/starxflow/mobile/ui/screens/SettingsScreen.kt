@@ -214,11 +214,24 @@ fun SettingsScreen(
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold
                             )
+                            val platformLabel = when (sub?.selectedPlatform) {
+                                "web_chat" -> "Web Chat"
+                                "email" -> "Email"
+                                "whatsapp" -> "WhatsApp"
+                                "instagram" -> "Instagram"
+                                "messenger" -> "Messenger"
+                                else -> sub?.selectedPlatform
+                            }
                             Text(
-                                "${sub?.planName ?: "7-Day Free Trial"} · ${sub?.lifecycleState ?: "trialing"}${sub?.selectedPlatform?.let { " · $it" } ?: ""}",
+                                "${sub?.planName ?: "7-Day Free Trial"} · ${sub?.lifecycleState ?: "trialing"}${platformLabel?.let { " · $it" } ?: ""}",
                                 color = StarXGreen,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                "Single Platform (\$19/mo): Web Chat & Email available now; Meta channels awaiting approval",
+                                color = StarXTextMuted,
+                                fontSize = 10.sp
                             )
                         }
                         if (sub != null) {

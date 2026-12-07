@@ -115,6 +115,9 @@ export default function DemoPage() {
                 <ShieldCheck size={14} className="text-[#34D399]" />
                 No credit card required
               </span>
+              <a href="/book/demo" className="text-[#34D399] underline underline-offset-4 hover:text-[#FAFAFA]">
+                Try interactive booking sandbox →
+              </a>
             </div>
           </div>
 

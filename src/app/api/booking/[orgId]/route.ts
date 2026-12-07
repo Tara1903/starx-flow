@@ -12,6 +12,7 @@ import { isValidCalendarDate, nextWorkspaceDate, publicSchedule, serviceDuration
 import { CalendarSyncService } from '@/lib/integrations/calendar/calendarSyncService';
 import { authorizedBookingId, bookingManagementToken } from '@/lib/booking/managementToken';
 import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
+import { handleDemoBookingGet, handleDemoBookingPatch, handleDemoBookingPost } from '@/lib/booking/demoSandbox';
 import { loadOrganizationEntitlements } from '@/lib/entitlements/enforceEntitlement';
 import { SECURITY_RATE_LIMITS, sharedRateLimiter } from '@/lib/entitlements/rateLimiter';
 import {
@@ -57,6 +58,7 @@ async function resolveBookingWorkspace(id: string): Promise<{ organizationId: st
 export async function GET(req: NextRequest, { params }: { params: Promise<{ orgId: string }> }) {
   try {
     const { orgId } = await params;
+    if (orgId === 'demo') return handleDemoBookingGet(req);
     const workspace = await resolveBookingWorkspace(orgId);
     if (!workspace) return apiErrorResponse(404, 'BOOKING_NOT_FOUND', 'This booking calendar is unavailable.');
     const { organizationId: resolvedOrg, userId } = workspace;
@@ -134,6 +136,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ org
       parsed.data;
     if (!customerEmail && !customerPhone) {
       return apiErrorResponse(422, 'CONTACT_REQUIRED', 'Provide either an email or phone number to confirm booking.');
+    }
+    if (orgId === 'demo') {
+      return handleDemoBookingPost({ serviceName, date, startHour });
     }
 
     const workspace = await resolveBookingWorkspace(orgId);
@@ -339,6 +344,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ or
     const token = req.headers.get('x-booking-management-token') || '';
     const body = BookingChangeSchema.safeParse(await req.json().catch(() => null));
     if (!body.success) return zodValidationError(body.error, 'Invalid booking action');
+    if (orgId === 'demo') return handleDemoBookingPatch(token, body.data);
     const workspace = await resolveBookingWorkspace(orgId);
     const current = workspace && await readManagedAppointment(workspace.organizationId, token);
     if (!workspace || !current) return apiErrorResponse(404, 'BOOKING_NOT_FOUND', 'Booking management link is unavailable.');

@@ -5,6 +5,7 @@ import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 
 export async function POST(req: NextRequest) {
   const auth = await authenticateStaffRequest(req);
@@ -15,6 +16,14 @@ export async function POST(req: NextRequest) {
   const { organizationId } = auth.session;
   const salesGuard = await guardRestrictedSalesAccess(req, auth.session, 'outbound_messaging');
   if (salesGuard) return salesGuard;
+  const entCheck = await enforceEntitlement({
+    organizationId,
+    userId: auth.session.user.id,
+    channel: 'email',
+    category: 'db_writes_per_min',
+    requireWriteAccess: true,
+  });
+  if (!entCheck.allowed) return entCheck.response;
   if (!isSupabaseAdminConfigured || !isValidUuid(organizationId)) {
     return NextResponse.json({ error: 'Email delivery is unavailable' }, { status: 503 });
   }

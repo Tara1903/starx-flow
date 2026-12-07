@@ -77,7 +77,7 @@ export async function GET(req: NextRequest) {
     }
 
     const orgId = await lookupExistingOrganizationId(userId, rawOrg);
-    const [profRes, orgRes] = await Promise.all([
+    const [profRes, orgRes, subRes] = await Promise.all([
       supabaseAdmin
         .from('profiles')
         .select('owner_name, business_name, business_type, email')
@@ -86,17 +86,30 @@ export async function GET(req: NextRequest) {
       orgId
         ? supabaseAdmin.from('organizations').select('id, name, settings, plan, created_at').eq('id', orgId).maybeSingle()
         : Promise.resolve({ data: null }),
+      orgId
+        ? supabaseAdmin
+            .from('subscriptions')
+            .select('plan_id, status, trial_ends_at, trial_end')
+            .eq('organization_id', orgId)
+            .order('updated_at', { ascending: false })
+            .limit(1)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
     ]);
 
     if ('error' in orgRes && orgRes.error) throw orgRes.error;
     const prof = profRes.data as any;
     const org = orgRes.data as any;
+    const sub = subRes.data as any;
     const orgSettings = (org?.settings || {}) as Record<string, any>;
-    const plan = org ? normalizePlanId(org.plan) : null;
+    const plan = normalizePlanId(sub?.plan_id || org?.plan);
     const createdAt = Date.parse(org?.created_at || '');
-    const trialEndsAt = plan === 'free' && Number.isFinite(createdAt)
-      ? new Date(createdAt + 14 * 86_400_000).toISOString()
-      : null;
+    const trialEndsAt =
+      sub?.trial_ends_at ||
+      sub?.trial_end ||
+      (plan === 'trial' && Number.isFinite(createdAt)
+        ? new Date(createdAt + 7 * 86_400_000).toISOString()
+        : null);
 
     return NextResponse.json({
       success: true,
@@ -192,6 +205,31 @@ export async function PUT(req: NextRequest) {
               updated_at: new Date().toISOString(),
             })
             .eq('id', orgId);
+
+          const { data: existingSub } = await supabaseAdmin
+            .from('subscriptions')
+            .select('id')
+            .eq('organization_id', orgId)
+            .limit(1)
+            .maybeSingle();
+
+          if (!existingSub?.id) {
+            const trialStart = new Date();
+            const trialEnd = new Date(trialStart.getTime() + 7 * 86_400_000);
+            await supabaseAdmin.from('subscriptions').insert({
+              user_id: userId,
+              organization_id: orgId,
+              billing_provider: 'none',
+              plan_id: 'trial',
+              billing_cycle: 'monthly',
+              status: 'trialing',
+              amount: 0,
+              currency: 'USD',
+              trial_started_at: trialStart.toISOString(),
+              trial_ends_at: trialEnd.toISOString(),
+              trial_end: trialEnd.toISOString(),
+            });
+          }
         }
       }
     }

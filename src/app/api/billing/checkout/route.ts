@@ -1,7 +1,14 @@
 import { NextResponse } from 'next/server';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
-import { isPaidPlan, normalizePlanId, PLATFORM_CHANNELS, type PlatformChannel } from '@/lib/plans';
+import {
+  isPaidPlan,
+  isSinglePlatformChannelAvailable,
+  normalizePlanId,
+  PLATFORM_CHANNEL_LABELS,
+  PLATFORM_CHANNELS,
+  type PlatformChannel,
+} from '@/lib/plans';
 import { BillingAccessError, startWorkspaceCheckout } from '@/lib/billing/billingService';
 import { CreemApiError } from '@/lib/billing/creemClient';
 import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
@@ -55,6 +62,14 @@ export async function POST(request: Request) {
         );
       }
       selectedPlatform = rawPlatform as PlatformChannel;
+      if (!isSinglePlatformChannelAvailable(selectedPlatform)) {
+        return NextResponse.json(
+          {
+            error: `${PLATFORM_CHANNEL_LABELS[selectedPlatform]} is awaiting Meta provider approval and cannot be purchased for Single Platform yet. Select Web Chat or Email, or choose Starter, Growth, or Pro.`,
+          },
+          { status: 409 },
+        );
+      }
     }
     const discountCode = typeof bodyObj.discountCode === 'string' ? bodyObj.discountCode : undefined;
     const appUrl = (

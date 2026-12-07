@@ -6,6 +6,8 @@ import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { isValidUuid, lookupExistingOrganizationId } from '@/lib/crm/organizationHelper';
 import { createOrResumeGuestSession } from '@/lib/chat/guestSession';
+import { isPlatformAllowed } from '@/lib/entitlements/entitlementEngine';
+import { loadOrganizationEntitlements } from '@/lib/entitlements/enforceEntitlement';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -193,6 +195,19 @@ export async function POST(request: Request) {
       workspaceId = resolvedOrg;
       workspaceOwnerId = owner.user_id;
       workspacePlan = orgRow.plan ?? null;
+      const entitlements = await loadOrganizationEntitlements(workspaceId);
+      if (entitlements.isReadOnly) {
+        return NextResponse.json(
+          { error: 'Workspace subscription or trial has expired.', code: 'SUBSCRIPTION_READ_ONLY' },
+          { status: 402, headers: corsHeaders },
+        );
+      }
+      if (!isPlatformAllowed(entitlements, 'web_chat')) {
+        return NextResponse.json(
+          { error: 'Web Chat is not included in the active Single Platform plan for this workspace.', code: 'PLATFORM_NOT_INCLUDED' },
+          { status: 403, headers: corsHeaders },
+        );
+      }
       const allowedOrigins = (orgRow as any)?.settings?.allowedWidgetOrigins;
       if (Array.isArray(allowedOrigins) && allowedOrigins.length > 0) {
         const reqOrigin = request.headers.get('origin') || request.headers.get('referer') || '';

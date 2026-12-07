@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { CANONICAL_PLANS, normalizePlanId, PlanTier } from '../lib/plans';
+import { CANONICAL_PLANS, normalizePlanId, PlanTier, type PlatformChannel } from '../lib/plans';
 
 /* ──────────────────────────────────────────────
    PLAN DEFINITIONS (Synchronized with Canonical Plans)
@@ -34,6 +34,19 @@ export const PLANS: Record<string, PlanDefinition> = {
       workflows: CANONICAL_PLANS.free.limits.workflows,
       sms_messages: CANONICAL_PLANS.free.limits.sms_messages,
       voice_minutes: CANONICAL_PLANS.free.limits.voice_minutes,
+    },
+  },
+  single_platform: {
+    name: CANONICAL_PLANS.single_platform.name,
+    price: CANONICAL_PLANS.single_platform.price,
+    limits: {
+      ai_conversations: CANONICAL_PLANS.single_platform.limits.ai_conversations,
+      contacts: CANONICAL_PLANS.single_platform.limits.contacts,
+      team_members: CANONICAL_PLANS.single_platform.limits.team_members,
+      calendars: CANONICAL_PLANS.single_platform.limits.calendars,
+      workflows: CANONICAL_PLANS.single_platform.limits.workflows,
+      sms_messages: CANONICAL_PLANS.single_platform.limits.sms_messages,
+      voice_minutes: CANONICAL_PLANS.single_platform.limits.voice_minutes,
     },
   },
   starter: {
@@ -106,6 +119,7 @@ export interface Subscription {
   providerSubscriptionId: string | null;
   providerProductId: string | null;
   planId: string;
+  selectedPlatform: PlatformChannel | null;
   status: 'trial' | 'trialing' | 'active' | 'past_due' | 'cancelled' | 'expired' | 'paused' | 'unpaid' | 'incomplete';
   billingCycle: BillingCycleType;
   currentPeriodStart: string | null;
@@ -157,10 +171,19 @@ interface BillingState {
   fetchSubscription: () => Promise<void>;
   fetchInvoices: () => Promise<void>;
   fetchUsage: () => Promise<void>;
-  createCheckout: (planId: string, billingCycle?: BillingCycleType) => Promise<{ url?: string; error: string | null }>;
+  createCheckout: (
+    planId: string,
+    billingCycle?: BillingCycleType,
+    selectedPlatform?: PlatformChannel,
+  ) => Promise<{ url?: string; error: string | null }>;
   manageSubscription: (
     action: 'upgrade' | 'downgrade' | 'cancel' | 'pause' | 'resume',
-    options?: { planId?: string; billingCycle?: BillingCycleType; cancelMode?: 'scheduled' | 'immediate' },
+    options?: {
+      planId?: string;
+      billingCycle?: BillingCycleType;
+      selectedPlatform?: PlatformChannel;
+      cancelMode?: 'scheduled' | 'immediate';
+    },
   ) => Promise<{ error: string | null; status?: string; planId?: string }>;
   openCustomerPortal: () => Promise<{ url?: string; error: string | null }>;
   resetBillingStore: () => void;
@@ -179,6 +202,7 @@ function dbRowToSubscription(row: Record<string, unknown>): Subscription {
     providerSubscriptionId: ((row.provider_subscription_id as string) || (row.polar_subscription_id as string) || null),
     providerProductId: ((row.provider_product_id as string) || (row.polar_product_id as string) || null),
     planId: normalizePlanId(row.plan_id as string),
+    selectedPlatform: (row.selected_platform as PlatformChannel | null) || null,
     status: (row.status as Subscription['status']) || 'trialing',
     billingCycle: row.billing_cycle === 'annual' ? 'annual' : 'monthly',
     currentPeriodStart: (row.current_period_start as string) || null,
@@ -354,7 +378,7 @@ export const useBillingStore = create<BillingState>((set, get) => ({
   },
 
   /* ─── CREEM HOSTED CHECKOUT ─── */
-  createCheckout: async (planId: string, billingCycle: BillingCycleType = 'monthly') => {
+  createCheckout: async (planId: string, billingCycle: BillingCycleType = 'monthly', selectedPlatform?: PlatformChannel) => {
     if (!isSupabaseConfigured) return { error: 'Supabase is not configured.' };
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.access_token) return { error: 'Please log in to initiate checkout.' };
@@ -366,7 +390,7 @@ export const useBillingStore = create<BillingState>((set, get) => ({
           'Content-Type': 'application/json',
           Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({ planId, billingCycle }),
+        body: JSON.stringify({ planId, billingCycle, ...(selectedPlatform ? { selectedPlatform } : {}) }),
       });
       const data = await res.json();
       if (!res.ok) {

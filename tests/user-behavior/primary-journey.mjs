@@ -23,6 +23,8 @@ try {
   assert.equal((await newInvite.json()).emailDispatched, false);
   assert.equal((await invite('COLLEAGUE@example.test')).status, 409);
   assert.equal((await invite('another@example.test')).status, 201);
+  assert.equal((await invite('third@example.test')).status, 201);
+  assert.equal((await invite('fourth@example.test')).status, 201);
   assert.equal((await invite('over-limit@example.test')).status, 402);
 
   const sendIntake = () => fetch(origin + '/api/chat', {

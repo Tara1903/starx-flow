@@ -15,6 +15,8 @@ import {
 import { isValidUuid, resolveValidOrganizationId } from '@/lib/crm/organizationHelper';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
+import type { PlatformChannel } from '@/lib/plans';
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -176,6 +178,28 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (msgGuard) return msgGuard;
 
     const channelLower = String(access.conversation?.channel || '').toLowerCase();
+    const mappedChannel: PlatformChannel | undefined =
+      channelLower === 'whatsapp' ? 'whatsapp'
+      : channelLower === 'instagram' ? 'instagram'
+      : channelLower === 'messenger' ? 'messenger'
+      : channelLower === 'email' ? 'email'
+      : (channelLower === 'web' || channelLower === 'web_chat' || channelLower === 'webchat') ? 'web_chat'
+      : undefined;
+    if (isInternal !== true && mappedChannel) {
+      const replyOrgId =
+        access.conversation?.organization_id ||
+        auth.session.organizationId ||
+        (await resolveValidOrganizationId(auth.session.user.id, null)) ||
+        auth.session.user.id;
+      const entCheck = await enforceEntitlement({
+        organizationId: replyOrgId,
+        userId: auth.session.user.id,
+        channel: mappedChannel,
+        category: 'outbound_sends_per_min',
+        requireWriteAccess: true,
+      });
+      if (!entCheck.allowed) return entCheck.response;
+    }
     if (useHumanAgentTag) {
       if (isInternal === true) {
         return NextResponse.json(

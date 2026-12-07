@@ -1,7 +1,16 @@
 import { NextResponse } from 'next/server';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
-import { isPaidPlan, normalizeBillingCycle, normalizePlanId, type PaidPlanTier } from '@/lib/plans';
+import {
+  isPaidPlan,
+  isSinglePlatformChannelAvailable,
+  normalizeBillingCycle,
+  normalizePlanId,
+  PLATFORM_CHANNEL_LABELS,
+  PLATFORM_CHANNELS,
+  type PaidPlanTier,
+  type PlatformChannel,
+} from '@/lib/plans';
 import { BillingAccessError, mutateWorkspaceSubscription } from '@/lib/billing/billingService';
 import { CreemApiError } from '@/lib/billing/creemClient';
 import type { SubscriptionAction } from '@/lib/billing/types';
@@ -48,6 +57,25 @@ export async function POST(request: Request) {
     const billingCycle = typeof bodyObj.billingCycle === 'string'
       ? normalizeBillingCycle(bodyObj.billingCycle)
       : undefined;
+    let selectedPlatform: PlatformChannel | undefined;
+    if (typeof bodyObj.selectedPlatform === 'string' && bodyObj.selectedPlatform.trim()) {
+      const rawPlatform = bodyObj.selectedPlatform.trim().toLowerCase();
+      if (!PLATFORM_CHANNELS.includes(rawPlatform as PlatformChannel)) {
+        return NextResponse.json(
+          { error: 'Select one valid communication platform (whatsapp, instagram, messenger, email, or web_chat).' },
+          { status: 400 },
+        );
+      }
+      selectedPlatform = rawPlatform as PlatformChannel;
+      if (targetPlanId === 'single_platform' && !isSinglePlatformChannelAvailable(selectedPlatform)) {
+        return NextResponse.json(
+          {
+            error: `${PLATFORM_CHANNEL_LABELS[selectedPlatform]} is awaiting Meta provider approval and cannot be selected for Single Platform yet.`,
+          },
+          { status: 409 },
+        );
+      }
+    }
     const cancelMode = bodyObj.cancelMode === 'immediate' ? 'immediate' : 'scheduled';
 
     const result = await mutateWorkspaceSubscription({
@@ -60,6 +88,7 @@ export async function POST(request: Request) {
       },
       targetPlanId,
       billingCycle,
+      selectedPlatform,
       cancelMode,
     });
 

@@ -31,6 +31,60 @@ export const PLATFORM_CHANNEL_LABELS: Record<PlatformChannel, string> = {
   web_chat: 'Web Chat',
 };
 
+export interface SinglePlatformChannelAvailability {
+  channel: PlatformChannel;
+  label: string;
+  available: boolean;
+  statusLabel: string;
+  detail: string;
+}
+
+export const SINGLE_PLATFORM_CHANNEL_AVAILABILITY: Record<PlatformChannel, SinglePlatformChannelAvailability> = {
+  web_chat: {
+    channel: 'web_chat',
+    label: 'Web Chat',
+    available: true,
+    statusLabel: 'Available now',
+    detail: 'Embeddable website chat widget, AI Receptionist, Playground, and Unified Inbox live today.',
+  },
+  email: {
+    channel: 'email',
+    label: 'Email',
+    available: true,
+    statusLabel: 'Available now',
+    detail: 'Verified Resend email inbox, threaded replies, and AI assistance live today.',
+  },
+  whatsapp: {
+    channel: 'whatsapp',
+    label: 'WhatsApp',
+    available: false,
+    statusLabel: 'Awaiting Meta approval',
+    detail: 'Meta WhatsApp Business Cloud API review is pending; self-serve purchase is disabled until approved.',
+  },
+  instagram: {
+    channel: 'instagram',
+    label: 'Instagram',
+    available: false,
+    statusLabel: 'Awaiting Meta approval',
+    detail: 'Meta Instagram Messaging approval is pending; self-serve purchase is disabled until approved.',
+  },
+  messenger: {
+    channel: 'messenger',
+    label: 'Messenger',
+    available: false,
+    statusLabel: 'Awaiting Meta approval',
+    detail: 'Meta Messenger approval is pending; self-serve purchase is disabled until approved.',
+  },
+};
+
+export const AVAILABLE_SINGLE_PLATFORM_CHANNELS: readonly PlatformChannel[] = PLATFORM_CHANNELS.filter(
+  (channel) => SINGLE_PLATFORM_CHANNEL_AVAILABILITY[channel].available,
+);
+
+export function isSinglePlatformChannelAvailable(channel: PlatformChannel): boolean {
+  return Boolean(SINGLE_PLATFORM_CHANNEL_AVAILABILITY[channel]?.available);
+}
+
 export interface PlanFeatureFlags {
   ai_workforce: boolean;
   ai_playground: boolean;

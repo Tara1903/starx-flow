@@ -2,7 +2,14 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { renderPaymentReceiptEmail } from '@/lib/email/templates';
 import { ResendEmailAdapter } from '@/lib/integrations/email/resendEmailAdapter';
-import { CANONICAL_PLANS, getPlanByCreemProductId, type BillingCycle, type PaidPlanTier } from '@/lib/plans';
+import {
+  CANONICAL_PLANS,
+  getPlanByCreemProductId,
+  PLATFORM_CHANNELS,
+  type BillingCycle,
+  type PaidPlanTier,
+  type PlatformChannel,
+} from '@/lib/plans';
 import {
   getCreemTransaction,
   resolveCreemConfig,
@@ -482,7 +489,19 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
     }
 
     const checkoutRequest = isCheckoutCompleted ? asString(object.request_id) : null;
+    let checkoutReservedPlatform: PlatformChannel | null = null;
     if (checkoutRequest && /^[0-9a-f-]{36}$/i.test(checkoutRequest)) {
+      const { data: reservedRow } = await supabaseAdmin
+        .from('creem_workspace_checkouts')
+        .select('selected_platform')
+        .eq('organization_id', organizationId)
+        .eq('mode', mode)
+        .eq('request_id', checkoutRequest)
+        .maybeSingle();
+      const reservedPlatformRaw = asString(reservedRow?.selected_platform)?.toLowerCase();
+      if (reservedPlatformRaw && PLATFORM_CHANNELS.includes(reservedPlatformRaw as PlatformChannel)) {
+        checkoutReservedPlatform = reservedPlatformRaw as PlatformChannel;
+      }
       const { error } = await supabaseAdmin.from('creem_workspace_checkouts').delete()
         .eq('organization_id', organizationId).eq('mode', mode).eq('request_id', checkoutRequest);
       if (error) throw error;
@@ -496,6 +515,8 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
           .from('subscriptions')
           .update({ grace_period_ends_at: graceEnd })
           .eq('organization_id', organizationId)
+          .eq('billing_provider', 'creem')
+          .eq('provider_subscription_id', providerSubscriptionId)
           .is('grace_period_ends_at', null);
       } else if (eventStatus === 'expired') {
         const nowIso = new Date().toISOString();
@@ -503,26 +524,39 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
         await supabaseAdmin
           .from('subscriptions')
           .update({ read_only_since: nowIso, data_recovery_until: recoveryIso })
-          .eq('organization_id', organizationId);
+          .eq('organization_id', organizationId)
+          .eq('billing_provider', 'creem')
+          .eq('provider_subscription_id', providerSubscriptionId);
       } else if (eventStatus === 'active') {
         await supabaseAdmin
           .from('subscriptions')
           .update({ grace_period_ends_at: null, read_only_since: null })
-          .eq('organization_id', organizationId);
+          .eq('organization_id', organizationId)
+          .eq('billing_provider', 'creem')
+          .eq('provider_subscription_id', providerSubscriptionId);
       }
 
       const metaRec = asRecord(object.metadata);
-      const selectedPlatformMeta = asString(metaRec?.selected_platform);
-      if (planDetails?.planId === 'single_platform' && selectedPlatformMeta) {
+      const selectedPlatformMetaRaw = asString(metaRec?.selected_platform)?.toLowerCase();
+      const verifiedSelectedPlatform =
+        selectedPlatformMetaRaw && PLATFORM_CHANNELS.includes(selectedPlatformMetaRaw as PlatformChannel)
+          ? (selectedPlatformMetaRaw as PlatformChannel)
+          : checkoutReservedPlatform;
+
+      if (planDetails?.planId === 'single_platform' && verifiedSelectedPlatform) {
         await supabaseAdmin
           .from('subscriptions')
-          .update({ selected_platform: selectedPlatformMeta })
-          .eq('organization_id', organizationId);
+          .update({ selected_platform: verifiedSelectedPlatform })
+          .eq('organization_id', organizationId)
+          .eq('billing_provider', 'creem')
+          .eq('provider_subscription_id', providerSubscriptionId);
       } else if (planDetails?.planId && planDetails.planId !== 'single_platform') {
         await supabaseAdmin
           .from('subscriptions')
           .update({ selected_platform: null })
-          .eq('organization_id', organizationId);
+          .eq('organization_id', organizationId)
+          .eq('billing_provider', 'creem')
+          .eq('provider_subscription_id', providerSubscriptionId);
       }
     }
 

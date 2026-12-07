@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Calendar, Clock, MapPin, CheckCircle2, Loader2 } from "lucide-react";
+import { Calendar, Clock, MapPin, CheckCircle2, Loader2, ShieldCheck, ArrowUpRight } from "lucide-react";
 import { PublicThemeSelector, usePublicSurfaceTheme } from "@/components/shared/PublicThemeSelector";
 import { createIdempotencyKey } from "@/lib/idempotency";
 
@@ -118,6 +119,10 @@ export default function PublicBookingPage() {
       });
       const booking = await response.json();
       if (!response.ok) throw new Error(booking.error?.message || "Could not update this appointment.");
+      if (typeof booking.managementToken === "string") {
+        setManagementToken(booking.managementToken);
+        window.history.replaceState(window.history.state, "", `#manage=${booking.managementToken}`);
+      }
       setConfirmed(booking);
       setRescheduleDate("");
       setRescheduleSlots([]);
@@ -245,6 +250,17 @@ export default function PublicBookingPage() {
               {timezone}
             </span>
           </div>
+          {orgId === "demo" && (
+            <div className="rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] p-3.5 text-xs text-[var(--pub-secondary)] space-y-1">
+              <p className="font-semibold text-[var(--pub-accent-text)] flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                Isolated Interactive Demonstration · Simulated Booking Sandbox
+              </p>
+              <p>
+                Schedule, reschedule, or cancel a sample appointment below without affecting any real customer workspace or internal records.
+              </p>
+            </div>
+          )}
         </div>
 
         {managementNotice && <p role="status" className="text-sm">{managementNotice}</p>}
@@ -338,7 +354,7 @@ export default function PublicBookingPage() {
                   {services.length > 0 ? (
                     services.map((s) => (
                       <option key={s.id || s.name} value={s.name}>
-                        {s.name} — EUR {s.priceEur} ({s.durationMinutes}m)
+                        {s.name} — {s.priceEur === 0 ? "Free" : `${s.currency || "USD"} ${s.priceEur}`} ({s.durationMinutes}m)
                       </option>
                     ))
                   ) : (
@@ -449,6 +465,57 @@ export default function PublicBookingPage() {
               <span>{submitting ? "Confirming reservation..." : "Confirm Appointment"}</span>
             </button>
           </form>
+        )}
+
+        {orgId === "demo" && (
+          <section
+            aria-label="StarX Flow Business Operating System Demonstration Overview"
+            className="rounded-2xl bg-[var(--pub-surface)] border border-[var(--pub-border)] p-6 space-y-4 text-xs shadow-md"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-[var(--pub-text)]">
+                StarX Flow Business OS — Complete Capability Guide
+              </h2>
+              <Link
+                href="/signup"
+                className="inline-flex items-center gap-1 text-[var(--pub-accent-text)] font-medium hover:underline"
+              >
+                <span>Start 7-day free trial</span>
+                <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+            <p className="text-[var(--pub-secondary)]">
+              Transparent status of live platform modules vs. sandbox simulation vs. external provider approvals:
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {[
+                { title: "Website Chat & Unified Inbox", status: "Live today", desc: "Embeddable guest chat widget, instant human handoff/takeover, private internal notes, and threaded email." },
+                { title: "AI Receptionist, KB & Playground", status: "Live today (NVIDIA / Gemini)", desc: "Knowledge-base grounded replies with an isolated Simulation-Only Playground before going live." },
+                { title: "CRM, Tasks & Orders", status: "Live today", desc: "Workspace-scoped leads, pipelines, customer segments, internal task tracking, and order workflows." },
+                { title: "Scheduling & Internal Calendar", status: "Live today (Demo simulated here)", desc: "Conflict-locked appointment slots with PostgreSQL exclusion rules and self-service reschedule/cancel links." },
+                { title: "Digital Waivers & Health Intake", status: "Live today", desc: "Tokenized /intake links enforcing explicit customer consent checkboxes and capture before appointments." },
+                { title: "Analytics & Business Management", status: "Live today", desc: "Workspace telemetry, live credit wallet, monthly quota tracking, RBAC team seats, and GDPR export/erasure." },
+                { title: "Android Companion App", status: "Verified Companion Build", desc: "Mobile Unified Inbox, Tasks, Orders, Bookings, Subscription & Usage Center, and offline sync." },
+                { title: "WhatsApp, Instagram, Messenger & Google OAuth", status: "Awaiting Meta / Google Approval", desc: "Excluded from Single Platform checkout until external provider app reviews are completed." },
+              ].map((card) => (
+                <div key={card.title} className="rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] p-3.5 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--pub-text)]">{card.title}</span>
+                    <span className="text-[10px] font-mono text-[var(--pub-accent-text)]">{card.status}</span>
+                  </div>
+                  <p className="text-[var(--pub-secondary)] leading-relaxed">{card.desc}</p>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-4 pt-1 text-[var(--pub-secondary)]">
+              <Link href="/pricing" className="text-[var(--pub-accent-text)] hover:underline">
+                View Pricing ($19 / $29 / $59 / $99) →
+              </Link>
+              <Link href="/demo" className="text-[var(--pub-accent-text)] hover:underline">
+                Request Live Guided Walkthrough →
+              </Link>
+            </div>
+          </section>
         )}
       </div>
     </div>

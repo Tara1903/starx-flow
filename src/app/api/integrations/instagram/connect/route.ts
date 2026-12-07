@@ -5,6 +5,7 @@ import { CredentialEncryption } from '@/lib/security/encryption';
 import { InstagramAdapter } from '@/lib/integrations/instagram/instagramAdapter';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { maskSecretToken } from '@/lib/integrations/whatsapp/whatsappCloudProvider';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import {
   INTERNAL_PLATFORM_ORG_ID,
   recordMetaCredentialAudit,
@@ -82,6 +83,14 @@ export async function POST(req: NextRequest) {
 
   const { organizationId } = auth.session;
   const userId = auth.session.user.id;
+  const entCheck = await enforceEntitlement({
+    organizationId,
+    userId,
+    channel: 'instagram',
+    category: 'db_writes_per_min',
+    requireWriteAccess: true,
+  });
+  if (!entCheck.allowed) return entCheck.response;
   const body = await req.json().catch(() => ({}));
   const { pageId, pageAccessToken, pageName, igAccountId, username } = body;
   const primaryAccountId = String(igAccountId || pageId || '').trim();
