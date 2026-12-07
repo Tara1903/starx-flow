@@ -1,6 +1,16 @@
 # StarX Flow — Sales Operations & Founding 100 Staging Runbook
 
-> **Isolation Guarantee:** Staging runs strictly on branch `feat/sales-ops-founding-100-staging` and Vercel Preview deployments. Production (`main`, `https://starx-flow.runs-on.dev`), live checkouts, live Meta messaging, and customer PII remain untouched.
+> **Isolation Guarantee:** Staging runs strictly on branch `feat/sales-ops-founding-100-staging` and dedicated staging Vercel project `starx-flow-staging` (`https://starx-flow-staging.vercel.app`, `prj_SMEE82z5dBJvlPASg6CdzbTwgLN2`). Production (`main`, `https://starx-flow.runs-on.dev`), live checkouts, live Meta messaging, and production customer PII remain untouched.
+
+## 0. Staging URL & Supabase Binding
+
+- **Stable HTTPS Staging URL:** `https://starx-flow-staging.vercel.app` (`X-Robots-Tag: noindex, nofollow, noarchive`)
+- **Dedicated Browser Login & Sales UI:** `https://starx-flow-staging.vercel.app/login?returnUrl=/dashboard/sales`
+- **Dedicated MCP Endpoint:** `https://starx-flow-staging.vercel.app/api/mcp`
+- **Isolated Staging Supabase Requirement:** Link `starx-flow-staging` ONLY to a dedicated staging Supabase project (never `iotuxpcqewdzvqzncpad`). Once the staging Supabase project slot is unlocked/provisioned:
+  1. Push migrations exclusively to staging (`npx supabase link --project-ref <STAGING_REF>` then `npx supabase db push`).
+  2. Set `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SALES_CURSOR_SECRET`, and `SALES_OAUTH_CODE_SECRET` on Vercel project `starx-flow-staging` and redeploy `starx-flow-staging`.
+  3. Create confirmed staging users (Founder + Star) and execute `scripts/seed-sales-staging.ts`.
 
 ## 1. Staging Flag Matrix (Defaults Safe / Off)
 
@@ -28,10 +38,11 @@
 ## 3. Scoped OAuth / MCP Connector Preparation (Future Phase 2B Activation)
 
 When activating direct ChatGPT Dot MCP connectivity against `<STAGING_URL>/api/mcp`:
-- Protected Resource Metadata: `GET <STAGING_URL>/.well-known/oauth-protected-resource`
-- Authorization Server Metadata: `GET <STAGING_URL>/.well-known/oauth-authorization-server`
-- Dynamic Client Registration: `POST <STAGING_URL>/api/sales/v1/oauth/register` (allowlists ChatGPT connector redirect URIs + localhost test loopback, enforces PKCE `S256` and MCP audience `<STAGING_URL>/api/mcp`).
-- Token Exchange: `POST <STAGING_URL>/api/sales/oauth/token` (`authorization_code` + PKCE `code_verifier` only; `password` grant rejected; mints 1-hour `sxf_mcp_*` scoped token without exposing Supabase admin/service keys).
+- Protected Resource Metadata: `GET https://starx-flow-staging.vercel.app/.well-known/oauth-protected-resource`
+- Authorization Server Metadata: `GET https://starx-flow-staging.vercel.app/.well-known/oauth-authorization-server`
+- Dynamic Client Registration: `POST https://starx-flow-staging.vercel.app/api/sales/v1/oauth/register` (allowlists ChatGPT connector redirect URIs + localhost test loopback, enforces PKCE `S256` and MCP audience `https://starx-flow-staging.vercel.app/api/mcp`).
+- Token Exchange: `POST https://starx-flow-staging.vercel.app/api/sales/oauth/token` (`authorization_code` + PKCE `code_verifier` only; `password` grant rejected; mints 1-hour `sxf_mcp_*` scoped token without exposing Supabase admin/service keys).
+- Exposed Tools (`contracts/sales-tools-manifest.v1.jsonl`): `crm.leads.list`, `crm.activities.list`, `crm.leads.propose_create`, `crm.leads.propose_patch`, `crm.activities.propose_append`, `tasks.follow_ups.list`, `tasks.follow_ups.propose`, `founding100.offer.preview`, `founding100.offer.status`, `sales.reports.summary`.
 
 ## 4. Manual JSON Fallback Procedure
 
