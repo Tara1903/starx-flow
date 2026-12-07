@@ -4,6 +4,7 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
 const PatchTask = z.object({
   status: z.enum(['todo', 'in_progress', 'completed']).optional(),
@@ -29,6 +30,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!z.uuid().safeParse(id).success) return apiErrorResponse(422, 'TASK_ID_INVALID', 'Invalid task id.');
   const scoped = await loadScopedTask(req, id);
   if (scoped.response) return scoped.response;
+  const restrictedDenial = await guardRestrictedSalesAccess(req, scoped.auth!, 'routine_crm');
+  if (restrictedDenial) return restrictedDenial;
   const parsed = PatchTask.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return zodValidationError(parsed.error, 'Invalid task update');
   const { auth, task, isWorkspace } = scoped;
@@ -72,6 +75,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   if (!z.uuid().safeParse(id).success) return apiErrorResponse(422, 'TASK_ID_INVALID', 'Invalid task id.');
   const scoped = await loadScopedTask(req, id);
   if (scoped.response) return scoped.response;
+  const restrictedDenial = await guardRestrictedSalesAccess(req, scoped.auth!, 'destructive_crm');
+  if (restrictedDenial) return restrictedDenial;
   const { auth, task, isWorkspace } = scoped;
   if (!auth || !task) return apiErrorResponse(503, 'TASKS_UNAVAILABLE', 'Task storage is unavailable.');
   if (auth.role === 'agent' && task.user_id !== auth.user.id) {

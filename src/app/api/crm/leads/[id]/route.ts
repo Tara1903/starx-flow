@@ -5,7 +5,7 @@ import { CrmService, mapStageToLeadStatus } from '@/lib/crm/crmService';
 import { isAssignableCrmOwner, leadWorkspaceFilter } from '@/lib/crm/leadScope';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
-import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
+import { guardRestrictedSalesAccess, loadRestrictedSalesProfile } from '@/lib/sales/capabilityProfile';
 
 const PatchLeadSchema = z.object({
   name: z.string().trim().min(1).max(140).optional(),
@@ -33,7 +33,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
-    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'routine_crm');
+    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'destructive_crm');
     if (restrictedDenial) return restrictedDenial;
 
     const { id } = await params;
@@ -59,6 +59,38 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
 
     const v = parsed.data;
+    if (v.status === 'converted') {
+      const restricted = await loadRestrictedSalesProfile(organizationId, user.id);
+      if (restricted && restricted.profileRole !== 'founder_approver') {
+        const [{ data: paidOrder }, { data: redeemedOffer }] = await Promise.all([
+          supabaseAdmin
+            .from('orders')
+            .select('id')
+            .eq('organization_id', organizationId)
+            .eq('lead_id', id)
+            .eq('payment_status', 'paid')
+            .limit(1)
+            .maybeSingle(),
+          existing.business_id
+            ? supabaseAdmin
+                .from('founding100_offers')
+                .select('id')
+                .eq('organization_id', organizationId)
+                .eq('business_id', existing.business_id)
+                .eq('state', 'redeemed')
+                .limit(1)
+                .maybeSingle()
+            : Promise.resolve({ data: null }),
+        ]);
+        if (!paidOrder && !redeemedOffer) {
+          return apiErrorResponse(
+            409,
+            'CONVERSION_EVIDENCE_REQUIRED',
+            'Manual conversion status change requires verified payment or redeemed Founding 100 evidence.'
+          );
+        }
+      }
+    }
     if (!(await isAssignableCrmOwner(organizationId, user.id, v.ownerId))) {
       return apiErrorResponse(422, 'INVALID_OWNER', 'Owner is not a workspace member');
     }
@@ -133,7 +165,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
-    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'routine_crm');
+    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'destructive_crm');
     if (restrictedDenial) return restrictedDenial;
 
     const { id } = await params;

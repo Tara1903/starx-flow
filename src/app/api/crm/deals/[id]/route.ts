@@ -120,7 +120,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
-    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'routine_crm');
+    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'destructive_crm');
     if (restrictedDenial) return restrictedDenial;
 
     const { id } = await params;

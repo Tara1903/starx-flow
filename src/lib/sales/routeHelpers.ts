@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import {
   authenticateSalesRequest,
   checkDailyActionQuota,
+  checkTechnicalBurstRateLimit,
   incrementInMemoryActionCount,
   type RestrictedCapabilityKey,
   type ResolvedSalesActor,
@@ -41,9 +42,26 @@ export async function requireSalesActor(
     };
   }
 
+  if (options?.checkQuota || options?.isMutation) {
+    const burst = checkTechnicalBurstRateLimit(actor);
+    if (!burst.allowed) {
+      return {
+        ok: false,
+        response: salesError(
+          429,
+          'TECHNICAL_RATE_LIMIT_EXCEEDED',
+          `Technical burst limit (${burst.used}/${burst.limit} requests per ${burst.windowSeconds}s) exceeded.`,
+          actor.requestId,
+          true,
+          { 'Retry-After': String(burst.windowSeconds) }
+        ),
+      };
+    }
+  }
+
   if (options?.checkQuota) {
     const quota = await checkDailyActionQuota(actor);
-    if (!quota.allowed) {
+    if (!quota.unlimited && !quota.allowed) {
       return {
         ok: false,
         response: salesError(

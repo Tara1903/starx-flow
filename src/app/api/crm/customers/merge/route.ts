@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { IdentityResolver } from '@/lib/crm/identityResolver';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
+import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
 export async function POST(req: NextRequest) {
   try {
@@ -9,6 +10,8 @@ export async function POST(req: NextRequest) {
     if (!auth.authenticated) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
+    const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'destructive_crm');
+    if (restrictedDenial) return restrictedDenial;
 
     const body = await req.json();
     const { targetLeadId, sourceLeadId } = body;

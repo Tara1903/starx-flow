@@ -32,6 +32,7 @@ import {
   MAX_PROPOSAL_BATCH_ITEMS,
   MAX_PROPOSAL_JSON_BYTES,
   MAX_REPORT_WINDOW_DAYS,
+  PatchFollowUpV1Schema,
   ReportSummaryQuerySchema,
   SalesProposalsBatchV1Schema,
 } from './schemas';
@@ -491,24 +492,66 @@ export async function createSalesLeadDirect(actor: ResolvedSalesActor, rawBody: 
   }
   const input = parsed.data;
   const domain = extractCorporateDomain(input.company_domain) || extractCorporateDomain(input.email);
+  const emailLower = input.email?.trim().toLowerCase() || null;
   const now = new Date().toISOString();
 
+  // Duplicate lead prevention across workspace records
   if (isSupabaseAdminConfigured) {
+    if (emailLower) {
+      const { data: dupEmail } = await supabaseAdmin
+        .from('leads')
+        .select('id, name')
+        .or(leadWorkspaceFilter(actor.organizationId, actor.userId))
+        .ilike('email', emailLower)
+        .limit(1)
+        .maybeSingle();
+      if (dupEmail) {
+        throw new SalesApiError(409, 'DUPLICATE_LEAD_DETECTED', `Lead with this email already exists (${dupEmail.name}).`);
+      }
+    }
+    if (input.business_id) {
+      const { data: dupBiz } = await supabaseAdmin
+        .from('leads')
+        .select('id, name')
+        .or(leadWorkspaceFilter(actor.organizationId, actor.userId))
+        .eq('business_id', input.business_id)
+        .limit(1)
+        .maybeSingle();
+      if (dupBiz) {
+        throw new SalesApiError(409, 'DUPLICATE_LEAD_DETECTED', `Lead for business ${input.business_id} already exists (${dupBiz.name}).`);
+      }
+    }
+    if (domain) {
+      const { data: dupDom } = await supabaseAdmin
+        .from('leads')
+        .select('id, name')
+        .or(leadWorkspaceFilter(actor.organizationId, actor.userId))
+        .ilike('website', `%${domain}%`)
+        .ilike('name', input.display_name)
+        .limit(1)
+        .maybeSingle();
+      if (dupDom) {
+        throw new SalesApiError(409, 'DUPLICATE_LEAD_DETECTED', `Matching lead "${dupDom.name}" at ${domain} already exists.`);
+      }
+    }
+
     const { data, error } = await supabaseAdmin
       .from('leads')
       .insert({
         organization_id: actor.organizationId,
         user_id: actor.userId,
         name: input.display_name,
+        company_name: input.company_name || null,
         business_id: input.business_id || null,
         website: domain ? `https://${domain}` : null,
-        email: input.email || null,
+        email: emailLower,
         phone: input.phone || null,
-        status: 'new',
+        status: input.stage,
         source: 'manual',
         source_ref: input.source_ref,
         score: input.qualification_score ?? 55,
         qualification_note: input.qualification_note || null,
+        next_follow_up_at: input.next_follow_up_at ?? null,
         version: 1,
         contactability: 'contactable',
       })
@@ -535,24 +578,35 @@ export async function createSalesLeadDirect(actor: ResolvedSalesActor, rawBody: 
     return toLeadProjection(data as Record<string, unknown>);
   }
 
+  const memDup = Array.from(memoryLeads.values()).find(
+    (l) =>
+      l.organization_id === actor.organizationId &&
+      ((emailLower && l.email?.toLowerCase() === emailLower) ||
+        (input.business_id && l.business_id === input.business_id) ||
+        (domain && l.company_domain === domain && l.display_name.toLowerCase() === input.display_name.toLowerCase()))
+  );
+  if (memDup) {
+    throw new SalesApiError(409, 'DUPLICATE_LEAD_DETECTED', `Matching lead "${memDup.display_name}" already exists.`);
+  }
+
   const newLead: StoredLead = {
     organization_id: actor.organizationId,
     user_id: actor.userId,
     lead_id: crypto.randomUUID(),
     business_id: input.business_id || null,
     display_name: input.display_name,
-    company_name: null,
+    company_name: input.company_name || null,
     company_domain: domain,
-    email: input.email || null,
+    email: emailLower,
     phone: input.phone || null,
-    stage: 'new',
+    stage: input.stage,
     version: 1,
     contactability: 'contactable',
     suppression_reason: null,
     qualification_score: input.qualification_score ?? 55,
     qualification_note: input.qualification_note || null,
     source_ref: input.source_ref,
-    next_follow_up_at: null,
+    next_follow_up_at: input.next_follow_up_at ?? null,
     updated_at: now,
   };
   memoryLeads.set(newLead.lead_id, newLead);
@@ -608,12 +662,22 @@ export async function patchSalesLeadDirect(
   }
 
   const now = new Date().toISOString();
+  const nextDomain =
+    parsed.data.company_domain !== undefined
+      ? extractCorporateDomain(parsed.data.company_domain)
+      : undefined;
   if (isSupabaseAdminConfigured) {
     const updates: Record<string, unknown> = { updated_at: now };
     if (parsed.data.display_name !== undefined) updates.name = parsed.data.display_name;
+    if (parsed.data.company_name !== undefined) updates.company_name = parsed.data.company_name;
+    if (nextDomain !== undefined) updates.website = nextDomain ? `https://${nextDomain}` : null;
+    if (parsed.data.email !== undefined) updates.email = parsed.data.email;
+    if (parsed.data.phone !== undefined) updates.phone = parsed.data.phone;
+    if (parsed.data.source_ref !== undefined) updates.source_ref = parsed.data.source_ref;
     if (parsed.data.stage !== undefined) updates.status = parsed.data.stage;
     if (parsed.data.qualification_score !== undefined) updates.score = parsed.data.qualification_score;
     if (parsed.data.qualification_note !== undefined) updates.qualification_note = parsed.data.qualification_note;
+    if (parsed.data.next_follow_up_at !== undefined) updates.next_follow_up_at = parsed.data.next_follow_up_at;
     if (parsed.data.contactability !== undefined) {
       updates.contactability = parsed.data.contactability;
       updates.suppressed_at = parsed.data.contactability === 'contactable' ? null : now;
@@ -648,9 +712,15 @@ export async function patchSalesLeadDirect(
   }
 
   if (parsed.data.display_name !== undefined) lead.display_name = parsed.data.display_name;
+  if (parsed.data.company_name !== undefined) lead.company_name = parsed.data.company_name;
+  if (nextDomain !== undefined) lead.company_domain = nextDomain;
+  if (parsed.data.email !== undefined) lead.email = parsed.data.email;
+  if (parsed.data.phone !== undefined) lead.phone = parsed.data.phone;
+  if (parsed.data.source_ref !== undefined) lead.source_ref = parsed.data.source_ref;
   if (parsed.data.stage !== undefined) lead.stage = parsed.data.stage;
   if (parsed.data.qualification_score !== undefined) lead.qualification_score = parsed.data.qualification_score;
   if (parsed.data.qualification_note !== undefined) lead.qualification_note = parsed.data.qualification_note;
+  if (parsed.data.next_follow_up_at !== undefined) lead.next_follow_up_at = parsed.data.next_follow_up_at;
   if (parsed.data.contactability !== undefined) {
     lead.contactability = parsed.data.contactability;
     lead.suppression_reason =
@@ -862,7 +932,7 @@ export async function createSalesFollowUp(actor: ResolvedSalesActor, rawBody: un
         title: parsed.data.summary,
         description: `Sales Operations follow-up for ${lead.display_name}`,
         status: 'todo',
-        priority: 'medium',
+        priority: parsed.data.priority ?? 'medium',
         due_date: parsed.data.due_at,
       })
       .select('id, lead_id, title, due_date, status, priority, created_at')
@@ -900,11 +970,86 @@ export async function createSalesFollowUp(actor: ResolvedSalesActor, rawBody: un
     summary: parsed.data.summary,
     due_at: parsed.data.due_at,
     status: 'todo',
-    priority: 'medium',
+    priority: parsed.data.priority ?? 'medium',
     created_at: new Date().toISOString(),
   };
   memoryFollowUps.set(created.task_id, created);
   const { organization_id: _org, ...out } = created;
+  return out;
+}
+
+export async function patchSalesFollowUp(actor: ResolvedSalesActor, taskId: string, rawBody: unknown) {
+  const parsed = PatchFollowUpV1Schema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new SalesApiError(422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message || 'Invalid follow-up update');
+  }
+  const now = new Date().toISOString();
+
+  if (isSupabaseAdminConfigured) {
+    const updates: Record<string, unknown> = { updated_at: now };
+    if (parsed.data.status !== undefined) updates.status = parsed.data.status;
+    if (parsed.data.summary !== undefined) updates.title = parsed.data.summary;
+    if (parsed.data.due_at !== undefined) updates.due_date = parsed.data.due_at;
+    if (parsed.data.priority !== undefined) updates.priority = parsed.data.priority;
+
+    const { data, error } = await supabaseAdmin
+      .from('tasks')
+      .update(updates)
+      .eq('id', taskId)
+      .eq('organization_id', actor.organizationId)
+      .select('id, lead_id, title, due_date, status, priority, created_at')
+      .maybeSingle();
+
+    if (error) throw new SalesApiError(500, 'FOLLOWUP_PATCH_FAILED', 'Failed to update follow-up task.');
+    if (!data) throw new SalesApiError(404, 'TASK_NOT_FOUND', 'Follow-up task not found in this workspace.');
+
+    await recordSalesAudit({
+      organizationId: actor.organizationId,
+      actorId: actor.userId,
+      actorProfile: actor.actorProfile,
+      action: 'sales.follow_up.patch',
+      resourceType: 'task',
+      resourceId: taskId,
+      requestId: actor.requestId,
+      permissionChecked: 'routine_crm',
+      outcome: 'allowed',
+      details: parsed.data,
+    });
+
+    return {
+      task_id: data.id,
+      lead_id: data.lead_id ?? null,
+      summary: data.title,
+      due_at: data.due_date ?? null,
+      status: data.status || 'todo',
+      priority: data.priority || 'medium',
+      created_at: data.created_at,
+    } satisfies SalesFollowUpProjection;
+  }
+
+  const found = memoryFollowUps.get(taskId);
+  if (!found || found.organization_id !== actor.organizationId) {
+    throw new SalesApiError(404, 'TASK_NOT_FOUND', 'Follow-up task not found in this workspace.');
+  }
+  if (parsed.data.status !== undefined) found.status = parsed.data.status;
+  if (parsed.data.summary !== undefined) found.summary = parsed.data.summary;
+  if (parsed.data.due_at !== undefined) found.due_at = parsed.data.due_at;
+  if (parsed.data.priority !== undefined) found.priority = parsed.data.priority;
+
+  await recordSalesAudit({
+    organizationId: actor.organizationId,
+    actorId: actor.userId,
+    actorProfile: actor.actorProfile,
+    action: 'sales.follow_up.patch',
+    resourceType: 'task',
+    resourceId: taskId,
+    requestId: actor.requestId,
+    permissionChecked: 'routine_crm',
+    outcome: 'allowed',
+    details: parsed.data,
+  });
+
+  const { organization_id: _org, ...out } = found;
   return out;
 }
 
@@ -1542,7 +1687,14 @@ export async function getSalesGovernanceSnapshot(actor: ResolvedSalesActor) {
         allowBillingCheckout: Boolean(r.allow_billing_checkout),
         allowTeamInvites: Boolean(r.allow_team_invites),
         maxDiscountBps: Number(r.max_discount_bps || 0),
-        dailyActionLimit: Number(r.daily_action_limit || 100),
+        dailyActionMode:
+          r.daily_action_mode === 'unlimited' || r.daily_action_limit === null
+            ? ('unlimited' as const)
+            : ('limited' as const),
+        dailyActionLimit:
+          r.daily_action_limit === null || r.daily_action_limit === undefined
+            ? null
+            : Number(r.daily_action_limit),
         emergencyKillSwitch: Boolean(r.emergency_kill_switch),
       }));
     }
@@ -1660,6 +1812,9 @@ export async function mutateSalesGovernance(actor: ResolvedSalesActor, rawBody: 
     const isProposer = input.profile_role === 'sales_proposer';
     const isEditor = input.profile_role === 'sales_editor';
     const isFounder = input.profile_role === 'founder_approver';
+    const nextDailyMode: 'limited' | 'unlimited' =
+      input.daily_action_mode === 'unlimited' || input.daily_action_limit === null ? 'unlimited' : 'limited';
+    const nextDailyLimit = nextDailyMode === 'unlimited' ? null : (input.daily_action_limit ?? 100);
     const profilePayload = {
       id: crypto.randomUUID(),
       organizationId: actor.organizationId,
@@ -1678,8 +1833,9 @@ export async function mutateSalesGovernance(actor: ResolvedSalesActor, rawBody: 
       allowOfferIssuance: isFounder,
       allowBillingCheckout: false,
       allowTeamInvites: false,
-      maxDiscountBps: input.max_discount_bps ?? (isFounder ? 2000 : isProposer ? 0 : 750),
-      dailyActionLimit: input.daily_action_limit ?? 100,
+      maxDiscountBps: input.max_discount_bps ?? (isFounder ? 2000 : isProposer ? 2000 : 750),
+      dailyActionMode: nextDailyMode,
+      dailyActionLimit: nextDailyLimit,
       emergencyKillSwitch: input.emergency_kill_switch ?? false,
     };
 
@@ -1703,6 +1859,7 @@ export async function mutateSalesGovernance(actor: ResolvedSalesActor, rawBody: 
           allow_billing_checkout: profilePayload.allowBillingCheckout,
           allow_team_invites: profilePayload.allowTeamInvites,
           max_discount_bps: profilePayload.maxDiscountBps,
+          daily_action_mode: profilePayload.dailyActionMode,
           daily_action_limit: profilePayload.dailyActionLimit,
           emergency_kill_switch: profilePayload.emergencyKillSwitch,
           created_by: actor.userId,

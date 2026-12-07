@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { checkDailyActionQuota } from '@/lib/sales/capabilityProfile';
 import { requireSalesActor, handleSalesRouteError } from '@/lib/sales/routeHelpers';
 import { salesOk } from '@/lib/sales/schemas';
 
@@ -8,6 +9,9 @@ export async function GET(req: NextRequest) {
   const { actor } = gate;
 
   try {
+    const quota = await checkDailyActionQuota(actor);
+    const effectiveMaxDiscountBps = actor.restrictedProfile?.maxDiscountBps ?? actor.policy.maxDiscountBps;
+
     return salesOk(
       {
         organization_id: actor.organizationId,
@@ -26,6 +30,14 @@ export async function GET(req: NextRequest) {
           max_discount_bps: actor.policy.maxDiscountBps,
           default_daily_action_limit: actor.policy.defaultDailyActionLimit,
         },
+        quota: {
+          daily_action_mode: quota.unlimited ? 'unlimited' : 'limited',
+          daily_action_limit: quota.limit,
+          unlimited_daily_actions: quota.unlimited,
+          used_today: quota.used,
+          technical_burst_limit_per_minute: 120,
+        },
+        max_discount_bps: effectiveMaxDiscountBps,
         scopes: Array.from(actor.scopes),
         capabilities: actor.capabilities,
       },

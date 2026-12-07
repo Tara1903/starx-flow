@@ -5,7 +5,7 @@ import { LeadFinderService } from '@/lib/crm/leadFinder';
 import { CrmSequenceService } from '@/lib/crm/sequenceService';
 import { extractIdempotencyKey } from '@/lib/idempotency';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
-import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
+import { guardRestrictedSalesAccess, loadRestrictedSalesProfile } from '@/lib/sales/capabilityProfile';
 
 const CandidateSchema = z.object({
   externalId: z.string().trim().min(1).max(160),
@@ -60,6 +60,11 @@ export async function POST(req: NextRequest) {
     }
 
     const input = parsed.data;
+    if (input.sequenceId) {
+      const seqGuard = await guardRestrictedSalesAccess(req, auth.session, 'sequence_execution');
+      if (seqGuard) return seqGuard;
+    }
+    const restrictedProfile = await loadRestrictedSalesProfile(auth.session.organizationId, auth.session.user.id);
     const idempotencyKey = extractIdempotencyKey(req, body);
 
     const result = await LeadFinderService.importCandidates({
@@ -82,7 +87,7 @@ export async function POST(req: NextRequest) {
         leadIds: result.leadIds,
         idempotencyKey: idempotencyKey ? `finder-enroll:${idempotencyKey}` : undefined,
       });
-    } else if (result.leadIds.length > 0) {
+    } else if (!restrictedProfile && result.leadIds.length > 0) {
       for (const leadId of result.leadIds) {
         await CrmSequenceService.enrollTriggeredLead({
           organizationId: auth.session.organizationId,

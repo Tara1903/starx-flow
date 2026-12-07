@@ -13,9 +13,12 @@ import {
   FileText,
   Sliders,
   Activity,
+  BarChart3,
+  Plus,
+  Infinity as InfinityIcon,
 } from "lucide-react";
 
-type SalesTab = "leads" | "review" | "founding100" | "governance" | "audit";
+type SalesTab = "leads" | "reports" | "review" | "founding100" | "governance" | "audit";
 
 interface CapabilitySummary {
   organization_id: string;
@@ -33,6 +36,14 @@ interface CapabilitySummary {
     max_discount_bps: number;
     default_daily_action_limit: number;
   };
+  quota?: {
+    daily_action_mode: "limited" | "unlimited";
+    daily_action_limit: number | null;
+    unlimited_daily_actions: boolean;
+    used_today: number;
+    technical_burst_limit_per_minute: number;
+  };
+  max_discount_bps?: number;
   scopes: string[];
   capabilities: Record<string, boolean>;
 }
@@ -49,7 +60,19 @@ interface LeadRow {
   suppression_reason: string | null;
   qualification_score: number;
   qualification_note: string | null;
+  source_ref: string | null;
+  next_follow_up_at: string | null;
   updated_at: string;
+}
+
+interface FollowUpRow {
+  task_id: string;
+  lead_id: string | null;
+  summary: string;
+  due_at: string | null;
+  status: string;
+  priority: string;
+  created_at: string;
 }
 
 interface ReviewItem {
@@ -82,33 +105,69 @@ export function SalesOpsSection() {
 
   const [caps, setCaps] = useState<CapabilitySummary | null>(null);
   const [leads, setLeads] = useState<LeadRow[]>([]);
+  const [followUps, setFollowUps] = useState<FollowUpRow[]>([]);
   const [batches, setBatches] = useState<ReviewBatch[]>([]);
   const [campaign, setCampaign] = useState<Record<string, unknown> | null>(null);
   const [offers, setOffers] = useState<Array<Record<string, unknown>>>([]);
   const [governance, setGovernance] = useState<Record<string, unknown> | null>(null);
+  const [reportSummary, setReportSummary] = useState<Record<string, unknown> | null>(null);
 
-  // Selected lead & timeline
+  // Filters & Selection
   const [searchQ, setSearchQ] = useState("");
+  const [stageFilter, setStageFilter] = useState<string>("all");
   const [selectedLead, setSelectedLead] = useState<LeadRow | null>(null);
   const [timeline, setTimeline] = useState<Array<Record<string, unknown>>>([]);
 
-  // Snapshot / Proposal Composer
+  // Direct Create Lead Modal/Drawer
+  const [showCreateLead, setShowCreateLead] = useState(false);
+  const [newLeadName, setNewLeadName] = useState("");
+  const [newLeadCompany, setNewLeadCompany] = useState("");
+  const [newLeadDomain, setNewLeadDomain] = useState("");
+  const [newLeadEmail, setNewLeadEmail] = useState("");
+  const [newLeadPhone, setNewLeadPhone] = useState("");
+  const [newLeadSource, setNewLeadSource] = useState("outbound_research");
+  const [newLeadStage, setNewLeadStage] = useState<"new" | "contacted" | "qualified" | "lost">("new");
+  const [newLeadScore, setNewLeadScore] = useState("65");
+  const [newLeadNote, setNewLeadNote] = useState("");
+
+  // Selected Lead Direct Edit Fields
+  const [editStage, setEditStage] = useState<LeadRow["stage"]>("new");
+  const [editScore, setEditScore] = useState("50");
+  const [editCompany, setEditCompany] = useState("");
+  const [editSourceRef, setEditSourceRef] = useState("");
+  const [editQualNote, setEditQualNote] = useState("");
+
+  // Activity & Follow-up Inputs
+  const [activityKind, setActivityKind] = useState<"note" | "demo_outcome">("note");
+  const [noteSummary, setNoteSummary] = useState("");
+  const [evidenceRef, setEvidenceRef] = useState("");
+  const [followUpSummary, setFollowUpSummary] = useState("");
+  const [followUpDue, setFollowUpDue] = useState("2026-12-15T15:00:00Z");
+  const [followUpPriority, setFollowUpPriority] = useState<"low" | "medium" | "high" | "urgent">("medium");
+
+  // Snapshot / Proposal Fallback
   const [activeSnapshotId, setActiveSnapshotId] = useState<string>("");
   const [snapshotJson, setSnapshotJson] = useState<string>("");
   const [proposalDraftJson, setProposalDraftJson] = useState<string>("");
-  const [noteSummary, setNoteSummary] = useState("");
-  const [followUpDue, setFollowUpDue] = useState("2026-12-15T15:00:00Z");
 
   // Founding 100 preview / approval inputs
-  const [offerTier, setOfferTier] = useState<"single_platform" | "starter" | "growth" | "pro">("growth");
-  const [offerInterval, setOfferInterval] = useState<"monthly" | "annual">("annual");
+  const [offerTier, setOfferTier] = useState<"single_platform" | "starter" | "growth" | "pro">("pro");
+  const [offerInterval, setOfferInterval] = useState<"monthly" | "annual">("monthly");
   const [offerPlatform, setOfferPlatform] = useState<string>("whatsapp");
+  const [monthlyDiscountBps, setMonthlyDiscountBps] = useState<string>("2000");
   const [previewResult, setPreviewResult] = useState<Record<string, unknown> | null>(null);
   const [lastApproval, setLastApproval] = useState<{ approval_id: string; terms_hash: string } | null>(null);
 
   // Governance / Agent provisioning inputs
   const [provisionUserId, setProvisionUserId] = useState("");
   const [provisionRole, setProvisionRole] = useState("sales_proposer");
+  const [provisionUnlimited, setProvisionUnlimited] = useState(true);
+  const [provisionDailyLimit, setProvisionDailyLimit] = useState("100");
+  const [provisionRoutineCrm, setProvisionRoutineCrm] = useState(true);
+  const [provisionMaxBps, setProvisionMaxBps] = useState("2000");
+
+  // Report Window
+  const [reportDays, setReportDays] = useState("30");
   const [submitting, setSubmitting] = useState(false);
 
   const apiCall = useCallback(async (url: string, init?: RequestInit) => {
@@ -127,41 +186,72 @@ export function SalesOpsSection() {
     return json.data;
   }, []);
 
+  const syncEditFormFromLead = useCallback((lead: LeadRow | null) => {
+    if (!lead) return;
+    setEditStage(lead.stage);
+    setEditScore(String(lead.qualification_score ?? 50));
+    setEditCompany(lead.company_name || "");
+    setEditSourceRef(lead.source_ref || "");
+    setEditQualNote(lead.qualification_note || "");
+  }, []);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [capData, leadData, batchData, campData, offerData, govData] = await Promise.all([
+      const qs = new URLSearchParams();
+      if (searchQ.trim()) qs.set("q", searchQ.trim());
+      if (stageFilter !== "all") qs.set("stage", stageFilter);
+      const leadUrl = `/api/sales/v1/leads${qs.toString() ? `?${qs.toString()}` : ""}`;
+
+      const now = new Date();
+      const daysNum = Math.max(1, Math.min(90, Number(reportDays) || 30));
+      const fromIso = new Date(now.getTime() - daysNum * 24 * 60 * 60 * 1000).toISOString();
+      const toIso = now.toISOString();
+
+      const [capData, leadData, fuData, batchData, campData, offerData, govData, repData] = await Promise.all([
         apiCall("/api/sales/v1/capabilities"),
-        apiCall(`/api/sales/v1/leads${searchQ ? `?q=${encodeURIComponent(searchQ)}` : ""}`),
+        apiCall(leadUrl),
+        apiCall("/api/sales/v1/follow-ups"),
         apiCall("/api/sales/v1/review-batches"),
         apiCall("/api/sales/v1/campaigns/founding-100"),
         apiCall("/api/sales/v1/offers"),
         apiCall("/api/sales/v1/governance"),
+        apiCall(`/api/sales/v1/reports/summary?from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}`),
       ]);
       setCaps(capData);
       const leadItems = (leadData.items || []) as LeadRow[];
       setLeads(leadItems);
-      if (leadItems.length > 0 && !selectedLead) {
-        setSelectedLead(leadItems[0]);
+      setFollowUps((fuData.items || []) as FollowUpRow[]);
+      if (leadItems.length > 0) {
+        const refreshed = selectedLead
+          ? leadItems.find((l) => l.lead_id === selectedLead.lead_id) || leadItems[0]
+          : leadItems[0];
+        setSelectedLead(refreshed);
+        syncEditFormFromLead(refreshed);
+      } else {
+        setSelectedLead(null);
       }
       setBatches(batchData.items || []);
       setCampaign(campData);
       setOffers(offerData.items || []);
       setGovernance(govData);
+      setReportSummary(repData);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load Sales Operations workspace.");
     } finally {
       setLoading(false);
     }
-  }, [apiCall, searchQ, selectedLead]);
+  }, [apiCall, reportDays, searchQ, selectedLead, stageFilter, syncEditFormFromLead]);
 
   useEffect(() => {
     void loadAll();
-  }, [loadAll]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQ, stageFilter, reportDays]);
 
   useEffect(() => {
     if (!selectedLead) return;
+    syncEditFormFromLead(selectedLead);
     let active = true;
     void apiCall(`/api/sales/v1/leads/${selectedLead.lead_id}/timeline`)
       .then((d) => {
@@ -171,7 +261,156 @@ export function SalesOpsSection() {
     return () => {
       active = false;
     };
-  }, [apiCall, selectedLead]);
+  }, [apiCall, selectedLead, syncEditFormFromLead]);
+
+  const canRoutineCrm = Boolean(caps?.capabilities?.routine_crm);
+  const maxBpsAllowed = caps?.max_discount_bps ?? caps?.policy?.max_discount_bps ?? 2000;
+
+  async function handleCreateLeadDirect(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newLeadName.trim()) return;
+    setSubmitting(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const payload: Record<string, unknown> = {
+        display_name: newLeadName.trim(),
+        stage: newLeadStage,
+        source_ref: newLeadSource.trim() || "sales_ops",
+        qualification_score: Math.max(0, Math.min(100, Number(newLeadScore) || 55)),
+      };
+      if (newLeadCompany.trim()) payload.company_name = newLeadCompany.trim();
+      if (newLeadDomain.trim()) payload.company_domain = newLeadDomain.trim();
+      if (newLeadEmail.trim()) payload.email = newLeadEmail.trim();
+      if (newLeadPhone.trim()) payload.phone = newLeadPhone.trim();
+      if (newLeadNote.trim()) payload.qualification_note = newLeadNote.trim();
+
+      const res = await apiCall("/api/sales/v1/leads", {
+        method: "POST",
+        headers: { "Idempotency-Key": `lead-create-${crypto.randomUUID()}` },
+        body: JSON.stringify(payload),
+      });
+      setShowCreateLead(false);
+      setNewLeadName("");
+      setNewLeadCompany("");
+      setNewLeadDomain("");
+      setNewLeadEmail("");
+      setNewLeadPhone("");
+      setNewLeadNote("");
+      setNotice(`Lead "${res.lead?.display_name || "New Lead"}" created directly.`);
+      if (res.lead) setSelectedLead(res.lead);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create lead");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleSaveLeadDirect() {
+    if (!selectedLead) return;
+    setSubmitting(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const body: Record<string, unknown> = {
+        version: selectedLead.version,
+        stage: editStage,
+        qualification_score: Math.max(0, Math.min(100, Number(editScore) || 0)),
+        company_name: editCompany.trim() || null,
+        source_ref: editSourceRef.trim() || null,
+        qualification_note: editQualNote.trim() || null,
+      };
+      const res = await apiCall(`/api/sales/v1/leads/${selectedLead.lead_id}`, {
+        method: "PATCH",
+        headers: {
+          "If-Match": String(selectedLead.version),
+          "Idempotency-Key": `lead-patch-${selectedLead.lead_id}-v${selectedLead.version}-${Date.now()}`,
+        },
+        body: JSON.stringify(body),
+      });
+      if (res.lead) setSelectedLead(res.lead);
+      setNotice(`Updated ${selectedLead.display_name} to version v${res.lead?.version ?? selectedLead.version + 1}.`);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update lead");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleSaveActivityDirect() {
+    if (!selectedLead || !noteSummary.trim()) return;
+    setSubmitting(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await apiCall(`/api/sales/v1/leads/${selectedLead.lead_id}/activities`, {
+        method: "POST",
+        headers: { "Idempotency-Key": `act-${selectedLead.lead_id}-${crypto.randomUUID()}` },
+        body: JSON.stringify({
+          kind: activityKind,
+          summary: noteSummary.trim(),
+          ...(evidenceRef.trim() ? { evidence_ref: evidenceRef.trim() } : {}),
+        }),
+      });
+      setNoteSummary("");
+      setEvidenceRef("");
+      setNotice("Activity saved directly to lead timeline.");
+      const tl = await apiCall(`/api/sales/v1/leads/${selectedLead.lead_id}/timeline`);
+      setTimeline(tl.items || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save activity");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleCreateFollowUpDirect() {
+    if (!selectedLead) return;
+    setSubmitting(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const summary = followUpSummary.trim() || `Follow up with ${selectedLead.display_name}`;
+      await apiCall("/api/sales/v1/follow-ups", {
+        method: "POST",
+        headers: { "Idempotency-Key": `fu-${selectedLead.lead_id}-${crypto.randomUUID()}` },
+        body: JSON.stringify({
+          lead_id: selectedLead.lead_id,
+          due_at: followUpDue,
+          summary,
+          priority: followUpPriority,
+        }),
+      });
+      setFollowUpSummary("");
+      setNotice("Follow-up task created directly.");
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create follow-up");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleUpdateFollowUpStatus(taskId: string, status: "todo" | "in_progress" | "completed") {
+    setSubmitting(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await apiCall(`/api/sales/v1/follow-ups/${taskId}`, {
+        method: "PATCH",
+        headers: { "Idempotency-Key": `fu-patch-${taskId}-${status}-${Date.now()}` },
+        body: JSON.stringify({ status }),
+      });
+      setNotice(`Follow-up task marked "${status}".`);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update follow-up task");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   async function handleExportSnapshot() {
     setSubmitting(true);
@@ -196,77 +435,40 @@ export function SalesOpsSection() {
     return snap.snapshot_id;
   }
 
-  async function handleProposeNote() {
+  async function handleProposeNoteToQueue() {
     if (!selectedLead || !noteSummary.trim()) return;
     setSubmitting(true);
     setError(null);
     try {
       const snapshotId = await ensureSnapshotId();
-      const body = {
-        schema: "sales-proposals.v1",
-        snapshot_id: snapshotId,
-        source_mode: "browser",
-        proposals: [
-          {
-            client_ref: crypto.randomUUID(),
-            action: "propose_note",
-            input: {
-              lead_id: selectedLead.lead_id,
-              kind: "note",
-              summary: noteSummary.trim(),
-              evidence_ref: "sales_ops_ui",
-            },
-          },
-        ],
-      };
       await apiCall("/api/sales/v1/review-batches", {
         method: "POST",
         headers: { "Idempotency-Key": `ui-note-${Date.now()}` },
-        body: JSON.stringify(body),
+        body: JSON.stringify({
+          schema: "sales-proposals.v1",
+          snapshot_id: snapshotId,
+          source_mode: "browser",
+          proposals: [
+            {
+              client_ref: crypto.randomUUID(),
+              action: "propose_note",
+              input: {
+                lead_id: selectedLead.lead_id,
+                kind: activityKind,
+                summary: noteSummary.trim(),
+                evidence_ref: evidenceRef.trim() || "sales_ops_ui",
+              },
+            },
+          ],
+        }),
       });
       setNoteSummary("");
-      setNotice("Proposal queued in Review Queue (live CRM unchanged until founder/editor approval).");
+      setEvidenceRef("");
+      setNotice("Proposal queued in Review Queue for founder inspection.");
       setTab("review");
       await loadAll();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to queue note proposal");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function handleProposeFollowUp() {
-    if (!selectedLead) return;
-    setSubmitting(true);
-    setError(null);
-    try {
-      const snapshotId = await ensureSnapshotId();
-      const body = {
-        schema: "sales-proposals.v1",
-        snapshot_id: snapshotId,
-        source_mode: "browser",
-        proposals: [
-          {
-            client_ref: crypto.randomUUID(),
-            action: "propose_follow_up",
-            input: {
-              lead_id: selectedLead.lead_id,
-              due_at: followUpDue,
-              summary: `Follow up with ${selectedLead.display_name}`,
-            },
-          },
-        ],
-      };
-      await apiCall("/api/sales/v1/review-batches", {
-        method: "POST",
-        headers: { "Idempotency-Key": `ui-fu-${Date.now()}` },
-        body: JSON.stringify(body),
-      });
-      setNotice("Follow-up proposal queued in Review Queue.");
-      setTab("review");
-      await loadAll();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to propose follow-up");
     } finally {
       setSubmitting(false);
     }
@@ -320,15 +522,19 @@ export function SalesOpsSection() {
     setSubmitting(true);
     setError(null);
     try {
+      const payload: Record<string, unknown> = {
+        business_id: selectedLead.business_id || selectedLead.lead_id,
+        lead_id: selectedLead.lead_id,
+        tier: offerTier,
+        interval: offerInterval,
+      };
+      if (offerTier === "single_platform") payload.selected_platform = offerPlatform;
+      if (offerInterval === "monthly" && monthlyDiscountBps.trim() !== "") {
+        payload.monthly_discount_bps = Number(monthlyDiscountBps);
+      }
       const data = await apiCall("/api/sales/v1/offers/preview", {
         method: "POST",
-        body: JSON.stringify({
-          business_id: selectedLead.business_id || selectedLead.lead_id,
-          lead_id: selectedLead.lead_id,
-          tier: offerTier,
-          interval: offerInterval,
-          ...(offerTier === "single_platform" ? { selected_platform: offerPlatform } : {}),
-        }),
+        body: JSON.stringify(payload),
       });
       setPreviewResult(data);
     } catch (err) {
@@ -343,16 +549,20 @@ export function SalesOpsSection() {
     setSubmitting(true);
     setError(null);
     try {
+      const payload: Record<string, unknown> = {
+        business_id: selectedLead.business_id || selectedLead.lead_id,
+        lead_id: selectedLead.lead_id,
+        tier: offerTier,
+        interval: offerInterval,
+      };
+      if (offerTier === "single_platform") payload.selected_platform = offerPlatform;
+      if (offerInterval === "monthly" && monthlyDiscountBps.trim() !== "") {
+        payload.monthly_discount_bps = Number(monthlyDiscountBps);
+      }
       const data = await apiCall("/api/sales/v1/offers/approvals", {
         method: "POST",
         headers: { "Idempotency-Key": `apr-${selectedLead.lead_id}-${Date.now()}` },
-        body: JSON.stringify({
-          business_id: selectedLead.business_id || selectedLead.lead_id,
-          lead_id: selectedLead.lead_id,
-          tier: offerTier,
-          interval: offerInterval,
-          ...(offerTier === "single_platform" ? { selected_platform: offerPlatform } : {}),
-        }),
+        body: JSON.stringify(payload),
       });
       setLastApproval({ approval_id: data.approval_id, terms_hash: data.terms_hash });
       setNotice(`Founder approval signed (${data.approval_id}).`);
@@ -399,10 +609,13 @@ export function SalesOpsSection() {
 
   const auditLogs = ((governance?.auditLogs as Array<Record<string, unknown>>) || []).slice(0, 40);
   const profiles = (governance?.profiles as Array<Record<string, unknown>>) || [];
+  const leadFollowUps = selectedLead
+    ? followUps.filter((f) => f.lead_id === selectedLead.lead_id)
+    : followUps;
 
   return (
     <div className="space-y-6 text-ink">
-      {/* Staging / Capability Isolation Header */}
+      {/* Operational Capabilities & Safety Header */}
       <div className="rounded-2xl border border-emerald-500/25 bg-surface/90 p-5 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -413,22 +626,49 @@ export function SalesOpsSection() {
                 {caps?.environment === "production" ? "PRODUCTION · INTERNAL" : "STAGING ISOLATED"}
               </span>
             </div>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight">
-              StarX Flow Sales Workspace
-            </h1>
-            <p className="mt-1 text-sm text-ink-secondary">
-              Profile: <code className="text-emerald-300">{caps?.actor_profile || "loading..."}</code>
-              {" · "}
-              External Actions:{" "}
-              <span className="font-semibold text-amber-300">
-                {caps?.policy?.allow_external_actions ? "ENABLED" : "DISABLED (Propose & Preview Only)"}
+            <h1 className="mt-1 text-2xl font-bold tracking-tight">StarX Flow Sales Workspace</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+              <span>
+                Profile: <code className="text-emerald-300">{caps?.actor_profile || "loading..."}</code>
+              </span>
+              <span>·</span>
+              <span>
+                Autonomous Routine CRM:{" "}
+                <strong className={canRoutineCrm ? "text-emerald-300" : "text-amber-300"}>
+                  {canRoutineCrm ? "ENABLED (Direct Writes)" : "REVIEW QUEUE ONLY"}
+                </strong>
+              </span>
+              <span>·</span>
+              <span className="inline-flex items-center gap-1">
+                Daily Quota:{" "}
+                {caps?.quota?.unlimited_daily_actions ? (
+                  <strong className="text-emerald-300 inline-flex items-center gap-1">
+                    <InfinityIcon className="h-3.5 w-3.5" /> Unlimited
+                  </strong>
+                ) : (
+                  <strong>{caps?.quota?.used_today ?? 0} / {caps?.quota?.daily_action_limit ?? 100}</strong>
+                )}
+                <span className="text-[11px] opacity-80">
+                  (Burst guard: {caps?.quota?.technical_burst_limit_per_minute ?? 120}/min)
+                </span>
+              </span>
+              <span>·</span>
+              <span>
+                Preview Ceiling: <strong className="text-emerald-300">{maxBpsAllowed} bps ({(maxBpsAllowed / 100).toFixed(1)}%)</strong>
+              </span>
+              <span>·</span>
+              <span>
+                External Actions:{" "}
+                <span className="font-semibold text-amber-300">
+                  {caps?.policy?.allow_external_actions ? "ENABLED" : "DISABLED"}
+                </span>
               </span>
               {caps?.policy?.emergency_kill_switch && (
-                <span className="ml-2 rounded bg-rose-500/20 px-2 py-0.5 text-xs font-semibold text-rose-300">
+                <span className="rounded bg-rose-500/20 px-2 py-0.5 text-xs font-semibold text-rose-300">
                   KILL SWITCH ENGAGED
                 </span>
               )}
-            </p>
+            </div>
           </div>
           <button
             type="button"
@@ -445,7 +685,8 @@ export function SalesOpsSection() {
         <div className="mt-4 flex flex-wrap gap-2 border-t border-divider/20 pt-3">
           {(
             [
-              { id: "leads", label: "Leads & Proposals", icon: FileText },
+              { id: "leads", label: `Leads & CRM (${leads.length})`, icon: FileText },
+              { id: "reports", label: "Sales Reports", icon: BarChart3 },
               { id: "review", label: `Review Queue (${batches.length})`, icon: FileJson },
               { id: "founding100", label: "Founding 100", icon: Sparkles },
               { id: "governance", label: "Governance & Kill Switch", icon: Sliders },
@@ -485,168 +726,465 @@ export function SalesOpsSection() {
         </div>
       )}
 
-      {/* TAB 1: LEADS & SAFE PROPOSALS */}
+      {/* TAB 1: LEADS & AUTONOMOUS ROUTINE CRM */}
       {tab === "leads" && (
-        <div className="grid gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-5 space-y-3 rounded-2xl border border-divider/20 bg-surface/80 p-4">
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                value={searchQ}
-                onChange={(e) => setSearchQ(e.target.value)}
-                placeholder="Filter leads or domains..."
-                className="w-full rounded-lg border border-divider/30 bg-canvas px-3 py-2 text-xs focus:outline-none focus:border-emerald-500"
-              />
-              <button
-                type="button"
-                onClick={() => void handleExportSnapshot()}
-                disabled={submitting}
-                className="shrink-0 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20"
-              >
-                Export Snapshot
-              </button>
-            </div>
-            <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
-              {leads.length === 0 ? (
-                <p className="py-8 text-center text-xs text-ink-secondary">No leads found in current workspace.</p>
-              ) : (
-                leads.map((lead) => (
+        <div className="space-y-4">
+          {showCreateLead && canRoutineCrm && (
+            <form
+              onSubmit={(e) => void handleCreateLeadDirect(e)}
+              className="rounded-2xl border border-emerald-500/35 bg-surface/90 p-4 space-y-3 text-xs"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold">Create New Lead (Direct Routine CRM)</h2>
+                <button
+                  type="button"
+                  onClick={() => setShowCreateLead(false)}
+                  className="text-ink-secondary hover:text-ink"
+                >
+                  Cancel
+                </button>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <input
+                  required
+                  value={newLeadName}
+                  onChange={(e) => setNewLeadName(e.target.value)}
+                  placeholder="Contact / Lead Name *"
+                  className="rounded-lg border border-divider/30 bg-canvas px-3 py-2"
+                />
+                <input
+                  value={newLeadCompany}
+                  onChange={(e) => setNewLeadCompany(e.target.value)}
+                  placeholder="Company / Business Name"
+                  className="rounded-lg border border-divider/30 bg-canvas px-3 py-2"
+                />
+                <input
+                  value={newLeadDomain}
+                  onChange={(e) => setNewLeadDomain(e.target.value)}
+                  placeholder="Company Domain (e.g. clinic.com)"
+                  className="rounded-lg border border-divider/30 bg-canvas px-3 py-2"
+                />
+                <input
+                  type="email"
+                  value={newLeadEmail}
+                  onChange={(e) => setNewLeadEmail(e.target.value)}
+                  placeholder="Work Email"
+                  className="rounded-lg border border-divider/30 bg-canvas px-3 py-2"
+                />
+                <input
+                  value={newLeadPhone}
+                  onChange={(e) => setNewLeadPhone(e.target.value)}
+                  placeholder="Phone"
+                  className="rounded-lg border border-divider/30 bg-canvas px-3 py-2"
+                />
+                <input
+                  value={newLeadSource}
+                  onChange={(e) => setNewLeadSource(e.target.value)}
+                  placeholder="Source Reference *"
+                  className="rounded-lg border border-divider/30 bg-canvas px-3 py-2"
+                />
+                <select
+                  value={newLeadStage}
+                  onChange={(e) => setNewLeadStage(e.target.value as typeof newLeadStage)}
+                  className="rounded-lg border border-divider/30 bg-canvas px-3 py-2"
+                >
+                  <option value="new">Stage: new</option>
+                  <option value="contacted">Stage: contacted</option>
+                  <option value="qualified">Stage: qualified</option>
+                  <option value="lost">Stage: lost</option>
+                </select>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={newLeadScore}
+                  onChange={(e) => setNewLeadScore(e.target.value)}
+                  placeholder="Score (0-100)"
+                  className="rounded-lg border border-divider/30 bg-canvas px-3 py-2"
+                />
+                <input
+                  value={newLeadNote}
+                  onChange={(e) => setNewLeadNote(e.target.value)}
+                  placeholder="Qualification Note"
+                  className="rounded-lg border border-divider/30 bg-canvas px-3 py-2"
+                />
+              </div>
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                >
+                  Create Lead
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="lg:col-span-5 space-y-3 rounded-2xl border border-divider/20 bg-surface/80 p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={searchQ}
+                  onChange={(e) => setSearchQ(e.target.value)}
+                  placeholder="Search leads, companies, domains..."
+                  className="flex-1 min-w-[140px] rounded-lg border border-divider/30 bg-canvas px-3 py-2 text-xs focus:outline-none focus:border-emerald-500"
+                />
+                <select
+                  aria-label="Filter Stage"
+                  value={stageFilter}
+                  onChange={(e) => setStageFilter(e.target.value)}
+                  className="rounded-lg border border-divider/30 bg-canvas px-2.5 py-2 text-xs"
+                >
+                  <option value="all">All Stages</option>
+                  <option value="new">new</option>
+                  <option value="contacted">contacted</option>
+                  <option value="qualified">qualified</option>
+                  <option value="converted">converted</option>
+                  <option value="lost">lost</option>
+                </select>
+                {canRoutineCrm && (
                   <button
-                    key={lead.lead_id}
                     type="button"
-                    onClick={() => setSelectedLead(lead)}
-                    className={`w-full text-left rounded-xl border p-3 transition ${
-                      selectedLead?.lead_id === lead.lead_id
-                        ? "border-emerald-500/60 bg-emerald-500/10"
-                        : "border-divider/20 bg-canvas/60 hover:border-divider/40"
-                    }`}
+                    onClick={() => setShowCreateLead((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-sm">{lead.display_name}</span>
-                      <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] font-mono">
-                        v{lead.version} · {lead.stage}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-ink-secondary">
-                      {lead.company_name || "No company"} {lead.company_domain ? `(${lead.company_domain})` : ""}
-                    </p>
-                    <div className="mt-2 flex items-center gap-2 text-[10px]">
-                      <span
-                        className={`rounded-full px-2 py-0.5 font-medium ${
-                          lead.contactability === "contactable"
-                            ? "bg-emerald-500/15 text-emerald-300"
-                            : "bg-rose-500/20 text-rose-300"
-                        }`}
-                      >
-                        {lead.contactability}
-                      </span>
-                      <span className="text-ink-secondary">Score: {lead.qualification_score}</span>
-                    </div>
+                    <Plus className="h-3.5 w-3.5" />
+                    New Lead
                   </button>
-                ))
+                )}
+              </div>
+
+              <div className="space-y-2 max-h-[560px] overflow-y-auto pr-1">
+                {leads.length === 0 ? (
+                  <p className="py-8 text-center text-xs text-ink-secondary">No leads match current workspace filters.</p>
+                ) : (
+                  leads.map((lead) => (
+                    <button
+                      key={lead.lead_id}
+                      type="button"
+                      onClick={() => setSelectedLead(lead)}
+                      className={`w-full text-left rounded-xl border p-3 transition ${
+                        selectedLead?.lead_id === lead.lead_id
+                          ? "border-emerald-500/60 bg-emerald-500/10"
+                          : "border-divider/20 bg-canvas/60 hover:border-divider/40"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-sm">{lead.display_name}</span>
+                        <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] font-mono">
+                          v{lead.version} · {lead.stage}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-ink-secondary">
+                        {lead.company_name || "No company"} {lead.company_domain ? `(${lead.company_domain})` : ""}
+                      </p>
+                      <div className="mt-2 flex items-center gap-2 text-[10px]">
+                        <span
+                          className={`rounded-full px-2 py-0.5 font-medium ${
+                            lead.contactability === "contactable"
+                              ? "bg-emerald-500/15 text-emerald-300"
+                              : "bg-rose-500/20 text-rose-300"
+                          }`}
+                        >
+                          {lead.contactability}
+                        </span>
+                        <span className="text-ink-secondary">Score: {lead.qualification_score}</span>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 space-y-5 rounded-2xl border border-divider/20 bg-surface/80 p-5">
+              {selectedLead ? (
+                <>
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-divider/20 pb-3">
+                    <div>
+                      <h2 className="text-lg font-semibold">{selectedLead.display_name}</h2>
+                      <p className="text-xs text-ink-secondary">
+                        Lead ID: <code>{selectedLead.lead_id}</code> · Version: v{selectedLead.version}
+                      </p>
+                      {selectedLead.contactability !== "contactable" && (
+                        <p className="mt-1 text-xs text-rose-300">
+                          Suppressed ({selectedLead.suppression_reason || selectedLead.contactability}) — follow-ups &amp; outbound remain blocked.
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-200">
+                      <Lock className="h-3 w-3" /> Outbound &amp; Delete Locked
+                    </div>
+                  </div>
+
+                  {/* Direct Profile, Stage & Qualification Editor */}
+                  {canRoutineCrm && (
+                    <div className="space-y-3 rounded-xl border border-divider/20 bg-canvas/50 p-3.5 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-emerald-300">Direct Profile, Stage &amp; Qualification</span>
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => void handleSaveLeadDirect()}
+                          className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                        >
+                          Save Lead Changes
+                        </button>
+                      </div>
+                      <div className="grid gap-2.5 sm:grid-cols-2">
+                        <div>
+                          <label className="block mb-1 text-[11px] text-ink-secondary">Pipeline Stage</label>
+                          <select
+                            aria-label="Pipeline Stage"
+                            value={editStage}
+                            onChange={(e) => setEditStage(e.target.value as LeadRow["stage"])}
+                            className="w-full rounded-lg border border-divider/30 bg-surface px-2.5 py-1.5"
+                          >
+                            <option value="new">new</option>
+                            <option value="contacted">contacted</option>
+                            <option value="qualified">qualified</option>
+                            <option value="lost">lost</option>
+                            {selectedLead.stage === "converted" && <option value="converted">converted</option>}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block mb-1 text-[11px] text-ink-secondary">Qualification Score (0-100)</label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={editScore}
+                            onChange={(e) => setEditScore(e.target.value)}
+                            className="w-full rounded-lg border border-divider/30 bg-surface px-2.5 py-1.5"
+                          />
+                        </div>
+                        <input
+                          value={editCompany}
+                          onChange={(e) => setEditCompany(e.target.value)}
+                          placeholder="Company Name"
+                          className="rounded-lg border border-divider/30 bg-surface px-2.5 py-1.5"
+                        />
+                        <input
+                          value={editSourceRef}
+                          onChange={(e) => setEditSourceRef(e.target.value)}
+                          placeholder="Source Reference"
+                          className="rounded-lg border border-divider/30 bg-surface px-2.5 py-1.5"
+                        />
+                      </div>
+                      <textarea
+                        rows={2}
+                        value={editQualNote}
+                        onChange={(e) => setEditQualNote(e.target.value)}
+                        placeholder="Qualification rationale, operational fit, recommended plan..."
+                        className="w-full rounded-lg border border-divider/30 bg-surface p-2"
+                      />
+                    </div>
+                  )}
+
+                  {/* Activity / Note Composer */}
+                  <div className="space-y-2.5 text-xs">
+                    <label className="block font-semibold text-ink-secondary">
+                      {canRoutineCrm ? "Record Internal Activity / Note Directly" : "Queue Note Proposal"}
+                    </label>
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      <select
+                        value={activityKind}
+                        onChange={(e) => setActivityKind(e.target.value as "note" | "demo_outcome")}
+                        className="rounded-lg border border-divider/30 bg-canvas px-2.5 py-2"
+                      >
+                        <option value="note">Internal Note</option>
+                        <option value="demo_outcome">Demo Outcome</option>
+                      </select>
+                      <input
+                        value={evidenceRef}
+                        onChange={(e) => setEvidenceRef(e.target.value)}
+                        placeholder="Evidence / Research URL ref"
+                        className="sm:col-span-2 rounded-lg border border-divider/30 bg-canvas px-3 py-2"
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <input
+                        type="text"
+                        value={noteSummary}
+                        onChange={(e) => setNoteSummary(e.target.value)}
+                        placeholder="Summarize research finding, objection, or strategy..."
+                        className="flex-1 min-w-[200px] rounded-lg border border-divider/30 bg-canvas px-3 py-2"
+                      />
+                      {canRoutineCrm && (
+                        <button
+                          type="button"
+                          disabled={submitting || !noteSummary.trim()}
+                          onClick={() => void handleSaveActivityDirect()}
+                          className="rounded-lg bg-emerald-600 px-3.5 py-2 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                        >
+                          Save Activity
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={submitting || !noteSummary.trim()}
+                        onClick={() => void handleProposeNoteToQueue()}
+                        className="rounded-lg border border-divider/40 bg-canvas px-3 py-2 font-medium hover:bg-white/5 disabled:opacity-50"
+                      >
+                        Send to Review Queue
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Direct Follow-Up Manager */}
+                  <div className="border-t border-divider/20 pt-3 space-y-2.5 text-xs">
+                    <span className="block font-semibold text-ink-secondary">
+                      Internal Follow-Ups ({leadFollowUps.length})
+                    </span>
+                    {canRoutineCrm && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          value={followUpSummary}
+                          onChange={(e) => setFollowUpSummary(e.target.value)}
+                          placeholder="Follow-up action summary..."
+                          className="flex-1 min-w-[160px] rounded-lg border border-divider/30 bg-canvas px-2.5 py-1.5"
+                        />
+                        <input
+                          value={followUpDue}
+                          onChange={(e) => setFollowUpDue(e.target.value)}
+                          aria-label="Follow-up Due ISO UTC"
+                          className="w-44 rounded-lg border border-divider/30 bg-canvas px-2.5 py-1.5 font-mono"
+                        />
+                        <select
+                          value={followUpPriority}
+                          onChange={(e) => setFollowUpPriority(e.target.value as typeof followUpPriority)}
+                          className="rounded-lg border border-divider/30 bg-canvas px-2 py-1.5"
+                        >
+                          <option value="low">low</option>
+                          <option value="medium">medium</option>
+                          <option value="high">high</option>
+                          <option value="urgent">urgent</option>
+                        </select>
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => void handleCreateFollowUpDirect()}
+                          className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-500"
+                        >
+                          Create Follow-Up
+                        </button>
+                      </div>
+                    )}
+                    <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                      {leadFollowUps.map((fu) => (
+                        <div key={fu.task_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-divider/15 bg-canvas/70 px-3 py-2">
+                          <div>
+                            <span className="font-medium">{fu.summary}</span>
+                            <span className="ml-2 text-[11px] text-ink-secondary">
+                              {fu.status} · {fu.priority} {fu.due_at ? `· due ${fu.due_at.slice(0, 10)}` : ""}
+                            </span>
+                          </div>
+                          {canRoutineCrm && fu.status !== "completed" && (
+                            <div className="flex gap-1.5">
+                              {fu.status === "todo" && (
+                                <button
+                                  type="button"
+                                  disabled={submitting}
+                                  onClick={() => void handleUpdateFollowUpStatus(fu.task_id, "in_progress")}
+                                  className="rounded border border-divider/40 px-2 py-0.5 text-[11px] hover:bg-white/5"
+                                >
+                                  Start
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={() => void handleUpdateFollowUpStatus(fu.task_id, "completed")}
+                                className="rounded bg-emerald-600/80 px-2 py-0.5 text-[11px] text-white hover:bg-emerald-500"
+                              >
+                                Complete
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Timeline */}
+                  <div className="border-t border-divider/20 pt-3">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-2">
+                      Lead Timeline ({timeline.length})
+                    </h3>
+                    <div className="space-y-2 max-h-44 overflow-y-auto">
+                      {timeline.length === 0 ? (
+                        <p className="text-xs text-ink-secondary">No recorded CRM activities yet.</p>
+                      ) : (
+                        timeline.map((ev, idx) => (
+                          <div key={String(ev.activity_id || idx)} className="rounded-lg bg-canvas/70 px-3 py-2 text-xs border border-divider/15">
+                            <div className="flex justify-between text-[11px] text-ink-secondary">
+                              <span className="font-semibold text-emerald-300">{String(ev.kind || "note")}</span>
+                              <span>{String(ev.occurred_at || "")}</span>
+                            </div>
+                            <p className="mt-1">{String(ev.summary || ev.title || "")}</p>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <p className="text-xs text-ink-secondary">Select a lead or create a new lead to manage CRM records.</p>
               )}
             </div>
-          </div>
-
-          <div className="lg:col-span-7 space-y-4 rounded-2xl border border-divider/20 bg-surface/80 p-5">
-            {selectedLead ? (
-              <>
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-divider/20 pb-3">
-                  <div>
-                    <h2 className="text-lg font-semibold">{selectedLead.display_name}</h2>
-                    <p className="text-xs text-ink-secondary">
-                      Lead ID: <code>{selectedLead.lead_id}</code> · Optimistic Version: v{selectedLead.version}
-                    </p>
-                    {selectedLead.contactability !== "contactable" && (
-                      <p className="mt-1 text-xs text-rose-300">
-                        Suppressed: {selectedLead.suppression_reason || selectedLead.contactability} — Follow-ups &amp; outbound remain blocked.
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-200">
-                    <Lock className="h-3 w-3" /> Outbound Send Locked
-                  </div>
-                </div>
-
-                {/* Queue Proposal Controls */}
-                <div className="space-y-3">
-                  <label className="block text-xs font-medium text-ink-secondary">
-                    Queue Note Proposal (Routed to Human Review Queue)
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={noteSummary}
-                      onChange={(e) => setNoteSummary(e.target.value)}
-                      placeholder="Summarize call prep, qualification finding, or objection..."
-                      className="flex-1 rounded-lg border border-divider/30 bg-canvas px-3 py-2 text-xs"
-                    />
-                    <button
-                      type="button"
-                      disabled={submitting || !noteSummary.trim()}
-                      onClick={() => void handleProposeNote()}
-                      className="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
-                    >
-                      Propose Note
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <input
-                      type="text"
-                      value={followUpDue}
-                      onChange={(e) => setFollowUpDue(e.target.value)}
-                      aria-label="Follow-up Due ISO UTC"
-                      className="rounded-lg border border-divider/30 bg-canvas px-3 py-1.5 text-xs font-mono"
-                    />
-                    <button
-                      type="button"
-                      disabled={submitting}
-                      onClick={() => void handleProposeFollowUp()}
-                      className="rounded-lg border border-divider/40 bg-canvas px-3 py-1.5 text-xs font-medium hover:bg-white/5"
-                    >
-                      Propose Follow-Up Task
-                    </button>
-                  </div>
-                </div>
-
-                {/* Timeline */}
-                <div className="border-t border-divider/20 pt-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary mb-2">
-                    Bounded Lead Timeline ({timeline.length})
-                  </h3>
-                  <div className="space-y-2 max-h-48 overflow-y-auto">
-                    {timeline.length === 0 ? (
-                      <p className="text-xs text-ink-secondary">No recorded CRM activities yet.</p>
-                    ) : (
-                      timeline.map((ev, idx) => (
-                        <div key={String(ev.activity_id || idx)} className="rounded-lg bg-canvas/70 px-3 py-2 text-xs border border-divider/15">
-                          <div className="flex justify-between text-[11px] text-ink-secondary">
-                            <span className="font-semibold text-emerald-300">{String(ev.kind || "note")}</span>
-                            <span>{String(ev.occurred_at || "")}</span>
-                          </div>
-                          <p className="mt-1">{String(ev.summary || ev.title || "")}</p>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              </>
-            ) : (
-              <p className="text-xs text-ink-secondary">Select a lead to inspect timeline and propose updates.</p>
-            )}
           </div>
         </div>
       )}
 
-      {/* TAB 2: REVIEW QUEUE & MANUAL JSON FALLBACK */}
+      {/* TAB 2: SALES REPORTS */}
+      {tab === "reports" && (
+        <div className="rounded-2xl border border-divider/20 bg-surface/80 p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-semibold">Authoritative Sales Pipeline Summary</h2>
+            <select
+              aria-label="Report Window"
+              value={reportDays}
+              onChange={(e) => setReportDays(e.target.value)}
+              className="rounded-lg border border-divider/30 bg-canvas px-3 py-1.5 text-xs"
+            >
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
+              <option value="90">Last 90 days (Max)</option>
+            </select>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-4 text-xs">
+            <div className="rounded-xl border border-divider/20 bg-canvas/70 p-3">
+              <span className="text-ink-secondary">Total Workspace Leads</span>
+              <p className="mt-1 text-xl font-bold">{String(reportSummary?.leads_total ?? leads.length)}</p>
+            </div>
+            <div className="rounded-xl border border-divider/20 bg-canvas/70 p-3">
+              <span className="text-ink-secondary">Open Follow-Ups</span>
+              <p className="mt-1 text-xl font-bold">{String(reportSummary?.follow_ups_open ?? 0)}</p>
+            </div>
+            <div className="rounded-xl border border-divider/20 bg-canvas/70 p-3">
+              <span className="text-ink-secondary">Suppressed Leads</span>
+              <p className="mt-1 text-xl font-bold">{String(reportSummary?.suppressed_leads ?? 0)}</p>
+            </div>
+            <div className="rounded-xl border border-divider/20 bg-canvas/70 p-3">
+              <span className="text-ink-secondary">Founding 100 State</span>
+              <p className="mt-1 text-xl font-bold text-amber-300">{String((reportSummary?.founding100 as Record<string, unknown> | undefined)?.state || campaign?.state || "draft")}</p>
+            </div>
+          </div>
+          <pre className="rounded-xl border border-divider/20 bg-canvas p-3 text-xs overflow-x-auto">
+            {JSON.stringify(reportSummary || {}, null, 2)}
+          </pre>
+        </div>
+      )}
+
+      {/* TAB 3: REVIEW QUEUE & MANUAL JSON FALLBACK */}
       {tab === "review" && (
         <div className="space-y-6">
           <div className="grid gap-4 lg:grid-cols-2 rounded-2xl border border-divider/20 bg-surface/80 p-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-                  Fallback: sales-snapshot.v1.json
+                  Fallback Snapshot: sales-snapshot.v1.json
                 </h3>
                 <button
                   type="button"
@@ -659,7 +1197,7 @@ export function SalesOpsSection() {
               </div>
               <textarea
                 readOnly
-                rows={6}
+                rows={5}
                 value={snapshotJson}
                 placeholder="Export snapshot to inspect or hand off sales-snapshot.v1.json..."
                 className="w-full rounded-lg border border-divider/30 bg-canvas p-2.5 font-mono text-[11px]"
@@ -669,7 +1207,7 @@ export function SalesOpsSection() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-                  Fallback Import: sales-proposals.v1.json
+                  Queue Exception Batch: sales-proposals.v1.json
                 </h3>
                 <button
                   type="button"
@@ -681,7 +1219,7 @@ export function SalesOpsSection() {
                 </button>
               </div>
               <textarea
-                rows={6}
+                rows={5}
                 value={proposalDraftJson}
                 onChange={(e) => setProposalDraftJson(e.target.value)}
                 placeholder='{"schema":"sales-proposals.v1","snapshot_id":"...","proposals":[...]}'
@@ -718,7 +1256,7 @@ export function SalesOpsSection() {
                         </button>
                       ) : (
                         <span className="text-[11px] text-amber-300">
-                          {pendingIds.length > 0 ? "Awaiting founder/editor review" : "Completed"}
+                          {pendingIds.length > 0 ? "Awaiting founder review" : "Completed"}
                         </span>
                       )}
                     </div>
@@ -759,7 +1297,7 @@ export function SalesOpsSection() {
         </div>
       )}
 
-      {/* TAB 3: FOUNDING 100 CONSOLE */}
+      {/* TAB 4: FOUNDING 100 CONSOLE */}
       {tab === "founding100" && (
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="lg:col-span-6 space-y-4 rounded-2xl border border-divider/20 bg-surface/80 p-5">
@@ -771,7 +1309,7 @@ export function SalesOpsSection() {
             </div>
             <p className="text-xs text-ink-secondary">
               State: <strong>{String(campaign?.state || "draft")}</strong> · Policy: <code>{String(campaign?.policy_version || "f100-policy-v1")}</code>
-              {" · "}Add-ons excluded · No promo stacking · Growth annual exact 7.5% (750 bps).
+              {" · "}Preview ceiling: <strong>{maxBpsAllowed} bps</strong> · Add-ons &amp; stacking prohibited.
             </p>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
@@ -782,10 +1320,10 @@ export function SalesOpsSection() {
                   onChange={(e) => setOfferTier(e.target.value as typeof offerTier)}
                   className="w-full rounded-lg border border-divider/30 bg-canvas px-2.5 py-2"
                 >
-                  <option value="single_platform">Single Platform ($19/mo)</option>
-                  <option value="starter">Starter ($29/mo)</option>
-                  <option value="growth">Growth ($59/mo)</option>
-                  <option value="pro">Pro ($99/mo)</option>
+                  <option value="single_platform">Single Platform (Max 10% mo / 5% yr)</option>
+                  <option value="starter">Starter (Max 10% mo / 5% yr)</option>
+                  <option value="growth">Growth (Max 15% mo / 7.5% yr)</option>
+                  <option value="pro">Pro (Max 20% mo / 10% yr)</option>
                 </select>
               </div>
               <div>
@@ -800,6 +1338,22 @@ export function SalesOpsSection() {
                 </select>
               </div>
             </div>
+
+            {offerInterval === "monthly" && (
+              <div className="text-xs">
+                <label className="block mb-1 text-ink-secondary">
+                  Requested Monthly Discount (bps, server-enforced per-tier ceiling up to {maxBpsAllowed} bps)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={maxBpsAllowed}
+                  value={monthlyDiscountBps}
+                  onChange={(e) => setMonthlyDiscountBps(e.target.value)}
+                  className="w-full rounded-lg border border-divider/30 bg-canvas px-2.5 py-2 font-mono"
+                />
+              </div>
+            )}
 
             {offerTier === "single_platform" && (
               <div className="text-xs">
@@ -881,7 +1435,7 @@ export function SalesOpsSection() {
         </div>
       )}
 
-      {/* TAB 4: GOVERNANCE & EMERGENCY KILL SWITCH */}
+      {/* TAB 5: GOVERNANCE & EMERGENCY KILL SWITCH */}
       {tab === "governance" && (
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-4 rounded-2xl border border-divider/20 bg-surface/80 p-5">
@@ -900,9 +1454,7 @@ export function SalesOpsSection() {
                   })
                 }
                 className={`rounded-lg px-3.5 py-2 text-xs font-semibold ${
-                  caps?.policy?.emergency_kill_switch
-                    ? "bg-emerald-600 text-white"
-                    : "bg-rose-600 text-white"
+                  caps?.policy?.emergency_kill_switch ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"
                 }`}
               >
                 {caps?.policy?.emergency_kill_switch ? "Release Emergency Kill Switch" : "Engage Emergency Kill Switch"}
@@ -922,59 +1474,107 @@ export function SalesOpsSection() {
           </div>
 
           <div className="space-y-4 rounded-2xl border border-divider/20 bg-surface/80 p-5">
-            <h2 className="text-base font-semibold">Restricted Sales-Agent Profiles ({profiles.length})</h2>
-            <div className="flex flex-wrap gap-2 text-xs">
-              <input
-                type="text"
-                value={provisionUserId}
-                onChange={(e) => setProvisionUserId(e.target.value)}
-                placeholder="Auth User UUID for Star..."
-                className="flex-1 rounded-lg border border-divider/30 bg-canvas px-3 py-2 font-mono"
-              />
-              <select
-                value={provisionRole}
-                onChange={(e) => setProvisionRole(e.target.value)}
-                className="rounded-lg border border-divider/30 bg-canvas px-2.5 py-2"
-              >
-                <option value="sales_reader">sales_reader</option>
-                <option value="sales_proposer">sales_proposer (Star Staging Default)</option>
-                <option value="sales_editor">sales_editor</option>
-                <option value="founder_approver">founder_approver</option>
-              </select>
-              <button
-                type="button"
-                disabled={submitting || !provisionUserId.trim()}
-                onClick={() =>
-                  void handleGovernanceAction({
-                    action: "upsert_agent_profile",
-                    user_id: provisionUserId.trim(),
-                    profile_role: provisionRole,
-                  })
-                }
-                className="rounded-lg bg-emerald-600 px-3 py-2 font-semibold text-white disabled:opacity-50"
-              >
-                Bind Profile
-              </button>
+            <h2 className="text-base font-semibold">Sales-Agent Capability Profiles ({profiles.length})</h2>
+            <div className="space-y-2 text-xs">
+              <div className="flex flex-wrap gap-2">
+                <input
+                  type="text"
+                  value={provisionUserId}
+                  onChange={(e) => setProvisionUserId(e.target.value)}
+                  placeholder="Auth User UUID..."
+                  className="flex-1 rounded-lg border border-divider/30 bg-canvas px-3 py-2 font-mono"
+                />
+                <select
+                  value={provisionRole}
+                  onChange={(e) => setProvisionRole(e.target.value)}
+                  className="rounded-lg border border-divider/30 bg-canvas px-2.5 py-2"
+                >
+                  <option value="sales_reader">sales_reader</option>
+                  <option value="sales_proposer">sales_proposer</option>
+                  <option value="sales_editor">sales_editor</option>
+                  <option value="founder_approver">founder_approver</option>
+                </select>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={provisionRoutineCrm}
+                    onChange={(e) => setProvisionRoutineCrm(e.target.checked)}
+                  />
+                  Autonomous Routine CRM
+                </label>
+                <label className="inline-flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={provisionUnlimited}
+                    onChange={(e) => setProvisionUnlimited(e.target.checked)}
+                  />
+                  Unlimited Daily Actions
+                </label>
+                {!provisionUnlimited && (
+                  <input
+                    type="number"
+                    min={1}
+                    value={provisionDailyLimit}
+                    onChange={(e) => setProvisionDailyLimit(e.target.value)}
+                    className="w-24 rounded-lg border border-divider/30 bg-canvas px-2 py-1"
+                  />
+                )}
+                <input
+                  type="number"
+                  min={0}
+                  max={2000}
+                  value={provisionMaxBps}
+                  onChange={(e) => setProvisionMaxBps(e.target.value)}
+                  className="w-24 rounded-lg border border-divider/30 bg-canvas px-2 py-1"
+                  placeholder="Max bps"
+                />
+                <button
+                  type="button"
+                  disabled={submitting || !provisionUserId.trim()}
+                  onClick={() =>
+                    void handleGovernanceAction({
+                      action: "upsert_agent_profile",
+                      user_id: provisionUserId.trim(),
+                      profile_role: provisionRole,
+                      allow_routine_crm: provisionRoutineCrm,
+                      max_discount_bps: Number(provisionMaxBps) || 2000,
+                      daily_action_mode: provisionUnlimited ? "unlimited" : "limited",
+                      daily_action_limit: provisionUnlimited ? null : Number(provisionDailyLimit) || 100,
+                    })
+                  }
+                  className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50"
+                >
+                  Save Profile
+                </button>
+              </div>
             </div>
 
             <div className="space-y-2 max-h-60 overflow-y-auto">
-              {profiles.map((prof, idx) => (
-                <div key={String(prof.userId || idx)} className="rounded-lg border border-divider/20 bg-canvas/70 p-2.5 text-xs">
-                  <div className="flex justify-between font-mono">
-                    <span>{String(prof.userId)}</span>
-                    <span className="text-emerald-300">{String(prof.profileRole)}</span>
+              {profiles.map((prof, idx) => {
+                const quotaLabel =
+                  prof.dailyActionMode === "unlimited" || prof.dailyActionLimit === null
+                    ? "unlimited"
+                    : `${String(prof.dailyActionLimit)}/day`;
+                return (
+                  <div key={String(prof.userId || idx)} className="rounded-lg border border-divider/20 bg-canvas/70 p-2.5 text-xs">
+                    <div className="flex justify-between font-mono">
+                      <span>{String(prof.userId)}</span>
+                      <span className="text-emerald-300">{String(prof.profileRole)}</span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-ink-secondary">
+                      quota={quotaLabel} · max_bps={String(prof.maxDiscountBps)} · routine_crm={String(prof.allowRoutineCrm)} · propose={String(prof.allowProposals)} · apply={String(prof.allowApplyChanges)} · outbound={String(prof.allowOutboundMessaging)}
+                    </p>
                   </div>
-                  <p className="mt-1 text-[11px] text-ink-secondary">
-                    propose={String(prof.allowProposals)} · apply={String(prof.allowApplyChanges)} · outbound={String(prof.allowOutboundMessaging)} · approve={String(prof.allowOfferApproval)}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
       )}
 
-      {/* TAB 5: AUDIT LEDGER */}
+      {/* TAB 6: AUDIT LEDGER */}
       {tab === "audit" && (
         <div className="rounded-2xl border border-divider/20 bg-surface/80 p-5 space-y-3">
           <h2 className="text-base font-semibold">Immutable Sales &amp; Capability Audit Log ({auditLogs.length})</h2>

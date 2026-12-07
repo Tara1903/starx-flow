@@ -136,23 +136,32 @@ export const ApplyReviewBatchSchema = z.object({
 
 export const DirectCreateLeadV1Schema = z.object({
   display_name: z.string().trim().min(1).max(160),
+  company_name: z.string().trim().max(180).optional(),
   business_id: z.string().uuid().optional(),
   company_domain: z.string().trim().min(1).max(253).optional(),
   email: z.string().trim().email().max(180).optional(),
   phone: z.string().trim().max(40).optional(),
+  stage: z.enum(['new', 'contacted', 'qualified', 'lost']).optional().default('new'),
   source_ref: z.string().trim().min(1).max(512).default('sales_ops'),
   qualification_score: z.number().int().min(0).max(100).optional(),
   qualification_note: z.string().trim().max(500).optional(),
+  next_follow_up_at: IsoUtcSchema.nullable().optional(),
 }).strict();
 
 export const DirectPatchLeadV1Schema = z.object({
   version: z.number().int().min(1).optional(),
   display_name: z.string().trim().min(1).max(160).optional(),
+  company_name: z.string().trim().max(180).nullable().optional(),
+  company_domain: z.string().trim().max(253).nullable().optional(),
+  email: z.string().trim().email().max(180).nullable().optional(),
+  phone: z.string().trim().max(40).nullable().optional(),
+  source_ref: z.string().trim().max(512).nullable().optional(),
   stage: LeadStageEnum.optional(),
   qualification_score: z.number().int().min(0).max(100).optional(),
-  qualification_note: z.string().trim().max(500).optional(),
+  qualification_note: z.string().trim().max(500).nullable().optional(),
   contactability: ContactabilityEnum.optional(),
-  suppression_reason: z.string().trim().max(300).optional(),
+  suppression_reason: z.string().trim().max(300).nullable().optional(),
+  next_follow_up_at: IsoUtcSchema.nullable().optional(),
 }).strict();
 
 export const AppendActivityV1Schema = z.object({
@@ -166,7 +175,17 @@ export const CreateFollowUpV1Schema = z.object({
   lead_id: z.string().uuid(),
   due_at: IsoUtcSchema,
   summary: z.string().trim().min(1).max(400),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']).optional().default('medium'),
 }).strict();
+
+export const PatchFollowUpV1Schema = z.object({
+  status: z.enum(['todo', 'in_progress', 'completed']).optional(),
+  summary: z.string().trim().min(1).max(400).optional(),
+  due_at: IsoUtcSchema.nullable().optional(),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
+}).strict().refine((v) => Object.keys(v).length >= 1, {
+  message: 'At least one follow-up field is required',
+});
 
 export const ReportSummaryQuerySchema = z.object({
   from: IsoUtcSchema,
@@ -215,7 +234,8 @@ export const GovernanceMutationSchema = z.discriminatedUnion('action', [
     profile_role: SalesProfileRoleEnum,
     allow_routine_crm: z.boolean().optional(),
     max_discount_bps: z.number().int().min(0).max(2000).optional(),
-    daily_action_limit: z.number().int().min(1).max(1000).optional(),
+    daily_action_mode: z.enum(['limited', 'unlimited']).optional(),
+    daily_action_limit: z.number().int().min(1).max(1000).nullable().optional(),
     emergency_kill_switch: z.boolean().optional(),
   }).strict(),
   z.object({

@@ -28,6 +28,7 @@ export type RestrictedCapabilityKey =
   | 'proposals'
   | 'apply_changes'
   | 'routine_crm'
+  | 'destructive_crm'
   | 'outbound_messaging'
   | 'sequence_execution'
   | 'calendar_writes'
@@ -71,7 +72,8 @@ export interface SalesAgentProfileRecord {
   allowBillingCheckout: boolean;
   allowTeamInvites: boolean;
   maxDiscountBps: number;
-  dailyActionLimit: number;
+  dailyActionLimit: number | null;
+  dailyActionMode?: 'limited' | 'unlimited';
   emergencyKillSwitch: boolean;
   notes?: string | null;
 }
@@ -210,7 +212,8 @@ export function buildProfileTemplate(params: {
   userId: string;
   profileRole: Exclude<SalesProfileRole, 'standard_staff'>;
   maxDiscountBps?: number;
-  dailyActionLimit?: number;
+  dailyActionLimit?: number | null;
+  dailyActionMode?: 'limited' | 'unlimited';
 }): SalesAgentProfileRecord {
   const role = params.profileRole;
   const base: SalesAgentProfileRecord = {
@@ -232,7 +235,8 @@ export function buildProfileTemplate(params: {
     allowBillingCheckout: role === 'founder_approver',
     allowTeamInvites: false,
     maxDiscountBps: params.maxDiscountBps ?? (role === 'founder_approver' ? 2000 : role === 'sales_proposer' ? 1500 : 0),
-    dailyActionLimit: params.dailyActionLimit ?? 100,
+    dailyActionMode: params.dailyActionMode ?? (params.dailyActionLimit === null ? 'unlimited' : 'limited'),
+    dailyActionLimit: params.dailyActionMode === 'unlimited' ? null : (params.dailyActionLimit ?? 100),
     emergencyKillSwitch: false,
   };
   return base;
@@ -243,6 +247,7 @@ const CAPABILITY_TO_SCOPE: Record<RestrictedCapabilityKey, SalesScope | null> = 
   proposals: 'sales.read',
   apply_changes: 'crm.apply',
   routine_crm: 'crm.apply',
+  destructive_crm: null,
   outbound_messaging: null,
   sequence_execution: null,
   calendar_writes: null,
@@ -284,6 +289,7 @@ function computePermissionsForActor(params: {
       proposals: !isKilled,
       apply_changes: !isKilled,
       routine_crm: !isKilled,
+      destructive_crm: !isKilled,
       outbound_messaging: !isKilled,
       sequence_execution: !isKilled,
       calendar_writes: !isKilled,
@@ -307,6 +313,7 @@ function computePermissionsForActor(params: {
         }
       }
       // Future MCP adapter must never unlock external billing/invites/email/approval/revocation
+      caps.destructive_crm = false;
       caps.outbound_messaging = false;
       caps.sequence_execution = false;
       caps.calendar_writes = false;
@@ -338,7 +345,9 @@ function computePermissionsForActor(params: {
     scopes.add('sales.report.read');
   }
   if (profile.allowOfferPreview) scopes.add('offers.preview');
-  if (active && profile.allowApplyChanges) scopes.add('crm.apply');
+  if (active && (profile.allowApplyChanges || (policy.autonomousRoutineCrm && profile.allowRoutineCrm))) {
+    scopes.add('crm.apply');
+  }
   if (active && isFounderProfile && profile.allowOfferApproval) scopes.add('offers.approve');
   if (active && isFounderProfile && profile.allowOfferIssuance) scopes.add('offers.issue');
   if (active && isFounderProfile && profile.allowOfferIssuance) scopes.add('offers.revoke');
@@ -348,6 +357,7 @@ function computePermissionsForActor(params: {
     proposals: active && profile.allowProposals,
     apply_changes: active && profile.allowApplyChanges && profile.profileRole !== 'sales_proposer' && profile.profileRole !== 'sales_reader',
     routine_crm: active && policy.autonomousRoutineCrm && profile.allowRoutineCrm,
+    destructive_crm: active && isFounderProfile,
     outbound_messaging: externalAllowed && profile.allowOutboundMessaging,
     sequence_execution: externalAllowed && profile.allowSequenceExecution,
     calendar_writes: externalAllowed && profile.allowCalendarWrites,
@@ -370,6 +380,7 @@ function computePermissionsForActor(params: {
         caps[key] = false;
       }
     }
+    caps.destructive_crm = false;
     caps.outbound_messaging = false;
     caps.sequence_execution = false;
     caps.calendar_writes = false;
@@ -458,7 +469,14 @@ export async function loadRestrictedSalesProfile(
           allowBillingCheckout: Boolean(data.allow_billing_checkout),
           allowTeamInvites: Boolean(data.allow_team_invites),
           maxDiscountBps: Number(data.max_discount_bps ?? 0),
-          dailyActionLimit: Number(data.daily_action_limit ?? 100),
+          dailyActionMode:
+            data.daily_action_mode === 'unlimited' || data.daily_action_limit === null
+              ? 'unlimited'
+              : 'limited',
+          dailyActionLimit:
+            data.daily_action_limit === null || data.daily_action_limit === undefined
+              ? null
+              : Number(data.daily_action_limit),
           emergencyKillSwitch: Boolean(data.emergency_kill_switch),
           notes: data.notes,
         };
@@ -532,8 +550,33 @@ export async function recordSalesAudit(entry: {
   }
 }
 
-export async function checkDailyActionQuota(actor: ResolvedSalesActor): Promise<{ allowed: boolean; used: number; limit: number }> {
-  const limit = actor.restrictedProfile?.dailyActionLimit ?? actor.policy.defaultDailyActionLimit;
+const inMemoryBurstTimestamps = new Map<string, number[]>();
+
+export function checkTechnicalBurstRateLimit(
+  actor: ResolvedSalesActor,
+  maxRequestsPerMinute = 120
+): { allowed: boolean; used: number; limit: number; windowSeconds: number } {
+  const now = Date.now();
+  const windowMs = 60_000;
+  const key = `${actor.organizationId}:${actor.userId}`;
+  const recent = (inMemoryBurstTimestamps.get(key) || []).filter((ts) => now - ts < windowMs);
+  recent.push(now);
+  inMemoryBurstTimestamps.set(key, recent);
+  return {
+    allowed: recent.length <= maxRequestsPerMinute,
+    used: recent.length,
+    limit: maxRequestsPerMinute,
+    windowSeconds: 60,
+  };
+}
+
+export async function checkDailyActionQuota(
+  actor: ResolvedSalesActor
+): Promise<{ allowed: boolean; unlimited: boolean; used: number; limit: number | null }> {
+  const profile = actor.restrictedProfile;
+  const isUnlimited =
+    Boolean(profile) && (profile!.dailyActionMode === 'unlimited' || profile!.dailyActionLimit === null);
+  const limit = isUnlimited ? null : (profile?.dailyActionLimit ?? actor.policy.defaultDailyActionLimit);
   const dayKey = new Date().toISOString().slice(0, 10);
   const memKey = `${actor.organizationId}:${actor.userId}:${dayKey}`;
 
@@ -549,14 +592,14 @@ export async function checkDailyActionQuota(actor: ResolvedSalesActor): Promise<
         .gte('created_at', startOfDay);
 
       const used = Number(count || 0);
-      return { allowed: used < limit, used, limit };
+      return { allowed: isUnlimited || used < limit!, unlimited: isUnlimited, used, limit };
     } catch {
       // Fallback cleanly to memory counter
     }
   }
 
   const used = inMemoryDailyActionCounts.get(memKey) ?? 0;
-  return { allowed: used < limit, used, limit };
+  return { allowed: isUnlimited || used < limit!, unlimited: isUnlimited, used, limit };
 }
 
 export function incrementInMemoryActionCount(organizationId: string, userId: string): void {

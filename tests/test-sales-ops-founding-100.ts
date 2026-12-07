@@ -4,8 +4,11 @@ import { NextRequest } from 'next/server';
 import {
   authenticateSalesRequest,
   buildProfileTemplate,
+  checkDailyActionQuota,
+  checkTechnicalBurstRateLimit,
   clearSalesCapabilityInMemory,
   guardRestrictedSalesAccess,
+  incrementInMemoryActionCount,
   loadWorkspaceSalesPolicy,
   redactAuditDetails,
   setInMemorySalesProfile,
@@ -36,12 +39,14 @@ import {
   clearSalesServiceInMemory,
   createReviewBatch,
   createSalesFollowUp,
+  createSalesLeadDirect,
   decodeSalesCursor,
   encodeSalesCursor,
   exportSalesSnapshot,
   extractCorporateDomain,
   getSalesReportSummary,
   listSalesLeads,
+  patchSalesFollowUp,
   patchSalesLeadDirect,
   runDurableSalesIdempotency,
   seedInMemorySalesWorkspace,
@@ -101,6 +106,7 @@ function makeActor(overrides: Partial<ResolvedSalesActor> & { userId: string }):
       proposals: true,
       apply_changes: true,
       routine_crm: true,
+      destructive_crm: true,
       outbound_messaging: false,
       sequence_execution: false,
       calendar_writes: false,
@@ -237,6 +243,7 @@ async function runTests() {
       proposals: true,
       apply_changes: false,
       routine_crm: false,
+      destructive_crm: false,
       outbound_messaging: false,
       sequence_execution: false,
       calendar_writes: false,
@@ -627,6 +634,143 @@ async function runTests() {
     })) as { net_cents: number };
     assert.equal(mcpPreview.net_cents, 54575);
   }
+
+  console.log('6. Testing Autonomous Routine CRM, Explicit Unlimited Daily Quota, Technical Burst Limit & 2000 bps Pro Preview...');
+  const autoPol = await loadWorkspaceSalesPolicy(ORG_ID);
+  setInMemoryWorkspacePolicy({
+    ...autoPol,
+    environment: 'production',
+    autonomousRoutineCrm: true,
+    allowExternalActions: false,
+    founding100Live: false,
+    checkoutLive: false,
+    maxDiscountBps: 2000,
+    internalSalesOpsEnabled: true,
+  });
+  const unlimitedStarProfile = {
+    ...buildProfileTemplate({
+      organizationId: ORG_ID,
+      userId: STAR_ID,
+      profileRole: 'sales_proposer',
+      maxDiscountBps: 2000,
+      dailyActionLimit: null,
+      dailyActionMode: 'unlimited',
+    }),
+    allowRoutineCrm: true,
+  };
+  setInMemorySalesProfile(unlimitedStarProfile);
+
+  // Autonomous routine_crm is permitted while destructive_crm & external/live capabilities stay 403!
+  assert.equal(await guardRestrictedSalesAccess(starReq, starSession, 'routine_crm'), null);
+  for (const lockedCap of [
+    'destructive_crm',
+    'apply_changes',
+    'outbound_messaging',
+    'sequence_execution',
+    'calendar_writes',
+    'offer_approval',
+    'offer_issuance',
+    'billing_checkout',
+    'team_invites',
+  ] as const) {
+    const blocked = await guardRestrictedSalesAccess(starReq, starSession, lockedCap);
+    assert.ok(blocked, `Expected 403 block for ${lockedCap} under autonomous routine CRM`);
+    assert.equal(blocked.status, 403);
+  }
+
+  const autoStarActor = makeActor({
+    userId: STAR_ID,
+    staffRole: 'agent',
+    actorProfile: 'sales_proposer',
+    policy: { ...autoPol, environment: 'production', autonomousRoutineCrm: true, founding100Live: false, checkoutLive: false },
+    restrictedProfile: unlimitedStarProfile,
+    scopes: new Set(['sales.read', 'crm.read', 'crm.apply', 'tasks.read', 'offers.read', 'offers.preview', 'sales.report.read']),
+    capabilities: {
+      crm_read: true,
+      proposals: true,
+      apply_changes: false,
+      routine_crm: true,
+      destructive_crm: false,
+      outbound_messaging: false,
+      sequence_execution: false,
+      calendar_writes: false,
+      offer_preview: true,
+      offer_approval: false,
+      offer_issuance: false,
+      offer_revoke: false,
+      billing_checkout: false,
+      team_invites: false,
+      report_read: true,
+    },
+  });
+
+  // Explicit unlimited daily actions (> 200 simulated actions still allowed, limit === null)
+  for (let i = 0; i < 200; i++) incrementInMemoryActionCount(ORG_ID, STAR_ID);
+  const quotaCheck = await checkDailyActionQuota(autoStarActor);
+  assert.equal(quotaCheck.unlimited, true);
+  assert.equal(quotaCheck.limit, null);
+  assert.equal(quotaCheck.allowed, true);
+
+  // Technical per-minute burst limit still protects against runaway loops (> 120 req/min blocked)
+  let burstBlocked = false;
+  for (let i = 0; i < 125; i++) {
+    const b = checkTechnicalBurstRateLimit(autoStarActor, 120);
+    if (!b.allowed) burstBlocked = true;
+  }
+  assert.equal(burstBlocked, true);
+
+  // Direct create, duplicate prevention, direct edit, and follow-up completion
+  const createdLead = await createSalesLeadDirect(autoStarActor, {
+    display_name: 'Dr. Nina Shah',
+    company_name: 'Harbor Dental Care',
+    company_domain: 'harbordental.example',
+    email: 'nina@harbordental.example',
+    stage: 'qualified',
+    qualification_score: 88,
+    source_ref: 'autonomous-research:2026-12-07',
+  });
+  assert.equal(createdLead.stage, 'qualified');
+  await assert.rejects(
+    () =>
+      createSalesLeadDirect(autoStarActor, {
+        display_name: 'Dr. Nina Shah Duplicate',
+        email: 'nina@harbordental.example',
+        source_ref: 'dup-check',
+      }),
+    /already exists/i
+  );
+  const fuCreated = await createSalesFollowUp(autoStarActor, {
+    lead_id: createdLead.lead_id,
+    due_at: '2026-12-18T12:00:00Z',
+    summary: 'Prepare Pro annual ROI deck',
+    priority: 'high',
+  });
+  const fuDone = await patchSalesFollowUp(autoStarActor, fuCreated.task_id, { status: 'completed' });
+  assert.equal(fuDone.status, 'completed');
+
+  // Pro monthly preview reaches 2000 bps (20%), Starter capped at 1000 bps
+  const proPreview = await previewFounding100Offer({
+    actor: autoStarActor,
+    businessId: contactableLead.business_id!,
+    leadId: contactableLead.id,
+    tier: 'pro',
+    interval: 'monthly',
+    monthlyDiscountBps: 2000,
+  });
+  assert.equal(proPreview.discount_bps, 2000);
+  assert.equal(proPreview.discount_percent, 20);
+  await assert.rejects(
+    () =>
+      previewFounding100Offer({
+        actor: autoStarActor,
+        businessId: contactableLead.business_id!,
+        leadId: contactableLead.id,
+        tier: 'starter',
+        interval: 'monthly',
+        monthlyDiscountBps: 1500,
+      }),
+    /exceeds cap/i
+  );
 
   console.log('ALL SALES OPS & FOUNDING 100 VERIFICATION CHECKS PASSED!');
 }
