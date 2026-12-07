@@ -1006,7 +1006,7 @@ export function SignupModal({
                             Already running your desk on StarX Flow?
                           </h2>
                           <p className="text-xs lg:text-[13px] text-zinc-300 leading-relaxed">
-                            Pick up right where your AI receptionist and inbox left off across WhatsApp, Instagram, and Messenger.
+                            Pick up right where your AI receptionist, Web Chat, Business Email, CRM, and bookings left off.
                           </p>
                         </div>
 
@@ -1016,7 +1016,7 @@ export function SignupModal({
                             <span className="text-emerald-300">Omnichannel Ready</span>
                           </div>
                           {[
-                            { title: "Unified Inbox & Triage", detail: "WhatsApp, Instagram & Messenger in one queue" },
+                            { title: "Unified Inbox & Triage", detail: "Web Chat, Email & approved Meta channels in one queue" },
                             { title: "CRM & Booking Sync", detail: "Auto-qualified leads and live calendar slots" },
                             { title: "Instant Human Takeover", detail: "1-click handoff with full conversation context" },
                           ].map((row) => (

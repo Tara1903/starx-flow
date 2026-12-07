@@ -44,7 +44,7 @@ export default function WelcomeStep() {
     {
       icon: <MessageSquare className="w-5 h-5 text-emerald-300" />,
       title: "Unified Messaging",
-      desc: "Connect WhatsApp, Instagram, and SMS into one centralized operations hub."
+      desc: "Activate Website Chat and Business Email immediately, with Meta channels unlocked once approved."
     },
     {
       icon: <Zap className="w-5 h-5 text-emerald-400" />,
