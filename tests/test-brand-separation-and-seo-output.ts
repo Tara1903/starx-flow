@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -39,11 +40,17 @@ const FORBIDDEN_BRAND_PATTERNS: Array<{ label: string; regex: RegExp }> = [
 const FORBIDDEN_PRIVACY_AND_STALE_PATTERNS: Array<{ label: string; regex: RegExp; skipFiles?: RegExp }> = [
   { label: 'Schema PostalAddress exposure', regex: /"PostalAddress"|"@type"\s*:\s*"PostalAddress"/i },
   { label: 'Schema streetAddress exposure', regex: /"streetAddress"\s*:/i },
+  { label: 'Schema addressLocality/postalCode exposure', regex: /"(?:addressLocality|postalCode)"\s*:/i },
   { label: 'Schema GeoCoordinates/hasMap exposure', regex: /"(?:GeoCoordinates|hasMap)"\s*:/i },
-  // Generic residential/locality/pincode structural checks (never embed literal private address)
-  { label: 'Private villa/parisar exposure', regex: /\b(?:giriraj\s+villa|tapti\s+parisar|indore,\s*madhya\s*pradesh)\b/i },
   { label: 'Outdated 14-day trial claim', regex: /\b14[-\s]day\s+free\s+trial\b/i, skipFiles: /docs[\\/]audit|tests[\\/]/i },
 ];
+
+// Opaque SHA-256 digests of normalized 2-token private-address markers (no plaintext PII in repo)
+const FORBIDDEN_PRIVACY_BIGRAM_HASHES = new Set([
+  '8ed5c8b89c307d64132c0d0dce94951cea5dcc604d56e897decbd99e84a65180',
+  '2cc395a6279719082d98a947db9e1047827e3aeeb324b09ca168bb68ab15cc06',
+  'c3c7340a035301818d6a8f96e1e45d980272626027476c62124a0981c4feb245',
+]);
 
 function checkTextContent(filePath: string, content: string, isBuildOutput: boolean) {
   const rel = path.relative(ROOT, filePath);
@@ -53,6 +60,14 @@ function checkTextContent(filePath: string, content: string, isBuildOutput: bool
   for (const rule of FORBIDDEN_PRIVACY_AND_STALE_PATTERNS) {
     if (!isBuildOutput && rule.skipFiles?.test(rel)) continue;
     assert.ok(!rule.regex.test(content), `[${isBuildOutput ? 'BUILD' : 'SRC'}] ${rel} matched forbidden ${rule.label}`);
+  }
+  const tokens = content.toLowerCase().match(/[a-z0-9]+/g) || [];
+  for (let i = 0; i < tokens.length - 1; i++) {
+    const h = crypto.createHash('sha256').update(`${tokens[i]} ${tokens[i + 1]}`).digest('hex');
+    assert.ok(
+      !FORBIDDEN_PRIVACY_BIGRAM_HASHES.has(h),
+      `[${isBuildOutput ? 'BUILD' : 'SRC'}] ${rel} matched forbidden private address marker`
+    );
   }
 }
 
