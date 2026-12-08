@@ -31,6 +31,7 @@ export async function syncWorkspaceIndustryIntelligence(params: {
   businessType?: string | null;
   industryId?: string | null;
   customIndustryId?: string | null;
+  staleLeadDays?: number;
   requirePersistence?: boolean;
 }): Promise<IndustrySyncOutcome> {
   const existing = await BusinessProfileService.getProfile(params.organizationId, params.userId);
@@ -88,6 +89,7 @@ export async function syncWorkspaceIndustryIntelligence(params: {
     customIndustryId: customIndustry?.id || null,
     intelligenceTemplateId: intelligence.templateId,
     intelligenceTemplateVersion: intelligence.templateVersion,
+    ...(params.staleLeadDays !== undefined ? { staleLeadDays: params.staleLeadDays } : {}),
   };
 
   if (materiallyChanged) {

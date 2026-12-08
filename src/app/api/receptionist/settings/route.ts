@@ -4,6 +4,7 @@ import { BusinessProfileService } from '@/lib/ai/businessProfileService';
 import { evaluateProhibitedSexualContent } from '@/lib/ai/contentSafety';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { resolveEffectiveIndustryIntelligence } from '@/lib/industries';
+import { CustomIndustryService } from '@/lib/industries/customIndustryService';
 import {
   resolvePendingIndustryReview,
   syncWorkspaceIndustryIntelligence,
@@ -117,9 +118,16 @@ export async function GET(req: NextRequest) {
     const orgId = auth.session.organizationId || auth.session.user.id;
     const profile = await BusinessProfileService.getProfile(orgId, auth.session.user.id);
     const hoursStatus = BusinessProfileService.isWithinBusinessHours(profile);
+    const customIndustry = await CustomIndustryService.findByIdOrName({
+      organizationId: orgId,
+      customIndustryId: profile.customIndustryId || null,
+      businessType: profile.businessType || null,
+      fallbackUserId: auth.session.user.id,
+    });
     const intelligence = resolveEffectiveIndustryIntelligence({
       businessType: profile.businessType,
-      industryId: profile.industryId,
+      industryId: customIndustry ? `custom:${customIndustry.id}` : profile.industryId,
+      customIndustry,
     });
 
     return NextResponse.json({

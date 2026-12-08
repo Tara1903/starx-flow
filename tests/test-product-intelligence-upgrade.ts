@@ -527,6 +527,32 @@ async function main() {
     await db.close();
   });
 
+  // 14. Settings & Custom Industry Sync Regression: staleLeadDays and custom:<id> preservation
+  await check('Regression: syncWorkspaceIndustryIntelligence preserves custom staleLeadDays and custom:<id> identity', async () => {
+    const { CustomIndustryService } = await import('../src/lib/industries/customIndustryService');
+    const { syncWorkspaceIndustryIntelligence } = await import('../src/lib/industries/autoConfigService');
+    const customCreated = await CustomIndustryService.createCustomIndustry({
+      organizationId: 'org-sync-regression',
+      name: 'Laser Eye Microsurgery Clinic',
+      parentCategoryId: 'healthcare-medical',
+      description: 'Refractive laser consultations and recovery follow-up',
+      userId: 'user-sync-regression',
+      generateAiDraft: false,
+    });
+    const outcome = await syncWorkspaceIndustryIntelligence({
+      organizationId: 'org-sync-regression',
+      userId: 'user-sync-regression',
+      businessName: 'Vision One',
+      businessType: customCreated.created.name,
+      industryId: `custom:${customCreated.created.id}`,
+      customIndustryId: customCreated.created.id,
+      staleLeadDays: 5,
+    });
+    assert.equal(outcome.profile.staleLeadDays, 5, 'Custom staleLeadDays must not reset to default 7 during industry sync');
+    assert.equal(outcome.intelligence.industryId, `custom:${customCreated.created.id}`, 'Custom industryId prefix must be preserved');
+    assert.equal(outcome.profile.customIndustryId, customCreated.created.id);
+  });
+
   console.log(`\nSummary: ${passed} passed, ${failed} failed.`);
   if (failed > 0) process.exit(1);
 }

@@ -9,6 +9,7 @@ import {
   resolveEffectiveIndustryIntelligence,
 } from '@/lib/industries';
 import { syncWorkspaceIndustryIntelligence } from '@/lib/industries/autoConfigService';
+import { CustomIndustryService } from '@/lib/industries/customIndustryService';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
 const SettingsProfileUpdateSchema = z
@@ -129,9 +130,19 @@ export async function GET(req: NextRequest) {
         : null);
 
     const resolvedType = prof?.business_type || 'General Business';
+    const customIndustry =
+      isSupabaseAdminConfigured && orgId
+        ? await CustomIndustryService.findByIdOrName({
+            organizationId: effectiveOrgId,
+            customIndustryId: typeof orgSettings.customIndustryId === 'string' ? orgSettings.customIndustryId : null,
+            businessType: resolvedType,
+            fallbackUserId: userId,
+          })
+        : null;
     const intel = resolveEffectiveIndustryIntelligence({
       businessType: resolvedType,
-      industryId: orgSettings.industryId || null,
+      industryId: customIndustry ? `custom:${customIndustry.id}` : orgSettings.industryId || null,
+      customIndustry,
     });
 
     return NextResponse.json({
@@ -139,9 +150,10 @@ export async function GET(req: NextRequest) {
       profile: {
         name: prof?.owner_name || '',
         businessName: prof?.business_name || org?.name || '',
-        businessType: resolvedType,
+        businessType: intel.industryLabel || resolvedType,
         industryId: intel.industryId,
         industryCategoryId: intel.categoryId,
+        customIndustryId: customIndustry?.id ?? (typeof orgSettings.customIndustryId === 'string' ? orgSettings.customIndustryId : null),
         intelligenceTemplateId: intel.templateId,
         intelligenceTemplateVersion: intel.templateVersion,
         autonomyMode: orgSettings.autonomyMode === 'human' ? 'human' : 'max',
@@ -298,6 +310,7 @@ export async function PUT(req: NextRequest) {
             businessType: effectiveBusinessType,
             industryId: data.industryId,
             customIndustryId: data.customIndustryId,
+            staleLeadDays: data.staleLeadDays,
             requirePersistence: false,
           });
           syncedIntelligence = {
@@ -321,6 +334,10 @@ export async function PUT(req: NextRequest) {
         businessName: data.businessName,
         businessType: syncedIntelligence?.industryLabel || data.businessType,
         industryId: syncedIntelligence?.industryId || data.industryId || undefined,
+        customIndustryId:
+          syncedIntelligence?.industryId?.startsWith('custom:')
+            ? syncedIntelligence.industryId.slice('custom:'.length)
+            : (data.customIndustryId ?? null),
         intelligenceTemplateId: syncedIntelligence?.templateId,
         intelligenceTemplateVersion: syncedIntelligence?.templateVersion,
         autonomyMode: data.autonomyMode,

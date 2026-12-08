@@ -158,6 +158,21 @@ async function main() {
     });
 
     try {
+      const noMembershipFinderRes = await finderSearchRoute.POST(
+        new NextRequest('http://localhost/api/crm/finder/search', {
+          method: 'POST',
+          body: JSON.stringify({ niche: 'dental', city: 'berlin' }),
+        })
+      );
+      assert.equal(noMembershipFinderRes.status, 403);
+
+      setTestStaffSession({
+        user: { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'qa@starx.io' },
+        organizationId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        memberships: [{ organization_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', role: 'owner' }],
+        role: 'owner',
+      });
+
       const badLeadRes = await leadsRoute.POST(
         new NextRequest('http://localhost/api/crm/leads', {
           method: 'POST',
