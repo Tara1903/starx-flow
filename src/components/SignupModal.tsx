@@ -16,6 +16,7 @@ import {
   Compass,
   Fingerprint,
 } from "lucide-react";
+import { validateStrongPassword } from "../lib/auth/passwordStrength";
 import { cn } from "../lib/utils";
 import { useAuthStore } from "../store/authStore";
 import { useUIStore } from "../store/uiStore";
@@ -78,19 +79,8 @@ function clearPendingSignup() {
   }
 }
 
-function validateSignupPassword(password: string): string | null {
-  if (!password || password.length < 8) {
-    return "Password must be at least 8 characters.";
-  }
-  if (
-    !/[a-z]/.test(password) ||
-    !/[A-Z]/.test(password) ||
-    !/[0-9]/.test(password) ||
-    !/[^A-Za-z0-9]/.test(password)
-  ) {
-    return "Password must include uppercase, lowercase, a number, and a symbol.";
-  }
-  return null;
+function validateSignupPassword(password: string, email?: string): string | null {
+  return validateStrongPassword(password, email);
 }
 
 export function SignupModal({
@@ -357,7 +347,7 @@ export function SignupModal({
       return;
     }
 
-    const passwordErr = validateSignupPassword(signupPassword);
+    const passwordErr = validateSignupPassword(signupPassword, cleanEmail);
     if (passwordErr) {
       setSubmitError(passwordErr);
       return;

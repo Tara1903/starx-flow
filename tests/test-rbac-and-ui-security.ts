@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { NextRequest } from 'next/server';
 
 if (fs.existsSync('.env')) {
@@ -286,6 +287,58 @@ async function runTests() {
       ipv6MappedBlocked = Boolean(err?.message?.includes('SSRF protection'));
     }
     assert(ipv6MappedBlocked, 'DocumentParser blocks IPv4-mapped IPv6 loopback SSRF (::ffff:127.0.0.1)');
+
+    // 7. Database Migration Security Invariants (RLS + hardened search_path + no unguarded newly created public tables)
+    const migrationFiles = fs
+      .readdirSync('supabase/migrations')
+      .filter((f) => f.endsWith('.sql'))
+      .sort();
+    const combinedSql = migrationFiles
+      .map((f) => fs.readFileSync(path.join('supabase/migrations', f), 'utf8'))
+      .join('\n');
+
+    const createdPublicTables = new Set<string>();
+    const createTableRe = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?([a-zA-Z0-9_]+)/gi;
+    let m: RegExpExecArray | null;
+    while ((m = createTableRe.exec(combinedSql)) !== null) {
+      createdPublicTables.add(m[1].toLowerCase());
+    }
+    const tablesWithoutRls = Array.from(createdPublicTables).filter((tbl) => {
+      const rlsRe = new RegExp(
+        `ALTER\\s+TABLE\\s+(?:IF\\s+EXISTS\\s+)?(?:public\\.)?${tbl}\\s+ENABLE\\s+ROW\\s+LEVEL\\s+SECURITY`,
+        'i'
+      );
+      const dynamicRlsListRe = /20261209030000_security_harden_info_tables_and_grants\.sql/;
+      if (rlsRe.test(combinedSql)) return false;
+      const infoSql = fs.readFileSync(
+        'supabase/migrations/20261209030000_security_harden_info_tables_and_grants.sql',
+        'utf8'
+      );
+      return !(dynamicRlsListRe.test('20261209030000_security_harden_info_tables_and_grants.sql') && new RegExp(`'${tbl}'`, 'i').test(infoSql));
+    });
+    assert(
+      tablesWithoutRls.length === 0,
+      `Every CREATE TABLE in supabase/migrations/ enables RLS (${tablesWithoutRls.join(', ')})`
+    );
+
+    const requiredHardeningMigrations = [
+      '20261209010000_security_critical_commercial_rls_and_grants.sql',
+      '20261209020000_security_harden_functions_and_private_helpers.sql',
+      '20261209030000_security_harden_info_tables_and_grants.sql',
+      '20261209040000_security_relocate_supported_extensions.sql',
+      '20261209050000_security_default_privileges_hardening.sql',
+    ];
+    for (const mf of requiredHardeningMigrations) {
+      assert(migrationFiles.includes(mf), `Security remediation migration present: ${mf}`);
+    }
+    const helperMigrationSql = fs.readFileSync(
+      'supabase/migrations/20261209020000_security_harden_functions_and_private_helpers.sql',
+      'utf8'
+    );
+    assert(
+      helperMigrationSql.includes("SET search_path = ''") && helperMigrationSql.includes('CREATE SCHEMA IF NOT EXISTS private'),
+      'Security definer helpers live in private schema with empty search_path'
+    );
   } finally {
     setTestStaffSession(null);
   }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Lock, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { useAuthStore } from "@/store/authStore";
+import { validateStrongPassword } from "@/lib/auth/passwordStrength";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -50,8 +51,9 @@ export default function ResetPasswordPage() {
     e.preventDefault();
     setError(null);
 
-    if (newPassword.length < 8) {
-      setError("New password must be at least 8 characters.");
+    const pwdErr = validateStrongPassword(newPassword);
+    if (pwdErr) {
+      setError(pwdErr);
       return;
     }
     if (newPassword !== confirmPassword) {
