@@ -327,6 +327,7 @@ async function runTests() {
       '20261209030000_security_harden_info_tables_and_grants.sql',
       '20261209040000_security_relocate_supported_extensions.sql',
       '20261209050000_security_default_privileges_hardening.sql',
+      '20261209060000_security_leads_rls_strict_workspace_isolation.sql',
     ];
     for (const mf of requiredHardeningMigrations) {
       assert(migrationFiles.includes(mf), `Security remediation migration present: ${mf}`);

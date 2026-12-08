@@ -21,7 +21,8 @@ Hardenings applied in `20261209010000`–`20261209050000` revoked default `PUBLI
      ```
 2. **Least-Privilege Client Access**
    - Backend-only tables (billing, credit reservations, rate-limit buckets, platform overrides, internal queues, mail secrets, webhook deliveries): grant ZERO client privileges (`anon`/`authenticated`), add a `COMMENT ON TABLE` noting intentional default-deny (`service_role` only).
-   - Customer-readable tables: grant ONLY required verbs (`GRANT SELECT` etc.) to `authenticated`, enforce workspace/user ownership using `organization_id IN (SELECT private.auth_user_org_ids())` or `(SELECT auth.uid())`, and keep mutations backend-only where sensitive.
+   - Customer-readable tables: grant ONLY required verbs (`GRANT SELECT` etc.) to `authenticated`, enforce workspace/user ownership using strict disjunction `(organization_id IS NULL AND user_id = (SELECT auth.uid())) OR (organization_id IS NOT NULL AND organization_id IN (SELECT private.auth_user_org_ids()))` (never bare `user_id = auth.uid()` without `organization_id IS NULL`), require `private.is_org_admin(organization_id)` for destructive delete/admin actions on org-owned records, and keep sensitive mutations backend-only.
+   - Note on Auth password policy: `src/lib/auth/passwordStrength.ts` provides lightweight client-side blocking for a small list of common weak passwords and email-reuse, supplementing Supabase Auth's length/complexity checks; it is NOT equivalent to server-side leaked-password protection (HaveIBeenPwned integration, gated behind Supabase Pro+).
 3. **Functions & `SECURITY DEFINER` Hardening**
    - Always specify `SET search_path = ''` and schema-qualify every table/function reference (`public.*`, `private.*`, `pg_catalog.*`, `auth.uid()`).
    - Revoke `EXECUTE` from `PUBLIC, anon, authenticated` by default (`GRANT EXECUTE ... TO postgres, service_role`), or place internal `SECURITY DEFINER` RLS helpers exclusively in the non-exposed `private` schema.

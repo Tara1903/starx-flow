@@ -273,7 +273,142 @@ async function main() {
     assert(overlapBlocked, 'Overlapping appointment must still be rejected by GiST exclusion constraint');
   });
 
-  await check('Local compensating password strength rejects common breached patterns and email reuse', () => {
+  await check('leads RLS enforces strict workspace membership, role-based DELETE, ex-member revocation, and legacy personal isolation', async () => {
+    const userMember = '33333333-3333-4333-8333-333333333333';
+    await db.query(`INSERT INTO auth.users (id, email) VALUES ($1, 'member@test.local')`, [userMember]);
+    await db.query(`INSERT INTO public.organization_members (organization_id, user_id, role) VALUES ($1, $2, 'member')`, [orgA, userMember]);
+
+    // Seed an Org A lead created by userA and simulate a legacy personal lead (organization_id IS NULL)
+    // via organizations ON DELETE SET NULL so enforce_crm_contact_capacity INSERT invariants stay intact.
+    const orgLeadRes = await db.query<{ id: string }>(
+      `INSERT INTO public.leads (user_id, organization_id, name, email) VALUES ($1, $2, 'OrgA Lead', 'orga@lead.test') RETURNING id`,
+      [userA, orgA]
+    );
+    const orgLeadId = orgLeadRes.rows[0].id;
+    const tempPersonalOrg = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+    await db.query(`INSERT INTO public.organizations (id, name, slug) VALUES ($1, 'Temp Personal Org', 'temp-pers-org')`, [tempPersonalOrg]);
+    const personalLeadRes = await db.query<{ id: string }>(
+      `INSERT INTO public.leads (user_id, organization_id, name, email) VALUES ($1, $2, 'Personal Lead A', 'personal@lead.test') RETURNING id`,
+      [userA, tempPersonalOrg]
+    );
+    const personalLeadId = personalLeadRes.rows[0].id;
+    await db.query(`DELETE FROM public.organizations WHERE id = $1`, [tempPersonalOrg]);
+
+    // 1) User A CANNOT bypass org isolation by setting user_id = userA on Org B (INSERT blocked)
+    await db.exec('BEGIN;');
+    try {
+      await db.query(`SELECT set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claim.role', 'authenticated', true)`, [userA]);
+      await db.exec('SET LOCAL ROLE authenticated;');
+
+      let crossInsertBlocked = false;
+      try {
+        await db.exec(`INSERT INTO public.leads (user_id, organization_id, name, email) VALUES ('${userA}', '${orgB}', 'Cross Org Spoof', 'spoof@test.local')`);
+      } catch {
+        crossInsertBlocked = true;
+      }
+      assert(crossInsertBlocked, 'user_id = auth.uid() must NOT allow inserting into unauthorized orgB');
+    } finally {
+      await db.exec('ROLLBACK;').catch(() => {});
+    }
+
+    // 2) Active member in Org A CAN SELECT/INSERT/UPDATE Org A leads, CANNOT see User A personal lead, CANNOT move lead to Org B, CANNOT DELETE org lead
+    let memberLeadId = '';
+    await db.exec('BEGIN;');
+    try {
+      await db.query(`SELECT set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claim.role', 'authenticated', true)`, [userMember]);
+      await db.exec('SET LOCAL ROLE authenticated;');
+
+      const seen = await db.query<{ id: string; name: string }>(`SELECT id, name FROM public.leads ORDER BY name`);
+      const seenIds = seen.rows.map((r) => r.id);
+      assert(seenIds.includes(orgLeadId), 'Active org member should SELECT org lead');
+      assert(!seenIds.includes(personalLeadId), 'Org member must NOT see another user legacy personal lead');
+
+      const insOwn = await db.query<{ id: string }>(
+        `INSERT INTO public.leads (user_id, organization_id, name, email) VALUES ($1, $2, 'Member Created Lead', 'm@lead.test') RETURNING id`,
+        [userMember, orgA]
+      );
+      memberLeadId = insOwn.rows[0].id;
+
+      const updOwn = await db.query<{ id: string }>(
+        `UPDATE public.leads SET name = 'OrgA Lead Updated' WHERE id = $1 RETURNING id`,
+        [orgLeadId]
+      );
+      assert.equal(updOwn.rows.length, 1, 'Active org member can UPDATE org lead');
+
+      await db.exec('SAVEPOINT sp_move;');
+      let moveBlocked = false;
+      try {
+        await db.exec(`UPDATE public.leads SET organization_id = '${orgB}' WHERE id = '${memberLeadId}'`);
+      } catch {
+        moveBlocked = true;
+      }
+      await db.exec('ROLLBACK TO SAVEPOINT sp_move; RELEASE SAVEPOINT sp_move;');
+      assert(moveBlocked, 'Org member must NOT UPDATE organization_id to unauthorized orgB');
+
+      const delByMember = await db.query<{ id: string }>(
+        `DELETE FROM public.leads WHERE id = $1 RETURNING id`,
+        [orgLeadId]
+      );
+      assert.equal(delByMember.rows.length, 0, 'Non-admin member must NOT DELETE org-owned lead');
+
+      await db.exec('COMMIT;');
+    } catch (e) {
+      await db.exec('ROLLBACK;').catch(() => {});
+      throw e;
+    }
+
+    // 3) Removing userMember from organization_members IMMEDIATELY revokes access to the lead userMember created
+    await db.query(`DELETE FROM public.organization_members WHERE organization_id = $1 AND user_id = $2`, [orgA, userMember]);
+    await db.exec('BEGIN;');
+    try {
+      await db.query(`SELECT set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claim.role', 'authenticated', true)`, [userMember]);
+      await db.exec('SET LOCAL ROLE authenticated;');
+
+      const postRevokeSelect = await db.query<{ id: string }>(`SELECT id FROM public.leads WHERE id = $1`, [memberLeadId]);
+      assert.equal(postRevokeSelect.rows.length, 0, 'Ex-member must NOT SELECT org lead they previously created');
+
+      const postRevokeUpdate = await db.query<{ id: string }>(
+        `UPDATE public.leads SET name = 'Hijack' WHERE id = $1 RETURNING id`,
+        [memberLeadId]
+      );
+      assert.equal(postRevokeUpdate.rows.length, 0, 'Ex-member must NOT UPDATE org lead they previously created');
+
+      const postRevokeDelete = await db.query<{ id: string }>(
+        `DELETE FROM public.leads WHERE id = $1 RETURNING id`,
+        [memberLeadId]
+      );
+      assert.equal(postRevokeDelete.rows.length, 0, 'Ex-member must NOT DELETE org lead they previously created');
+    } finally {
+      await db.exec('ROLLBACK;').catch(() => {});
+    }
+
+    // 4) User B cannot read/update/delete User A's legacy personal lead; User A (owner) can update/delete personal & org leads
+    await db.exec('BEGIN;');
+    try {
+      await db.query(`SELECT set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claim.role', 'authenticated', true)`, [userB]);
+      await db.exec('SET LOCAL ROLE authenticated;');
+      const bPersonal = await db.query<{ id: string }>(`SELECT id FROM public.leads WHERE id = $1`, [personalLeadId]);
+      assert.equal(bPersonal.rows.length, 0, 'User B must NOT see User A legacy personal lead');
+    } finally {
+      await db.exec('ROLLBACK;').catch(() => {});
+    }
+
+    await db.exec('BEGIN;');
+    try {
+      await db.query(`SELECT set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claim.role', 'authenticated', true)`, [userA]);
+      await db.exec('SET LOCAL ROLE authenticated;');
+      const aPersUpd = await db.query<{ id: string }>(`UPDATE public.leads SET name = 'Personal Lead A2' WHERE id = $1 RETURNING id`, [personalLeadId]);
+      assert.equal(aPersUpd.rows.length, 1, 'Creator can UPDATE own legacy personal lead');
+      const aPersDel = await db.query<{ id: string }>(`DELETE FROM public.leads WHERE id = $1 RETURNING id`, [personalLeadId]);
+      assert.equal(aPersDel.rows.length, 1, 'Creator can DELETE own legacy personal lead');
+      const ownerOrgDel = await db.query<{ id: string }>(`DELETE FROM public.leads WHERE id = $1 RETURNING id`, [memberLeadId]);
+      assert.equal(ownerOrgDel.rows.length, 1, 'Org owner/admin CAN DELETE org-owned lead');
+    } finally {
+      await db.exec('ROLLBACK;').catch(() => {});
+    }
+  });
+
+  await check('Local client password check rejects common weak passwords and email reuse', () => {
     assert(validateStrongPassword('Password123!', 'owner@clinic.com') !== null);
     assert(validateStrongPassword('Alice2026!#', 'alice@clinic.com') !== null);
     assert.equal(validateStrongPassword('V3ry$tr0ng_Cl1nic!', 'alice@clinic.com'), null);
