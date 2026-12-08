@@ -25,6 +25,9 @@ const PatchLeadSchema = z.object({
   dealValue: z.number().min(0).max(10000000).optional(),
   stageId: z.string().uuid().optional(),
   nextFollowUpAt: z.string().datetime().nullable().optional(),
+  staleSnoozedUntil: z.string().datetime().nullable().optional(),
+  outreachOptOut: z.boolean().optional(),
+  markMeaningfulContact: z.boolean().optional(),
 });
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -111,6 +114,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (v.ownerId !== undefined) updates.owner_id = v.ownerId;
     if (v.dealValue !== undefined) updates.deal_value = v.dealValue;
     if (v.nextFollowUpAt !== undefined) updates.next_follow_up_at = v.nextFollowUpAt;
+    if (v.staleSnoozedUntil !== undefined) updates.stale_snoozed_until = v.staleSnoozedUntil;
+    if (v.outreachOptOut !== undefined) updates.outreach_opt_out = v.outreachOptOut;
+    if (v.markMeaningfulContact) {
+      const nowIso = new Date().toISOString();
+      updates.last_contact_at = nowIso;
+      updates.last_meaningful_activity_at = nowIso;
+      updates.stale_snoozed_until = null;
+    }
 
     let stageLabel: string | null = null;
     if (v.stageId) {

@@ -40,6 +40,25 @@ const ReceptionistSettingsUpdateSchema = z
     customInstructions: z.string().trim().max(4000).optional(),
     handoffRules: z.string().trim().max(1000).optional(),
     supportedLanguages: z.array(z.string().trim().max(12)).max(20).optional(),
+    personalityConfig: z
+      .object({
+        tone: z.enum(['friendly', 'professional', 'casual', 'concise', 'warm', 'consultative', 'urgent']).optional(),
+        responseLength: z.enum(['short', 'balanced', 'detailed']).optional(),
+        emojiUsage: z.enum(['none', 'minimal', 'moderate']).optional(),
+        greetingStyle: z.enum(['warm', 'direct', 'formal', 'custom']).optional(),
+        preferredGreeting: z.string().trim().max(200).optional(),
+        closingStyle: z.string().trim().max(160).optional(),
+        terminologyLevel: z.enum(['plain', 'balanced', 'industry_specific']).optional(),
+        brandVoiceNotes: z.string().trim().max(400).optional(),
+        addressPreference: z.enum(['first_name', 'formal_title', 'neutral']).optional(),
+        multilingualMode: z.enum(['auto_match', 'fixed', 'preferred_fallback']).optional(),
+        defaultLanguage: z.string().trim().max(12).optional(),
+        fallbackLanguage: z.string().trim().max(12).optional(),
+        supportedLanguages: z.array(z.string().trim().max(12)).max(20).optional(),
+      })
+      .strict()
+      .optional(),
+    staleLeadDays: z.number().int().min(1).max(90).optional(),
     isActive: z.boolean().optional(),
     greeting: z.string().trim().max(500).optional(),
     services: z
@@ -142,6 +161,9 @@ export async function PUT(req: NextRequest) {
       parsed.data.customInstructions,
       parsed.data.greeting,
       parsed.data.handoffRules,
+      parsed.data.personalityConfig?.preferredGreeting,
+      parsed.data.personalityConfig?.closingStyle,
+      parsed.data.personalityConfig?.brandVoiceNotes,
     ].some((field) => evaluateProhibitedSexualContent(field).blocked);
     if (unsafeText) {
       return apiErrorResponse(

@@ -10,6 +10,13 @@ import { isValidUuid, resolveValidOrganizationId } from '../crm/organizationHelp
 import { DEFAULT_AGENT_CONFIGS } from './prompts';
 import type { AgentRole } from './types';
 import type { ToolName } from './tools/schemas';
+import {
+  normalizePersonalityConfig,
+  normalizePersonalityTone,
+  normalizeSupportedLanguages,
+  type AIPersonalityConfig,
+  type AIPersonalityTone,
+} from './personality';
 
 export interface FleetAgentRecord {
   id: string;
@@ -25,6 +32,11 @@ export interface FleetAgentRecord {
   allowedHandoffRoles: string[];
   maxExecutionSteps: number;
   requireHumanApproval: boolean;
+  tone?: AIPersonalityTone | null;
+  personalityConfig?: AIPersonalityConfig;
+  supportedLanguages?: string[];
+  schedule?: { time: string; timeZone: string; message: string } | null;
+  fleetStatus?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -148,6 +160,15 @@ export function estimateTurnCostUsd(params: {
 
 function rowToFleetAgent(row: Record<string, any>): FleetAgentRecord {
   const role = VALID_ROLES.includes(row.role) ? (row.role as AgentRole) : 'receptionist';
+  const meta = row.metadata && typeof row.metadata === 'object' ? row.metadata : {};
+  const personalityConfig = normalizePersonalityConfig(row.personality_config ?? meta.personalityConfig);
+  const tone = normalizePersonalityTone(row.tone ?? personalityConfig.tone ?? meta.tone) ?? null;
+  const supportedLanguages = Array.isArray(row.supported_languages) && row.supported_languages.length > 0
+    ? normalizeSupportedLanguages(row.supported_languages)
+    : personalityConfig.supportedLanguages && personalityConfig.supportedLanguages.length > 0
+      ? personalityConfig.supportedLanguages
+      : [];
+
   return {
     id: String(row.id),
     organizationId: row.organization_id ? String(row.organization_id) : null,
@@ -166,6 +187,11 @@ function rowToFleetAgent(row: Record<string, any>): FleetAgentRecord {
       : [],
     maxExecutionSteps: Math.min(6, Math.max(1, Number(row.max_execution_steps) || 4)),
     requireHumanApproval: row.require_human_approval === true,
+    tone,
+    personalityConfig,
+    supportedLanguages,
+    schedule: meta.schedule || null,
+    fleetStatus: meta.fleetStatus ? String(meta.fleetStatus) : null,
     createdAt: String(row.created_at || new Date().toISOString()),
     updatedAt: String(row.updated_at || row.created_at || new Date().toISOString()),
   };
@@ -434,28 +460,53 @@ export class AgentFleetService {
     allowedHandoffRoles?: string[];
     maxExecutionSteps?: number;
     requireHumanApproval?: boolean;
+    tone?: AIPersonalityTone | null;
+    personalityConfig?: AIPersonalityConfig;
+    supportedLanguages?: string[];
     isActive?: boolean;
   }): Promise<FleetAgentRecord> {
     const cfg = DEFAULT_AGENT_CONFIGS[params.role] || DEFAULT_AGENT_CONFIGS.receptionist;
-    const { data, error } = await supabaseAdmin
+    const normPersonality = normalizePersonalityConfig(params.personalityConfig);
+    const normTone = normalizePersonalityTone(params.tone ?? normPersonality.tone) ?? null;
+    const normLangs =
+      Array.isArray(params.supportedLanguages) && params.supportedLanguages.length > 0
+        ? normalizeSupportedLanguages(params.supportedLanguages)
+        : normPersonality.supportedLanguages || [];
+
+    const baseInsert = {
+      user_id: params.userId,
+      organization_id: isValidUuid(params.organizationId) ? params.organizationId : null,
+      name: params.name.trim(),
+      role: params.role,
+      description: (params.description ?? cfg.description).trim(),
+      system_prompt: (params.systemPrompt ?? cfg.systemPrompt).trim(),
+      permissions: params.permissions ?? cfg.permissions,
+      knowledge_categories: params.knowledgeCategories ?? [],
+      allowed_handoff_roles: params.allowedHandoffRoles ?? [],
+      max_execution_steps: Math.min(6, Math.max(1, params.maxExecutionSteps ?? 4)),
+      require_human_approval: params.requireHumanApproval ?? false,
+      is_active: params.isActive ?? true,
+      metadata: {
+        ...(normTone ? { tone: normTone } : {}),
+        ...(Object.keys(normPersonality).length > 0 ? { personalityConfig: normPersonality } : {}),
+      },
+      updated_at: new Date().toISOString(),
+    };
+
+    let { data, error } = await supabaseAdmin
       .from('agents')
       .insert({
-        user_id: params.userId,
-        organization_id: isValidUuid(params.organizationId) ? params.organizationId : null,
-        name: params.name.trim(),
-        role: params.role,
-        description: (params.description ?? cfg.description).trim(),
-        system_prompt: (params.systemPrompt ?? cfg.systemPrompt).trim(),
-        permissions: params.permissions ?? cfg.permissions,
-        knowledge_categories: params.knowledgeCategories ?? [],
-        allowed_handoff_roles: params.allowedHandoffRoles ?? [],
-        max_execution_steps: Math.min(6, Math.max(1, params.maxExecutionSteps ?? 4)),
-        require_human_approval: params.requireHumanApproval ?? false,
-        is_active: params.isActive ?? true,
-        updated_at: new Date().toISOString(),
+        ...baseInsert,
+        tone: normTone,
+        personality_config: normPersonality,
+        supported_languages: normLangs,
       })
       .select('*')
       .single();
+
+    if (error && /column .* does not exist/i.test(error.message || '')) {
+      ({ data, error } = await supabaseAdmin.from('agents').insert(baseInsert).select('*').single());
+    }
 
     if (error || !data) {
       throw new Error(error?.message || 'Failed to create specialist agent');
@@ -478,8 +529,27 @@ export class AgentFleetService {
       allowedHandoffRoles: string[];
       maxExecutionSteps: number;
       requireHumanApproval: boolean;
+      tone: AIPersonalityTone | null;
+      personalityConfig: AIPersonalityConfig;
+      supportedLanguages: string[];
+      schedule: { time: string; timeZone: string; message: string } | null;
+      fleetStatus: string | null;
     }>;
   }): Promise<FleetAgentRecord | null> {
+    const scopeQuery = () => {
+      let q = supabaseAdmin.from('agents').select('*').eq('id', params.id);
+      if (isValidUuid(params.organizationId) && params.organizationId !== params.userId) {
+        q = q.eq('organization_id', params.organizationId);
+      } else {
+        q = q.eq('user_id', params.userId);
+      }
+      return q;
+    };
+
+    const { data: existingRow } = await scopeQuery().maybeSingle();
+    const existingMeta =
+      existingRow?.metadata && typeof existingRow.metadata === 'object' ? { ...existingRow.metadata } : {};
+
     const dbUpdates: Record<string, any> = { updated_at: new Date().toISOString() };
     const u = params.updates;
     if (u.name !== undefined) dbUpdates.name = u.name.trim();
@@ -495,14 +565,60 @@ export class AgentFleetService {
     }
     if (u.requireHumanApproval !== undefined) dbUpdates.require_human_approval = u.requireHumanApproval;
 
-    let query = supabaseAdmin.from('agents').update(dbUpdates).eq('id', params.id);
-    if (isValidUuid(params.organizationId) && params.organizationId !== params.userId) {
-      query = query.eq('organization_id', params.organizationId);
-    } else {
-      query = query.eq('user_id', params.userId);
+    let metaChanged = false;
+    if (u.tone !== undefined) {
+      const normTone = normalizePersonalityTone(u.tone) ?? null;
+      dbUpdates.tone = normTone;
+      existingMeta.tone = normTone;
+      metaChanged = true;
+    }
+    if (u.personalityConfig !== undefined) {
+      const mergedPersonality = normalizePersonalityConfig({
+        ...(existingRow?.personality_config ?? existingMeta.personalityConfig ?? {}),
+        ...u.personalityConfig,
+      });
+      dbUpdates.personality_config = mergedPersonality;
+      if (mergedPersonality.tone && u.tone === undefined) {
+        dbUpdates.tone = mergedPersonality.tone;
+        existingMeta.tone = mergedPersonality.tone;
+      }
+      existingMeta.personalityConfig = mergedPersonality;
+      metaChanged = true;
+    }
+    if (u.supportedLanguages !== undefined) {
+      dbUpdates.supported_languages =
+        u.supportedLanguages.length > 0 ? normalizeSupportedLanguages(u.supportedLanguages) : [];
+    }
+    if (u.schedule !== undefined) {
+      existingMeta.schedule = u.schedule;
+      metaChanged = true;
+    }
+    if (u.fleetStatus !== undefined) {
+      existingMeta.fleetStatus = u.fleetStatus;
+      metaChanged = true;
+    }
+    if (metaChanged) {
+      dbUpdates.metadata = existingMeta;
     }
 
-    const { data, error } = await query.select('*').maybeSingle();
+    const runUpdate = (payload: Record<string, any>) => {
+      let query = supabaseAdmin.from('agents').update(payload).eq('id', params.id);
+      if (isValidUuid(params.organizationId) && params.organizationId !== params.userId) {
+        query = query.eq('organization_id', params.organizationId);
+      } else {
+        query = query.eq('user_id', params.userId);
+      }
+      return query.select('*').maybeSingle();
+    };
+
+    let { data, error } = await runUpdate(dbUpdates);
+    if (error && /column .* does not exist/i.test(error.message || '')) {
+      const fallbackUpdates = { ...dbUpdates };
+      delete fallbackUpdates.tone;
+      delete fallbackUpdates.personality_config;
+      delete fallbackUpdates.supported_languages;
+      ({ data, error } = await runUpdate(fallbackUpdates));
+    }
     if (error || !data) return null;
     return rowToFleetAgent(data);
   }

@@ -75,6 +75,7 @@ export function AIChatTester() {
 
   const [selectedLeadId, setSelectedLeadId] = useState<string>("");
   const [selectedRole, setSelectedRole] = useState<AgentRole>("receptionist");
+  const [languageOverride, setLanguageOverride] = useState<string>("");
   const [chatInput, setChatInput] = useState("");
   const [chatMessages, setChatMessages] = useState<PlaygroundMessage[]>([]);
   const [isAiTyping, setIsAiTyping] = useState(false);
@@ -135,6 +136,7 @@ export function AIChatTester() {
         agentName: selected?.name,
         channel: selected ? (selected.channel === "Reviews" ? "Sandbox" : selected.channel) : "Sandbox",
         tone: selected?.aiTone || "Professional",
+        ...(languageOverride ? { languageOverride } : {}),
         customPrompt: selected?.customPrompt,
         leadId: selectedLeadId || null,
         history: historySnapshot,
@@ -198,6 +200,21 @@ export function AIChatTester() {
                 Role: {opt.label}
               </option>
             ))}
+          </select>
+
+          <select
+            value={languageOverride}
+            onChange={(e) => setLanguageOverride(e.target.value)}
+            aria-label="Test response language"
+            className={cn(CONSOLE_INPUT, "px-2 py-1 text-[11px] cursor-pointer")}
+          >
+            <option value="">Lang: Workspace Policy</option>
+            <option value="en">Lang: English (en)</option>
+            <option value="es">Lang: Spanish (es)</option>
+            <option value="de">Lang: German (de)</option>
+            <option value="fr">Lang: French (fr)</option>
+            <option value="hi">Lang: Hindi (hi)</option>
+            <option value="ar">Lang: Arabic (ar)</option>
           </select>
 
           <select
@@ -354,6 +371,16 @@ export function AIChatTester() {
                   <span className={CONSOLE_BADGE_MUTED}>
                     Memories: {msg.trace.memoriesCount}
                   </span>
+                  {msg.trace.resolvedTone && (
+                    <span className={CONSOLE_BADGE_MUTED}>
+                      Tone: {msg.trace.resolvedTone}
+                    </span>
+                  )}
+                  {msg.trace.targetResponseLanguage && (
+                    <span className={CONSOLE_BADGE_MUTED}>
+                      Lang: {msg.trace.targetResponseLanguage.toUpperCase()}
+                    </span>
+                  )}
                   {msg.trace.crmLinked && (
                     <span className={CONSOLE_BADGE_LIVE}>CRM 360 linked</span>
                   )}

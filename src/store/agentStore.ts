@@ -3,6 +3,15 @@ import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { type Agent, type AgentMemory } from './authStore';
 import { crmFetch, resolveClientOrganizationId } from '../lib/crm/crmApi';
 import type { AgentExecutionHistoryItem, AgentFleetAnalytics } from '../lib/ai/agentFleetService';
+import type { AIPersonalityConfig, AIPersonalityTone } from '../lib/ai/personality';
+
+export type FleetAgent = Agent & {
+  tone?: AIPersonalityTone | null;
+  personalityConfig?: AIPersonalityConfig;
+  supportedLanguages?: string[];
+  schedule?: { time: string; timeZone: string; message: string } | null;
+  fleetStatus?: string | null;
+};
 
 export interface CreateAgentPayload {
   name: string;
@@ -14,11 +23,14 @@ export interface CreateAgentPayload {
   allowedHandoffRoles?: string[];
   maxExecutionSteps?: number;
   requireHumanApproval?: boolean;
+  tone?: AIPersonalityTone | null;
+  personalityConfig?: AIPersonalityConfig;
+  supportedLanguages?: string[];
   isActive?: boolean;
 }
 
 interface AgentState {
-  agents: Agent[];
+  agents: FleetAgent[];
   agentMemories: AgentMemory[];
   executionHistory: AgentExecutionHistoryItem[];
   fleetAnalytics: AgentFleetAnalytics | null;
@@ -26,7 +38,7 @@ interface AgentState {
   fleetError: string | null;
   fetchAgents: () => Promise<void>;
   createAgent: (payload: CreateAgentPayload) => Promise<{ ok: boolean; error?: string }>;
-  updateAgent: (id: string, updates: Partial<Agent>) => Promise<{ ok: boolean; error?: string }>;
+  updateAgent: (id: string, updates: Partial<FleetAgent>) => Promise<{ ok: boolean; error?: string }>;
   deleteAgent: (id: string) => Promise<{ ok: boolean; error?: string }>;
   fetchMemories: (leadId?: string) => Promise<void>;
   addMemory: (memory: Omit<AgentMemory, 'id' | 'createdAt'>) => Promise<void>;
@@ -59,7 +71,7 @@ export const useAgentStore = create<AgentState>((set) => ({
     set({ fleetLoading: true, fleetError: null });
     const res = await crmFetch<{
       success: boolean;
-      agents: Agent[];
+      agents: FleetAgent[];
       executionHistory: AgentExecutionHistoryItem[];
       analytics: AgentFleetAnalytics;
     }>('/api/agents', { cache: 'no-store' });
@@ -80,7 +92,7 @@ export const useAgentStore = create<AgentState>((set) => ({
   },
 
   createAgent: async (payload) => {
-    const res = await crmFetch<{ success: boolean; agent: Agent }>('/api/agents', {
+    const res = await crmFetch<{ success: boolean; agent: FleetAgent }>('/api/agents', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
@@ -94,7 +106,7 @@ export const useAgentStore = create<AgentState>((set) => ({
   },
 
   updateAgent: async (id, updates) => {
-    const res = await crmFetch<{ success: boolean; agent: Agent }>(`/api/agents/${encodeURIComponent(id)}`, {
+    const res = await crmFetch<{ success: boolean; agent: FleetAgent }>(`/api/agents/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(updates),
     });

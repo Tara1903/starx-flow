@@ -37,8 +37,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.starxflow.mobile.ui.components.EmptyState
+import com.starxflow.mobile.ui.components.ErrorState
 import com.starxflow.mobile.ui.components.GlassSurface
 import com.starxflow.mobile.ui.components.GlassTier
+import com.starxflow.mobile.ui.components.LoadingState
 import com.starxflow.mobile.ui.components.MetricCard
 import com.starxflow.mobile.ui.components.StarXCard
 import com.starxflow.mobile.ui.components.StatusIndicator
@@ -121,11 +124,25 @@ fun WorkflowScreen(
             )
         }
 
-        if (state.error != null) {
-            item { Text(state.error ?: "Unable to load workflows", color = StarXTextSecondary) }
+        if (state.isLoading && state.workflows.isEmpty()) {
+            item { LoadingState(message = "Loading automation workflows...") }
+        }
+        state.error?.let { errMsg ->
+            item {
+                ErrorState(
+                    message = errMsg,
+                    onRetry = { viewModel.loadWorkflows() }
+                )
+            }
         }
         if (!state.isLoading && state.error == null && state.workflows.isEmpty()) {
-            item { Text("No automation workflows are configured for this account.", color = StarXTextSecondary) }
+            item {
+                EmptyState(
+                    title = "No workflows configured",
+                    description = "Install an industry automation template or build a custom workflow in the web console.",
+                    icon = Icons.Default.Bolt
+                )
+            }
         }
 
         items(state.workflows) { wf ->

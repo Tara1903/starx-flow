@@ -57,8 +57,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.starxflow.mobile.PlatformBackHandler
+import com.starxflow.mobile.ui.components.EmptyState
+import com.starxflow.mobile.ui.components.ErrorState
 import com.starxflow.mobile.ui.components.GlassSurface
 import com.starxflow.mobile.ui.components.GlassTier
+import com.starxflow.mobile.ui.components.LoadingState
 import com.starxflow.mobile.ui.components.StarXButton
 import com.starxflow.mobile.ui.components.StarXCard
 import com.starxflow.mobile.ui.components.StarXIconButton
@@ -302,11 +305,25 @@ fun AgentScreen(
                     }
                 }
             }
-            if (state.error != null) {
-                item { Text(state.error ?: "Unable to load agents", color = StarXTextSecondary) }
+            if (state.isLoading && state.agents.isEmpty()) {
+                item { LoadingState(message = "Loading AI agents...") }
+            }
+            state.error?.let { errMsg ->
+                item {
+                    ErrorState(
+                        message = errMsg,
+                        onRetry = { viewModel.loadAgents() }
+                    )
+                }
             }
             if (!state.isLoading && state.error == null && state.agents.isEmpty()) {
-                item { Text("No AI agents are configured for this account.", color = StarXTextSecondary) }
+                item {
+                    EmptyState(
+                        title = "No AI agents configured",
+                        description = "Add specialist AI staff in your workspace to automate support, bookings, and lead triage.",
+                        icon = Icons.Default.SmartToy
+                    )
+                }
             }
             items(state.agents) { agent ->
                 val icon = getAgentIcon(agent.role)

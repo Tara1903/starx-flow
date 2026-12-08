@@ -26,6 +26,7 @@ import {
   X,
   LayoutTemplate,
 } from "lucide-react";
+import { GlassSheet } from "../ui/GlassSheet";
 import {
   useDashboardStore,
   type ConversationThread as ConversationThreadType,
@@ -162,8 +163,10 @@ export function ConversationThread() {
   const [isSending, setIsSending] = useState(false);
   const [isDrafting, setIsDrafting] = useState(false);
   const [draftSources, setDraftSources] = useState<string[]>([]);
+  const [replyVariants, setReplyVariants] = useState<Array<{ id: string; label: string; text: string }>>([]);
   const [deliveryFeedback, setDeliveryFeedback] = useState<string | null>(null);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
+  const [showCustomerSheet, setShowCustomerSheet] = useState(false);
   const [windowStatus, setWindowStatus] = useState<WindowStatusState | null>(null);
   const [showTemplateBar, setShowTemplateBar] = useState(false);
   const [templates, setTemplates] = useState<TemplateOption[]>([
@@ -180,6 +183,7 @@ export function ConversationThread() {
     setIsHumanControl(activeThread?.control_mode === "human");
     setIsInternalMode(false);
     setDraftSources([]);
+    setReplyVariants([]);
     setDeliveryFeedback(null);
     setReplyingTo(null);
     setShowTemplateBar(false);
@@ -353,16 +357,22 @@ export function ConversationThread() {
     const res = await crmFetch<{
       success: boolean;
       draft?: string;
+      variants?: Array<{ id: string; label: string; text: string }>;
       sources?: string[];
       provider?: string;
+      detectedLanguage?: string;
     }>(`/api/conversations/${activeThread.id}/suggest`, {
       method: "POST",
       body: JSON.stringify({ role: "receptionist" }),
     });
     if (res.ok && res.data?.draft) {
       setInput(res.data.draft);
+      setReplyVariants(Array.isArray(res.data.variants) ? res.data.variants : []);
       setDraftSources(res.data.sources || []);
-      setDeliveryFeedback(`AI Copilot draft generated via ${res.data.provider || "gemini"}. Review before sending.`);
+      const langNote = res.data.detectedLanguage ? ` · ${res.data.detectedLanguage.toUpperCase()}` : "";
+      setDeliveryFeedback(
+        `AI smart reply options generated via ${res.data.provider || "gemini"}${langNote}. Review and edit before sending.`
+      );
     } else {
       setDeliveryFeedback(res.error || "Unable to draft reply right now.");
     }
@@ -514,9 +524,21 @@ export function ConversationThread() {
               ) : (
                 <Bot className="w-3.5 h-3.5 text-ink-secondary" />
               )}
+              <span className="sm:hidden">
+                {isHumanControl ? "Release" : "Take over"}
+              </span>
               <span className="hidden sm:inline">
                 {isHumanControl ? "Release to AI" : "Take over"}
               </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowCustomerSheet(true)}
+              aria-label="Customer details"
+              className={cn(CONSOLE_BTN_SECONDARY, "xl:hidden min-h-[36px] px-2.5")}
+            >
+              <User className="w-3.5 h-3.5 text-ink-secondary" />
+              <span className="hidden sm:inline">Profile</span>
             </button>
           </div>
         </div>
@@ -607,7 +629,7 @@ export function ConversationThread() {
                     <button
                       type="button"
                       onClick={() => setReplyingTo(msg)}
-                      className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-[10px] text-ink-muted hover:text-action-hover inline-flex items-center gap-0.5 transition-opacity cursor-pointer"
+                      className="opacity-85 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 text-[10px] text-ink-muted hover:text-action-hover inline-flex items-center gap-0.5 transition-opacity cursor-pointer"
                       aria-label="Reply to this message"
                     >
                       <CornerUpLeft className="w-3 h-3" />
@@ -804,6 +826,24 @@ export function ConversationThread() {
             </div>
           )}
 
+          {replyVariants.length > 0 && !isInternalMode && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] text-ink-muted mr-1">Smart replies:</span>
+              {replyVariants.map((variant) => (
+                <button
+                  key={variant.id}
+                  type="button"
+                  onClick={() => setInput(variant.text)}
+                  title={variant.text}
+                  className="inline-flex items-center gap-1 rounded-lg border border-divider bg-surface hover:border-action-hover/40 px-2.5 py-1 text-[11px] text-ink-secondary hover:text-ink cursor-pointer transition-colors"
+                >
+                  <Sparkles className="w-3 h-3 text-action-hover" />
+                  <span>{variant.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <button
@@ -862,7 +902,8 @@ export function ConversationThread() {
                 {!(
                   (channelKey === "Messenger" || channelKey === "Instagram") &&
                   windowStatus &&
-                  !windowStatus.isOpen
+                  !windowStatus.isOpen &&
+                  !windowStatus.humanAgentEligible
                 ) && (
                   <button
                     type="button"
@@ -918,7 +959,7 @@ export function ConversationThread() {
                         ? "Send manual customer reply"
                         : "Send customer reply via channel"
               }
-              className={cn(CONSOLE_INPUT, "flex-1 h-9 px-3.5 text-xs")}
+              className={cn(CONSOLE_INPUT, "flex-1 min-h-[42px] md:min-h-0 md:h-9 px-3.5 text-base md:text-xs")}
             />
             <button
               type="button"
@@ -952,6 +993,15 @@ export function ConversationThread() {
       <div className="hidden xl:block">
         <CustomerProfile thread={activeThread} />
       </div>
+      <GlassSheet
+        open={showCustomerSheet}
+        onClose={() => setShowCustomerSheet(false)}
+        side="bottom"
+        title={activeThread.customerName || "Customer details"}
+        className="xl:hidden"
+      >
+        <CustomerProfile thread={activeThread} />
+      </GlassSheet>
     </div>
   );
 }

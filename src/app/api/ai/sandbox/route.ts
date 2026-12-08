@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { AIProvider } from '@/lib/ai/provider';
 import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
+import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
+import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
 const SandboxRequestSchema = z.object({
@@ -16,7 +18,40 @@ const SandboxRequestSchema = z.object({
     .enum(['WhatsApp', 'Instagram', 'SMS', 'Web', 'Email', 'Messenger', 'Sandbox'])
     .optional()
     .default('Sandbox'),
-  tone: z.enum(['Friendly', 'Professional', 'Casual', 'Urgent']).optional().default('Professional'),
+  tone: z
+    .enum([
+      'Friendly',
+      'Professional',
+      'Casual',
+      'Urgent',
+      'friendly',
+      'professional',
+      'casual',
+      'concise',
+      'warm',
+      'consultative',
+      'urgent',
+    ])
+    .optional()
+    .default('Professional'),
+  personalityConfig: z
+    .object({
+      tone: z.enum(['friendly', 'professional', 'casual', 'concise', 'warm', 'consultative', 'urgent']).optional(),
+      responseLength: z.enum(['short', 'balanced', 'detailed']).optional(),
+      emojiUsage: z.enum(['none', 'minimal', 'moderate']).optional(),
+      greetingStyle: z.enum(['warm', 'direct', 'formal', 'custom']).optional(),
+      preferredGreeting: z.string().trim().max(200).optional(),
+      closingStyle: z.string().trim().max(160).optional(),
+      terminologyLevel: z.enum(['plain', 'balanced', 'industry_specific']).optional(),
+      brandVoiceNotes: z.string().trim().max(400).optional(),
+      addressPreference: z.enum(['first_name', 'formal_title', 'neutral']).optional(),
+      multilingualMode: z.enum(['auto_match', 'fixed', 'preferred_fallback']).optional(),
+      defaultLanguage: z.string().trim().max(12).optional(),
+      fallbackLanguage: z.string().trim().max(12).optional(),
+      supportedLanguages: z.array(z.string().trim().max(12)).max(20).optional(),
+    })
+    .optional(),
+  languageOverride: z.string().trim().max(12).optional(),
   customPrompt: z.string().max(4000).optional(),
   customInstructions: z.string().max(2000).optional(),
   leadId: z.string().uuid().optional().nullable(),
@@ -66,6 +101,8 @@ export async function POST(req: NextRequest) {
       agentName,
       channel,
       tone,
+      personalityConfig,
+      languageOverride,
       customPrompt,
       customInstructions,
       leadId,
@@ -86,6 +123,8 @@ export async function POST(req: NextRequest) {
         customPrompt?.trim() || (agentName ? `You are acting as "${agentName}".` : undefined),
       customInstructions: customInstructions?.trim() || undefined,
       tone,
+      personalityConfig,
+      languageOverride,
       simulateProfile: simulateProfile as any,
       enableTools,
       includeTrace: true,
@@ -96,6 +135,37 @@ export async function POST(req: NextRequest) {
     const configured =
       Boolean(process.env.GEMINI_API_KEY && !process.env.GEMINI_API_KEY.includes('your-')) ||
       Boolean(process.env.NVIDIA_API_KEY && !process.env.NVIDIA_API_KEY.includes('your-'));
+
+    if (isSupabaseAdminConfigured && isValidUuid(auth.session.organizationId)) {
+      Promise.resolve(
+        supabaseAdmin.from('ai_intelligence_traces').insert({
+          organization_id: auth.session.organizationId,
+          lead_id: isValidUuid(leadId) ? leadId : null,
+          agent_name: agentName || null,
+          channel,
+          provider: result.provider,
+          model: result.model,
+          intent: role,
+          rag_chunks_count: result.trace?.ragChunksCount ?? (result.sources?.length || 0),
+          memories_count: result.trace?.memoriesCount ?? 0,
+          crm_linked: result.trace?.crmLinked ?? Boolean(isValidUuid(leadId)),
+          tool_names_used: (result.toolExecutions || []).map((t) => t.tool),
+          requires_handoff: result.requiresHumanHandoff,
+          latency_ms: result.trace?.latencyMs ?? 0,
+          estimated_cost_usd: 0,
+          status: result.provider === 'fallback' ? 'simulated_fallback' : 'simulated',
+          execution_mode: 'sandbox',
+          metadata: {
+            contextSourcesUsed: result.trace?.contextSourcesUsed || [],
+            customerQuestionSnippet: message.slice(0, 160),
+            replySnippet: result.replyText.slice(0, 180),
+            detectedLanguage: result.resolvedPersonality?.detectedCustomerLanguage || null,
+            targetResponseLanguage: result.resolvedPersonality?.targetResponseLanguage || null,
+            resolvedTone: result.resolvedPersonality?.tone || null,
+          },
+        })
+      ).catch(() => {});
+    }
 
     return NextResponse.json({
       success: true,
@@ -111,6 +181,7 @@ export async function POST(req: NextRequest) {
       sources: result.sources || [],
       suggestedAction: result.suggestedAction ?? null,
       toolExecutions: result.toolExecutions || [],
+      resolvedPersonality: result.resolvedPersonality || null,
       trace: result.trace || null,
     });
   } catch (err) {

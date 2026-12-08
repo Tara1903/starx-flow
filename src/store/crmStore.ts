@@ -19,6 +19,7 @@ import type {
 import { useAuthStore } from './authStore';
 import { useAdminStore } from './adminStore';
 import { crmFetch } from '../lib/crm/crmApi';
+import type { DuplicateMatch } from '../lib/crm/identityResolver';
 
 export type CrmWorkspaceTab = 'pipeline' | 'directory' | 'finder' | 'sequences' | 'analytics';
 
@@ -80,10 +81,17 @@ interface CrmState {
   fetchLeads: () => Promise<void>;
   createLead: (
     lead: CreateLeadPayload
-  ) => Promise<{ lead: Lead | null; error: string | null }>;
+  ) => Promise<{ lead: Lead | null; duplicateWarnings?: DuplicateMatch[]; error: string | null }>;
   updateLead: (
     id: string,
-    updates: Partial<Lead> & { stageId?: string; ownerId?: string | null; dealValue?: number }
+    updates: Partial<Lead> & {
+      stageId?: string;
+      ownerId?: string | null;
+      dealValue?: number;
+      staleSnoozedUntil?: string | null;
+      outreachOptOut?: boolean;
+      markMeaningfulContact?: boolean;
+    }
   ) => Promise<{ error: string | null }>;
   deleteLead: (id: string) => Promise<{ error: string | null }>;
   importLeads: (
@@ -275,7 +283,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
     const user = useAuthStore.getState().user;
     if (!user) return { lead: null, error: 'User not logged in' };
 
-    const res = await crmFetch<{ lead: Lead; deal?: CrmDeal | null }>('/api/crm/leads', {
+    const res = await crmFetch<{ lead: Lead; deal?: CrmDeal | null; duplicateWarnings?: DuplicateMatch[] }>('/api/crm/leads', {
       method: 'POST',
       idempotencyKey: makeIdemKey('lead-create'),
       body: JSON.stringify({
@@ -307,7 +315,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
     }
 
     await get().fetchLeads();
-    return { lead: res.data.lead, error: null };
+    return { lead: res.data.lead, duplicateWarnings: res.data.duplicateWarnings || [], error: null };
   },
 
   updateLead: async (id, updates) => {
@@ -336,6 +344,15 @@ export const useCrmStore = create<CrmState>((set, get) => ({
     }
     if (updates.next_follow_up_at !== undefined) {
       payload.nextFollowUpAt = updates.next_follow_up_at;
+    }
+    if (updates.staleSnoozedUntil !== undefined) {
+      payload.staleSnoozedUntil = updates.staleSnoozedUntil;
+    }
+    if (updates.outreachOptOut !== undefined) {
+      payload.outreachOptOut = updates.outreachOptOut;
+    }
+    if (updates.markMeaningfulContact !== undefined) {
+      payload.markMeaningfulContact = updates.markMeaningfulContact;
     }
 
     const res = await crmFetch<{ lead: Lead }>(`/api/crm/leads/${id}`, {

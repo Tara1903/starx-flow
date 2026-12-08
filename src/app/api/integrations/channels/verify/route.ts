@@ -7,8 +7,10 @@ import { isValidUuid, lookupExistingOrganizationId } from '@/lib/crm/organizatio
 import { apiErrorResponse, internalErrorResponse } from '@/lib/security/apiError';
 import {
   WhatsAppCloudProvider,
+  getWhatsAppGraphVersion,
   maskSecretToken,
 } from '@/lib/integrations/whatsapp/whatsappCloudProvider';
+import { IntegrationHealthService } from '@/lib/integrations/healthService';
 
 const ChannelQuerySchema = z.enum(['WhatsApp', 'Instagram', 'Messenger', 'Web', 'SMS', 'Email', 'Reviews']);
 
@@ -31,20 +33,27 @@ export async function GET(req: NextRequest) {
       auth.session.organizationId ||
       userId;
 
+    const probe = searchParams.get('probe') === 'true';
     const appUrl = (process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://starx-flow.runs-on.dev').replace(/\/+$/, '');
     const webhookUrl =
       channel === 'WhatsApp'
         ? `${appUrl}/api/whatsapp/webhook`
         : channel === 'Instagram'
           ? `${appUrl}/api/integrations/instagram/webhook`
-          : `${appUrl}/api/chat`;
+          : channel === 'Messenger'
+            ? `${appUrl}/api/integrations/messenger/webhook`
+            : channel === 'Email'
+              ? `${appUrl}/api/webhooks/resend`
+              : `${appUrl}/api/chat`;
 
     const webhookSecretConfigured =
       channel === 'WhatsApp'
         ? Boolean(process.env.WHATSAPP_APP_SECRET || process.env.META_APP_SECRET)
-        : channel === 'Instagram'
+        : channel === 'Instagram' || channel === 'Messenger'
           ? Boolean(process.env.META_APP_SECRET)
-          : true;
+          : channel === 'Email'
+            ? Boolean(process.env.RESEND_WEBHOOK_SECRET)
+            : true;
 
     if (channel === 'WhatsApp') {
       const envCreds = WhatsAppCloudProvider.getEnvCredentials();
@@ -95,6 +104,25 @@ export async function GET(req: NextRequest) {
       });
     }
 
+    if (channel === 'Email') {
+      const report = await IntegrationHealthService.getWorkspaceHealth({
+        organizationId: isValidUuid(orgId) ? orgId : null,
+        userId: isValidUuid(userId) ? userId : null,
+        probe,
+      });
+      const emailItem = report.integrations.find((item) => item.key === 'resend_email');
+      return NextResponse.json({
+        success: true,
+        channel,
+        connected: Boolean(process.env.RESEND_API_KEY && !process.env.RESEND_API_KEY.includes('placeholder')),
+        status: emailItem?.status || 'unavailable',
+        detail: emailItem?.detail || 'Resend email status unavailable',
+        webhookSecretConfigured,
+        webhookUrl,
+        healthy: emailItem?.status === 'verified' || emailItem?.status === 'configured_unverified',
+      });
+    }
+
     let vaultEncrypted = false;
     let connected = false;
     let identifier: string | null = null;
@@ -115,6 +143,15 @@ export async function GET(req: NextRequest) {
           try {
             const decrypted = CredentialEncryption.decrypt<Record<string, any>>(acc.encrypted_credentials);
             vaultEncrypted = Boolean(decrypted);
+            const metaToken = decrypted?.pageAccessToken || decrypted?.accessToken;
+            if (probe && (channel === 'Instagram' || channel === 'Messenger') && typeof metaToken === 'string' && metaToken) {
+              const version = getWhatsAppGraphVersion();
+              const graphRes = await fetch(
+                `https://graph.facebook.com/${version}/me?fields=id&access_token=${encodeURIComponent(metaToken)}`,
+                { signal: AbortSignal.timeout(4000) }
+              ).catch(() => null);
+              graphReachable = Boolean(graphRes?.ok);
+            }
           } catch {
             vaultEncrypted = false;
           }

@@ -24,6 +24,7 @@ import {
 } from "../../lib/consoleSurface";
 import { cn } from "../../lib/utils";
 import { useAuthStore, type Workflow } from "../../store/authStore";
+import { useWorkflowStore } from "../../store/workflowStore";
 
 const TRIGGER_OPTIONS = [
   { value: "whatsapp_message", label: "WhatsApp message received", icon: MessageCircle },
@@ -54,7 +55,7 @@ interface CreateWorkflowWizardProps {
 }
 
 export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProps) {
-  const addWorkflow = useAuthStore((s) => s.addWorkflow);
+  const createWorkflow = useWorkflowStore((s) => s.createWorkflow);
   const [wizStep, setWizStep] = useState(1);
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
@@ -94,16 +95,17 @@ export function CreateWorkflowWizard({ open, onClose }: CreateWorkflowWizardProp
     setDeploying(true);
     setError("");
     try {
-      await addWorkflow({
+      const res = await createWorkflow({
         name: name.trim(),
         description: desc || "Custom automated workflow.",
         trigger: TRIGGER_OPTIONS.find((t) => t.value === trigger)?.label || trigger,
         action: ACTION_OPTIONS.find((a) => a.value === action)?.label || action,
-        isActive: true,
+        isActive: false,
         channel: TRIGGER_TO_CHANNEL[trigger] || "Web",
         aiTone: tone,
         customPrompt: prompt || "Reply helpfully and book appointments when possible.",
       });
+      if (!res.ok) throw new Error(res.error || "Could not create workflow");
       setWizStep(5);
     } catch {
       setError("Could not save workflow. Review your fields and try again.");

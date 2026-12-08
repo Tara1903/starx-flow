@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useAuthStore, type Workflow } from "../../store/authStore";
 import { useDashboardStore } from "../../store/dashboardStore";
+import { useWorkflowStore } from "../../store/workflowStore";
 import { cn } from "../../lib/utils";
 import {
   CONSOLE_PANEL,
@@ -28,20 +29,22 @@ interface WorkflowStep {
 }
 
 export function WorkflowEditor() {
-  const workflows = useAuthStore((s) => s.workflows);
+  const legacyWorkflows = useAuthStore((s) => s.workflows);
   const selectedWorkflowId = useAuthStore((s) => s.selectedWorkflowId);
-  const updateWorkflow = useAuthStore((s) => s.updateWorkflow);
-  const addWorkflow = useAuthStore((s) => s.addWorkflow);
+  const wsWorkflows = useWorkflowStore((s) => s.workflows);
+  const createWorkspaceWorkflow = useWorkflowStore((s) => s.createWorkflow);
+  const updateWorkspaceWorkflow = useWorkflowStore((s) => s.updateWorkflow);
   const setActiveSection = useDashboardStore((s) => s.setActiveSection);
 
+  const workflows = wsWorkflows.length > 0 ? wsWorkflows : legacyWorkflows;
   const isEditing = !!selectedWorkflowId;
   const existingWorkflow = workflows.find((w) => w.id === selectedWorkflowId);
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [channel, setChannel] = useState<Workflow["channel"]>("WhatsApp");
-  const [isActive, setIsActive] = useState(true);
-  const [aiTone, setAiTone] = useState<Workflow["aiTone"]>("Friendly");
+  const [channel, setChannel] = useState<string>("Web");
+  const [isActive, setIsActive] = useState(false);
+  const [aiTone, setAiTone] = useState<Workflow["aiTone"]>("Professional");
   const [customPrompt, setCustomPrompt] = useState("");
   const [steps, setSteps] = useState<WorkflowStep[]>([]);
   const [isSaving, setIsSaving] = useState(false);
@@ -58,7 +61,7 @@ export function WorkflowEditor() {
 
   const draft = React.useRef<{ id: string; version: number } | null>(null);
 
-  const initializeSteps = (workflow: Workflow): WorkflowStep[] => {
+  const initializeSteps = (workflow: { config?: Record<string, any>; trigger: string; channel: string; action: string; customPrompt: string; name: string }): WorkflowStep[] => {
     if (workflow.config && Array.isArray(workflow.config.steps) && workflow.config.steps.length > 0) {
       return JSON.parse(JSON.stringify(workflow.config.steps));
     }
@@ -118,25 +121,25 @@ export function WorkflowEditor() {
       setDescription(existingWorkflow.description);
       setChannel(existingWorkflow.channel);
       setIsActive(existingWorkflow.isActive);
-      setAiTone(existingWorkflow.aiTone);
+      setAiTone((existingWorkflow.aiTone as Workflow["aiTone"]) || "Professional");
       setCustomPrompt(existingWorkflow.customPrompt);
       setSteps(initializeSteps(existingWorkflow));
     } else {
       draft.current = null;
       setName("");
       setDescription("");
-      setChannel("WhatsApp");
-      setIsActive(true);
-      setAiTone("Friendly");
-      setCustomPrompt("Reply helpfully and book appointments when possible.");
+      setChannel("Web");
+      setIsActive(false);
+      setAiTone("Professional");
+      setCustomPrompt("Reply helpfully using verified business knowledge and book appointments when confirmed.");
       setSteps([
         {
           id: "step-trigger",
           type: "trigger",
-          nodeType: "whatsapp_message",
+          nodeType: "web_chat",
           properties: {
-            label: "WhatsApp message received",
-            messageSample: "Hey! Can I book a hair coloring slot for tomorrow?",
+            label: "Website chat message received",
+            messageSample: "Hi! Can I check your hours and pricing?",
           },
         },
         {
@@ -144,8 +147,8 @@ export function WorkflowEditor() {
           type: "action",
           nodeType: "send_message",
           properties: {
-            label: "Send automated reply",
-            message: "Hi! Thanks for contacting us. We'll check the calendar and schedule that booking for you shortly.",
+            label: "Send verified AI reply",
+            message: "Thanks for reaching out! Share what you need and our team or assistant will help promptly.",
           },
         },
       ]);
@@ -154,17 +157,17 @@ export function WorkflowEditor() {
 
   const applyPreset = (presetName: string) => {
     if (presetName === "off_hours") {
-      setName("Off-Hours SMS Recovery");
-      setDescription("Automatically notifies team and replies to SMS leads text messaging outside business hours.");
-      setChannel("SMS");
+      setName("After-Hours Inquiry Capture");
+      setDescription("Automatically creates a follow-up task and guides visitors outside verified business hours.");
+      setChannel("Web");
       setSteps([
         {
           id: "step-trigger",
           type: "trigger",
-          nodeType: "sms_missed_call",
+          nodeType: "web_chat",
           properties: {
-            label: "Missed Call SMS Recovery",
-            phoneSample: "+1 (555) 345-6789",
+            label: "Inbound Chat Outside Hours",
+            messageSample: "Is anyone available right now?",
           },
         },
         {
@@ -172,9 +175,7 @@ export function WorkflowEditor() {
           type: "condition",
           nodeType: "outside_hours",
           properties: {
-            label: "Outside business hours",
-            hours: "9:00 AM - 5:00 PM",
-            timezone: "EST",
+            label: "Outside verified business hours",
           },
         },
         {
@@ -182,8 +183,8 @@ export function WorkflowEditor() {
           type: "action",
           nodeType: "send_message",
           properties: {
-            label: "Send SMS Reply",
-            message: "Hey! Sorry we missed your call. We're currently closed, but we've logged your request. We will follow up first thing tomorrow morning!",
+            label: "Send After-Hours Reply",
+            message: "Thanks for contacting us! We're currently closed, and our team will follow up first thing next business day.",
           },
         },
         {
@@ -191,9 +192,9 @@ export function WorkflowEditor() {
           type: "action",
           nodeType: "create_task",
           properties: {
-            label: "Create Internal Task",
-            title: "Follow up with off-hours caller",
-            description: "Caller requested info after business hours. Call back immediately.",
+            label: "Create Follow-Up Task",
+            title: "Follow up with after-hours visitor",
+            description: "Visitor messaged outside verified business hours.",
           },
         },
       ]);
@@ -429,8 +430,13 @@ export function WorkflowEditor() {
     setIsSaving(true);
     setSaveError("");
     try {
-      if (selectedWorkflowId) await updateWorkflow(selectedWorkflowId, payload, draft.current?.version);
-      else await addWorkflow(payload);
+      if (selectedWorkflowId) {
+        const res = await updateWorkspaceWorkflow(selectedWorkflowId, payload);
+        if (!res.ok) throw new Error(res.error || "Could not update workflow.");
+      } else {
+        const res = await createWorkspaceWorkflow(payload);
+        if (!res.ok) throw new Error(res.error || "Could not create workflow.");
+      }
       if (mounted.current && useDashboardStore.getState().activeSection === "workflow_editor") {
         useAuthStore.setState({ selectedWorkflowId: null });
         setActiveSection("workflows");
@@ -550,11 +556,13 @@ export function WorkflowEditor() {
                 onChange={(e) => setChannel(e.target.value as Workflow["channel"])}
                 className={cn(CONSOLE_INPUT, "w-full px-3 py-2 text-xs cursor-pointer")}
               >
-                <option value="WhatsApp">WhatsApp</option>
-                <option value="SMS">SMS (Missed calls)</option>
-                <option value="Reviews">Google Reviews</option>
-                <option value="Instagram">Instagram DM</option>
                 <option value="Web">Website chat widget</option>
+                <option value="Email">Email (Resend)</option>
+                <option value="All">All active channels</option>
+                <option value="WhatsApp">WhatsApp (Meta approval pending)</option>
+                <option value="Instagram">Instagram DM (Meta approval pending)</option>
+                <option value="Messenger">Facebook Messenger (Meta approval pending)</option>
+                <option value="Reviews">Reviews</option>
               </select>
             </div>
 
@@ -593,10 +601,10 @@ export function WorkflowEditor() {
                 className={cn(CONSOLE_SUBCARD, "text-left w-full p-3 hover:bg-raised transition-colors cursor-pointer group")}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-ink group-hover:text-action-hover">Off-hours SMS recovery</span>
+                  <span className="text-xs font-medium text-ink group-hover:text-action-hover">After-hours web capture</span>
                   <ChevronRight className="w-3.5 h-3.5 text-ink-muted" />
                 </div>
-                <p className="text-xs text-ink-muted mt-0.5">Auto-task + SMS reply when closed</p>
+                <p className="text-xs text-ink-muted mt-0.5">Auto-task + off-hours response when closed</p>
               </button>
 
               <button

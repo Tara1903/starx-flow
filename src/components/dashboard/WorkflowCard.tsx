@@ -7,6 +7,8 @@ import {
   Star,
   Instagram,
   Globe,
+  Mail,
+  Layers,
 } from "lucide-react";
 import {
   CONSOLE_PANEL,
@@ -17,13 +19,17 @@ import {
 } from "../../lib/consoleSurface";
 import { cn } from "../../lib/utils";
 import { type Workflow } from "../../store/authStore";
+import type { WorkspaceWorkflowRecord } from "../../store/workflowStore";
 
 const CHANNEL_ICON: Record<string, React.ReactNode> = {
   WhatsApp: <MessageCircle className="w-4 h-4" strokeWidth={1.65} />,
   SMS: <Phone className="w-4 h-4" strokeWidth={1.65} />,
   Reviews: <Star className="w-4 h-4" strokeWidth={1.65} />,
   Instagram: <Instagram className="w-4 h-4" strokeWidth={1.65} />,
+  Messenger: <MessageCircle className="w-4 h-4" strokeWidth={1.65} />,
+  Email: <Mail className="w-4 h-4" strokeWidth={1.65} />,
   Web: <Globe className="w-4 h-4" strokeWidth={1.65} />,
+  All: <Layers className="w-4 h-4" strokeWidth={1.65} />,
 };
 
 interface ToggleSwitchProps {
@@ -57,7 +63,7 @@ function ToggleSwitch({ active, onToggle }: ToggleSwitchProps) {
 }
 
 interface WorkflowCardProps {
-  workflow: Workflow;
+  workflow: Workflow | WorkspaceWorkflowRecord;
   onToggle: () => void;
   onConfigure: () => void;
 }

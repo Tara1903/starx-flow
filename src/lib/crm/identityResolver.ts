@@ -35,8 +35,21 @@ export interface DuplicateMatch {
   name: string;
   phone?: string | null;
   email?: string | null;
-  matchReason: 'exact_phone' | 'exact_email' | 'fuzzy_phone';
+  companyName?: string | null;
+  matchReason: 'exact_phone' | 'exact_email' | 'fuzzy_phone' | 'name_company';
   confidence: number;
+}
+
+export interface WorkspaceDuplicateCluster {
+  primaryLead: {
+    id: string;
+    name: string;
+    email: string | null;
+    phone: string | null;
+    companyName: string | null;
+    status: string;
+  };
+  duplicates: DuplicateMatch[];
 }
 
 export interface MergeResult {
@@ -321,25 +334,29 @@ export class IdentityResolver {
           .from('leads')
           .select('*')
           .or(leadWorkspaceFilter(tenantId, userId))
-          .eq('email', normalizedEmail)
-          .maybeSingle();
+          .ilike('email', normalizedEmail)
+          .limit(5);
 
-        if (emailLead) {
+        const activeEmailLead = Array.isArray(emailLead)
+          ? emailLead.find((l: any) => !Array.isArray(l.tags) || !l.tags.includes('merged-archive'))
+          : null;
+
+        if (activeEmailLead) {
           await this.linkChannelIdentity({
             userId,
             organizationId: tenantId,
-            leadId: emailLead.id,
+            leadId: activeEmailLead.id,
             channel,
             externalUserId,
             profileData: input.profileData,
           });
 
           return {
-            leadId: emailLead.id,
+            leadId: activeEmailLead.id,
             isNewLead: false,
             isNewIdentityLinked: true,
             matchedBy: 'email',
-            customer: emailLead,
+            customer: activeEmailLead,
           };
         }
       } catch {
@@ -511,46 +528,190 @@ export class IdentityResolver {
   }
 
   /**
-   * Detects potential duplicate customer records for staff review.
+   * Scores candidate duplicate leads against a single target attribute set (DB or in-memory).
+   */
+  private static evaluateDuplicatePair(
+    target: { id?: string | null; name?: string | null; email?: string | null; phone?: string | null; company_name?: string | null },
+    candidate: Lead
+  ): DuplicateMatch | null {
+    if (target.id && candidate.id === target.id) return null;
+    if (Array.isArray(candidate.tags) && candidate.tags.includes('merged-archive')) return null;
+
+    const tEmail = this.normalizeEmail(target.email);
+    const cEmail = this.normalizeEmail(candidate.email);
+    if (tEmail && cEmail && tEmail === cEmail) {
+      return {
+        leadId: candidate.id,
+        name: candidate.name,
+        phone: candidate.phone,
+        email: candidate.email,
+        companyName: candidate.company_name || null,
+        matchReason: 'exact_email',
+        confidence: 0.98,
+      };
+    }
+
+    if (target.phone && candidate.phone) {
+      if (this.isPhoneMatch(target.phone, candidate.phone)) {
+        return {
+          leadId: candidate.id,
+          name: candidate.name,
+          phone: candidate.phone,
+          email: candidate.email,
+          companyName: candidate.company_name || null,
+          matchReason: 'exact_phone',
+          confidence: 0.95,
+        };
+      }
+      const tDigits = target.phone.replace(/\D/g, '');
+      const cDigits = candidate.phone.replace(/\D/g, '');
+      if (tDigits.length >= 7 && cDigits.length >= 7 && tDigits.slice(-7) === cDigits.slice(-7)) {
+        return {
+          leadId: candidate.id,
+          name: candidate.name,
+          phone: candidate.phone,
+          email: candidate.email,
+          companyName: candidate.company_name || null,
+          matchReason: 'fuzzy_phone',
+          confidence: 0.82,
+        };
+      }
+    }
+
+    const tName = (target.name || '').trim().toLowerCase();
+    const cName = (candidate.name || '').trim().toLowerCase();
+    const tComp = (target.company_name || '').trim().toLowerCase();
+    const cComp = (candidate.company_name || '').trim().toLowerCase();
+    if (tName.length >= 3 && tName === cName && tComp.length >= 2 && tComp === cComp) {
+      return {
+        leadId: candidate.id,
+        name: candidate.name,
+        phone: candidate.phone,
+        email: candidate.email,
+        companyName: candidate.company_name || null,
+        matchReason: 'name_company',
+        confidence: 0.78,
+      };
+    }
+
+    return null;
+  }
+
+  private static async loadWorkspaceLeadsForDedup(userId: string, organizationId?: string | null): Promise<Lead[]> {
+    const tenantId = organizationId || userId;
+    if (isSupabaseAdminConfigured && (isValidUuid(tenantId) || isValidUuid(userId))) {
+      try {
+        const { data, error } = await supabaseAdmin
+          .from('leads')
+          .select('id, user_id, organization_id, name, phone, email, company_name, status, tags, created_at')
+          .or(leadWorkspaceFilter(tenantId, userId))
+          .order('created_at', { ascending: true })
+          .limit(500);
+        if (!error && Array.isArray(data)) {
+          return (data as Lead[]).filter(
+            (l) => !Array.isArray(l.tags) || !l.tags.includes('merged-archive')
+          );
+        }
+      } catch {
+        // Fallback smoothly to in-memory leads
+      }
+    }
+
+    return Array.from(this.inMemoryLeads.values()).filter(
+      (lead) =>
+        (lead.user_id === userId || lead.organization_id === tenantId) &&
+        (!Array.isArray(lead.tags) || !lead.tags.includes('merged-archive'))
+    );
+  }
+
+  /**
+   * Detects potential duplicate customer records for staff review (DB-backed with in-memory fallback).
    */
   static async detectPotentialDuplicates(
     userId: string,
     leadId: string,
     organizationId?: string | null
   ): Promise<DuplicateMatch[]> {
-    const tenantId = organizationId || userId;
-    const target = this.inMemoryLeads.get(leadId);
+    const workspaceLeads = await this.loadWorkspaceLeadsForDedup(userId, organizationId);
+    const target = workspaceLeads.find((l) => l.id === leadId) || this.inMemoryLeads.get(leadId);
     if (!target) return [];
 
-    const duplicates: DuplicateMatch[] = [];
+    const matches: DuplicateMatch[] = [];
+    for (const candidate of workspaceLeads) {
+      const match = this.evaluateDuplicatePair(target, candidate);
+      if (match) matches.push(match);
+    }
+    return matches.sort((a, b) => b.confidence - a.confidence);
+  }
 
-    for (const lead of this.inMemoryLeads.values()) {
-      if (lead.id === leadId) continue;
-      const isSameTenant = lead.user_id === userId || lead.organization_id === tenantId;
-      if (!isSameTenant) continue;
+  static async checkCandidateDuplicates(params: {
+    userId: string;
+    organizationId?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    name?: string | null;
+    companyName?: string | null;
+    excludeLeadId?: string | null;
+  }): Promise<DuplicateMatch[]> {
+    const workspaceLeads = await this.loadWorkspaceLeadsForDedup(params.userId, params.organizationId);
+    const matches: DuplicateMatch[] = [];
+    for (const candidate of workspaceLeads) {
+      if (params.excludeLeadId && candidate.id === params.excludeLeadId) continue;
+      const match = this.evaluateDuplicatePair(
+        {
+          id: params.excludeLeadId || null,
+          name: params.name,
+          email: params.email,
+          phone: params.phone,
+          company_name: params.companyName,
+        },
+        candidate
+      );
+      if (match) matches.push(match);
+    }
+    return matches.sort((a, b) => b.confidence - a.confidence).slice(0, 10);
+  }
 
-      if (target.email && lead.email && target.email.toLowerCase() === lead.email.toLowerCase()) {
-        duplicates.push({
-          leadId: lead.id,
-          name: lead.name,
-          phone: lead.phone,
-          email: lead.email,
-          matchReason: 'exact_email',
-          confidence: 0.98,
-        });
-      } else if (target.phone && lead.phone && this.isPhoneMatch(target.phone, lead.phone)) {
-        duplicates.push({
-          leadId: lead.id,
-          name: lead.name,
-          phone: lead.phone,
-          email: lead.email,
-          matchReason: 'exact_phone',
-          confidence: 0.95,
+  static async scanWorkspaceDuplicates(params: {
+    userId: string;
+    organizationId?: string | null;
+  }): Promise<WorkspaceDuplicateCluster[]> {
+    const workspaceLeads = await this.loadWorkspaceLeadsForDedup(params.userId, params.organizationId);
+    const clusteredLeadIds = new Set<string>();
+    const clusters: WorkspaceDuplicateCluster[] = [];
+
+    for (let i = 0; i < workspaceLeads.length; i++) {
+      const primary = workspaceLeads[i];
+      if (clusteredLeadIds.has(primary.id)) continue;
+
+      const dups: DuplicateMatch[] = [];
+      for (let j = i + 1; j < workspaceLeads.length; j++) {
+        const candidate = workspaceLeads[j];
+        if (clusteredLeadIds.has(candidate.id)) continue;
+        const m = this.evaluateDuplicatePair(primary, candidate);
+        if (m) {
+          dups.push(m);
+          clusteredLeadIds.add(candidate.id);
+        }
+      }
+
+      if (dups.length > 0) {
+        clusteredLeadIds.add(primary.id);
+        clusters.push({
+          primaryLead: {
+            id: primary.id,
+            name: primary.name,
+            email: primary.email,
+            phone: primary.phone,
+            companyName: primary.company_name || null,
+            status: primary.status,
+          },
+          duplicates: dups.sort((a, b) => b.confidence - a.confidence),
         });
       }
     }
 
-    return duplicates;
+    return clusters;
   }
 
   /**

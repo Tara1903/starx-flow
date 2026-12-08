@@ -250,10 +250,10 @@ export function CrmLeadDrawer({
       <div
         role="dialog"
         aria-label="Customer 360 Dossier"
-        className="w-full max-w-2xl h-full bg-canvas-alt border-l border-divider flex flex-col shadow-2xl tabular-nums"
+        className="w-full max-w-2xl h-full h-[100dvh] pb-[env(safe-area-inset-bottom)] bg-canvas-alt border-l border-divider flex flex-col shadow-2xl tabular-nums"
       >
         {/* Top Header */}
-        <div className="px-5 py-4 border-b border-divider flex items-start justify-between gap-3">
+        <div className="px-4 sm:px-5 py-4 border-b border-divider flex items-start justify-between gap-3">
           {lead ? (
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -270,6 +270,9 @@ export function CrmLeadDrawer({
                 <span className={lead.score >= 70 ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_WARN}>
                   <Sparkles className="w-3 h-3" /> Fit {lead.score}/100
                 </span>
+                {lead.outreach_opt_out && (
+                  <span className={CONSOLE_BADGE_MUTED}>Opted out</span>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -305,6 +308,31 @@ export function CrmLeadDrawer({
                 <span className={CONSOLE_BADGE_MUTED}>
                   €{Math.round(Number(lead.deal_value || 0)).toLocaleString()} value
                 </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void crmFetch(`/api/crm/leads/${lead.id}`, {
+                      method: 'PATCH',
+                      body: JSON.stringify({ markMeaningfulContact: true }),
+                    }).then(() => onRefresh())
+                  }
+                  className="text-[11px] px-2 py-1 rounded border border-divider bg-surface hover:border-action-hover/40 text-ink-secondary hover:text-ink cursor-pointer"
+                >
+                  Mark contacted today
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const until = new Date(Date.now() + 7 * 86_400_000).toISOString();
+                    void crmFetch(`/api/crm/leads/${lead.id}`, {
+                      method: 'PATCH',
+                      body: JSON.stringify({ staleSnoozedUntil: until }),
+                    }).then(() => onRefresh());
+                  }}
+                  className="text-[11px] px-2 py-1 rounded border border-divider bg-surface hover:border-action-hover/40 text-ink-secondary hover:text-ink cursor-pointer"
+                >
+                  Snooze 7d
+                </button>
               </div>
             </div>
           ) : (
@@ -318,14 +346,14 @@ export function CrmLeadDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close dossier"
-            className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-raised cursor-pointer"
+            className="w-11 h-11 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-raised cursor-pointer flex-shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Sub-Navigation Tabs */}
-        <div className="px-5 py-2 border-b border-divider flex items-center gap-1 overflow-x-auto console-scroll bg-canvas">
+        <div className="px-4 sm:px-5 py-2 border-b border-divider flex items-center gap-1 overflow-x-auto scrollbar-none bg-canvas shrink-0">
           {(
             [
               ['timeline', 'Timeline'],
@@ -341,7 +369,7 @@ export function CrmLeadDrawer({
               type="button"
               onClick={() => setTab(key)}
               className={cn(
-                'px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
+                'px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer',
                 tab === key
                   ? 'bg-raised text-action-hover border border-divider'
                   : 'text-ink-secondary hover:text-ink'

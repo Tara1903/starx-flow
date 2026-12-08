@@ -42,10 +42,14 @@ export async function GET(req: NextRequest) {
         durationMinutes: s.durationMinutes,
       })),
       supportedLanguages: profile.supportedLanguages,
+      personalityTone: profile.personalityConfig?.tone || 'professional',
+      multilingualMode: profile.personalityConfig?.multilingualMode || 'auto_match',
       isConfigured: profile.isConfigured ?? false,
       voiceChatComingSoon: true,
       greetingMessage:
-        customGreeting || `Hello! Welcome to ${profile.businessName}. How can our 24/7 AI Receptionist assist you today?`,
+        customGreeting ||
+        profile.personalityConfig?.preferredGreeting ||
+        `Hello! Welcome to ${profile.businessName}. How can our 24/7 AI Receptionist assist you today?`,
     };
 
     return NextResponse.json(publicConfig, {

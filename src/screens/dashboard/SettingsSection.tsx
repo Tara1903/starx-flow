@@ -5,7 +5,7 @@ import {
   User, Building, Mail, Check, RefreshCw,
   Key, LogOut, Download, Trash2, ShieldCheck, Globe, AlertTriangle,
   Calendar, Instagram, MessageCircle, MessageSquare, CheckCircle2, ExternalLink, Layers, Unlink, CreditCard,
-  FileSignature, Plus, Copy
+  FileSignature, Plus, Copy, ListChecks
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
@@ -27,6 +27,11 @@ import { PermissionGate, GlassModal, GlassButton } from "../../components/ui";
 import { BillingMarketplacePanel } from "../../components/dashboard/BillingMarketplacePanel";
 import { cn } from "../../lib/utils";
 import { IndustrySelector } from "../../components/industries/IndustrySelector";
+import { IntegrationHealthStatusBadge } from "../../components/integrations/IntegrationHealthStatusBadge";
+import type {
+  IntegrationHealthItem,
+  WorkspaceIntegrationHealthReport,
+} from "../../lib/integrations/healthService";
 import {
   CONSOLE_PANEL,
   CONSOLE_SUBCARD,
@@ -62,6 +67,10 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
   const [customIndustryId, setCustomIndustryId] = useState<string | null>(null);
   const [googleReviewUrl, setGoogleReviewUrl] = useState("");
   const [allowedOriginsText, setAllowedOriginsText] = useState("");
+  const [staleLeadDays, setStaleLeadDays] = useState(7);
+  const [reopeningChecklist, setReopeningChecklist] = useState(false);
+  const [healthByKey, setHealthByKey] = useState<Record<string, IntegrationHealthItem>>({});
+  const [healthChecking, setHealthChecking] = useState(false);
   const [workspaceTrialEnd, setWorkspaceTrialEnd] = useState<string | null>(null);
   const [usagePlan, setUsagePlan] = useState<string | null>(null);
   const [usageMetrics, setUsageMetrics] = useState<
@@ -278,6 +287,7 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
               googleReviewUrl?: string;
               trialEndsAt?: string | null;
               allowedWidgetOrigins?: string[];
+              staleLeadDays?: number;
             };
           }>("/api/settings/profile"),
           crmFetch<{
@@ -297,6 +307,9 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
           if (p.googleReviewUrl !== undefined) setGoogleReviewUrl(p.googleReviewUrl || "");
           if (Array.isArray(p.allowedWidgetOrigins)) {
             setAllowedOriginsText(p.allowedWidgetOrigins.join(", "));
+          }
+          if (typeof p.staleLeadDays === "number" && p.staleLeadDays >= 1) {
+            setStaleLeadDays(p.staleLeadDays);
           }
         }
         if (usageRes.ok && usageRes.data?.summary?.metrics) {
@@ -370,6 +383,35 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
       }
     }
     loadIntegrations();
+  }, []);
+
+  const refreshIntegrationHealth = async (probe = false) => {
+    if (probe) setHealthChecking(true);
+    try {
+      const res = await crmFetch<{ success: boolean } & WorkspaceIntegrationHealthReport>(
+        `/api/integrations/health${probe ? "?probe=true" : ""}`,
+        { cache: "no-store" }
+      );
+      if (res.ok && Array.isArray(res.data?.integrations)) {
+        const next: Record<string, IntegrationHealthItem> = {};
+        for (const item of res.data.integrations) {
+          next[item.key] = item;
+        }
+        setHealthByKey(next);
+        if (probe) {
+          notify(
+            res.data.summary.attentionNeeded > 0 ? "info" : "success",
+            `Integration check complete: ${res.data.summary.verified} verified, ${res.data.summary.attentionNeeded} needing attention.`
+          );
+        }
+      }
+    } finally {
+      if (probe) setHealthChecking(false);
+    }
+  };
+
+  useEffect(() => {
+    void refreshIntegrationHealth(false);
   }, []);
 
   const handleConnectProvider = async (provider: "google" | "microsoft") => {
@@ -750,6 +792,7 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
         ...(customIndustryId !== undefined ? { customIndustryId } : {}),
         googleReviewUrl: googleReviewUrl.trim(),
         allowedWidgetOrigins: parsedOrigins,
+        staleLeadDays,
       }),
     });
 
@@ -777,6 +820,23 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
     setTimeout(() => {
       setSaved(false);
     }, 3000);
+  };
+
+  const handleReopenChecklist = async () => {
+    setReopeningChecklist(true);
+    try {
+      const res = await crmFetch<{ success?: boolean }>("/api/onboarding/checklist", {
+        method: "PATCH",
+        body: JSON.stringify({ action: "reopen_checklist" }),
+      });
+      if (!res.ok) {
+        notify("error", res.error || "Could not reopen setup checklist.");
+        return;
+      }
+      notify("success", "Smart setup checklist restored on your Dashboard Overview.");
+    } finally {
+      setReopeningChecklist(false);
+    }
   };
 
   const handleExportData = async () => {
@@ -971,7 +1031,7 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                       type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="bg-transparent border-none text-xs text-ink outline-none py-2.5 w-full placeholder-ink-muted"
+                      className="bg-transparent border-none text-base md:text-xs text-ink outline-none py-2.5 w-full placeholder-ink-muted"
                       placeholder="e.g. Sarah Jenkins"
                       required
                     />
@@ -986,7 +1046,7 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                       type="text"
                       value={businessName}
                       onChange={(e) => setBusinessName(e.target.value)}
-                      className="bg-transparent border-none text-xs text-ink outline-none py-2.5 w-full placeholder-ink-muted"
+                      className="bg-transparent border-none text-base md:text-xs text-ink outline-none py-2.5 w-full placeholder-ink-muted"
                       placeholder="e.g. Zenith Hair Lounge"
                       required
                     />
@@ -1033,6 +1093,27 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                   />
                 </div>
               </div>
+
+              <div>
+                <label htmlFor="settings-stale-lead-days" className="block text-xs font-medium text-ink-secondary mb-1.5">
+                  CRM Stale Lead Threshold
+                </label>
+                <select
+                  id="settings-stale-lead-days"
+                  value={staleLeadDays}
+                  onChange={(e) => setStaleLeadDays(Number(e.target.value))}
+                  className={cn(CONSOLE_INPUT, "w-full sm:w-64 text-xs px-3 py-2.5 cursor-pointer")}
+                >
+                  {[3, 5, 7, 14, 30].map((days) => (
+                    <option key={days} value={days} className="bg-canvas-alt text-ink">
+                      {days} days without meaningful contact{days === 7 ? " (Default)" : ""}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-ink-muted mt-1">
+                  Used by CRM saved filters and stale lead badges. Snoozed, closed, and opted-out contacts are never flagged stale.
+                </p>
+              </div>
             </div>
 
             <div className="pt-2">
@@ -1057,14 +1138,59 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
             </div>
           </form>
 
+          {/* Setup Checklist & Guided Onboarding */}
+          <div className={cn(CONSOLE_PANEL, "flex flex-col sm:flex-row sm:items-center justify-between gap-4")}>
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink-secondary shrink-0">
+                <ListChecks className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <h3 className={CONSOLE_SECTION_TITLE}>Smart setup checklist</h3>
+                <p className="text-xs text-ink-secondary mt-1">
+                  Restore the workspace readiness checklist on your Overview or launch the step-by-step setup wizard anytime.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleReopenChecklist}
+                disabled={reopeningChecklist}
+                className={CONSOLE_BTN_SECONDARY}
+              >
+                <RefreshCw className={cn("w-3.5 h-3.5", reopeningChecklist && "animate-spin")} />
+                <span>{reopeningChecklist ? "Restoring..." : "Reopen setup checklist"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push("/setup/account?reopen=1")}
+                className={CONSOLE_BTN_PRIMARY}
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Setup wizard</span>
+              </button>
+            </div>
+          </div>
+
           {/* External Integrations */}
           <div className={cn(CONSOLE_PANEL, "space-y-4")}>
-            <div className="flex items-center justify-between pb-3 border-b border-divider">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-divider">
               <div className="flex items-center gap-2">
                 <Layers className="w-4 h-4 text-ink-secondary" />
                 <h3 className={CONSOLE_SECTION_TITLE}>External integrations & channels</h3>
               </div>
-              <span className={CONSOLE_BADGE_MUTED}>AES-256-GCM</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void refreshIntegrationHealth(true)}
+                  disabled={healthChecking}
+                  className={cn(CONSOLE_BTN_SECONDARY, "py-1 px-2.5 text-[11px]")}
+                >
+                  <RefreshCw className={cn("w-3 h-3", healthChecking && "animate-spin")} />
+                  <span>{healthChecking ? "Verifying..." : "Verify connections"}</span>
+                </button>
+                <span className={CONSOLE_BADGE_MUTED}>AES-256-GCM</span>
+              </div>
             </div>
 
             <p className="text-xs text-ink-secondary leading-relaxed">
@@ -1082,9 +1208,17 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h4 className="text-xs font-medium text-ink">Google Calendar</h4>
-                        <span className={hasGoogleCalendar ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
-                          {hasGoogleCalendar ? "Connected" : "Ready"}
-                        </span>
+                        <IntegrationHealthStatusBadge
+                          status={
+                            healthByKey.google_calendar?.status ||
+                            (hasGoogleCalendar ? "verified" : "pending_external_approval")
+                          }
+                          label={
+                            healthByKey.google_calendar?.badgeLabel ||
+                            (hasGoogleCalendar ? "Connected" : "OAuth review pending")
+                          }
+                          title={healthByKey.google_calendar?.detail}
+                        />
                       </div>
                       <p className="text-xs text-ink-muted mt-0.5 truncate">
                         {googleCalendarConn
@@ -1156,9 +1290,17 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h4 className="text-xs font-medium text-ink">Microsoft Outlook Calendar</h4>
-                      <span className={hasMicrosoftCalendar ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
-                        {hasMicrosoftCalendar ? "Connected" : "Ready"}
-                      </span>
+                      <IntegrationHealthStatusBadge
+                        status={
+                          healthByKey.microsoft_outlook?.status ||
+                          (hasMicrosoftCalendar ? "verified" : "disconnected")
+                        }
+                        label={
+                          healthByKey.microsoft_outlook?.badgeLabel ||
+                          (hasMicrosoftCalendar ? "Connected" : "Disconnected")
+                        }
+                        title={healthByKey.microsoft_outlook?.detail}
+                      />
                     </div>
                     <p className="text-xs text-ink-muted mt-0.5 truncate">
                       Microsoft Graph calendar sync and booking lock
@@ -1196,10 +1338,15 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h4 className="text-xs font-medium text-ink">Resend Email System</h4>
-                      <span className={CONSOLE_BADGE_LIVE}>Active</span>
+                      <IntegrationHealthStatusBadge
+                        status={healthByKey.resend_email?.status || "configured_unverified"}
+                        label={healthByKey.resend_email?.badgeLabel || "Checking"}
+                        title={healthByKey.resend_email?.detail}
+                      />
                     </div>
-                    <p className="text-xs text-ink-muted mt-0.5 truncate">
-                      Sending: notifications@starx-flow.runs-on.dev • Receiving: starx-flow@aisilalune.resend.app
+                    <p className="text-xs text-ink-muted mt-0.5 truncate" title={healthByKey.resend_email?.detail}>
+                      {healthByKey.resend_email?.detail ||
+                        "Sending: notifications@starx-flow.runs-on.dev • Receiving: starx-flow@aisilalune.resend.app"}
                     </p>
                   </div>
                 </div>
@@ -1217,9 +1364,17 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h4 className="text-xs font-medium text-ink">Instagram Direct Messaging</h4>
-                      <span className={instagramConnected ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
-                        {instagramConnected ? "Connected" : "Ready"}
-                      </span>
+                      <IntegrationHealthStatusBadge
+                        status={
+                          healthByKey.instagram_messaging?.status ||
+                          (instagramConnected ? "configured_unverified" : "pending_external_approval")
+                        }
+                        label={
+                          healthByKey.instagram_messaging?.badgeLabel ||
+                          (instagramConnected ? "Connected" : "Awaiting Meta approval")
+                        }
+                        title={healthByKey.instagram_messaging?.detail}
+                      />
                     </div>
                     <p className="text-xs text-ink-muted mt-0.5 truncate">
                       {instagramConnected
@@ -1258,9 +1413,17 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h4 className="text-xs font-medium text-ink">WhatsApp Business Cloud API</h4>
-                      <span className={whatsappConnected ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
-                        {whatsappConnected ? "Connected" : "Configure"}
-                      </span>
+                      <IntegrationHealthStatusBadge
+                        status={
+                          healthByKey.whatsapp_cloud?.status ||
+                          (whatsappConnected ? "configured_unverified" : "pending_external_approval")
+                        }
+                        label={
+                          healthByKey.whatsapp_cloud?.badgeLabel ||
+                          (whatsappConnected ? "Connected" : "Awaiting Meta approval")
+                        }
+                        title={healthByKey.whatsapp_cloud?.detail}
+                      />
                     </div>
                     <p className="text-xs text-ink-muted mt-0.5 truncate">
                       {whatsappConnected
@@ -1288,9 +1451,17 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h4 className="text-xs font-medium text-ink">Facebook Messenger</h4>
-                      <span className={messengerConnected ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
-                        {messengerConnected ? "Connected" : "Ready"}
-                      </span>
+                      <IntegrationHealthStatusBadge
+                        status={
+                          healthByKey.facebook_messenger?.status ||
+                          (messengerConnected ? "configured_unverified" : "pending_external_approval")
+                        }
+                        label={
+                          healthByKey.facebook_messenger?.badgeLabel ||
+                          (messengerConnected ? "Connected" : "Awaiting Meta approval")
+                        }
+                        title={healthByKey.facebook_messenger?.detail}
+                      />
                     </div>
                     <p className="text-xs text-ink-muted mt-0.5 truncate">
                       {messengerConnected

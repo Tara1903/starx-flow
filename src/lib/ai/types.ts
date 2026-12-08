@@ -1,4 +1,5 @@
 import type { BusinessReceptionistProfile } from './businessProfileService';
+import type { AIPersonalityConfig, ResolvedAIPersonality } from './personality';
 
 export type AgentRole =
   | 'receptionist'
@@ -45,6 +46,10 @@ export interface AIIntelligenceTrace {
   templateId?: string;
   templateVersion?: string;
   isCustomIndustry?: boolean;
+  detectedLanguage?: string;
+  targetResponseLanguage?: string;
+  resolvedTone?: string;
+  multilingualMode?: string;
 }
 
 export interface AgentExecutionInput {
@@ -61,7 +66,11 @@ export interface AgentExecutionInput {
   conversationHistory?: Array<{ role: 'user' | 'ai' | 'human' | 'system'; text: string }>;
   customSystemPrompt?: string;
   customInstructions?: string;
-  tone?: 'Friendly' | 'Professional' | 'Casual' | 'Urgent';
+  tone?: string;
+  workflowTone?: string;
+  personalityConfig?: AIPersonalityConfig;
+  languageOverride?: string;
+  supportedLanguages?: string[];
   imageUrl?: string;
   simulateProfile?: Partial<BusinessReceptionistProfile>;
   referenceTimestamp?: string;
@@ -98,5 +107,6 @@ export interface AgentExecutionResult {
   model: string;
   provider: 'gemini' | 'nvidia' | 'fallback';
   toolExecutions?: ToolExecutionRecord[];
+  resolvedPersonality?: ResolvedAIPersonality;
   trace?: AIIntelligenceTrace;
 }

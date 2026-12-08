@@ -1,16 +1,28 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import {
   MessageCircle,
-  Phone,
-  Star,
+  Mail,
+  Calendar,
   Instagram,
   Globe,
+  Cpu,
+  RefreshCw,
   Settings,
   AlertCircle,
 } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
+import { useDashboardStore } from "../../store/dashboardStore";
+import { crmFetch } from "../../lib/crm/crmApi";
+import type {
+  IntegrationHealthItem,
+  WorkspaceIntegrationHealthReport,
+} from "../../lib/integrations/healthService";
+import {
+  IntegrationHealthStatusBadge,
+  getHealthDotClass,
+} from "../integrations/IntegrationHealthStatusBadge";
 import {
   CONSOLE_PANEL,
   CONSOLE_SUBCARD,
@@ -24,65 +36,140 @@ interface ChannelHealthProps {
   onOpenIntegration: (key: string) => void;
 }
 
-const HEALTH_CHANNELS = [
+const OVERVIEW_ROWS: Array<{
+  healthKey: IntegrationHealthItem["key"] | "web_chat";
+  legacyKey: string;
+  name: string;
+  icon: typeof Globe;
+  desc: string;
+  actionType: "modal" | "settings";
+}> = [
   {
-    key: "WhatsApp",
+    healthKey: "web_chat",
+    legacyKey: "Web",
+    name: "Website Chat Widget",
+    icon: Globe,
+    desc: "Embedded visitor chat & AI booking",
+    actionType: "modal",
+  },
+  {
+    healthKey: "resend_email",
+    legacyKey: "Email",
+    name: "Resend Email System",
+    icon: Mail,
+    desc: "Inbound & outbound email threads",
+    actionType: "settings",
+  },
+  {
+    healthKey: "google_calendar",
+    legacyKey: "Calendar",
+    name: "Google Calendar",
+    icon: Calendar,
+    desc: "Two-way busy lock & booking sync",
+    actionType: "settings",
+  },
+  {
+    healthKey: "nvidia_ai",
+    legacyKey: "AI",
+    name: "AI Engine (NVIDIA / Gemini)",
+    icon: Cpu,
+    desc: "Primary inference & automatic fallback",
+    actionType: "settings",
+  },
+  {
+    healthKey: "whatsapp_cloud",
+    legacyKey: "WhatsApp",
     name: "WhatsApp Business",
     icon: MessageCircle,
-    desc: "Customer bookings and replies",
+    desc: "Official Cloud API messaging",
+    actionType: "modal",
   },
   {
-    key: "Reviews",
-    name: "Google Business Profile",
-    icon: Star,
-    desc: "Automated review responses",
-  },
-  {
-    key: "SMS",
-    name: "Twilio SMS",
-    icon: Phone,
-    desc: "Missed call follow-ups",
-  },
-  {
-    key: "Instagram",
+    healthKey: "instagram_messaging",
+    legacyKey: "Instagram",
     name: "Instagram Direct",
     icon: Instagram,
     desc: "Lead capture and direct replies",
-  },
-  {
-    key: "Web",
-    name: "Website Chat Widget",
-    icon: Globe,
-    desc: "Embedded visitor chat",
+    actionType: "modal",
   },
 ];
 
 export function ChannelHealth({ onOpenIntegration }: ChannelHealthProps) {
   const connectedChannels = useAuthStore((s) => s.connectedChannels);
-  const connectedCount = HEALTH_CHANNELS.filter((ch) =>
-    connectedChannels.some((c) => c.channelKey === ch.key && c.isConnected)
-  ).length;
+  const setActiveSection = useDashboardStore((s) => s.setActiveSection);
+  const [report, setReport] = useState<WorkspaceIntegrationHealthReport | null>(null);
+  const [probing, setProbing] = useState(false);
+
+  const loadHealth = useCallback(async (probe = false) => {
+    if (probe) setProbing(true);
+    try {
+      const res = await crmFetch<{ success: boolean } & WorkspaceIntegrationHealthReport>(
+        `/api/integrations/health${probe ? "?probe=true" : ""}`,
+        { cache: "no-store" }
+      );
+      if (res.ok && res.data?.integrations) {
+        setReport(res.data);
+      }
+    } finally {
+      if (probe) setProbing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadHealth(false);
+  }, [loadHealth]);
+
+  const byKey = new Map((report?.integrations || []).map((item) => [item.key, item]));
+  const healthyCount = report
+    ? report.summary.verified + report.summary.readyOrConfigured
+    : connectedChannels.filter((c) => c.isConnected).length;
+  const totalCount = report ? report.summary.total : OVERVIEW_ROWS.length;
 
   return (
     <div className={cn(CONSOLE_PANEL, "select-none h-full flex flex-col justify-between")}>
-      <div className="flex items-center justify-between pb-3.5 mb-3 border-b border-divider">
+      <div className="flex items-center justify-between gap-3 pb-3.5 mb-3 border-b border-divider">
         <div>
-          <h2 className={CONSOLE_SECTION_TITLE}>Channel connections</h2>
-          <p className="text-xs text-ink-muted mt-0.5">
-            {connectedCount} of {HEALTH_CHANNELS.length} connected
+          <h2 className={CONSOLE_SECTION_TITLE}>Integration health</h2>
+          <p className="text-xs text-ink-muted mt-0.5 tabular-nums">
+            {report
+              ? `${healthyCount} of ${totalCount} ready/verified · ${report.summary.pendingApproval} pending review`
+              : `${healthyCount} connected`}
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => void loadHealth(true)}
+          disabled={probing}
+          className={cn(CONSOLE_BTN_SECONDARY, "py-1 px-2.5 text-[11px]")}
+          title="Run live integration health verification"
+        >
+          <RefreshCw className={cn("w-3 h-3", probing && "animate-spin")} />
+          <span>{probing ? "Checking..." : "Verify"}</span>
+        </button>
       </div>
 
       <div className="space-y-2 flex-1">
-        {HEALTH_CHANNELS.map((ch) => {
-          const dbChannel = connectedChannels.find((c) => c.channelKey === ch.key);
-          const isConnected = dbChannel?.isConnected || false;
-          const Icon = ch.icon;
+        {OVERVIEW_ROWS.map((row) => {
+          const Icon = row.icon;
+          const dbChannel = connectedChannels.find((c) => c.channelKey === row.legacyKey);
+          const item = row.healthKey !== "web_chat" ? byKey.get(row.healthKey) : undefined;
+          const status =
+            row.healthKey === "web_chat"
+              ? dbChannel?.isConnected
+                ? "verified"
+                : "configured_unverified"
+              : item?.status || (dbChannel?.isConnected ? "configured_unverified" : "disconnected");
+          const label =
+            row.healthKey === "web_chat"
+              ? dbChannel?.isConnected
+                ? "Live"
+                : "Ready"
+              : item?.badgeLabel;
+          const isHealthy = status === "verified" || status === "configured_unverified";
 
           return (
             <div
-              key={ch.key}
+              key={row.legacyKey}
               className={cn(
                 CONSOLE_SUBCARD,
                 "flex items-center justify-between p-3 gap-3 hover:bg-raised transition-colors"
@@ -94,44 +181,40 @@ export function ChannelHealth({ onOpenIntegration }: ChannelHealthProps) {
                 </div>
 
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-ink truncate">{ch.name}</p>
-                  <p className="text-[11px] text-ink-muted mt-0.5 truncate">{ch.desc}</p>
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={cn("w-1.5 h-1.5 rounded-full shrink-0", getHealthDotClass(status))}
+                      aria-hidden="true"
+                    />
+                    <p className="text-xs font-medium text-ink truncate">{row.name}</p>
+                  </div>
+                  <p className="text-[11px] text-ink-muted mt-0.5 truncate" title={item?.detail || row.desc}>
+                    {item?.detail || row.desc}
+                  </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5 flex-shrink-0">
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={cn(
-                      "w-1.5 h-1.5 rounded-full",
-                      isConnected ? "bg-selected" : "bg-ink-muted"
-                    )}
-                    aria-hidden="true"
-                  />
-                  <span
-                    className={cn(
-                      "text-xs",
-                      isConnected ? "text-selected" : "text-ink-muted"
-                    )}
-                  >
-                    {isConnected ? "Live" : "Offline"}
-                  </span>
-                </div>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <IntegrationHealthStatusBadge status={status} label={label} title={item?.detail} />
 
                 <button
                   type="button"
-                  onClick={() => onOpenIntegration(ch.key)}
+                  onClick={() =>
+                    row.actionType === "settings"
+                      ? setActiveSection("settings")
+                      : onOpenIntegration(row.legacyKey)
+                  }
                   className={cn(
-                    isConnected ? CONSOLE_BTN_SECONDARY : CONSOLE_BTN_PRIMARY,
+                    isHealthy ? CONSOLE_BTN_SECONDARY : CONSOLE_BTN_PRIMARY,
                     "py-1 px-2.5 text-[11px]"
                   )}
                 >
-                  {isConnected ? (
+                  {isHealthy ? (
                     <Settings className="w-3 h-3" strokeWidth={1.65} />
                   ) : (
                     <AlertCircle className="w-3 h-3" strokeWidth={1.65} />
                   )}
-                  <span>{isConnected ? "Manage" : "Setup"}</span>
+                  <span>{isHealthy ? "Manage" : "Setup"}</span>
                 </button>
               </div>
             </div>

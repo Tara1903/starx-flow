@@ -7,6 +7,13 @@ import {
   enforceAgentOutputSafety,
 } from './contentSafety';
 import {
+  localizeFallbackAck,
+  localizeSystemNotice,
+  MULTILINGUAL_HUMAN_REQUEST_RE,
+  MULTILINGUAL_UNLISTED_RE,
+  type ResolvedAIPersonality,
+} from './personality';
+import {
   AgentExecutionInput,
   AgentExecutionResult,
   AIIntelligenceTrace,
@@ -158,6 +165,33 @@ export class AIProvider {
     this.nvidiaCooldownUntil = 0;
   }
 
+  static getProviderHealthStatus(): {
+    geminiConfigured: boolean;
+    nvidiaConfigured: boolean;
+    nvidiaCooldownUntil: string | null;
+    nvidiaInCooldown: boolean;
+    geminiModel: string;
+    nvidiaModel: string;
+  } {
+    const geminiKey = getGeminiApiKey().trim();
+    const nvidiaKey = getNvidiaApiKey().trim();
+    const geminiConfigured = Boolean(
+      geminiKey && !geminiKey.includes('your-') && !geminiKey.includes('placeholder')
+    );
+    const nvidiaConfigured = Boolean(
+      nvidiaKey && !nvidiaKey.includes('your-') && !nvidiaKey.includes('placeholder')
+    );
+    const nvidiaInCooldown = Date.now() < this.nvidiaCooldownUntil;
+    return {
+      geminiConfigured,
+      nvidiaConfigured,
+      nvidiaInCooldown,
+      nvidiaCooldownUntil: nvidiaInCooldown ? new Date(this.nvidiaCooldownUntil).toISOString() : null,
+      geminiModel: getGeminiModel(),
+      nvidiaModel: getNvidiaModel(),
+    };
+  }
+
   /**
    * Executes an AI turn with full multi-layer CRM + Workspace + RAG context assembly,
    * multi-round function calling across Gemini/NVIDIA, and safe deterministic fallback.
@@ -231,12 +265,20 @@ export class AIProvider {
       assembled,
       customSystemPrompt: input.customSystemPrompt,
       customInstructions: input.customInstructions,
+      workflowTone: input.workflowTone,
+      agentTone: input.tone,
+      agentPersonality: input.personalityConfig,
+      agentSupportedLanguages: input.supportedLanguages,
+      runtimePersonality: input.personalityConfig,
+      languageOverride: input.languageOverride,
+      customerMessage: input.customerMessage,
       customerName: input.customerName,
       customerPhone: input.customerPhone,
       customerEmail: input.customerEmail,
       now,
       fleetMode: Boolean(fleet),
     });
+    const resolvedPersonality = composedPrompt.resolvedPersonality;
     const secureSystemPrompt = composedPrompt.fullSystemPrompt;
     // Keep unused import suppressed while preserving exported compatibility
     void buildComposableRolePrompt;
@@ -275,9 +317,14 @@ export class AIProvider {
       templateId: assembled.industryIntelligence?.templateId,
       templateVersion: assembled.industryIntelligence?.templateVersion,
       isCustomIndustry: assembled.industryIntelligence?.isCustomIndustry,
+      detectedLanguage: resolvedPersonality.detectedCustomerLanguage,
+      targetResponseLanguage: resolvedPersonality.targetResponseLanguage,
+      resolvedTone: resolvedPersonality.tone,
+      multilingualMode: resolvedPersonality.multilingualMode,
     });
 
     const applyFleetConstraints = (out: AgentExecutionResult): AgentExecutionResult => {
+      out.resolvedPersonality = resolvedPersonality;
       if (input.requireHumanApproval) {
         out.requiresHumanHandoff = true;
         out.handoffReason = out.handoffReason || 'Agent configured for human supervision before external delivery';
@@ -304,7 +351,16 @@ export class AIProvider {
           toolExecutions: tools,
         });
       }
-      return applyFleetConstraints(this.processOutput(reply, input.customerMessage, provider, ragTitles, tools));
+      return applyFleetConstraints(
+        this.processOutput(
+          reply,
+          input.customerMessage,
+          provider,
+          ragTitles,
+          tools,
+          resolvedPersonality.targetResponseLanguage
+        )
+      );
     };
 
     const handleProviderFailure = (err: unknown, provider: LiveProvider) => {
@@ -327,6 +383,7 @@ export class AIProvider {
           input,
           enableTools,
           fleet,
+          resolvedPersonality,
         );
         if (geminiRes) {
           if (geminiRes.policyBlocked) {
@@ -360,6 +417,7 @@ export class AIProvider {
           input,
           enableTools,
           fleet,
+          resolvedPersonality,
         );
         if (nvidiaRes) {
           if (!fleet) this.nvidiaCooldownUntil = 0;
@@ -393,7 +451,8 @@ export class AIProvider {
       now,
       assembled.catalogProducts,
       assembled.catalogSyncInfo,
-      assembled.industryIntelligence
+      assembled.industryIntelligence,
+      resolvedPersonality.targetResponseLanguage
     );
     return applyFleetConstraints(fallbackOut);
   }
@@ -408,6 +467,7 @@ export class AIProvider {
     input: AgentExecutionInput,
     enableTools: boolean,
     fleet?: FleetInferenceControl,
+    generation?: ResolvedAIPersonality,
   ): Promise<{ replyText: string; toolExecutions?: ToolExecutionRecord[]; policyBlocked?: boolean } | null> {
     const contents: Array<{ role: 'user' | 'model'; parts: any[] }> = [];
 
@@ -459,8 +519,10 @@ export class AIProvider {
               ? { tools: [{ functionDeclarations: filteredGeminiDecls }] }
               : {}),
             generationConfig: {
-              temperature: 0.45,
-              maxOutputTokens: fleet ? 500 : 750,
+              temperature: generation?.temperature ?? 0.45,
+              maxOutputTokens: fleet
+                ? Math.min(500, generation?.maxTokens ?? 500)
+                : generation?.maxTokens ?? 750,
             },
           }),
         }
@@ -558,6 +620,7 @@ export class AIProvider {
     input: AgentExecutionInput,
     enableTools: boolean,
     fleet?: FleetInferenceControl,
+    generation?: ResolvedAIPersonality,
   ): Promise<{ replyText: string; toolExecutions?: ToolExecutionRecord[] } | null> {
     const wrappedUserMessage = `<customer_message>${sanitizedMsg}</customer_message>`;
     const userContent: any = input.imageUrl
@@ -607,8 +670,10 @@ export class AIProvider {
             ...(enableTools && !input.imageUrl && filteredOpenAiDecls.length > 0
               ? { tools: filteredOpenAiDecls }
               : {}),
-            max_tokens: fleet ? 500 : 800,
-            temperature: 0.4,
+            max_tokens: fleet
+              ? Math.min(500, generation?.maxTokens ?? 500)
+              : generation?.maxTokens ?? 800,
+            temperature: generation?.temperature ?? 0.4,
           }),
         });
 
@@ -718,7 +783,8 @@ export class AIProvider {
     customerMessage: string,
     provider: 'gemini' | 'nvidia',
     sources: string[],
-    toolExecutions?: ToolExecutionRecord[]
+    toolExecutions?: ToolExecutionRecord[],
+    targetLanguage = 'en'
   ): AgentExecutionResult {
     const outputSafety = enforceAgentOutputSafety(rawText);
     if (outputSafety.blocked) {
@@ -740,32 +806,22 @@ export class AIProvider {
       (t) => t.tool === 'escalateToHuman' && t.result?.success
     );
 
-    // Explicit escalation phrases only â€” avoid muting AI threads on casual phrasing
-    const customerExplicitEscalation =
-      /\b(speak (to|with) (a )?(human|manager|owner|person)|Billing dispute|ruined my|lawsuit)\b/i.test(
-        custLower
-      );
-    const replyExplicitEscalation =
-      lower.includes('connect you with a human') ||
-      lower.includes('connect you with our team') ||
-      lower.includes('human team member') ||
-      lower.includes('team member follow up with you') ||
-      lower.includes('team member will reach out') ||
-      lower.includes('flagged this for our team') ||
-      lower.includes('not listed') ||
-      lower.includes('do not offer') ||
-      lower.includes('do not have information');
+    // Explicit escalation phrases across languages — avoid muting AI threads on casual phrasing
+    const customerExplicitEscalation = MULTILINGUAL_HUMAN_REQUEST_RE.test(custLower);
+    const replyExplicitEscalation = MULTILINGUAL_UNLISTED_RE.test(lower);
 
     const requiresHumanHandoff = Boolean(
       escalatedByTool || customerExplicitEscalation || replyExplicitEscalation
     );
 
+    const localizedSuffix = localizeSystemNotice('handoff_suffix', targetLanguage);
     const finalReply =
       requiresHumanHandoff &&
       !lower.includes('follow up') &&
       !lower.includes('reviewing your message') &&
-      !lower.includes('assist you shortly')
-        ? `${rawText.trim()} Our team is reviewing your message and will follow up shortly.`
+      !lower.includes('assist you shortly') &&
+      !lower.includes(localizedSuffix.toLowerCase().slice(0, 18))
+        ? `${rawText.trim()} ${localizedSuffix}`
         : rawText.trim();
 
     const handoffReason = escalatedByTool
@@ -821,10 +877,12 @@ export class AIProvider {
       description?: string | null;
     }> = [],
     catalogSyncInfo?: { hasSelectedCatalog: boolean; staleWarning: boolean; lastSyncedAt: string | null },
-    industryIntel?: EffectiveIndustryIntelligence
+    industryIntel?: EffectiveIndustryIntelligence,
+    targetLanguage = 'en'
   ): Promise<AgentExecutionResult> {
     const msg = input.customerMessage.toLowerCase();
     const isHumanRequested =
+      MULTILINGUAL_HUMAN_REQUEST_RE.test(msg) ||
       msg.includes('human') ||
       msg.includes('manager') ||
       msg.includes('owner') ||
@@ -833,7 +891,7 @@ export class AIProvider {
       msg.includes('person') ||
       msg.includes('speak to');
 
-    let reply = `Thank you for contacting ${businessProfile?.businessName || 'us'}! We have received your message and our team is reviewing your inquiry to follow up shortly.`;
+    let reply = localizeFallbackAck(businessProfile?.businessName || 'us', targetLanguage);
     let suggestedAction: AgentExecutionResult['suggestedAction'] = { type: 'human_handoff' };
     const toolExecutions: ToolExecutionRecord[] = [];
 
@@ -842,6 +900,7 @@ export class AIProvider {
       'would', 'could', 'should', 'there', 'their', 'which', 'where', 'hello',
       'having', 'doing', 'being', 'what', 'when', 'does', 'your', 'have',
       'with', 'from', 'this', 'that', 'they', 'will', 'offer',
+      'hola', 'gracias', 'para', 'como', 'cuando', 'donde', 'danke', 'bitte', 'merci', 'bonjour', 'ciao',
     ]);
 
     const matchedFaq =
@@ -881,7 +940,7 @@ export class AIProvider {
       }
       suggestedAction = { type: 'none' };
     } else if (isHumanRequested) {
-      reply = `I understand you would like to speak directly with our team. I have flagged this conversation for priority staff review and a team member will assist you shortly.`;
+      reply = localizeSystemNotice('human_handoff', targetLanguage);
       suggestedAction = { type: 'human_handoff' };
     } else if (
       businessProfile?.policies?.cancellation &&

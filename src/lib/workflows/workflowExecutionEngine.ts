@@ -30,10 +30,11 @@ export interface WorkflowEvaluationOutcome {
   promptDirectives: string[];
   executedActions: Array<{ workflowId: string; action: string; detail: string }>;
   shouldNotifyHuman: boolean;
+  aiTone?: string;
 }
 
-const NEGATIVE_SENTIMENT_RE = /\b(angry|refund|terrible|worst|lawsuit|complaint|ruined|unacceptable|broken|scam|furious)\b/i;
-const POSITIVE_SENTIMENT_RE = /\b(thank|thanks|awesome|great|love|amazing|helpful|wonderful|book)\b/i;
+const NEGATIVE_SENTIMENT_RE = /\b(angry|refund|terrible|worst|lawsuit|complaint|ruined|unacceptable|broken|scam|furious|wütend|erstattung|schrecklich|remboursement|horrible|estafa|queja|reembolso|pessimo)\b/i;
+const POSITIVE_SENTIMENT_RE = /\b(thank|thanks|awesome|great|love|amazing|helpful|wonderful|book|danke|super|toll|merci|génial|gracias|genial|grazie|obrigado)\b/i;
 
 function evaluateSentimentLabel(text: string): 'Negative' | 'Positive' | 'Neutral' {
   if (NEGATIVE_SENTIMENT_RE.test(text)) return 'Negative';
@@ -120,7 +121,7 @@ export class WorkflowExecutionEngine {
 
       const { data: workflows } = await supabaseAdmin
         .from('workflows')
-        .select('id, name, channel, trigger, action, custom_prompt, config')
+        .select('id, name, channel, trigger, action, ai_tone, custom_prompt, config')
         .or(scopeFilter)
         .eq('is_active', true)
         .limit(20);
@@ -169,6 +170,9 @@ export class WorkflowExecutionEngine {
 
         outcome.matchedWorkflowIds.push(wf.id);
         outcome.matchedWorkflowNames.push(wf.name);
+        if (!outcome.aiTone && wf.ai_tone && String(wf.ai_tone).trim()) {
+          outcome.aiTone = String(wf.ai_tone).trim();
+        }
 
         if (wf.custom_prompt && String(wf.custom_prompt).trim()) {
           outcome.promptDirectives.push(`[Workflow "${wf.name}"]: ${String(wf.custom_prompt).trim()}`);

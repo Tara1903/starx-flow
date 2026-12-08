@@ -9,6 +9,9 @@ import { ToolExecutor } from './tools/toolExecutor';
 import { isValidUuid, newUuid, resolveValidOrganizationId } from '../crm/organizationHelper';
 import { WorkflowExecutionEngine } from '../workflows/workflowExecutionEngine';
 import { loadOrganizationEntitlements } from '../entitlements/enforceEntitlement';
+import { detectMessageLanguage, localizeSystemNotice } from './personality';
+import { KnowledgeGapService } from './knowledgeGapService';
+import { BusinessProfileService } from './businessProfileService';
 
 export interface InboundMessageEvent {
   userId: string;
@@ -33,11 +36,11 @@ export interface InboundMessageEvent {
 function inferPrimaryRole(messageText: string, recentAssistantText: string): AgentRole {
   const lower = messageText.toLowerCase();
   const bookingPattern =
-    /\b(book|appointment|schedule|slot|reschedule|termin|buchen|rdv|rendez-vous|reservar|cita|verfÃ¼gbar|available)\b/i;
+    /\b(book|appointment|schedule|slot|reschedule|termin|buchen|rdv|rendez-vous|reservar|cita|verfügbar|available|prenotare|appuntamento|agendar)\b/i;
   const salesPattern =
-    /\b(buy|order|pay|price|pricing|cost|quote|plan|package|preis|kosten|angebot|tarif|acheter|precio)\b/i;
+    /\b(buy|order|pay|price|pricing|cost|quote|plan|package|preis|kosten|angebot|tarif|acheter|precio|prezzo|comprar)\b/i;
   const supportPattern =
-    /\b(cancel|complain|refund|broken|issue|problem|storno|beschwerde|erstattung|remboursement|manager|human)\b/i;
+    /\b(cancel|complain|refund|broken|issue|problem|storno|beschwerde|erstattung|remboursement|manager|human|reembolso|problema)\b/i;
 
   if (bookingPattern.test(lower) || /\b(book|slot|appointment)\b/i.test(recentAssistantText)) {
     return 'appointment';
@@ -418,8 +421,9 @@ export class AIOrchestrator {
       if (admissionError || (admission !== 'admitted' && admission !== 'limit_reached')) {
         throw new Error('Workspace AI usage is temporarily unavailable.');
       }
+      const detectedCustomerLang = detectMessageLanguage(messageText, 'en');
       if (admission === 'limit_reached') {
-        const handoffMessage = 'A team member will follow up shortly.';
+        const handoffMessage = localizeSystemNotice('handoff_suffix', detectedCustomerLang);
         const { error: messageError } = await supabaseAdmin.from('messages').insert({
           conversation_id: conversationId, direction: 'outbound', role: 'assistant',
           content: handoffMessage, status: 'sent',
@@ -466,8 +470,9 @@ export class AIOrchestrator {
           maxHops: 2,
         });
 
+    const customerLang = detectMessageLanguage(messageText, 'en');
     if (fleetPlan.blockedByDeactivation) {
-      const handoffMessage = 'A team member will follow up shortly.';
+      const handoffMessage = localizeSystemNotice('handoff_suffix', customerLang);
       if (isValidUuid(userId) && isValidUuid(conversationId)) {
         await supabaseAdmin.from('messages').insert({
           conversation_id: conversationId,
@@ -528,7 +533,7 @@ export class AIOrchestrator {
     }
 
     // 5c. Execute active matching workflows (conditions + step actions + custom directives)
-    const wfOutcome = suppressPrivateTools ? { promptDirectives: [] } : await WorkflowExecutionEngine.evaluateInbound({
+    const wfOutcome = suppressPrivateTools ? { promptDirectives: [], aiTone: undefined } : await WorkflowExecutionEngine.evaluateInbound({
       userId,
       organizationId: effectiveOrgId || undefined,
       channel,
@@ -558,7 +563,7 @@ export class AIOrchestrator {
       if (commercialEnt.isReadOnly) {
         executionStatus = 'handoff';
         aiResult = {
-          replyText: 'Our team is reviewing your message and will respond shortly.',
+          replyText: localizeSystemNotice('read_only', customerLang),
           confidence: 1,
           requiresHumanHandoff: true,
           handoffReason: 'Subscription or trial read-only mode',
@@ -587,6 +592,10 @@ export class AIOrchestrator {
         customerPhone: resolvedPhone,
         customerEmail: resolvedEmail,
         conversationHistory: formattedHistory,
+        tone: fleetPlan.agent?.tone || wfOutcome.aiTone || undefined,
+        workflowTone: wfOutcome.aiTone,
+        personalityConfig: fleetPlan.agent?.personalityConfig,
+        supportedLanguages: fleetPlan.agent?.supportedLanguages,
         customInstructions:
           wfOutcome.promptDirectives.length > 0 ? wfOutcome.promptDirectives.join('\n') : undefined,
         referenceTimestamp:
@@ -603,7 +612,7 @@ export class AIOrchestrator {
       executionStatus = 'failed';
       executionError = String(err?.message || 'AI execution failed').slice(0, 400);
       aiResult = {
-        replyText: 'Our team is reviewing your message and will follow up shortly.',
+        replyText: localizeSystemNotice('failure_recovery', customerLang),
         confidence: 0.5,
         requiresHumanHandoff: true,
         handoffReason: 'AI execution failure recovery',
@@ -695,39 +704,81 @@ export class AIOrchestrator {
       }
     }
 
-    // 8c. Persist AI Intelligence Trace & Non-Blocking CRM AI Summary Refresh
+    // 8c. Persist AI Intelligence Trace, Knowledge Gap Check & Non-Blocking CRM AI Summary Refresh
     if (isSupabaseAdminConfigured && isValidUuid(effectiveOrgId)) {
       const estCost = estimateTurnCostUsd({
         provider: aiResult.provider,
         inputChars: messageText.length + formattedHistory.reduce((s, m) => s + m.text.length, 0) + 600,
         outputChars: aiResult.replyText.length,
       });
+      let recordedTraceId: string | null = null;
+      const ragChunksCount = aiResult.trace?.ragChunksCount ?? (aiResult.sources?.length || 0);
       try {
-        await supabaseAdmin.from('ai_intelligence_traces').insert({
-          organization_id: effectiveOrgId,
-          conversation_id: isValidUuid(conversationId) ? conversationId : null,
-          lead_id: isValidUuid(leadId) ? leadId : null,
-          agent_id: fleetPlan.agent?.id || null,
-          agent_name: fleetPlan.agent?.name || null,
-          delegated_from_role: fleetPlan.delegatedFromRole || null,
-          hop_count: fleetPlan.hopCount || 0,
-          channel,
-          provider: aiResult.provider,
-          model: aiResult.model,
-          intent: fleetPlan.targetRole,
-          rag_chunks_count: aiResult.trace?.ragChunksCount ?? (aiResult.sources?.length || 0),
-          memories_count: aiResult.trace?.memoriesCount ?? 0,
-          crm_linked: aiResult.trace?.crmLinked ?? Boolean(isValidUuid(leadId)),
-          tool_names_used: (aiResult.toolExecutions || []).map((t) => t.tool),
-          requires_handoff: aiResult.requiresHumanHandoff,
-          latency_ms: aiResult.trace?.latencyMs ?? 0,
-          estimated_cost_usd: estCost,
-          status: executionStatus,
-          error_message: executionError,
-          metadata: { contextSourcesUsed: aiResult.trace?.contextSourcesUsed || [] },
-        });
+        const { data: insertedTrace } = await supabaseAdmin
+          .from('ai_intelligence_traces')
+          .insert({
+            organization_id: effectiveOrgId,
+            conversation_id: isValidUuid(conversationId) ? conversationId : null,
+            lead_id: isValidUuid(leadId) ? leadId : null,
+            agent_id: fleetPlan.agent?.id || null,
+            agent_name: fleetPlan.agent?.name || null,
+            delegated_from_role: fleetPlan.delegatedFromRole || null,
+            hop_count: fleetPlan.hopCount || 0,
+            channel,
+            provider: aiResult.provider,
+            model: aiResult.model,
+            intent: fleetPlan.targetRole,
+            rag_chunks_count: ragChunksCount,
+            memories_count: aiResult.trace?.memoriesCount ?? 0,
+            crm_linked: aiResult.trace?.crmLinked ?? Boolean(isValidUuid(leadId)),
+            tool_names_used: (aiResult.toolExecutions || []).map((t) => t.tool),
+            requires_handoff: aiResult.requiresHumanHandoff,
+            latency_ms: aiResult.trace?.latencyMs ?? 0,
+            estimated_cost_usd: estCost,
+            status: executionStatus,
+            execution_mode: 'live',
+            error_message: executionError,
+            metadata: {
+              contextSourcesUsed: aiResult.trace?.contextSourcesUsed || [],
+              customerQuestionSnippet: messageText.trim().slice(0, 180),
+              replySnippet: aiResult.replyText.trim().slice(0, 200),
+              detectedLanguage: aiResult.resolvedPersonality?.detectedCustomerLanguage || customerLang,
+              targetResponseLanguage: aiResult.resolvedPersonality?.targetResponseLanguage || customerLang,
+              resolvedTone: aiResult.resolvedPersonality?.tone || null,
+              handoffReason: aiResult.handoffReason || null,
+            },
+          })
+          .select('id')
+          .maybeSingle();
+        recordedTraceId = insertedTrace?.id ? String(insertedTrace.id) : null;
       } catch {
         // Non-blocking trace logging
+      }
+
+      if (executionStatus !== 'failed') {
+        try {
+          const profileForGap = await BusinessProfileService.getProfile(effectiveOrgId, userId);
+          await KnowledgeGapService.recordFromTurn({
+            organizationId: effectiveOrgId,
+            channel,
+            conversationId,
+            traceId: recordedTraceId,
+            evaluation: {
+              customerMessage: messageText,
+              replyText: aiResult.replyText,
+              provider: aiResult.provider,
+              ragChunksCount,
+              requiresHumanHandoff: aiResult.requiresHumanHandoff,
+              handoffReason: aiResult.handoffReason,
+              toolNamesUsed: (aiResult.toolExecutions || []).map((t) => t.tool),
+              profileConfigured: profileForGap.isConfigured,
+              servicesCount: profileForGap.services.length,
+              faqsCount: profileForGap.faqs.length,
+            },
+          });
+        } catch {
+          // Non-blocking knowledge gap evaluation
+        }
       }
 
       if (isValidUuid(leadId) && messageText.trim().length >= 16) {

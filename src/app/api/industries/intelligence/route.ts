@@ -31,17 +31,29 @@ export async function GET(req: NextRequest) {
     ]);
 
     let knowledgeDocsCount = 0;
+    let knowledgeDocs: Array<{ title?: string | null; document_type?: string | null }> = [];
+    let openKnowledgeGapsCount = 0;
     if (isSupabaseAdminConfigured && (isValidUuid(orgId) || isValidUuid(userId))) {
       try {
         const scope =
           isValidUuid(orgId) && isValidUuid(userId) && orgId !== userId
             ? `organization_id.eq.${orgId},user_id.eq.${userId}`
             : `organization_id.eq.${orgId},user_id.eq.${orgId}`;
-        const { count } = await supabaseAdmin
-          .from('knowledge_documents')
-          .select('id', { count: 'exact', head: true })
-          .or(scope);
-        knowledgeDocsCount = Number(count || 0);
+        const [{ data: docsRows, count }, { count: gapCount }] = await Promise.all([
+          supabaseAdmin
+            .from('knowledge_documents')
+            .select('title, document_type', { count: 'exact' })
+            .or(scope)
+            .limit(40),
+          supabaseAdmin
+            .from('workspace_knowledge_gaps')
+            .select('id', { count: 'exact', head: true })
+            .eq('organization_id', orgId)
+            .eq('status', 'open'),
+        ]);
+        knowledgeDocs = Array.isArray(docsRows) ? docsRows : [];
+        knowledgeDocsCount = Number(count ?? knowledgeDocs.length);
+        openKnowledgeGapsCount = Number(gapCount || 0);
       } catch {
         knowledgeDocsCount = 0;
       }
@@ -65,7 +77,9 @@ export async function GET(req: NextRequest) {
       profile,
       customIndustry: customMatch,
       knowledgeDocsCount,
+      knowledgeDocs,
       catalogProductsCount: catalogRes.products?.length || 0,
+      openKnowledgeGapsCount,
     });
 
     return NextResponse.json({

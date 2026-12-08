@@ -21,11 +21,11 @@ import {
   Sparkles,
   CheckCircle2,
 } from "lucide-react";
-import { type Agent } from "../../store/authStore";
-import { useAgentStore } from "../../store/agentStore";
+import { useAgentStore, type FleetAgent } from "../../store/agentStore";
 import { useCrmStore } from "../../store/crmStore";
 import { crmFetch } from "../../lib/crm/crmApi";
 import type { AgentRole, AIIntelligenceTrace } from "../../lib/ai/types";
+import type { AIPersonalityConfig } from "../../lib/ai/personality";
 import type { BusinessReceptionistProfile, BusinessServiceItem } from "../../lib/ai/businessProfileService";
 import type {
   EffectiveIndustryIntelligence,
@@ -33,6 +33,7 @@ import type {
 } from "../../lib/industries/types";
 import { resolveEffectiveIndustryIntelligence } from "../../lib/industries/templates";
 import { IndustrySelector } from "../../components/industries/IndustrySelector";
+import { PersonalityLanguageControls } from "../../components/ai/PersonalityLanguageControls";
 import { cn } from "../../lib/utils";
 import {
   CONSOLE_PANEL,
@@ -78,14 +79,14 @@ export function AgentsSection() {
 
   const [activeTab, setActiveTab] = useState<"agents" | "business" | "memory" | "sandbox" | "history">("agents");
   const [historyAgentId, setHistoryAgentId] = useState("");
-  const [runAgent, setRunAgent] = useState<Agent | null>(null);
+  const [runAgent, setRunAgent] = useState<FleetAgent | null>(null);
   const [fleetBusy, setFleetBusy] = useState(false);
   const [fleetFeedback, setFleetFeedback] = useState<{ error: boolean; text: string } | null>(null);
   const fleet = useFleetJobs(activeTab === "agents" || activeTab === "history",
     activeTab === "history" ? historyAgentId || undefined : undefined);
   const canManageFleet = fleet.data?.canManage === true && !fleetLoading && !fleetError;
 
-  const [editingAgent, setEditingAgent] = useState<Agent | null>(null);
+  const [editingAgent, setEditingAgent] = useState<FleetAgent | null>(null);
   const [editPrompt, setEditPrompt] = useState("");
   const [editPermissions, setEditPermissions] = useState<string[]>([]);
   const [editKnowledgeCats, setEditKnowledgeCats] = useState("");
@@ -96,6 +97,9 @@ export function AgentsSection() {
   const [editScheduleTime, setEditScheduleTime] = useState("");
   const [editScheduleTimeZone, setEditScheduleTimeZone] = useState("");
   const [editScheduleMessage, setEditScheduleMessage] = useState("");
+  const [editInheritPersonality, setEditInheritPersonality] = useState(true);
+  const [editPersonality, setEditPersonality] = useState<AIPersonalityConfig>({});
+  const [editAgentLanguages, setEditAgentLanguages] = useState<string[]>(["en"]);
   const [editBusy, setEditBusy] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
 
@@ -136,6 +140,18 @@ export function AgentsSection() {
   const [bizCancellationPolicy, setBizCancellationPolicy] = useState("");
   const [bizServices, setBizServices] = useState<BusinessServiceItem[]>([]);
   const [bizFaqs, setBizFaqs] = useState<Array<{ question: string; answer: string }>>([]);
+  const [bizPersonality, setBizPersonality] = useState<AIPersonalityConfig>({
+    tone: "professional",
+    responseLength: "balanced",
+    emojiUsage: "minimal",
+    greetingStyle: "warm",
+    terminologyLevel: "balanced",
+    addressPreference: "neutral",
+    multilingualMode: "auto_match",
+    defaultLanguage: "en",
+    fallbackLanguage: "en",
+  });
+  const [bizSupportedLanguages, setBizSupportedLanguages] = useState<string[]>(["en", "de", "fr", "it"]);
 
   const [newServiceName, setNewServiceName] = useState("");
   const [newServicePrice, setNewServicePrice] = useState("");
@@ -180,6 +196,12 @@ export function AgentsSection() {
       setBizCancellationPolicy(p.policies?.cancellation || "");
       setBizServices(p.services || []);
       setBizFaqs(p.faqs || []);
+      if (p.personalityConfig) {
+        setBizPersonality((prev) => ({ ...prev, ...p.personalityConfig }));
+      }
+      if (Array.isArray(p.supportedLanguages) && p.supportedLanguages.length > 0) {
+        setBizSupportedLanguages(p.supportedLanguages);
+      }
     }
     setProfileLoading(false);
   };
@@ -217,6 +239,11 @@ export function AgentsSection() {
           policies: { cancellation: bizCancellationPolicy.trim() || undefined },
           services: bizServices,
           faqs: bizFaqs,
+          supportedLanguages: bizSupportedLanguages,
+          personalityConfig: {
+            ...bizPersonality,
+            supportedLanguages: bizSupportedLanguages,
+          },
         }),
       }
     );
@@ -287,7 +314,7 @@ export function AgentsSection() {
     setNewFaqA("");
   };
 
-  const handleOpenTune = (agent: Agent) => {
+  const handleOpenTune = (agent: FleetAgent) => {
     setEditingAgent(agent);
     setEditPrompt(agent.systemPrompt);
     setEditPermissions(agent.permissions);
@@ -299,6 +326,22 @@ export function AgentsSection() {
     setEditScheduleTime(agent.schedule?.time || "09:00");
     setEditScheduleTimeZone(agent.schedule?.timeZone || bizTimezone);
     setEditScheduleMessage(agent.schedule?.message || "");
+    const hasCustomVoice = Boolean(
+      agent.tone ||
+      (agent.personalityConfig && Object.keys(agent.personalityConfig).length > 0) ||
+      (agent.supportedLanguages && agent.supportedLanguages.length > 0)
+    );
+    setEditInheritPersonality(!hasCustomVoice);
+    setEditPersonality({
+      ...(bizPersonality || {}),
+      ...(agent.personalityConfig || {}),
+      ...(agent.tone ? { tone: agent.tone } : {}),
+    });
+    setEditAgentLanguages(
+      agent.supportedLanguages && agent.supportedLanguages.length > 0
+        ? agent.supportedLanguages
+        : bizSupportedLanguages
+    );
     setEditError(null);
   };
 
@@ -328,6 +371,9 @@ export function AgentsSection() {
       allowedHandoffRoles: editHandoffRoles.split(",").map((s) => s.trim()).filter(Boolean),
       requireHumanApproval: editRequireApproval,
       maxExecutionSteps: editExecutionSteps,
+      tone: editInheritPersonality ? null : editPersonality.tone || null,
+      personalityConfig: editInheritPersonality ? {} : { ...editPersonality, supportedLanguages: editAgentLanguages },
+      supportedLanguages: editInheritPersonality ? [] : editAgentLanguages,
       ...(JSON.stringify(schedule) !== JSON.stringify(editingAgent.schedule ?? null) ? { schedule } : {}),
     });
     setEditBusy(false);
@@ -355,7 +401,7 @@ export function AgentsSection() {
     fleet.refresh();
   };
 
-  const handleFleetStatus = async (agent: Agent, status: NonNullable<Agent["fleetStatus"]>) => {
+  const handleFleetStatus = async (agent: FleetAgent, status: NonNullable<FleetAgent["fleetStatus"]>) => {
     if (fleetBusy) return;
     if (status === "disabled" && !window.confirm(`Disable ${agent.name} and stop its scheduled runs?`)) return;
     setFleetBusy(true);
@@ -367,7 +413,7 @@ export function AgentsSection() {
     fleet.refresh();
   };
 
-  const handleEmergencyStop = async (stop: boolean, agent?: Agent) => {
+  const handleEmergencyStop = async (stop: boolean, agent?: FleetAgent) => {
     const scope = agent?.name || "the workspace Fleet";
     const question = stop
       ? `Stop ${scope}? This blocks new runs and requests cancellation of running executions.`
@@ -562,12 +608,12 @@ export function AgentsSection() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 rounded-xl bg-canvas-alt border border-divider p-1 self-start">
+        <div className="flex flex-nowrap sm:flex-wrap items-center gap-1 rounded-xl bg-canvas-alt border border-divider p-1 self-start max-w-full overflow-x-auto scrollbar-none">
           <button
             type="button"
             onClick={() => setActiveTab("agents")}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
+              "flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer",
               activeTab === "agents"
                 ? "bg-raised text-ink border border-divider"
                 : "text-ink-muted hover:text-ink"
@@ -580,7 +626,7 @@ export function AgentsSection() {
             type="button"
             onClick={() => setActiveTab("business")}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
+              "flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer",
               activeTab === "business"
                 ? "bg-raised text-ink border border-divider"
                 : "text-ink-muted hover:text-ink"
@@ -593,7 +639,7 @@ export function AgentsSection() {
             type="button"
             onClick={() => setActiveTab("memory")}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
+              "flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer",
               activeTab === "memory"
                 ? "bg-raised text-ink border border-divider"
                 : "text-ink-muted hover:text-ink"
@@ -606,7 +652,7 @@ export function AgentsSection() {
             type="button"
             onClick={() => setActiveTab("sandbox")}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
+              "flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer",
               activeTab === "sandbox"
                 ? "bg-raised text-ink border border-divider"
                 : "text-ink-muted hover:text-ink"
@@ -619,7 +665,7 @@ export function AgentsSection() {
             type="button"
             onClick={() => setActiveTab("history")}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
+              "flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer",
               activeTab === "history"
                 ? "bg-raised text-ink border border-divider"
                 : "text-ink-muted hover:text-ink"
@@ -860,6 +906,17 @@ export function AgentsSection() {
                 onChange={(e) => setBizHandoffRules(e.target.value)}
                 placeholder="e.g. Escalate billing disputes or enterprise custom quotes"
                 className={cn(CONSOLE_INPUT, "w-full px-3 py-2 text-xs")}
+              />
+            </div>
+
+            <div className={cn(CONSOLE_SUBCARD, "p-3.5")}>
+              <PersonalityLanguageControls
+                value={bizPersonality}
+                supportedLanguages={bizSupportedLanguages}
+                onChange={(nextCfg, nextLangs) => {
+                  setBizPersonality(nextCfg);
+                  setBizSupportedLanguages(nextLangs);
+                }}
               />
             </div>
 
@@ -1512,6 +1569,21 @@ export function AgentsSection() {
                     className={cn(CONSOLE_INPUT, "w-full px-3 py-2 text-xs")}
                   />
                 </div>
+              </div>
+
+              <div className={cn(CONSOLE_SUBCARD, "p-3.5")}>
+                <PersonalityLanguageControls
+                  value={editPersonality}
+                  supportedLanguages={editAgentLanguages}
+                  onChange={(nextCfg, nextLangs) => {
+                    setEditPersonality(nextCfg);
+                    setEditAgentLanguages(nextLangs);
+                  }}
+                  compact
+                  allowInheritToggle
+                  inheritFromWorkspace={editInheritPersonality}
+                  onInheritToggle={setEditInheritPersonality}
+                />
               </div>
 
               <label className="flex items-center justify-between rounded-lg border border-divider bg-surface px-3 py-2.5 text-xs text-ink cursor-pointer">

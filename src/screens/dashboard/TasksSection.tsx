@@ -27,6 +27,7 @@ import {
   CONSOLE_BADGE_DANGER,
 } from "../../lib/consoleSurface";
 import { cn } from "../../lib/utils";
+import { ErrorState, LoadingState } from "../../components/ui";
 
 const PRIORITY_BADGES: Record<Task["priority"], string> = {
   low: CONSOLE_BADGE_MUTED,
@@ -244,11 +245,13 @@ export function TasksSection() {
       </div>
 
       {(error || actionError) && (
-        <div role="alert" className="rounded-lg border border-red-500/30 bg-red-950/30 p-3 text-sm text-red-200">
-          {actionError || error}
-        </div>
+        <ErrorState
+          title="Could not update tasks"
+          message={actionError || error || "Please try again."}
+          onRetry={() => void fetchTasks()}
+        />
       )}
-      {isLoading && <p role="status" className="text-sm text-ink-secondary">Loading tasks…</p>}
+      {isLoading && tasks.length === 0 && <LoadingState compact message="Loading tasks..." />}
       {nextPage && (
         <button type="button" disabled={isLoading} onClick={() => void loadMoreTasks()} className={CONSOLE_BTN_SECONDARY}>
           Load more tasks

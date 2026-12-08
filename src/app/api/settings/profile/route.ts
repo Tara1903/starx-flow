@@ -49,6 +49,7 @@ const SettingsProfileUpdateSchema = z
       .max(25)
       .optional(),
     widgetGreeting: z.string().trim().max(300).optional(),
+    staleLeadDays: z.number().int().min(1).max(90).optional(),
   })
   .strict();
 
@@ -71,6 +72,7 @@ export async function GET(req: NextRequest) {
       googleReviewUrl: '',
       allowedWidgetOrigins: [] as string[],
       widgetGreeting: '',
+      staleLeadDays: 7,
       email: auth.session.user.email || '',
       organizationId: rawOrg,
       userId,
@@ -85,7 +87,7 @@ export async function GET(req: NextRequest) {
 
     const orgId = await lookupExistingOrganizationId(userId, rawOrg);
     const effectiveOrgId = orgId || rawOrg;
-    const [profRes, orgRes, subRes] = await Promise.all([
+    const [profRes, orgRes, subRes, receptionistRes] = await Promise.all([
       supabaseAdmin
         .from('profiles')
         .select('owner_name, business_name, business_type, email')
@@ -101,6 +103,13 @@ export async function GET(req: NextRequest) {
             .eq('organization_id', orgId)
             .order('updated_at', { ascending: false })
             .limit(1)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      orgId
+        ? supabaseAdmin
+            .from('business_receptionist_profiles')
+            .select('stale_lead_days')
+            .eq('organization_id', orgId)
             .maybeSingle()
         : Promise.resolve({ data: null }),
     ]);
@@ -141,6 +150,10 @@ export async function GET(req: NextRequest) {
         googleReviewUrl: String(orgSettings.googleReviewUrl || ''),
         allowedWidgetOrigins: Array.isArray(orgSettings.allowedWidgetOrigins) ? orgSettings.allowedWidgetOrigins : [],
         widgetGreeting: String(orgSettings.widgetGreeting || ''),
+        staleLeadDays: Math.min(
+          90,
+          Math.max(1, Number((receptionistRes as any)?.data?.stale_lead_days ?? orgSettings.staleLeadDays ?? 7) || 7)
+        ),
         email: prof?.email || auth.session.user.email || '',
         organizationId: org?.id || rawOrg,
         userId,
@@ -215,6 +228,7 @@ export async function PUT(req: NextRequest) {
               ? { allowedWidgetOrigins: data.allowedWidgetOrigins }
               : {}),
             ...(data.widgetGreeting !== undefined ? { widgetGreeting: data.widgetGreeting } : {}),
+            ...(data.staleLeadDays !== undefined ? { staleLeadDays: data.staleLeadDays } : {}),
           };
 
           await supabaseAdmin
@@ -225,6 +239,16 @@ export async function PUT(req: NextRequest) {
               updated_at: new Date().toISOString(),
             })
             .eq('id', orgId);
+
+          if (data.staleLeadDays !== undefined) {
+            await supabaseAdmin
+              .from('business_receptionist_profiles')
+              .update({
+                stale_lead_days: data.staleLeadDays,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('organization_id', orgId);
+          }
 
           const { data: existingSub } = await supabaseAdmin
             .from('subscriptions')
@@ -305,6 +329,7 @@ export async function PUT(req: NextRequest) {
         googleReviewUrl: data.googleReviewUrl,
         allowedWidgetOrigins: data.allowedWidgetOrigins,
         widgetGreeting: data.widgetGreeting,
+        staleLeadDays: data.staleLeadDays,
       },
       industrySync: syncedIntelligence,
     });

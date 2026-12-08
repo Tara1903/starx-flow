@@ -13,7 +13,7 @@ function ShimmerBar({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "rounded-lg bg-white/[0.06] animate-pulse motion-reduce:animate-none",
+        "rounded-lg bg-raised border border-divider/40 animate-pulse motion-reduce:animate-none",
         className
       )}
     />
@@ -35,7 +35,7 @@ export function GlassSkeleton({
         {Array.from({ length: count }).map((_, i) => (
           <div
             key={i}
-            className="glass-card-obsidian rounded-2xl p-5 min-h-[138px] flex flex-col justify-between"
+            className="rounded-2xl bg-surface border border-divider p-5 min-h-[138px] flex flex-col justify-between"
           >
             <div className="flex items-center justify-between">
               <ShimmerBar className="w-10 h-10 rounded-xl" />
@@ -56,12 +56,12 @@ export function GlassSkeleton({
       <div
         role="status"
         aria-label="Loading records"
-        className={cn("glass-card-obsidian rounded-2xl p-4 sm:p-5 space-y-3", className)}
+        className={cn("rounded-2xl bg-surface border border-divider p-4 sm:p-5 space-y-3", className)}
       >
         {Array.from({ length: count }).map((_, i) => (
           <div
             key={i}
-            className="flex items-center justify-between gap-4 py-3 border-b border-white/[0.05] last:border-0"
+            className="flex items-center justify-between gap-4 py-3 border-b border-divider last:border-0"
           >
             <div className="flex items-center gap-3 min-w-0 flex-1">
               <ShimmerBar className="w-9 h-9 rounded-xl flex-shrink-0" />
@@ -87,7 +87,7 @@ export function GlassSkeleton({
         {Array.from({ length: count }).map((_, i) => (
           <div
             key={i}
-            className="glass-card-obsidian rounded-2xl p-6 space-y-4 min-h-[180px]"
+            className="rounded-2xl bg-surface border border-divider p-6 space-y-4 min-h-[180px]"
           >
             <ShimmerBar className="w-11 h-11 rounded-xl" />
             <ShimmerBar className="w-2/3 h-5" />
@@ -103,7 +103,7 @@ export function GlassSkeleton({
     return (
       <div role="status" aria-label="Loading conversations" className={cn("space-y-2.5 p-3", className)}>
         {Array.from({ length: count }).map((_, i) => (
-          <div key={i} className="glass-panel rounded-xl p-3 flex items-center gap-3">
+          <div key={i} className="rounded-xl bg-surface border border-divider p-3 flex items-center gap-3">
             <ShimmerBar className="w-10 h-10 rounded-full flex-shrink-0" />
             <div className="flex-1 space-y-2">
               <ShimmerBar className="w-28 h-3.5" />
@@ -121,7 +121,7 @@ export function GlassSkeleton({
       aria-label="Loading workspace module"
       className={cn("space-y-5 py-4", className)}
     >
-      <div className="glass-card-obsidian rounded-2xl p-6 space-y-3">
+      <div className="rounded-2xl bg-surface border border-divider p-6 space-y-3">
         <ShimmerBar className="w-44 h-5" />
         <ShimmerBar className="w-72 h-3" />
       </div>

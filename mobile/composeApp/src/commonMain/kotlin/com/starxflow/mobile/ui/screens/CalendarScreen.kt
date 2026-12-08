@@ -46,8 +46,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.starxflow.mobile.ui.components.AppointmentTimePicker
 import com.starxflow.mobile.ui.components.EmptyState
+import com.starxflow.mobile.ui.components.ErrorState
 import com.starxflow.mobile.ui.components.GlassSurface
 import com.starxflow.mobile.ui.components.GlassTier
+import com.starxflow.mobile.ui.components.LoadingState
 import com.starxflow.mobile.ui.components.StarXAvatar
 import com.starxflow.mobile.ui.components.StarXButton
 import com.starxflow.mobile.ui.components.StarXCard
@@ -315,8 +317,14 @@ fun CalendarScreen(
             }
         }
 
-        if (state.error != null) {
-            Text(text = state.error.orEmpty(), color = StarXStatusError, fontSize = 12.sp)
+        state.error?.let { errMsg ->
+            ErrorState(
+                message = errMsg,
+                onRetry = { viewModel.loadAppointments() }
+            )
+        }
+        if (state.isLoading && displayedAppointments.isEmpty()) {
+            LoadingState(message = "Loading scheduled appointments...")
         }
         if (displayedAppointments.isEmpty() && state.error == null && !state.isLoading) {
             EmptyState(

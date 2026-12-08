@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 
 import { useOnboardingStore } from '../../store/onboardingStore';
 import { useAuthStore } from '../../store/authStore';
@@ -9,13 +9,16 @@ import { SetupHeader } from '../../components/setup/SetupHeader';
 import { SetupChecklist } from '../../components/setup/SetupChecklist';
 import { Loader2 } from 'lucide-react';
 
-export default function SetupLayout({ children }: { children: React.ReactNode }) {
+function SetupLayoutContent({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const location = usePathname();
+  const searchParams = useSearchParams();
+  const reopenMode = searchParams?.get('reopen') === '1';
   const { isLoggedIn, isLoading: authLoading, user } = useAuthStore();
   const { isComplete, isFetching, fetchOnboarding, currentStep, steps } = useOnboardingStore();
 
   const isChannelConfigRoute =
+    reopenMode ||
     location === '/setup/whatsapp' ||
     location === '/setup/instagram' ||
     location === '/setup/sms';
@@ -123,5 +126,20 @@ export default function SetupLayout({ children }: { children: React.ReactNode })
       </div>
 
     </div>
+  );
+}
+
+export default function SetupLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="flex h-screen w-screen flex-col items-center justify-center bg-canvas text-ink">
+          <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
+          <p className="mt-4 text-xs font-semibold font-mono text-ink-secondary/70 tracking-wider uppercase">Loading Onboarding...</p>
+        </div>
+      }
+    >
+      <SetupLayoutContent>{children}</SetupLayoutContent>
+    </React.Suspense>
   );
 }

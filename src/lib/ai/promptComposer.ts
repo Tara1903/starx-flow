@@ -15,6 +15,12 @@ import { buildComposableRolePrompt } from './prompts';
 import type { AssembledAIContext } from './contextAssembler';
 import type { AgentRole } from './types';
 import { formatIndustryIntelligencePromptLayer } from '../industries/templates';
+import {
+  formatPersonalityPromptBlock,
+  resolveEffectivePersonality,
+  type AIPersonalityConfig,
+  type ResolvedAIPersonality,
+} from './personality';
 
 export interface ComposedPromptLayers {
   layer1Platform: string;
@@ -25,6 +31,7 @@ export interface ComposedPromptLayers {
   layer6CustomInstructions: string;
   layer7RuntimeContext: string;
   fullSystemPrompt: string;
+  resolvedPersonality: ResolvedAIPersonality;
 }
 
 export function sanitizeUntrustedPromptText(input: string | undefined | null, maxLen = 4000): string {
@@ -42,6 +49,13 @@ export function composeSevenLayerSystemPrompt(params: {
   assembled: AssembledAIContext;
   customSystemPrompt?: string;
   customInstructions?: string;
+  workflowTone?: string;
+  agentTone?: string;
+  agentPersonality?: AIPersonalityConfig;
+  agentSupportedLanguages?: string[];
+  runtimePersonality?: AIPersonalityConfig;
+  languageOverride?: string;
+  customerMessage?: string;
   customerName?: string;
   customerPhone?: string;
   customerEmail?: string;
@@ -158,19 +172,34 @@ export function composeSevenLayerSystemPrompt(params: {
       ? `[LAYER 5 — CUSTOMER KNOWLEDGE BASE & CATALOG]:\n${kbSections.join('\n\n')}`
       : `[LAYER 5 — CUSTOMER KNOWLEDGE BASE & CATALOG]:\nNo matching Knowledge Base documents retrieved for this query. Do not invent business-specific facts.`;
 
-  // Layer 6 — Custom Business Instructions (preferences, style, language within Layer 1 boundaries)
-  const directiveText = sanitizeUntrustedPromptText(
-    params.customInstructions || businessProfile.customInstructions,
-    2000
+  // Layer 6 — Custom Business Instructions (personality, language, preferences within Layer 1 boundaries)
+  const workspaceCustomText = sanitizeUntrustedPromptText(businessProfile.customInstructions, 1200);
+  const runtimeCustomText = sanitizeUntrustedPromptText(params.customInstructions, 1200);
+  const combinedDirectives =
+    workspaceCustomText && runtimeCustomText && workspaceCustomText !== runtimeCustomText
+      ? `Workspace Instructions:\n${workspaceCustomText}\n\nActive Workflow / Turn Directives:\n${runtimeCustomText}`
+      : runtimeCustomText || workspaceCustomText;
+
+  const resolvedPersonality = resolveEffectivePersonality({
+    workspaceConfig: businessProfile.personalityConfig,
+    workspaceSupportedLanguages: businessProfile.supportedLanguages,
+    workflowTone: params.workflowTone,
+    agentTone: params.agentTone,
+    agentConfig: params.agentPersonality,
+    agentSupportedLanguages: params.agentSupportedLanguages,
+    overrideTone: params.runtimePersonality?.tone || (params.tone !== 'Friendly' && params.tone !== 'Professional' ? params.tone : params.tone),
+    overrideLanguage: params.languageOverride,
+    customerMessage: params.customerMessage,
+  });
+
+  const personalityBlock = sanitizeUntrustedPromptText(
+    formatPersonalityPromptBlock(resolvedPersonality),
+    1800
   );
-  const langList =
-    businessProfile.supportedLanguages && businessProfile.supportedLanguages.length > 0
-      ? businessProfile.supportedLanguages.join(', ')
-      : 'en';
-  const layer6CustomInstructions = `[LAYER 6 — CUSTOM BUSINESS INSTRUCTIONS & PREFERENCES]:
-PREFERRED TONE: ${params.tone}
-SUPPORTED LANGUAGES: ${langList} (Always reply in the customer's latest language)
-${directiveText ? `AUTHORIZED WORKSPACE PREFERENCES:\n${directiveText}` : 'No additional custom instructions set; follow tone and industry defaults.'}`;
+
+  const layer6CustomInstructions = `[LAYER 6 — PERSONALITY, LANGUAGE & CUSTOM BUSINESS INSTRUCTIONS]:
+${personalityBlock}
+${combinedDirectives ? `AUTHORIZED WORKSPACE PREFERENCES:\n${combinedDirectives}` : 'No additional custom instructions set; follow personality, language, and industry defaults.'}`;
 
   // Layer 7 — Runtime Context (time, channel, customer CRM dossier, active workflows)
   const runtimeLines: string[] = [
@@ -261,5 +290,6 @@ ${directiveText ? `AUTHORIZED WORKSPACE PREFERENCES:\n${directiveText}` : 'No ad
     layer6CustomInstructions,
     layer7RuntimeContext,
     fullSystemPrompt: fleetMode ? fullSystemPrompt.slice(0, 14000) : fullSystemPrompt,
+    resolvedPersonality,
   };
 }

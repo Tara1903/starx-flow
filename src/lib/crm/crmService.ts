@@ -217,6 +217,21 @@ export class CrmService {
         console.warn('[CrmService] recordActivity failed:', error.message);
         return null;
       }
+
+      if (['call', 'email', 'whatsapp', 'instagram', 'booking', 'sequence'].includes(params.activityType)) {
+        const nowIso = new Date().toISOString();
+        await supabaseAdmin
+          .from('leads')
+          .update({
+            last_contact_at: nowIso,
+            last_meaningful_activity_at: nowIso,
+            updated_at: nowIso,
+          })
+          .eq('id', params.leadId)
+          .eq('organization_id', params.organizationId)
+          .then(undefined, () => {});
+      }
+
       return data as CrmActivity;
     } catch {
       return null;
@@ -287,11 +302,13 @@ export class CrmService {
         conversationsCount: params.event === 'inbound_message' ? 1 : 0,
       });
 
+      const nowIso = new Date().toISOString();
       const updates: Record<string, any> = {
         status: targetStatus,
         score: Math.max(lead.score || 0, nextScore),
-        last_contact_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
+        last_contact_at: nowIso,
+        last_meaningful_activity_at: nowIso,
+        updated_at: nowIso,
       };
       if (defaultPipeline) updates.pipeline_id = lead.pipeline_id || defaultPipeline.id;
       if (targetStage) updates.stage_id = targetStage.id;
@@ -411,7 +428,9 @@ export class CrmService {
         .limit(500),
     ]);
 
-    const allLeads = (rawLeads || []) as Lead[];
+    const allLeads = ((rawLeads || []) as Lead[]).filter(
+      (l) => !Array.isArray(l.tags) || !l.tags.includes('merged-archive')
+    );
     const leadMap = new Map(allLeads.map((l) => [l.id, l]));
 
     const allDeals = ((rawDeals || []) as CrmDeal[]).map((d) => ({

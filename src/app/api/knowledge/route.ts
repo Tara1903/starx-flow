@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
 
     const baseQuery = supabaseAdmin
       .from('knowledge_documents')
-      .select('id, user_id, organization_id, title, document_type, source_url, content, chunks_count, status, created_at, updated_at')
+      .select('id, user_id, organization_id, title, document_type, source_url, content, chunks_count, status, metadata, created_at, updated_at')
       .order('created_at', { ascending: false });
 
     const { data: docs, error } = scope

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { MessageCircle, MessageSquare, Phone, Instagram, Globe, Mail, Search } from "lucide-react";
 import { useDashboardStore, type ConversationThread } from "../../store/dashboardStore";
+import { EmptyState } from "../ui";
 import {
   CONSOLE_INPUT,
   CONSOLE_BADGE_WARN,
@@ -39,7 +40,7 @@ export function ConversationList() {
       case "active":
         return "bg-selected";
       case "needs_attention":
-        return "bg-amber-400";
+        return "bg-state-warning";
       case "resolved":
         return "bg-ink-muted";
       default:
@@ -75,18 +76,18 @@ export function ConversationList() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search conversations"
-            className={cn(CONSOLE_INPUT, "w-full h-9 pl-9 pr-3 text-xs")}
+            className={cn(CONSOLE_INPUT, "w-full h-10 md:h-9 pl-9 pr-3 text-base md:text-xs")}
           />
         </div>
 
-        <div className="flex flex-wrap gap-1 bg-canvas border border-divider rounded-lg p-1 text-[11px]">
+        <div className="flex flex-nowrap md:flex-wrap gap-1 bg-canvas border border-divider rounded-lg p-1 text-[11px] overflow-x-auto scrollbar-none">
           {(["All", "WhatsApp", "Instagram", "Messenger", "SMS", "Email", "Web"] as const).map((opt) => (
             <button
               type="button"
               key={opt}
               onClick={() => setFilter(opt)}
               className={cn(
-                "py-1 px-2 rounded-md font-medium transition-colors text-center cursor-pointer truncate",
+                "py-1.5 md:py-1 px-2.5 md:px-2 rounded-md font-medium transition-colors text-center cursor-pointer whitespace-nowrap shrink-0",
                 filter === opt
                   ? "bg-raised text-ink"
                   : "text-ink-muted hover:text-ink"
@@ -100,8 +101,13 @@ export function ConversationList() {
 
       <div className="flex-1 overflow-y-auto console-scroll divide-y divide-divider">
         {filteredThreads.length === 0 ? (
-          <div className="p-8 text-center text-xs text-ink-muted">
-            No conversations match your filter
+          <div className="p-4">
+            <EmptyState
+              icon={<MessageSquare className="w-5 h-5" strokeWidth={1.65} />}
+              title="No matching conversations"
+              description="Inbound Web Chat, Email, and customer messages will appear here."
+              className="py-6"
+            />
           </div>
         ) : (
           filteredThreads.map((thread) => {

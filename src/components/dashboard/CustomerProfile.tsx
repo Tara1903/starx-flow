@@ -10,13 +10,17 @@ import {
   MessageCircle,
   Instagram,
   Globe,
+  Sparkles,
+  RefreshCw,
 } from "lucide-react";
 import { type ConversationThread } from "../../store/dashboardStore";
 import { useAuthStore } from "../../store/authStore";
 import { crmFetch } from "../../lib/crm/crmApi";
+import type { ConversationSummaryPayload } from "../../lib/inbox/conversationIntelligence";
 import {
   CONSOLE_SUBCARD,
   CONSOLE_INPUT,
+  CONSOLE_BADGE_INFO,
   CONSOLE_BADGE_LIVE,
   CONSOLE_BADGE_WARN,
   CONSOLE_BADGE_MUTED,
@@ -60,6 +64,43 @@ export function CustomerProfile({ thread }: CustomerProfileProps) {
   const [leadStatus, setLeadStatus] = useState<string>(lead.status || "new");
   const [isMerging, setIsMerging] = useState(false);
   const [mergeSuccess, setMergeSuccess] = useState<string | null>(null);
+  const [threadSummary, setThreadSummary] = useState<ConversationSummaryPayload | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(false);
+
+  useEffect(() => {
+    if (!thread.id) return;
+    let active = true;
+    setSummaryLoading(true);
+    crmFetch<{ success: boolean; summary?: ConversationSummaryPayload }>(
+      `/api/conversations/${thread.id}/summary`,
+      { cache: "no-store" }
+    )
+      .then((res) => {
+        if (active && res.ok && res.data?.summary) {
+          setThreadSummary(res.data.summary);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setSummaryLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [thread.id, thread.messages?.length]);
+
+  const handleRefreshSummary = async () => {
+    if (!thread.id || summaryLoading) return;
+    setSummaryLoading(true);
+    const res = await crmFetch<{ success: boolean; summary?: ConversationSummaryPayload }>(
+      `/api/conversations/${thread.id}/summary`,
+      { method: "POST", body: JSON.stringify({ forceRefresh: true }) }
+    );
+    if (res.ok && res.data?.summary) {
+      setThreadSummary(res.data.summary);
+    }
+    setSummaryLoading(false);
+  };
 
   useEffect(() => {
     setLeadStatus(lead.status || "new");
@@ -257,12 +298,55 @@ export function CustomerProfile({ thread }: CustomerProfileProps) {
           </select>
         </div>
 
-        <div className="space-y-2 pt-4 border-t border-divider">
-          <h4 className="text-xs font-medium text-ink-muted">Thread summary</h4>
-          <div className={cn(CONSOLE_SUBCARD, "p-3 flex items-center justify-between text-xs")}>
-            <span className="text-ink-secondary">Messages</span>
-            <span className="font-medium text-ink">{thread.messages?.length || 0}</span>
+        <div className="space-y-2.5 pt-4 border-t border-divider">
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="text-xs font-medium text-ink-muted flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-action-hover" />
+              <span>AI conversation summary</span>
+            </h4>
+            <button
+              type="button"
+              onClick={() => void handleRefreshSummary()}
+              disabled={summaryLoading}
+              aria-label="Refresh conversation summary"
+              className="text-ink-muted hover:text-ink cursor-pointer disabled:opacity-45"
+            >
+              <RefreshCw className={cn("w-3 h-3", summaryLoading && "animate-spin")} />
+            </button>
           </div>
+
+          {threadSummary ? (
+            <div className={cn(CONSOLE_SUBCARD, "p-3 space-y-2 text-xs")}>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className={CONSOLE_BADGE_INFO}>{threadSummary.customerIntent}</span>
+                <span
+                  className={
+                    threadSummary.sentiment === "negative"
+                      ? CONSOLE_BADGE_WARN
+                      : threadSummary.sentiment === "positive"
+                        ? CONSOLE_BADGE_LIVE
+                        : CONSOLE_BADGE_MUTED
+                  }
+                >
+                  {threadSummary.sentiment}
+                </span>
+                <span className="text-[10px] text-ink-muted font-mono">
+                  {threadSummary.language.toUpperCase()} · {thread.messages?.length || 0} msgs
+                </span>
+              </div>
+              <p className="text-ink-secondary leading-relaxed select-text">{threadSummary.summary}</p>
+              {threadSummary.nextBestAction && (
+                <p className="text-[11px] text-action-hover pt-1 border-t border-divider/60">
+                  Next: {threadSummary.nextBestAction}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className={cn(CONSOLE_SUBCARD, "p-3 flex items-center justify-between text-xs")}>
+              <span className="text-ink-secondary">Messages</span>
+              <span className="font-medium text-ink">{thread.messages?.length || 0}</span>
+            </div>
+          )}
         </div>
       </div>
     </div>

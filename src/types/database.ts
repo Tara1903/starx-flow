@@ -76,6 +76,9 @@ export interface Lead {
   next_follow_up_at?: string | null;
   idempotency_key?: string | null;
   last_contact_at: string | null;
+  last_meaningful_activity_at?: string | null;
+  stale_snoozed_until?: string | null;
+  outreach_opt_out?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -92,6 +95,9 @@ export interface Conversation {
   status: 'active' | 'needs_attention' | 'resolved' | 'snoozed';
   control_mode?: 'ai' | 'human';
   handoff_reason?: string | null;
+  ai_summary?: string | null;
+  ai_summary_metadata?: Record<string, any> | null;
+  summary_updated_at?: string | null;
   unread_count: number;
   assigned_to?: string | null;
   metadata?: Record<string, any>;

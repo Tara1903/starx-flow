@@ -1,42 +1,53 @@
 "use client";
 
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
 import { ShieldCheck, AlertTriangle, Info, ArrowRight, X } from "lucide-react";
-import { useOnboardingStore } from "../../store/onboardingStore";
 import { useDashboardStore } from "../../store/dashboardStore";
+import { crmFetch } from "../../lib/crm/crmApi";
+import type { SmartChecklistState } from "../../lib/onboarding/smartChecklistService";
+import type { KnowledgeCompletenessReport } from "../../lib/industries/types";
 import { CONSOLE_PANEL } from "../../lib/consoleSurface";
 import { cn } from "../../lib/utils";
 
 export function DashboardNotifications() {
-  const router = useRouter();
   const setActiveSection = useDashboardStore((s) => s.setActiveSection);
 
-  const { isComplete, steps, currentStep, completedSteps } = useOnboardingStore();
+  const [checklist, setChecklist] = useState<SmartChecklistState | null>(null);
+  const [completeness, setCompleteness] = useState<KnowledgeCompletenessReport | null>(null);
+  const [openGapsCount, setOpenGapsCount] = useState(0);
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
-  const isSetupFullyDone = isComplete && completedSteps.length === steps.length;
-  const showOnboarding = !isSetupFullyDone && !onboardingDismissed;
+  const [kbDismissed, setKbDismissed] = useState(false);
+  const [gapsDismissed, setGapsDismissed] = useState(false);
 
-  const completedCount = completedSteps.length;
-  const totalCount = steps.length || 7;
-  const percent = Math.round((completedCount / totalCount) * 100);
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      crmFetch<{ success: boolean; checklist?: SmartChecklistState }>("/api/onboarding/checklist", { cache: "no-store" }),
+      crmFetch<{ success: boolean; completeness?: KnowledgeCompletenessReport }>("/api/industries/intelligence", { cache: "no-store" }),
+      crmFetch<{ success: boolean; openCount?: number }>("/api/knowledge/gaps?status=open", { cache: "no-store" }),
+    ])
+      .then(([chk, intel, gap]) => {
+        if (!active) return;
+        if (chk.ok && chk.data?.checklist) setChecklist(chk.data.checklist);
+        if (intel.ok && intel.data?.completeness) setCompleteness(intel.data.completeness);
+        if (gap.ok && typeof gap.data?.openCount === "number") setOpenGapsCount(gap.data.openCount);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  const handleResumeOnboarding = () => {
-    const activeStep = steps.find((s) => s.id === currentStep) || steps[0];
-    if (activeStep?.route) {
-      router.push(activeStep.route);
-    } else {
-      router.push("/setup");
-    }
-  };
+  const showOnboarding = Boolean(
+    checklist && !checklist.checklistDismissed && !checklist.isAllDone && !onboardingDismissed
+  );
+  const showKnowledgeCard = Boolean(completeness && !kbDismissed);
+  const showGapCard = openGapsCount > 0 && !gapsDismissed;
 
-  const nudges = useDashboardStore((s) => s.smartNudges);
-  const dismissNudge = useDashboardStore((s) => s.dismissNudge);
-
-  const instagramNudge = nudges.find((n) => n.id === "ndg-1" || n.ctaSection === "channels");
-  const aiNudge = nudges.find((n) => n.id === "ndg-2" || n.ctaSection === "playground");
-
-  const activeCount = 1 + (showOnboarding ? 1 : 0) + (instagramNudge ? 1 : 0) + (aiNudge ? 1 : 0);
+  const percent = checklist?.progressPercent ?? 0;
+  const completedCount = checklist?.completedCount ?? 0;
+  const totalCount = checklist?.totalSteps ?? 0;
+  const activeCount = 1 + (showOnboarding ? 1 : 0) + (showKnowledgeCard ? 1 : 0) + (showGapCard ? 1 : 0);
 
   const gridClass =
     activeCount >= 4
@@ -48,23 +59,23 @@ export function DashboardNotifications() {
           : "grid-cols-1";
 
   return (
-    <div className={cn("grid gap-3 select-none tabular-nums", gridClass)}>
+    <div className={cn("flex flex-nowrap overflow-x-auto snap-x snap-mandatory gap-3 pb-1 scrollbar-none sm:grid select-none tabular-nums", gridClass)}>
       {/* Security & credentials */}
-      <div className={cn(CONSOLE_PANEL, "p-4 flex flex-col justify-between min-h-[104px]")}>
+      <div className={cn(CONSOLE_PANEL, "min-w-[245px] max-w-[82vw] shrink-0 snap-start sm:min-w-0 sm:max-w-none p-3.5 sm:p-4 flex flex-col justify-between min-h-[96px] sm:min-h-[104px]")}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <ShieldCheck className="w-4 h-4 text-selected flex-shrink-0" strokeWidth={1.65} />
-            <h2 className="text-xs font-medium text-ink truncate">Credentials guard</h2>
+            <h2 className="text-xs font-medium text-ink truncate">Workspace isolation</h2>
           </div>
           <span className="w-1.5 h-1.5 rounded-full bg-selected flex-shrink-0" aria-hidden="true" />
         </div>
 
         <p className="text-xs text-ink-secondary my-2 line-clamp-1">
-          Tenant row security and keys active
+          Tenant row security and channel guards active
         </p>
 
         <div className="flex items-center justify-between pt-2 border-t border-divider text-xs">
-          <span className="text-selected">Operational</span>
+          <span className="text-selected">Protected</span>
           <button
             type="button"
             onClick={() => setActiveSection("settings")}
@@ -76,9 +87,9 @@ export function DashboardNotifications() {
         </div>
       </div>
 
-      {/* Onboarding */}
-      {showOnboarding && (
-        <div className={cn(CONSOLE_PANEL, "p-4 flex flex-col justify-between min-h-[104px]")}>
+      {/* Derived Smart Setup Progress */}
+      {showOnboarding && checklist && (
+        <div className={cn(CONSOLE_PANEL, "min-w-[245px] max-w-[82vw] shrink-0 snap-start sm:min-w-0 sm:max-w-none p-3.5 sm:p-4 flex flex-col justify-between min-h-[96px] sm:min-h-[104px]")}>
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <AlertTriangle className="w-4 h-4 text-amber-300 flex-shrink-0" strokeWidth={1.65} />
@@ -90,14 +101,14 @@ export function DashboardNotifications() {
               type="button"
               onClick={() => setOnboardingDismissed(true)}
               className="text-ink-muted hover:text-ink p-0.5 rounded transition-colors cursor-pointer"
-              aria-label="Dismiss onboarding alert"
+              aria-label="Hide setup summary card"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
 
           <p className="text-xs text-ink-secondary my-2 line-clamp-1">
-            {completedCount} of {totalCount} steps complete
+            {completedCount} of {totalCount} steps verified
           </p>
 
           <div className="flex items-center justify-between gap-3 pt-2 border-t border-divider">
@@ -109,82 +120,84 @@ export function DashboardNotifications() {
             </div>
             <button
               type="button"
-              onClick={handleResumeOnboarding}
+              onClick={() => setActiveSection((checklist.steps.find((s) => s.status === "pending")?.targetSection as any) || "settings")}
               className="inline-flex items-center gap-1 text-xs text-amber-300 hover:underline cursor-pointer font-medium"
             >
-              <span>Resume</span>
+              <span>Continue</span>
               <ArrowRight className="w-3 h-3" />
             </button>
           </div>
         </div>
       )}
 
-      {/* Instagram nudge */}
-      {instagramNudge && (
-        <div className={cn(CONSOLE_PANEL, "p-4 flex flex-col justify-between min-h-[104px]")}>
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <AlertTriangle className="w-4 h-4 text-amber-300 flex-shrink-0" strokeWidth={1.65} />
-              <h2 className="text-xs font-medium text-ink truncate">Instagram DM</h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => dismissNudge(instagramNudge.id)}
-              className="text-ink-muted hover:text-ink p-0.5 rounded transition-colors cursor-pointer"
-              aria-label="Dismiss Instagram notification"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <p className="text-xs text-ink-secondary my-2 line-clamp-1">
-            Connect account to automate DM replies
-          </p>
-
-          <div className="flex items-center justify-between pt-2 border-t border-divider text-xs">
-            <span className="text-ink-muted">Disconnected</span>
-            <button
-              type="button"
-              onClick={() => setActiveSection(instagramNudge.ctaSection)}
-              className="inline-flex items-center gap-1 text-ink hover:text-selected transition-colors cursor-pointer font-medium"
-            >
-              <span>Connect</span>
-              <ArrowRight className="w-3 h-3" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* AI accuracy nudge */}
-      {aiNudge && (
-        <div className={cn(CONSOLE_PANEL, "p-4 flex flex-col justify-between min-h-[104px]")}>
+      {/* Real Knowledge Foundation Status */}
+      {showKnowledgeCard && completeness && (
+        <div className={cn(CONSOLE_PANEL, "min-w-[245px] max-w-[82vw] shrink-0 snap-start sm:min-w-0 sm:max-w-none p-3.5 sm:p-4 flex flex-col justify-between min-h-[96px] sm:min-h-[104px]")}>
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <Info className="w-4 h-4 text-sky-300 flex-shrink-0" strokeWidth={1.65} />
-              <h2 className="text-xs font-medium text-ink truncate">Knowledge coverage</h2>
+              <h2 className="text-xs font-medium text-ink truncate">Knowledge foundation</h2>
             </div>
             <button
               type="button"
-              onClick={() => dismissNudge(aiNudge.id)}
+              onClick={() => setKbDismissed(true)}
               className="text-ink-muted hover:text-ink p-0.5 rounded transition-colors cursor-pointer"
-              aria-label="Dismiss AI model notification"
+              aria-label="Dismiss knowledge foundation card"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
 
           <p className="text-xs text-ink-secondary my-2 line-clamp-1">
-            Add business FAQs to improve reply precision
+            {completeness.status.knowledgeDocsCount} KB doc(s) · {completeness.industryLabel}
           </p>
 
           <div className="flex items-center justify-between pt-2 border-t border-divider text-xs">
-            <span className="text-sky-300">98.2% evaluated</span>
+            <span className="text-sky-300">
+              {completeness.completedChecks}/{completeness.totalChecks} checks ready
+            </span>
             <button
               type="button"
-              onClick={() => setActiveSection(aiNudge.ctaSection)}
+              onClick={() => setActiveSection("knowledge")}
               className="inline-flex items-center gap-1 text-ink hover:text-selected transition-colors cursor-pointer font-medium"
             >
-              <span>Train</span>
+              <span>Manage KB</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Real Unanswered Knowledge Gaps Alert */}
+      {showGapCard && (
+        <div className={cn(CONSOLE_PANEL, "min-w-[245px] max-w-[82vw] shrink-0 snap-start sm:min-w-0 sm:max-w-none p-3.5 sm:p-4 flex flex-col justify-between min-h-[96px] sm:min-h-[104px]")}>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertTriangle className="w-4 h-4 text-amber-300 flex-shrink-0" strokeWidth={1.65} />
+              <h2 className="text-xs font-medium text-ink truncate">Detected knowledge gaps</h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setGapsDismissed(true)}
+              className="text-ink-muted hover:text-ink p-0.5 rounded transition-colors cursor-pointer"
+              aria-label="Dismiss knowledge gap alert"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <p className="text-xs text-ink-secondary my-2 line-clamp-1">
+            {openGapsCount} customer question topic{openGapsCount === 1 ? "" : "s"} need verified facts
+          </p>
+
+          <div className="flex items-center justify-between pt-2 border-t border-divider text-xs">
+            <span className="text-amber-300">{openGapsCount} open</span>
+            <button
+              type="button"
+              onClick={() => setActiveSection("knowledge")}
+              className="inline-flex items-center gap-1 text-ink hover:text-selected transition-colors cursor-pointer font-medium"
+            >
+              <span>Resolve</span>
               <ArrowRight className="w-3 h-3" />
             </button>
           </div>

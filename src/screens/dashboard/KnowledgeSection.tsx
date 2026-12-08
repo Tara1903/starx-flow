@@ -15,6 +15,9 @@ import {
   CheckCircle2,
   AlertCircle,
   Sparkles,
+  Globe,
+  HelpCircle,
+  Check,
 } from "lucide-react";
 import { useKnowledgeStore } from "../../store/knowledgeStore";
 import { crmFetch } from "../../lib/crm/crmApi";
@@ -22,6 +25,8 @@ import type {
   EffectiveIndustryIntelligence,
   KnowledgeCompletenessReport,
 } from "../../lib/industries/types";
+import type { WebsiteExtractionPreview } from "../../lib/rag/websiteExtractor";
+import type { KnowledgeGapRecord } from "../../lib/ai/knowledgeGapService";
 import { formatEuropeanDate } from "../../lib/locale";
 import {
   CONSOLE_PANEL,
@@ -29,9 +34,12 @@ import {
   CONSOLE_INPUT,
   CONSOLE_BTN_PRIMARY,
   CONSOLE_BTN_SECONDARY,
+  CONSOLE_BTN_GHOST,
   CONSOLE_HEADING,
   CONSOLE_SECTION_TITLE,
   CONSOLE_BADGE_LIVE,
+  CONSOLE_BADGE_INFO,
+  CONSOLE_BADGE_WARN,
   CONSOLE_BADGE_MUTED,
 } from "../../lib/consoleSurface";
 import { cn } from "../../lib/utils";
@@ -58,6 +66,43 @@ export function KnowledgeSection() {
   const [industryIntel, setIndustryIntel] = useState<EffectiveIndustryIntelligence | null>(null);
   const [completeness, setCompleteness] = useState<KnowledgeCompletenessReport | null>(null);
 
+  // Website extraction review state (Upgrade 06)
+  const [extractModalOpen, setExtractModalOpen] = useState(false);
+  const [extractUrl, setExtractUrl] = useState("");
+  const [extractBusy, setExtractBusy] = useState(false);
+  const [extractError, setExtractError] = useState<string | null>(null);
+  const [extractPreview, setExtractPreview] = useState<WebsiteExtractionPreview | null>(null);
+  const [selectedDraftIds, setSelectedDraftIds] = useState<string[]>([]);
+  const [editedDrafts, setEditedDrafts] = useState<Record<string, { title: string; content: string }>>({});
+  const [applyProfileHints, setApplyProfileHints] = useState(true);
+  const [commitBusy, setCommitBusy] = useState(false);
+  const [extractSuccessMsg, setExtractSuccessMsg] = useState<string | null>(null);
+
+  // Detected knowledge gaps state (Upgrade 07)
+  const [gaps, setGaps] = useState<KnowledgeGapRecord[]>([]);
+  const [gapsFilter, setGapsFilter] = useState<"open" | "resolved" | "all">("open");
+  const [gapsLoading, setGapsLoading] = useState(false);
+  const [resolvingGap, setResolvingGap] = useState<KnowledgeGapRecord | null>(null);
+  const [gapKbTitle, setGapKbTitle] = useState("");
+  const [gapKbContent, setGapKbContent] = useState("");
+  const [gapActionBusy, setGapActionBusy] = useState(false);
+  const [gapError, setGapError] = useState<string | null>(null);
+
+  const loadGaps = (status: "open" | "resolved" | "all" = gapsFilter) => {
+    setGapsLoading(true);
+    crmFetch<{ success: boolean; gaps?: KnowledgeGapRecord[] }>(
+      `/api/knowledge/gaps?status=${encodeURIComponent(status)}`,
+      { cache: "no-store" }
+    )
+      .then((res) => {
+        if (res.ok && res.data?.success && Array.isArray(res.data.gaps)) {
+          setGaps(res.data.gaps);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setGapsLoading(false));
+  };
+
   const loadIndustryGuidance = () => {
     crmFetch<{
       success: boolean;
@@ -76,7 +121,120 @@ export function KnowledgeSection() {
   useEffect(() => {
     fetchDocuments();
     loadIndustryGuidance();
+    loadGaps("open");
   }, [fetchDocuments]);
+
+  const handlePreviewWebsiteExtract = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!extractUrl.trim() || extractBusy) return;
+    setExtractBusy(true);
+    setExtractError(null);
+    setExtractSuccessMsg(null);
+    const res = await crmFetch<{ success: boolean; preview?: WebsiteExtractionPreview }>(
+      "/api/knowledge/extract-website",
+      {
+        method: "POST",
+        body: JSON.stringify({ action: "preview", url: extractUrl.trim(), maxPages: 5 }),
+      }
+    );
+    setExtractBusy(false);
+    if (!res.ok || !res.data?.preview) {
+      setExtractError(res.error || "Could not extract website content. Please verify the public URL.");
+      return;
+    }
+    const p = res.data.preview;
+    setExtractPreview(p);
+    setSelectedDraftIds(p.drafts.filter((d) => d.selectedByDefault).map((d) => d.id));
+    const initialEdits: Record<string, { title: string; content: string }> = {};
+    for (const d of p.drafts) {
+      initialEdits[d.id] = { title: d.title, content: d.content };
+    }
+    setEditedDrafts(initialEdits);
+  };
+
+  const handleCommitWebsiteDrafts = async () => {
+    if (!extractPreview || commitBusy) return;
+    const chosen = extractPreview.drafts.filter((d) => selectedDraftIds.includes(d.id));
+    if (chosen.length === 0) {
+      setExtractError("Select at least one extracted section to import.");
+      return;
+    }
+    setCommitBusy(true);
+    setExtractError(null);
+    const res = await crmFetch<{ success: boolean; ingestedCount?: number }>(
+      "/api/knowledge/extract-website",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          action: "commit",
+          rootUrl: extractPreview.rootUrl,
+          drafts: chosen.map((d) => ({
+            title: (editedDrafts[d.id]?.title || d.title).trim(),
+            documentType: d.documentType,
+            sourceUrl: d.sourceUrl,
+            content: (editedDrafts[d.id]?.content || d.content).trim(),
+            category: d.category,
+          })),
+          applyProfileUpdates: applyProfileHints,
+          profileUpdates: applyProfileHints
+            ? {
+                description: extractPreview.profileHints.description,
+                contactEmail: extractPreview.profileHints.contactEmail,
+                contactPhone: extractPreview.profileHints.contactPhone,
+                faqs: extractPreview.profileHints.faqs,
+              }
+            : undefined,
+        }),
+      }
+    );
+    setCommitBusy(false);
+    if (!res.ok) {
+      setExtractError(res.error || "Failed to import extracted website drafts.");
+      return;
+    }
+    setExtractSuccessMsg(
+      `Imported ${res.data?.ingestedCount || chosen.length} reviewed knowledge source(s) from ${extractPreview.rootUrl}.`
+    );
+    setExtractPreview(null);
+    setExtractModalOpen(false);
+    setExtractUrl("");
+    await fetchDocuments();
+    loadIndustryGuidance();
+  };
+
+  const handleResolveGap = async (
+    gap: KnowledgeGapRecord,
+    action: "resolve_with_kb" | "resolve_manual" | "dismiss" | "reopen"
+  ) => {
+    if (gapActionBusy) return;
+    setGapActionBusy(true);
+    setGapError(null);
+    const res = await crmFetch<{ success: boolean }>("/api/knowledge/gaps", {
+      method: "PATCH",
+      body: JSON.stringify({
+        gapId: gap.id,
+        action,
+        ...(action === "resolve_with_kb"
+          ? {
+              kbTitle: gapKbTitle.trim() || gap.topicLabel,
+              kbDocumentType: "faq",
+              kbContent: gapKbContent.trim(),
+            }
+          : {}),
+      }),
+    });
+    setGapActionBusy(false);
+    if (!res.ok) {
+      setGapError(res.error || "Could not update knowledge gap.");
+      return;
+    }
+    setResolvingGap(null);
+    setGapKbTitle("");
+    setGapKbContent("");
+    loadGaps(gapsFilter);
+    await fetchDocuments();
+    loadIndustryGuidance();
+  };
 
   const filteredDocs = documents.filter(
     (d) =>
@@ -152,15 +310,44 @@ export function KnowledgeSection() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsModalOpen(true)}
-          className={CONSOLE_BTN_PRIMARY}
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Add Document / FAQ</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setExtractError(null);
+              setExtractModalOpen(true);
+            }}
+            className={CONSOLE_BTN_SECONDARY}
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span>Extract Website</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            className={CONSOLE_BTN_PRIMARY}
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Document / FAQ</span>
+          </button>
+        </div>
       </div>
+
+      {extractSuccessMsg && (
+        <div
+          role="status"
+          className="rounded-xl border border-selected/30 bg-selected/10 px-4 py-3 text-xs text-selected flex items-center justify-between gap-3"
+        >
+          <span>{extractSuccessMsg}</span>
+          <button
+            type="button"
+            onClick={() => setExtractSuccessMsg(null)}
+            className="text-current opacity-80 hover:opacity-100 cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className={CONSOLE_PANEL}>
@@ -253,17 +440,21 @@ export function KnowledgeSection() {
                 onClick={() => {
                   setTitle(rec.label);
                   setDocType(rec.documentType);
-                  setContent("");
+                  setContent(rec.examplePrompt || "");
                   setIsModalOpen(true);
                 }}
                 className={cn(
                   CONSOLE_SUBCARD,
-                  "p-3 text-left hover:border-action-hover/40 transition-colors cursor-pointer space-y-1"
+                  "p-3 text-left hover:border-action-hover/40 transition-colors cursor-pointer space-y-1.5"
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-ink">{rec.label}</span>
-                  <Plus className="w-3.5 h-3.5 text-action-hover shrink-0" />
+                  <span className="text-xs font-medium text-ink truncate">{rec.label}</span>
+                  {rec.covered ? (
+                    <span className={CONSOLE_BADGE_LIVE}>Covered</span>
+                  ) : (
+                    <Plus className="w-3.5 h-3.5 text-action-hover shrink-0" />
+                  )}
                 </div>
                 <p className="text-[11px] text-ink-muted leading-snug">{rec.description}</p>
               </button>
@@ -275,6 +466,119 @@ export function KnowledgeSection() {
           </p>
         </div>
       )}
+
+      {/* Detected AI Knowledge Gaps (Upgrade 07) */}
+      <div className={cn(CONSOLE_PANEL, "space-y-3")}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-divider pb-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <HelpCircle className="w-4 h-4 text-amber-300" />
+              <h2 className={CONSOLE_SECTION_TITLE}>Detected knowledge gaps</h2>
+              {gaps.filter((g) => g.status === "open").length > 0 && (
+                <span className={CONSOLE_BADGE_WARN}>
+                  {gaps.filter((g) => g.status === "open").length} open
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-ink-muted mt-0.5">
+              Recurring customer questions where the AI lacked sufficient verified business facts
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {(["open", "resolved", "all"] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => {
+                  setGapsFilter(tab);
+                  loadGaps(tab);
+                }}
+                className={cn(
+                  "px-2.5 py-1 rounded-md text-[11px] font-medium capitalize border cursor-pointer transition-colors",
+                  gapsFilter === tab
+                    ? "bg-selected/15 border-selected/35 text-ink"
+                    : "bg-surface border-divider text-ink-muted hover:text-ink"
+                )}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {gapsLoading ? (
+          <p className="text-xs text-ink-muted py-2">Checking detected conversation gaps...</p>
+        ) : gaps.length === 0 ? (
+          <p className="text-xs text-ink-muted py-2">
+            No {gapsFilter === "all" ? "" : `${gapsFilter} `}knowledge gaps flagged yet. As customers ask questions the knowledge base does not cover, grouped topics will appear here.
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {gaps.map((gap) => (
+              <div key={gap.id} className={cn(CONSOLE_SUBCARD, "p-3.5 space-y-2")}>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold text-ink">{gap.topicLabel}</span>
+                      <span className={CONSOLE_BADGE_INFO}>{gap.occurrenceCount}x asked</span>
+                      <span className={CONSOLE_BADGE_MUTED}>{gap.category}</span>
+                      <span className={CONSOLE_BADGE_MUTED}>{gap.channel}</span>
+                      {gap.status === "resolved" && <span className={CONSOLE_BADGE_LIVE}>Resolved</span>}
+                    </div>
+                    <p className="text-xs text-ink-secondary">
+                      Latest question: &ldquo;{gap.latestQuestion}&rdquo;
+                    </p>
+                    {gap.sampleQuestions.length > 1 && (
+                      <p className="text-[11px] text-ink-muted">
+                        Also asked: {gap.sampleQuestions.slice(1, 3).map((q) => `"${q}"`).join(" · ")}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    {gap.status === "open" ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setResolvingGap(gap);
+                            setGapKbTitle(gap.topicLabel);
+                            setGapKbContent(
+                              `Q: ${gap.latestQuestion}\nA: `
+                            );
+                            setGapError(null);
+                          }}
+                          className={cn(CONSOLE_BTN_PRIMARY, "px-2.5 py-1 text-[11px]")}
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>Add answer to KB</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={gapActionBusy}
+                          onClick={() => void handleResolveGap(gap, "dismiss")}
+                          className={cn(CONSOLE_BTN_GHOST, "px-2 py-1 text-[11px]")}
+                        >
+                          Dismiss
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={gapActionBusy}
+                        onClick={() => void handleResolveGap(gap, "reopen")}
+                        className={cn(CONSOLE_BTN_SECONDARY, "px-2.5 py-1 text-[11px]")}
+                      >
+                        Reopen
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-4">
@@ -419,6 +723,213 @@ export function KnowledgeSection() {
           )}
         </div>
       </div>
+
+      {extractModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="rounded-2xl bg-canvas-alt border border-divider/12 w-full max-w-2xl p-6 space-y-4 shadow-[0_24px_64px_rgba(0,0,0,0.75)] max-h-[88vh] flex flex-col">
+            <div className="flex items-center justify-between border-b border-divider pb-3">
+              <div className="flex items-center gap-2">
+                <Globe className="w-4 h-4 text-action-hover" />
+                <h3 className="text-sm font-semibold text-ink">Extract knowledge from your website</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setExtractModalOpen(false)}
+                aria-label="Close website extractor"
+                className="text-ink-muted hover:text-ink cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handlePreviewWebsiteExtract} className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="url"
+                value={extractUrl}
+                onChange={(e) => setExtractUrl(e.target.value)}
+                placeholder="https://yourbusiness.com"
+                required
+                className={cn(CONSOLE_INPUT, "flex-1 px-3.5 py-2 text-xs")}
+              />
+              <button
+                type="submit"
+                disabled={extractBusy}
+                className={CONSOLE_BTN_PRIMARY}
+              >
+                {extractBusy ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Search className="w-3.5 h-3.5" />
+                )}
+                <span>{extractBusy ? "Scanning..." : "Scan pages"}</span>
+              </button>
+            </form>
+
+            {extractError && (
+              <div role="alert" className="rounded-lg border border-state-error/30 bg-state-error/10 p-3 text-xs text-state-error-ink">
+                {extractError}
+              </div>
+            )}
+
+            {extractPreview && (
+              <div className="flex-1 overflow-y-auto console-scroll space-y-3 pr-1">
+                {extractPreview.warnings.map((w, idx) => (
+                  <div key={idx} className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-[11px] text-amber-200">
+                    {w}
+                  </div>
+                ))}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
+                  <span>
+                    Scanned {extractPreview.pagesScanned.length} page(s) · Review &amp; edit drafts before saving
+                  </span>
+                  <span>{selectedDraftIds.length} selected</span>
+                </div>
+
+                {extractPreview.drafts.map((draft) => {
+                  const checked = selectedDraftIds.includes(draft.id);
+                  const current = editedDrafts[draft.id] || { title: draft.title, content: draft.content };
+                  return (
+                    <div key={draft.id} className={cn(CONSOLE_SUBCARD, "p-3 space-y-2")}>
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="flex items-center gap-2 text-xs font-medium text-ink cursor-pointer min-w-0 flex-1">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              setSelectedDraftIds((prev) =>
+                                prev.includes(draft.id) ? prev.filter((id) => id !== draft.id) : [...prev, draft.id]
+                              )
+                            }
+                            className="accent-action-hover shrink-0"
+                          />
+                          <span className={CONSOLE_BADGE_MUTED}>{draft.category}</span>
+                          <span className="truncate">{current.title}</span>
+                        </label>
+                        <span className="text-[10px] text-ink-muted shrink-0">{current.content.length} chars</span>
+                      </div>
+                      {checked && (
+                        <div className="space-y-2 pt-1">
+                          <input
+                            type="text"
+                            value={current.title}
+                            onChange={(e) =>
+                              setEditedDrafts((prev) => ({
+                                ...prev,
+                                [draft.id]: { ...current, title: e.target.value },
+                              }))
+                            }
+                            className={cn(CONSOLE_INPUT, "w-full px-2.5 py-1.5 text-xs")}
+                          />
+                          <textarea
+                            rows={4}
+                            value={current.content}
+                            onChange={(e) =>
+                              setEditedDrafts((prev) => ({
+                                ...prev,
+                                [draft.id]: { ...current, content: e.target.value },
+                              }))
+                            }
+                            className={cn(CONSOLE_INPUT, "w-full p-2.5 text-[11px] console-scroll")}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                <label className="flex items-center gap-2 text-xs text-ink-secondary cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    checked={applyProfileHints}
+                    onChange={(e) => setApplyProfileHints(e.target.checked)}
+                    className="accent-action-hover"
+                  />
+                  <span>Also fill empty Business Profile description/contact &amp; extracted FAQs</span>
+                </label>
+              </div>
+            )}
+
+            {extractPreview && (
+              <div className="border-t border-divider pt-3 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setExtractModalOpen(false)}
+                  className={CONSOLE_BTN_SECONDARY}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={commitBusy || selectedDraftIds.length === 0}
+                  onClick={() => void handleCommitWebsiteDrafts()}
+                  className={CONSOLE_BTN_PRIMARY}
+                >
+                  {commitBusy ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                  <span>Import {selectedDraftIds.length} reviewed source(s)</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {resolvingGap && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="rounded-2xl bg-canvas-alt border border-divider/12 w-full max-w-lg p-6 space-y-4 shadow-[0_24px_64px_rgba(0,0,0,0.75)]">
+            <div className="flex items-center justify-between border-b border-divider pb-3">
+              <h3 className="text-sm font-semibold text-ink">Resolve knowledge gap into FAQ</h3>
+              <button
+                type="button"
+                onClick={() => setResolvingGap(null)}
+                aria-label="Close gap resolution modal"
+                className="text-ink-muted hover:text-ink cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-ink-muted">
+              Customer question ({resolvingGap.occurrenceCount}x): &ldquo;{resolvingGap.latestQuestion}&rdquo;
+            </p>
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block text-ink-secondary font-medium mb-1">Knowledge entry title</label>
+                <input
+                  type="text"
+                  value={gapKbTitle}
+                  onChange={(e) => setGapKbTitle(e.target.value)}
+                  className={cn(CONSOLE_INPUT, "w-full px-3 py-2 text-xs")}
+                />
+              </div>
+              <div>
+                <label className="block text-ink-secondary font-medium mb-1">Verified answer / policy</label>
+                <textarea
+                  rows={5}
+                  value={gapKbContent}
+                  onChange={(e) => setGapKbContent(e.target.value)}
+                  placeholder="Write the verified answer customers should receive next time..."
+                  className={cn(CONSOLE_INPUT, "w-full p-3 text-xs console-scroll")}
+                />
+              </div>
+              {gapError && <p className="text-xs text-state-error-ink">{gapError}</p>}
+            </div>
+            <div className="border-t border-divider pt-3 flex justify-end gap-2">
+              <button type="button" onClick={() => setResolvingGap(null)} className={CONSOLE_BTN_SECONDARY}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={gapActionBusy || gapKbContent.trim().length < 10}
+                onClick={() => void handleResolveGap(resolvingGap, "resolve_with_kb")}
+                className={CONSOLE_BTN_PRIMARY}
+              >
+                {gapActionBusy ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                <span>Publish &amp; mark resolved</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">

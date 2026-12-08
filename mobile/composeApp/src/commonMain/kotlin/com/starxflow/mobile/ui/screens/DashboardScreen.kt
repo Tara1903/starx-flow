@@ -48,8 +48,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.starxflow.mobile.ui.components.EmptyState
+import com.starxflow.mobile.ui.components.ErrorState
 import com.starxflow.mobile.ui.components.GlassSurface
 import com.starxflow.mobile.ui.components.GlassTier
+import com.starxflow.mobile.ui.components.LoadingState
 import com.starxflow.mobile.ui.components.MetricCard
 import com.starxflow.mobile.ui.components.StarXAvatar
 import com.starxflow.mobile.ui.components.StarXCard
@@ -104,10 +106,13 @@ fun DashboardScreen(
             Spacer(modifier = Modifier.height(14.dp))
 
             if (state.isLoading) {
-                Text("Loading workspace data…", color = StarXTextMuted, fontSize = 12.sp)
+                LoadingState(message = "Loading workspace data...")
             }
             state.error?.let { message ->
-                Text(message, color = StarXTextSecondary, fontSize = 12.sp)
+                ErrorState(
+                    message = message,
+                    onRetry = { viewModel.refresh() }
+                )
             }
 
             // Workspace & Greeting Header

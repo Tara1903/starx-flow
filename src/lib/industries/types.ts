@@ -45,6 +45,7 @@ export interface RecommendedKnowledgeField {
   description: string;
   documentType: 'faq' | 'text' | 'url';
   examplePrompt: string;
+  covered?: boolean;
 }
 
 export interface IndustryIntelligenceTemplate {
@@ -136,6 +137,7 @@ export interface EffectiveIndustryIntelligence {
   suggestedSandboxQuestions: string[];
   defaultHandoffRules: string;
   verifiedWorkflowRecommendations: string[];
+  recommendedAutomationTemplateIds?: string[];
   publicRoute?: string;
 }
 

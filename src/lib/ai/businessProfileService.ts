@@ -9,6 +9,11 @@ import { supabase } from '../supabase';
 import { SUPPORT_EMAIL } from '../support';
 import { isValidUuid, lookupExistingOrganizationId, resolveValidOrganizationId } from '../crm/organizationHelper';
 import type { WorkspaceIndustryConfigState } from '../industries/types';
+import {
+  normalizePersonalityConfig,
+  normalizeSupportedLanguages,
+  type AIPersonalityConfig,
+} from './personality';
 
 export interface BusinessServiceItem {
   id?: string;
@@ -60,6 +65,8 @@ export interface BusinessReceptionistProfile {
   supportedLanguages?: string[];
   customInstructions?: string;
   handoffRules?: string;
+  personalityConfig?: AIPersonalityConfig;
+  staleLeadDays?: number;
   isConfigured?: boolean;
   isActive: boolean;
   updatedAt?: string;
@@ -148,9 +155,11 @@ export class BusinessProfileService {
               refunds: 'Subject to review',
               booking_rules: 'Advance booking recommended',
             },
-            supportedLanguages: data.supported_languages || ['en', 'de', 'fr', 'it'],
+            supportedLanguages: normalizeSupportedLanguages(data.supported_languages || ['en', 'de', 'fr', 'it']),
             customInstructions: data.custom_instructions,
             handoffRules: data.handoff_rules,
+            personalityConfig: normalizePersonalityConfig(data.personality_config),
+            staleLeadDays: Math.min(90, Math.max(1, Number(data.stale_lead_days) || 7)),
             isConfigured: true,
             isActive: data.is_active ?? true,
             updatedAt: data.updated_at || new Date().toISOString(),
@@ -222,9 +231,25 @@ export class BusinessProfileService {
     options: { requirePersistence?: boolean; userId?: string; preserveConfiguredFlag?: boolean } = {}
   ): Promise<BusinessReceptionistProfile> {
     const existing = await this.getProfile(organizationId, options.userId);
+    const normalizedPersonality =
+      updates.personalityConfig !== undefined
+        ? normalizePersonalityConfig({
+            ...(existing.personalityConfig || {}),
+            ...updates.personalityConfig,
+          })
+        : existing.personalityConfig;
+    const normalizedLangs =
+      updates.supportedLanguages !== undefined
+        ? normalizeSupportedLanguages(updates.supportedLanguages)
+        : normalizeSupportedLanguages(normalizedPersonality?.supportedLanguages || existing.supportedLanguages);
+
     const updated: BusinessReceptionistProfile = {
       ...existing,
       ...updates,
+      supportedLanguages: normalizedLangs,
+      personalityConfig: normalizedPersonality
+        ? { ...normalizedPersonality, supportedLanguages: normalizedLangs }
+        : { supportedLanguages: normalizedLangs },
       organizationId,
       isConfigured: options.preserveConfiguredFlag !== undefined ? options.preserveConfiguredFlag : true,
       updatedAt: new Date().toISOString(),
@@ -261,6 +286,8 @@ export class BusinessProfileService {
           intelligence_template_id: updated.intelligenceTemplateId ?? null,
           intelligence_template_version: updated.intelligenceTemplateVersion ?? null,
           industry_config: updated.industryConfig ?? {},
+          personality_config: updated.personalityConfig ?? {},
+          stale_lead_days: updated.staleLeadDays ?? 7,
         };
 
         let { error } = await client.from('business_receptionist_profiles').upsert(extendedPayload);

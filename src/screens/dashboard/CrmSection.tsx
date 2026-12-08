@@ -22,11 +22,17 @@ import {
   Users,
   Workflow,
   Globe,
+  Bookmark,
+  Clock,
+  GitMerge,
+  X,
 } from 'lucide-react';
 import { useCrmStore, type CrmWorkspaceTab } from '@/store/crmStore';
 import { useAuthStore } from '@/store/authStore';
 import { useAdminStore } from '@/store/adminStore';
 import type { Lead } from '@/types/database';
+import { computeStaleLeadStatus } from '@/lib/crm/staleLead';
+import type { WorkspaceDuplicateCluster } from '@/lib/crm/identityResolver';
 import { GlassModal } from '@/components/ui/GlassModal';
 import { IndustrySelector } from '@/components/industries/IndustrySelector';
 import { INDUSTRY_CATEGORIES, resolveCanonicalIndustry } from '@/lib/industries';
@@ -47,9 +53,26 @@ import {
   CONSOLE_PANEL,
   CONSOLE_PANEL_FLUSH,
   CONSOLE_ROW,
+  CONSOLE_SUBCARD,
 } from '@/lib/consoleSurface';
 import { cn } from '@/lib/utils';
-import { resolveClientOrganizationId } from '@/lib/crm/crmApi';
+import { crmFetch, resolveClientOrganizationId } from '@/lib/crm/crmApi';
+
+interface SavedFilterView {
+  id: string;
+  name: string;
+  scope: 'personal' | 'shared';
+  createdBy: string;
+  filterConfig: {
+    search?: string;
+    status?: string;
+    source?: string;
+    ownerId?: string;
+    segment?: string;
+    industryCategory?: string;
+    staleMode?: string;
+  };
+}
 
 const STATUS_BADGE: Record<Lead['status'], string> = {
   new: CONSOLE_BADGE_INFO,
@@ -161,9 +184,19 @@ export function CrmSection() {
   const [modalError, setModalError] = useState<string | null>(null);
   const [segmentFilter, setSegmentFilter] = useState<'all' | 'high_fit' | 'contactable' | 'active_pipeline' | 'opted_in'>('all');
   const [industryCategoryFilter, setIndustryCategoryFilter] = useState<string>('all');
+  const [staleModeFilter, setStaleModeFilter] = useState<'all' | 'stale' | 'overdue' | 'active' | 'snoozed' | 'opted_in_only' | 'opted_out'>('all');
   const [segmentSeqId, setSegmentSeqId] = useState<string>('');
   const [segmentNotice, setSegmentNotice] = useState<string | null>(null);
   const [enrollingSegment, setEnrollingSegment] = useState(false);
+
+  // Saved Filters + Workspace Duplicate Scan State (Upgrades 11 & 14)
+  const [savedFilters, setSavedFilters] = useState<SavedFilterView[]>([]);
+  const [saveFilterOpen, setSaveFilterOpen] = useState(false);
+  const [newFilterName, setNewFilterName] = useState('');
+  const [newFilterScope, setNewFilterScope] = useState<'personal' | 'shared'>('personal');
+  const [duplicateClusters, setDuplicateClusters] = useState<WorkspaceDuplicateCluster[]>([]);
+  const [dupScannerOpen, setDupScannerOpen] = useState(false);
+  const [dupBusy, setDupBusy] = useState(false);
 
   // New Deal Modal State
   const [showDealModal, setShowDealModal] = useState(false);
@@ -178,8 +211,28 @@ export function CrmSection() {
     if (user?.id || isAdmin) {
       void fetchLeads();
       void fetchSequences();
+      crmFetch<{ success: boolean; filters?: SavedFilterView[] }>('/api/crm/filters', { cache: 'no-store' })
+        .then((res) => {
+          if (res.ok && Array.isArray(res.data?.filters)) {
+            setSavedFilters(res.data.filters);
+          }
+        })
+        .catch(() => {});
     }
   }, [user?.id, isAdmin, fetchLeads, fetchSequences]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncLeadParam = () => {
+      const targetLeadId = new URLSearchParams(window.location.search).get('leadId');
+      if (targetLeadId && /^[0-9a-f-]{36}$/i.test(targetLeadId)) {
+        void openLeadDrawer(targetLeadId);
+      }
+    };
+    syncLeadParam();
+    window.addEventListener('popstate', syncLeadParam);
+    return () => window.removeEventListener('popstate', syncLeadParam);
+  }, [openLeadDrawer]);
 
   const activePipeline = useMemo(
     () => pipelines.find((p) => p.id === selectedPipelineId) || pipelines.find((p) => p.is_default) || pipelines[0],
@@ -189,6 +242,19 @@ export function CrmSection() {
   const stages = useMemo(
     () => [...(activePipeline?.stages || [])].sort((a, b) => a.position - b.position),
     [activePipeline]
+  );
+
+  const staleMap = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof computeStaleLeadStatus>>();
+    for (const lead of leads) {
+      map.set(lead.id, computeStaleLeadStatus(lead));
+    }
+    return map;
+  }, [leads]);
+
+  const staleSummaryCount = useMemo(
+    () => Array.from(staleMap.values()).filter((s) => s.isStale).length,
+    [staleMap]
   );
 
   const filteredLeads = useMemo(() => {
@@ -208,8 +274,9 @@ export function CrmSection() {
       const isContactable = Boolean(lead.email || lead.phone);
       const isActivePipe = lead.status === 'new' || lead.status === 'contacted' || lead.status === 'qualified';
       const isOptedIn =
-        (lead as any).enrichment_data?.marketingOptIn === true ||
-        (lead.source !== 'outbound_finder' && (lead as any).enrichment_data?.consentStatus !== 'not_opted_in');
+        !lead.outreach_opt_out &&
+        ((lead as any).enrichment_data?.marketingOptIn === true ||
+          (lead.source !== 'outbound_finder' && (lead as any).enrichment_data?.consentStatus !== 'not_opted_in'));
       const matchesSegment =
         segmentFilter === 'all' ||
         (segmentFilter === 'high_fit' && isHighFit) ||
@@ -220,9 +287,103 @@ export function CrmSection() {
       const matchesIndustryCat =
         industryCategoryFilter === 'all' ||
         (matchedIndustry ? matchedIndustry.categoryId === industryCategoryFilter : industryCategoryFilter === 'other');
-      return matchesSearch && matchesStatus && matchesSource && matchesOwner && matchesSegment && matchesIndustryCat;
+
+      const staleEval = staleMap.get(lead.id);
+      const matchesStale =
+        staleModeFilter === 'all' ||
+        (staleModeFilter === 'stale' && Boolean(staleEval?.isStale)) ||
+        (staleModeFilter === 'overdue' && Boolean(staleEval?.isOverdueFollowUp)) ||
+        (staleModeFilter === 'active' && staleEval?.status === 'active') ||
+        (staleModeFilter === 'snoozed' && staleEval?.status === 'snoozed') ||
+        (staleModeFilter === 'opted_out' && staleEval?.status === 'opted_out');
+
+      return matchesSearch && matchesStatus && matchesSource && matchesOwner && matchesSegment && matchesIndustryCat && matchesStale;
     });
-  }, [leads, searchQuery, statusFilter, sourceFilter, ownerFilter, segmentFilter, industryCategoryFilter]);
+  }, [leads, searchQuery, statusFilter, sourceFilter, ownerFilter, segmentFilter, industryCategoryFilter, staleModeFilter, staleMap]);
+
+  const allowedBoardLeadIds = useMemo(
+    () => new Set(filteredLeads.map((l) => l.id)),
+    [filteredLeads]
+  );
+
+  const handleSaveCurrentFilter = async () => {
+    if (!newFilterName.trim()) return;
+    const res = await crmFetch<{ success: boolean; filter?: SavedFilterView }>('/api/crm/filters', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: newFilterName.trim(),
+        scope: newFilterScope,
+        filterConfig: {
+          search: searchQuery,
+          status: statusFilter,
+          source: sourceFilter,
+          ownerId: ownerFilter,
+          segment: segmentFilter,
+          industryCategory: industryCategoryFilter,
+          staleMode: staleModeFilter === 'opted_in_only' ? 'all' : staleModeFilter,
+        },
+      }),
+    });
+    if (res.ok && res.data?.filter) {
+      setSavedFilters((prev) => [res.data!.filter!, ...prev]);
+      setNewFilterName('');
+      setSaveFilterOpen(false);
+    }
+  };
+
+  const applySavedFilter = (cfg: SavedFilterView['filterConfig']) => {
+    setSearchQuery(cfg.search || '');
+    setStatusFilter(cfg.status || 'all');
+    setSourceFilter(cfg.source || 'all');
+    setOwnerFilter(cfg.ownerId || 'all');
+    setSegmentFilter((cfg.segment as any) || 'all');
+    setIndustryCategoryFilter(cfg.industryCategory || 'all');
+    setStaleModeFilter((cfg.staleMode as any) || 'all');
+  };
+
+  const handleDeleteSavedFilter = async (id: string) => {
+    const res = await crmFetch<{ success: boolean }>(`/api/crm/filters?id=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    if (res.ok) {
+      setSavedFilters((prev) => prev.filter((f) => f.id !== id));
+    }
+  };
+
+  const handleScanDuplicates = async () => {
+    setDupScannerOpen(true);
+    setDupBusy(true);
+    const res = await crmFetch<{ success: boolean; clusters?: WorkspaceDuplicateCluster[] }>(
+      '/api/crm/duplicates',
+      { cache: 'no-store' }
+    );
+    if (res.ok && Array.isArray(res.data?.clusters)) {
+      setDuplicateClusters(res.data.clusters);
+    }
+    setDupBusy(false);
+  };
+
+  const handleMergeClusterPair = async (targetLeadId: string, sourceLeadId: string) => {
+    if (!user?.id || dupBusy) return;
+    setDupBusy(true);
+    const res = await crmFetch('/api/crm/customers/merge', {
+      method: 'POST',
+      body: JSON.stringify({
+        userId: user.id,
+        targetLeadId,
+        sourceLeadId,
+        actorId: user.id,
+      }),
+    });
+    if (res.ok) {
+      setSegmentNotice('Merged duplicate contact safely. Related deals, chats, and timeline preserved.');
+      await fetchLeads();
+      await handleScanDuplicates();
+    } else {
+      setSegmentNotice(res.error || 'Could not merge duplicate contact.');
+    }
+    setDupBusy(false);
+  };
 
   const resetCustomerModal = () => {
     setShowAddModal(false);
@@ -264,6 +425,11 @@ export function CrmSection() {
       if (res.error) {
         setModalError(res.error);
         return;
+      }
+      if (res.duplicateWarnings && res.duplicateWarnings.length > 0) {
+        setSegmentNotice(
+          `Saved "${newCustomer.name.trim()}", and flagged ${res.duplicateWarnings.length} potential duplicate contact(s) (${res.duplicateWarnings[0].name}). Click "Scan Duplicates" to review.`
+        );
       }
       resetCustomerModal();
     } finally {
@@ -359,11 +525,11 @@ export function CrmSection() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 sm:pb-0 sm:flex-wrap">
           <button
             type="button"
             onClick={() => void fetchLeads()}
-            className={CONSOLE_BTN_SECONDARY}
+            className={cn(CONSOLE_BTN_SECONDARY, "whitespace-nowrap shrink-0 min-h-[40px] sm:min-h-0")}
             title="Refresh CRM data"
           >
             <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin')} />
@@ -374,18 +540,23 @@ export function CrmSection() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className={CONSOLE_BTN_SECONDARY}
+            className={cn(CONSOLE_BTN_SECONDARY, "whitespace-nowrap shrink-0 min-h-[40px] sm:min-h-0")}
           >
             <Upload className="w-3.5 h-3.5" />
             <span>Import CSV</span>
           </button>
 
-          <button type="button" onClick={handleExportCSV} className={CONSOLE_BTN_SECONDARY}>
+          <button type="button" onClick={handleExportCSV} className={cn(CONSOLE_BTN_SECONDARY, "whitespace-nowrap shrink-0 min-h-[40px] sm:min-h-0")}>
             <Download className="w-3.5 h-3.5" />
             <span>Export</span>
           </button>
 
-          <button type="button" onClick={() => handleOpenNewDeal()} className={CONSOLE_BTN_SECONDARY}>
+          <button type="button" onClick={() => void handleScanDuplicates()} className={cn(CONSOLE_BTN_SECONDARY, "whitespace-nowrap shrink-0 min-h-[40px] sm:min-h-0")}>
+            <GitMerge className="w-3.5 h-3.5" />
+            <span>Duplicates</span>
+          </button>
+
+          <button type="button" onClick={() => handleOpenNewDeal()} className={cn(CONSOLE_BTN_SECONDARY, "whitespace-nowrap shrink-0 min-h-[40px] sm:min-h-0")}>
             <Briefcase className="w-3.5 h-3.5" />
             <span>New Deal</span>
           </button>
@@ -396,7 +567,7 @@ export function CrmSection() {
               setModalError(null);
               setShowAddModal(true);
             }}
-            className={CONSOLE_BTN_PRIMARY}
+            className={cn(CONSOLE_BTN_PRIMARY, "whitespace-nowrap shrink-0 min-h-[40px] sm:min-h-0")}
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Customer</span>
@@ -405,15 +576,15 @@ export function CrmSection() {
       </div>
 
       {/* View Switcher + Filter Bar */}
-      <div className={cn(CONSOLE_PANEL, 'p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3')}>
-        <div className="flex flex-wrap items-center gap-1 bg-surface p-1 rounded-xl border border-divider">
+      <div className={cn(CONSOLE_PANEL, 'p-2.5 sm:p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3')}>
+        <div className="flex flex-nowrap sm:flex-wrap items-center gap-1 bg-surface p-1 rounded-xl border border-divider overflow-x-auto scrollbar-none">
           {CRM_TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               type="button"
               onClick={() => setActiveTab(id)}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
+                'inline-flex items-center gap-1.5 rounded-lg px-3 py-2 sm:py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer',
                 activeTab === id
                   ? 'bg-raised text-action-hover border border-divider'
                   : 'text-ink-secondary hover:text-ink'
@@ -482,6 +653,19 @@ export function CrmSection() {
                   <option value="csv_import">CSV Import</option>
                 </select>
                 <select
+                  aria-label="Filter by stale status"
+                  value={staleModeFilter}
+                  onChange={(e) => setStaleModeFilter(e.target.value as any)}
+                  className={cn(CONSOLE_INPUT, 'px-2.5 py-1.5 text-xs cursor-pointer')}
+                >
+                  <option value="all">All activity ({leads.length})</option>
+                  <option value="stale">Stale / needs follow-up ({staleSummaryCount})</option>
+                  <option value="overdue">Overdue follow-ups</option>
+                  <option value="active">Recently active</option>
+                  <option value="snoozed">Snoozed</option>
+                  <option value="opted_out">Opted out</option>
+                </select>
+                <select
                   aria-label="Filter by industry category"
                   value={industryCategoryFilter}
                   onChange={(e) => setIndustryCategoryFilter(e.target.value)}
@@ -496,6 +680,28 @@ export function CrmSection() {
                 </select>
               </>
             )}
+
+            {activeTab === 'pipeline' && (
+              <select
+                aria-label="Filter pipeline by stale status"
+                value={staleModeFilter}
+                onChange={(e) => setStaleModeFilter(e.target.value as any)}
+                className={cn(CONSOLE_INPUT, 'px-2.5 py-1.5 text-xs cursor-pointer')}
+              >
+                <option value="all">All activity</option>
+                <option value="stale">Needs follow-up ({staleSummaryCount})</option>
+                <option value="overdue">Overdue follow-ups</option>
+              </select>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setSaveFilterOpen((v) => !v)}
+              className={cn(CONSOLE_BTN_SECONDARY, 'px-2.5 py-1.5 text-xs')}
+            >
+              <Bookmark className="w-3.5 h-3.5" />
+              <span>Save view</span>
+            </button>
 
             {teamMembers.length > 0 && (
               <select
@@ -516,6 +722,85 @@ export function CrmSection() {
         )}
       </div>
 
+      {/* Saved Filter Views & Built-in Quick Lenses */}
+      {(activeTab === 'pipeline' || activeTab === 'directory') && (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <button
+            type="button"
+            onClick={() => applySavedFilter({})}
+            className={cn(
+              'px-2.5 py-1 rounded-full border cursor-pointer transition-colors',
+              staleModeFilter === 'all' && segmentFilter === 'all' && statusFilter === 'all'
+                ? 'bg-selected/15 border-selected/35 text-ink font-medium'
+                : 'bg-surface border-divider text-ink-muted hover:text-ink'
+            )}
+          >
+            All leads
+          </button>
+          <button
+            type="button"
+            onClick={() => applySavedFilter({ staleMode: 'stale' })}
+            className={cn(
+              'inline-flex items-center gap-1 px-2.5 py-1 rounded-full border cursor-pointer transition-colors',
+              staleModeFilter === 'stale'
+                ? 'bg-amber-400/15 border-amber-400/35 text-amber-200 font-medium'
+                : 'bg-surface border-divider text-ink-muted hover:text-ink'
+            )}
+          >
+            <Clock className="w-3 h-3" />
+            <span>Stale follow-ups ({staleSummaryCount})</span>
+          </button>
+          {savedFilters.map((f) => (
+            <div key={f.id} className="inline-flex items-center gap-1 rounded-full border border-divider bg-surface px-2.5 py-1">
+              <button
+                type="button"
+                onClick={() => applySavedFilter(f.filterConfig)}
+                className="text-ink-secondary hover:text-ink cursor-pointer"
+              >
+                {f.name}
+                {f.scope === 'shared' ? ' (Team)' : ''}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleDeleteSavedFilter(f.id)}
+                aria-label={`Delete saved view ${f.name}`}
+                className="text-ink-muted hover:text-state-error-ink cursor-pointer"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {saveFilterOpen && (
+        <div className={cn(CONSOLE_SUBCARD, 'p-3 flex flex-wrap items-center gap-2 text-xs')}>
+          <input
+            type="text"
+            value={newFilterName}
+            onChange={(e) => setNewFilterName(e.target.value)}
+            placeholder="Saved view name (e.g. High-fit Stale Dental Leads)"
+            className={cn(CONSOLE_INPUT, 'flex-1 min-w-[200px] px-3 py-1.5 text-xs')}
+          />
+          <select
+            value={newFilterScope}
+            onChange={(e) => setNewFilterScope(e.target.value as 'personal' | 'shared')}
+            className={cn(CONSOLE_INPUT, 'px-2.5 py-1.5 text-xs')}
+          >
+            <option value="personal">Personal view</option>
+            <option value="shared">Shared workspace view</option>
+          </select>
+          <button
+            type="button"
+            disabled={!newFilterName.trim()}
+            onClick={() => void handleSaveCurrentFilter()}
+            className={CONSOLE_BTN_PRIMARY}
+          >
+            Save filter view
+          </button>
+        </div>
+      )}
+
       {error && (
         <div role="alert" className="rounded-xl bg-state-error/10 border border-state-error/25 px-4 py-3 text-xs text-state-error-ink">
           {error}
@@ -532,6 +817,7 @@ export function CrmSection() {
           analytics={analytics}
           searchQuery={searchQuery}
           ownerFilter={ownerFilter}
+          allowedLeadIds={allowedBoardLeadIds}
           onMoveDealStage={moveDealStage}
           onMoveLeadStage={moveLeadStage}
           onOpenLead={(id) => void openLeadDrawer(id)}
@@ -594,7 +880,46 @@ export function CrmSection() {
             </div>
           )}
 
-          <div className="overflow-x-auto">
+          <div className="md:hidden divide-y divide-divider">
+            {filteredLeads.length === 0 ? (
+              <div className="py-10 px-4 text-center text-xs text-ink-muted">
+                {loading
+                  ? 'Loading customers...'
+                  : 'No customers match the current filter. Try Open Lead Finder or Add Customer.'}
+              </div>
+            ) : (
+              filteredLeads.map((lead) => (
+                <button
+                  key={lead.id}
+                  type="button"
+                  onClick={() => void openLeadDrawer(lead.id)}
+                  className="w-full text-left p-4 space-y-2 hover:bg-raised/60 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-ink truncate">{lead.name}</p>
+                      {(lead.company_name || lead.city) && (
+                        <p className="text-[11px] text-ink-muted truncate mt-0.5">
+                          {[lead.company_name, lead.city].filter(Boolean).join(' · ')}
+                        </p>
+                      )}
+                    </div>
+                    <span className={cn(CONSOLE_BADGE_LIVE, 'shrink-0')}>
+                      Fit {lead.score ?? 0}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-secondary">
+                    <span className="truncate">{lead.phone || lead.email || lead.source || 'Direct'}</span>
+                    <span className="font-mono text-ink">
+                      €{Math.round(Number(lead.deal_value || 0)).toLocaleString()}
+                    </span>
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-divider text-[11px] font-medium text-ink-muted">
@@ -681,6 +1006,11 @@ export function CrmSection() {
                           <option value="converted">Converted</option>
                           <option value="lost">Lost</option>
                         </select>
+                        {staleMap.get(lead.id)?.isStale && (
+                          <span className={cn(CONSOLE_BADGE_WARN, 'ml-1.5')}>
+                            {staleMap.get(lead.id)?.label}
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-4 text-right">
                         <div className="inline-flex items-center gap-1.5">
@@ -962,6 +1292,74 @@ export function CrmSection() {
             </button>
           </div>
         </form>
+      </GlassModal>
+
+      {/* Workspace Duplicate Contacts Modal */}
+      <GlassModal
+        open={dupScannerOpen}
+        onClose={() => setDupScannerOpen(false)}
+        title="Duplicate Contact Review"
+        subtitle="Contacts sharing normalized emails, phone numbers, or company identities. Merging never runs automatically."
+        maxWidth="lg"
+      >
+        <div className="space-y-3 text-xs max-h-[60vh] overflow-y-auto console-scroll">
+          {dupBusy ? (
+            <p className="text-ink-muted py-6 text-center">Scanning workspace contacts for duplicates...</p>
+          ) : duplicateClusters.length === 0 ? (
+            <p className="text-ink-muted py-6 text-center">No potential duplicate contacts found in this workspace.</p>
+          ) : (
+            duplicateClusters.map((cluster) => (
+              <div key={cluster.primaryLead.id} className={cn(CONSOLE_SUBCARD, 'p-3.5 space-y-2.5')}>
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <span className="font-semibold text-ink">{cluster.primaryLead.name}</span>
+                    <span className="text-ink-muted ml-2">
+                      {cluster.primaryLead.email || cluster.primaryLead.phone || 'Primary contact'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDupScannerOpen(false);
+                      void openLeadDrawer(cluster.primaryLead.id);
+                    }}
+                    className={CONSOLE_BTN_SECONDARY}
+                  >
+                    Open 360°
+                  </button>
+                </div>
+
+                {cluster.duplicates.map((dup) => (
+                  <div
+                    key={dup.leadId}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-400/25 bg-amber-400/10 p-2.5"
+                  >
+                    <div>
+                      <p className="font-medium text-ink">
+                        {dup.name}{' '}
+                        <span className="text-[11px] text-amber-200 font-mono">
+                          ({dup.matchReason.replace('_', ' ')} · {Math.round(dup.confidence * 100)}%)
+                        </span>
+                      </p>
+                      <p className="text-[11px] text-ink-muted">
+                        {dup.email || dup.phone || dup.companyName || dup.leadId}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={dupBusy}
+                      onClick={() => void handleMergeClusterPair(cluster.primaryLead.id, dup.leadId)}
+                      className={CONSOLE_BTN_PRIMARY}
+                    >
+                      <GitMerge className="w-3.5 h-3.5" />
+                      <span>Merge into {cluster.primaryLead.name.split(' ')[0]}</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ))
+          )}
+        </div>
       </GlassModal>
 
       {/* Slide-Over 360° Customer Dossier Drawer */}

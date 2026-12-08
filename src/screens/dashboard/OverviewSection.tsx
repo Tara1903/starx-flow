@@ -9,6 +9,7 @@ import { ExecutionChart } from "../../components/dashboard/ExecutionChart";
 import { ChannelDistribution } from "../../components/dashboard/ChannelDistribution";
 import { ActivityFeed } from "../../components/dashboard/ActivityFeed";
 import { ChannelHealth } from "../../components/dashboard/ChannelHealth";
+import { SmartSetupChecklist } from "../../components/dashboard/SmartSetupChecklist";
 import { useAuthStore } from "../../store/authStore";
 import { useCrmStore } from "../../store/crmStore";
 
@@ -39,6 +40,9 @@ export function OverviewSection({
 
       {/* Actionable workspace setup & status strip */}
       <DashboardNotifications />
+
+      {/* Adaptive Smart Setup Checklist derived from persisted workspace state */}
+      <SmartSetupChecklist />
 
       {/* 4 Compact Stat Cards (Real metrics only) */}
       <KPIGrid />

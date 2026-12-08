@@ -6,9 +6,18 @@ export function computeKnowledgeCompleteness(params: {
   profile: BusinessReceptionistProfile;
   customIndustry?: WorkspaceCustomIndustryRecord | null;
   knowledgeDocsCount?: number;
+  knowledgeDocs?: Array<{ title?: string | null; document_type?: string | null }>;
   catalogProductsCount?: number;
+  openKnowledgeGapsCount?: number;
 }): KnowledgeCompletenessReport {
-  const { profile, customIndustry, knowledgeDocsCount = 0, catalogProductsCount = 0 } = params;
+  const {
+    profile,
+    customIndustry,
+    knowledgeDocs = [],
+    knowledgeDocsCount = knowledgeDocs.length,
+    catalogProductsCount = 0,
+    openKnowledgeGapsCount = 0,
+  } = params;
   const intel = resolveEffectiveIndustryIntelligence({
     businessType: profile.businessType,
     industryId: profile.industryId,
@@ -39,13 +48,38 @@ export function computeKnowledgeCompleteness(params: {
       (profile.policies?.cancellation || profile.policies?.refunds || profile.policies?.booking_rules)
   );
 
+  const searchableSources = [
+    ...knowledgeDocs.map((d) => String(d.title || '').toLowerCase()),
+    ...(profile.faqs || []).map((f) => String(f.question || '').toLowerCase()),
+    ...(profile.services || []).map((s) => String(s.name || '').toLowerCase()),
+  ];
+
+  const recommendedCategories = intel.recommendedKnowledgeFields.map((field) => {
+    const labelTokens = field.label
+      .toLowerCase()
+      .split(/[\s,/&()-]+/)
+      .filter((t) => t.length >= 4);
+    const coveredByDoc =
+      labelTokens.length > 0 &&
+      searchableSources.some((src) => labelTokens.some((tok) => src.includes(tok)));
+    const coveredByProfile =
+      (/policy|policies|cancellation|refund/i.test(field.label) && policiesAvailable) ||
+      (/price|pricing|fee|rate/i.test(field.label) && pricingAvailable) ||
+      (/service|menu|treatment|catalog/i.test(field.label) && servicesConfigured) ||
+      (/hour|schedule|booking|appointment/i.test(field.label) && businessHoursConfigured);
+    return {
+      ...field,
+      covered: Boolean(coveredByDoc || coveredByProfile),
+    };
+  });
+
   const missingRecommendations: string[] = [];
   if (!hasBusinessDetails) {
     missingRecommendations.push('Business overview, address/location, and contact details');
   }
   if (!servicesConfigured) {
     missingRecommendations.push(
-      intel.recommendedKnowledgeFields[0]?.label || 'Core products, services, or packages'
+      recommendedCategories[0]?.label || 'Core products, services, or packages'
     );
   }
   if (!pricingAvailable) {
@@ -56,19 +90,24 @@ export function computeKnowledgeCompleteness(params: {
   }
   if (!policiesAvailable) {
     missingRecommendations.push(
-      intel.recommendedKnowledgeFields[2]?.label || 'Cancellation, deposit, and refund policies'
+      recommendedCategories[2]?.label || 'Cancellation, deposit, and refund policies'
     );
   }
   if (knowledgeDocsCount === 0 && (profile.faqs?.length || 0) === 0) {
     missingRecommendations.push(
-      ...intel.recommendedKnowledgeFields.slice(0, 2).map((f) => `${f.label} (Knowledge Base or FAQ)`)
+      ...recommendedCategories.slice(0, 2).map((f) => `${f.label} (Knowledge Base or FAQ)`)
+    );
+  }
+  if (openKnowledgeGapsCount > 0) {
+    missingRecommendations.push(
+      `${openKnowledgeGapsCount} unresolved customer question ${openKnowledgeGapsCount === 1 ? 'gap' : 'gaps'} detected in conversations`
     );
   }
 
   const dedupedMissing = Array.from(new Set(missingRecommendations));
 
   const checks = [
-    true, // General industry knowledge is automatically loaded
+    true,
     hasBusinessDetails,
     servicesConfigured,
     pricingAvailable,
@@ -95,7 +134,7 @@ export function computeKnowledgeCompleteness(params: {
     },
     completedChecks: checks.filter(Boolean).length,
     totalChecks: checks.length,
-    recommendedCategories: intel.recommendedKnowledgeFields,
+    recommendedCategories,
     missingRecommendations: dedupedMissing,
     accuracyNotice:
       'Completeness indicates whether business details have been provided so far. It does not guarantee every AI response is accurate — always review and test replies in the AI Sandbox.',

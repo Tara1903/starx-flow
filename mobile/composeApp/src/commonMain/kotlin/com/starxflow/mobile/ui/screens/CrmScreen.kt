@@ -263,7 +263,7 @@ private fun LeadListView(
         if (state.filteredLeads.isEmpty()) {
             EmptyState(
                 title = "No Customers Found",
-                description = "No leads or customers match the selected filter. Leads created manually or captured via WhatsApp and web chats will appear here.",
+                description = "No leads or customers match the selected filter. Leads added manually or captured via Web Chat and Email will appear here.",
                 icon = Icons.Default.Group
             )
         } else {

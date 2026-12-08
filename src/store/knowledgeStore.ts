@@ -114,7 +114,7 @@ export const useKnowledgeStore = create<KnowledgeState>((set) => ({
         document_type: documentType,
         source_url: sourceUrl || null,
         content,
-        chunks_count: data.chunksCount || Math.ceil(content.length / 500) || 1,
+        chunks_count: data.chunkCount || data.chunksCount || Math.ceil(content.length / 500) || 1,
         status: 'indexed',
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),

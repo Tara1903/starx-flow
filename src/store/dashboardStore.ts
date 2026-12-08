@@ -20,7 +20,11 @@ export function restoreDashboardSection() {
   if (section === 'workflow_editor') {
     useAuthStore.setState({ selectedWorkflowId: params.get('workflow') });
   }
-  useDashboardStore.setState({ activeSection: section });
+  const conversationId = params.get('conversationId');
+  useDashboardStore.setState({
+    activeSection: section,
+    ...(section === 'conversations' && conversationId ? { selectedConversationId: conversationId } : {}),
+  });
 }
 
 export interface MessageDeliveryInfo {

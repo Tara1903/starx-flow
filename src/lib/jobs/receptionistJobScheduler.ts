@@ -462,7 +462,7 @@ export class ReceptionistJobScheduler {
         if (agentError || !agent || !agent.is_active) throw new Error('Fleet agent unavailable or inactive in this workspace.');
         if (Date.parse(job.claimExpiresAt) <= Date.now()) throw new Error('Fleet execution lease expired before inference.');
         const { AIProvider } = await import('../ai/provider');
-        const { mapPermissionsToAllowedTools } = await import('../ai/agentFleetService');
+        const { mapPermissionsToAllowedTools, estimateTurnCostUsd } = await import('../ai/agentFleetService');
         const result = await AIProvider.executeAgent({
           userId: agent.user_id, organizationId: job.organizationId, role: agent.role,
           channel: 'Sandbox', customerMessage: String(job.payload.message || ''),
@@ -472,13 +472,21 @@ export class ReceptionistJobScheduler {
           actorType: 'ai_agent',
         });
         if (Date.parse(job.claimExpiresAt) <= Date.now()) throw new Error('Fleet execution lease expired during inference.');
+        const estimatedCostUsd = estimateTurnCostUsd({
+          provider: result.provider,
+          inputChars: String(job.payload.message || '').length,
+          outputChars: result.replyText.length,
+        });
+        const executionMode = result.requiresHumanHandoff || agent.require_human_approval ? 'proposed' : 'live';
         const { error: traceError } = await supabaseAdmin.from('ai_intelligence_traces').insert({
           organization_id: job.organizationId, agent_id: agent.id, agent_name: agent.name,
-          intent: agent.role, channel: 'scheduled', provider: result.provider, model: result.model,
+          intent: agent.role, channel: 'fleet', provider: result.provider, model: result.model,
           tool_names_used: (result.toolExecutions || []).map((tool) => tool.tool),
           rag_chunks_count: result.trace?.ragChunksCount || 0, memories_count: result.trace?.memoriesCount || 0,
           requires_handoff: result.requiresHumanHandoff, latency_ms: result.trace?.latencyMs || 0,
-          estimated_cost_usd: 0, status: result.requiresHumanHandoff ? 'handoff' : 'completed',
+          estimated_cost_usd: estimatedCostUsd,
+          execution_mode: executionMode,
+          status: result.requiresHumanHandoff ? 'handoff' : 'completed',
           metadata: { durableJobId: job.id, replyText: result.replyText.slice(0, 2000), toolExecutions: result.toolExecutions || [] },
         });
         if (traceError) throw new Error('Fleet execution result could not be persisted.');

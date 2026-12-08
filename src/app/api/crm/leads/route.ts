@@ -9,6 +9,7 @@ import { extractIdempotencyKey } from '@/lib/idempotency';
 import { getPlanById } from '@/lib/plans';
 import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
 import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
+import { IdentityResolver } from '@/lib/crm/identityResolver';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 
@@ -92,6 +93,16 @@ export async function POST(req: NextRequest) {
       return apiErrorResponse(400, 'BAD_REQUEST', 'JSON body is required');
     }
 
+    const isBulkImport = Array.isArray((body as any).items);
+    const parsedBulk = isBulkImport ? BulkImportSchema.safeParse(body) : null;
+    if (parsedBulk && !parsedBulk.success) {
+      return zodValidationError(parsedBulk.error, 'Invalid CSV bulk import payload');
+    }
+    const parsedSingle = !isBulkImport ? SingleLeadInputSchema.safeParse(body) : null;
+    if (parsedSingle && !parsedSingle.success) {
+      return zodValidationError(parsedSingle.error, 'Invalid lead payload');
+    }
+
     const { organizationId, user } = auth.session;
     const entCheck = await enforceEntitlement({
       organizationId,
@@ -104,11 +115,7 @@ export async function POST(req: NextRequest) {
     const defaultPipeline = pipelines.find((p) => p.is_default) || pipelines[0];
 
     // Bulk CSV import mode
-    if (Array.isArray((body as any).items)) {
-      const parsedBulk = BulkImportSchema.safeParse(body);
-      if (!parsedBulk.success) {
-        return zodValidationError(parsedBulk.error, 'Invalid CSV bulk import payload');
-      }
+    if (parsedBulk?.success) {
       const { data: workspace, error: workspaceError } = await supabaseAdmin.from('organizations')
         .select('plan').eq('id', organizationId).maybeSingle();
       if (workspaceError || !workspace) {
@@ -189,9 +196,8 @@ export async function POST(req: NextRequest) {
     }
 
     // Single lead creation with optional Idempotency-Key support
-    const parsedSingle = SingleLeadInputSchema.safeParse(body);
-    if (!parsedSingle.success) {
-      return zodValidationError(parsedSingle.error, 'Invalid lead payload');
+    if (!parsedSingle || !parsedSingle.success) {
+      return apiErrorResponse(422, 'VALIDATION_ERROR', 'Invalid lead payload');
     }
     const { data: workspace, error: workspaceError } = await supabaseAdmin.from('organizations')
       .select('plan').eq('id', organizationId).maybeSingle();
@@ -229,6 +235,15 @@ export async function POST(req: NextRequest) {
         status: input.status,
       });
     if (!targetStage) return apiErrorResponse(503, 'PIPELINE_MISSING', 'Workspace has no active pipeline stage');
+
+    const duplicateWarnings = await IdentityResolver.checkCandidateDuplicates({
+      userId: user.id,
+      organizationId,
+      email: input.email || null,
+      phone: input.phone || null,
+      name: input.name,
+      companyName: input.companyName || null,
+    }).catch(() => []);
 
     const { data, error } = await supabaseAdmin.rpc('create_crm_lead_atomic', {
       p_lead: {
@@ -282,7 +297,16 @@ export async function POST(req: NextRequest) {
       }).catch(() => {});
     }
 
-    return NextResponse.json({ success: true, lead: data.lead, deal: data.deal || null, deduplicated: data.deduplicated }, { status: data.deduplicated ? 200 : 201 });
+    return NextResponse.json(
+      {
+        success: true,
+        lead: data.lead,
+        deal: data.deal || null,
+        deduplicated: data.deduplicated,
+        duplicateWarnings: !data.deduplicated ? duplicateWarnings : [],
+      },
+      { status: data.deduplicated ? 200 : 201 }
+    );
   } catch (err) {
     return internalErrorResponse(err, 'Failed to create lead');
   }

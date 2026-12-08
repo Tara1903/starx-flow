@@ -21,17 +21,14 @@ export function LoadingState({
       aria-live="polite"
       className={cn(
         "flex flex-col items-center justify-center text-center select-none",
-        compact ? "py-8 px-4" : "py-20 px-6",
+        compact ? "py-8 px-4" : "py-16 px-6",
         className
       )}
     >
-      <div className="relative flex items-center justify-center mb-4">
-        <div className="absolute inset-0 rounded-full bg-emerald-500/20 blur-xl animate-pulse" />
-        <div className="w-12 h-12 rounded-2xl glass-card-obsidian border border-emerald-500/30 flex items-center justify-center relative z-10">
-          <Loader2 className="w-5 h-5 text-emerald-400 animate-spin" />
-        </div>
+      <div className="w-11 h-11 rounded-xl bg-raised border border-divider flex items-center justify-center mb-3.5">
+        <Loader2 className="w-5 h-5 text-action-hover animate-spin motion-reduce:animate-none" />
       </div>
-      <p className="text-xs font-semibold uppercase tracking-widest text-zinc-400">
+      <p className="text-xs font-medium text-ink-secondary">
         {message}
       </p>
     </div>

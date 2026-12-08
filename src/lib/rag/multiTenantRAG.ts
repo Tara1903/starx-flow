@@ -64,6 +64,10 @@ const MULTILINGUAL_STOPWORDS = new Set([
   'der', 'die', 'das', 'und', 'für', 'ist', 'mit', 'auf', 'ein', 'eine', 'wie', 'was', 'wo',
   'ich', 'sie', 'wir', 'ihr', 'haben', 'sind', 'bitte', 'danke', 'hallo',
   'les', 'des', 'une', 'est', 'pour', 'que', 'qui', 'dans', 'avec', 'vous', 'nous', 'bonjour',
+  'los', 'las', 'una', 'unos', 'unas', 'por', 'para', 'con', 'como', 'cuando', 'donde', 'hola', 'gracias',
+  'gli', 'che', 'per', 'con', 'una', 'sono', 'ciao', 'grazie',
+  'com', 'para', 'uma', 'por', 'como', 'olá', 'obrigado',
+  'voor', 'met', 'een', 'van', 'het', 'hoe', 'waar', 'hallo',
 ]);
 
 function cosineSimilarity(a: number[], b: number[]): number {
@@ -300,6 +304,18 @@ export class MultiTenantRAG {
     // 1. Database fetch strictly scoped to tenant's user_id OR organization_id
     if (validUser || validOrg) {
       try {
+        // Prioritize Postgres FTS ('simple' GIN index preserves non-English tokens) alongside recent chunk sweep
+        const ftsPromise = !persistedLexicalOnly
+          ? Promise.resolve(
+              client.rpc('search_knowledge_chunks_fts', {
+                p_user_id: validUser ? userId : null,
+                p_org_id: validOrg ? organizationId : null,
+                p_query: cleanQuery,
+                p_limit: 24,
+              })
+            ).catch(() => ({ data: null, error: null }))
+          : Promise.resolve({ data: null, error: null });
+
         let dbQuery = client
           .from('knowledge_chunks')
           .select(`
@@ -318,8 +334,12 @@ export class MultiTenantRAG {
           dbQuery = dbQuery.eq('knowledge_documents.organization_id', organizationId);
         }
 
-        const { data: dbChunks, error } = await dbQuery;
+        const [{ data: ftsChunks }, { data: dbChunks, error }] = await Promise.all([
+          ftsPromise,
+          dbQuery,
+        ]);
         if (error && persistedLexicalOnly) throw error;
+
         if (!error && dbChunks) {
           for (const c of dbChunks as any[]) {
             chunkMap.set(c.id, {
@@ -330,6 +350,35 @@ export class MultiTenantRAG {
               content: c.chunk_content,
               embedding: c.embedding?.model === GEMINI_EMBEDDING_MODEL && Array.isArray(c.embedding.values) ? c.embedding.values : null,
             });
+          }
+        }
+        if (Array.isArray(ftsChunks) && ftsChunks.length > 0) {
+          const docIds = Array.from(new Set(ftsChunks.map((f: any) => f.document_id).filter(Boolean)));
+          let docTitleMap = new Map<string, { title: string; source_url?: string | null }>();
+          if (docIds.length > 0) {
+            const { data: docMeta } = await client
+              .from('knowledge_documents')
+              .select('id, title, source_url')
+              .in('id', docIds);
+            if (Array.isArray(docMeta)) {
+              docTitleMap = new Map(docMeta.map((d: any) => [d.id, { title: d.title, source_url: d.source_url }]));
+            }
+          }
+          for (const fc of ftsChunks as any[]) {
+            const meta = docTitleMap.get(fc.document_id);
+            if (!chunkMap.has(fc.id)) {
+              chunkMap.set(fc.id, {
+                id: fc.id,
+                documentId: fc.document_id,
+                title: meta?.title || 'Knowledge Base',
+                sourceUrl: meta?.source_url || null,
+                content: fc.chunk_content,
+                embedding:
+                  fc.embedding?.model === GEMINI_EMBEDDING_MODEL && Array.isArray(fc.embedding.values)
+                    ? fc.embedding.values
+                    : null,
+              });
+            }
           }
         }
       } catch (error) {

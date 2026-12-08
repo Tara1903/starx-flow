@@ -34,6 +34,7 @@ import {
   CONSOLE_BADGE_MUTED,
 } from "../../lib/consoleSurface";
 import { cn } from "../../lib/utils";
+import { EmptyState, ErrorState } from "../../components/ui";
 
 const STATUS_BADGES: Record<Appointment["status"], string> = {
   scheduled: CONSOLE_BADGE_INFO,
@@ -360,7 +361,13 @@ export function CalendarSection() {
         </div>
       </div>
 
-      {loadError && <p role="alert" className="text-sm text-red-300">{loadError}</p>}
+      {loadError && (
+        <ErrorState
+          title="Could not load appointments"
+          message={loadError}
+          onRetry={() => void fetchAppointments()}
+        />
+      )}
 
       {calendarNotice && (
         <div className={cn(CONSOLE_BADGE_LIVE, "w-full justify-between px-4 py-2.5 rounded-xl")}>
@@ -372,14 +379,14 @@ export function CalendarSection() {
       )}
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-1.5 border-b border-divider pb-3 overflow-x-auto">
+      <div className="flex items-center gap-1.5 border-b border-divider pb-3 overflow-x-auto scrollbar-none">
         {(["all", "scheduled", "confirmed", "completed"] as const).map((tab) => (
           <button
             type="button"
             key={tab}
             onClick={() => setViewFilter(tab)}
             className={cn(
-              "px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors cursor-pointer",
+              "px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 rounded-lg text-xs font-medium capitalize whitespace-nowrap shrink-0 transition-colors cursor-pointer",
               viewFilter === tab
                 ? "bg-raised text-ink border border-divider"
                 : "text-ink-muted hover:text-ink"
@@ -431,7 +438,7 @@ export function CalendarSection() {
         </div>
 
         {externalEventsError && (
-          <p role="alert" className="text-xs text-red-300 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+          <p role="alert" className="text-xs text-state-error-ink bg-state-error/10 border border-state-error/25 rounded-lg px-3 py-2">
             {externalEventsError}
           </p>
         )}
@@ -479,9 +486,57 @@ export function CalendarSection() {
         ) : null}
       </div>
 
-      {/* Appointments Table */}
+      {/* Appointments Cards (Mobile) + Table (Desktop/Tablet) */}
       <div className={cn(CONSOLE_PANEL_FLUSH, "flex flex-col")}>
-        <div className="overflow-x-auto flex-1">
+        <div className="md:hidden divide-y divide-divider">
+          {filteredAppointments.map((apt) => {
+            const startDate = new Date(apt.start_time);
+            const endDate = new Date(apt.end_time);
+            const badge = STATUS_BADGES[apt.status] || CONSOLE_BADGE_INFO;
+            return (
+              <div key={apt.id} className="p-4 space-y-2.5 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-medium text-ink truncate">{apt.customer_name}</div>
+                    <div className="text-[11px] text-ink-secondary truncate">{apt.service_name}</div>
+                  </div>
+                  <select
+                    value={apt.status}
+                    aria-label={`Appointment status for ${apt.customer_name}`}
+                    disabled={apt.status !== "scheduled" && apt.status !== "confirmed"}
+                    onChange={(e) => void handleStatusChange(apt, e.target.value as Appointment["status"])}
+                    className={cn(CONSOLE_INPUT, badge, "px-2 py-1 min-h-[36px] text-xs cursor-pointer shrink-0")}
+                  >
+                    <option value="scheduled" disabled={apt.status !== "scheduled"} className="bg-canvas-alt text-ink">Scheduled</option>
+                    <option value="confirmed" className="bg-canvas-alt text-ink">Confirmed</option>
+                    <option value="completed" className="bg-canvas-alt text-ink">Completed</option>
+                    <option value="cancelled" className="bg-canvas-alt text-ink">Cancelled</option>
+                    <option value="no_show" className="bg-canvas-alt text-ink">No show</option>
+                  </select>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-muted font-mono">
+                  <span>
+                    {startDate.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "short" })} · {startDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}–{endDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                  {apt.customer_phone && <span>{apt.customer_phone}</span>}
+                </div>
+                {apt.notes && <p className="text-[11px] text-ink-muted line-clamp-2">{apt.notes}</p>}
+                {apt.status === "scheduled" && (
+                  <div className="pt-1 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleStatusChange(apt, "confirmed")}
+                      className="min-h-[38px] px-3 py-1.5 rounded-lg bg-selected/12 hover:bg-selected/20 text-selected font-medium border border-selected/25 text-xs cursor-pointer"
+                    >
+                      Confirm appointment
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <div className="hidden md:block overflow-x-auto flex-1">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-divider bg-surface">
@@ -603,12 +658,17 @@ export function CalendarSection() {
 
               {filteredAppointments.length === 0 && !isLoading && !loadError && (
                 <tr>
-                  <td colSpan={5} className="px-6 py-16 text-center">
-                    <CalendarIcon className="w-7 h-7 text-ink-muted mx-auto mb-2.5" strokeWidth={1.5} />
-                    <h3 className="text-ink font-medium text-sm mb-1">No appointments</h3>
-                    <p className="text-ink-muted text-xs">
-                      Schedule a booking manually or enable WhatsApp scheduling
-                    </p>
+                  <td colSpan={5} className="p-6">
+                    <EmptyState
+                      icon={<CalendarIcon className="w-5 h-5" strokeWidth={1.65} />}
+                      title="No appointments scheduled"
+                      description="Create a booking manually or let your AI Receptionist schedule via Web Chat, Email, or booking link."
+                      actionLabel="New Appointment"
+                      onAction={() => {
+                        setConflictError("");
+                        setIsModalOpen(true);
+                      }}
+                    />
                   </td>
                 </tr>
               )}

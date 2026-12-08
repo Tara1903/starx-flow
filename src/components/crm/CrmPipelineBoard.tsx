@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { CrmAnalyticsSummary, CrmDeal, CrmPipeline, CrmStage, CrmTeamMember } from '@/types/crm';
 import type { Lead } from '@/types/database';
+import { computeStaleLeadStatus, type StaleLeadEvaluation } from '@/lib/crm/staleLead';
 import {
   CONSOLE_BADGE_INFO,
   CONSOLE_BADGE_LIVE,
@@ -32,6 +33,7 @@ interface CrmPipelineBoardProps {
   analytics: CrmAnalyticsSummary | null;
   searchQuery: string;
   ownerFilter: string;
+  allowedLeadIds?: Set<string> | null;
   onMoveDealStage: (dealId: string, stageId: string) => Promise<{ error: string | null }>;
   onMoveLeadStage: (leadId: string, stageId: string) => Promise<{ error: string | null }>;
   onOpenLead: (leadId: string) => void;
@@ -53,6 +55,7 @@ interface BoardCardItem {
   email: string | null;
   ownerId: string | null;
   stageId: string;
+  stale: StaleLeadEvaluation | null;
 }
 
 function getStageBadgeClass(stage: CrmStage): string {
@@ -71,6 +74,7 @@ export function CrmPipelineBoard({
   analytics,
   searchQuery,
   ownerFilter,
+  allowedLeadIds = null,
   onMoveDealStage,
   onMoveLeadStage,
   onOpenLead,
@@ -112,6 +116,7 @@ export function CrmPipelineBoard({
         email: linkedLead?.email || null,
         ownerId: d.owner_id || linkedLead?.owner_id || null,
         stageId: d.stage_id || defaultStageId,
+        stale: linkedLead ? computeStaleLeadStatus(linkedLead as Lead) : null,
       };
     });
 
@@ -137,11 +142,13 @@ export function CrmPipelineBoard({
           email: l.email || null,
           ownerId: l.owner_id || null,
           stageId: matchedStage?.id || defaultStageId,
+          stale: computeStaleLeadStatus(l),
         };
       });
 
     const q = searchQuery.trim().toLowerCase();
     return [...dealCards, ...leadCards].filter((c) => {
+      if (allowedLeadIds && !allowedLeadIds.has(c.leadId)) return false;
       if (ownerFilter !== 'all' && c.ownerId !== ownerFilter) return false;
       if (!q) return true;
       return (
@@ -152,7 +159,7 @@ export function CrmPipelineBoard({
         (c.phone || '').toLowerCase().includes(q)
       );
     });
-  }, [deals, leads, stages, searchQuery, ownerFilter]);
+  }, [deals, leads, stages, searchQuery, ownerFilter, allowedLeadIds]);
 
   const handleMove = async (item: { kind: 'deal' | 'lead'; id: string }, targetStageId: string) => {
     setMovingKey(`${item.kind}:${item.id}`);
@@ -337,6 +344,11 @@ export function CrmPipelineBoard({
                             <span className={cn(getStageBadgeClass(stage), 'px-1.5 py-0 text-[10px]')}>
                               {card.source.replace('_', ' ')}
                             </span>
+                            {card.stale?.isStale && (
+                              <span className={cn(CONSOLE_BADGE_WARN, 'px-1.5 py-0 text-[10px]')}>
+                                {card.stale.label}
+                              </span>
+                            )}
                           </div>
                         </div>
 

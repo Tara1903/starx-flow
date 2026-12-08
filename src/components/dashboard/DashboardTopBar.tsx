@@ -189,11 +189,11 @@ export function DashboardTopBar({ onNewWorkflowClick }: DashboardTopBarProps) {
           type="button"
           onClick={openCommandCenter}
           aria-label="Open command center search (Ctrl+K)"
-          className="hidden sm:inline-flex items-center gap-2 px-3 h-8 rounded-lg bg-surface hover:bg-raised border border-divider text-xs font-medium text-ink-secondary hover:text-ink transition-colors duration-150 cursor-pointer"
+          className="inline-flex items-center gap-2 px-2.5 sm:px-3 h-8 rounded-lg bg-surface hover:bg-raised border border-divider text-xs font-medium text-ink-secondary hover:text-ink transition-colors duration-150 cursor-pointer"
         >
           <Search className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.65} />
           <span className="hidden xl:inline">Search</span>
-          <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-raised border border-divider text-ink-secondary">
+          <kbd className="hidden sm:inline px-1.5 py-0.5 text-[10px] font-mono rounded bg-raised border border-divider text-ink-secondary">
             ⌘K
           </kbd>
         </button>
@@ -215,7 +215,7 @@ export function DashboardTopBar({ onNewWorkflowClick }: DashboardTopBarProps) {
             <button
               type="button"
               onClick={() => setActiveSection("playground")}
-              className={cn(CONSOLE_BTN_SECONDARY, "hidden xs:inline-flex h-8 py-0 px-3")}
+              className={cn(CONSOLE_BTN_SECONDARY, "hidden sm:inline-flex h-8 py-0 px-3")}
             >
               <FlaskConical className="w-3.5 h-3.5 text-ink-secondary" strokeWidth={1.65} />
               <span className="hidden sm:inline">Test AI</span>
@@ -258,7 +258,7 @@ export function DashboardTopBar({ onNewWorkflowClick }: DashboardTopBarProps) {
         <button
           type="button"
           onClick={handleLogout}
-          className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-surface hover:bg-raised border border-divider text-ink-secondary hover:text-ink transition-colors duration-150 cursor-pointer"
+          className="inline-flex items-center justify-center w-10 h-10 sm:w-8 sm:h-8 rounded-lg bg-surface hover:bg-raised border border-divider text-ink-secondary hover:text-ink transition-colors duration-150 cursor-pointer"
           title="Log out"
           aria-label="Log out"
         >

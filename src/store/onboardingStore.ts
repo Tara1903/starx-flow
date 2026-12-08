@@ -412,7 +412,17 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
     const user = useAuthStore.getState().user;
     if (!user) throw new Error('Sign in to complete setup.');
     if (isSupabaseConfigured) {
-      const { error } = await supabase.from('profiles').update({ onboarding_complete: true }).eq('id', user.id);
+      const [{ error }, _progressSync] = await Promise.all([
+        supabase.from('profiles').update({ onboarding_complete: true }).eq('id', user.id),
+        supabase.from('onboarding_progress').upsert(
+          {
+            user_id: user.id,
+            is_complete: true,
+            last_active_at: new Date().toISOString(),
+          },
+          { onConflict: 'user_id', defaultToNull: false }
+        ),
+      ]);
       if (error) throw new Error('Could not save setup. Please try again.');
     }
     if (useAuthStore.getState().user?.id !== user.id) return;

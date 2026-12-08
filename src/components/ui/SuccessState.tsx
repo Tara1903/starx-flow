@@ -41,14 +41,13 @@ export function SuccessState({
         transition={springTransition}
         className="relative mb-4"
       >
-        <div className="absolute -inset-3 rounded-full bg-emerald-500/25 blur-xl" />
-        <div className="relative w-16 h-16 rounded-full bg-emerald-500/15 border-2 border-emerald-400 flex items-center justify-center shadow-[0_0_32px_rgba(16,185,129,0.45)]">
-          <Check className="w-8 h-8 text-emerald-300 stroke-[2.75]" />
+        <div className="w-14 h-14 rounded-full bg-selected/15 border-2 border-selected flex items-center justify-center">
+          <Check className="w-7 h-7 text-selected stroke-[2.5]" />
         </div>
       </motion.div>
-      <h3 className="text-xl font-bold text-white tracking-tight">{title}</h3>
+      <h3 className="text-base font-semibold text-ink tracking-tight">{title}</h3>
       {description && (
-        <p className="text-sm text-zinc-400 max-w-sm mt-1.5 leading-relaxed">
+        <p className="text-xs text-ink-secondary max-w-sm mt-1.5 leading-relaxed">
           {description}
         </p>
       )}

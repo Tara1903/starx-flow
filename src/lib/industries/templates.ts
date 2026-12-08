@@ -3,6 +3,7 @@ import {
   INDUSTRY_TEMPLATE_VERSION,
 } from './registry';
 import { inferParentCategoryId, resolveCanonicalIndustry } from './search';
+import { resolveTemplatesForIndustry } from '../workflows/industryTemplates';
 import type {
   EffectiveIndustryIntelligence,
   IndustryIntelligenceTemplate,
@@ -1264,6 +1265,10 @@ export function resolveEffectiveIndustryIntelligence(params: {
         'Custom Knowledge Base Grounding',
         'CRM Lead Capture & Follow-Up',
       ],
+      recommendedAutomationTemplateIds: resolveTemplatesForIndustry({ categoryId: parentCat.id })
+        .filter((t) => t.isIndustryMatch)
+        .slice(0, 4)
+        .map((t) => t.id),
     };
   }
 
@@ -1334,6 +1339,13 @@ export function resolveEffectiveIndustryIntelligence(params: {
       suggestedSandboxQuestions: suggestedQuestions,
       defaultHandoffRules: template.defaultHandoffRules,
       verifiedWorkflowRecommendations: canonical.verifiedWorkflowRecommendations,
+      recommendedAutomationTemplateIds: resolveTemplatesForIndustry({
+        industryId: canonical.id,
+        categoryId: category.id,
+      })
+        .filter((t) => t.isIndustryMatch)
+        .slice(0, 4)
+        .map((t) => t.id),
       publicRoute: canonical.publicRoute,
     };
   }
@@ -1378,6 +1390,10 @@ export function resolveEffectiveIndustryIntelligence(params: {
       'Knowledge Base Grounding',
       'CRM Lead Capture & Follow-Up',
     ],
+    recommendedAutomationTemplateIds: resolveTemplatesForIndustry({ categoryId: inferredCategory.id })
+      .filter((t) => t.isIndustryMatch)
+      .slice(0, 4)
+      .map((t) => t.id),
   };
 }
 

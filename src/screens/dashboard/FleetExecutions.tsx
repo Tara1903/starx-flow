@@ -61,6 +61,8 @@ export interface FleetJob {
   trigger?: string;
   provider?: string | null;
   model?: string | null;
+  estimated_cost_usd?: number | null;
+  execution_mode?: string | null;
   reply?: string | null;
   payload?: { message?: string };
   tool_executions?: Array<{ tool: string; success: boolean }>;
@@ -189,6 +191,8 @@ function ExecutionDetail({ job }: { job: FleetJob }) {
     ["Duration", job.duration_ms == null ? "—" : `${(job.duration_ms / 1000).toLocaleString()} s`],
     ["Attempts", `${job.attempts}/${job.max_attempts}`],
     ["Provider", [job.provider, job.model].filter(Boolean).join(" · ") || "—"],
+    ["Mode", job.execution_mode ? job.execution_mode.replaceAll("_", " ") : "live"],
+    ["Est. Cost", job.estimated_cost_usd != null ? `$${job.estimated_cost_usd.toFixed(4)}` : "—"],
   ];
   return <div className="border-t border-divider mt-3 pt-3 space-y-3 select-text">
     <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
