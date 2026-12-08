@@ -36,7 +36,7 @@ export function MobileAppPage({
   const rotate = useTransform(progress, [0, 1], [-7, 5]);
   return (
     <div className="sx-surface-obsidian">
-      <section ref={section} className="relative overflow-hidden border-b border-[#0D4729] pt-32 pb-20 sm:pt-40 sm:pb-28">
+      <section ref={section} className="relative overflow-hidden border-b border-[#0D4729] pt-12 pb-16 md:pt-40 sm:pb-28">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_40%,rgba(12,90,51,0.25),transparent_52%)]" />
         <div className="sx-wrap relative grid items-center gap-14 lg:grid-cols-2">
           <EditorialReveal immediate className="space-y-7 max-w-xl">

@@ -349,7 +349,7 @@ export default function PublicBookingPage() {
                     setSelectedHour("");
                     setSelectedService(e.target.value);
                   }}
-                  className="w-full rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-[var(--pub-text)] outline-none focus:border-[var(--pub-accent-solid)]"
+                  className="w-full min-h-[44px] rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-base sm:text-sm text-[var(--pub-text)] outline-none focus:border-[var(--pub-accent-solid)]"
                 >
                   {services.length > 0 ? (
                     services.map((s) => (
@@ -375,7 +375,7 @@ export default function PublicBookingPage() {
                     setDate(e.target.value);
                   }}
                   required
-                  className="w-full rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-[var(--pub-text)] outline-none focus:border-[var(--pub-accent-solid)]"
+                  className="w-full min-h-[44px] rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-base sm:text-sm text-[var(--pub-text)] outline-none focus:border-[var(--pub-accent-solid)]"
                 />
               </div>
             </div>
@@ -393,7 +393,7 @@ export default function PublicBookingPage() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setSelectedHour(hhmm)}
-                      className={`px-3 py-2 min-h-[36px] rounded-lg border font-mono transition-colors cursor-pointer ${
+                      className={`px-3.5 py-2.5 min-h-[44px] rounded-lg border font-mono text-sm sm:text-xs transition-colors cursor-pointer ${
                         active
                           ? "bg-[var(--pub-accent-soft)] border-[var(--pub-accent-solid)] text-[var(--pub-accent-text)] font-semibold"
                           : "bg-[var(--pub-elevated)] border-[var(--pub-border)] text-[var(--pub-secondary)] hover:text-[var(--pub-text)]"
@@ -416,7 +416,7 @@ export default function PublicBookingPage() {
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="Alex Morgan"
-                  className="w-full rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-[var(--pub-text)] placeholder:text-[var(--pub-muted)] outline-none focus:border-[var(--pub-accent-solid)]"
+                  className="w-full min-h-[44px] rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-base sm:text-sm text-[var(--pub-text)] placeholder:text-[var(--pub-muted)] outline-none focus:border-[var(--pub-accent-solid)]"
                 />
               </div>
               <div>
@@ -428,7 +428,7 @@ export default function PublicBookingPage() {
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="+1 (555) 234-5678"
-                  className="w-full rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-[var(--pub-text)] placeholder:text-[var(--pub-muted)] outline-none focus:border-[var(--pub-accent-solid)]"
+                  className="w-full min-h-[44px] rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-base sm:text-sm text-[var(--pub-text)] placeholder:text-[var(--pub-muted)] outline-none focus:border-[var(--pub-accent-solid)]"
                 />
               </div>
               <div>
@@ -439,7 +439,7 @@ export default function PublicBookingPage() {
                   value={customerEmail}
                   onChange={(e) => setCustomerEmail(e.target.value)}
                   placeholder="alex@example.com"
-                  className="w-full rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-[var(--pub-text)] placeholder:text-[var(--pub-muted)] outline-none focus:border-[var(--pub-accent-solid)]"
+                  className="w-full min-h-[44px] rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-base sm:text-sm text-[var(--pub-text)] placeholder:text-[var(--pub-muted)] outline-none focus:border-[var(--pub-accent-solid)]"
                 />
               </div>
             </div>
@@ -452,14 +452,14 @@ export default function PublicBookingPage() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Any preferences or questions before your visit..."
-                className="w-full rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-[var(--pub-text)] placeholder:text-[var(--pub-muted)] outline-none focus:border-[var(--pub-accent-solid)]"
+                className="w-full rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] px-3 py-2.5 text-base sm:text-sm text-[var(--pub-text)] placeholder:text-[var(--pub-muted)] outline-none focus:border-[var(--pub-accent-solid)]"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting || loading || !selectedHour}
-              className="w-full py-3 min-h-[42px] px-4 rounded-xl bg-[var(--pub-accent-solid)] hover:bg-[var(--pub-accent-hover)] text-[var(--pub-accent-on-solid)] font-semibold text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+              className="w-full py-3 min-h-[46px] px-4 rounded-xl bg-[var(--pub-accent-solid)] hover:bg-[var(--pub-accent-hover)] text-[var(--pub-accent-on-solid)] font-semibold text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
             >
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
               <span>{submitting ? "Confirming reservation..." : "Confirm Appointment"}</span>

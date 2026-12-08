@@ -140,7 +140,7 @@ export function PricingClient() {
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => setCycle(value)}
-                    className={`relative px-4 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                    className={`relative px-4 py-2 min-h-[44px] sm:min-h-0 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                       isSelected ? "text-[#010B06]" : "text-[#A4C7B5] hover:text-[#FAFAFA]"
                     }`}
                   >
@@ -302,9 +302,14 @@ export function PricingClient() {
 
           {/* Capacity Comparison Matrix */}
           <div className="space-y-6 pt-4">
-            <h2 className="sx-display-md" data-optical-capture="text">
-              Compare workspace capacity
-            </h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="sx-display-md" data-optical-capture="text">
+                Compare workspace capacity
+              </h2>
+              <span className="md:hidden text-[11px] font-mono text-[#A4C7B5]">
+                Swipe table &rarr;
+              </span>
+            </div>
             <div className="overflow-x-auto rounded-2xl border border-[#0D4729] bg-[#010B06]" data-optical-capture="box">
               <table className="w-full text-left border-collapse min-w-[640px]">
                 <caption className="sr-only">Workspace plan quotas</caption>
@@ -354,7 +359,7 @@ export function PricingClient() {
                   aria-label="Simulate base plan"
                   value={selectedPlan}
                   onChange={(e) => setSelectedPlan(e.target.value as PaidPlanTier)}
-                  className="px-3 py-2 rounded-lg bg-[#010B06] border border-[#0D4729] text-xs text-[#FAFAFA]"
+                  className="px-3 py-2 min-h-[44px] rounded-lg bg-[#010B06] border border-[#0D4729] text-base md:text-xs text-[#FAFAFA]"
                 >
                   {plans.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -366,7 +371,7 @@ export function PricingClient() {
                   <button
                     type="button"
                     onClick={() => setAddonKind("consumption_pack")}
-                    className={`px-3 py-1.5 rounded-md text-xs cursor-pointer ${
+                    className={`px-3 py-1.5 min-h-[40px] rounded-md text-xs cursor-pointer ${
                       addonKind === "consumption_pack" ? "bg-[#10B981]/20 text-[#D6F7E8]" : "text-[#A4C7B5]"
                     }`}
                   >
@@ -375,7 +380,7 @@ export function PricingClient() {
                   <button
                     type="button"
                     onClick={() => setAddonKind("recurring_capacity")}
-                    className={`px-3 py-1.5 rounded-md text-xs cursor-pointer ${
+                    className={`px-3 py-1.5 min-h-[40px] rounded-md text-xs cursor-pointer ${
                       addonKind === "recurring_capacity" ? "bg-[#10B981]/20 text-[#D6F7E8]" : "text-[#A4C7B5]"
                     }`}
                   >
@@ -392,7 +397,7 @@ export function PricingClient() {
                 value={addonSearch}
                 onChange={(e) => setAddonSearch(e.target.value)}
                 placeholder="Search AI credits, storage, CRM, workflows..."
-                className="w-full pl-9 pr-4 py-2 rounded-lg bg-[#010B06] border border-[#0D4729] text-sm text-[#FAFAFA] placeholder:text-[#6D9481]"
+                className="w-full min-h-[44px] pl-9 pr-4 py-2 rounded-lg bg-[#010B06] border border-[#0D4729] text-base md:text-sm text-[#FAFAFA] placeholder:text-[#6D9481]"
               />
             </div>
 
@@ -424,16 +429,18 @@ export function PricingClient() {
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
+                              aria-label={`Decrease quantity of ${prod.name}`}
                               onClick={() => setCart((c) => ({ ...c, [prod.id]: Math.max(0, (c[prod.id] ?? 0) - 1) }))}
-                              className="px-2 py-0.5 rounded border border-[#0D4729] text-xs text-[#FAFAFA] cursor-pointer"
+                              className="min-w-[38px] min-h-[38px] sm:min-w-[32px] sm:min-h-[32px] inline-flex items-center justify-center rounded-lg border border-[#0D4729] text-sm sm:text-xs text-[#FAFAFA] cursor-pointer"
                             >
                               -
                             </button>
-                            <span className="text-xs font-mono text-[#D6F7E8]">{qty}</span>
+                            <span className="text-xs font-mono text-[#D6F7E8] min-w-[16px] text-center">{qty}</span>
                             <button
                               type="button"
+                              aria-label={`Increase quantity of ${prod.name}`}
                               onClick={() => setCart((c) => ({ ...c, [prod.id]: (c[prod.id] ?? 0) + 1 }))}
-                              className="px-2 py-0.5 rounded border border-[#34D399]/50 text-xs text-[#D6F7E8] cursor-pointer"
+                              className="min-w-[38px] min-h-[38px] sm:min-w-[32px] sm:min-h-[32px] inline-flex items-center justify-center rounded-lg border border-[#34D399]/50 text-sm sm:text-xs text-[#D6F7E8] cursor-pointer"
                             >
                               +
                             </button>

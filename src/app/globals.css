@@ -173,11 +173,13 @@ body {
 
 /* Scrollbar and global accessibility baseline */
 
-/* --- Global focus-visible ring --- */
-:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--sx-hover) 85%, transparent);
-  outline-offset: 2px;
-  border-radius: 6px;
+/* --- Global focus-visible ring (layered so utility outline-none on inner inputs inside focus-within wrappers wins) --- */
+@layer base {
+  :focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--sx-hover) 85%, transparent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
 }
 
 /* Tabular figure helper for KPIs, timestamps, charts & billing */

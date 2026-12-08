@@ -276,8 +276,8 @@ export function OrdersSection() {
       </div>
 
       {/* KPI Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className={CONSOLE_PANEL}>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
+        <div className={cn(CONSOLE_PANEL, "col-span-2 sm:col-span-1 p-3.5 sm:p-5")}>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-ink-secondary">Open order value (loaded)</span>
             <Euro className="w-4 h-4 text-ink-muted" strokeWidth={1.65} />
@@ -288,7 +288,7 @@ export function OrdersSection() {
           <p className="text-xs text-ink-muted mt-2">Unpaid orders, not settled revenue</p>
         </div>
 
-        <div className={CONSOLE_PANEL}>
+        <div className={cn(CONSOLE_PANEL, "p-3.5 sm:p-5")}>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-ink-secondary">Pending fulfillment (loaded)</span>
             <Clock className="w-4 h-4 text-ink-muted" strokeWidth={1.65} />
@@ -299,7 +299,7 @@ export function OrdersSection() {
           <p className="text-xs text-ink-muted mt-2">Pending or processing</p>
         </div>
 
-        <div className={CONSOLE_PANEL}>
+        <div className={cn(CONSOLE_PANEL, "p-3.5 sm:p-5")}>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-ink-secondary">Loaded orders</span>
             <ShoppingBag className="w-4 h-4 text-ink-muted" strokeWidth={1.65} />
@@ -321,7 +321,7 @@ export function OrdersSection() {
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search orders"
             placeholder="Search order #, customer, or phone"
-            className={cn(CONSOLE_INPUT, "w-full pl-9 pr-4 py-2 text-xs sm:text-sm")}
+            className={cn(CONSOLE_INPUT, "w-full min-h-[42px] sm:min-h-0 pl-9 pr-4 py-2 text-base md:text-sm")}
           />
         </div>
 
@@ -330,7 +330,7 @@ export function OrdersSection() {
             aria-label="Filter order statuses"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className={cn(CONSOLE_INPUT, "text-xs px-3 py-2 cursor-pointer")}
+            className={cn(CONSOLE_INPUT, "flex-1 sm:flex-initial min-h-[42px] sm:min-h-0 text-base md:text-xs px-3 py-2 cursor-pointer")}
           >
             <option value="all">All statuses</option>
             <option value="pending">Pending</option>

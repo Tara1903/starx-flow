@@ -10,7 +10,7 @@ export function ConversationsSection() {
   const selectedConversationId = useDashboardStore((s) => s.selectedConversationId);
 
   return (
-    <div className={cn(CONSOLE_PANEL_FLUSH, "flex h-[620px]")}>
+    <div className={cn(CONSOLE_PANEL_FLUSH, "flex h-[calc(100dvh-11.5rem)] sm:h-[calc(100dvh-9.5rem)] min-h-[480px] max-h-[820px]")}>
       <ConversationList />
 
       {selectedConversationId ? (

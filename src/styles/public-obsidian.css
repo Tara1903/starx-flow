@@ -464,13 +464,38 @@
   color: var(--pub-mint);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
+  .sx-nav-bar {
+    padding: 4px 5px 4px 10px;
+  }
+  .sx-nav-brand {
+    font-size: 0.88rem;
+    gap: 0.42rem;
+    padding-inline: 0.1rem;
+  }
+  .sx-nav-links {
+    gap: 0;
+  }
   .sx-nav-item {
-    padding: 0 0.55rem;
-    font-size: 0.8rem;
+    padding: 0.4rem 0.44rem;
+    font-size: 0.74rem;
+    gap: 0.2rem;
   }
   .sx-nav-signin {
-    padding: 0 0.55rem;
+    padding: 0 0.4rem;
+    font-size: 0.74rem;
+  }
+  .sx-nav-cta {
+    padding: 0.44rem 0.72rem;
+    font-size: 0.74rem;
+    gap: 0.25rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .sx-nav-panel-grid {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
   }
 }
 
@@ -588,7 +613,7 @@
   background-color: var(--pub-obsidian);
   border-top: 1px solid var(--pub-hairline);
   color: var(--pub-frosted);
-  padding: clamp(3.5rem, 6vw, 5.5rem) 0 clamp(6rem, 7vw, 2.5rem);
+  padding: clamp(3.5rem, 6vw, 5.5rem) 0 calc(6.5rem + env(safe-area-inset-bottom));
 }
 
 @media (min-width: 768px) {
@@ -651,11 +676,13 @@
 }
 
 /* Focus rings on public surfaces */
-.sx-public-shell :is(a, button, summary, input, select, textarea):focus-visible,
-.sx-nav-scene :is(a, button):focus-visible,
-.sx-footer :is(a, button):focus-visible {
-  outline: 2px solid var(--pub-mint);
-  outline-offset: 2px;
+@layer base {
+  .sx-public-shell :is(a, button, summary, input, select, textarea):focus-visible,
+  .sx-nav-scene :is(a, button):focus-visible,
+  .sx-footer :is(a, button):focus-visible {
+    outline: 2px solid var(--pub-mint);
+    outline-offset: 2px;
+  }
 }
 
 /* Editorial dividers and details */

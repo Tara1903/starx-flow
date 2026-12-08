@@ -332,10 +332,10 @@ export function MobileFloatingNavigation() {
                     onClick={() => setActiveDashSection(tab.id)}
                     whileTap={prefersReduced ? undefined : { scale: 0.92 }}
                     className={cn(
-                      "relative flex items-center justify-center rounded-full transition-colors cursor-pointer py-1.5",
+                      "relative flex items-center justify-center rounded-full transition-colors cursor-pointer min-h-[42px] py-2",
                       isActive
                         ? "px-3 text-white font-semibold"
-                        : "px-2 text-zinc-400 hover:text-zinc-200"
+                        : "px-2.5 text-zinc-400 hover:text-zinc-200"
                     )}
                   >
                     {isActive && (
@@ -387,10 +387,10 @@ export function MobileFloatingNavigation() {
                     onClick={() => setActiveAdminSection(tab.id)}
                     whileTap={prefersReduced ? undefined : { scale: 0.92 }}
                     className={cn(
-                      "relative flex items-center justify-center rounded-full transition-colors cursor-pointer py-1.5",
+                      "relative flex items-center justify-center rounded-full transition-colors cursor-pointer min-h-[42px] py-2",
                       isActive
                         ? "px-3 text-white font-semibold"
-                        : "px-2 text-zinc-400 hover:text-zinc-200"
+                        : "px-2.5 text-zinc-400 hover:text-zinc-200"
                     )}
                   >
                     {isActive && (
@@ -434,10 +434,10 @@ export function MobileFloatingNavigation() {
                     key={tab.id}
                     href={tab.href}
                     className={cn(
-                      "relative flex items-center justify-center rounded-full transition-colors cursor-pointer py-1.5",
+                      "relative flex items-center justify-center rounded-full transition-colors cursor-pointer min-h-[42px] py-2",
                       isActive
                         ? "px-3 text-white font-semibold"
-                        : "px-2 text-zinc-400 hover:text-zinc-200"
+                        : "px-2.5 text-zinc-400 hover:text-zinc-200"
                     )}
                   >
                     {isActive && (
@@ -499,7 +499,7 @@ export function MobileFloatingNavigation() {
         open={isMasterMenuOpen}
         onClose={() => setIsMasterMenuOpen(false)}
         side="bottom"
-        className="h-[88vh] max-h-[88dvh] rounded-t-3xl border-t border-white/10 bg-canvas-alt/95 backdrop-blur-3xl shadow-[0_-16px_48px_rgba(0,0,0,0.8)]"
+        className="h-[88dvh] max-h-[90dvh] rounded-t-3xl border-t border-white/10 bg-canvas-alt/95 backdrop-blur-3xl shadow-[0_-16px_48px_rgba(0,0,0,0.8)]"
         title={
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center">
@@ -522,11 +522,11 @@ export function MobileFloatingNavigation() {
               setIsMasterMenuOpen(false);
               openCommandCenter();
             }}
-            className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-zinc-400 hover:text-white hover:border-emerald-400/40 transition-all text-xs cursor-pointer shadow-sm"
+            className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-zinc-400 hover:text-white hover:border-emerald-400/40 transition-all text-xs cursor-pointer shadow-sm"
           >
-            <div className="flex items-center gap-2">
-              <Search className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Search commands, pages & workflows...</span>
+            <div className="flex items-center gap-2 min-w-0">
+              <Search className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+              <span className="truncate">Search commands &amp; pages...</span>
             </div>
             <kbd className="px-1.5 py-0.5 rounded bg-black/40 border border-white/10 text-[9px] font-mono text-zinc-400">
               ⌘K
@@ -606,7 +606,7 @@ export function MobileFloatingNavigation() {
                     <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 px-1">
                       {groupName === "Core" ? "Core Operations (6)" : groupName === "AI Suite" ? "AI Automation Suite (4)" : "Operations & Config (6)"}
                     </span>
-                    <div className="grid grid-cols-2 gap-1.5">
+                    <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
                       {groupItems.map((item) => {
                         const Icon = item.icon;
                         const isActive = activeDashSection === item.id;
@@ -616,7 +616,7 @@ export function MobileFloatingNavigation() {
                             type="button"
                             onClick={() => handleDashboardItemClick(item.id)}
                             className={cn(
-                              "flex items-center gap-2 p-2 rounded-xl border text-left transition-all cursor-pointer relative",
+                              "flex items-center gap-2.5 p-2.5 min-h-[48px] rounded-xl border text-left transition-all cursor-pointer relative",
                               isActive
                                 ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-300 shadow-sm"
                                 : "bg-white/[0.03] border-white/[0.08] text-zinc-300 hover:text-white hover:bg-white/[0.06]"
@@ -642,7 +642,8 @@ export function MobileFloatingNavigation() {
                             {item.badge !== undefined && (
                               <span
                                 className={cn(
-                                  "px-1.5 py-0.2 text-[8px] font-bold rounded-full leading-tight flex-shrink-0",
+                                  "px-1.5 py-0.5 text-[9px] font-bold rounded-full leading-tight flex-shrink-0",
+                                  typeof item.badge === "string" && item.badge === "10:30" && "hidden min-[400px]:inline-flex",
                                   typeof item.badge === "number"
                                     ? "bg-red-500 text-white shadow-sm"
                                     : "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40"

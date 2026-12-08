@@ -56,7 +56,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   const showFooter = isPublicMarketing;
   const showInternalAmbient = !isOpticalStudio && !isPublicMarketing;
   const showInternalMobileNav =
-    (isInternalRoute || isStandaloneFlow) && !isAuthRoute && !isOpticalStudio;
+    isInternalRoute && !isAuthRoute && !isOpticalStudio;
 
   const isSignupOpen = useUIStore((state) => state.isSignupOpen);
   const closeSignup = useUIStore((state) => state.closeSignup);

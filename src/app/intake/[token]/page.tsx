@@ -175,15 +175,15 @@ export default function PublicIntakePage() {
                       required={field.required}
                       value={String(responses[field.key] || "")}
                       onChange={(e) => setResponses((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                      className="w-full rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-xs text-white outline-none focus:border-emerald-400/60"
+                      className="w-full rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2.5 text-base sm:text-sm text-white outline-none focus:border-emerald-400/60"
                     />
                   ) : field.type === "boolean" ? (
-                    <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer min-h-[44px]">
                       <input
                         type="checkbox"
                         checked={Boolean(responses[field.key])}
                         onChange={(e) => setResponses((prev) => ({ ...prev, [field.key]: e.target.checked }))}
-                        className="accent-emerald-400"
+                        className="accent-emerald-400 w-4 h-4"
                       />
                       <span>Yes, confirmed</span>
                     </label>
@@ -192,7 +192,7 @@ export default function PublicIntakePage() {
                       required={field.required}
                       value={String(responses[field.key] || "")}
                       onChange={(e) => setResponses((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                      className="w-full rounded-xl bg-zinc-900 border border-white/10 px-3 py-2 text-xs text-white outline-none focus:border-emerald-400/60"
+                      className="w-full min-h-[44px] rounded-xl bg-zinc-900 border border-white/10 px-3 py-2.5 text-base sm:text-sm text-white outline-none focus:border-emerald-400/60"
                     >
                       <option value="">Select an option...</option>
                       {(field.options || []).map((opt) => (
@@ -207,7 +207,7 @@ export default function PublicIntakePage() {
                       required={field.required}
                       value={String(responses[field.key] || "")}
                       onChange={(e) => setResponses((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                      className="w-full rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-xs text-white outline-none focus:border-emerald-400/60"
+                      className="w-full min-h-[44px] rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2.5 text-base sm:text-sm text-white outline-none focus:border-emerald-400/60"
                     />
                   )}
                 </div>
@@ -239,7 +239,7 @@ export default function PublicIntakePage() {
                   value={signature}
                   onChange={(e) => setSignature(e.target.value)}
                   placeholder={intake.customerName}
-                  className="w-full rounded-xl bg-white/[0.04] border border-white/10 px-3.5 py-2.5 text-sm text-white font-serif italic outline-none focus:border-emerald-400/60"
+                  className="w-full min-h-[44px] rounded-xl bg-white/[0.04] border border-white/10 px-3.5 py-2.5 text-base sm:text-sm text-white font-serif italic outline-none focus:border-emerald-400/60"
                 />
               </div>
             )}
@@ -247,7 +247,7 @@ export default function PublicIntakePage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 rounded-full bg-emerald-500 text-black font-semibold text-xs hover:bg-emerald-400 transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full min-h-[46px] py-3 rounded-full bg-emerald-500 text-black font-semibold text-sm hover:bg-emerald-400 transition-colors cursor-pointer disabled:opacity-50"
             >
               {submitting ? "Encrypting & submitting..." : "Sign & submit form"}
             </button>

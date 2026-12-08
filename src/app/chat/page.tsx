@@ -11,7 +11,7 @@ function ChatContent() {
   const orgId = searchParams.get("orgId") || searchParams.get("businessId") || undefined;
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex flex-col items-center justify-center p-6 pt-32 pb-20 relative overflow-hidden font-sans selection:bg-emerald-500/30">
+    <div className="min-h-screen min-h-[100dvh] bg-canvas text-ink flex flex-col items-center justify-center p-4 sm:p-6 pt-10 md:pt-24 pb-28 relative overflow-hidden font-sans selection:bg-emerald-500/30">
       {/* Background Emerald Ambient Glow */}
       <div
         aria-hidden="true"

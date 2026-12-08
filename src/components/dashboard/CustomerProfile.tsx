@@ -175,7 +175,7 @@ export function CustomerProfile({ thread }: CustomerProfileProps) {
   };
 
   return (
-    <div className="w-[300px] border-l border-divider bg-canvas-alt flex flex-col h-full flex-shrink-0 select-none tabular-nums">
+    <div className="w-full xl:w-[300px] xl:border-l border-divider bg-canvas-alt flex flex-col h-full flex-shrink-0 select-none tabular-nums">
       <div className="p-5 border-b border-divider flex flex-col items-center text-center">
         <div className="w-12 h-12 rounded-xl bg-raised border border-divider flex items-center justify-center text-ink-secondary mb-3">
           <User className="w-5 h-5" strokeWidth={1.65} />

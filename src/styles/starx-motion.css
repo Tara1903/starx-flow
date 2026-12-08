@@ -13,7 +13,9 @@
   transition: opacity .26s ease, translate .26s ease;
 }
 [data-sx-motion="desktop"] [data-sx-hover="true"][data-sx-light]::after { opacity: var(--sx-light-intensity); }
-[data-sx-home] :is(a, button, summary, input, [tabindex]):focus-visible { outline: 2px solid var(--crystal-mint); outline-offset: 3px; }
+@layer base {
+  [data-sx-home] :is(a, button, summary, input, [tabindex]):focus-visible { outline: 2px solid var(--crystal-mint); outline-offset: 3px; }
+}
 [data-sx-home] .starx-stage { user-select: auto; }
 /* pulse-glow preserved */
 /* inspector ping preserved */

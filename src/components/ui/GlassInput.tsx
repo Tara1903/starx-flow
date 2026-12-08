@@ -32,7 +32,7 @@ export const GlassInput = React.forwardRef<HTMLInputElement, GlassInputProps>(
             "relative flex items-center w-full rounded-2xl transition-all duration-200 group",
             "bg-canvas-alt/80 backdrop-blur-xl border",
             error
-              ? "border-state-error-ink focus-within:border-state-error-ink"
+              ? "border-state-error-ink focus-within:border-state-error-ink focus-within:ring-1 focus-within:ring-state-error-ink/40"
               : "border-control-border focus-within:border-action-hover focus-within:ring-1 focus-within:ring-action-hover",
             variant === "prominent" && "bg-surface/90",
             variant === "subtle" && "bg-glass/75",
@@ -50,8 +50,8 @@ export const GlassInput = React.forwardRef<HTMLInputElement, GlassInputProps>(
             ref={ref}
             disabled={disabled}
             className={cn(
-              "w-full bg-transparent px-4 py-2.5 text-sm text-ink placeholder:text-zinc-400",
-              "focus:outline-none focus:ring-0 selection:bg-emerald-500/30 selection:text-emerald-200",
+              "w-full bg-transparent px-4 py-2.5 text-base md:text-sm text-ink placeholder:text-zinc-400",
+              "border-0 shadow-none outline-none focus:outline-none focus-visible:outline-none focus:ring-0 selection:bg-emerald-500/30 selection:text-emerald-200",
               icon && "pl-2",
               rightElement && "pr-2",
               className
@@ -90,7 +90,7 @@ export const GlassTextarea = React.forwardRef<
           "relative flex w-full rounded-2xl transition-all duration-200 group p-1",
           "bg-canvas-alt/80 backdrop-blur-xl border",
           error
-            ? "border-state-error-ink focus-within:border-state-error-ink"
+            ? "border-state-error-ink focus-within:border-state-error-ink focus-within:ring-1 focus-within:ring-state-error-ink/40"
             : "border-control-border focus-within:border-action-hover focus-within:ring-1 focus-within:ring-action-hover",
           variant === "prominent" && "bg-surface/90",
           variant === "subtle" && "bg-glass/75",
@@ -102,8 +102,8 @@ export const GlassTextarea = React.forwardRef<
           ref={ref}
           disabled={disabled}
           className={cn(
-            "w-full bg-transparent px-3.5 py-2.5 text-sm text-ink placeholder:text-zinc-400 resize-y min-h-[96px]",
-            "focus:outline-none focus:ring-0 selection:bg-emerald-500/30 selection:text-emerald-200",
+            "w-full bg-transparent px-3.5 py-2.5 text-base md:text-sm text-ink placeholder:text-zinc-400 resize-y min-h-[96px]",
+            "border-0 shadow-none outline-none focus:outline-none focus-visible:outline-none focus:ring-0 selection:bg-emerald-500/30 selection:text-emerald-200",
             className
           )}
           {...props}

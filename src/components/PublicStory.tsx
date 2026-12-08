@@ -25,7 +25,7 @@ export function PublicHero({
   const isCentered = !aside && align === "center";
   return (
     <header
-      className="relative overflow-hidden border-b border-[#0D4729]/70 bg-[#010B06] pt-8 sm:pt-28 lg:pt-32 pb-14 sm:pb-22"
+      className="relative overflow-hidden border-b border-[#0D4729]/70 bg-[#010B06] pt-8 md:pt-28 lg:pt-32 pb-14 sm:pb-22"
       data-optical-capture="box"
       style={{
         backgroundImage:

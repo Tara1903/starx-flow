@@ -58,7 +58,7 @@ const KPICard = memo(function KPICard({
     <div
       className={cn(
         CONSOLE_PANEL,
-        "flex flex-col justify-between min-h-[124px] select-none tabular-nums hover:border-divider/14 transition-colors duration-150"
+        "flex flex-col justify-between p-3.5 sm:p-5 min-h-[108px] sm:min-h-[124px] select-none tabular-nums hover:border-divider/14 transition-colors duration-150"
       )}
     >
       <div className="flex items-center justify-between">
@@ -101,7 +101,7 @@ export function KPIGrid() {
     }, [workflows]);
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 tabular-nums">
       <KPICard
         icon={Zap}
         label="Deployed flows"

@@ -102,7 +102,7 @@ export function StarXFlowLanding() {
       {/* 1. CINEMATIC PANORAMA HERO */}
       <section
         ref={heroRef}
-        className="relative overflow-hidden border-b border-[#0D4729]/70 pt-8 sm:pt-28 lg:pt-32 pb-16 sm:pb-24 bg-[#010B06]"
+        className="relative overflow-hidden border-b border-[#0D4729]/70 pt-8 md:pt-28 lg:pt-32 pb-16 sm:pb-24 bg-[#010B06]"
         data-optical-capture="box"
         style={{
           backgroundImage:

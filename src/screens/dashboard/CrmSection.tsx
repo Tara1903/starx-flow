@@ -605,7 +605,7 @@ export function CrmSection() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search contacts, companies, emails..."
-                className={cn(CONSOLE_INPUT, 'w-full pl-8 pr-3 py-1.5 text-xs')}
+                className={cn(CONSOLE_INPUT, 'w-full pl-8 pr-3 py-2 sm:py-1.5 text-base md:text-xs')}
               />
             </div>
 
@@ -686,7 +686,7 @@ export function CrmSection() {
                 aria-label="Filter pipeline by stale status"
                 value={staleModeFilter}
                 onChange={(e) => setStaleModeFilter(e.target.value as any)}
-                className={cn(CONSOLE_INPUT, 'px-2.5 py-1.5 text-xs cursor-pointer')}
+                className={cn(CONSOLE_INPUT, 'px-2.5 py-2 sm:py-1.5 text-base md:text-xs cursor-pointer')}
               >
                 <option value="all">All activity</option>
                 <option value="stale">Needs follow-up ({staleSummaryCount})</option>

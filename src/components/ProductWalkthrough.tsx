@@ -286,7 +286,7 @@ export function ProductWalkthrough({
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => setIndex(idx)}
-                className={`relative flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                className={`relative flex items-center gap-2.5 px-3.5 py-2.5 min-h-[44px] lg:min-h-0 lg:py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   isSelected
                     ? "text-[#FAFAFA]"
                     : "text-[#A4C7B5] hover:text-[#FAFAFA] hover:bg-[#071D13]/45"

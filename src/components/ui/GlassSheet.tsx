@@ -46,9 +46,9 @@ export function GlassSheet({
   }, [open]);
 
   const sideClasses = {
-    left: 'left-0 top-0 bottom-0 w-full sm:w-[400px]',
-    right: 'right-0 top-0 bottom-0 w-full sm:w-[400px]',
-    bottom: 'bottom-0 left-0 right-0 w-full rounded-t-3xl h-[85vh] sm:h-[60vh]',
+    left: 'left-0 top-0 bottom-0 w-full sm:w-[400px] pb-[env(safe-area-inset-bottom)]',
+    right: 'right-0 top-0 bottom-0 w-full sm:w-[400px] pb-[env(safe-area-inset-bottom)]',
+    bottom: 'bottom-0 left-0 right-0 w-full rounded-t-3xl h-[85vh] h-[85dvh] sm:h-[60dvh] max-h-[92dvh] pb-[env(safe-area-inset-bottom)]',
   };
 
   return (
@@ -90,20 +90,22 @@ export function GlassSheet({
 
             {(title || !!onClose) && (
               <div className={cn(
-                "flex items-center justify-between px-6 py-5 border-b border-white/5",
-                side === 'bottom' && "mt-6"
+                "flex items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/5",
+                side === 'bottom' && "mt-5"
               )}>
-                <div className="text-lg font-bold text-white tracking-tight">{title}</div>
+                <div className="min-w-0 flex-1 text-base sm:text-lg font-bold text-white tracking-tight">{title}</div>
                 <button
+                  type="button"
+                  aria-label="Close panel"
                   onClick={onClose}
-                  className="w-8 h-8 flex items-center justify-center rounded-full bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white transition-colors border border-white/5"
+                  className="w-11 h-11 sm:w-9 sm:h-9 flex-shrink-0 flex items-center justify-center rounded-full bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white transition-colors border border-white/10 cursor-pointer"
                 >
                   <X size={16} />
                 </button>
               </div>
             )}
             
-            <div className="flex-1 overflow-y-auto glass-scrollbar p-6">
+            <div className="flex-1 overflow-y-auto glass-scrollbar p-4 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
               {children}
             </div>
           </motion.div>

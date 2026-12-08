@@ -132,7 +132,7 @@ export default function AIConfigStep() {
             <span>Assistant Personality & Tone</span>
           </h4>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3">
             {tones.map((t) => (
               <button
                 key={t.label}
@@ -163,7 +163,7 @@ export default function AIConfigStep() {
           <p className="text-[11px] text-zinc-400 mb-3">
             Select your industry to load pre-tested, high-converting customer FAQs and recommended response tone.
           </p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {INDUSTRY_STARTER_PACKS.map((pack) => (
               <button
                 key={pack.name}

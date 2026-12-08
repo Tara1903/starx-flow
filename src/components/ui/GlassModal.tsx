@@ -163,7 +163,7 @@ export function GlassModal({
                     type="button"
                     onClick={onClose}
                     aria-label="Close modal"
-                    className="w-9 h-9 flex items-center justify-center rounded-lg bg-raised hover:bg-raised border border-divider text-ink-secondary hover:text-ink transition-colors flex-shrink-0 cursor-pointer"
+                    className="w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center rounded-lg bg-raised hover:bg-raised border border-divider text-ink-secondary hover:text-ink transition-colors flex-shrink-0 cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>

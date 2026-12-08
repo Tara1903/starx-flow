@@ -153,7 +153,7 @@ export function DashboardLayout({ canManageBilling }: { canManageBilling?: boole
       {/* 2. Main Content Scrollable Viewport */}
       <div 
         className={cn(
-          "flex-1 h-screen h-[100dvh] overflow-y-auto console-scroll flex flex-col min-w-0 transition-[padding] duration-300 relative z-10 pb-20 md:pb-0 dashboard-viewport-clearance",
+          "flex-1 h-screen h-[100dvh] overflow-y-auto console-scroll flex flex-col min-w-0 transition-[padding] duration-300 relative z-10 pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0 dashboard-viewport-clearance",
           isSidebarCollapsed ? "dashboard-content-collapsed md:pl-24" : "dashboard-content-expanded md:pl-[304px]"
         )}
       >

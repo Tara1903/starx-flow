@@ -76,7 +76,7 @@ export function DemoPageClient() {
   }
 
   const inputClass =
-    "w-full px-3.5 py-2.5 rounded-xl bg-[#010B06] border border-[#1E623D] text-[#FAFAFA] placeholder:text-[#A4C7B5]/55 text-sm outline-none focus:border-[#34D399] focus:ring-1 focus:ring-[#34D399]/40 transition-colors";
+    "w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#010B06] border border-[#1E623D] text-[#FAFAFA] placeholder:text-[#A4C7B5]/55 text-base sm:text-sm outline-none focus:border-[#34D399] focus:ring-1 focus:ring-[#34D399]/40 transition-colors";
   const labelClass =
     "block text-[11px] font-mono text-[#A4C7B5] mb-1.5 uppercase tracking-wider";
 

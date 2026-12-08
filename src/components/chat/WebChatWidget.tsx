@@ -217,7 +217,7 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex flex-col items-end max-w-[calc(100vw-2rem)]">
       {/* Expanded Chat Window */}
       <AnimatePresence>
         {isOpen && (
@@ -228,7 +228,7 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
             transition={{ duration: 0.2 }}
-            className="w-[360px] sm:w-[400px] h-[520px] max-h-[80vh] bg-surface/95 backdrop-blur-xl border border-divider/15 rounded-3xl shadow-2xl flex flex-col overflow-hidden mb-4"
+            className="w-[calc(100vw-2rem)] sm:w-[400px] h-[min(520px,calc(100dvh-6.5rem))] bg-surface/95 backdrop-blur-xl border border-divider/15 rounded-3xl shadow-2xl flex flex-col overflow-hidden mb-3 sm:mb-4"
             style={{ WebkitBackdropFilter: "blur(6px) saturate(185%)", backdropFilter: "blur(6px) saturate(185%)" }}
           >
             {/* Header */}
@@ -251,7 +251,7 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
                 type="button"
                 aria-label="Close chat window"
                 onClick={() => setIsOpen(false)}
-                className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                className="w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-300 hover:text-white transition-colors cursor-pointer flex-shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -347,22 +347,22 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
                     value={visitorName}
                     onChange={(e) => setVisitorName(e.target.value)}
                     placeholder="Your name"
-                    className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white placeholder-zinc-500 outline-none"
+                    className="w-full px-2.5 py-2 rounded-lg bg-black/40 border border-white/10 text-base sm:text-xs text-white placeholder-zinc-500 outline-none"
                   />
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                     <input
                       type="email"
                       value={visitorEmail}
                       onChange={(e) => setVisitorEmail(e.target.value)}
                       placeholder="Email"
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white placeholder-zinc-500 outline-none"
+                      className="w-full px-2.5 py-2 rounded-lg bg-black/40 border border-white/10 text-base sm:text-xs text-white placeholder-zinc-500 outline-none"
                     />
                     <input
                       type="tel"
                       value={visitorPhone}
                       onChange={(e) => setVisitorPhone(e.target.value)}
                       placeholder="Phone"
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white placeholder-zinc-500 outline-none"
+                      className="w-full px-2.5 py-2 rounded-lg bg-black/40 border border-white/10 text-base sm:text-xs text-white placeholder-zinc-500 outline-none"
                     />
                   </div>
                   <label className="flex items-start gap-2 text-zinc-300 cursor-pointer">
@@ -389,13 +389,13 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
                   placeholder="Type a message..."
-                  className="bg-transparent border-none text-xs text-white placeholder-zinc-400 outline-none flex-1 py-1.5"
+                  className="bg-transparent border-none text-base sm:text-xs text-white placeholder-zinc-400 outline-none flex-1 min-w-0 py-1.5"
                 />
                 <button
                   type="submit"
                   aria-label="Send message"
                   disabled={!inputText.trim() || isLoading}
-                  className="w-9 h-9 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:hover:bg-emerald-500 text-black flex items-center justify-center transition-all flex-shrink-0 cursor-pointer"
+                  className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:hover:bg-emerald-500 text-black flex items-center justify-center transition-all flex-shrink-0 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                 </button>

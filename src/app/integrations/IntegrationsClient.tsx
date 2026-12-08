@@ -103,7 +103,7 @@ export function IntegrationsClient() {
       <section className="py-16 sm:py-24 bg-[#02110A]" data-optical-capture="box">
         <div className="sx-wrap space-y-10">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#0D4729] pb-6">
-            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter integrations">
+            <div className="flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto scrollbar-none pb-1" role="tablist" aria-label="Filter integrations">
               {categories.map((cat) => {
                 const isSelected = selected === cat;
                 return (
@@ -113,7 +113,7 @@ export function IntegrationsClient() {
                     role="tab"
                     aria-selected={isSelected}
                     onClick={() => setSelected(cat)}
-                    className={`relative px-4 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                    className={`relative px-4 py-2 min-h-[44px] sm:min-h-0 whitespace-nowrap shrink-0 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                       isSelected
                         ? "text-[#010B06]"
                         : "bg-[#010B06] border border-[#0D4729] text-[#A4C7B5] hover:text-[#FAFAFA]"

@@ -68,7 +68,7 @@ export default function DemoPage() {
       <JsonLd data={webPageSchema(getCanonicalUrl("/demo"), title, description)} />
 
       <section
-        className="pt-8 sm:pt-28 lg:pt-32 pb-16 sm:pb-24 bg-[#010B06]"
+        className="pt-8 md:pt-28 lg:pt-32 pb-16 sm:pb-24 bg-[#010B06]"
         data-optical-capture="box"
         style={{
           backgroundImage:

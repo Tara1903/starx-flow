@@ -29,7 +29,7 @@ export const CONSOLE_ROW =
 export const CONSOLE_DIVIDER = "border-divider";
 
 export const CONSOLE_INPUT =
-  "rounded-lg bg-canvas-alt border border-control-border focus:border-action-hover text-ink placeholder:text-ink-muted outline-none transition-colors duration-150";
+  "rounded-lg bg-canvas-alt border border-control-border focus:border-action-hover focus-within:border-action-hover text-ink placeholder:text-ink-muted outline-none transition-colors duration-150";
 
 export const CONSOLE_BTN_PRIMARY =
   "inline-flex items-center justify-center gap-1.5 rounded-lg bg-action hover:bg-action-hover text-on-action font-medium text-xs px-3.5 py-2 transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.98]";
