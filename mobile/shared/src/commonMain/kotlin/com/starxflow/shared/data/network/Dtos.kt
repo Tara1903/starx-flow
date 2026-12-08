@@ -662,7 +662,8 @@ data class FullSettingsProfileDto(
     val email: String,
     val name: String = "",
     val businessName: String = "",
-    val businessType: String = "General",
+    val businessType: String = "General Business",
+    val industryId: String? = null,
     val autonomyMode: String = "human",
     val leadEnrichment: Boolean = true,
     val selfTuning: Boolean = true,
@@ -683,11 +684,50 @@ data class UpdateSettingsProfileRequest(
     val name: String? = null,
     val businessName: String? = null,
     val businessType: String? = null,
+    val industryId: String? = null,
+    val customIndustryId: String? = null,
     val autonomyMode: String? = null,
     val leadEnrichment: Boolean? = null,
     val selfTuning: Boolean? = null,
     val googleReviewUrl: String? = null,
     val widgetGreeting: String? = null
+)
+
+@Serializable
+data class WorkspaceCustomIndustryDto(
+    val id: String,
+    val organizationId: String,
+    val slug: String,
+    val name: String,
+    val parentCategoryId: String = "other",
+    val description: String = "",
+    val mainProductsServices: String = "",
+    val typicalCustomerRequirements: String = ""
+)
+
+@Serializable
+data class CustomIndustriesResponse(
+    val success: Boolean = false,
+    val customIndustries: List<WorkspaceCustomIndustryDto> = emptyList(),
+    val error: String? = null
+)
+
+@Serializable
+data class CreateCustomIndustryRequest(
+    val name: String,
+    val parentCategoryId: String? = null,
+    val description: String = "",
+    val mainProductsServices: String = "",
+    val typicalCustomerRequirements: String = "",
+    val generateAiDraft: Boolean = false,
+    val applyToWorkspace: Boolean = true
+)
+
+@Serializable
+data class CreateCustomIndustryResponse(
+    val success: Boolean = false,
+    val customIndustry: WorkspaceCustomIndustryDto? = null,
+    val error: String? = null
 )
 
 @Serializable

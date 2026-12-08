@@ -6,6 +6,7 @@ import com.starxflow.shared.auth.StoredSession
 import com.starxflow.shared.core.Constants
 import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.domain.model.User
+import com.starxflow.shared.domain.model.WorkspaceCustomIndustry
 import com.starxflow.shared.security.AppCheckTokenProvider
 import com.starxflow.shared.security.NoOpAppCheckTokenProvider
 import com.starxflow.shared.telemetry.NoOpStarXTelemetry
@@ -1093,6 +1094,7 @@ class StarXApiClient(
                         name = dto.name,
                         businessName = dto.businessName,
                         businessType = dto.businessType,
+                        industryId = dto.industryId,
                         autonomyMode = dto.autonomyMode,
                         leadEnrichment = dto.leadEnrichment,
                         selfTuning = dto.selfTuning,
@@ -1139,6 +1141,78 @@ class StarXApiClient(
             }
         } catch (e: Exception) {
             StarXResult.Error(e.message ?: "Network error saving settings", e)
+        }
+    }
+
+    suspend fun getCustomIndustries(): StarXResult<List<WorkspaceCustomIndustry>> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.get("$baseUrl/api/industries/custom") {
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+            }
+            if (response.status.isSuccess()) {
+                val body: CustomIndustriesResponse = response.body()
+                if (sessions.current()?.scope !== scope) {
+                    return StarXResult.Error("Workspace switched during custom industry request.", statusCode = 403)
+                }
+                StarXResult.Success(
+                    body.customIndustries.map {
+                        WorkspaceCustomIndustry(
+                            id = it.id,
+                            organizationId = it.organizationId,
+                            slug = it.slug,
+                            name = it.name,
+                            parentCategoryId = it.parentCategoryId,
+                            description = it.description,
+                            mainProductsServices = it.mainProductsServices,
+                            typicalCustomerRequirements = it.typicalCustomerRequirements
+                        )
+                    }
+                )
+            } else {
+                StarXResult.Error("Could not load custom business types (${response.status.value})", statusCode = response.status.value)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error loading custom business types", e)
+        }
+    }
+
+    suspend fun createCustomIndustry(request: CreateCustomIndustryRequest): StarXResult<WorkspaceCustomIndustry> {
+        val token = getAuthToken() ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Not authenticated", statusCode = 401)
+        return try {
+            val response = httpClient.post("$baseUrl/api/industries/custom") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer $token")
+                header("x-organization-id", scope.organizationId)
+                setBody(request)
+            }
+            val body: CreateCustomIndustryResponse = response.body()
+            if (response.status.isSuccess() && body.customIndustry != null) {
+                val c = body.customIndustry
+                StarXResult.Success(
+                    WorkspaceCustomIndustry(
+                        id = c.id,
+                        organizationId = c.organizationId,
+                        slug = c.slug,
+                        name = c.name,
+                        parentCategoryId = c.parentCategoryId,
+                        description = c.description,
+                        mainProductsServices = c.mainProductsServices,
+                        typicalCustomerRequirements = c.typicalCustomerRequirements
+                    )
+                )
+            } else {
+                StarXResult.Error(body.error ?: "Could not save custom business type", statusCode = response.status.value)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error(e.message ?: "Network error creating custom business type", e)
         }
     }
 

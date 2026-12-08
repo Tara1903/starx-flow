@@ -44,6 +44,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.starxflow.mobile.AppUpdateUiState
 import com.starxflow.mobile.ui.components.GlassTier
+import com.starxflow.mobile.ui.components.IndustryPickerField
 import com.starxflow.mobile.ui.components.StarXButton
 import com.starxflow.mobile.ui.components.StarXCard
 import com.starxflow.mobile.ui.components.StarXFilterChip
@@ -91,6 +92,12 @@ fun SettingsScreen(
     var businessTypeInput by remember(profile?.organizationId) {
         mutableStateOf(profile?.businessType ?: user?.businessType.orEmpty())
     }
+    var industryIdInput by remember(profile?.organizationId) {
+        mutableStateOf(profile?.industryId)
+    }
+    var customIndustryIdInput by remember(profile?.organizationId) {
+        mutableStateOf<String?>(null)
+    }
     var autonomyMode by remember(profile?.organizationId) {
         mutableStateOf(profile?.autonomyMode ?: "human")
     }
@@ -112,6 +119,7 @@ fun SettingsScreen(
             nameInput = profile.name
             businessNameInput = profile.businessName
             businessTypeInput = profile.businessType
+            industryIdInput = profile.industryId
             autonomyMode = profile.autonomyMode
             leadEnrichment = profile.leadEnrichment
             selfTuning = profile.selfTuning
@@ -367,7 +375,18 @@ fun SettingsScreen(
 
                 StarXTextField(value = nameInput, onValueChange = { nameInput = it }, placeholder = "Your name", label = "Staff Name")
                 StarXTextField(value = businessNameInput, onValueChange = { businessNameInput = it }, placeholder = "Business name", label = "Business Name")
-                StarXTextField(value = businessTypeInput, onValueChange = { businessTypeInput = it }, placeholder = "Clinic, Agency, Commerce...", label = "Industry")
+                IndustryPickerField(
+                    selectedValue = businessTypeInput,
+                    selectedIndustryId = industryIdInput,
+                    customIndustries = state.customIndustries,
+                    onSelect = { bType, indId, cId ->
+                        businessTypeInput = bType
+                        industryIdInput = indId
+                        customIndustryIdInput = cId
+                    },
+                    onCreateCustomIndustry = viewModel::createCustomIndustry,
+                    label = "Industry / Business Type"
+                )
 
                 Text("AI Reply Autonomy", color = StarXTextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -423,6 +442,8 @@ fun SettingsScreen(
                             name = nameInput,
                             businessName = businessNameInput,
                             businessType = businessTypeInput,
+                            industryId = industryIdInput,
+                            customIndustryId = customIndustryIdInput,
                             autonomyMode = autonomyMode,
                             leadEnrichment = leadEnrichment,
                             selfTuning = selfTuning,

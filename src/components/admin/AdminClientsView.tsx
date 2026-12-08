@@ -32,6 +32,7 @@ import {
   CONSOLE_BADGE_DANGER,
 } from "../../lib/consoleSurface";
 import { cn } from "../../lib/utils";
+import { formatIndustryDisplayLabel } from "../../lib/industries/search";
 import type { Client } from "../../store/adminStore";
 
 const STATUS_BADGE: Record<string, string> = {
@@ -367,7 +368,7 @@ export function AdminClientsView({
                         {client.businessName}
                       </p>
                       <p className="text-xs text-ink-muted truncate">
-                        {client.ownerName} · {client.businessType}
+                        {client.ownerName} · {formatIndustryDisplayLabel(client.businessType).label}
                       </p>
                     </div>
                   </div>
@@ -512,7 +513,7 @@ export function AdminClientsView({
                       {selectedClient.businessName}
                     </h3>
                     <p className="text-xs text-ink-muted">
-                      {selectedClient.ownerName} · {selectedClient.businessType}
+                      {selectedClient.ownerName} · {formatIndustryDisplayLabel(selectedClient.businessType).label}
                     </p>
                   </div>
                 </div>

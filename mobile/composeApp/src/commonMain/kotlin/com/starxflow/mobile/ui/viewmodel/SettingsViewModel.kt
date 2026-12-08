@@ -8,10 +8,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import com.starxflow.shared.core.StarXResult
+import com.starxflow.shared.data.network.CreateCustomIndustryRequest
 import com.starxflow.shared.data.network.EntitlementsOverviewResponse
 import com.starxflow.shared.data.network.UpdateSettingsProfileRequest
 import com.starxflow.shared.domain.model.GdprExportSummary
 import com.starxflow.shared.domain.model.MetaCatalogStatusSnapshot
+import com.starxflow.shared.domain.model.WorkspaceCustomIndustry
 import com.starxflow.shared.domain.model.WorkspaceOption
 import com.starxflow.shared.domain.model.WorkspaceSettingsProfile
 import com.starxflow.shared.domain.repository.AuthRepository
@@ -19,6 +21,7 @@ import com.starxflow.shared.domain.repository.AuthRepository
 data class SettingsUiState(
     val isLoading: Boolean = false,
     val profile: WorkspaceSettingsProfile? = null,
+    val customIndustries: List<WorkspaceCustomIndustry> = emptyList(),
     val workspaces: List<WorkspaceOption> = emptyList(),
     val isSaving: Boolean = false,
     val isSwitchingWorkspace: Boolean = false,
@@ -49,12 +52,14 @@ class SettingsViewModel(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             val profileRes = authRepository.getSettingsProfile()
+            val customIndRes = authRepository.getCustomIndustries()
             val workspacesRes = authRepository.listWorkspaces()
             val catalogRes = authRepository.getMetaCatalogStatus()
             val entRes = authRepository.getEntitlementsOverview()
             _uiState.value = _uiState.value.copy(
                 isLoading = false,
                 profile = (profileRes as? StarXResult.Success)?.data ?: _uiState.value.profile,
+                customIndustries = (customIndRes as? StarXResult.Success)?.data ?: _uiState.value.customIndustries,
                 workspaces = (workspacesRes as? StarXResult.Success)?.data ?: _uiState.value.workspaces,
                 catalogStatus = (catalogRes as? StarXResult.Success)?.data ?: _uiState.value.catalogStatus,
                 entitlements = (entRes as? StarXResult.Success)?.data ?: _uiState.value.entitlements,
@@ -64,10 +69,31 @@ class SettingsViewModel(
         }
     }
 
+    suspend fun createCustomIndustry(
+        name: String,
+        parentCategoryId: String,
+        description: String
+    ): StarXResult<WorkspaceCustomIndustry> {
+        val result = authRepository.createCustomIndustry(
+            CreateCustomIndustryRequest(
+                name = name,
+                parentCategoryId = parentCategoryId,
+                description = description,
+                applyToWorkspace = true
+            )
+        )
+        if (result is StarXResult.Success) {
+            loadAll()
+        }
+        return result
+    }
+
     fun saveProfile(
         name: String,
         businessName: String,
         businessType: String,
+        industryId: String? = null,
+        customIndustryId: String? = null,
         autonomyMode: String,
         leadEnrichment: Boolean,
         selfTuning: Boolean,
@@ -80,6 +106,8 @@ class SettingsViewModel(
                 name = name.trim().takeIf { it.isNotEmpty() },
                 businessName = businessName.trim().takeIf { it.isNotEmpty() },
                 businessType = businessType.trim().takeIf { it.isNotEmpty() },
+                industryId = industryId?.trim()?.takeIf { it.isNotEmpty() },
+                customIndustryId = customIndustryId?.trim()?.takeIf { it.isNotEmpty() },
                 autonomyMode = autonomyMode,
                 leadEnrichment = leadEnrichment,
                 selfTuning = selfTuning,

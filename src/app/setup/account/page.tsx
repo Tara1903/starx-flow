@@ -9,7 +9,9 @@ import { useOnboardingStore } from '../../../store/onboardingStore';
 import { StepCard } from '../../../components/setup/StepCard';
 import { StepHeader } from '../../../components/setup/StepHeader';
 import { crmFetch } from '@/lib/crm/crmApi';
-import { Building2, User, Phone, Briefcase, ArrowRight, Loader2, Check } from 'lucide-react';
+import { IndustrySelector } from '@/components/industries/IndustrySelector';
+import { resolveCanonicalIndustry } from '@/lib/industries/search';
+import { Building2, User, Phone, ArrowRight, Loader2, Check } from 'lucide-react';
 
 export default function AccountStep() {
   const router = useRouter();
@@ -19,7 +21,9 @@ export default function AccountStep() {
   const [formData, setFormData] = useState({
     ownerName: '',
     businessName: '',
-    businessType: 'Beauty & Wellness',
+    businessType: 'General Business',
+    industryId: 'general-business',
+    customIndustryId: null as string | null,
     businessPhone: ''
   });
 
@@ -30,10 +34,13 @@ export default function AccountStep() {
   // Prepopulate form data if user profile already has some data
   useEffect(() => {
     if (user) {
+      const canonical = resolveCanonicalIndustry(user.businessType);
       setFormData({
         ownerName: user.name || '',
         businessName: user.businessName || '',
-        businessType: user.businessType || 'Beauty & Wellness',
+        businessType: canonical ? canonical.label : (user.businessType || 'General Business'),
+        industryId: canonical ? canonical.id : 'general-business',
+        customIndustryId: null,
         businessPhone: ''
       });
     }
@@ -57,6 +64,8 @@ export default function AccountStep() {
             name: formData.ownerName.trim(),
             businessName: formData.businessName.trim(),
             businessType: formData.businessType,
+            industryId: formData.industryId,
+            customIndustryId: formData.customIndustryId,
           }),
         });
         if (!res.ok) throw new Error(res.error || 'Failed to save business profile.');
@@ -74,8 +83,12 @@ export default function AccountStep() {
         });
       }
 
-      // Also set the business name in AI config since it's the same!
-      updateAIConfig({ businessName: formData.businessName });
+      // Propagate business identity & selected industry into AI onboarding step
+      updateAIConfig({
+        businessName: formData.businessName,
+        industryId: formData.industryId,
+        industryLabel: formData.businessType,
+      });
 
       // Save step progress
       await completeStep('account');
@@ -92,17 +105,6 @@ export default function AccountStep() {
       setIsLoading(false);
     }
   };
-
-  const industries = [
-    'Beauty & Wellness',
-    'Medical & Dental',
-    'Consulting & Agency',
-    'Real Estate',
-    'E-commerce',
-    'Hospitality',
-    'Professional Services',
-    'Other'
-  ];
 
   return (
     <StepCard>
@@ -174,24 +176,25 @@ export default function AccountStep() {
           
           {/* Industry/Business Type */}
           <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">
-              Industry <span className="text-emerald-400">*</span>
-            </label>
-            <div className="relative">
-              <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
-              <select
-                value={formData.businessType}
-                onChange={(e) => setFormData({ ...formData, businessType: e.target.value })}
-                disabled={isLoading || isSaved}
-                className="glass-input w-full rounded-xl py-3 pl-10 pr-4 text-sm text-white appearance-none"
-              >
-                {industries.map((ind) => (
-                  <option key={ind} value={ind} className="bg-[#070d0b] text-white">
-                    {ind}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <IndustrySelector
+              id="setup-account-industry"
+              name="businessType"
+              label="Industry"
+              required
+              value={formData.businessType}
+              selectedIndustryId={formData.industryId}
+              mode="workspace"
+              variant="spatial"
+              disabled={isLoading || isSaved}
+              onChange={(sel) =>
+                setFormData({
+                  ...formData,
+                  businessType: sel.value,
+                  industryId: sel.industryId,
+                  customIndustryId: sel.customIndustry?.id || null,
+                })
+              }
+            />
           </div>
 
           {/* Business Phone (Optional) */}

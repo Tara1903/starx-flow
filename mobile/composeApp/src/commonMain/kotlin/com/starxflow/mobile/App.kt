@@ -688,6 +688,7 @@ fun App(
                                 NavigationTab.AGENTS -> AgentScreen(viewModel = agentViewModel)
                                 NavigationTab.PLAYGROUND -> AiPlaygroundScreen(
                                     workspaceId = currentUser?.organizationId.orEmpty(),
+                                    businessType = currentUser?.businessType.orEmpty(),
                                     previewAgentReply = apiClient::previewAgentReply
                                 )
                                 NavigationTab.CALENDAR -> CalendarScreen(viewModel = calendarViewModel)

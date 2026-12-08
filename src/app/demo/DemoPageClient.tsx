@@ -5,6 +5,7 @@ import { CheckCircle, Loader2, ArrowRight, ShieldCheck, Clock } from "lucide-rea
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { demoRequestSchema, submitDemoRequest, type DemoFormValues } from "@/lib/demoRequest";
+import { IndustrySelector } from "@/components/industries/IndustrySelector";
 
 export function DemoPageClient() {
   const [ready, setReady] = useState(false);
@@ -17,6 +18,8 @@ export function DemoPageClient() {
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<DemoFormValues>({
     resolver: zodResolver(demoRequestSchema),
@@ -25,7 +28,7 @@ export function DemoPageClient() {
       workEmail: "",
       phone: "",
       businessName: "",
-      businessType: "Beauty & Salons",
+      businessType: "Hair Salon",
       businessSize: "2–5 staff",
       primaryNeed: "WhatsApp AI Booking",
       preferredContact: "email",
@@ -147,17 +150,19 @@ export function DemoPageClient() {
           </div>
 
           <div>
-            <label htmlFor="demo-businessType" className={labelClass}>
-              Industry Vertical <span className="text-[#34D399]">*</span>
-            </label>
-            <select id="demo-businessType" {...register("businessType")} className={inputClass}>
-              <option value="Beauty & Salons">Hair Salons &amp; Beauty Studios</option>
-              <option value="Medical & Dental">Dental &amp; Aesthetic Clinics</option>
-              <option value="Gyms & Fitness Studios">Gyms &amp; Boutique Fitness</option>
-              <option value="Wellness & Spas">Day Spas &amp; Wellness Centers</option>
-              <option value="Professional & Trades">Professional Services &amp; Trades</option>
-              <option value="Other">Other Service Business</option>
-            </select>
+            <IndustrySelector
+              id="demo-businessType"
+              name="businessType"
+              label="Industry Vertical"
+              required
+              value={watch("businessType") || "Hair Salon"}
+              mode="public"
+              variant="spatial"
+              error={errors.businessType?.message}
+              onChange={(sel) => {
+                setValue("businessType", sel.value, { shouldValidate: true });
+              }}
+            />
           </div>
         </div>
 

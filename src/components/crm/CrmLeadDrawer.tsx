@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import type { CrmSequence, LeadWorkspace360 } from '@/types/crm';
 import type { Lead } from '@/types/database';
+import { IndustrySelector } from '@/components/industries/IndustrySelector';
 import {
   CONSOLE_BADGE_INFO,
   CONSOLE_BADGE_LIVE,
@@ -841,12 +842,14 @@ export function CrmLeadDrawer({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] text-ink-secondary mb-1">Industry</label>
-                        <input
-                          type="text"
+                        <IndustrySelector
+                          label="Industry"
                           value={profileForm.industry}
-                          onChange={(e) => setProfileForm({ ...profileForm, industry: e.target.value })}
-                          className={cn(CONSOLE_INPUT, 'w-full px-2.5 py-1.5 text-xs')}
+                          mode="workspace"
+                          variant="console"
+                          compact
+                          placeholder="Select industry..."
+                          onChange={(sel) => setProfileForm({ ...profileForm, industry: sel.value })}
                         />
                       </div>
                       <div>

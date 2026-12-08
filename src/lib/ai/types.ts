@@ -40,6 +40,11 @@ export interface AIIntelligenceTrace {
   contextSourcesUsed: string[];
   toolNamesUsed: string[];
   escalateReason?: string;
+  industryId?: string;
+  industryLabel?: string;
+  templateId?: string;
+  templateVersion?: string;
+  isCustomIndustry?: boolean;
 }
 
 export interface AgentExecutionInput {

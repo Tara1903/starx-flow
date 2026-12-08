@@ -16,6 +16,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { crmFetch } from '@/lib/crm/crmApi';
+import { IndustrySelector } from '@/components/industries/IndustrySelector';
 import type { CrmPipeline, CrmSequence, LeadFinderCandidate } from '@/types/crm';
 import {
   CONSOLE_BADGE_INFO,
@@ -68,8 +69,8 @@ const QUICK_NICHES = [
   'Hair Salon',
   'Dental Clinic',
   'Fitness Studio',
-  'Digital Agency',
-  'Real Estate',
+  'Digital Marketing Agency',
+  'Real Estate Agency',
   'Restaurant',
 ];
 
@@ -244,14 +245,13 @@ export function CrmLeadFinderView({
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
           <div className="md:col-span-4">
-            <label className="block text-xs text-ink-secondary mb-1">Business niche / industry</label>
-            <input
-              type="text"
-              required
+            <IndustrySelector
+              label="Business niche / industry"
               value={niche}
-              onChange={(e) => setNiche(e.target.value)}
-              placeholder="e.g. Dental Clinic, Hair Salon, Digital Agency"
-              className={cn(CONSOLE_INPUT, 'w-full px-3 py-2 text-xs')}
+              mode="niche"
+              variant="console"
+              compact
+              onChange={(sel) => setNiche(sel.value)}
             />
           </div>
           <div className="md:col-span-3">

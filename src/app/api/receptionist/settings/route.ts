@@ -3,6 +3,11 @@ import { z } from 'zod';
 import { BusinessProfileService } from '@/lib/ai/businessProfileService';
 import { evaluateProhibitedSexualContent } from '@/lib/ai/contentSafety';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
+import { resolveEffectiveIndustryIntelligence } from '@/lib/industries';
+import {
+  resolvePendingIndustryReview,
+  syncWorkspaceIndustryIntelligence,
+} from '@/lib/industries/autoConfigService';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
 const DayHoursSchema = z.object({
@@ -24,6 +29,9 @@ const ReceptionistSettingsUpdateSchema = z
   .object({
     businessName: z.string().trim().min(1).max(160).optional(),
     businessType: z.string().trim().max(100).optional(),
+    industryId: z.string().trim().max(100).optional().nullable(),
+    customIndustryId: z.string().trim().max(100).optional().nullable(),
+    industryReviewAction: z.enum(['apply_defaults', 'dismiss']).optional(),
     description: z.string().trim().max(1000).optional(),
     timezone: z.string().trim().min(1).max(80).refine(isCalendarTimezone, 'Choose a valid time zone').optional(),
     location: z.string().trim().max(200).optional(),
@@ -90,9 +98,15 @@ export async function GET(req: NextRequest) {
     const orgId = auth.session.organizationId || auth.session.user.id;
     const profile = await BusinessProfileService.getProfile(orgId, auth.session.user.id);
     const hoursStatus = BusinessProfileService.isWithinBusinessHours(profile);
+    const intelligence = resolveEffectiveIndustryIntelligence({
+      businessType: profile.businessType,
+      industryId: profile.industryId,
+    });
 
     return NextResponse.json({
       profile,
+      intelligence,
+      pendingReview: profile.industryConfig?.pendingReview || null,
       status: {
         isOpen: hoursStatus.isOpen,
         currentDay: hoursStatus.currentDay,
@@ -138,7 +152,7 @@ export async function PUT(req: NextRequest) {
     }
 
     const orgId = auth.session.organizationId || auth.session.user.id;
-    const { greeting, ...rest } = parsed.data;
+    const { greeting, industryReviewAction, ...rest } = parsed.data;
     const existing = await BusinessProfileService.getProfile(orgId, auth.session.user.id);
     const updates: Record<string, any> = {
       ...rest,
@@ -151,13 +165,48 @@ export async function PUT(req: NextRequest) {
       ...(greeting && !rest.description ? { description: greeting } : {}),
     };
 
-    const updated = await BusinessProfileService.updateProfile(orgId, updates, {
+    let updated = await BusinessProfileService.updateProfile(orgId, updates, {
       requirePersistence: process.env.NODE_ENV === 'production',
       userId: auth.session.user.id,
     });
+
+    let intelligence = resolveEffectiveIndustryIntelligence({
+      businessType: updated.businessType,
+      industryId: updated.industryId,
+    });
+
+    if (
+      rest.businessType !== undefined ||
+      rest.industryId !== undefined ||
+      rest.customIndustryId !== undefined
+    ) {
+      const syncOut = await syncWorkspaceIndustryIntelligence({
+        organizationId: orgId,
+        userId: auth.session.user.id,
+        businessName: updated.businessName,
+        businessType: updated.businessType,
+        industryId: rest.industryId ?? updated.industryId,
+        customIndustryId: rest.customIndustryId ?? updated.customIndustryId,
+        requirePersistence: process.env.NODE_ENV === 'production',
+      });
+      updated = syncOut.profile;
+      intelligence = syncOut.intelligence;
+    }
+
+    if (industryReviewAction) {
+      updated = await resolvePendingIndustryReview({
+        organizationId: orgId,
+        userId: auth.session.user.id,
+        action: industryReviewAction,
+        requirePersistence: process.env.NODE_ENV === 'production',
+      });
+    }
+
     return NextResponse.json({
       success: true,
       profile: updated,
+      intelligence,
+      pendingReview: updated.industryConfig?.pendingReview || null,
     });
   } catch (err) {
     return internalErrorResponse(err, 'Failed to update receptionist settings');

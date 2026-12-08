@@ -4,6 +4,11 @@ import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { isValidUuid, lookupExistingOrganizationId, resolveValidOrganizationId } from '@/lib/crm/organizationHelper';
+import {
+  type PendingIndustryReviewProposal,
+  resolveEffectiveIndustryIntelligence,
+} from '@/lib/industries';
+import { syncWorkspaceIndustryIntelligence } from '@/lib/industries/autoConfigService';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
 const SettingsProfileUpdateSchema = z
@@ -11,6 +16,8 @@ const SettingsProfileUpdateSchema = z
     name: z.string().trim().min(1, 'Contact name is required').max(140).optional(),
     businessName: z.string().trim().min(1, 'Business name is required').max(160).optional(),
     businessType: z.string().trim().max(100).optional(),
+    industryId: z.string().trim().max(100).optional().nullable(),
+    customIndustryId: z.string().trim().max(100).optional().nullable(),
     autonomyMode: z.enum(['max', 'human']).optional(),
     leadEnrichment: z.boolean().optional(),
     selfTuning: z.boolean().optional(),
@@ -77,6 +84,7 @@ export async function GET(req: NextRequest) {
     }
 
     const orgId = await lookupExistingOrganizationId(userId, rawOrg);
+    const effectiveOrgId = orgId || rawOrg;
     const [profRes, orgRes, subRes] = await Promise.all([
       supabaseAdmin
         .from('profiles')
@@ -111,12 +119,22 @@ export async function GET(req: NextRequest) {
         ? new Date(createdAt + 7 * 86_400_000).toISOString()
         : null);
 
+    const resolvedType = prof?.business_type || 'General Business';
+    const intel = resolveEffectiveIndustryIntelligence({
+      businessType: resolvedType,
+      industryId: orgSettings.industryId || null,
+    });
+
     return NextResponse.json({
       success: true,
       profile: {
         name: prof?.owner_name || '',
         businessName: prof?.business_name || org?.name || '',
-        businessType: prof?.business_type || 'Salon',
+        businessType: resolvedType,
+        industryId: intel.industryId,
+        industryCategoryId: intel.categoryId,
+        intelligenceTemplateId: intel.templateId,
+        intelligenceTemplateVersion: intel.templateVersion,
         autonomyMode: orgSettings.autonomyMode === 'human' ? 'human' : 'max',
         leadEnrichment: orgSettings.leadEnrichment !== false,
         selfTuning: Boolean(orgSettings.selfTuning),
@@ -187,6 +205,8 @@ export async function PUT(req: NextRequest) {
           const currentSettings = ((orgRow as any)?.settings || {}) as Record<string, any>;
           const nextSettings = {
             ...currentSettings,
+            ...(data.industryId !== undefined ? { industryId: data.industryId } : {}),
+            ...(data.customIndustryId !== undefined ? { customIndustryId: data.customIndustryId } : {}),
             ...(data.autonomyMode !== undefined ? { autonomyMode: data.autonomyMode } : {}),
             ...(data.leadEnrichment !== undefined ? { leadEnrichment: data.leadEnrichment } : {}),
             ...(data.selfTuning !== undefined ? { selfTuning: data.selfTuning } : {}),
@@ -234,12 +254,51 @@ export async function PUT(req: NextRequest) {
       }
     }
 
+    const effectiveBusinessType = data.businessType;
+    let syncedIntelligence: {
+      industryId: string;
+      industryLabel: string;
+      categoryId: string;
+      templateId: string;
+      templateVersion: string;
+      pendingReview: PendingIndustryReviewProposal | null;
+    } | null = null;
+
+    if (data.businessType !== undefined || data.industryId !== undefined || data.customIndustryId !== undefined) {
+      if (auth.session.role !== 'agent') {
+        try {
+          const syncRes = await syncWorkspaceIndustryIntelligence({
+            organizationId: rawOrg,
+            userId,
+            businessName: data.businessName,
+            businessType: effectiveBusinessType,
+            industryId: data.industryId,
+            customIndustryId: data.customIndustryId,
+            requirePersistence: false,
+          });
+          syncedIntelligence = {
+            industryId: syncRes.intelligence.industryId,
+            industryLabel: syncRes.intelligence.industryLabel,
+            categoryId: syncRes.intelligence.categoryId,
+            templateId: syncRes.intelligence.templateId,
+            templateVersion: syncRes.intelligence.templateVersion,
+            pendingReview: syncRes.pendingReviewCreated,
+          };
+        } catch {
+          // Non-blocking sync when profile table update already succeeded
+        }
+      }
+    }
+
     return NextResponse.json({
       success: true,
       profile: {
         name: data.name,
         businessName: data.businessName,
-        businessType: data.businessType,
+        businessType: syncedIntelligence?.industryLabel || data.businessType,
+        industryId: syncedIntelligence?.industryId || data.industryId || undefined,
+        intelligenceTemplateId: syncedIntelligence?.templateId,
+        intelligenceTemplateVersion: syncedIntelligence?.templateVersion,
         autonomyMode: data.autonomyMode,
         leadEnrichment: data.leadEnrichment,
         selfTuning: data.selfTuning,
@@ -247,6 +306,7 @@ export async function PUT(req: NextRequest) {
         allowedWidgetOrigins: data.allowedWidgetOrigins,
         widgetGreeting: data.widgetGreeting,
       },
+      industrySync: syncedIntelligence,
     });
   } catch (err) {
     return internalErrorResponse(err, 'Failed to save workspace settings');

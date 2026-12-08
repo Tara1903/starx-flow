@@ -22,20 +22,34 @@ import androidx.compose.ui.unit.dp
 import com.starxflow.mobile.ui.components.GlassTier
 import com.starxflow.mobile.ui.components.StarXButton
 import com.starxflow.mobile.ui.components.StarXCard
+import com.starxflow.mobile.ui.components.StarXFilterChip
+import com.starxflow.mobile.ui.theme.StarXGreen
 import com.starxflow.mobile.ui.theme.StarXStatusError
 import com.starxflow.mobile.ui.theme.StarXStatusWarning
 import com.starxflow.mobile.ui.theme.StarXTextSecondary
 import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.data.network.AgentPreviewResponse
+import com.starxflow.shared.domain.model.IndustryRegistry
 import kotlinx.coroutines.launch
 
 @Composable
 fun AiPlaygroundScreen(
     workspaceId: String,
+    businessType: String = "General Business",
     previewAgentReply: suspend (String) -> StarXResult<AgentPreviewResponse>,
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
+    val resolvedIndustry = remember(businessType) { IndustryRegistry.resolveIndustry(businessType) }
+    val industryLabel = resolvedIndustry?.label ?: businessType.ifBlank { "General Business" }
+    val suggestedPrompts = remember(resolvedIndustry) {
+        resolvedIndustry?.suggestedQuestions?.takeIf { it.isNotEmpty() }
+            ?: listOf(
+                "What services do you offer?",
+                "What are your opening hours?",
+                "How do I book an appointment?"
+            )
+    }
     var prompt by remember(workspaceId) { mutableStateOf("") }
     var preview by remember(workspaceId) { mutableStateOf<AgentPreviewResponse?>(null) }
     var error by remember(workspaceId) { mutableStateOf<String?>(null) }
@@ -47,7 +61,15 @@ fun AiPlaygroundScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("AI Playground", style = MaterialTheme.typography.headlineSmall)
-        Text("Preview a receptionist reply in this workspace. This simulation sends no customer messages and runs no tools.", color = StarXTextSecondary)
+        Text("Industry Intelligence active: $industryLabel", color = StarXGreen, style = MaterialTheme.typography.labelLarge)
+        Text("Preview an industry-aware receptionist reply in this workspace. This simulation sends no customer messages and runs no tools.", color = StarXTextSecondary)
+        suggestedPrompts.take(3).forEach { suggestion ->
+            StarXFilterChip(
+                label = suggestion,
+                isSelected = prompt == suggestion,
+                onClick = { prompt = suggestion }
+            )
+        }
         OutlinedTextField(
             value = prompt,
             onValueChange = { if (it.length <= 4000) prompt = it },

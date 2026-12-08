@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import com.starxflow.mobile.PlatformBackHandler
 import com.starxflow.mobile.ui.components.GlassSurface
 import com.starxflow.mobile.ui.components.GlassTier
+import com.starxflow.mobile.ui.components.IndustryPickerField
 import com.starxflow.mobile.ui.components.StarXButton
 import com.starxflow.mobile.ui.components.StarXFilterChip
 import com.starxflow.mobile.ui.components.StarXMark
@@ -83,7 +84,8 @@ fun AuthScreen(
     var emailInput by remember { mutableStateOf("") }
     var ownerNameInput by remember { mutableStateOf("") }
     var businessNameInput by remember { mutableStateOf("") }
-    var businessTypeInput by remember { mutableStateOf("Clinic & Wellness") }
+    var businessTypeInput by remember { mutableStateOf("Dental Clinic") }
+    var businessIndustryId by remember { mutableStateOf<String?>("dental-clinic") }
     var otpInput by remember { mutableStateOf("") }
 
     PlatformBackHandler(enabled = state is AuthUiState.OtpSent || showRecoveryHelp) {
@@ -226,10 +228,13 @@ fun AuthScreen(
                                     leadingIcon = Icons.Default.Business
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
-                                StarXTextField(
-                                    value = businessTypeInput,
-                                    onValueChange = { businessTypeInput = it },
-                                    placeholder = "Clinic, Salon, Commerce, Services",
+                                IndustryPickerField(
+                                    selectedValue = businessTypeInput,
+                                    selectedIndustryId = businessIndustryId,
+                                    onSelect = { bType, indId, _ ->
+                                        businessTypeInput = bType
+                                        businessIndustryId = indId
+                                    },
                                     label = "Industry"
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))

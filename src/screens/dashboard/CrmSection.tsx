@@ -28,6 +28,8 @@ import { useAuthStore } from '@/store/authStore';
 import { useAdminStore } from '@/store/adminStore';
 import type { Lead } from '@/types/database';
 import { GlassModal } from '@/components/ui/GlassModal';
+import { IndustrySelector } from '@/components/industries/IndustrySelector';
+import { INDUSTRY_CATEGORIES, resolveCanonicalIndustry } from '@/lib/industries';
 import { CrmPipelineBoard } from '@/components/crm/CrmPipelineBoard';
 import { CrmLeadFinderView } from '@/components/crm/CrmLeadFinderView';
 import { CrmSequencesView } from '@/components/crm/CrmSequencesView';
@@ -158,6 +160,7 @@ export function CrmSection() {
   const [submittingCustomer, setSubmittingCustomer] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
   const [segmentFilter, setSegmentFilter] = useState<'all' | 'high_fit' | 'contactable' | 'active_pipeline' | 'opted_in'>('all');
+  const [industryCategoryFilter, setIndustryCategoryFilter] = useState<string>('all');
   const [segmentSeqId, setSegmentSeqId] = useState<string>('');
   const [segmentNotice, setSegmentNotice] = useState<string | null>(null);
   const [enrollingSegment, setEnrollingSegment] = useState(false);
@@ -213,9 +216,13 @@ export function CrmSection() {
         (segmentFilter === 'contactable' && isContactable) ||
         (segmentFilter === 'active_pipeline' && isActivePipe) ||
         (segmentFilter === 'opted_in' && isOptedIn);
-      return matchesSearch && matchesStatus && matchesSource && matchesOwner && matchesSegment;
+      const matchedIndustry = lead.industry ? resolveCanonicalIndustry(lead.industry) : null;
+      const matchesIndustryCat =
+        industryCategoryFilter === 'all' ||
+        (matchedIndustry ? matchedIndustry.categoryId === industryCategoryFilter : industryCategoryFilter === 'other');
+      return matchesSearch && matchesStatus && matchesSource && matchesOwner && matchesSegment && matchesIndustryCat;
     });
-  }, [leads, searchQuery, statusFilter, sourceFilter, ownerFilter, segmentFilter]);
+  }, [leads, searchQuery, statusFilter, sourceFilter, ownerFilter, segmentFilter, industryCategoryFilter]);
 
   const resetCustomerModal = () => {
     setShowAddModal(false);
@@ -473,6 +480,19 @@ export function CrmSection() {
                   <option value="web_chat">Web Chat</option>
                   <option value="manual">Manual</option>
                   <option value="csv_import">CSV Import</option>
+                </select>
+                <select
+                  aria-label="Filter by industry category"
+                  value={industryCategoryFilter}
+                  onChange={(e) => setIndustryCategoryFilter(e.target.value)}
+                  className={cn(CONSOLE_INPUT, 'px-2.5 py-1.5 text-xs cursor-pointer')}
+                >
+                  <option value="all">All industries</option>
+                  {INDUSTRY_CATEGORIES.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.label}
+                    </option>
+                  ))}
                 </select>
               </>
             )}
@@ -791,13 +811,14 @@ export function CrmSection() {
               />
             </div>
             <div>
-              <label className="block text-xs text-ink-secondary mb-1">Industry</label>
-              <input
-                type="text"
+              <IndustrySelector
+                label="Industry"
                 value={newCustomer.industry}
-                onChange={(e) => setNewCustomer({ ...newCustomer, industry: e.target.value })}
-                placeholder="Beauty, Medical, SaaS..."
-                className={cn(CONSOLE_INPUT, 'w-full px-3 py-2 text-xs')}
+                mode="workspace"
+                variant="console"
+                compact
+                placeholder="Select industry or business type..."
+                onChange={(sel) => setNewCustomer({ ...newCustomer, industry: sel.value })}
               />
             </div>
             <div>

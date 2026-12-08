@@ -54,12 +54,12 @@ export function SpatialIndustriesScene() {
       className="border-t border-white/5"
     >
       <SpatialSectionHeader
-        badge="SCENE 07 // VERIFIED INDUSTRY WORKFLOWS"
+        badge="SCENE 07 // UNIVERSAL INDUSTRY INTELLIGENCE"
         badgeIcon={<Sparkles size={13} className="text-emerald-400" />}
-        titlePrefix="Specialized intelligence for"
-        titleHighlight="high-touch services."
+        titlePrefix="Automatic intelligence for"
+        titleHighlight="150+ service & commercial industries."
         titleSuffix=""
-        subtitle="Custom-tailored booking workflows trained on the exact operational nuances of your industry vertical."
+        subtitle="Select your exact business subtype across 19 industry categories—or add your own—and StarX Flow configures domain terminology, workflows, and guardrails automatically."
       />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">

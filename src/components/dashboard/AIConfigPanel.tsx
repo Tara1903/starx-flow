@@ -94,17 +94,20 @@ export function AIConfigPanel() {
       </div>
 
       <div className={CONSOLE_PANEL}>
-        <h2 className={cn(CONSOLE_SECTION_TITLE, "mb-3 flex items-center gap-2")}>
+        <h2 className={cn(CONSOLE_SECTION_TITLE, "mb-1.5 flex items-center gap-2")}>
           <PenTool className="w-4 h-4 text-ink-muted" strokeWidth={1.65} />
-          <span>System instructions</span>
+          <span>Custom business preferences</span>
         </h2>
+        <p className="text-[11px] text-ink-muted mb-3 leading-relaxed">
+          Industry intelligence, safety boundaries, and your verified Business Profile load automatically. Add optional preferences or brand style notes here without writing a full prompt from scratch.
+        </p>
 
         <textarea
           value={editPrompt}
           onChange={(e) => setEditPrompt(e.target.value)}
           rows={6}
           className={cn(CONSOLE_INPUT, "w-full p-3.5 text-xs font-mono leading-relaxed resize-none select-text")}
-          placeholder="Describe how your receptionist should greet customers, answer questions, and schedule bookings"
+          placeholder="Optional custom preferences (e.g. greeting style, preferred language rules, or VIP booking notes)..."
         />
 
         <button

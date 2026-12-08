@@ -26,6 +26,7 @@ import { crmFetch } from "../../lib/crm/crmApi";
 import { PermissionGate, GlassModal, GlassButton } from "../../components/ui";
 import { BillingMarketplacePanel } from "../../components/dashboard/BillingMarketplacePanel";
 import { cn } from "../../lib/utils";
+import { IndustrySelector } from "../../components/industries/IndustrySelector";
 import {
   CONSOLE_PANEL,
   CONSOLE_SUBCARD,
@@ -56,7 +57,9 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
   const [subscriptionActionLoading, setSubscriptionActionLoading] = useState<string | null>(null);
   const [name, setName] = useState(user?.name || "");
   const [businessName, setBusinessName] = useState(user?.businessName || "");
-  const [businessType, setBusinessType] = useState(user?.businessType || "Salon");
+  const [businessType, setBusinessType] = useState(user?.businessType || "General Business");
+  const [industryId, setIndustryId] = useState<string | null>(null);
+  const [customIndustryId, setCustomIndustryId] = useState<string | null>(null);
   const [googleReviewUrl, setGoogleReviewUrl] = useState("");
   const [allowedOriginsText, setAllowedOriginsText] = useState("");
   const [workspaceTrialEnd, setWorkspaceTrialEnd] = useState<string | null>(null);
@@ -270,6 +273,8 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
               name?: string;
               businessName?: string;
               businessType?: string;
+              industryId?: string;
+              customIndustryId?: string | null;
               googleReviewUrl?: string;
               trialEndsAt?: string | null;
               allowedWidgetOrigins?: string[];
@@ -287,6 +292,8 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
           if (p.name) setName(p.name);
           if (p.businessName) setBusinessName(p.businessName);
           if (p.businessType) setBusinessType(p.businessType);
+          if (p.industryId) setIndustryId(p.industryId);
+          if (p.customIndustryId !== undefined) setCustomIndustryId(p.customIndustryId);
           if (p.googleReviewUrl !== undefined) setGoogleReviewUrl(p.googleReviewUrl || "");
           if (Array.isArray(p.allowedWidgetOrigins)) {
             setAllowedOriginsText(p.allowedWidgetOrigins.join(", "));
@@ -739,6 +746,8 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
         name: name.trim(),
         businessName: businessName.trim(),
         businessType,
+        ...(industryId ? { industryId } : {}),
+        ...(customIndustryId !== undefined ? { customIndustryId } : {}),
         googleReviewUrl: googleReviewUrl.trim(),
         allowedWidgetOrigins: parsedOrigins,
       }),
@@ -986,18 +995,20 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-ink-secondary mb-1.5">Business category</label>
-                <select
+                <IndustrySelector
+                  id="settings-business-category"
+                  name="businessType"
+                  label="Business category / industry"
                   value={businessType}
-                  onChange={(e) => setBusinessType(e.target.value)}
-                  className={cn(CONSOLE_INPUT, "w-full text-xs px-3 py-2.5 cursor-pointer")}
-                >
-                  <option value="Salon">Hair & Beauty Salon</option>
-                  <option value="Spa">Wellness Spa & Massage</option>
-                  <option value="Clinic">Medical Clinic / Dental</option>
-                  <option value="Consulting">Professional Consulting</option>
-                  <option value="Retail">Retail & Booking Services</option>
-                </select>
+                  selectedIndustryId={industryId}
+                  mode="workspace"
+                  variant="console"
+                  onChange={(sel) => {
+                    setBusinessType(sel.value);
+                    setIndustryId(sel.industryId);
+                    setCustomIndustryId(sel.customIndustry?.id || null);
+                  }}
+                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

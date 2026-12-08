@@ -12,8 +12,16 @@ import {
   X,
   Layers,
   ExternalLink,
+  CheckCircle2,
+  AlertCircle,
+  Sparkles,
 } from "lucide-react";
 import { useKnowledgeStore } from "../../store/knowledgeStore";
+import { crmFetch } from "../../lib/crm/crmApi";
+import type {
+  EffectiveIndustryIntelligence,
+  KnowledgeCompletenessReport,
+} from "../../lib/industries/types";
 import { formatEuropeanDate } from "../../lib/locale";
 import {
   CONSOLE_PANEL,
@@ -47,8 +55,27 @@ export function KnowledgeSection() {
   const [hasSearchedRetrieval, setHasSearchedRetrieval] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
 
+  const [industryIntel, setIndustryIntel] = useState<EffectiveIndustryIntelligence | null>(null);
+  const [completeness, setCompleteness] = useState<KnowledgeCompletenessReport | null>(null);
+
+  const loadIndustryGuidance = () => {
+    crmFetch<{
+      success: boolean;
+      intelligence?: EffectiveIndustryIntelligence;
+      completeness?: KnowledgeCompletenessReport;
+    }>("/api/industries/intelligence", { cache: "no-store" })
+      .then((res) => {
+        if (res.ok && res.data?.success) {
+          setIndustryIntel(res.data.intelligence || null);
+          setCompleteness(res.data.completeness || null);
+        }
+      })
+      .catch(() => {});
+  };
+
   useEffect(() => {
     fetchDocuments();
+    loadIndustryGuidance();
   }, [fetchDocuments]);
 
   const filteredDocs = documents.filter(
@@ -77,6 +104,7 @@ export function KnowledgeSection() {
       setTitle("");
       setContent("");
       setSourceUrl("");
+      loadIndustryGuidance();
     }
   };
 
@@ -168,6 +196,85 @@ export function KnowledgeSection() {
           <p className="text-xs text-ink-muted mt-2">Cosine retrieval enabled</p>
         </div>
       </div>
+
+      {/* Industry-Aware Knowledge Completeness & Suggested Fields */}
+      {completeness && industryIntel && (
+        <div className={cn(CONSOLE_PANEL, "space-y-4")}>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-divider pb-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-action-hover" />
+                <h2 className={CONSOLE_SECTION_TITLE}>
+                  Recommended knowledge for {completeness.industryLabel}
+                </h2>
+                <span className={CONSOLE_BADGE_MUTED}>{completeness.categoryLabel}</span>
+              </div>
+              <p className="text-xs text-ink-muted mt-0.5">
+                Suggested fields adapt to your industry. Add real facts below — the Sandbox remains available anytime.
+              </p>
+            </div>
+            <span className={CONSOLE_BADGE_LIVE}>
+              {completeness.completedChecks}/{completeness.totalChecks} foundation checks
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-[11px]">
+            {[
+              { ok: completeness.status.generalIndustryKnowledgeAvailable, label: "Industry template" },
+              { ok: completeness.status.businessInfoProvided, label: "Business details" },
+              { ok: completeness.status.servicesConfigured, label: "Services / menu" },
+              { ok: completeness.status.pricingAvailable, label: "Pricing info" },
+              { ok: completeness.status.businessHoursConfigured, label: "Opening hours" },
+              { ok: completeness.status.policiesAvailable, label: "Policies" },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className={cn(
+                  CONSOLE_SUBCARD,
+                  "px-2.5 py-2 flex items-center gap-1.5",
+                  item.ok ? "border-selected/30 text-ink" : "text-ink-muted"
+                )}
+              >
+                {item.ok ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 text-selected shrink-0" />
+                ) : (
+                  <AlertCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                )}
+                <span className="truncate">{item.label}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            {completeness.recommendedCategories.map((rec) => (
+              <button
+                key={rec.key}
+                type="button"
+                onClick={() => {
+                  setTitle(rec.label);
+                  setDocType(rec.documentType);
+                  setContent("");
+                  setIsModalOpen(true);
+                }}
+                className={cn(
+                  CONSOLE_SUBCARD,
+                  "p-3 text-left hover:border-action-hover/40 transition-colors cursor-pointer space-y-1"
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-ink">{rec.label}</span>
+                  <Plus className="w-3.5 h-3.5 text-action-hover shrink-0" />
+                </div>
+                <p className="text-[11px] text-ink-muted leading-snug">{rec.description}</p>
+              </button>
+            ))}
+          </div>
+
+          <p className="text-[11px] text-ink-muted leading-relaxed">
+            {completeness.accuracyNotice}
+          </p>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-4">

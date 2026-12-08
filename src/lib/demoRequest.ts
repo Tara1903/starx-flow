@@ -5,7 +5,7 @@ export const demoRequestSchema = z.object({
   workEmail: z.string().trim().email('Please enter a valid work email').max(120),
   phone: z.string().trim().max(30).optional().or(z.literal('')),
   businessName: z.string().trim().min(2, 'Business name must be at least 2 characters').max(100),
-  businessType: z.string().trim().min(2).max(50),
+  businessType: z.string().trim().min(2, 'Please select or enter an industry').max(120),
   businessSize: z.string().trim().min(1).max(50),
   primaryNeed: z.string().trim().min(2).max(100),
   preferredContact: z.enum(['email', 'whatsapp', 'phone']),

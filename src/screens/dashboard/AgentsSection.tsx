@@ -18,6 +18,8 @@ import {
   Building2,
   AlertCircle,
   BarChart3,
+  Sparkles,
+  CheckCircle2,
 } from "lucide-react";
 import { type Agent } from "../../store/authStore";
 import { useAgentStore } from "../../store/agentStore";
@@ -25,6 +27,12 @@ import { useCrmStore } from "../../store/crmStore";
 import { crmFetch } from "../../lib/crm/crmApi";
 import type { AgentRole, AIIntelligenceTrace } from "../../lib/ai/types";
 import type { BusinessReceptionistProfile, BusinessServiceItem } from "../../lib/ai/businessProfileService";
+import type {
+  EffectiveIndustryIntelligence,
+  PendingIndustryReviewProposal,
+} from "../../lib/industries/types";
+import { resolveEffectiveIndustryIntelligence } from "../../lib/industries/templates";
+import { IndustrySelector } from "../../components/industries/IndustrySelector";
 import { cn } from "../../lib/utils";
 import {
   CONSOLE_PANEL,
@@ -116,6 +124,10 @@ export function AgentsSection() {
   const [profileMessage, setProfileMessage] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [bizName, setBizName] = useState("");
   const [bizType, setBizType] = useState("");
+  const [bizIndustryId, setBizIndustryId] = useState<string | null>(null);
+  const [bizCustomIndustryId, setBizCustomIndustryId] = useState<string | null>(null);
+  const [industryIntel, setIndustryIntel] = useState<EffectiveIndustryIntelligence | null>(null);
+  const [pendingIndustryReview, setPendingIndustryReview] = useState<PendingIndustryReviewProposal | null>(null);
   const [bizLocation, setBizLocation] = useState("");
   const [bizTimezone, setBizTimezone] = useState("Europe/Berlin");
   const [bizDescription, setBizDescription] = useState("");
@@ -141,11 +153,25 @@ export function AgentsSection() {
 
   const loadBusinessProfile = async () => {
     setProfileLoading(true);
-    const res = await crmFetch<{ profile: BusinessReceptionistProfile }>("/api/receptionist/settings");
+    const res = await crmFetch<{
+      profile: BusinessReceptionistProfile;
+      intelligence?: EffectiveIndustryIntelligence;
+      pendingReview?: PendingIndustryReviewProposal | null;
+    }>("/api/receptionist/settings");
     if (res.ok && res.data?.profile) {
       const p = res.data.profile;
       setBizName(p.businessName || "");
       setBizType(p.businessType || "");
+      setBizIndustryId(p.industryId || null);
+      setBizCustomIndustryId(p.customIndustryId || null);
+      setIndustryIntel(
+        res.data.intelligence ||
+          resolveEffectiveIndustryIntelligence({
+            businessType: p.businessType,
+            industryId: p.industryId,
+          })
+      );
+      setPendingIndustryReview(res.data.pendingReview || p.industryConfig?.pendingReview || null);
       setBizLocation(p.location || "");
       setBizTimezone(p.timezone || "Europe/Berlin");
       setBizDescription(p.description || "");
@@ -169,13 +195,20 @@ export function AgentsSection() {
   const handleSaveBusinessProfile = async () => {
     setProfileSaving(true);
     setProfileMessage(null);
-    const res = await crmFetch<{ success: boolean; profile: BusinessReceptionistProfile }>(
+    const res = await crmFetch<{
+      success: boolean;
+      profile: BusinessReceptionistProfile;
+      intelligence?: EffectiveIndustryIntelligence;
+      pendingReview?: PendingIndustryReviewProposal | null;
+    }>(
       "/api/receptionist/settings",
       {
         method: "PUT",
         body: JSON.stringify({
           businessName: bizName.trim() || undefined,
           businessType: bizType.trim() || undefined,
+          industryId: bizIndustryId || undefined,
+          customIndustryId: bizCustomIndustryId || undefined,
           location: bizLocation.trim() || undefined,
           timezone: bizTimezone.trim() || "Europe/Berlin",
           description: bizDescription.trim() || undefined,
@@ -191,7 +224,39 @@ export function AgentsSection() {
     if (!res.ok) {
       setProfileMessage({ type: "err", text: res.error || "Failed to save business profile." });
     } else {
-      setProfileMessage({ type: "ok", text: "Verified business profile saved across all AI channels." });
+      if (res.data?.intelligence) setIndustryIntel(res.data.intelligence);
+      if (res.data?.profile) {
+        setBizIndustryId(res.data.profile.industryId || bizIndustryId);
+        setBizCustomIndustryId(res.data.profile.customIndustryId || bizCustomIndustryId);
+        if (res.data.profile.handoffRules) setBizHandoffRules(res.data.profile.handoffRules);
+      }
+      setPendingIndustryReview(res.data?.pendingReview || null);
+      setProfileMessage({
+        type: "ok",
+        text: res.data?.pendingReview
+          ? "Profile saved. Review the recommended industry change proposal below before overriding your custom rules."
+          : "Verified business profile and industry intelligence saved across all AI channels.",
+      });
+    }
+    setProfileSaving(false);
+  };
+
+  const handleResolveIndustryReview = async (action: "apply_defaults" | "dismiss") => {
+    setProfileSaving(true);
+    const res = await crmFetch<{ success: boolean; profile?: BusinessReceptionistProfile }>("/api/industries/intelligence/review", {
+      method: "POST",
+      body: JSON.stringify({ action }),
+    });
+    if (res.ok && res.data?.profile) {
+      setPendingIndustryReview(null);
+      if (res.data.profile.handoffRules) setBizHandoffRules(res.data.profile.handoffRules);
+      setProfileMessage({
+        type: "ok",
+        text:
+          action === "apply_defaults"
+            ? "Recommended industry handoff rules applied."
+            : "Existing custom instructions & handoff rules preserved.",
+      });
     }
     setProfileSaving(false);
   };
@@ -579,7 +644,17 @@ export function AgentsSection() {
             busy={fleetBusy} onStop={(stop) => void handleEmergencyStop(stop)}
             onRefresh={() => { fleet.refresh(); void fetchAgents(); }} />
           <div className="flex items-center justify-between">
-            <h3 className={CONSOLE_SECTION_TITLE}>Agents</h3>
+            <div>
+              <h3 className={CONSOLE_SECTION_TITLE}>Agents</h3>
+              {industryIntel && (
+                <p className="text-[11px] text-ink-muted mt-0.5 flex items-center gap-1.5">
+                  <Sparkles className="w-3 h-3 text-action-hover" />
+                  <span>
+                    All active AI Workforce roles automatically inherit <strong>{industryIntel.industryLabel}</strong> ({industryIntel.categoryLabel}) intelligence while keeping separate tool permissions.
+                  </span>
+                </p>
+              )}
+            </div>
             {canManageFleet && <button
               type="button"
               onClick={() => setCreateOpen(true)}
@@ -702,13 +777,24 @@ export function AgentsSection() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-ink-secondary mb-1">Industry / type</label>
-                <input
-                  type="text"
+                <IndustrySelector
+                  label="Industry / business type"
                   value={bizType}
-                  onChange={(e) => setBizType(e.target.value)}
-                  placeholder="e.g. SaaS, Clinic, Legal, Salon"
-                  className={cn(CONSOLE_INPUT, "w-full px-3 py-2 text-xs")}
+                  selectedIndustryId={bizIndustryId}
+                  mode="workspace"
+                  variant="console"
+                  onChange={(sel) => {
+                    setBizType(sel.value);
+                    setBizIndustryId(sel.industryId);
+                    setBizCustomIndustryId(sel.customIndustry?.id || null);
+                    setIndustryIntel(
+                      resolveEffectiveIndustryIntelligence({
+                        businessType: sel.value,
+                        industryId: sel.industryId,
+                        customIndustry: sel.customIndustry || null,
+                      })
+                    );
+                  }}
                 />
               </div>
               <div>
@@ -776,6 +862,49 @@ export function AgentsSection() {
                 className={cn(CONSOLE_INPUT, "w-full px-3 py-2 text-xs")}
               />
             </div>
+
+            {industryIntel && (
+              <div className={cn(CONSOLE_SUBCARD, "p-3 space-y-1.5 text-xs")}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium text-ink flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-selected" />
+                    Auto-loaded Industry Intelligence: {industryIntel.industryLabel}
+                  </span>
+                  <span className={CONSOLE_BADGE_MUTED}>
+                    {industryIntel.templateId}@{industryIntel.templateVersion}
+                  </span>
+                </div>
+                <p className="text-[11px] text-ink-muted leading-relaxed">
+                  {industryIntel.overview}
+                </p>
+              </div>
+            )}
+
+            {pendingIndustryReview && (
+              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs space-y-2">
+                <p className="text-amber-200 leading-relaxed">
+                  <strong>Pending industry review:</strong> {pendingIndustryReview.summary}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={profileSaving}
+                    onClick={() => void handleResolveIndustryReview("apply_defaults")}
+                    className="px-2.5 py-1 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[11px] font-medium cursor-pointer"
+                  >
+                    Apply recommended handoff rules
+                  </button>
+                  <button
+                    type="button"
+                    disabled={profileSaving}
+                    onClick={() => void handleResolveIndustryReview("dismiss")}
+                    className={cn(CONSOLE_BTN_SECONDARY, "py-1 px-2.5 text-[11px]")}
+                  >
+                    Keep existing custom rules
+                  </button>
+                </div>
+              </div>
+            )}
 
             {profileMessage && (
               <div
@@ -1103,17 +1232,18 @@ export function AgentsSection() {
               />
 
               <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSandboxQuery(
-                      "What services do you offer and what appointment times are available tomorrow?"
-                    )
-                  }
-                  className={CONSOLE_BTN_SECONDARY}
-                >
-                  Load sample query
-                </button>
+                {(industryIntel?.suggestedSandboxQuestions || [
+                  "What services do you offer and what appointment times are available tomorrow?",
+                ]).slice(0, 3).map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => setSandboxQuery(q)}
+                    className={CONSOLE_BTN_SECONDARY}
+                  >
+                    {q}
+                  </button>
+                ))}
 
                 <button
                   type="button"

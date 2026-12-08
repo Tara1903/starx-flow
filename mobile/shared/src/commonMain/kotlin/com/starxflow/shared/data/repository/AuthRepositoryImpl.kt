@@ -153,6 +153,12 @@ class AuthRepositoryImpl(
         return result
     }
 
+    override suspend fun getCustomIndustries() =
+        apiClient.getCustomIndustries()
+
+    override suspend fun createCustomIndustry(request: com.starxflow.shared.data.network.CreateCustomIndustryRequest) =
+        apiClient.createCustomIndustry(request)
+
     override suspend fun exportGdprData(): StarXResult<GdprExportSummary> =
         apiClient.exportGdprData()
 

@@ -230,12 +230,25 @@ data class WorkspaceSettingsProfile(
     val name: String,
     val businessName: String,
     val businessType: String,
+    val industryId: String? = null,
     val autonomyMode: String = "human",
     val leadEnrichment: Boolean = true,
     val selfTuning: Boolean = true,
     val googleReviewUrl: String = "",
     val widgetGreeting: String = "",
     val plan: String? = null
+)
+
+@Serializable
+data class WorkspaceCustomIndustry(
+    val id: String,
+    val organizationId: String,
+    val slug: String,
+    val name: String,
+    val parentCategoryId: String = "other",
+    val description: String = "",
+    val mainProductsServices: String = "",
+    val typicalCustomerRequirements: String = ""
 )
 
 @Serializable

@@ -6,6 +6,7 @@ import { X, Sparkles, Calendar, ArrowRight, ShieldCheck } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { demoRequestSchema, submitDemoRequest, type DemoFormValues } from "@/lib/demoRequest";
+import { IndustrySelector } from "@/components/industries/IndustrySelector";
 import { GlassButton } from "../ui/GlassButton";
 import { SuccessState } from "../ui/SuccessState";
 import { smoothTransition } from "../../lib/motionVariants";
@@ -29,6 +30,7 @@ export function DemoModal({ onClose }: DemoModalProps) {
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors },
   } = useForm<DemoFormValues>({
     resolver: zodResolver(demoRequestSchema),
@@ -37,7 +39,7 @@ export function DemoModal({ onClose }: DemoModalProps) {
       workEmail: "",
       phone: "",
       businessName: "",
-      businessType: "Gyms & Fitness Studios",
+      businessType: "Gym",
       businessSize: "2–10 staff",
       primaryNeed: "WhatsApp AI Booking",
       preferredContact: "email",
@@ -201,19 +203,20 @@ export function DemoModal({ onClose }: DemoModalProps) {
                 </div>
 
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">Industry Vertical *</label>
-                  <select
-                    {...register("businessType")}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-canvas-alt border border-white/10 text-white focus:outline-none focus:border-emerald-500 text-xs"
-                  >
-                    <option value="Gyms & Fitness Studios">Gyms &amp; Fitness Studios</option>
-                    <option value="Medical & Dental Clinics">Medical &amp; Dental Clinics</option>
-                    <option value="Hair & Beauty Salons">Hair &amp; Beauty Salons</option>
-                    <option value="Spa & Wellness Centers">Spa &amp; Wellness Centers</option>
-                    <option value="Hotels & Hospitality">Hotels &amp; Hospitality</option>
-                    <option value="Professional Services">Professional Services</option>
-                    <option value="Other Commercial Business">Other Commercial Business</option>
-                  </select>
+                  <IndustrySelector
+                    id="demo-modal-businessType"
+                    name="businessType"
+                    label="Industry Vertical"
+                    required
+                    value={watch("businessType") || "Gym"}
+                    mode="public"
+                    variant="spatial"
+                    compact
+                    error={errors.businessType?.message}
+                    onChange={(sel) => {
+                      setValue("businessType", sel.value, { shouldValidate: true });
+                    }}
+                  />
                 </div>
               </div>
 

@@ -8,6 +8,7 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { supabase } from '../supabase';
 import { SUPPORT_EMAIL } from '../support';
 import { isValidUuid, lookupExistingOrganizationId, resolveValidOrganizationId } from '../crm/organizationHelper';
+import type { WorkspaceIndustryConfigState } from '../industries/types';
 
 export interface BusinessServiceItem {
   id?: string;
@@ -41,6 +42,12 @@ export interface BusinessReceptionistProfile {
   organizationId: string;
   businessName: string;
   businessType?: string;
+  industryId?: string | null;
+  industryCategoryId?: string | null;
+  customIndustryId?: string | null;
+  intelligenceTemplateId?: string | null;
+  intelligenceTemplateVersion?: string | null;
+  industryConfig?: WorkspaceIndustryConfigState | null;
   description?: string;
   services: BusinessServiceItem[];
   openingHours: WeekOpeningHours;
@@ -122,6 +129,12 @@ export class BusinessProfileService {
             organizationId: data.organization_id,
             businessName: data.business_name,
             businessType: data.business_type,
+            industryId: data.industry_id || (data.industry_config as any)?.industryId || null,
+            industryCategoryId: data.industry_category_id || (data.industry_config as any)?.categoryId || null,
+            customIndustryId: data.custom_industry_id || (data.industry_config as any)?.customIndustryId || null,
+            intelligenceTemplateId: data.intelligence_template_id || (data.industry_config as any)?.templateId || null,
+            intelligenceTemplateVersion: data.intelligence_template_version || (data.industry_config as any)?.templateVersion || null,
+            industryConfig: (data.industry_config as WorkspaceIndustryConfigState) || null,
             description: data.description,
             services: data.services || [],
             openingHours: data.opening_hours || DEFAULT_WEEK_HOURS,
@@ -206,14 +219,14 @@ export class BusinessProfileService {
   static async updateProfile(
     organizationId: string,
     updates: Partial<BusinessReceptionistProfile>,
-    options: { requirePersistence?: boolean; userId?: string } = {}
+    options: { requirePersistence?: boolean; userId?: string; preserveConfiguredFlag?: boolean } = {}
   ): Promise<BusinessReceptionistProfile> {
-    const existing = await this.getProfile(organizationId);
+    const existing = await this.getProfile(organizationId, options.userId);
     const updated: BusinessReceptionistProfile = {
       ...existing,
       ...updates,
       organizationId,
-      isConfigured: true,
+      isConfigured: options.preserveConfiguredFlag !== undefined ? options.preserveConfiguredFlag : true,
       updatedAt: new Date().toISOString(),
     };
 
@@ -221,7 +234,7 @@ export class BusinessProfileService {
       try {
         const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
         const dbOrgId = (await resolveValidOrganizationId(options.userId || organizationId, organizationId)) || organizationId;
-        const { error } = await client.from('business_receptionist_profiles').upsert({
+        const basePayload = {
           organization_id: dbOrgId,
           business_name: updated.businessName,
           business_type: updated.businessType,
@@ -239,7 +252,21 @@ export class BusinessProfileService {
           handoff_rules: updated.handoffRules,
           is_active: updated.isActive,
           updated_at: updated.updatedAt,
-        });
+        };
+        const extendedPayload = {
+          ...basePayload,
+          industry_id: updated.industryId ?? null,
+          industry_category_id: updated.industryCategoryId ?? null,
+          custom_industry_id: updated.customIndustryId && isValidUuid(updated.customIndustryId) ? updated.customIndustryId : null,
+          intelligence_template_id: updated.intelligenceTemplateId ?? null,
+          intelligence_template_version: updated.intelligenceTemplateVersion ?? null,
+          industry_config: updated.industryConfig ?? {},
+        };
+
+        let { error } = await client.from('business_receptionist_profiles').upsert(extendedPayload);
+        if (error && /column .* does not exist/i.test(error.message || '')) {
+          ({ error } = await client.from('business_receptionist_profiles').upsert(basePayload));
+        }
         if (error) throw error;
         const profile = { ...updated, organizationId: dbOrgId };
         this.inMemoryProfiles.set(dbOrgId, profile);

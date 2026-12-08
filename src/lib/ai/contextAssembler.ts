@@ -13,6 +13,9 @@ import { isValidUuid, lookupExistingOrganizationId } from '../crm/organizationHe
 import { BusinessProfileService, BusinessReceptionistProfile } from './businessProfileService';
 import { KnowledgeEngine, KnowledgeMatch } from './knowledgeEngine';
 import { MetaCatalogService, MetaCatalogProductRecord } from '../meta/catalogService';
+import { CustomIndustryService } from '../industries/customIndustryService';
+import { resolveEffectiveIndustryIntelligence } from '../industries/templates';
+import type { EffectiveIndustryIntelligence } from '../industries/types';
 
 export interface AssembledCrmDossier {
   leadId: string;
@@ -37,6 +40,7 @@ export interface AssembledCrmDossier {
 export interface AssembledAIContext {
   organizationId: string;
   businessProfile: BusinessReceptionistProfile;
+  industryIntelligence: EffectiveIndustryIntelligence;
   verifiedFactsSection: string;
   crmDossier: AssembledCrmDossier | null;
   businessMemories: Array<{ category: string; key: string; value: string }>;
@@ -134,11 +138,27 @@ export class AIContextAssembler {
         : params.simulateProfile
           ? { ...baseProfile, ...params.simulateProfile }
           : baseProfile;
+      const customIndustry =
+        !params.publicContextOnly
+          ? await CustomIndustryService.findByIdOrName({
+              organizationId: resolvedOrg,
+              customIndustryId: businessProfile.customIndustryId,
+              businessType: businessProfile.businessType,
+              fallbackUserId: params.userId,
+            }).catch(() => null)
+          : null;
+      const industryIntelligence = resolveEffectiveIndustryIntelligence({
+        businessType: businessProfile.businessType,
+        industryId: businessProfile.industryId,
+        customIndustry,
+      });
       const parsedRef = params.referenceTimestamp ? new Date(params.referenceTimestamp) : null;
       const referenceDate = parsedRef && !Number.isNaN(parsedRef.getTime()) ? parsedRef : new Date();
       const verifiedFactsSection = BusinessProfileService.formatSystemContext(businessProfile, referenceDate);
 
-      const contextSourcesUsed: string[] = [];
+      const contextSourcesUsed: string[] = [
+        `Industry: ${industryIntelligence.industryLabel} (${industryIntelligence.templateId}@${industryIntelligence.templateVersion})`,
+      ];
       if (businessProfile.isConfigured || businessProfile.services.length > 0) {
         contextSourcesUsed.push('Business Profile');
       }
@@ -157,6 +177,7 @@ export class AIContextAssembler {
       return {
         organizationId: resolvedOrg,
         businessProfile,
+        industryIntelligence,
         verifiedFactsSection,
         crmDossier: dbContext.crmDossier,
         businessMemories: dbContext.businessMemories,
@@ -186,9 +207,14 @@ export class AIContextAssembler {
         : params.simulateProfile ? { ...baseProfile, ...params.simulateProfile } : baseProfile;
       const parsedRef = params.referenceTimestamp ? new Date(params.referenceTimestamp) : null;
       const referenceDate = parsedRef && !Number.isNaN(parsedRef.getTime()) ? parsedRef : new Date();
+      const industryIntelligence = resolveEffectiveIndustryIntelligence({
+        businessType: merged.businessType,
+        industryId: merged.industryId,
+      });
       return {
         organizationId: resolvedOrg,
         businessProfile: merged,
+        industryIntelligence,
         verifiedFactsSection: BusinessProfileService.formatSystemContext(merged, referenceDate),
         crmDossier: null,
         businessMemories: [],

@@ -24,6 +24,8 @@ export interface FAQItem {
 
 export interface AIConfig {
   businessName: string;
+  industryId?: string;
+  industryLabel?: string;
   tone: 'Friendly' | 'Professional' | 'Casual' | 'Urgent';
   faqs: FAQItem[];
   responseStyle: string;

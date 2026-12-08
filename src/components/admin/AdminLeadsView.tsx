@@ -30,6 +30,7 @@ import {
   CONSOLE_BADGE_MUTED,
 } from "../../lib/consoleSurface";
 import { cn } from "../../lib/utils";
+import { formatIndustryDisplayLabel } from "../../lib/industries/search";
 import type { DemoLead } from "../../store/adminStore";
 
 const LEAD_STATUS_CONFIG: Record<
@@ -251,7 +252,7 @@ export function AdminLeadsView({
                         {lead.fullName}
                       </p>
                       <p className="text-xs text-ink-muted truncate">
-                        {lead.businessName} · {lead.businessType}
+                        {lead.businessName} · {formatIndustryDisplayLabel(lead.businessType).label}
                       </p>
                     </div>
                   </div>
@@ -336,7 +337,7 @@ export function AdminLeadsView({
                   <div>
                     <h3 className="text-base font-semibold text-ink">{selectedLead.fullName}</h3>
                     <p className="text-xs text-ink-muted">
-                      {selectedLead.businessName} · {selectedLead.businessType}
+                      {selectedLead.businessName} · {formatIndustryDisplayLabel(selectedLead.businessType).label}
                     </p>
                   </div>
                 </div>
