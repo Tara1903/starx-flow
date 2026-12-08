@@ -5,8 +5,9 @@ import {
   User, Building, Mail, Check, RefreshCw,
   Key, LogOut, Download, Trash2, ShieldCheck, Globe, AlertTriangle,
   Calendar, Instagram, MessageCircle, MessageSquare, CheckCircle2, ExternalLink, Layers, Unlink, CreditCard,
-  FileSignature, Plus, Copy, ListChecks
+  FileSignature, Plus, Copy, Fingerprint, ListChecks
 } from "lucide-react";
+import { type RegisteredPasskey, isPasskeySupported } from "../../lib/auth/passkey";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/authStore";
@@ -48,6 +49,15 @@ import {
 
 export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBillingAdmin?: boolean } = {}) {
   const user = useAuthStore((s) => s.user);
+  const listPasskeys = useAuthStore((s) => s.listPasskeys);
+  const registerPasskey = useAuthStore((s) => s.registerPasskey);
+  const deletePasskey = useAuthStore((s) => s.deletePasskey);
+  const [passkeys, setPasskeys] = useState<RegisteredPasskey[]>([]);
+  const [passkeysLoading, setPasskeysLoading] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeyLabelInput, setPasskeyLabelInput] = useState("");
+  const [passkeyNotice, setPasskeyNotice] = useState<string | null>(null);
+  const [passkeySupported, setPasskeySupported] = useState(true);
   const subscription = useBillingStore((s) => s.subscription);
   const invoices = useBillingStore((s) => s.invoices);
   const fetchSubscription = useBillingStore((s) => s.fetchSubscription);
@@ -180,6 +190,57 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
     }
     notify("success", action === "cancel" ? "Subscription cancellation updated." : "Subscription updated.");
     fetchInvoices();
+  };
+
+  useEffect(() => {
+    setPasskeySupported(isPasskeySupported());
+    if (!user?.id) return;
+    let active = true;
+    setPasskeysLoading(true);
+    void listPasskeys().then((res) => {
+      if (!active) return;
+      if (!res.error) setPasskeys(res.passkeys);
+      setPasskeysLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [user?.id, listPasskeys]);
+
+  const handleRegisterPasskey = async () => {
+    if (passkeyBusy) return;
+    setPasskeyBusy(true);
+    setPasskeyNotice(null);
+    const res = await registerPasskey(passkeyLabelInput || undefined);
+    setPasskeyBusy(false);
+    if (res.error) {
+      setPasskeyNotice(res.error);
+      notify("error", res.error);
+      return;
+    }
+    setPasskeyLabelInput("");
+    if (res.passkey) {
+      setPasskeys((prev) => [res.passkey!, ...prev.filter((p) => p.id !== res.passkey!.id)]);
+    } else {
+      const refreshed = await listPasskeys();
+      if (!refreshed.error) setPasskeys(refreshed.passkeys);
+    }
+    notify("success", "Passkey registered for passwordless biometric sign-in.");
+  };
+
+  const handleDeletePasskey = async (passkeyId: string) => {
+    if (passkeyBusy) return;
+    setPasskeyBusy(true);
+    setPasskeyNotice(null);
+    const res = await deletePasskey(passkeyId);
+    setPasskeyBusy(false);
+    if (res.error) {
+      setPasskeyNotice(res.error);
+      notify("error", res.error);
+      return;
+    }
+    setPasskeys((prev) => prev.filter((p) => p.id !== passkeyId));
+    notify("success", "Passkey removed from your account.");
   };
 
   useEffect(() => {
@@ -1079,7 +1140,7 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                     value={googleReviewUrl}
                     onChange={(e) => setGoogleReviewUrl(e.target.value)}
                     placeholder="https://g.page/r/your-business/review"
-                    className={cn(CONSOLE_INPUT, "w-full text-xs px-3 py-2.5")}
+                    className={cn(CONSOLE_INPUT, "w-full text-base md:text-xs px-3 py-2.5")}
                   />
                 </div>
                 <div>
@@ -1089,7 +1150,7 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                     value={allowedOriginsText}
                     onChange={(e) => setAllowedOriginsText(e.target.value)}
                     placeholder="example.com, app.example.com"
-                    className={cn(CONSOLE_INPUT, "w-full text-xs px-3 py-2.5 font-mono")}
+                    className={cn(CONSOLE_INPUT, "w-full text-base md:text-xs px-3 py-2.5 font-mono")}
                   />
                 </div>
               </div>
@@ -2096,6 +2157,91 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
               Multi-tenant architecture enforces PostgreSQL Row-Level Security (RLS) across all 14 database tables.
             </p>
             <span className={CONSOLE_BADGE_LIVE}>RLS enforced</span>
+          </div>
+
+          <div id="account-security-passkeys" className={cn(CONSOLE_PANEL, "space-y-3")}>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Fingerprint className="w-4 h-4 text-action-hover" />
+                <h3 className={CONSOLE_SECTION_TITLE}>Account security · Passkeys</h3>
+              </div>
+              <span className={passkeys.length > 0 ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
+                {passkeys.length} active
+              </span>
+            </div>
+            <p className="text-xs text-ink-muted leading-relaxed">
+              Sign in faster using Windows Hello, Touch ID, Face ID, device PIN, or a hardware security key.
+            </p>
+
+            {!passkeySupported && (
+              <p role="status" className="text-[11px] text-amber-300 bg-amber-400/10 border border-amber-400/25 rounded-lg px-2.5 py-2">
+                This browser or origin does not support WebAuthn passkeys.
+              </p>
+            )}
+
+            {passkeyNotice && (
+              <p role="alert" className="text-[11px] text-state-error-ink bg-state-error/10 border border-state-error/25 rounded-lg px-2.5 py-2">
+                {passkeyNotice}
+              </p>
+            )}
+
+            <div className="space-y-2">
+              <input
+                type="text"
+                maxLength={120}
+                value={passkeyLabelInput}
+                onChange={(e) => setPasskeyLabelInput(e.target.value)}
+                placeholder="Device label (e.g. Work Laptop)"
+                aria-label="Passkey device label"
+                disabled={passkeyBusy || !passkeySupported}
+                className={cn(CONSOLE_INPUT, "w-full px-3 py-2 text-base md:text-xs")}
+              />
+              <button
+                type="button"
+                data-testid="register-passkey-btn"
+                onClick={handleRegisterPasskey}
+                disabled={passkeyBusy || !passkeySupported}
+                className={cn(CONSOLE_BTN_SECONDARY, "w-full py-2.5")}
+              >
+                {passkeyBusy ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Fingerprint className="w-3.5 h-3.5 text-action-hover" />
+                )}
+                <span>{passkeyBusy ? "Waiting for device..." : "Register passkey"}</span>
+              </button>
+            </div>
+
+            {passkeysLoading ? (
+              <p className="text-[11px] text-ink-muted">Loading passkeys...</p>
+            ) : passkeys.length > 0 ? (
+              <div className="space-y-1.5 pt-1">
+                {passkeys.map((pk) => (
+                  <div
+                    key={pk.id}
+                    className={cn(CONSOLE_SUBCARD, "px-3 py-2 flex items-center justify-between gap-2 text-xs")}
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium text-ink truncate">{pk.friendlyName}</p>
+                      <p className="text-[11px] text-ink-muted">
+                        Added {new Date(pk.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeletePasskey(pk.id)}
+                      disabled={passkeyBusy}
+                      aria-label={`Remove passkey ${pk.friendlyName}`}
+                      className="text-ink-muted hover:text-state-error-ink p-1.5 rounded-md transition-colors cursor-pointer disabled:opacity-40"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[11px] text-ink-muted">No passkeys registered on this account yet.</p>
+            )}
           </div>
 
           <div className={cn(CONSOLE_PANEL, "space-y-3")}>

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { syncAccessTokenCookie, clearAccessTokenCookie } from '../lib/auth/clientCookie';
+import { formatPasskeyError, isPasskeySupported, type RegisteredPasskey } from '../lib/auth/passkey';
 import { useAgentStore } from './agentStore';
 import { useVoiceStore } from './voiceStore';
 import { useBusinessStore } from './businessStore';
@@ -141,6 +142,13 @@ interface AuthState {
     email: string,
     code: string
   ) => Promise<{ error: string | null; user?: UserProfile; isNewUser?: boolean }>;
+  verifySignupOtp: (
+    email: string,
+    token: string
+  ) => Promise<{ error: string | null; user?: UserProfile; isNewUser?: boolean }>;
+  resendSignupOtp: (
+    email: string
+  ) => Promise<{ error: string | null }>;
   sendMagicLink: (email: string, metadata?: {
     business_name?: string;
     owner_name?: string;
@@ -148,7 +156,12 @@ interface AuthState {
     shield_score?: number;
   }, redirectTo?: string) => Promise<{ error: string | null }>;
   signInWithGoogle: (redirectTo?: string) => Promise<{ error: string | null }>;
-  signInWithPassword: (email: string, password: string) => Promise<{ error: string | null }>;
+  signInWithPasskey: () => Promise<{ error: string | null }>;
+  listPasskeys: () => Promise<{ passkeys: RegisteredPasskey[]; error: string | null }>;
+  registerPasskey: (friendlyName?: string) => Promise<{ passkey?: RegisteredPasskey; error: string | null }>;
+  renamePasskey: (passkeyId: string, friendlyName: string) => Promise<{ error: string | null }>;
+  deletePasskey: (passkeyId: string) => Promise<{ error: string | null }>;
+  signInWithPassword: (email: string, password: string) => Promise<{ error: string | null; emailNotConfirmed?: boolean }>;
   signUpWithPassword: (
     email: string,
     password: string,
@@ -157,9 +170,8 @@ interface AuthState {
       owner_name?: string;
       business_type?: string;
       phone?: string;
-    },
-    emailRedirectTo?: string
-  ) => Promise<{ error: string | null; user?: UserProfile; isNewUser?: boolean; confirmationRequired?: boolean }>;
+    }
+  ) => Promise<{ error: string | null; user?: UserProfile; isNewUser?: boolean; otpVerificationRequired?: boolean }>;
   logout: () => Promise<void>;
   initSession: () => Promise<void>;
   clearOAuthError: () => void;
@@ -683,6 +695,139 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
+  /* ─── PASSKEY SIGN IN & MANAGEMENT (SUPABASE NATIVE WEBAUTHN) ─── */
+  signInWithPasskey: async () => {
+    if (!isSupabaseConfigured) {
+      return { error: 'Supabase is not configured.' };
+    }
+    if (!isPasskeySupported()) {
+      return {
+        error: 'Passkeys are not supported in this browser or context. Use password, email code, or Google sign-in.',
+      };
+    }
+
+    try {
+      const { data, error } = await supabase.auth.signInWithPasskey();
+      if (error) {
+        return { error: formatPasskeyError(error, 'signin') };
+      }
+
+      const session = data?.session;
+      if (!session?.user) {
+        return { error: 'Passkey sign-in did not establish an active session. Please try again.' };
+      }
+
+      await syncAccessTokenCookie().catch(() => {});
+      sessionGeneration++;
+      await applyAuthenticatedSession(session, sessionGeneration);
+      return { error: null };
+    } catch (e) {
+      return { error: formatPasskeyError(e, 'signin') };
+    }
+  },
+
+  listPasskeys: async () => {
+    if (!isSupabaseConfigured) {
+      return { passkeys: [], error: 'Supabase is not configured.' };
+    }
+    try {
+      const { data, error } = await supabase.auth.passkey.list();
+      if (error) {
+        return { passkeys: [], error: formatPasskeyError(error, 'manage') };
+      }
+      const list = Array.isArray(data) ? data : (data as { passkeys?: any[] } | null)?.passkeys || [];
+      const passkeys: RegisteredPasskey[] = list.map((item: any) => ({
+        id: String(item.id),
+        friendlyName: String(item.friendly_name || item.friendlyName || 'Passkey'),
+        createdAt: String(item.created_at || item.createdAt || new Date().toISOString()),
+        lastUsedAt: item.last_used_at || item.lastUsedAt || null,
+      }));
+      return { passkeys, error: null };
+    } catch (e) {
+      return { passkeys: [], error: formatPasskeyError(e, 'manage') };
+    }
+  },
+
+  registerPasskey: async (friendlyName) => {
+    if (!isSupabaseConfigured) {
+      return { error: 'Supabase is not configured.' };
+    }
+    if (!isPasskeySupported()) {
+      return {
+        error: 'Passkeys are not supported in this browser or context. Use a supported HTTPS browser with Windows Hello, Touch ID, Face ID, or PIN.',
+      };
+    }
+
+    try {
+      const { data, error } = await supabase.auth.registerPasskey();
+      if (error) {
+        return { error: formatPasskeyError(error, 'register') };
+      }
+      if (!data?.id) {
+        return { error: 'Passkey registration completed without returning credential details.' };
+      }
+
+      let resolvedName = String(data.friendly_name || 'Passkey');
+      const trimmedName = friendlyName?.trim();
+      if (trimmedName) {
+        const updateRes = await supabase.auth.passkey
+          .update({ passkeyId: data.id, friendlyName: trimmedName.slice(0, 120) })
+          .catch(() => null);
+        if (updateRes && !updateRes.error) {
+          resolvedName = trimmedName.slice(0, 120);
+        }
+      }
+
+      return {
+        passkey: {
+          id: String(data.id),
+          friendlyName: resolvedName,
+          createdAt: String(data.created_at || new Date().toISOString()),
+        },
+        error: null,
+      };
+    } catch (e) {
+      return { error: formatPasskeyError(e, 'register') };
+    }
+  },
+
+  renamePasskey: async (passkeyId, friendlyName) => {
+    if (!isSupabaseConfigured) {
+      return { error: 'Supabase is not configured.' };
+    }
+    const cleanName = friendlyName.trim().slice(0, 120);
+    if (!cleanName) {
+      return { error: 'Enter a passkey name.' };
+    }
+    try {
+      const { error } = await supabase.auth.passkey.update({
+        passkeyId,
+        friendlyName: cleanName,
+      });
+      if (error) {
+        return { error: formatPasskeyError(error, 'manage') };
+      }
+      return { error: null };
+    } catch (e) {
+      return { error: formatPasskeyError(e, 'manage') };
+    }
+  },
+
+  deletePasskey: async (passkeyId) => {
+    if (!isSupabaseConfigured) {
+      return { error: 'Supabase is not configured.' };
+    }
+    try {
+      const { error } = await supabase.auth.passkey.delete({ passkeyId });
+      if (error) {
+        return { error: formatPasskeyError(error, 'manage') };
+      }
+      return { error: null };
+    } catch (e) {
+      return { error: formatPasskeyError(e, 'manage') };
+    }
+  },
+
   /* ─── SIGN IN WITH PASSWORD ─── */
   signInWithPassword: async (email, password) => {
     if (!isSupabaseConfigured) {
@@ -696,7 +841,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
 
       if (error) {
-        return { error: error.message };
+        const msg = error.message || 'Sign in failed.';
+        const emailNotConfirmed =
+          /email not confirmed/i.test(msg) || (error as { code?: string }).code === 'email_not_confirmed';
+        return { error: msg, emailNotConfirmed };
       }
 
       if (data?.user) {
@@ -750,18 +898,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  /* ─── SIGN UP WITH PASSWORD ─── */
-  signUpWithPassword: async (email, password, metadata, emailRedirectTo) => {
+  /* ─── SIGN UP WITH PASSWORD (OTP-ONLY VERIFICATION) ─── */
+  signUpWithPassword: async (email, password, metadata) => {
     if (!isSupabaseConfigured) {
       return { error: 'Supabase is not configured.' };
     }
 
+    const cleanEmail = email.trim().toLowerCase();
     try {
       const { data, error } = await supabase.auth.signUp({
-        email,
+        email: cleanEmail,
         password,
         options: {
-          ...(emailRedirectTo ? { emailRedirectTo } : {}),
           data: {
             owner_name: metadata?.owner_name || '',
             business_name: metadata?.business_name || '',
@@ -772,36 +920,102 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
 
       if (error) {
-        return { error: error.message };
+        const msg = error.message || 'Unable to create your account.';
+        if (/rate limit|too many requests|security purposes/i.test(msg)) {
+          return { error: 'Too many verification requests. Please wait a moment and try again.' };
+        }
+        return { error: msg };
       }
 
       if (data?.user && data.session) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', data.user.id)
-          .single();
-
-        if (profile) {
-          set({
-            isLoggedIn: true,
-            user: {
-              id: profile.id,
-              name: profile.owner_name || metadata?.owner_name || 'User',
-              email: profile.email || data.user.email || '',
-              businessName: profile.business_name || metadata?.business_name || 'My Business',
-              businessType: profile.business_type || metadata?.business_type || 'Other',
-              role: profile.role || 'user',
-              onboardingComplete: !!profile.onboarding_complete,
-            },
-          });
-        }
+        await syncAccessTokenCookie().catch(() => {});
+        const generation = sessionGeneration;
+        await applyAuthenticatedSession(data.session, generation);
         return { error: null, user: get().user || undefined, isNewUser: true };
       }
 
-      return { error: null, confirmationRequired: Boolean(data?.user && !data.session) };
+      return { error: null, otpVerificationRequired: Boolean(data?.user) };
     } catch (e: any) {
       return { error: e?.message || 'Network error. Please try again.' };
+    }
+  },
+
+  /* ─── VERIFY SIGNUP OTP (SUPABASE AUTH NATIVE TYPE: 'signup') ─── */
+  verifySignupOtp: async (email, token) => {
+    if (!isSupabaseConfigured) {
+      return { error: 'Supabase is not configured.' };
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanToken = token.replace(/[^A-Za-z0-9]/g, '').trim();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      return { error: 'Please enter a valid email address.' };
+    }
+    if (cleanToken.length !== 8) {
+      return { error: 'Please enter all 8 characters of your verification code.' };
+    }
+
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: cleanEmail,
+        token: cleanToken,
+        type: 'signup',
+      });
+
+      if (error) {
+        const msg = error.message || 'Verification failed.';
+        if (/expired or is invalid/i.test(msg)) {
+          return { error: 'Invalid or expired verification code. Check your 8-character code or request a new one.' };
+        }
+        if (/expired/i.test(msg)) {
+          return { error: 'This verification code has expired. Please request a new code.' };
+        }
+        if (/invalid|token|otp/i.test(msg)) {
+          return { error: 'Invalid or already-used verification code. Check the 8-character code or request a new one.' };
+        }
+        if (/rate limit|too many/i.test(msg)) {
+          return { error: 'Too many verification attempts. Please wait a few minutes before trying again.' };
+        }
+        return { error: msg };
+      }
+
+      if (!data?.session || !data?.user) {
+        return { error: 'Verification could not establish an active session. Please request a new code.' };
+      }
+
+      await syncAccessTokenCookie().catch(() => {});
+      const generation = sessionGeneration;
+      await applyAuthenticatedSession(data.session, generation);
+      return { error: null, user: get().user || undefined, isNewUser: true };
+    } catch (e: any) {
+      return { error: e?.message || 'Network error while verifying code. Please try again.' };
+    }
+  },
+
+  /* ─── RESEND SIGNUP OTP (SUPABASE AUTH NATIVE TYPE: 'signup') ─── */
+  resendSignupOtp: async (email) => {
+    if (!isSupabaseConfigured) {
+      return { error: 'Supabase is not configured.' };
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      return { error: 'Please enter a valid email address.' };
+    }
+
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: cleanEmail,
+      });
+
+      if (error) {
+        return { error: error.message || 'Failed to resend verification code.' };
+      }
+
+      return { error: null };
+    } catch (e: any) {
+      return { error: e?.message || 'Network error while resending code. Please try again.' };
     }
   },
 

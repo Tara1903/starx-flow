@@ -6,6 +6,8 @@ import { Check, ShieldCheck, Lock, RefreshCw, AlertCircle } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { otpCellVariants } from "../../lib/motionVariants";
 
+export type OTPCharset = "unambiguous" | "numeric" | "alphanumeric";
+
 export interface OTPInputProps {
   /** Array of 8 characters from the verification alphabet or empty strings */
   value: string[];
@@ -13,6 +15,10 @@ export interface OTPInputProps {
   onChange: (nextChars: string[]) => void;
   /** Callback fired when all 8 digits are entered. Passes full 8-digit string. */
   onComplete?: (code: string) => void;
+  /** Callback fired when user presses Enter inside an OTP input cell. */
+  onSubmit?: () => void;
+  /** Character format accepted by the OTP cells ('unambiguous' for login OTP, 'numeric' for Supabase signup OTP). */
+  charset?: OTPCharset;
   disabled?: boolean;
   error?: boolean;
   errorMessage?: string | null;
@@ -20,6 +26,16 @@ export interface OTPInputProps {
   isVerifying?: boolean;
   autoFocus?: boolean;
   className?: string;
+}
+
+function sanitizeOtpChars(raw: string, charset: OTPCharset): string {
+  if (charset === "numeric") {
+    return raw.replace(/\D/g, "");
+  }
+  if (charset === "alphanumeric") {
+    return raw.toUpperCase().replace(/[^0-9A-Z]/g, "");
+  }
+  return raw.toUpperCase().replace(/[^23456789ABCDEFGHJKMNPQRSTUVWXYZ]/g, "");
 }
 
 /**
@@ -32,6 +48,8 @@ export function OTPInput({
   value,
   onChange,
   onComplete,
+  onSubmit,
+  charset = "unambiguous",
   disabled = false,
   error = false,
   errorMessage,
@@ -68,8 +86,8 @@ export function OTPInput({
   const handleCellChange = (index: number, raw: string) => {
     if (disabled || isVerifying || success) return;
 
-    // Alphanumeric: allow letters and digits, automatically capitalized
-    const cleanChars = raw.toUpperCase().replace(/[^23456789ABCDEFGHJKMNPQRSTUVWXYZ]/g, "");
+    // Filter according to the active OTP character format
+    const cleanChars = sanitizeOtpChars(raw, charset);
 
     // Multi-character paste or autofill event
     if (cleanChars.length > 1) {
@@ -136,6 +154,9 @@ export function OTPInput({
     } else if (e.key === "ArrowRight" && index < 7) {
       e.preventDefault();
       inputRefs.current[index + 1]?.focus();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      onSubmit?.();
     }
   };
 
@@ -144,7 +165,7 @@ export function OTPInput({
     if (disabled || isVerifying || success) return;
 
     const pastedText = e.clipboardData.getData("text");
-    const cleanChars = pastedText.toUpperCase().replace(/[^23456789ABCDEFGHJKMNPQRSTUVWXYZ]/g, "");
+    const cleanChars = sanitizeOtpChars(pastedText, charset);
     if (!cleanChars) return;
 
     // If 8 or more characters pasted, distribute from slot 0 for optimal user convenience
@@ -176,7 +197,7 @@ export function OTPInput({
         animate={error && !prefersReduced ? { x: [0, -10, 10, -8, 8, -4, 4, 0] } : undefined}
         transition={{ duration: 0.42, ease: "easeInOut" }}
         className={cn(
-          "flex items-center justify-center gap-1 sm:gap-2 w-full max-w-[440px] mx-auto select-none",
+          "flex items-center justify-center gap-1 min-[380px]:gap-1.5 sm:gap-2 w-full max-w-[440px] mx-auto select-none",
           className
         )}
       >
@@ -285,12 +306,13 @@ export function OTPInput({
                   }}
                   id={`${inputGroupId}-cell-${idx}`}
                   type="text"
-                  inputMode="text"
-                  autoCapitalize="characters"
+                  inputMode={charset === "numeric" ? "numeric" : "text"}
+                  pattern={charset === "numeric" ? "[0-9]*" : undefined}
+                  autoCapitalize={charset === "numeric" ? "off" : "characters"}
                   autoCorrect="off"
                   spellCheck={false}
                   autoComplete={idx === 0 ? "one-time-code" : "off"}
-                  aria-label={`Character ${idx + 1} of 8`}
+                  aria-label={`${charset === "numeric" ? "Digit" : "Character"} ${idx + 1} of 8`}
                   aria-describedby={`${inputGroupId}-hint`}
                   maxLength={8}
                   disabled={disabled || isVerifying || success}
@@ -303,7 +325,7 @@ export function OTPInput({
                   onChange={(e) => handleCellChange(idx, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(idx, e)}
                   onPaste={(e) => handlePaste(idx, e)}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-text select-all"
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-text select-all text-base"
                 />
               </div>
             </motion.div>
@@ -343,6 +365,7 @@ export interface LiquidGlassOTPModalViewProps {
   isVerifying: boolean;
   isSuccess: boolean;
   submitError: string | null;
+  statusNotice?: string | null;
   resendCooldown: number;
   onResend: () => void;
   isResending?: boolean;
@@ -351,6 +374,10 @@ export interface LiquidGlassOTPModalViewProps {
   onClose: () => void;
   title?: string;
   subtitle?: string;
+  verifyButtonLabel?: string;
+  resendButtonLabel?: string;
+  changeEmailLabel?: string;
+  charset?: OTPCharset;
 }
 
 /**
@@ -372,6 +399,7 @@ export function LiquidGlassOTPModalView({
   isVerifying,
   isSuccess,
   submitError,
+  statusNotice,
   resendCooldown,
   onResend,
   isResending = false,
@@ -380,9 +408,14 @@ export function LiquidGlassOTPModalView({
   onClose,
   title,
   subtitle,
+  verifyButtonLabel = "Verify code",
+  resendButtonLabel = "Resend code",
+  changeEmailLabel = "Change email address",
+  charset = "unambiguous",
 }: LiquidGlassOTPModalViewProps) {
   const prefersReduced = useReducedMotion();
   const formattedCooldown = `00:${String(resendCooldown).padStart(2, "0")}`;
+  const isCodeComplete = otpChars.every((c) => Boolean(c && c.trim()));
 
   // Orbit radius for the 8 revolving cells during verification
   const orbitRadius = 88; // px
@@ -403,7 +436,7 @@ export function LiquidGlassOTPModalView({
               exit={{ opacity: 0.92, y: -4 }}
               transition={{ duration: 0.22 }}
             >
-              <h3 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              <h3 id="otp-modal-title" className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
                 Verified successfully
               </h3>
               <p className="text-sm text-zinc-400 mt-1">
@@ -418,7 +451,7 @@ export function LiquidGlassOTPModalView({
               exit={{ opacity: 0.92, y: -4 }}
               transition={{ duration: 0.22 }}
             >
-              <h3 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              <h3 id="otp-modal-title" className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
                 Verifying your code
               </h3>
               <p className="text-sm text-emerald-400/80 font-mono mt-1">
@@ -433,7 +466,7 @@ export function LiquidGlassOTPModalView({
               exit={{ opacity: 0.92, y: -4 }}
               transition={{ duration: 0.22 }}
             >
-              <h3 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              <h3 id="otp-modal-title" className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
                 {title || "Let's verify your account"}
               </h3>
               <p className="text-sm text-zinc-400 leading-relaxed max-w-sm mx-auto mt-1">
@@ -443,6 +476,11 @@ export function LiquidGlassOTPModalView({
               {email && (
                 <p className="text-xs font-semibold text-emerald-400 font-mono pt-1 break-all">
                   {email}
+                </p>
+              )}
+              {statusNotice && !submitError && (
+                <p role="status" className="text-xs text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/25 rounded-xl px-3 py-1.5 mt-3 inline-block">
+                  {statusNotice}
                 </p>
               )}
             </motion.div>
@@ -597,6 +635,8 @@ export function LiquidGlassOTPModalView({
                 value={otpChars}
                 onChange={setOtpChars}
                 onComplete={onVerify}
+                onSubmit={() => onVerify()}
+                charset={charset}
                 disabled={isVerifying || isSuccess}
                 error={Boolean(submitError)}
                 errorMessage={submitError}
@@ -608,24 +648,36 @@ export function LiquidGlassOTPModalView({
         </AnimatePresence>
       </div>
 
-      {/* Footer Actions (Didn't receive code? Resend) */}
+      {/* Primary Action + Footer Actions */}
       {!isSuccess && (
         <div className="pt-2 flex flex-col items-center justify-center gap-3">
+          <button
+            type="button"
+            data-testid="otp-verify-submit-btn"
+            onClick={() => onVerify()}
+            disabled={isVerifying || isResending || !isCodeComplete}
+            className="w-full max-w-[320px] py-2.5 px-6 rounded-full text-sm font-semibold text-white bg-emerald-500/20 hover:bg-emerald-500 hover:text-black border border-emerald-400/40 hover:border-emerald-400 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer shadow-[0_4px_20px_rgba(16,185,129,0.2)] disabled:opacity-45 disabled:cursor-not-allowed"
+          >
+            <ShieldCheck size={16} />
+            <span>{isVerifying ? "Verifying..." : verifyButtonLabel}</span>
+          </button>
+
           <div className="flex items-center justify-center gap-2 text-xs sm:text-sm text-zinc-400">
             <span>Didn&apos;t receive the code?</span>
             {resendCooldown > 0 ? (
-              <span className="font-mono text-zinc-400">
+              <span className="font-mono text-zinc-400 tabular-nums">
                 Resend in <span className="text-emerald-400 font-semibold">{formattedCooldown}</span>
               </span>
             ) : (
               <button
                 type="button"
+                data-testid="otp-resend-btn"
                 onClick={onResend}
                 disabled={isResending || isVerifying}
                 className="text-emerald-400 hover:text-emerald-300 font-semibold transition-colors inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw size={12} className={cn(isResending && "animate-spin")} />
-                <span>Resend</span>
+                <span>{isResending ? "Sending..." : resendButtonLabel}</span>
               </button>
             )}
           </div>
@@ -633,11 +685,12 @@ export function LiquidGlassOTPModalView({
           {onChangeEmail && (
             <button
               type="button"
+              data-testid="otp-change-email-btn"
               onClick={onChangeEmail}
               disabled={isVerifying}
-              className="text-xs text-zinc-400 hover:text-zinc-200 py-1.5 px-2 rounded-lg transition-colors cursor-pointer"
+              className="text-xs text-zinc-400 hover:text-zinc-200 py-1.5 px-2 rounded-lg transition-colors cursor-pointer disabled:opacity-40"
             >
-              Wrong email? Click to change
+              {changeEmailLabel}
             </button>
           )}
         </div>

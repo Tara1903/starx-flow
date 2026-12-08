@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { LiquidGlassOTPModalView } from "./ui/OTPInput";
@@ -14,6 +14,7 @@ import {
   EyeOff,
   KeyRound,
   Compass,
+  Fingerprint,
 } from "lucide-react";
 import { cn } from "../lib/utils";
 import { useAuthStore } from "../store/authStore";
@@ -37,6 +38,59 @@ function getLocalReturnUrl(value?: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+const PENDING_SIGNUP_STORAGE_KEY = "starx_pending_signup_v1";
+const PENDING_SIGNUP_TTL_MS = 60 * 60 * 1000; // Matches Supabase 60-minute OTP expiry
+
+function savePendingSignup(email: string, invitationReturn?: string) {
+  try {
+    sessionStorage.setItem(
+      PENDING_SIGNUP_STORAGE_KEY,
+      JSON.stringify({ email, startedAt: Date.now(), invitationReturn })
+    );
+  } catch {
+    // Storage unavailable
+  }
+}
+
+function loadPendingSignup(): { email: string; startedAt: number; invitationReturn?: string } | null {
+  try {
+    const raw = sessionStorage.getItem(PENDING_SIGNUP_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.email || typeof parsed.startedAt !== "number") return null;
+    if (Date.now() - parsed.startedAt > PENDING_SIGNUP_TTL_MS) {
+      sessionStorage.removeItem(PENDING_SIGNUP_STORAGE_KEY);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function clearPendingSignup() {
+  try {
+    sessionStorage.removeItem(PENDING_SIGNUP_STORAGE_KEY);
+  } catch {
+    // Storage unavailable
+  }
+}
+
+function validateSignupPassword(password: string): string | null {
+  if (!password || password.length < 8) {
+    return "Password must be at least 8 characters.";
+  }
+  if (
+    !/[a-z]/.test(password) ||
+    !/[A-Z]/.test(password) ||
+    !/[0-9]/.test(password) ||
+    !/[^A-Za-z0-9]/.test(password)
+  ) {
+    return "Password must include uppercase, lowercase, a number, and a symbol.";
+  }
+  return null;
 }
 
 export function SignupModal({
@@ -66,7 +120,6 @@ export function SignupModal({
 
   // Local Form States
   const [loginMethod, setLoginMethod] = useState<"password" | "otp">("password");
-  const [signupMethod, setSignupMethod] = useState<"password" | "otp">("password");
   const [showPassword, setShowPassword] = useState(false);
 
   // Form Fields - Login
@@ -78,10 +131,13 @@ export function SignupModal({
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
 
-  // Operation States
+  // Operation States & Duplicate-Submit Locks
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const submittingRef = useRef(false);
+  const verifyingRef = useRef(false);
   const storeOauthError = useAuthStore((state) => state.oauthError);
   const clearOAuthError = useAuthStore((state) => state.clearOAuthError);
 
@@ -103,21 +159,43 @@ export function SignupModal({
   }, [storeOauthError, clearOAuthError]);
   const [isSuccess, setIsSuccess] = useState(false);
 
-  // 8-Digit OTP States
+  // 8-Character OTP States
   const [otpSent, setOtpSent] = useState(false);
+  const [otpContext, setOtpContext] = useState<"login" | "signup">("login");
   const [sentEmail, setSentEmail] = useState("");
   const [resendCooldown, setResendCooldown] = useState(0);
   const [otpChars, setOtpChars] = useState<string[]>(Array(8).fill(""));
 
   // Auth Store Methods
+  const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
   const signInWithPassword = useAuthStore((state) => state.signInWithPassword);
   const signUpWithPassword = useAuthStore((state) => state.signUpWithPassword);
   const sendOtp = useAuthStore((state) => state.sendOtp);
   const verifyOtp = useAuthStore((state) => state.verifyOtp);
+  const verifySignupOtp = useAuthStore((state) => state.verifySignupOtp);
+  const resendSignupOtp = useAuthStore((state) => state.resendSignupOtp);
   const signInWithGoogle = useAuthStore((state) => state.signInWithGoogle);
+  const signInWithPasskey = useAuthStore((state) => state.signInWithPasskey);
   const requestPasswordReset = useAuthStore((state) => state.requestPasswordReset);
+  const [isPasskeyLoading, setIsPasskeyLoading] = useState(false);
 
   const [resetNotice, setResetNotice] = useState<string | null>(null);
+
+  // Restore pending signup OTP screen across page refresh (email + timestamp only; never OTP/password)
+  useEffect(() => {
+    if (isLoggedIn || otpSent) return;
+    const effectiveMode = defaultMode || authMode;
+    if (effectiveMode !== "signup") return;
+    const pending = loadPendingSignup();
+    if (!pending) return;
+    const elapsedSec = Math.floor((Date.now() - pending.startedAt) / 1000);
+    setOtpContext("signup");
+    setSentEmail(pending.email);
+    setSignupEmail(pending.email);
+    setOtpSent(true);
+    setResendCooldown(Math.max(0, 60 - elapsedSec));
+    setStatusNotice("Verification pending. Enter the 8-character code sent to your email.");
+  }, [authMode, defaultMode, isLoggedIn, otpSent]);
 
   // Shield Bot Protection & Honeypot
   const shield = useShield();
@@ -154,28 +232,62 @@ export function SignupModal({
     return () => clearInterval(timer);
   }, [resendCooldown]);
 
+  // Handle Passkey Sign In (Supabase WebAuthn)
+  const handlePasskeySignIn = async () => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setIsSubmitting(true);
+    setIsPasskeyLoading(true);
+    setSubmitError(null);
+    setStatusNotice(null);
+    setResetNotice(null);
+
+    try {
+      const { error } = await signInWithPasskey();
+      if (error) {
+        setSubmitError(error);
+        return;
+      }
+      dismissGuest();
+      router.push(invitationReturn || safeReturnUrl || "/dashboard");
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
+      setIsPasskeyLoading(false);
+    }
+  };
+
   // Handle Login Submit
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     setSubmitError(null);
+    setStatusNotice(null);
 
-    if (!loginEmail.trim() || !loginEmail.includes("@")) {
+    const cleanLoginEmail = loginEmail.trim();
+    if (!cleanLoginEmail || !cleanLoginEmail.includes("@")) {
       setSubmitError("Please enter a valid email address.");
       return;
     }
 
     if (loginMethod === "otp") {
+      submittingRef.current = true;
       setIsSubmitting(true);
-      const { error } = await sendOtp(loginEmail.trim(), undefined, "login");
-      setIsSubmitting(false);
-
-      if (error) {
-        setSubmitError(error);
-      } else {
-        setSentEmail(loginEmail.trim());
-        setOtpSent(true);
-        setResendCooldown(60);
-        setOtpChars(Array(8).fill(""));
+      try {
+        const { error } = await sendOtp(cleanLoginEmail, undefined, "login");
+        if (error) {
+          setSubmitError(error);
+        } else {
+          setOtpContext("login");
+          setSentEmail(cleanLoginEmail);
+          setOtpSent(true);
+          setResendCooldown(60);
+          setOtpChars(Array(8).fill(""));
+          setStatusNotice("8-character verification code sent to your email.");
+        }
+      } finally {
+        submittingRef.current = false;
+        setIsSubmitting(false);
       }
       return;
     }
@@ -185,23 +297,47 @@ export function SignupModal({
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
-    const { error } = await signInWithPassword(loginEmail.trim(), loginPassword);
-    setIsSubmitting(false);
+    try {
+      const { error, emailNotConfirmed } = await signInWithPassword(cleanLoginEmail, loginPassword);
 
-    if (error) {
-      setSubmitError(error);
-      return;
+      if (error) {
+        if (emailNotConfirmed) {
+          const normalized = cleanLoginEmail.toLowerCase();
+          savePendingSignup(normalized, invitationReturn);
+          const resendRes = await resendSignupOtp(normalized);
+          setLoginPassword("");
+          setOtpContext("signup");
+          setSentEmail(normalized);
+          setOtpSent(true);
+          setResendCooldown(60);
+          setOtpChars(Array(8).fill(""));
+          setStatusNotice(
+            resendRes.error
+              ? "Your email verification is pending. Enter your 8-character code below or resend once cooldown ends."
+              : "Your email verification is pending. We sent a fresh 8-character verification code to your email."
+          );
+          return;
+        }
+        setSubmitError(error);
+        return;
+      }
+
+      dismissGuest();
+      router.push(invitationReturn || safeReturnUrl || "/dashboard");
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
     }
-
-    dismissGuest();
-    router.push(invitationReturn || safeReturnUrl || "/dashboard");
   };
 
-  // Handle Signup Submit
+  // Handle Signup Submit (OTP-Only Registration Verification)
   const handleSignupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     setSubmitError(null);
+    setStatusNotice(null);
 
     if (honeypot) return;
     const score = shield.getScore();
@@ -215,106 +351,138 @@ export function SignupModal({
       return;
     }
 
-    if (!signupEmail.trim() || !signupEmail.includes("@")) {
+    const cleanEmail = signupEmail.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes("@")) {
       setSubmitError("Please enter a valid work email.");
       return;
     }
 
-    if (signupMethod === "otp") {
-      setIsSubmitting(true);
-      const { error } = await sendOtp(signupEmail.trim(), { owner_name: signupName.trim() }, "signup");
+    const passwordErr = validateSignupPassword(signupPassword);
+    if (passwordErr) {
+      setSubmitError(passwordErr);
+      return;
+    }
+
+    submittingRef.current = true;
+    setIsSubmitting(true);
+    setStatusNotice("Creating your account and sending an 8-character verification code...");
+    try {
+      const { error, otpVerificationRequired } = await signUpWithPassword(
+        cleanEmail,
+        signupPassword,
+        { owner_name: signupName.trim() }
+      );
+
+      if (error) {
+        setStatusNotice(null);
+        setSubmitError(error);
+        return;
+      }
+
+      // Clear password from React state once registration is submitted
+      setSignupPassword("");
+
+      if (otpVerificationRequired) {
+        savePendingSignup(cleanEmail, invitationReturn);
+        setOtpContext("signup");
+        setSentEmail(cleanEmail);
+        setOtpSent(true);
+        setResendCooldown(60);
+        setOtpChars(Array(8).fill(""));
+        setStatusNotice("8-character verification code sent. Check your inbox.");
+        return;
+      }
+
+      clearPendingSignup();
+      dismissGuest();
+      router.push(invitationReturn || (safeReturnUrl?.startsWith("/setup") ? safeReturnUrl : "/setup/account"));
+    } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
+    }
+  };
+
+  // Resend 8-Character OTP handler (context-aware: signup vs login)
+  const handleResend = async () => {
+    if (resendCooldown > 0 || submittingRef.current || verifyingRef.current) return;
+    submittingRef.current = true;
+    setIsSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const { error } =
+        otpContext === "signup"
+          ? await resendSignupOtp(sentEmail)
+          : await sendOtp(sentEmail, undefined, "login");
 
       if (error) {
         setSubmitError(error);
       } else {
-        setSentEmail(signupEmail.trim());
-        setOtpSent(true);
+        if (otpContext === "signup") {
+          savePendingSignup(sentEmail, invitationReturn);
+        }
         setResendCooldown(60);
         setOtpChars(Array(8).fill(""));
+        setStatusNotice("A new 8-character verification code has been sent.");
       }
-      return;
-    }
-
-    if (!signupPassword || signupPassword.length < 6) {
-      setSubmitError("Password must be at least 6 characters.");
-      return;
-    }
-
-    setIsSubmitting(true);
-    const { error, confirmationRequired } = await signUpWithPassword(
-      signupEmail.trim(), signupPassword, { owner_name: signupName.trim() },
-      invitationReturn ? new URL(invitationReturn, location.origin).href : undefined
-    );
-    setIsSubmitting(false);
-
-    if (error) {
-      setSubmitError(error);
-      return;
-    }
-
-    if (confirmationRequired) {
-      setSubmitError(invitation
-        ? "Check your email to confirm your account, then reopen the workspace invitation."
-        : "Check your email to confirm your account before signing in.");
-      return;
-    }
-
-    dismissGuest();
-    router.push(invitationReturn || (safeReturnUrl?.startsWith("/setup") ? safeReturnUrl : "/setup/account"));
-  };
-
-  // Resend 8-Digit OTP handler
-  const handleResend = async () => {
-    if (resendCooldown > 0 || isSubmitting) return;
-    setIsSubmitting(true);
-    setSubmitError(null);
-    const { error } = await sendOtp(sentEmail, undefined, authMode === "signup" ? "signup" : "login");
-    setIsSubmitting(false);
-
-    if (error) {
-      setSubmitError(error);
-    } else {
-      setResendCooldown(60);
-      setOtpChars(Array(8).fill(""));
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
     }
   };
 
-  // Submit & Verify 8-Character Alphanumeric OTP
+  // Submit & Verify 8-Character OTP (context-aware: Supabase signup vs login)
   const triggerVerification = async (codeToVerify?: string) => {
-    const code = (codeToVerify || otpChars.join("")).replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+    if (verifyingRef.current || isSuccess) return;
+
+    const rawCode = codeToVerify ?? otpChars.join("");
+    const code =
+      otpContext === "signup"
+        ? rawCode.replace(/\D/g, "")
+        : rawCode.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+
     if (code.length !== 8) {
       setSubmitError("Please enter all 8 characters of your verification code.");
       return;
     }
 
+    verifyingRef.current = true;
     setIsVerifying(true);
     setSubmitError(null);
+    setStatusNotice(null);
 
-    const startTime = Date.now();
-    const { error, isNewUser } = await verifyOtp(sentEmail, code);
-    const elapsed = Date.now() - startTime;
-    const remainingDelay = Math.max(0, 1400 - elapsed);
-    if (remainingDelay > 0) {
-      await new Promise((r) => setTimeout(r, remainingDelay));
-    }
+    try {
+      const startTime = Date.now();
+      const { error, isNewUser } =
+        otpContext === "signup"
+          ? await verifySignupOtp(sentEmail, code)
+          : await verifyOtp(sentEmail, code);
 
-    setIsVerifying(false);
-
-    if (error) {
-      setSubmitError(error);
-      return;
-    }
-
-    setIsSuccess(true);
-    setTimeout(() => {
-      dismissGuest();
-      if (authMode === "signup" || isNewUser) {
-        router.push(invitationReturn || (safeReturnUrl?.startsWith("/setup") ? safeReturnUrl : "/setup/account"));
-      } else {
-        router.push(invitationReturn || safeReturnUrl || "/dashboard");
+      const elapsed = Date.now() - startTime;
+      const remainingDelay = Math.max(0, 1400 - elapsed);
+      if (remainingDelay > 0) {
+        await new Promise((r) => setTimeout(r, remainingDelay));
       }
-    }, 1600);
+
+      if (error) {
+        setSubmitError(error);
+        return;
+      }
+
+      clearPendingSignup();
+      setIsSuccess(true);
+      setTimeout(() => {
+        dismissGuest();
+        if (otpContext === "signup" || authMode === "signup" || isNewUser) {
+          router.push(invitationReturn || (safeReturnUrl?.startsWith("/setup") ? safeReturnUrl : "/setup/account"));
+        } else {
+          router.push(invitationReturn || safeReturnUrl || "/dashboard");
+        }
+      }, 1600);
+    } finally {
+      verifyingRef.current = false;
+      setIsVerifying(false);
+    }
   };
 
   // ─── 8-DIGIT OTP VERIFICATION SCREEN (REFERENCE 05 LIQUID GLASS VIEW) ───
@@ -372,16 +540,33 @@ export function SignupModal({
             isVerifying={isVerifying}
             isSuccess={isSuccess}
             submitError={submitError}
+            statusNotice={statusNotice}
             resendCooldown={resendCooldown}
             onResend={handleResend}
             isResending={isSubmitting}
             onVerify={(code) => triggerVerification(code)}
             onChangeEmail={() => {
+              if (otpContext === "signup") {
+                clearPendingSignup();
+                setAuthMode("signup");
+                setSignupEmail(sentEmail);
+              }
               setOtpSent(false);
               setSubmitError(null);
+              setStatusNotice(null);
               setOtpChars(Array(8).fill(""));
             }}
             onClose={dismissGuest}
+            title={otpContext === "signup" ? "Verify your email" : "Let's verify your account"}
+            subtitle={
+              otpContext === "signup"
+                ? "Enter the 8-character verification code sent to your email address."
+                : "We've sent an 8-character code to your email. It'll auto-verify once entered."
+            }
+            verifyButtonLabel={otpContext === "signup" ? "Verify email" : "Verify code"}
+            resendButtonLabel="Resend code"
+            changeEmailLabel="Change email address"
+            charset={otpContext === "signup" ? "numeric" : "unambiguous"}
           />
         </motion.div>
       </motion.div>
@@ -532,7 +717,7 @@ export function SignupModal({
           </div>
         </div>
 
-        {/* Error Notification */}
+        {/* Error & Status Notifications */}
         {submitError && (
           <motion.div
             role="alert"
@@ -551,10 +736,18 @@ export function SignupModal({
             </button>
           </motion.div>
         )}
+        {statusNotice && !submitError && (
+          <div
+            role="status"
+            className="mx-6 sm:mx-8 mt-2 p-3 rounded-xl bg-emerald-500/12 border border-emerald-400/30 text-emerald-200 text-xs font-medium flex items-center justify-between"
+          >
+            <span>{statusNotice}</span>
+          </div>
+        )}
 
         {/* Dual-Column Workspace Auth Container (Desktop >= 768px) */}
-        <div className="relative md:min-h-[540px] overflow-hidden rounded-b-[28px]">
-          <div className="hidden md:block relative w-full h-[540px]">
+        <div className="relative md:min-h-[590px] overflow-hidden rounded-b-[28px]">
+          <div className="hidden md:block relative w-full min-h-[590px]">
             {/* Left Column: Login Form */}
             <motion.div
               initial={false}
@@ -590,27 +783,40 @@ export function SignupModal({
                   Access your omnichannel inbox, CRM, and AI engine
                 </p>
 
-                {/* Google OAuth Button */}
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setIsSubmitting(true);
-                    setSubmitError(null);
-                    const { error } = await signInWithGoogle(invitationReturn ? new URL(invitationReturn, location.origin).href : undefined);
-                    setIsSubmitting(false);
-                    if (error) setSubmitError(error);
-                  }}
-                  disabled={!ready || isSubmitting}
-                  className="w-full py-2.5 min-h-[40px] px-3 rounded-2xl text-xs font-medium text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mb-3"
-                >
-                  <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
-                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-                  </svg>
-                  <span>Continue with Google</span>
-                </button>
+                {/* Google OAuth & Passkey Quick Sign-In */}
+                <div className="space-y-2 mb-3">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setIsSubmitting(true);
+                      setSubmitError(null);
+                      const { error } = await signInWithGoogle(invitationReturn ? new URL(invitationReturn, location.origin).href : undefined);
+                      setIsSubmitting(false);
+                      if (error) setSubmitError(error);
+                    }}
+                    disabled={!ready || isSubmitting}
+                    className="w-full py-2.5 min-h-[40px] px-3 rounded-2xl text-xs font-medium text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+                    </svg>
+                    <span>Continue with Google</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="login-passkey-btn"
+                    onClick={handlePasskeySignIn}
+                    disabled={!ready || isSubmitting}
+                    className="w-full py-2.5 min-h-[40px] px-3 rounded-2xl text-xs font-medium text-white bg-white/[0.04] hover:bg-emerald-500/12 border border-white/10 hover:border-emerald-400/40 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <Fingerprint className={cn("w-4 h-4 text-emerald-400", isPasskeyLoading && "animate-pulse")} aria-hidden="true" />
+                    <span>{isPasskeyLoading ? "Verify with your device..." : "Sign in with Passkey"}</span>
+                  </button>
+                </div>
 
                 {/* Method Selector Tabs: Password vs 8-Character OTP */}
                 <div className="grid grid-cols-2 p-1 bg-white/[0.04] border border-white/10 rounded-xl mb-3">
@@ -656,6 +862,7 @@ export function SignupModal({
                     <input
                       type="email"
                       aria-label="Email or Username"
+                      autoComplete="username webauthn"
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
                       placeholder="Email or Username"
@@ -805,27 +1012,40 @@ export function SignupModal({
                   Start your 7-day free trial &bull; No card required
                 </p>
 
-                {/* Google OAuth Button */}
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setIsSubmitting(true);
-                    setSubmitError(null);
-                    const { error } = await signInWithGoogle(invitationReturn ? new URL(invitationReturn, location.origin).href : undefined);
-                    setIsSubmitting(false);
-                    if (error) setSubmitError(error);
-                  }}
-                  disabled={!ready || isSubmitting}
-                  className="w-full py-2.5 min-h-[40px] px-3 rounded-2xl text-xs font-medium text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mb-3"
-                >
-                  <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
-                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-                  </svg>
-                  <span>Continue with Google</span>
-                </button>
+                {/* Google OAuth & Passkey Quick Sign-In */}
+                <div className="space-y-2 mb-3">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setIsSubmitting(true);
+                      setSubmitError(null);
+                      const { error } = await signInWithGoogle(invitationReturn ? new URL(invitationReturn, location.origin).href : undefined);
+                      setIsSubmitting(false);
+                      if (error) setSubmitError(error);
+                    }}
+                    disabled={!ready || isSubmitting}
+                    className="w-full py-2.5 min-h-[40px] px-3 rounded-2xl text-xs font-medium text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+                    </svg>
+                    <span>Continue with Google</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="signup-passkey-btn"
+                    onClick={handlePasskeySignIn}
+                    disabled={!ready || isSubmitting}
+                    className="w-full py-2.5 min-h-[40px] px-3 rounded-2xl text-xs font-medium text-white bg-white/[0.04] hover:bg-emerald-500/12 border border-white/10 hover:border-emerald-400/40 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <Fingerprint className={cn("w-4 h-4 text-emerald-400", isPasskeyLoading && "animate-pulse")} aria-hidden="true" />
+                    <span>{isPasskeyLoading ? "Verify with your device..." : "Sign in with Passkey"}</span>
+                  </button>
+                </div>
 
                 <form method="post" onSubmit={handleSignupSubmit} className="space-y-3">
                   {/* Input 1: Full Name */}
@@ -857,35 +1077,28 @@ export function SignupModal({
                   </div>
 
                   {/* Input 3: Create Password */}
-                  {signupMethod === "password" ? (
-                    <div className="relative flex items-center bg-white/[0.04] border border-white/10 focus-within:border-emerald-400/60 focus-within:bg-white/[0.06] rounded-2xl px-3.5 py-2.5 transition-all duration-300 ease-out group">
-                      <Lock size={16} className="text-zinc-400 group-focus-within:text-emerald-400 transition-colors mr-2.5 shrink-0" />
-                      <input
-                        type={showPassword ? "text" : "password"}
-                        aria-label="Create Password"
-                        value={signupPassword}
-                        onChange={(e) => setSignupPassword(e.target.value)}
-                        placeholder="Create Password"
-                        required
-                        minLength={6}
-                        className="w-full bg-transparent text-white placeholder:text-zinc-400 text-xs sm:text-sm outline-none pr-9"
-                      />
-                      <button
-                        type="button"
-                        aria-label={showPassword ? "Hide password" : "Show password"}
-                        aria-pressed={showPassword}
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-1.5 p-2 min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-zinc-300 hover:text-white transition-colors cursor-pointer"
-                      >
-                        {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="p-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300 flex items-center gap-2">
-                      <KeyRound size={14} className="shrink-0 text-emerald-400" />
-                      <span>An 8-character verification code will be sent to your email.</span>
-                    </div>
-                  )}
+                  <div className="relative flex items-center bg-white/[0.04] border border-white/10 focus-within:border-emerald-400/60 focus-within:bg-white/[0.06] rounded-2xl px-3.5 py-2.5 transition-all duration-300 ease-out group">
+                    <Lock size={16} className="text-zinc-400 group-focus-within:text-emerald-400 transition-colors mr-2.5 shrink-0" />
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      aria-label="Create Password"
+                      value={signupPassword}
+                      onChange={(e) => setSignupPassword(e.target.value)}
+                      placeholder="Create Password (8+ chars, Aa1!)"
+                      required
+                      minLength={8}
+                      className="w-full bg-transparent text-white placeholder:text-zinc-400 text-xs sm:text-sm outline-none pr-9"
+                    />
+                    <button
+                      type="button"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showPassword}
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-1.5 p-2 min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
 
                   {/* Honeypot field */}
                   <input
@@ -913,7 +1126,7 @@ export function SignupModal({
                       disabled={!ready || isSubmitting}
                       className="w-full py-2.5 px-6 rounded-full text-xs sm:text-sm font-semibold text-white bg-white/10 hover:bg-emerald-500 hover:text-black border border-white/20 hover:border-emerald-400 transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer shadow-[0_4px_20px_rgba(0,0,0,0.4)] disabled:opacity-50"
                     >
-                      <span>{signupMethod === "otp" ? "Send Verification Code" : "Sign Up"}</span>
+                      <span>{isSubmitting ? "Sending verification code..." : "Sign Up"}</span>
                     </motion.button>
                   </div>
                 </form>
@@ -927,26 +1140,19 @@ export function SignupModal({
                     type="button"
                     data-testid="switch-to-login-btn"
                     onClick={() => {
+                      clearPendingSignup();
                       setAuthMode("login");
                       setSubmitError(null);
+                      setStatusNotice(null);
                     }}
                     className="text-emerald-400 font-semibold hover:text-emerald-300 underline underline-offset-2 transition-colors cursor-pointer"
                   >
                     Login
                   </button>
                 </div>
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSignupMethod((prev) => (prev === "password" ? "otp" : "password"));
-                      setSubmitError(null);
-                    }}
-                    className="text-zinc-300 hover:text-white text-xs py-1.5 px-2 rounded-lg transition-colors cursor-pointer"
-                  >
-                    {signupMethod === "password" ? "Prefer Email Verification Code?" : "Use Password Instead"}
-                  </button>
-                </div>
+                <p className="text-[11px] text-zinc-400">
+                  We&apos;ll send an 8-character OTP to verify your email.
+                </p>
               </div>
             </motion.div>
 
@@ -1142,27 +1348,40 @@ export function SignupModal({
                     </p>
                   </div>
 
-                  {/* Google OAuth Button */}
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      setIsSubmitting(true);
-                      setSubmitError(null);
-                      const { error } = await signInWithGoogle(invitationReturn ? new URL(invitationReturn, location.origin).href : undefined);
-                      setIsSubmitting(false);
-                      if (error) setSubmitError(error);
-                    }}
-                    disabled={!ready || isSubmitting}
-                    className="w-full py-2.5 min-h-[40px] px-3 rounded-2xl text-xs font-medium text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                  >
-                    <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
-                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-                    </svg>
-                    <span>Continue with Google</span>
-                  </button>
+                  {/* Google OAuth & Passkey Quick Sign-In */}
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setIsSubmitting(true);
+                        setSubmitError(null);
+                        const { error } = await signInWithGoogle(invitationReturn ? new URL(invitationReturn, location.origin).href : undefined);
+                        setIsSubmitting(false);
+                        if (error) setSubmitError(error);
+                      }}
+                      disabled={!ready || isSubmitting}
+                      className="w-full py-2.5 min-h-[40px] px-3 rounded-2xl text-xs font-medium text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+                      </svg>
+                      <span>Continue with Google</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      data-testid="signup-passkey-mobile-btn"
+                      onClick={handlePasskeySignIn}
+                      disabled={!ready || isSubmitting}
+                      className="w-full py-2.5 min-h-[40px] px-3 rounded-2xl text-xs font-medium text-white bg-white/[0.04] hover:bg-emerald-500/12 border border-white/10 hover:border-emerald-400/40 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      <Fingerprint className={cn("w-4 h-4 text-emerald-400", isPasskeyLoading && "animate-pulse")} aria-hidden="true" />
+                      <span>{isPasskeyLoading ? "Verify with your device..." : "Sign in with Passkey"}</span>
+                    </button>
+                  </div>
 
                   <form method="post" onSubmit={handleSignupSubmit} className="space-y-3">
                     {/* Input 1: Full Name */}
@@ -1175,7 +1394,7 @@ export function SignupModal({
                         onChange={(e) => setSignupName(e.target.value)}
                         placeholder="Full Name"
                         required
-                        className="w-full bg-transparent text-white placeholder:text-zinc-400 text-sm outline-none"
+                        className="w-full bg-transparent text-white placeholder:text-zinc-400 text-base md:text-sm outline-none"
                       />
                     </div>
 
@@ -1189,40 +1408,33 @@ export function SignupModal({
                         onChange={(e) => setSignupEmail(e.target.value)}
                         placeholder="Work Email"
                         required
-                        className="w-full bg-transparent text-white placeholder:text-zinc-400 text-sm outline-none"
+                        className="w-full bg-transparent text-white placeholder:text-zinc-400 text-base md:text-sm outline-none"
                       />
                     </div>
 
                     {/* Input 3: Create Password */}
-                    {signupMethod === "password" ? (
-                      <div className="relative flex items-center bg-white/[0.04] border border-white/10 focus-within:border-emerald-400/60 focus-within:bg-white/[0.06] rounded-2xl px-3.5 py-2.5 transition-all duration-300 ease-out group">
-                        <Lock size={16} className="text-zinc-400 group-focus-within:text-emerald-400 transition-colors mr-2.5 shrink-0" />
-                        <input
-                          type={showPassword ? "text" : "password"}
-                          aria-label="Create Password"
-                          value={signupPassword}
-                          onChange={(e) => setSignupPassword(e.target.value)}
-                          placeholder="Create Password"
-                          required
-                          minLength={6}
-                          className="w-full bg-transparent text-white placeholder:text-zinc-400 text-sm outline-none pr-9"
-                        />
-                        <button
-                          type="button"
-                          aria-label={showPassword ? "Hide password" : "Show password"}
-                          aria-pressed={showPassword}
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-1.5 p-2 min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-zinc-300 hover:text-white transition-colors cursor-pointer"
-                        >
-                          {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="p-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300 flex items-center gap-2">
-                        <KeyRound size={14} className="shrink-0 text-emerald-400" />
-                        <span>An 8-character verification code will be sent to your email.</span>
-                      </div>
-                    )}
+                    <div className="relative flex items-center bg-white/[0.04] border border-white/10 focus-within:border-emerald-400/60 focus-within:bg-white/[0.06] rounded-2xl px-3.5 py-2.5 transition-all duration-300 ease-out group">
+                      <Lock size={16} className="text-zinc-400 group-focus-within:text-emerald-400 transition-colors mr-2.5 shrink-0" />
+                      <input
+                        type={showPassword ? "text" : "password"}
+                        aria-label="Create Password"
+                        value={signupPassword}
+                        onChange={(e) => setSignupPassword(e.target.value)}
+                        placeholder="Create Password (8+ chars, Aa1!)"
+                        required
+                        minLength={8}
+                        className="w-full bg-transparent text-white placeholder:text-zinc-400 text-base md:text-sm outline-none pr-9"
+                      />
+                      <button
+                        type="button"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-pressed={showPassword}
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-1.5 p-2 min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                      </button>
+                    </div>
 
                     {/* Action Button: Rounded Glass Pill matching Video */}
                     <div className="pt-1">
@@ -1233,16 +1445,25 @@ export function SignupModal({
                         disabled={!ready || isSubmitting}
                         className="w-full py-2.5 px-6 rounded-full text-sm font-semibold text-white bg-white/10 hover:bg-emerald-500 hover:text-black border border-white/20 hover:border-emerald-400 transition-all cursor-pointer shadow-md disabled:opacity-50"
                       >
-                        <span>{signupMethod === "otp" ? "Send Verification Code" : "Sign Up"}</span>
+                        <span>{isSubmitting ? "Sending verification code..." : "Sign Up"}</span>
                       </motion.button>
                     </div>
                   </form>
 
-                  <div className="text-center text-xs text-zinc-400 pt-2">
+                  <p className="text-center text-[11px] text-zinc-400">
+                    We&apos;ll send an 8-character OTP to verify your email.
+                  </p>
+
+                  <div className="text-center text-xs text-zinc-400 pt-1">
                     Already a Member?{" "}
                     <button
                       type="button"
-                      onClick={() => setAuthMode("login")}
+                      onClick={() => {
+                        clearPendingSignup();
+                        setAuthMode("login");
+                        setSubmitError(null);
+                        setStatusNotice(null);
+                      }}
                       className="text-emerald-400 underline font-semibold cursor-pointer"
                     >
                       Login
@@ -1269,27 +1490,40 @@ export function SignupModal({
                     </p>
                   </div>
 
-                  {/* Google OAuth Button */}
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      setIsSubmitting(true);
-                      setSubmitError(null);
-                      const { error } = await signInWithGoogle(invitationReturn ? new URL(invitationReturn, location.origin).href : undefined);
-                      setIsSubmitting(false);
-                      if (error) setSubmitError(error);
-                    }}
-                    disabled={!ready || isSubmitting}
-                    className="w-full py-2.5 min-h-[40px] px-3 rounded-2xl text-xs font-medium text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                  >
-                    <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
-                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-                    </svg>
-                    <span>Continue with Google</span>
-                  </button>
+                  {/* Google OAuth & Passkey Quick Sign-In */}
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setIsSubmitting(true);
+                        setSubmitError(null);
+                        const { error } = await signInWithGoogle(invitationReturn ? new URL(invitationReturn, location.origin).href : undefined);
+                        setIsSubmitting(false);
+                        if (error) setSubmitError(error);
+                      }}
+                      disabled={!ready || isSubmitting}
+                      className="w-full py-2.5 min-h-[40px] px-3 rounded-2xl text-xs font-medium text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+                      </svg>
+                      <span>Continue with Google</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      data-testid="login-passkey-mobile-btn"
+                      onClick={handlePasskeySignIn}
+                      disabled={!ready || isSubmitting}
+                      className="w-full py-2.5 min-h-[40px] px-3 rounded-2xl text-xs font-medium text-white bg-white/[0.04] hover:bg-emerald-500/12 border border-white/10 hover:border-emerald-400/40 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      <Fingerprint className={cn("w-4 h-4 text-emerald-400", isPasskeyLoading && "animate-pulse")} aria-hidden="true" />
+                      <span>{isPasskeyLoading ? "Verify with your device..." : "Sign in with Passkey"}</span>
+                    </button>
+                  </div>
 
                   {/* Method Selector Tabs */}
                   <div className="grid grid-cols-2 p-1 bg-white/[0.04] border border-white/10 rounded-xl">
@@ -1334,11 +1568,12 @@ export function SignupModal({
                       <input
                         type="email"
                         aria-label="Email or Username"
+                        autoComplete="username webauthn"
                         value={loginEmail}
                         onChange={(e) => setLoginEmail(e.target.value)}
                         placeholder="Email or Username"
                         required
-                        className="w-full bg-transparent text-white placeholder:text-zinc-400 text-sm outline-none"
+                        className="w-full bg-transparent text-white placeholder:text-zinc-400 text-base md:text-sm outline-none"
                       />
                     </div>
 
@@ -1353,7 +1588,7 @@ export function SignupModal({
                           onChange={(e) => setLoginPassword(e.target.value)}
                           placeholder="Password"
                           required
-                          className="w-full bg-transparent text-white placeholder:text-zinc-400 text-sm outline-none pr-9"
+                          className="w-full bg-transparent text-white placeholder:text-zinc-400 text-base md:text-sm outline-none pr-9"
                         />
                         <button
                           type="button"

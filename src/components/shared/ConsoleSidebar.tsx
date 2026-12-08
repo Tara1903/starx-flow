@@ -294,8 +294,8 @@ export function ConsoleSidebar<SectionId extends string = string>({
                   <button
                     type="button"
                     onClick={mobileDrawer.onClose}
-                    aria-label="Close navigation"
-                    className="w-8 h-8 rounded-lg bg-surface hover:bg-raised flex items-center justify-center text-ink-secondary hover:text-ink cursor-pointer"
+                    aria-label="Close navigation menu"
+                    className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg bg-surface hover:bg-raised flex items-center justify-center text-ink-secondary hover:text-ink cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
