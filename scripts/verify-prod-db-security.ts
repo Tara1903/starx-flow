@@ -49,6 +49,9 @@ async function main() {
     'creem_workspace_checkouts',
     'fleet_emergency_stops',
     'mobile_push_devices',
+    'service_signing_keys',
+    'service_auth_nonces',
+    'service_key_audit_logs',
   ];
 
   for (const tbl of protectedTables) {
@@ -77,6 +80,8 @@ async function main() {
     'auth_user_org_ids',
     'is_org_admin',
     'is_org_empty',
+    'consume_service_auth_nonce',
+    'purge_expired_service_auth_nonces',
   ]) {
     const res = await fetch(`${supabaseUrl}/rest/v1/rpc/${rpc}`, {
       method: 'POST',

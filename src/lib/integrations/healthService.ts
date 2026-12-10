@@ -14,6 +14,8 @@ import {
   WhatsAppCloudProvider,
   getWhatsAppGraphVersion,
 } from '@/lib/integrations/whatsapp/whatsappCloudProvider';
+import { detectPqcRuntimeCapabilities } from '@/lib/crypto/pqcAgility';
+import { getHybridServiceAuthMode } from '@/lib/crypto/hybridAuth';
 
 export type IntegrationHealthStatus =
   | 'verified'
@@ -127,6 +129,7 @@ export function getPublicSystemHealth() {
   const aiReady =
     aiStatus.geminiConfigured || (aiStatus.nvidiaConfigured && !aiStatus.nvidiaInCooldown);
   const status = isSupabaseAdminConfigured && aiReady ? 'ok' : 'degraded';
+  const pqc = detectPqcRuntimeCapabilities();
 
   return {
     status,
@@ -136,6 +139,16 @@ export function getPublicSystemHealth() {
       database: isSupabaseAdminConfigured ? 'configured' : 'unconfigured',
       ai: aiReady ? 'ready' : aiStatus.nvidiaInCooldown ? 'cooldown' : 'unconfigured',
       email: emailConfigured ? 'configured' : 'unconfigured',
+    },
+    cryptography: {
+      nodeVersion: pqc.nodeVersion,
+      opensslVersion: pqc.opensslVersion,
+      ed25519: pqc.ed25519,
+      mlDsa65: pqc.mlDsa65,
+      mlKem768: pqc.mlKem768,
+      hybridSignaturesReady: pqc.hybridSignaturesReady,
+      hybridKemReady: pqc.hybridKemReady,
+      hybridServiceAuthMode: getHybridServiceAuthMode(),
     },
   };
 }

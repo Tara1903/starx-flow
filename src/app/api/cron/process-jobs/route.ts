@@ -13,6 +13,14 @@ import {
   processDueJobBatch,
 } from '@/lib/jobs/jobBatchProcessor';
 import { MetaCatalogService } from '@/lib/meta/catalogService';
+import {
+  getHybridServiceAuthMode,
+  HYBRID_AUTH_HEADER,
+  isBreakGlassBearerAllowed,
+  verifyHybridServiceRequest,
+} from '@/lib/crypto/hybridAuth';
+import { getKeyRegistryAdapter } from '@/lib/crypto/keyRegistry';
+import { SECURITY_RATE_LIMITS, sharedRateLimiter } from '@/lib/entitlements/rateLimiter';
 
 function verifyCronSecret(request: Request): { authorized: boolean; reason?: string } {
   const cronSecret = process.env.CRON_SECRET;
@@ -45,17 +53,119 @@ function verifyCronSecret(request: Request): { authorized: boolean; reason?: str
   return { authorized: true };
 }
 
+async function authorizeCronRequest(
+  request: Request
+): Promise<{ authorized: boolean; status?: number; reason?: string; authMethod?: string }> {
+  const mode = getHybridServiceAuthMode();
+  const hybridHeader = request.headers.get(HYBRID_AUTH_HEADER);
+
+  if (mode === 'off') {
+    const bearer = verifyCronSecret(request);
+    return bearer.authorized
+      ? { authorized: true, authMethod: 'bearer_cron_secret' }
+      : { authorized: false, status: 401, reason: bearer.reason };
+  }
+
+  // Apply fast IP rate-limit before reading payload or executing PQ lattice verification (DoS mitigation)
+  if (hybridHeader) {
+    const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'internal';
+    const rl = sharedRateLimiter.consumeMemory({
+      bucketKey: `pqc_cron_auth:${forwarded}`,
+      capacityPerWindow: SECURITY_RATE_LIMITS.anonymousApiPerIp.limit,
+      windowSeconds: SECURITY_RATE_LIMITS.anonymousApiPerIp.windowSeconds,
+    });
+    if (!rl.allowed) {
+      return { authorized: false, status: 429, reason: 'Too many hybrid authentication attempts' };
+    }
+  }
+
+  const runHybridVerify = async () => {
+    const url = new URL(request.url);
+    const rawBody =
+      request.method.toUpperCase() === 'POST' || request.method.toUpperCase() === 'PUT'
+        ? await request.clone().text().catch(() => '')
+        : '';
+    if (Buffer.byteLength(rawBody, 'utf8') > 64 * 1024) {
+      return { verified: false as const, mode, code: 'OVERSIZED_ENVELOPE' as const, reason: 'Request body exceeds cron limit' };
+    }
+    return verifyHybridServiceRequest({
+      headerValue: hybridHeader,
+      expectedAudience: 'starx-flow-api',
+      expectedOperation: 'cron.process_jobs',
+      expectedMethod: request.method,
+      expectedTarget: `${url.pathname}${url.search}`,
+      rawBody,
+      mode,
+    });
+  };
+
+  if (mode === 'monitor') {
+    const bearer = verifyCronSecret(request);
+    if (hybridHeader) {
+      await runHybridVerify().catch(() => null);
+    }
+    return bearer.authorized
+      ? { authorized: true, authMethod: 'bearer_cron_secret_monitor' }
+      : { authorized: false, status: 401, reason: bearer.reason };
+  }
+
+  if (mode === 'hybrid_optional') {
+    if (hybridHeader) {
+      const hv = await runHybridVerify();
+      if (!hv.verified) {
+        return { authorized: false, status: 401, reason: hv.reason };
+      }
+      return { authorized: true, authMethod: `hybrid:${hv.keyId}` };
+    }
+    const bearer = verifyCronSecret(request);
+    return bearer.authorized
+      ? { authorized: true, authMethod: 'bearer_cron_secret' }
+      : { authorized: false, status: 401, reason: bearer.reason };
+  }
+
+  // mode === 'hybrid_required'
+  if (hybridHeader) {
+    const hv = await runHybridVerify();
+    if (hv.verified) {
+      return { authorized: true, authMethod: `hybrid:${hv.keyId}` };
+    }
+    return {
+      authorized: false,
+      status: hv.code === 'RUNTIME_PQC_UNAVAILABLE' ? 503 : 401,
+      reason: hv.reason,
+    };
+  }
+
+  if (isBreakGlassBearerAllowed()) {
+    const bearer = verifyCronSecret(request);
+    if (bearer.authorized) {
+      await getKeyRegistryAdapter().appendAudit({
+        serviceId: 'cron-dispatch',
+        eventType: 'breakglass_bearer_fallback_used',
+        actorId: 'operator_breakglass',
+      });
+      return { authorized: true, authMethod: 'breakglass_bearer' };
+    }
+  }
+
+  return {
+    authorized: false,
+    status: 401,
+    reason: 'Hybrid post-quantum service authentication required',
+  };
+}
+
 async function handleCronExecution(request: Request): Promise<NextResponse> {
   const startTime = Date.now();
 
-  const auth = verifyCronSecret(request);
+  const auth = await authorizeCronRequest(request);
   if (!auth.authorized) {
     return NextResponse.json(
       {
         success: false,
         error: auth.reason || 'Unauthorized',
       },
-      { status: 401 }
+      { status: auth.status || 401 }
     );
   }
 

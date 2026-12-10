@@ -77,7 +77,7 @@ async function main() {
     try {
       await db.exec(sql);
     } catch (err: any) {
-      if (f.startsWith('20261209')) {
+      if (f.startsWith('20261209') || f.startsWith('20261210')) {
         throw err;
       }
       // 010_production_pg_cron_scheduler references hosted `net` schema absent in PGlite
