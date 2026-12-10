@@ -2,31 +2,47 @@ name: Process Scheduled Jobs
 
 on:
   schedule:
-    # Runs every 5 minutes (Vercel Hobby allows once-daily crons; this handles near-real-time reminders & retries)
+    # Runs every 5 minutes (paired with Supabase pg_cron 1-minute scheduler; daily Vercel Cron stays active)
     - cron: '*/5 * * * *'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Execute controlled Stage C hybrid auth canary (?dry_run=1) without claiming jobs'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: starx-cron-process-jobs
+  cancel-in-progress: false
 
 jobs:
   process-jobs:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Checkout scheduler client
-        uses: actions/checkout@v4
+      - name: Checkout minimal hybrid signer client
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          persist-credentials: false
           sparse-checkout: |
             scripts/sign-cron-request.mjs
           sparse-checkout-cone-mode: false
 
       - name: Setup Node.js 24 LTS (OpenSSL 3.5+ native ML-DSA-65)
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
 
-      - name: Trigger StarX Flow Job Processor
+      - name: Trigger StarX Flow Job Processor (Hybrid Ed25519 + ML-DSA-65)
         env:
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
           HYBRID_CRON_SERVICE_ID: ${{ secrets.HYBRID_CRON_SERVICE_ID }}
           HYBRID_CRON_KEY_ID: ${{ secrets.HYBRID_CRON_KEY_ID }}
-          HYBRID_CRON_ED25519_PRIVATE_KEY: ${{ secrets.HYBRID_CRON_ED25519_PRIVATE_KEY }}
-          HYBRID_CRON_ML_DSA_65_PRIVATE_KEY: ${{ secrets.HYBRID_CRON_ML_DSA_65_PRIVATE_KEY }}
+          HYBRID_CRON_ED25519_PRIVATE_KEY_B64: ${{ secrets.HYBRID_CRON_ED25519_PRIVATE_KEY_B64 }}
+          HYBRID_CRON_MLDSA65_PRIVATE_KEY_B64: ${{ secrets.HYBRID_CRON_MLDSA65_PRIVATE_KEY_B64 }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: node scripts/sign-cron-request.mjs

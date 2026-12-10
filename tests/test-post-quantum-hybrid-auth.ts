@@ -977,6 +977,62 @@ async function main() {
       assert(!JSON.stringify(lastAudit).includes('PRIVATE KEY'));
       assert(JSON.stringify(lastAudit).includes('[REDACTED]'));
     });
+
+    await check('Stage C operational cron signer (sign-cron-request.mjs) decodes *_B64 secrets, supports dry_run & process_jobs, and fails closed', async () => {
+      // @ts-expect-error -- pure ESM operational Node 24 CLI helper without .d.ts
+      const signerMod = await import('../scripts/sign-cron-request.mjs');
+      const ciServiceId = 'github-actions-cron';
+      await registerServiceIdentity({
+        serviceId: ciServiceId,
+        description: 'GitHub Actions cron hybrid identity',
+        authPolicy: 'hybrid_required',
+        allowedOperations: ['cron.process_jobs', 'cron.dry_run'],
+        allowedAudiences: ['starx-flow-api'],
+        actorId: 'platform-admin-qa',
+      });
+      const ciKeys = generateHybridServiceKeyPair({ serviceId: ciServiceId });
+      await enrollHybridServiceKey({
+        ...ciKeys.publicKeyRecord,
+        activate: true,
+        actorId: 'platform-admin-qa',
+      });
+
+      const envBase = {
+        HYBRID_CRON_SERVICE_ID: ciServiceId,
+        HYBRID_CRON_KEY_ID: ciKeys.publicKeyRecord.keyId,
+        HYBRID_CRON_ED25519_PRIVATE_KEY_B64: Buffer.from(ciKeys.privateSigningKeys.ed25519PrivateKeyPem, 'utf8').toString('base64'),
+        HYBRID_CRON_MLDSA65_PRIVATE_KEY_B64: Buffer.from(ciKeys.privateSigningKeys.mlDsa65PrivateKeyPem, 'utf8').toString('base64'),
+      };
+
+      const drySigned = signerMod.buildSignedCronRequest({ ...envBase, DRY_RUN: 'true' });
+      assert.equal(drySigned.operation, 'cron.dry_run');
+      assert(drySigned.targetUrl.endsWith('/api/cron/process-jobs?dry_run=1'));
+      const dryVerify = await verifyHybridServiceRequest({
+        headerValue: drySigned.headerValue,
+        expectedAudience: 'starx-flow-api',
+        expectedOperation: 'cron.dry_run',
+        expectedMethod: 'POST',
+        expectedTarget: '/api/cron/process-jobs?dry_run=1',
+        rawBody: drySigned.rawBody,
+        modeOverride: 'hybrid_optional',
+      });
+      assert.equal(dryVerify.verified, true, 'Stage C dry_run header must verify against server verifier');
+
+      const prodSigned = signerMod.buildSignedCronRequest({ ...envBase, DRY_RUN: 'false' });
+      assert.equal(prodSigned.operation, 'cron.process_jobs');
+      const prodVerify = await verifyHybridServiceRequest({
+        headerValue: prodSigned.headerValue,
+        expectedAudience: 'starx-flow-api',
+        expectedOperation: 'cron.process_jobs',
+        expectedMethod: 'POST',
+        expectedTarget: '/api/cron/process-jobs',
+        rawBody: prodSigned.rawBody,
+        modeOverride: 'hybrid_optional',
+      });
+      assert.equal(prodVerify.verified, true, 'Stage C cron.process_jobs header must verify against server verifier');
+
+      assert.throws(() => signerMod.buildSignedCronRequest({}), /MISSING_SECRET/);
+    });
   } finally {
     __setKeyRegistryAdapterForTest(null);
   }

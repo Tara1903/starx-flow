@@ -2,33 +2,27 @@
 /**
  * StarX Flow — Operational Hybrid Post-Quantum Cron Signer (`starx-hybrid-sig-v1`)
  *
- * Pure Node 24+ ES module (no TypeScript build required) used by GitHub Actions
- * or internal Node service workers to authenticate against POST /api/cron/process-jobs
- * using independent Ed25519 + NIST FIPS 204 ML-DSA-65 dual signatures.
+ * Pure Node 24+ ES module used by GitHub Actions (`cron-process-jobs.yml`)
+ * to authenticate against POST /api/cron/process-jobs using independent
+ * Ed25519 (RFC 8032) + ML-DSA-65 (NIST FIPS 204) dual signatures.
  *
  * Security invariants:
- *   - Never prints private keys, headers, or bearer credentials.
+ *   - Never prints private keys, signed headers, signatures, or bearer secrets.
+ *   - Fails closed if any HYBRID_CRON_* secret is absent or malformed (no bearer fallback).
  *   - Deterministic length-prefixed transcript matching src/lib/crypto/hybridAuth.ts.
- *   - Falls back to CRON_SECRET Bearer ONLY when hybrid signing credentials are not yet configured.
  */
 
 import crypto from 'node:crypto';
+import { pathToFileURL } from 'node:url';
 
-const TARGET_URL = process.env.STARX_CRON_TARGET_URL || 'https://starx-flow.runs-on.dev/api/cron/process-jobs';
+const BASE_URL = process.env.STARX_CRON_TARGET_URL || 'https://starx-flow.runs-on.dev/api/cron/process-jobs';
 const AUDIENCE = process.env.STARX_HYBRID_AUDIENCE || 'starx-flow-api';
-const OPERATION = process.env.STARX_HYBRID_OPERATION || 'cron.process_jobs';
-
-const serviceId = (process.env.HYBRID_CRON_SERVICE_ID || '').trim();
-const keyId = (process.env.HYBRID_CRON_KEY_ID || '').trim();
-const edPrivPem = (process.env.HYBRID_CRON_ED25519_PRIVATE_KEY || '').replace(/\\n/g, '\n').trim();
-const mlDsaPrivPem = (process.env.HYBRID_CRON_ML_DSA_65_PRIVATE_KEY || '').replace(/\\n/g, '\n').trim();
-const cronSecret = (process.env.CRON_SECRET || '').trim();
 
 function lp(value) {
   return `${Buffer.byteLength(value, 'utf8')}:${value}`;
 }
 
-function buildCanonicalTranscript(claims) {
+export function buildCanonicalTranscript(claims) {
   return Buffer.from(
     [
       'STARX-HYBRID-AUTH-V1',
@@ -50,63 +44,100 @@ function buildCanonicalTranscript(claims) {
   );
 }
 
-async function main() {
-  const url = new URL(TARGET_URL);
-  const targetPath = `${url.pathname}${url.search}`;
+export function decodePrivateKeyB64(b64Value, label) {
+  const cleaned = (b64Value || '').trim();
+  if (!cleaned) {
+    throw new Error(`MISSING_SECRET:${label}`);
+  }
+  const pem = Buffer.from(cleaned, 'base64').toString('utf8').trim();
+  if (!pem.includes('BEGIN PRIVATE KEY')) {
+    throw new Error(`INVALID_PRIVATE_KEY_FORMAT:${label}`);
+  }
+  return pem;
+}
+
+export function buildSignedCronRequest(env = process.env) {
+  const isDryRun = String(env.DRY_RUN || '').toLowerCase() === 'true' || env.DRY_RUN === '1';
+  const baseUrl = new URL(env.STARX_CRON_TARGET_URL || BASE_URL);
+  if (isDryRun && !baseUrl.searchParams.has('dry_run')) {
+    baseUrl.searchParams.set('dry_run', '1');
+  }
+
+  const operation = env.STARX_HYBRID_OPERATION || (isDryRun ? 'cron.dry_run' : 'cron.process_jobs');
+  const serviceId = (env.HYBRID_CRON_SERVICE_ID || '').trim();
+  const keyId = (env.HYBRID_CRON_KEY_ID || '').trim();
+
+  if (!serviceId) throw new Error('MISSING_SECRET:HYBRID_CRON_SERVICE_ID');
+  if (!keyId) throw new Error('MISSING_SECRET:HYBRID_CRON_KEY_ID');
+
+  const edPrivPem = decodePrivateKeyB64(
+    env.HYBRID_CRON_ED25519_PRIVATE_KEY_B64,
+    'HYBRID_CRON_ED25519_PRIVATE_KEY_B64'
+  );
+  const mlDsaPrivPem = decodePrivateKeyB64(
+    env.HYBRID_CRON_MLDSA65_PRIVATE_KEY_B64,
+    'HYBRID_CRON_MLDSA65_PRIVATE_KEY_B64'
+  );
+
   const rawBody = JSON.stringify({
-    source: serviceId || 'github_actions_cron',
+    source: serviceId,
+    dryRun: isDryRun,
     triggeredAt: new Date().toISOString(),
   });
 
-  const headers = {
-    'Content-Type': 'application/json',
+  const now = Date.now();
+  const claims = {
+    version: 'v1',
+    algorithmSuite: 'ed25519+ml-dsa-65',
+    keyId,
+    serviceId,
+    audience: env.STARX_HYBRID_AUDIENCE || AUDIENCE,
+    tenantId: null,
+    operation,
+    method: 'POST',
+    target: `${baseUrl.pathname}${baseUrl.search}`,
+    bodySha256: crypto.createHash('sha256').update(rawBody, 'utf8').digest('hex'),
+    issuedAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + 120 * 1000).toISOString(),
+    nonce: crypto.randomBytes(24).toString('base64url'),
   };
 
-  const hasHybridKeys = Boolean(serviceId && keyId && edPrivPem && mlDsaPrivPem);
+  const transcript = buildCanonicalTranscript(claims);
+  const edSig = crypto.sign(null, transcript, crypto.createPrivateKey(edPrivPem));
+  const pqSig = crypto.sign(null, transcript, crypto.createPrivateKey(mlDsaPrivPem));
 
-  if (hasHybridKeys) {
-    const now = Date.now();
-    const claims = {
-      version: 'v1',
-      algorithmSuite: 'ed25519+ml-dsa-65',
-      keyId,
-      serviceId,
-      audience: AUDIENCE,
-      tenantId: null,
-      operation: OPERATION,
-      method: 'POST',
-      target: targetPath,
-      bodySha256: crypto.createHash('sha256').update(rawBody, 'utf8').digest('hex'),
-      issuedAt: new Date(now).toISOString(),
-      expiresAt: new Date(now + 120 * 1000).toISOString(),
-      nonce: crypto.randomBytes(24).toString('base64url'),
-    };
+  const envelope = {
+    ...claims,
+    signatures: {
+      ed25519B64u: edSig.toString('base64url'),
+      mlDsa65B64u: pqSig.toString('base64url'),
+    },
+  };
 
-    const transcript = buildCanonicalTranscript(claims);
-    const edSig = crypto.sign(null, transcript, crypto.createPrivateKey(edPrivPem));
-    const pqSig = crypto.sign(null, transcript, crypto.createPrivateKey(mlDsaPrivPem));
+  return {
+    targetUrl: baseUrl.toString(),
+    operation,
+    serviceId,
+    keyId,
+    isDryRun,
+    rawBody,
+    headerValue: Buffer.from(JSON.stringify(envelope), 'utf8').toString('base64url'),
+  };
+}
 
-    const envelope = {
-      ...claims,
-      signatures: {
-        ed25519B64u: edSig.toString('base64url'),
-        mlDsa65B64u: pqSig.toString('base64url'),
-      },
-    };
-    headers['x-starx-hybrid-auth'] = Buffer.from(JSON.stringify(envelope), 'utf8').toString('base64url');
-    console.log(`[CronSigner] Dispatching hybrid-signed request (serviceId=${serviceId}, keyId=${keyId}, op=${OPERATION})`);
-  } else if (cronSecret) {
-    headers['Authorization'] = `Bearer ${cronSecret}`;
-    console.log('[CronSigner] Hybrid runner secrets not configured; dispatching with CRON_SECRET Bearer.');
-  } else {
-    console.log('::notice::Neither hybrid cron secrets nor CRON_SECRET are set; skipping external cron trigger.');
-    process.exit(0);
-  }
+async function main() {
+  const signed = buildSignedCronRequest(process.env);
+  console.log(
+    `[CronSigner] Dispatching hybrid-signed request (serviceId=${signed.serviceId}, keyId=${signed.keyId}, op=${signed.operation}, dryRun=${signed.isDryRun})`
+  );
 
-  const res = await fetch(TARGET_URL, {
+  const res = await fetch(signed.targetUrl, {
     method: 'POST',
-    headers,
-    body: rawBody,
+    headers: {
+      'Content-Type': 'application/json',
+      'x-starx-hybrid-auth': signed.headerValue,
+    },
+    body: signed.rawBody,
     signal: AbortSignal.timeout(30000),
   });
   const text = await res.text();
@@ -116,7 +147,9 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error('[CronSigner] Fatal error:', err?.message || 'request_failed');
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((err) => {
+    console.error('[CronSigner] Fatal error:', err?.message || 'request_failed');
+    process.exit(1);
+  });
+}
