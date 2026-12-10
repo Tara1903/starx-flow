@@ -5,21 +5,25 @@
 
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import {
   DEFAULT_BATCH_SIZE,
   DEFAULT_MAX_DURATION_MS,
   MAX_BATCH_SIZE,
   processDueJobBatch,
+  runIntakeRetentionForCron,
 } from '@/lib/jobs/jobBatchProcessor';
 import { MetaCatalogService } from '@/lib/meta/catalogService';
 import {
+  checkLegacyServicePolicy,
   getHybridServiceAuthMode,
   HYBRID_AUTH_HEADER,
   isBreakGlassBearerAllowed,
+  preValidateHybridAuthHeader,
+  SERVICE_ID_HEADER,
   verifyHybridServiceRequest,
 } from '@/lib/crypto/hybridAuth';
-import { getKeyRegistryAdapter } from '@/lib/crypto/keyRegistry';
+import { runKeyAndLogMaintenance } from '@/lib/crypto/keyRegistry';
 import { SECURITY_RATE_LIMITS, sharedRateLimiter } from '@/lib/entitlements/rateLimiter';
 
 function verifyCronSecret(request: Request): { authorized: boolean; reason?: string } {
@@ -53,11 +57,62 @@ function verifyCronSecret(request: Request): { authorized: boolean; reason?: str
   return { authorized: true };
 }
 
+const MAX_CRON_BODY_BYTES = 64 * 1024;
+
+function resolveTrustedClientIp(request: Request): string {
+  const vercelIp = request.headers.get('x-vercel-forwarded-for')?.split(',').pop()?.trim();
+  const realIp = request.headers.get('x-real-ip')?.trim();
+  const fwd = request.headers.get('x-forwarded-for')?.split(',').pop()?.trim();
+  return vercelIp || realIp || fwd || 'internal';
+}
+
+async function readBoundedBody(request: Request, maxBytes: number): Promise<{ ok: true; text: string } | { ok: false }> {
+  const contentLength = Number(request.headers.get('content-length') || 0);
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    return { ok: false };
+  }
+  const cloned = request.clone();
+  if (!cloned.body) return { ok: true, text: '' };
+  const reader = cloned.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel().catch(() => undefined);
+          return { ok: false };
+        }
+        chunks.push(value);
+      }
+    }
+    return { ok: true, text: Buffer.concat(chunks, total).toString('utf8') };
+  } catch {
+    return { ok: false };
+  }
+}
+
 async function authorizeCronRequest(
   request: Request
-): Promise<{ authorized: boolean; status?: number; reason?: string; authMethod?: string }> {
+): Promise<{
+  authorized: boolean;
+  status?: number;
+  reason?: string;
+  code?: string;
+  authMethod?: string;
+  serviceId?: string;
+  keyId?: string;
+  classicalVerified?: boolean;
+  pqVerified?: boolean;
+}> {
   const mode = getHybridServiceAuthMode();
+  const url = new URL(request.url);
+  const operation = url.searchParams.get('dry_run') === '1' ? 'cron.dry_run' : 'cron.process_jobs';
   const hybridHeader = request.headers.get(HYBRID_AUTH_HEADER);
+  const claimedServiceId = request.headers.get(SERVICE_ID_HEADER);
 
   if (mode === 'off') {
     const bearer = verifyCronSecret(request);
@@ -66,38 +121,67 @@ async function authorizeCronRequest(
       : { authorized: false, status: 401, reason: bearer.reason };
   }
 
-  // Apply fast IP rate-limit before reading payload or executing PQ lattice verification (DoS mitigation)
+  // Apply both platform-verified IP and global instance rate-limits before header/body parsing
   if (hybridHeader) {
-    const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'internal';
-    const rl = sharedRateLimiter.consumeMemory({
-      bucketKey: `pqc_cron_auth:${forwarded}`,
-      capacityPerWindow: SECURITY_RATE_LIMITS.anonymousApiPerIp.limit,
-      windowSeconds: SECURITY_RATE_LIMITS.anonymousApiPerIp.windowSeconds,
-    });
+    const clientIp = resolveTrustedClientIp(request);
+    const rl = sharedRateLimiter.checkSimultaneous([
+      {
+        bucketKey: `pqc_cron_auth:ip:${clientIp}`,
+        capacityPerWindow: SECURITY_RATE_LIMITS.anonymousApiPerIp.limit,
+        windowSeconds: SECURITY_RATE_LIMITS.anonymousApiPerIp.windowSeconds,
+      },
+      {
+        bucketKey: 'pqc_cron_auth:global',
+        capacityPerWindow: 120,
+        windowSeconds: 60,
+      },
+    ]);
     if (!rl.allowed) {
       return { authorized: false, status: 429, reason: 'Too many hybrid authentication attempts' };
     }
   }
 
   const runHybridVerify = async () => {
-    const url = new URL(request.url);
-    const rawBody =
-      request.method.toUpperCase() === 'POST' || request.method.toUpperCase() === 'PUT'
-        ? await request.clone().text().catch(() => '')
-        : '';
-    if (Buffer.byteLength(rawBody, 'utf8') > 64 * 1024) {
-      return { verified: false as const, mode, code: 'OVERSIZED_ENVELOPE' as const, reason: 'Request body exceeds cron limit' };
+    const targetPath = `${url.pathname}${url.search}`;
+    // Pre-validate envelope structure, bounds, timestamps, and target BEFORE buffering HTTP body
+    const pre = preValidateHybridAuthHeader({
+      headerValue: hybridHeader,
+      expectedAudience: 'starx-flow-api',
+      expectedOperation: operation,
+      expectedMethod: request.method,
+      expectedTarget: targetPath,
+      mode,
+    });
+    if (!pre.ok) {
+      return { verified: false as const, mode, code: pre.code, reason: pre.reason };
     }
+
+    let rawBody = '';
+    if (request.method.toUpperCase() === 'POST' || request.method.toUpperCase() === 'PUT') {
+      const bodyRead = await readBoundedBody(request, MAX_CRON_BODY_BYTES);
+      if (!bodyRead.ok) {
+        return { verified: false as const, mode, code: 'OVERSIZED_ENVELOPE' as const, reason: 'Request body exceeds 64 KiB cron limit' };
+      }
+      rawBody = bodyRead.text;
+    }
+
     return verifyHybridServiceRequest({
       headerValue: hybridHeader,
       expectedAudience: 'starx-flow-api',
-      expectedOperation: 'cron.process_jobs',
+      expectedOperation: operation,
       expectedMethod: request.method,
-      expectedTarget: `${url.pathname}${url.search}`,
+      expectedTarget: targetPath,
       rawBody,
       mode,
     });
   };
+
+  const mapErrorStatus = (code?: string) =>
+    code === 'RUNTIME_PQC_UNAVAILABLE' || code === 'POLICY_STORE_UNAVAILABLE' || code === 'REPLAY_STORE_UNAVAILABLE'
+      ? 503
+      : code === 'UNAUTHORIZED_OPERATION'
+        ? 403
+        : 401;
 
   if (mode === 'monitor') {
     const bearer = verifyCronSecret(request);
@@ -113,38 +197,71 @@ async function authorizeCronRequest(
     if (hybridHeader) {
       const hv = await runHybridVerify();
       if (!hv.verified) {
-        return { authorized: false, status: 401, reason: hv.reason };
+        return { authorized: false, status: mapErrorStatus(hv.code), code: hv.code, reason: hv.reason };
       }
-      return { authorized: true, authMethod: `hybrid:${hv.keyId}` };
+      return {
+        authorized: true,
+        authMethod: `hybrid:${hv.keyId}`,
+        serviceId: hv.serviceId,
+        keyId: hv.keyId,
+        classicalVerified: hv.classicalVerified,
+        pqVerified: hv.pqVerified,
+      };
     }
+
     const bearer = verifyCronSecret(request);
-    return bearer.authorized
-      ? { authorized: true, authMethod: 'bearer_cron_secret' }
-      : { authorized: false, status: 401, reason: bearer.reason };
+    if (!bearer.authorized) {
+      return { authorized: false, status: 401, reason: bearer.reason };
+    }
+    const legacyPolicy = await checkLegacyServicePolicy({ claimedServiceId, operation });
+    if (!legacyPolicy.allowed) {
+      return {
+        authorized: false,
+        status: legacyPolicy.status,
+        code: legacyPolicy.code,
+        reason: legacyPolicy.reason,
+      };
+    }
+    return {
+      authorized: true,
+      authMethod: 'bearer_cron_secret',
+      serviceId: legacyPolicy.serviceId,
+    };
   }
 
   // mode === 'hybrid_required'
   if (hybridHeader) {
     const hv = await runHybridVerify();
     if (hv.verified) {
-      return { authorized: true, authMethod: `hybrid:${hv.keyId}` };
+      return {
+        authorized: true,
+        authMethod: `hybrid:${hv.keyId}`,
+        serviceId: hv.serviceId,
+        keyId: hv.keyId,
+        classicalVerified: hv.classicalVerified,
+        pqVerified: hv.pqVerified,
+      };
     }
-    return {
-      authorized: false,
-      status: hv.code === 'RUNTIME_PQC_UNAVAILABLE' ? 503 : 401,
-      reason: hv.reason,
-    };
+    return { authorized: false, status: mapErrorStatus(hv.code), code: hv.code, reason: hv.reason };
   }
 
   if (isBreakGlassBearerAllowed()) {
     const bearer = verifyCronSecret(request);
     if (bearer.authorized) {
-      await getKeyRegistryAdapter().appendAudit({
-        serviceId: 'cron-dispatch',
-        eventType: 'breakglass_bearer_fallback_used',
-        actorId: 'operator_breakglass',
+      const legacyPolicy = await checkLegacyServicePolicy({
+        claimedServiceId,
+        operation,
+        requireExplicitBreakglass: true,
       });
-      return { authorized: true, authMethod: 'breakglass_bearer' };
+      if (!legacyPolicy.allowed) {
+        return {
+          authorized: false,
+          status: legacyPolicy.status,
+          code: legacyPolicy.code,
+          reason: legacyPolicy.reason,
+        };
+      }
+      return { authorized: true, authMethod: 'breakglass_bearer', serviceId: legacyPolicy.serviceId };
     }
   }
 
@@ -163,6 +280,7 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
     return NextResponse.json(
       {
         success: false,
+        ...(auth.code ? { code: auth.code } : {}),
         error: auth.reason || 'Unauthorized',
       },
       { status: auth.status || 401 }
@@ -170,6 +288,22 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
   }
 
   const url = new URL(request.url);
+  if (url.searchParams.get('dry_run') === '1') {
+    return NextResponse.json(
+      {
+        success: true,
+        dryRun: true,
+        authMethod: auth.authMethod || 'unknown',
+        serviceId: auth.serviceId || null,
+        keyId: auth.keyId || null,
+        classicalVerified: Boolean(auth.classicalVerified),
+        pqVerified: Boolean(auth.pqVerified),
+        durationMs: Date.now() - startTime,
+      },
+      { status: 200 }
+    );
+  }
+
   const requestedBatchSize = parseInt(url.searchParams.get('batch_size') || '0', 10);
   const batchSize = requestedBatchSize > 0 ? Math.min(requestedBatchSize, MAX_BATCH_SIZE) : DEFAULT_BATCH_SIZE;
 
@@ -180,7 +314,7 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
   try {
     const [summary, retention, catalogSync] = await Promise.all([
       processDueJobBatch({ batchSize, maxDurationMs, workerPrefix: 'cron-worker' }),
-      supabaseAdmin.rpc('purge_expired_intake_submissions', { p_limit: 100 }),
+      runIntakeRetentionForCron(),
       MetaCatalogService.syncDueCatalogs(5).catch((err: any) => ({
         checked: 0,
         synced: 0,
@@ -188,6 +322,9 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
         error: err?.message || 'Catalog scheduled sync failed',
       })),
     ]);
+    if (isSupabaseAdminConfigured) {
+      await runKeyAndLogMaintenance().catch(() => null);
+    }
     if (retention.error || typeof retention.data !== 'number') {
       console.error('[Cron] Intake retention cleanup failed.', retention.error?.code);
       return NextResponse.json({ ...summary, catalogSync, success: false, intakeRetention: 'failed' }, { status: 503 });

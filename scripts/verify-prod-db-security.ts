@@ -52,6 +52,7 @@ async function main() {
     'service_signing_keys',
     'service_auth_nonces',
     'service_key_audit_logs',
+    'service_identities',
   ];
 
   for (const tbl of protectedTables) {
@@ -82,6 +83,8 @@ async function main() {
     'is_org_empty',
     'consume_service_auth_nonce',
     'purge_expired_service_auth_nonces',
+    'purge_old_service_key_audit_logs',
+    'purge_expired_service_signing_keys',
   ]) {
     const res = await fetch(`${supabaseUrl}/rest/v1/rpc/${rpc}`, {
       method: 'POST',

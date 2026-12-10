@@ -6,9 +6,11 @@
  *
  * Security invariants:
  *   - Server-only: throws immediately if imported or invoked inside a browser context.
- *   - No hand-rolled math or legacy Kyber/Dilithium drafts.
+ *   - Zero synchronous cold-start crypto bloat on health endpoints: uses lightweight
+ *     native runtime discovery + lazy cached verification with shared init promise.
+ *   - Hybrid KEM combiner binds recipient ML-KEM + X25519 SPKIs, ephemeral X25519 SPKI,
+ *     ML-KEM ciphertext digest, and AAD context inside HKDF-SHA256.
  *   - Explicit algorithm allowlists reject unknown/downgrade algorithm identifiers.
- *   - Distinguishes key establishment (ML-KEM-768 + X25519) from authentication/signatures.
  */
 
 import crypto from 'node:crypto';
@@ -40,11 +42,12 @@ export interface PqcRuntimeCapabilities {
   nodeVersion: string;
   opensslVersion: string;
   ed25519: boolean;
+  x25519: boolean;
   mlDsa65: boolean;
   mlKem768: boolean;
-  slhDsaSha2_128s: boolean;
   hybridSignaturesReady: boolean;
   hybridKemReady: boolean;
+  probeMethod: 'lightweight_native_discovery' | 'full_cryptographic_self_test' | 'test_override';
   probedAt: string;
   unavailableReason?: string;
 }
@@ -60,6 +63,7 @@ export interface HybridKemEnvelope {
   version: 'v1';
   suite: typeof HYBRID_KEM_SUITE_V1;
   recipientKeyFingerprint: string;
+  recipientX25519Fingerprint?: string;
   kemCiphertextB64u: string;
   ephemeralX25519SpkiB64u: string;
   ivB64u: string;
@@ -67,7 +71,9 @@ export interface HybridKemEnvelope {
   ciphertextB64u: string;
 }
 
-let cachedCapabilities: PqcRuntimeCapabilities | null = null;
+let cachedLightweightCaps: PqcRuntimeCapabilities | null = null;
+let cachedVerifiedCaps: PqcRuntimeCapabilities | null = null;
+let pendingInitPromise: Promise<PqcRuntimeCapabilities> | null = null;
 let overrideCapabilitiesForTest: PqcRuntimeCapabilities | null = null;
 
 export function __setRuntimeCapabilitiesForTest(caps: PqcRuntimeCapabilities | null): void {
@@ -77,10 +83,63 @@ export function __setRuntimeCapabilitiesForTest(caps: PqcRuntimeCapabilities | n
   overrideCapabilitiesForTest = caps;
 }
 
-function probeAlgorithmKeyGen(alg: string): boolean {
+function parseSemverTuple(ver: string): [number, number, number] {
+  const parts = ver.split(/[^0-9]/).filter(Boolean).map((n) => parseInt(n, 10));
+  return [parts[0] || 0, parts[1] || 0, parts[2] || 0];
+}
+
+function isOpenSsl35OrNewer(opensslVer: string): boolean {
+  const [major, minor] = parseSemverTuple(opensslVer);
+  return major > 3 || (major === 3 && minor >= 5);
+}
+
+/**
+ * Inexpensive O(1) runtime capability discovery suitable for health checks.
+ * Avoids synchronous key generation on cold public endpoints (eliminating the ~900ms tax).
+ */
+export function getLightweightPqcReadiness(forceRefresh = false): PqcRuntimeCapabilities {
+  if (overrideCapabilitiesForTest) return overrideCapabilitiesForTest;
+  if (cachedVerifiedCaps && !forceRefresh) return cachedVerifiedCaps;
+  if (cachedLightweightCaps && !forceRefresh) return cachedLightweightCaps;
+
+  const nodeVersion = process.versions.node;
+  const opensslVersion = process.versions.openssl || '0.0.0';
+  const [nodeMajor] = parseSemverTuple(nodeVersion);
+  const openSslOk = isOpenSsl35OrNewer(opensslVersion);
+  const kemFnsOk =
+    typeof (crypto as any).encapsulate === 'function' &&
+    typeof (crypto as any).decapsulate === 'function';
+  const ed25519Ok = typeof crypto.generateKeyPairSync === 'function';
+  const x25519Ok = typeof crypto.diffieHellman === 'function';
+  const mlDsaOk = openSslOk && nodeMajor >= 24;
+  const mlKemOk = openSslOk && nodeMajor >= 24 && kemFnsOk;
+
+  const reasons: string[] = [];
+  if (!openSslOk) reasons.push(`OpenSSL ${opensslVersion} < 3.5.0`);
+  if (!mlDsaOk) reasons.push('ML-DSA-65 requires Node >= 24 + OpenSSL >= 3.5');
+  if (!mlKemOk) reasons.push('ML-KEM-768 requires Node >= 24 + OpenSSL >= 3.5 + encapsulate/decapsulate');
+
+  cachedLightweightCaps = {
+    nodeVersion,
+    opensslVersion,
+    ed25519: ed25519Ok,
+    x25519: x25519Ok,
+    mlDsa65: mlDsaOk,
+    mlKem768: mlKemOk,
+    hybridSignaturesReady: ed25519Ok && mlDsaOk,
+    hybridKemReady: mlKemOk && x25519Ok,
+    probeMethod: 'lightweight_native_discovery',
+    probedAt: new Date().toISOString(),
+    ...(reasons.length ? { unavailableReason: reasons.join('; ') } : {}),
+  };
+
+  return cachedLightweightCaps;
+}
+
+function probeAlgorithmRoundTrip(alg: 'ed25519' | 'ml-dsa-65' | 'ml-kem-768'): boolean {
   try {
     const kp = crypto.generateKeyPairSync(alg as any);
-    if (alg.startsWith('ml-kem')) {
+    if (alg === 'ml-kem-768') {
       if (typeof (crypto as any).encapsulate !== 'function' || typeof (crypto as any).decapsulate !== 'function') {
         return false;
       }
@@ -96,38 +155,64 @@ function probeAlgorithmKeyGen(alg: string): boolean {
   }
 }
 
+/**
+ * Performs lazy process-local cryptographic verification for active signing/verification paths.
+ * Excludes unused SLH-DSA Sphinx+ keygen (the ~850ms cold-start bottleneck in Phase 1).
+ */
 export function detectPqcRuntimeCapabilities(forceRefresh = false): PqcRuntimeCapabilities {
-  if (overrideCapabilitiesForTest) {
-    return overrideCapabilitiesForTest;
-  }
-  if (cachedCapabilities && !forceRefresh) {
-    return cachedCapabilities;
-  }
+  if (overrideCapabilitiesForTest) return overrideCapabilitiesForTest;
+  if (cachedVerifiedCaps && !forceRefresh) return cachedVerifiedCaps;
 
-  const ed25519 = probeAlgorithmKeyGen('ed25519');
-  const mlDsa65 = probeAlgorithmKeyGen('ml-dsa-65');
-  const mlKem768 = probeAlgorithmKeyGen('ml-kem-768');
-  const slhDsaSha2_128s = probeAlgorithmKeyGen('slh-dsa-sha2-128s');
+  const ed25519 = probeAlgorithmRoundTrip('ed25519');
+  const x25519 = (() => {
+    try {
+      const a = crypto.generateKeyPairSync('x25519');
+      const b = crypto.generateKeyPairSync('x25519');
+      return crypto.diffieHellman({ privateKey: a.privateKey, publicKey: b.publicKey }).length === 32;
+    } catch {
+      return false;
+    }
+  })();
+  const mlDsa65 = probeAlgorithmRoundTrip('ml-dsa-65');
+  const mlKem768 = probeAlgorithmRoundTrip('ml-kem-768');
 
   const reasons: string[] = [];
   if (!ed25519) reasons.push('ed25519 unavailable');
+  if (!x25519) reasons.push('x25519 unavailable');
   if (!mlDsa65) reasons.push('ml-dsa-65 (FIPS 204) unavailable in runtime OpenSSL');
   if (!mlKem768) reasons.push('ml-kem-768 (FIPS 203) unavailable in runtime OpenSSL');
 
-  cachedCapabilities = {
+  cachedVerifiedCaps = {
     nodeVersion: process.versions.node,
     opensslVersion: process.versions.openssl || 'unknown',
     ed25519,
+    x25519,
     mlDsa65,
     mlKem768,
-    slhDsaSha2_128s,
     hybridSignaturesReady: ed25519 && mlDsa65,
-    hybridKemReady: mlKem768 && ed25519,
+    hybridKemReady: mlKem768 && x25519,
+    probeMethod: 'full_cryptographic_self_test',
     probedAt: new Date().toISOString(),
     ...(reasons.length ? { unavailableReason: reasons.join('; ') } : {}),
   };
 
-  return cachedCapabilities;
+  return cachedVerifiedCaps;
+}
+
+/**
+ * Shared async initialization promise so concurrent startup verifiers do not duplicate probes.
+ */
+export async function ensurePqcRuntimeCapabilities(forceRefresh = false): Promise<PqcRuntimeCapabilities> {
+  if (overrideCapabilitiesForTest) return overrideCapabilitiesForTest;
+  if (cachedVerifiedCaps && !forceRefresh) return cachedVerifiedCaps;
+  if (!pendingInitPromise || forceRefresh) {
+    pendingInitPromise = Promise.resolve().then(() => detectPqcRuntimeCapabilities(forceRefresh));
+  }
+  try {
+    return await pendingInitPromise;
+  } finally {
+    if (!cachedVerifiedCaps) pendingInitPromise = null;
+  }
 }
 
 export function assertSignatureAlgorithmAllowed(alg: string): SupportedSignatureAlgorithm {
@@ -188,8 +273,8 @@ export function signPayload(
   }
 
   const privKey = crypto.createPrivateKey(privateKeyPem);
-  if (privKey.asymmetricKeyType !== checkedAlg) {
-    throw new Error(`KEY_ALGORITHM_MISMATCH: expected private key "${checkedAlg}", got "${privKey.asymmetricKeyType}"`);
+  if (String(privKey.asymmetricKeyType) !== checkedAlg) {
+    throw new Error(`KEY_ALGORITHM_MISMATCH: expected private key "${checkedAlg}", got "${String(privKey.asymmetricKeyType)}"`);
   }
 
   const payload = typeof message === 'string' ? Buffer.from(message, 'utf8') : message;
@@ -220,7 +305,7 @@ export function verifyPayload(
 
   try {
     const pubKey = crypto.createPublicKey(publicKeyPem);
-    if (pubKey.asymmetricKeyType !== checkedAlg) {
+    if (String(pubKey.asymmetricKeyType) !== checkedAlg) {
       return false;
     }
     const payload = typeof message === 'string' ? Buffer.from(message, 'utf8') : message;
@@ -230,9 +315,33 @@ export function verifyPayload(
   }
 }
 
+function deriveHybridKemAesKey(params: {
+  mlkemSecret: Buffer;
+  x25519Secret: Buffer;
+  recipientKemSpki: Buffer;
+  recipientX25519Spki: Buffer;
+  ephemeralX25519Spki: Buffer;
+  kemCiphertext: Buffer;
+  aadContext: string;
+}): Buffer {
+  const combinedIkm = Buffer.concat([params.mlkemSecret, params.x25519Secret]);
+  const info = Buffer.concat([
+    Buffer.from(`${HYBRID_KEM_SUITE_V1}:`, 'utf8'),
+    crypto.createHash('sha256').update(params.recipientKemSpki).digest(),
+    crypto.createHash('sha256').update(params.recipientX25519Spki).digest(),
+    crypto.createHash('sha256').update(params.ephemeralX25519Spki).digest(),
+    crypto.createHash('sha256').update(params.kemCiphertext).digest(),
+    crypto.createHash('sha256').update(params.aadContext, 'utf8').digest(),
+  ]);
+
+  return Buffer.from(
+    crypto.hkdfSync('sha256', combinedIkm, Buffer.from('STARX-HYBRID-KEM-SALT-V1', 'utf8'), info, 32)
+  );
+}
+
 /**
  * Hybrid Key Establishment (X25519 + NIST FIPS 203 ML-KEM-768 -> HKDF-SHA256 -> AES-256-GCM).
- * Used exclusively for data encryption / key wrapping (NOT authentication).
+ * Used exclusively for data confidentiality / key wrapping (NOT authentication).
  */
 export function sealHybridEnvelope(params: {
   plaintext: Buffer | string;
@@ -262,21 +371,25 @@ export function sealHybridEnvelope(params: {
   const x25519Secret = crypto.diffieHellman({ privateKey: ephX.privateKey, publicKey: xPub });
 
   const recipientFingerprint = computePublicKeyFingerprint(params.recipientMlKemPublicKeyPem);
+  const recipientX25519Fingerprint = computePublicKeyFingerprint(params.recipientX25519PublicKeyPem);
   const ephXSpki = ephX.publicKey.export({ type: 'spki', format: 'der' });
   const kemSpki = kemPub.export({ type: 'spki', format: 'der' });
+  const xSpki = xPub.export({ type: 'spki', format: 'der' });
+  const aadContext = params.aadContext || '';
 
-  const combinedIkm = Buffer.concat([mlkemSecret, x25519Secret]);
-  const info = Buffer.concat([
-    Buffer.from(`${HYBRID_KEM_SUITE_V1}:`, 'utf8'),
-    crypto.createHash('sha256').update(kemSpki).digest(),
-    crypto.createHash('sha256').update(ephXSpki).digest(),
-  ]);
+  const aesKey = deriveHybridKemAesKey({
+    mlkemSecret,
+    x25519Secret,
+    recipientKemSpki: kemSpki,
+    recipientX25519Spki: xSpki,
+    ephemeralX25519Spki: ephXSpki,
+    kemCiphertext,
+    aadContext,
+  });
 
-  const aesKey = Buffer.from(crypto.hkdfSync('sha256', combinedIkm, Buffer.alloc(0), info, 32));
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', aesKey, iv, { authTagLength: 16 });
-  const aad = Buffer.from(`${HYBRID_KEM_SUITE_V1}:${params.aadContext || ''}`, 'utf8');
-  cipher.setAAD(aad);
+  cipher.setAAD(Buffer.from(`${HYBRID_KEM_SUITE_V1}:${aadContext}`, 'utf8'));
 
   const plainBuf = typeof params.plaintext === 'string' ? Buffer.from(params.plaintext, 'utf8') : params.plaintext;
   const ct = Buffer.concat([cipher.update(plainBuf), cipher.final()]);
@@ -286,6 +399,7 @@ export function sealHybridEnvelope(params: {
     version: 'v1',
     suite: HYBRID_KEM_SUITE_V1,
     recipientKeyFingerprint: recipientFingerprint,
+    recipientX25519Fingerprint,
     kemCiphertextB64u: kemCiphertext.toString('base64url'),
     ephemeralX25519SpkiB64u: ephXSpki.toString('base64url'),
     ivB64u: iv.toString('base64url'),
@@ -315,6 +429,19 @@ export function openHybridEnvelope(params: {
     throw new Error('KEY_ALGORITHM_MISMATCH');
   }
 
+  const recipientKemPubSpki = crypto.createPublicKey(kemPriv).export({ type: 'spki', format: 'der' });
+  const recipientX25519PubSpki = crypto.createPublicKey(xPriv).export({ type: 'spki', format: 'der' });
+  const expectedKemFp = crypto.createHash('sha256').update(recipientKemPubSpki).digest('base64url');
+  if (envelope.recipientKeyFingerprint !== expectedKemFp) {
+    throw new Error('RECIPIENT_KEM_KEY_MISMATCH');
+  }
+  if (envelope.recipientX25519Fingerprint) {
+    const expectedXFp = crypto.createHash('sha256').update(recipientX25519PubSpki).digest('base64url');
+    if (envelope.recipientX25519Fingerprint !== expectedXFp) {
+      throw new Error('RECIPIENT_X25519_KEY_MISMATCH');
+    }
+  }
+
   const kemCt = Buffer.from(envelope.kemCiphertextB64u, 'base64url');
   if (kemCt.length !== EXACT_ML_KEM_768_CIPHERTEXT_BYTES) {
     throw new Error('INVALID_KEM_CIPHERTEXT_LENGTH');
@@ -322,29 +449,34 @@ export function openHybridEnvelope(params: {
 
   const ephXSpki = Buffer.from(envelope.ephemeralX25519SpkiB64u, 'base64url');
   const ephXPub = crypto.createPublicKey({ key: ephXSpki, format: 'der', type: 'spki' });
-  if (ephXPub.asymmetricKeyType !== 'x25519') {
+  if (String(ephXPub.asymmetricKeyType) !== 'x25519') {
     throw new Error('INVALID_EPHEMERAL_KEY_TYPE');
+  }
+
+  const iv = Buffer.from(envelope.ivB64u, 'base64url');
+  const tag = Buffer.from(envelope.tagB64u, 'base64url');
+  if (iv.length !== 12 || tag.length !== 16) {
+    throw new Error('INVALID_AEAD_PARAMETERS');
   }
 
   const mlkemSecret = (crypto as any).decapsulate(kemPriv, kemCt) as Buffer;
   const x25519Secret = crypto.diffieHellman({ privateKey: xPriv, publicKey: ephXPub });
+  const aadContext = params.aadContext || '';
 
-  const recipientKemPubSpki = crypto.createPublicKey(kemPriv).export({ type: 'spki', format: 'der' });
-  const combinedIkm = Buffer.concat([mlkemSecret, x25519Secret]);
-  const info = Buffer.concat([
-    Buffer.from(`${HYBRID_KEM_SUITE_V1}:`, 'utf8'),
-    crypto.createHash('sha256').update(recipientKemPubSpki).digest(),
-    crypto.createHash('sha256').update(ephXSpki).digest(),
-  ]);
+  const aesKey = deriveHybridKemAesKey({
+    mlkemSecret,
+    x25519Secret,
+    recipientKemSpki: recipientKemPubSpki,
+    recipientX25519Spki: recipientX25519PubSpki,
+    ephemeralX25519Spki: ephXSpki,
+    kemCiphertext: kemCt,
+    aadContext,
+  });
 
-  const aesKey = Buffer.from(crypto.hkdfSync('sha256', combinedIkm, Buffer.alloc(0), info, 32));
-  const iv = Buffer.from(envelope.ivB64u, 'base64url');
-  const tag = Buffer.from(envelope.tagB64u, 'base64url');
   const ct = Buffer.from(envelope.ciphertextB64u, 'base64url');
-
   const decipher = crypto.createDecipheriv('aes-256-gcm', aesKey, iv, { authTagLength: 16 });
   decipher.setAuthTag(tag);
-  decipher.setAAD(Buffer.from(`${HYBRID_KEM_SUITE_V1}:${params.aadContext || ''}`, 'utf8'));
+  decipher.setAAD(Buffer.from(`${HYBRID_KEM_SUITE_V1}:${aadContext}`, 'utf8'));
 
   return Buffer.concat([decipher.update(ct), decipher.final()]);
 }

@@ -10,23 +10,23 @@ jobs:
   process-jobs:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout scheduler client
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/sign-cron-request.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Node.js 24 LTS (OpenSSL 3.5+ native ML-DSA-65)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
       - name: Trigger StarX Flow Job Processor
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: |
-          if [ -z "$CRON_SECRET" ]; then
-            echo "::notice::CRON_SECRET secret is not set in GitHub Actions; skipping external 5-min trigger (daily Vercel Cron remains active)."
-            exit 0
-          fi
-
-          STATUS=$(curl -sS -o /tmp/cron_response.json -w "%{http_code}" \
-            -X POST "https://starx-flow.runs-on.dev/api/cron/process-jobs" \
-            -H "Authorization: Bearer ${CRON_SECRET}" \
-            -H "Content-Type: application/json")
-
-          cat /tmp/cron_response.json
-          echo ""
-          if [ "$STATUS" -lt 200 ] || [ "$STATUS" -ge 300 ]; then
-            echo "::error::Cron endpoint returned HTTP $STATUS"
-            exit 1
-          fi
+          HYBRID_CRON_SERVICE_ID: ${{ secrets.HYBRID_CRON_SERVICE_ID }}
+          HYBRID_CRON_KEY_ID: ${{ secrets.HYBRID_CRON_KEY_ID }}
+          HYBRID_CRON_ED25519_PRIVATE_KEY: ${{ secrets.HYBRID_CRON_ED25519_PRIVATE_KEY }}
+          HYBRID_CRON_ML_DSA_65_PRIVATE_KEY: ${{ secrets.HYBRID_CRON_ML_DSA_65_PRIVATE_KEY }}
+        run: node scripts/sign-cron-request.mjs

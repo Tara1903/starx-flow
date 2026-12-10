@@ -12,6 +12,26 @@ export const DEFAULT_BATCH_SIZE = 25;
 export const MAX_BATCH_SIZE = 50;
 export const DEFAULT_LEASE_SECONDS = 60;
 
+export type IntakeRetentionRunner = () => Promise<{
+  data: number | null;
+  error: { code?: string; message?: string } | null;
+}>;
+let cronRetentionRunnerOverride: IntakeRetentionRunner | null = null;
+
+export function setCronRetentionRunnerForTest(runner: IntakeRetentionRunner | null): void {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Cannot override cron intake retention runner in production.');
+  }
+  cronRetentionRunnerOverride = runner;
+}
+
+export async function runIntakeRetentionForCron() {
+  if (cronRetentionRunnerOverride && process.env.NODE_ENV !== 'production') {
+    return cronRetentionRunnerOverride();
+  }
+  return supabaseAdmin.rpc('purge_expired_intake_submissions', { p_limit: 100 });
+}
+
 export interface ProcessedJobOutcome {
   jobId: string;
   jobType: string;

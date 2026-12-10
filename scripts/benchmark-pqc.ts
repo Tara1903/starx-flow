@@ -1,12 +1,14 @@
 /**
- * Real performance & resource benchmarks for StarX Flow PQC Agility & Hybrid Auth.
+ * Real performance & resource benchmarks for StarX Flow PQC Agility & Hybrid Auth (Phase 2).
  * Run: npx tsx scripts/benchmark-pqc.ts
  */
 
 import crypto from 'node:crypto';
 import {
   detectPqcRuntimeCapabilities,
+  ensurePqcRuntimeCapabilities,
   generateAsymmetricKeyPair,
+  getLightweightPqcReadiness,
   openHybridEnvelope,
   sealHybridEnvelope,
   signPayload,
@@ -21,6 +23,7 @@ import {
   enrollHybridServiceKey,
   generateHybridServiceKeyPair,
   InMemoryKeyRegistryAdapter,
+  registerServiceIdentity,
 } from '../src/lib/crypto/keyRegistry';
 
 function medianAndP95(samples: number[]) {
@@ -36,14 +39,27 @@ function medianAndP95(samples: number[]) {
 }
 
 async function main() {
-  const startCold = performance.now();
+  const tLight = performance.now();
+  const lightCaps = getLightweightPqcReadiness(true);
+  const lightweightDiscoveryMs = Number((performance.now() - tLight).toFixed(3));
+
+  const tCold = performance.now();
   const caps = detectPqcRuntimeCapabilities(true);
-  const coldProbeMs = Number((performance.now() - startCold).toFixed(3));
+  const coldVerifyProbeMs = Number((performance.now() - tCold).toFixed(3));
+
+  const tWarm = performance.now();
+  detectPqcRuntimeCapabilities(false);
+  const warmCachedProbeMs = Number((performance.now() - tWarm).toFixed(3));
+
+  const tShared = performance.now();
+  await Promise.all([ensurePqcRuntimeCapabilities(), ensurePqcRuntimeCapabilities(), ensurePqcRuntimeCapabilities()]);
+  const concurrentEnsureMs = Number((performance.now() - tShared).toFixed(3));
+
   const memBefore = process.memoryUsage();
+  const cpuBefore = process.cpuUsage();
 
   const payload = Buffer.from(JSON.stringify({ source: 'benchmark', batchSize: 25 }), 'utf8');
 
-  // Keygen benchmarks (25 iterations)
   const edKg: number[] = [];
   const dsaKg: number[] = [];
   const kemKg: number[] = [];
@@ -68,7 +84,6 @@ async function main() {
   const xPubPem = xPair.publicKey.export({ type: 'spki', format: 'pem' }).toString();
   const xPrivPem = xPair.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
 
-  // Sign & Verify benchmarks (100 iterations)
   const edSign: number[] = [];
   const edVerify: number[] = [];
   const dsaSign: number[] = [];
@@ -96,9 +111,15 @@ async function main() {
     dsaVerify.push(performance.now() - t);
   }
 
-  // Hybrid Auth end-to-end (50 iterations)
   const adapter = new InMemoryKeyRegistryAdapter();
   __setKeyRegistryAdapterForTest(adapter);
+  await registerServiceIdentity({
+    serviceId: 'bench-worker',
+    description: 'Benchmark worker',
+    authPolicy: 'hybrid_required',
+    allowedOperations: ['cron.process_jobs'],
+    actorId: 'benchmark',
+  });
   const hybridKeys = generateHybridServiceKeyPair({ serviceId: 'bench-worker' });
   await enrollHybridServiceKey({
     ...hybridKeys.publicKeyRecord,
@@ -140,7 +161,6 @@ async function main() {
     if (!res.verified) throw new Error(`Benchmark verify failed: ${res.reason}`);
   }
 
-  // Hybrid KEM (50 iterations)
   const kemSealMs: number[] = [];
   const kemOpenMs: number[] = [];
   for (let i = 0; i < 50; i++) {
@@ -165,12 +185,18 @@ async function main() {
 
   __setKeyRegistryAdapterForTest(null);
   const memAfter = process.memoryUsage();
+  const cpuAfter = process.cpuUsage(cpuBefore);
 
   console.log(
     JSON.stringify(
       {
-        runtime: { nodeVersion: caps.nodeVersion, opensslVersion: caps.opensslVersion },
-        coldProbeMs,
+        runtime: { nodeVersion: caps.nodeVersion, opensslVersion: caps.opensslVersion, lightReady: lightCaps.hybridSignaturesReady },
+        probesMs: {
+          lightweightDiscoveryMs,
+          coldVerifyProbeMs,
+          warmCachedProbeMs,
+          concurrentEnsureMs,
+        },
         sizesBytes: {
           ed25519Signature: edSigBytes,
           mlDsa65Signature: dsaSigBytes,
@@ -192,7 +218,9 @@ async function main() {
           hybridKemSeal: medianAndP95(kemSealMs),
           hybridKemOpen: medianAndP95(kemOpenMs),
         },
-        memoryDeltaMb: {
+        resources: {
+          cpuUserMs: Number((cpuAfter.user / 1000).toFixed(2)),
+          cpuSystemMs: Number((cpuAfter.system / 1000).toFixed(2)),
           rssDeltaMb: Number(((memAfter.rss - memBefore.rss) / (1024 * 1024)).toFixed(2)),
           heapUsedDeltaMb: Number(((memAfter.heapUsed - memBefore.heapUsed) / (1024 * 1024)).toFixed(2)),
         },

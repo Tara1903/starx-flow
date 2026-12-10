@@ -19,6 +19,7 @@
 import assert from 'assert';
 import crypto from 'crypto';
 import { GET, POST } from '../src/app/api/cron/process-jobs/route';
+import { setCronRetentionRunnerForTest } from '../src/lib/jobs/jobBatchProcessor';
 import { ReceptionistJobScheduler, ReceptionistJob } from '../src/lib/jobs/receptionistJobScheduler';
 import { OutboundDispatcher } from '../src/lib/inbox/outboundDispatcher';
 import { UsageService } from '../src/lib/usage/usageService';
@@ -38,6 +39,8 @@ function testAssert(condition: boolean, message: string) {
 }
 
 async function runCronSchedulerRemediationTests() {
+  setCronRetentionRunnerForTest(async () => ({ data: 0, error: null }));
+  try {
   console.log('========================================================================');
   console.log('STARX-FLOW — CRIT-01 PRODUCTION SCHEDULER REMEDIATION SUITE');
   console.log('========================================================================\n');
@@ -469,6 +472,9 @@ async function runCronSchedulerRemediationTests() {
 
   if (failed > 0) {
     process.exit(1);
+  }
+  } finally {
+    setCronRetentionRunnerForTest(null);
   }
 }
 

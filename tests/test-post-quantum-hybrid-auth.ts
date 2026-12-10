@@ -11,6 +11,7 @@ import {
   EXACT_ML_KEM_768_CIPHERTEXT_BYTES,
   EXACT_ML_KEM_768_SHARED_SECRET_BYTES,
   generateAsymmetricKeyPair,
+  getLightweightPqcReadiness,
   openHybridEnvelope,
   sealHybridEnvelope,
   signPayload,
@@ -21,16 +22,22 @@ import {
   enrollHybridServiceKey,
   generateHybridServiceKeyPair,
   InMemoryKeyRegistryAdapter,
+  registerServiceIdentity,
   revokeServiceKey,
   rotateHybridServiceKey,
 } from '../src/lib/crypto/keyRegistry';
 import {
+  checkLegacyServicePolicy,
   HYBRID_AUTH_HEADER,
   MAX_HYBRID_ENVELOPE_BYTES,
+  normalizeRequestTarget,
+  SERVICE_ID_HEADER,
   signHybridServiceRequest,
   verifyHybridServiceRequest,
 } from '../src/lib/crypto/hybridAuth';
 import { GET as cronGet, POST as cronPost } from '../src/app/api/cron/process-jobs/route';
+import { GET as adminPqcGet } from '../src/app/api/admin/security/pqc/route';
+import { NextRequest } from 'next/server';
 import { getPublicSystemHealth } from '../src/lib/integrations/healthService';
 
 async function main() {
@@ -52,8 +59,17 @@ async function main() {
   console.log(' POST-QUANTUM CRYPTOGRAPHY & HYBRID AUTH TEST SUITE');
   console.log('================================================================');
 
-  await check('Runtime detects native Ed25519, ML-DSA-65 (FIPS 204), and ML-KEM-768 (FIPS 203)', () => {
+  await check('Runtime detects native Ed25519, ML-DSA-65 (FIPS 204), and ML-KEM-768 (FIPS 203) without cold SLH-DSA bloat', () => {
+    const t0 = performance.now();
+    const light = getLightweightPqcReadiness(true);
+    const lightMs = performance.now() - t0;
+    assert(lightMs < 25, `Lightweight discovery should be near-instant (<25ms), took ${lightMs}ms`);
+    assert.equal(light.hybridSignaturesReady, true);
+
+    const t1 = performance.now();
     const caps = detectPqcRuntimeCapabilities(true);
+    const coldMs = performance.now() - t1;
+    assert(coldMs < 250, `Cold verification probe should be <250ms (was 903ms in Phase 1), took ${coldMs}ms`);
     assert.equal(caps.ed25519, true);
     assert.equal(caps.mlDsa65, true);
     assert.equal(caps.mlKem768, true);
@@ -160,6 +176,22 @@ async function main() {
 
   try {
     const serviceId = 'cron-dispatch-runner';
+    await registerServiceIdentity({
+      serviceId,
+      description: 'QA test hybrid cron dispatcher',
+      authPolicy: 'hybrid_enrolled',
+      allowedOperations: ['cron.process_jobs', 'cron.dry_run'],
+      allowedAudiences: ['starx-flow-api'],
+      actorId: 'platform-admin-qa',
+    });
+    await registerServiceIdentity({
+      serviceId: 'other-service',
+      description: 'QA secondary service identity',
+      authPolicy: 'hybrid_enrolled',
+      allowedOperations: ['cron.process_jobs', 'cron.dry_run'],
+      allowedAudiences: ['starx-flow-api'],
+      actorId: 'platform-admin-qa',
+    });
     const keys = generateHybridServiceKeyPair({ serviceId });
     const wrongKeys = generateHybridServiceKeyPair({ serviceId: 'other-service' });
 
@@ -592,7 +624,7 @@ async function main() {
       }
     });
 
-    await check('PGlite DB migration 20261210010000 enforces RLS, private-key CHECK, and atomic race nonce consumption', async () => {
+    await check('PGlite DB migrations 20261210010000 & 20261210020000 enforce RLS, private-key CHECK, service policies, and atomic race nonces', async () => {
       const db = new PGlite();
       await db.exec(`
         DO $$ BEGIN
@@ -605,8 +637,14 @@ async function main() {
         CREATE TABLE IF NOT EXISTS auth.users (id uuid PRIMARY KEY DEFAULT gen_random_uuid());
         CREATE TABLE IF NOT EXISTS public.organizations (id uuid PRIMARY KEY DEFAULT gen_random_uuid());
       `);
-      const sql = fs.readFileSync(path.join(process.cwd(), 'supabase/migrations/20261210010000_pqc_hybrid_service_auth.sql'), 'utf8');
-      await db.exec(sql);
+      for (const f of ['20261210010000_pqc_hybrid_service_auth.sql', '20261210020000_pqc_service_policies_and_ops.sql']) {
+        const sql = fs.readFileSync(path.join(process.cwd(), 'supabase/migrations', f), 'utf8');
+        await db.exec(sql);
+      }
+
+      // Verify supabase-pg-cron legacy_permitted seed row
+      const seedRes = await db.query<{ auth_policy: string }>(`SELECT auth_policy FROM public.service_identities WHERE service_id = 'supabase-pg-cron'`);
+      assert.equal(seedRes.rows[0]?.auth_policy, 'legacy_permitted');
 
       // Private key storage blocked even as superuser by CHECK constraint
       const kp = generateHybridServiceKeyPair({ serviceId: 'db-qa' });
@@ -621,9 +659,9 @@ async function main() {
       }
       assert(privBlocked, 'CHECK constraint must block private keys from service_signing_keys');
 
-      // anon & authenticated blocked from reading or inserting into all 3 PQC tables
+      // anon & authenticated blocked from reading or inserting into all 4 PQC tables
       for (const role of ['anon', 'authenticated']) {
-        for (const tbl of ['service_signing_keys', 'service_auth_nonces', 'service_key_audit_logs']) {
+        for (const tbl of ['service_signing_keys', 'service_auth_nonces', 'service_key_audit_logs', 'service_identities']) {
           await db.exec(`BEGIN; SET LOCAL ROLE ${role};`);
           let blocked = false;
           try {
@@ -652,14 +690,292 @@ async function main() {
       await db.close();
     });
 
-    await check('getPublicSystemHealth exposes non-secret cryptography readiness telemetry', () => {
+    await check('Service-specific policies enforce operation permissions, block legacy Bearer bypass, reject path traversal & future timestamps', async () => {
+      await registerServiceIdentity({
+        serviceId: 'canary-dryrun-svc',
+        description: 'Canary allowed only cron.dry_run',
+        authPolicy: 'hybrid_required',
+        allowedOperations: ['cron.dry_run'],
+        actorId: 'admin-qa',
+      });
+      const canaryKeys = generateHybridServiceKeyPair({ serviceId: 'canary-dryrun-svc' });
+      await enrollHybridServiceKey({ ...canaryKeys.publicKeyRecord, activate: true, actorId: 'admin-qa' });
+
+      // Valid auth for cron.dry_run succeeds, but exceeding permission (cron.process_jobs) fails UNAUTHORIZED_OPERATION
+      const overPrivSigned = signHybridServiceRequest({
+        serviceId: 'canary-dryrun-svc',
+        keyId: canaryKeys.publicKeyRecord.keyId,
+        ed25519PrivateKeyPem: canaryKeys.privateSigningKeys.ed25519PrivateKeyPem,
+        mlDsa65PrivateKeyPem: canaryKeys.privateSigningKeys.mlDsa65PrivateKeyPem,
+        audience: 'starx-flow-api',
+        operation: 'cron.process_jobs',
+        method: 'POST',
+        target: '/api/cron/process-jobs',
+        rawBody: '{}',
+      });
+      const opDenied = await verifyHybridServiceRequest({
+        headerValue: overPrivSigned.headerValue,
+        expectedAudience: 'starx-flow-api',
+        expectedOperation: 'cron.process_jobs',
+        expectedMethod: 'POST',
+        expectedTarget: '/api/cron/process-jobs',
+        rawBody: '{}',
+        mode: 'hybrid_required',
+      });
+      assert(!opDenied.verified && opDenied.code === 'UNAUTHORIZED_OPERATION');
+
+      // Path traversal target rejection
+      assert.throws(() => normalizeRequestTarget('/api/cron/../admin'), /INVALID_REQUEST_TARGET/);
+
+      // Future-dated timestamp rejection vs expired rejection
+      const futureSigned = signHybridServiceRequest({
+        serviceId: 'canary-dryrun-svc',
+        keyId: canaryKeys.publicKeyRecord.keyId,
+        ed25519PrivateKeyPem: canaryKeys.privateSigningKeys.ed25519PrivateKeyPem,
+        mlDsa65PrivateKeyPem: canaryKeys.privateSigningKeys.mlDsa65PrivateKeyPem,
+        audience: 'starx-flow-api',
+        operation: 'cron.dry_run',
+        method: 'POST',
+        target: '/api/cron/process-jobs?dry_run=1',
+        nowMs: Date.now() + 120_000,
+      });
+      const futureRes = await verifyHybridServiceRequest({
+        headerValue: futureSigned.headerValue,
+        expectedAudience: 'starx-flow-api',
+        expectedOperation: 'cron.dry_run',
+        expectedMethod: 'POST',
+        expectedTarget: '/api/cron/process-jobs?dry_run=1',
+        mode: 'hybrid_required',
+      });
+      assert(!futureRes.verified && futureRes.code === 'TIMESTAMP_FUTURE_DATED');
+
+      const expiredSigned = signHybridServiceRequest({
+        serviceId: 'canary-dryrun-svc',
+        keyId: canaryKeys.publicKeyRecord.keyId,
+        ed25519PrivateKeyPem: canaryKeys.privateSigningKeys.ed25519PrivateKeyPem,
+        mlDsa65PrivateKeyPem: canaryKeys.privateSigningKeys.mlDsa65PrivateKeyPem,
+        audience: 'starx-flow-api',
+        operation: 'cron.dry_run',
+        method: 'POST',
+        target: '/api/cron/process-jobs?dry_run=1',
+        nowMs: Date.now() - 200_000,
+        ttlSeconds: 30,
+      });
+      const expRes = await verifyHybridServiceRequest({
+        headerValue: expiredSigned.headerValue,
+        expectedAudience: 'starx-flow-api',
+        expectedOperation: 'cron.dry_run',
+        expectedMethod: 'POST',
+        expectedTarget: '/api/cron/process-jobs?dry_run=1',
+        mode: 'hybrid_required',
+      });
+      assert(!expRes.verified && expRes.code === 'TIMESTAMP_EXPIRED');
+
+      // Legacy Bearer bypass blocked under hybrid_optional when claiming hybrid_required serviceId
+      const prevCron = process.env.CRON_SECRET;
+      const prevMode = process.env.HYBRID_SERVICE_AUTH_MODE;
+      process.env.CRON_SECRET = 'qa-cron-secret-value';
+      process.env.HYBRID_SERVICE_AUTH_MODE = 'hybrid_optional';
+      try {
+        const legacySpoofRes = await cronPost(
+          new Request('http://localhost:3000/api/cron/process-jobs?dry_run=1', {
+            method: 'POST',
+            headers: {
+              authorization: 'Bearer qa-cron-secret-value',
+              [SERVICE_ID_HEADER]: 'canary-dryrun-svc',
+            },
+          })
+        );
+        assert.equal(legacySpoofRes.status, 401);
+
+        // Authorized canary executes safe dry_run=1 -> HTTP 200 without DB
+        const validDrySigned = signHybridServiceRequest({
+          serviceId: 'canary-dryrun-svc',
+          keyId: canaryKeys.publicKeyRecord.keyId,
+          ed25519PrivateKeyPem: canaryKeys.privateSigningKeys.ed25519PrivateKeyPem,
+          mlDsa65PrivateKeyPem: canaryKeys.privateSigningKeys.mlDsa65PrivateKeyPem,
+          audience: 'starx-flow-api',
+          operation: 'cron.dry_run',
+          method: 'POST',
+          target: '/api/cron/process-jobs?dry_run=1',
+          rawBody: '{}',
+        });
+        const dryRes = await cronPost(
+          new Request('http://localhost:3000/api/cron/process-jobs?dry_run=1', {
+            method: 'POST',
+            headers: { [HYBRID_AUTH_HEADER]: validDrySigned.headerValue },
+            body: '{}',
+          })
+        );
+        assert.equal(dryRes.status, 200);
+        const dryJson = await dryRes.json();
+        assert.equal(dryJson.dryRun, true);
+        assert.equal(dryJson.pqVerified, true);
+        assert.equal(dryJson.classicalVerified, true);
+
+        // Unauthorized operation on /api/cron/process-jobs returns 403
+        const op403Res = await cronPost(
+          new Request('http://localhost:3000/api/cron/process-jobs', {
+            method: 'POST',
+            headers: { [HYBRID_AUTH_HEADER]: overPrivSigned.headerValue },
+            body: '{}',
+          })
+        );
+        assert.equal(op403Res.status, 403);
+      } finally {
+        if (prevCron === undefined) delete process.env.CRON_SECRET; else process.env.CRON_SECRET = prevCron;
+        if (prevMode === undefined) delete process.env.HYBRID_SERVICE_AUTH_MODE; else process.env.HYBRID_SERVICE_AUTH_MODE = prevMode;
+      }
+
+      // Cross-service key replacement blocked
+      await assert.rejects(
+        () =>
+          rotateHybridServiceKey({
+            serviceId: 'other-service',
+            newKeyId: canaryKeys.publicKeyRecord.keyId,
+            ed25519PublicKeyPem: canaryKeys.publicKeyRecord.ed25519PublicKeyPem,
+            mlDsa65PublicKeyPem: canaryKeys.publicKeyRecord.mlDsa65PublicKeyPem,
+            actorId: 'attacker',
+          }),
+        /UNAUTHORIZED_KEY_REPLACEMENT/
+      );
+    });
+
+    await check('getPublicSystemHealth stays minimal and /api/admin/security/pqc fails closed cleanly', async () => {
       const health = getPublicSystemHealth();
-      assert.equal(health.cryptography.mlDsa65, true);
-      assert.equal(health.cryptography.mlKem768, true);
-      assert.equal(health.cryptography.ed25519, true);
-      assert.equal(health.cryptography.hybridServiceAuthMode, 'off');
+      assert.equal(health.cryptography.pqcRuntimeSupported, true);
+      assert.equal((health.cryptography as any).hybridServiceAuthMode, undefined, 'Must not expose internal auth mode on public /api/health');
       const serialized = JSON.stringify(health);
       assert(!serialized.includes('PRIVATE KEY'));
+
+      const unauthAdmin = await adminPqcGet(new NextRequest('http://localhost:3000/api/admin/security/pqc'));
+      assert(unauthAdmin.status === 401 || unauthAdmin.status === 503);
+
+      const summary = await adapter.getStatusSummary?.();
+      assert(summary && summary.policies.enrolledServicesTotal >= 2);
+      assert(!JSON.stringify(adapter.auditLogs).includes('PRIVATE KEY'));
+    });
+
+    await check('Phase 2 audit fixes: unregistered service fails closed, empty operations deny, // target rejected, strict breakglass & array redaction', async () => {
+      // 1. Unregistered service policy check fails closed with SERVICE_NOT_REGISTERED
+      const unregisteredCheck = await checkLegacyServicePolicy({
+        claimedServiceId: 'unregistered-service',
+        operation: 'cron.process_jobs',
+      });
+      assert.equal(unregisteredCheck.allowed, false);
+      assert.equal(unregisteredCheck.code, 'SERVICE_NOT_REGISTERED');
+
+      // 2. Empty allowedOperations fails closed (denies all legacy operations)
+      await registerServiceIdentity({
+        serviceId: 'empty-ops-legacy',
+        description: 'Legacy service with empty allowedOperations',
+        authPolicy: 'legacy_permitted',
+        allowedOperations: [],
+        allowedAudiences: ['starx-flow-api'],
+        actorId: 'platform-admin-qa',
+      });
+      const emptyOpsCheck = await checkLegacyServicePolicy({
+        claimedServiceId: 'empty-ops-legacy',
+        operation: 'cron.process_jobs',
+      });
+      assert.equal(emptyOpsCheck.allowed, false);
+      assert.equal(emptyOpsCheck.code, 'UNAUTHORIZED_OPERATION');
+
+      // 3. DB policy store error fails closed with POLICY_STORE_UNAVAILABLE
+      const brokenAdapter = new InMemoryKeyRegistryAdapter();
+      brokenAdapter.getServicePolicy = async () => {
+        throw new Error('simulated connection timeout');
+      };
+      __setKeyRegistryAdapterForTest(brokenAdapter);
+      try {
+        const dbErrCheck = await checkLegacyServicePolicy({
+          claimedServiceId: 'supabase-pg-cron',
+          operation: 'cron.process_jobs',
+        });
+        assert.equal(dbErrCheck.allowed, false);
+        assert.equal(dbErrCheck.code, 'POLICY_STORE_UNAVAILABLE');
+      } finally {
+        __setKeyRegistryAdapterForTest(adapter);
+      }
+
+      // 4. Protocol-relative // target normalization rejects open/authority lookalikes
+      assert.throws(() => normalizeRequestTarget('//evil.example/api/cron/process-jobs'));
+      assert.throws(() => normalizeRequestTarget('/api/../secret'));
+      assert.throws(() => normalizeRequestTarget('/api/%2e%2e/secret'));
+
+      // 5. Explicit break-glass requires claimedServiceId and future breakglassUntil
+      const prevMode = process.env.HYBRID_SERVICE_AUTH_MODE;
+      const prevBg = process.env.HYBRID_AUTH_BREAKGLASS_ALLOW_BEARER;
+      process.env.HYBRID_SERVICE_AUTH_MODE = 'hybrid_required';
+      process.env.HYBRID_AUTH_BREAKGLASS_ALLOW_BEARER = 'true';
+      try {
+        await registerServiceIdentity({
+          serviceId: 'supabase-pg-cron',
+          description: 'PG cron legacy service',
+          authPolicy: 'legacy_permitted',
+          allowedOperations: ['cron.process_jobs'],
+          allowedAudiences: ['starx-flow-api'],
+          breakglassUntil: new Date(Date.now() + 300_000).toISOString(),
+          actorId: 'platform-admin-qa',
+        });
+        const missingIdentityBg = await checkLegacyServicePolicy({
+          operation: 'cron.process_jobs',
+          requireExplicitBreakglass: true,
+        });
+        assert.equal(missingIdentityBg.allowed, false);
+        assert.equal(missingIdentityBg.code, 'LEGACY_BYPASS_BLOCKED');
+
+        await registerServiceIdentity({
+          serviceId: 'expired-bg-worker',
+          description: 'Worker with expired break-glass window',
+          authPolicy: 'hybrid_required',
+          allowedOperations: ['cron.process_jobs'],
+          allowedAudiences: ['starx-flow-api'],
+          breakglassUntil: new Date(Date.now() - 60_000).toISOString(),
+          actorId: 'platform-admin-qa',
+        });
+        const expiredBgCheck = await checkLegacyServicePolicy({
+          claimedServiceId: 'expired-bg-worker',
+          operation: 'cron.process_jobs',
+          requireExplicitBreakglass: true,
+        });
+        assert.equal(expiredBgCheck.allowed, false);
+        assert.equal(expiredBgCheck.code, 'LEGACY_BYPASS_BLOCKED');
+
+        await registerServiceIdentity({
+          serviceId: 'active-bg-worker',
+          description: 'Worker with active break-glass window',
+          authPolicy: 'hybrid_required',
+          allowedOperations: ['cron.process_jobs'],
+          allowedAudiences: ['starx-flow-api'],
+          breakglassUntil: new Date(Date.now() + 300_000).toISOString(),
+          actorId: 'platform-admin-qa',
+        });
+        const activeBgCheck = await checkLegacyServicePolicy({
+          claimedServiceId: 'active-bg-worker',
+          operation: 'cron.process_jobs',
+          requireExplicitBreakglass: true,
+        });
+        assert.equal(activeBgCheck.allowed, true);
+      } finally {
+        if (prevMode === undefined) delete process.env.HYBRID_SERVICE_AUTH_MODE;
+        else process.env.HYBRID_SERVICE_AUTH_MODE = prevMode;
+        if (prevBg === undefined) delete process.env.HYBRID_AUTH_BREAKGLASS_ALLOW_BEARER;
+        else process.env.HYBRID_AUTH_BREAKGLASS_ALLOW_BEARER = prevBg;
+      }
+
+      // 6. Array values containing PRIVATE KEY markers are redacted in audit logs
+      const syntheticPrivateMarker = ['-----BEGIN ', 'PRIVATE ', 'KEY-----SECRET'].join('');
+      await adapter.appendAudit({
+        eventType: 'test_redaction',
+        serviceId: 'cron-dispatch-runner',
+        details: {
+          nestedList: ['ok', syntheticPrivateMarker],
+        },
+      });
+      const lastAudit = adapter.auditLogs[adapter.auditLogs.length - 1];
+      assert(!JSON.stringify(lastAudit).includes('PRIVATE KEY'));
+      assert(JSON.stringify(lastAudit).includes('[REDACTED]'));
     });
   } finally {
     __setKeyRegistryAdapterForTest(null);
