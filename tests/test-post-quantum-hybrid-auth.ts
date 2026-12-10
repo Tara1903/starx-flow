@@ -1031,6 +1031,51 @@ async function main() {
       });
       assert.equal(prodVerify.verified, true, 'Stage C cron.process_jobs header must verify against server verifier');
 
+      // Legacy CRON_SECRET cannot impersonate github-actions-cron (hybrid_required),
+      // while supabase-pg-cron remains scoped solely to cron.process_jobs.
+      const prevMode = process.env.HYBRID_SERVICE_AUTH_MODE;
+      const prevSecret = process.env.CRON_SECRET;
+      process.env.HYBRID_SERVICE_AUTH_MODE = 'hybrid_optional';
+      process.env.CRON_SECRET = 'test-stage-c-bearer-secret-value';
+      try {
+        await registerServiceIdentity({
+          serviceId: 'supabase-pg-cron',
+          description: 'PG cron legacy worker',
+          authPolicy: 'legacy_permitted',
+          allowedOperations: ['cron.process_jobs'],
+          allowedAudiences: ['starx-flow-api'],
+          actorId: 'platform-admin-qa',
+        });
+
+        const impersonateRes = await cronPost(
+          new NextRequest('http://localhost:3000/api/cron/process-jobs?dry_run=1', {
+            method: 'POST',
+            headers: {
+              authorization: 'Bearer test-stage-c-bearer-secret-value',
+              [SERVICE_ID_HEADER]: ciServiceId,
+            },
+          })
+        );
+        const impersonateBody = await impersonateRes.json();
+        assert.equal(impersonateRes.status, 401);
+        assert.equal(impersonateBody.code, 'LEGACY_BYPASS_BLOCKED');
+
+        const pgDryRes = await cronPost(
+          new NextRequest('http://localhost:3000/api/cron/process-jobs?dry_run=1', {
+            method: 'POST',
+            headers: { authorization: 'Bearer test-stage-c-bearer-secret-value' },
+          })
+        );
+        const pgDryBody = await pgDryRes.json();
+        assert.equal(pgDryRes.status, 403);
+        assert.equal(pgDryBody.code, 'UNAUTHORIZED_OPERATION');
+      } finally {
+        if (prevMode === undefined) delete process.env.HYBRID_SERVICE_AUTH_MODE;
+        else process.env.HYBRID_SERVICE_AUTH_MODE = prevMode;
+        if (prevSecret === undefined) delete process.env.CRON_SECRET;
+        else process.env.CRON_SECRET = prevSecret;
+      }
+
       assert.throws(() => signerMod.buildSignedCronRequest({}), /MISSING_SECRET/);
     });
   } finally {
