@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
         ['intake requests', supabaseAdmin.from('intake_requests').delete().eq('organization_id', orgId).eq('lead_id', leadId)],
         ['agent memories', supabaseAdmin.from('agent_memories').delete().eq('organization_id', orgId).eq('lead_id', leadId)],
         ['SXIE customer memories', supabaseAdmin.from('sxie_memories').delete().eq('organization_id', orgId).eq('lead_id', leadId)],
-        ['knowledge graph customer node', supabaseAdmin.from('kg_entities').delete().eq('organization_id', orgId).eq('entity_type', 'customer').eq('canonical_id', leadId)],
+        ['knowledge graph customer node', supabaseAdmin.from('kg_entities').delete().eq('organization_id', orgId).eq('lead_id', leadId)],
         ['CRM activities', supabaseAdmin.from('crm_activities').delete().eq('organization_id', orgId).eq('lead_id', leadId)],
         ['conversations', supabaseAdmin.from('conversations').delete().eq('organization_id', orgId).eq('lead_id', leadId)],
         ['order anonymization', supabaseAdmin.from('orders')

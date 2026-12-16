@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://starx-flow.runs-on.dev/schemas/sxie-v2-contracts.json",
+  "title": "StarX Intelligence Engine 2.0 Frozen Reference Contracts",
+  "type": "object",
+  "definitions": {
+    "MetaEnvelope": {
+      "type": "object",
+      "required": ["correlationId", "apiVersion", "timestamp"],
+      "properties": {
+        "correlationId": { "type": "string", "minLength": 8, "maxLength": 96 },
+        "apiVersion": { "const": "2.0" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      }
+    },
+    "ErrorEnvelope": {
+      "type": "object",
+      "required": ["error"],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": ["code", "message"],
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "UNAUTHORIZED",
+                "WORKSPACE_FORBIDDEN",
+                "INVALID_JSON",
+                "VALIDATION_ERROR",
+                "KNOWLEDGE_NOT_FOUND",
+                "CONFLICT_NOT_FOUND",
+                "PROPOSAL_NOT_FOUND",
+                "PLAN_NOT_FOUND",
+                "ACTION_NOT_FOUND",
+                "EVENT_NOT_FOUND",
+                "PUBLICATION_CONFLICT",
+                "IDEMPOTENCY_MISMATCH",
+                "EVENT_CANCEL_CONFLICT",
+                "KNOWLEDGE_UNAVAILABLE",
+                "SYNC_MUTATION_FAILED"
+              ]
+            },
+            "message": { "type": "string" }
+          }
+        }
+      }
+    },
+    "KnowledgeConflict": {
+      "type": "object",
+      "required": ["id", "organizationId", "factKey", "summary", "severity", "status", "createdAt"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "organizationId": { "type": "string", "format": "uuid" },
+        "factKey": { "type": "string" },
+        "docAId": { "type": ["string", "null"], "format": "uuid" },
+        "docBId": { "type": ["string", "null"], "format": "uuid" },
+        "summary": { "type": "string" },
+        "severity": { "enum": ["low", "medium", "high"] },
+        "status": { "enum": ["open", "under_review", "resolved", "dismissed", "rolled_back"] },
+        "authoritativeDocId": { "type": ["string", "null"], "format": "uuid" },
+        "authoritativeValue": { "type": ["string", "null"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "ActionExecution": {
+      "type": "object",
+      "required": ["id", "organizationId", "correlationId", "actionName", "riskTier", "idempotencyKey", "inputDigest", "status", "approvalStatus", "createdAt"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "organizationId": { "type": "string", "format": "uuid" },
+        "planId": { "type": ["string", "null"], "format": "uuid" },
+        "correlationId": { "type": "string" },
+        "actionName": { "type": "string" },
+        "riskTier": { "enum": ["read_only", "internal_write", "external_comm", "booking_mutation", "financial", "destructive"] },
+        "idempotencyKey": { "type": "string" },
+        "inputDigest": { "type": "string" },
+        "status": { "enum": ["pending", "awaiting_approval", "approved", "rejected", "succeeded", "failed", "uncertain"] },
+        "approvalStatus": { "enum": ["not_required", "pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "MobileSyncChange": {
+      "type": "object",
+      "required": ["seq", "entityType", "entityId", "op", "payloadDigest", "changedAt"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 1 },
+        "entityType": { "type": "string" },
+        "entityId": { "type": "string" },
+        "op": { "enum": ["upsert", "delete"] },
+        "payloadDigest": { "type": "string" },
+        "changedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

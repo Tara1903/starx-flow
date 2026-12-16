@@ -2,6 +2,7 @@ import { performance } from 'node:perf_hooks';
 import { PGlite } from '@electric-sql/pglite';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import assert from 'node:assert/strict';
 import { buildBudgetedContext } from '../src/lib/sxie/context/contextAssembler2';
 import type { HybridRetrievalResult } from '../src/lib/sxie/retrieval/hybridRetrievalEngine';
 
@@ -9,6 +10,21 @@ function percentile(sorted: number[], p: number): number {
   if (sorted.length === 0) return 0;
   const idx = Math.min(sorted.length - 1, Math.floor((p / 100) * sorted.length));
   return Math.round(sorted[idx] * 1000) / 1000;
+}
+
+function summarizeTimings(samples: number[]) {
+  const sorted = [...samples].sort((a, b) => a - b);
+  const sum = sorted.reduce((acc, v) => acc + v, 0);
+  const throughputQps = sum > 0 ? Math.round((sorted.length / (sum / 1000)) * 10) / 10 : 0;
+  return {
+    samples: sorted.length,
+    p50: percentile(sorted, 50),
+    p90: percentile(sorted, 90),
+    p95: percentile(sorted, 95),
+    p99: percentile(sorted, 99),
+    max: Math.round((sorted[sorted.length - 1] ?? 0) * 1000) / 1000,
+    throughputQps,
+  };
 }
 
 async function main() {
@@ -76,16 +92,16 @@ async function main() {
       '20261216163020_sxie_workspace_knowledge_publication.sql',
       '20261216163152_sxie_knowledge_outbox_projection.sql',
       '20261217010000_sxie_v2_complete_intelligence.sql',
+      '20261217020000_sxie_v2_search_tail_latency_opt.sql',
     ]) {
       await db.exec(await fs.readFile(path.join(process.cwd(), 'supabase/migrations', file), 'utf8'));
     }
 
-    await db.exec(`CREATE INDEX IF NOT EXISTS idx_bench_kc_fts ON public.knowledge_chunks USING GIN (to_tsvector('simple', coalesce(chunk_content, '')));`);
     await db.query(`INSERT INTO auth.users VALUES ($1)`, [userId]);
     await db.query(`INSERT INTO public.organizations VALUES ($1)`, [orgId]);
     await db.query(`INSERT INTO public.organization_members VALUES ($1, $2, 'owner')`, [orgId, userId]);
 
-    // Seed 9,600 synthetic chunks across 120 docs
+    // Seed exact equivalent 9,600 synthetic chunks across 120 docs
     await db.exec(`
       WITH docs AS (
         INSERT INTO public.knowledge_documents (organization_id, user_id, title, content, chunks_count, status, source_status, publication_audience)
@@ -100,30 +116,52 @@ async function main() {
           ELSE 'Operational reference block ' || d.title || ' item ' || c || ' consultation details.'
         END, 18
       FROM docs d, generate_series(0, 79) AS c;
+      ANALYZE public.knowledge_documents;
+      ANALYZE public.knowledge_chunks;
     `);
+
+    const queries = ['teeth whitening price', 'whitening laser 180', 'cancellation policy hours', 'consultation reference', 'package cost'];
+
+    // Measure separate cold first execution
+    const coldT0 = performance.now();
+    const coldStaff = await db.query<{ content: string }>(`SELECT content FROM public.sxie_search_workspace_knowledge($1, $2, 'teeth whitening price', 5)`, [orgId, userId]);
+    const coldStaffMs = Math.round((performance.now() - coldT0) * 1000) / 1000;
+    assert.ok(coldStaff.rows[0]?.content.includes('$180'), 'Selective target row must still match cleanly');
+
+    const coldCT0 = performance.now();
+    const coldCust = await db.query<{ content: string }>(`SELECT content FROM public.sxie_customer_grounded_knowledge($1, 'teeth whitening price', 5)`, [orgId]);
+    const coldCustomerMs = Math.round((performance.now() - coldCT0) * 1000) / 1000;
+    assert.ok(coldCust.rows[0]?.content.includes('$180'), 'Customer grounded target row must still match cleanly');
 
     const staffTimings: number[] = [];
     const customerTimings: number[] = [];
-    const queries = ['teeth whitening price', 'whitening laser 180', 'cancellation policy hours', 'consultation reference', 'package cost'];
+    const legacyTimings: number[] = [];
+    let errors = 0;
 
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 110; i++) {
       const q = queries[i % queries.length];
-      const t0 = performance.now();
-      await db.query(`SELECT * FROM public.sxie_search_workspace_knowledge($1, $2, $3, 5)`, [orgId, userId, q]);
-      const d1 = performance.now() - t0;
+      try {
+        const t0 = performance.now();
+        await db.query(`SELECT * FROM public.sxie_search_workspace_knowledge($1, $2, $3, 5)`, [orgId, userId, q]);
+        const d1 = performance.now() - t0;
 
-      const t1 = performance.now();
-      await db.query(`SELECT * FROM public.sxie_customer_grounded_knowledge($1, $2, 5)`, [orgId, q]);
-      const d2 = performance.now() - t1;
+        const t1 = performance.now();
+        await db.query(`SELECT * FROM public.sxie_customer_grounded_knowledge($1, $2, 5)`, [orgId, q]);
+        const d2 = performance.now() - t1;
 
-      if (i >= 10) {
-        staffTimings.push(d1);
-        customerTimings.push(d2);
+        const t2 = performance.now();
+        await db.query(`SELECT * FROM public.search_knowledge_chunks_fts($1, $2, $3, 5)`, [userId, orgId, q]);
+        const d3 = performance.now() - t2;
+
+        if (i >= 10) {
+          staffTimings.push(d1);
+          customerTimings.push(d2);
+          legacyTimings.push(d3);
+        }
+      } catch {
+        errors += 1;
       }
     }
-
-    staffTimings.sort((a, b) => a - b);
-    customerTimings.sort((a, b) => a - b);
 
     const syntheticRetrieval: HybridRetrievalResult = {
       contextText: 'Teeth Whitening costs $180 with 24 hours cancellation.',
@@ -166,20 +204,14 @@ async function main() {
       JSON.stringify({
         benchmark: 'PASS',
         syntheticChunks: 9600,
-        staffSearchMs: {
-          p50: percentile(staffTimings, 50),
-          p95: percentile(staffTimings, 95),
-          p99: percentile(staffTimings, 99),
-        },
-        customerGroundedSearchMs: {
-          p50: percentile(customerTimings, 50),
-          p95: percentile(customerTimings, 95),
-          p99: percentile(customerTimings, 99),
-        },
+        errorCount: errors,
+        coldStartMs: { staff: coldStaffMs, customer: coldCustomerMs },
+        staffSearch: summarizeTimings(staffTimings),
+        customerGroundedSearch: summarizeTimings(customerTimings),
+        legacySearch: summarizeTimings(legacyTimings),
         contextCompression: {
           phase0BaselineTokens: 2610,
           sxieV2AvgTokens: avgTokens,
-          reductionPct: Math.round(((2610 - avgTokens) / 2610) * 100),
           contextAssemblyAvgMs: ctxAvgMs,
         },
       })
