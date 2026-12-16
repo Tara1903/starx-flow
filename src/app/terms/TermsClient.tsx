@@ -97,6 +97,80 @@ export function TermsClient() {
                 .
               </p>
             </section>
+
+            <section id="credits" className="scroll-mt-28 pt-8 border-t border-[#0D4729]">
+              <h2 className="font-editorial text-2xl md:text-3xl font-bold text-white mb-4">9. Open-Source &amp; 3D Asset Attributions</h2>
+              <p className="text-base md:text-lg text-ink-secondary leading-relaxed font-normal mb-5">
+                StarX Flow incorporates curated public-domain and Creative Commons 3D geometry resources transformed into offline triangular particle coordinates and WebGL reflections:
+              </p>
+              <ul className="space-y-4 text-sm md:text-base text-ink-secondary leading-relaxed">
+                <li className="rounded-xl border border-[#145333] bg-[#041A0F]/60 p-4 space-y-1">
+                  <div className="font-medium text-white">
+                    <a
+                      href="https://sketchfab.com/3d-models/alien-neuron-network-core-9b1af8411cf94819af3c60fef1ab6c36"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-emerald-300 underline hover:text-emerald-200"
+                    >
+                      Alien neuron network core
+                    </a>{" "}
+                    by{" "}
+                    <a
+                      href="https://sketchfab.com/3dhdscan"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-emerald-300 underline hover:text-emerald-200"
+                    >
+                      3dhdscan
+                    </a>
+                  </div>
+                  <p className="text-xs md:text-sm text-ink-secondary">
+                    Licensed under{" "}
+                    <a
+                      href="https://creativecommons.org/licenses/by/4.0/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-emerald-400 underline"
+                    >
+                      Creative Commons Attribution 4.0 International (CC BY 4.0)
+                    </a>
+                    . Modified offline by normalizing around the biological soma center, stratifying surface samples across four structural neural layers and 11 interactive regions, and quantizing into triangular particle coordinates.
+                  </p>
+                </li>
+                <li className="rounded-xl border border-[#145333] bg-[#041A0F]/60 p-4 space-y-1">
+                  <div className="font-medium text-white">
+                    <a
+                      href="https://mint.gg/free-3d-models/anatomical-human-brain"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-emerald-300 underline hover:text-emerald-200"
+                    >
+                      Anatomical Human Brain
+                    </a>{" "}
+                    via mint.gg
+                  </div>
+                  <p className="text-xs md:text-sm text-ink-secondary">
+                    Licensed under Creative Commons CC0 1.0 Universal (Public Domain). Sampled offline into normalized triangular particle coordinates.
+                  </p>
+                </li>
+                <li className="rounded-xl border border-[#145333] bg-[#041A0F]/60 p-4 space-y-1">
+                  <div className="font-medium text-white">
+                    <a
+                      href="https://polyhaven.com/a/studio_small_02"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-emerald-300 underline hover:text-emerald-200"
+                    >
+                      Studio Small 02 HDRI
+                    </a>{" "}
+                    by Greg Zaal (Poly Haven)
+                  </div>
+                  <p className="text-xs md:text-sm text-ink-secondary">
+                    Licensed under Creative Commons CC0 1.0 Universal (Public Domain). Bundled locally as <span className="font-mono text-xs text-emerald-300">/env/studio_small_02_1k.hdr</span>.
+                  </p>
+                </li>
+              </ul>
+            </section>
           </div>
         </div>
       </div>

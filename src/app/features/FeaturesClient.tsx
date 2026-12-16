@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { PublicClosingBand, PublicHero } from "@/components/PublicStory";
+import { ProductEvidence } from "@/components/public/ProductEvidence";
 
 const featureGroups = [
   {
@@ -10,15 +11,15 @@ const featureGroups = [
       "Keep every conversation, contact profile, and follow-up sequence synchronized across your team.",
     items: [
       {
-        title: "Unified Inbox",
+        title: "Unified Inbox & Thread Intelligence",
         detail:
-          "Filter incoming conversations by channel, search customer threads, view AI-suggested drafts, and toggle human takeover with real-time presence.",
+          "Filter incoming Web Chat and verified Email threads (with Meta channels staged behind approval), generate AI conversation summaries and smart replies, and toggle human takeover instantly.",
         href: "/ai-customer-support",
       },
       {
-        title: "CRM & Deal Pipelines",
+        title: "CRM, Deduplication & Stale Leads",
         detail:
-          "Manage leads, deal stages, customer identities, and activity histories in one workspace-scoped database.",
+          "Manage leads, deal stages, duplicate contact merging, saved filters, and automatic stale lead detection in one workspace-scoped database.",
       },
       {
         title: "Lead Finder & Segmentation",
@@ -39,15 +40,15 @@ const featureGroups = [
       "Deploy specialized AI assistants backed by your business knowledge and inspectable workflow logic.",
     items: [
       {
-        title: "Autonomous AI Fleet",
+        title: "Autonomous AI Fleet & Personality",
         detail:
-          "Create role-specific AI workers with tailored prompts, strict tool permissions, and micro-cost/quota metering.",
+          "Select from 19 industry categories and 153 business types, tune formality and multilingual tone, enforce strict tool allowlists, and inspect AI Activity traces.",
         href: "/ai-agents",
       },
       {
-        title: "RAG Knowledge Base",
+        title: "Website Extraction & Gap Alerts",
         detail:
-          "Ingest service menus, pricing, and policy documents so AI answers stay grounded in your verified business facts.",
+          "Ingest service menus, policy documents, and public website pages into your knowledge base while logging uncovered customer questions as reviewable knowledge gaps.",
       },
       {
         title: "Isolated AI Playground",
@@ -55,9 +56,9 @@ const featureGroups = [
           "Test multi-turn customer scenarios and tool behavior in simulation mode without mutating live appointments or CRM rows.",
       },
       {
-        title: "Visual Workflow Engine",
+        title: "Industry Automation & Health",
         detail:
-          "Connect triggers, conditions, and actions for confirmations, reminders, and post-visit follow-up with durable queue recovery.",
+          "Deploy industry-tailored templates for confirmations, reminders, and failure recovery alongside integration health diagnostics and global command search.",
         href: "/business-workflow-automation",
       },
     ],
@@ -66,7 +67,7 @@ const featureGroups = [
     id: "operations",
     label: "Scheduling & Daily Operations",
     intro:
-      "Coordinate staff rosters, external calendars, digital intake waivers, orders, and internal tasks.",
+      "Coordinate staff rosters, external calendars, non-clinical intake checklists, orders, and internal tasks.",
     items: [
       {
         title: "Appointments & Calendar Sync",
@@ -75,9 +76,9 @@ const featureGroups = [
         href: "/integrations",
       },
       {
-        title: "Digital Waivers & Intake",
+        title: "Non-Clinical Intake & Forms",
         detail:
-          "Publish intake forms, issue private signing links, and store signed client responses securely encrypted.",
+          "Publish non-clinical arrival and preference forms, issue private tokenized links, and review submissions per workspace.",
       },
       {
         title: "Orders & Team Tasks",
@@ -99,6 +100,7 @@ export function FeaturesClient() {
     <div className="sx-surface-obsidian">
       <PublicHero
         section="Capabilities"
+        aside={<ProductEvidence capability="crm" />}
         align="center"
         title={
           <>

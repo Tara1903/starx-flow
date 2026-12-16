@@ -25,11 +25,11 @@ export function PublicHero({
   const isCentered = !aside && align === "center";
   return (
     <header
-      className="relative overflow-hidden border-b border-[#0D4729]/70 bg-[#010B06] pt-8 md:pt-28 lg:pt-32 pb-14 sm:pb-22"
+      className="commercial-editorial relative overflow-hidden border-b border-[rgba(165,232,207,0.14)] bg-[#050908] pt-8 md:pt-28 lg:pt-32 pb-14 sm:pb-22"
       data-optical-capture="box"
       style={{
         backgroundImage:
-          "radial-gradient(ellipse 68% 55% at 82% 15%, rgba(12, 58, 34, 0.48), transparent 72%), radial-gradient(ellipse 46% 40% at 10% 90%, rgba(7, 29, 19, 0.55), transparent 76%)",
+          "radial-gradient(ellipse 68% 55% at 82% 15%, rgba(25, 181, 131, 0.16), transparent 72%), radial-gradient(ellipse 46% 40% at 10% 90%, rgba(20, 35, 30, 0.65), transparent 76%)",
       }}
     >
       <div className="sx-wrap">
@@ -79,7 +79,7 @@ export function Directory({
   rows: readonly (readonly [string, string, string?])[];
 }) {
   return (
-    <div className="divide-y divide-[#0D4729] border-t border-b border-[#0D4729]">
+    <div className="divide-y divide-[rgba(165,232,207,0.12)] border-t border-b border-[rgba(165,232,207,0.12)]">
       {rows.map(([name, detail, href], idx) => (
         <div
           key={name}
@@ -87,10 +87,10 @@ export function Directory({
           data-optical-capture="box"
         >
           <div className="md:col-span-5 flex items-baseline gap-3">
-            <span className="font-mono text-xs text-[#4E9D77]" data-optical-capture="text">
+            <span className="sx-mono text-xs text-[#34D399]" data-optical-capture="text">
               0{idx + 1}
             </span>
-            <h3 className="text-lg font-medium text-[#FAFAFA] tracking-tight" data-optical-capture="text">
+            <h3 className="text-lg font-medium text-[#EFF8F3] tracking-tight" data-optical-capture="text">
               {href ? (
                 <Link
                   href={href}
@@ -125,7 +125,7 @@ export function Questions({
 }) {
   if (!faqs.length) return null;
   return (
-    <section className="py-16 sm:py-20 border-t border-[#0D4729]" data-optical-capture="box">
+    <section className="py-16 sm:py-20 border-t border-[rgba(165,232,207,0.12)]" data-optical-capture="box">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         <div className="lg:col-span-4 space-y-3">
           <div className="sx-eyebrow" data-optical-capture="text">
@@ -171,11 +171,11 @@ export function PublicClosingBand({
 }) {
   return (
     <section
-      className="py-20 sm:py-24 border-t border-[#0D4729] bg-[#02110A]"
+      className="py-20 sm:py-24 border-t border-[rgba(165,232,207,0.12)] bg-[#0B1511]"
       data-optical-capture="box"
       style={{
         backgroundImage:
-          "radial-gradient(ellipse 65% 75% at 50% 100%, rgba(12, 58, 34, 0.45), transparent 72%)",
+          "radial-gradient(ellipse 65% 75% at 50% 100%, rgba(25, 181, 131, 0.14), transparent 72%)",
       }}
     >
       <div className="sx-wrap flex flex-col lg:flex-row lg:items-center justify-between gap-8">

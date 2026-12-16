@@ -7,24 +7,24 @@ import { JsonLd, faqPageSchema, softwareApplicationSchema, webPageSchema } from 
 import { SEO_CONFIG, getCanonicalUrl } from "@/lib/seoConfig";
 
 export const metadata: Metadata = {
-  title: "Instagram DM AI Automation & Chatbot | StarX Flow",
+  title: "Instagram DM AI Automation & Chatbot Architecture | StarX Flow",
   description:
-    "Automate Instagram Direct Messages with conversational AI. StarX Flow qualifies inbound leads, answers product questions, and schedules appointments directly inside Instagram DMs.",
+    "Connect official Meta Instagram Graph API DM workflows (subject to Meta approval) to unify inquiries with Web Chat, verified Email, calendar booking, and human takeover.",
   alternates: {
     canonical: getCanonicalUrl("/instagram-ai-automation"),
   },
   openGraph: {
     siteName: SEO_CONFIG.siteName,
-    title: `Instagram DM AI Automation & Chatbot | ${SEO_CONFIG.siteName}`,
+    title: `Instagram DM AI Automation | ${SEO_CONFIG.siteName}`,
     description:
-      "Automate Instagram Direct Messages with conversational AI. Qualify inbound leads, answer product FAQs, and book appointments inside Instagram DMs.",
+      "Official Instagram DM workflow architecture for lead qualification and calendar booking (subject to Meta approval; Web Chat & Email live today).",
     url: getCanonicalUrl("/instagram-ai-automation"),
     images: [{ url: SEO_CONFIG.defaultOgImage, width: 1200, height: 630, alt: "Instagram DM AI Automation" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: `Instagram DM AI Automation & Chatbot | ${SEO_CONFIG.siteName}`,
-    description: "Automate Instagram Direct Messages with conversational AI. Qualify leads and book appointments 24/7.",
+    title: `Instagram DM AI Automation | ${SEO_CONFIG.siteName}`,
+    description: "Official Instagram DM workflow integrated with calendar sync and human takeover (subject to Meta approval).",
     images: [SEO_CONFIG.defaultOgImage],
   },
 };

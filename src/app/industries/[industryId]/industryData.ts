@@ -169,9 +169,9 @@ export const industryData: Record<string, IndustryData> = {
     ],
     platformGuarantees: [
       {
-        title: 'Zero Double-Booking Guarantee',
-        description: 'Two-way synchronization with Google Calendar and Microsoft Outlook ensures no appointment overlap.',
-        verificationMethod: 'Automated calendar lock with atomic slot reservation protocol.'
+        title: 'Conflict-Protected Slot Sync',
+        description: 'Two-way synchronization with Google Calendar and Microsoft Outlook checks availability to prevent overlapping appointments.',
+        verificationMethod: 'Automated calendar lock with PostgreSQL exclusion constraints.'
       },
       {
         title: 'Direct Client Ownership',
@@ -218,7 +218,7 @@ export const industryData: Record<string, IndustryData> = {
     aiSolutions: [
       {
         title: 'Stylist-Specific Calendar Scheduling',
-        description: 'Clients select preferred stylists, service types (balayage, cut, styling), and dates conversationally in seconds.'
+        description: 'Clients select preferred stylists, service types (balayage, cut, styling), and dates conversationally in real time.'
       },
       {
         title: 'Conversational Photo Consultation & Quoting',
@@ -412,19 +412,19 @@ export const industryData: Record<string, IndustryData> = {
       },
       {
         question: 'How does StarX Flow reduce clinic cancellations?',
-        answer: 'StarX Flow dispatches conversational WhatsApp reminders prior to visits with interactive 1-tap confirmation. Patients who need to reschedule can do so conversationally in seconds.'
+        answer: 'StarX Flow dispatches conversational booking reminders prior to visits via supported messaging channels with confirmation options so patients can reschedule without phone hold times.'
       }
     ],
     platformGuarantees: [
       {
-        title: 'Encrypted Patient Data Transport',
-        description: 'All patient intake submissions and messaging interactions operate through 256-bit SSL encryption.',
-        verificationMethod: 'TLS 1.3 encryption and official Meta enterprise security standards.'
+        title: 'Encrypted Data Transport',
+        description: 'All administrative intake submissions and messaging interactions operate through encrypted HTTPS and TLS transport.',
+        verificationMethod: 'TLS 1.3 encryption and signed channel webhook validation.'
       },
       {
-        title: 'Zero Double-Booking Guarantee',
-        description: 'Real-time multi-operatory calendar collision detection ensures clean provider schedules.',
-        verificationMethod: 'Two-way calendar API locking.'
+        title: 'Conflict-Protected Calendar Sync',
+        description: 'Real-time multi-operatory calendar collision detection checks provider calendars before booking confirmation.',
+        verificationMethod: 'Two-way calendar API locking and PostgreSQL exclusion constraints.'
       },
       {
         title: 'Staff Handoff Protocol',
@@ -453,9 +453,9 @@ export const industryData: Record<string, IndustryData> = {
         impact: 'First-time wellness clients seeking care often contact another clinic if their call goes to voicemail.'
       },
       {
-        title: 'Intake Forms Cutting Into Session Time',
-        description: 'Clients arrive and spend the first 10 minutes filling out paper health questionnaires, reducing actual therapy time.',
-        impact: 'Reduced treatment duration and client dissatisfaction during back-to-back appointment blocks.'
+        title: 'Scheduling Checklists Saving Lobby Time',
+        description: 'Clients often arrive and spend session minutes handling routine check-in details that could be confirmed in advance.',
+        impact: 'Reduced treatment duration and avoidable front-desk friction during back-to-back appointment blocks.'
       },
       {
         title: 'Unconfirmed Sessions and Late Cancellations',
@@ -469,8 +469,8 @@ export const industryData: Record<string, IndustryData> = {
         description: 'Clients browse available treatment modalities and book directly on your calendar via WhatsApp without telephone interruptions.'
       },
       {
-        title: 'Pre-Visit Instructions',
-        description: 'Automatically delivers health questionnaires and consent forms prior to the appointment so clients arrive ready for treatment.'
+        title: 'Pre-Visit Administrative Prep',
+        description: 'Shares arrival instructions and non-clinical scheduling preferences prior to the appointment so clients arrive ready for their session.'
       },
       {
         title: 'Multi-Practitioner Calendar Coordination',
@@ -494,13 +494,13 @@ export const industryData: Record<string, IndustryData> = {
         title: 'Schedule Synchronization & Confirmation',
         trigger: 'Client selects Wednesday afternoon with Therapist Sarah.',
         dialogue: 'AI: "Sarah has Wednesday at 3:00 PM or 4:30 PM open. Which works best?" -> Client: "3:00 PM." -> AI: "You are booked for Wednesday at 3:00 PM with Sarah!"',
-        outcome: 'Session written to Google Calendar; conflict check guarantees zero overlaps.'
+        outcome: 'Session written to Google Calendar; exclusion-guarded conflict check prevents overlapping slots.'
       },
       {
         step: 3,
-        title: 'Health Intake & Post-Visit Review',
+        title: 'Preparation & Post-Visit Follow-up',
         trigger: 'Automated workflow post-booking and post-visit.',
-        dialogue: 'AI: "Your booking is confirmed. Please contact the clinic for preparation instructions. We look forward to seeing you Wednesday!"',
+        dialogue: 'AI: "Your booking is confirmed. Please review your arrival instructions ahead of Wednesday."',
         outcome: 'Visit confirmed, followed by a post-visit message where configured.'
       }
     ],
@@ -532,7 +532,7 @@ export const industryData: Record<string, IndustryData> = {
       },
       {
         question: 'Does StarX Flow charge any commission on bookings?',
-        answer: 'Never. StarX Flow charges a flat monthly subscription ($29 to $99/mo) with zero per-booking fees, zero revenue cuts, and zero merchant commissions.'
+        answer: 'Never. StarX Flow offers a 7-day free trial and flat monthly subscriptions ($19 to $99/mo) with zero per-booking fees, zero revenue cuts, and zero merchant commissions.'
       },
       {
         question: 'Can clients reschedule their appointment directly through WhatsApp?',
@@ -1043,7 +1043,7 @@ export const industryData: Record<string, IndustryData> = {
         verificationMethod: 'Subject-to-calendar mapping logic.'
       },
       {
-        title: 'Zero Double-Booking Guarantee',
+        title: 'Conflict-Protected Slot Sync',
         description: 'Classroom and lesson slot availability is checked in real time against instructor calendars.',
         verificationMethod: 'Two-way calendar collision checking.'
       },
@@ -1114,7 +1114,7 @@ export const industryData: Record<string, IndustryData> = {
         step: 2,
         title: 'Slot Confirmation',
         trigger: 'Patient selects Wednesday morning.',
-        dialogue: 'AI: "Confirmed for Wednesday at 10:00 AM with Dr. Sarah. Tap here to complete your health history form: [Link]"',
+        dialogue: 'AI: "Confirmed for Wednesday at 10:00 AM with Dr. Sarah. Here are your clinic arrival details—please use our clinical check-in system if any medical history forms are required."',
         outcome: 'Booking written to the calendar and confirmed in the conversation.'
       }
     ],

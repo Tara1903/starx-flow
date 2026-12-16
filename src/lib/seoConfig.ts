@@ -11,7 +11,7 @@ const positioning =
 export const SEO_CONFIG = {
   siteName,
   siteUrl,
-  defaultTitle: `${siteName} | AI Business Operating System & WhatsApp Receptionist`,
+  defaultTitle: `${siteName} | AI Business Operating System`,
   defaultDescription: positioning,
   defaultOgImage: `${siteUrl}/og-image.png`,
   twitterHandle: "@starxflow",
@@ -38,7 +38,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   },
   "/": {
     title: SEO_CONFIG.defaultTitle,
-    description: `${positioning} Manage WhatsApp bookings, CRM, and workflows in one place.`,
+    description: `${positioning} Unify Web Chat, verified Email, industry-grounded AI workers (19 categories / 153 business types), two-way calendar sync, CRM, and human control.`,
   },
   "/product": {
     title: "Product",
@@ -86,13 +86,13 @@ export const PAGE_META: Record<string, PageMeta> = {
   "/resources/articles/gym-onboarding": {
     title: "How Gyms Can Automate Member Onboarding & Retention",
     description:
-      "Boutique gyms and wellness studios lose up to 40% of trial members in their first 30 days. Learn how automated WhatsApp check-ins and onboarding workflows double member retention.",
+      "How boutique gyms and wellness studios coordinate trial class bookings, pre-visit onboarding checklists, and trainer calendar follow-ups inside one workspace.",
     ogType: "article",
   },
   "/resources/articles/spa-no-shows": {
-    title: "Reducing Spa & Salon No-Shows via WhatsApp Chatbots",
+    title: "Reducing Spa & Salon No-Shows with Timely Confirmations",
     description:
-      "For high-end spas and salons, empty treatment slots destroy unit margins. Explore WhatsApp confirmation prompts, appointment reminders, and rescheduling workflows.",
+      "Explore appointment confirmation workflows, calendar buffer rules, and automated rescheduling prompts for spas and salons.",
     ogType: "article",
   },
   "/resources/articles/scaling-failures": {
@@ -116,7 +116,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   "/resources": {
     title: "Resources",
     description:
-      "Guides, playbooks, templates, and articles to help you automate your local service business with AI-powered WhatsApp booking and scheduling.",
+      "Guides, playbooks, templates, and architecture articles for unifying customer inquiries, grounded AI workers, calendar scheduling, and CRM.",
   },
   "/about": {
     title: "About",
@@ -134,24 +134,24 @@ export const PAGE_META: Record<string, PageMeta> = {
       "StarX Flow terms of service. Read the legal agreement governing your use of the StarX Flow platform and services.",
   },
   "/ai-automation": {
-    title: "AI Automation for Business | Autonomous Workflows",
+    title: "AI Automation for Business | Business Operating System",
     description:
-      "Deploy AI business automation in minutes. StarX Flow unifies 24/7 conversational AI, WhatsApp booking, Google Calendar sync, and operational workflows.",
+      "Configure grounded AI workflows across 19 categories and 153 business types, uniting Web Chat, verified Email, Google & Outlook Calendar sync, and CRM.",
   },
   "/whatsapp-ai-chatbot": {
-    title: "WhatsApp AI Chatbot & Booking Assistant",
+    title: "WhatsApp AI Chatbot & Booking Architecture",
     description:
-      "Turn your WhatsApp into an autonomous 24/7 front desk. Answer customer questions, check Google Calendar availability, and book appointments automatically.",
+      "Official Meta WhatsApp Business Cloud API integration synced with Google Calendar availability and human takeover—awaiting Meta App Review (Web Chat & Email live today).",
   },
   "/instagram-ai-automation": {
-    title: "Instagram DM AI Automation & Chatbot",
+    title: "Instagram DM AI Automation & Chatbot Architecture",
     description:
-      "Automate Instagram Direct Messages with conversational AI. StarX Flow qualifies inbound leads, answers product questions, and schedules appointments directly in DMs.",
+      "Official Instagram Messaging workflow integrated with workspace knowledge, calendar availability, and human takeover (subject to Meta approval).",
   },
   "/ai-customer-support": {
-    title: "AI Customer Support Software & Chatbots",
+    title: "AI Customer Support Software & Unified Inbox",
     description:
-      "Deliver instant 24/7 customer support across WhatsApp, Instagram, and Web. StarX Flow resolves routine inquiries automatically with RAG knowledge retrieval.",
+      "Unify Website Chat and verified Email today (Meta channels awaiting approval) with RAG knowledge retrieval, conversation summaries, smart replies, and human takeover.",
   },
   "/ai-agents": {
     title: "AI Agents for Business Automation | Autonomous Workforce",
@@ -226,8 +226,8 @@ export function getPageMeta(pathname: string): PageMeta {
       .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
       .join(" ");
     return {
-      title: `AI Receptionist for ${formatted}s`,
-      description: `Automate your ${formatted} bookings and client intake 24/7 on WhatsApp with StarX Flow.`,
+      title: `AI Receptionist for ${formatted}`,
+      description: `Coordinate ${formatted} inquiries, calendar availability checks, and CRM follow-ups across Web Chat and verified Email with StarX Flow (Meta channels subject to approval).`,
     };
   }
 

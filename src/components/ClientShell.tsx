@@ -9,6 +9,7 @@ import { useUIStore } from '../store/uiStore';
 import { useAuthStore, setupAuthListener } from '../store/authStore';
 import { ConsentBanner } from './ConsentBanner';
 import { Navbar } from './Navbar';
+import { NimbusSpectrumFooter } from './blueprint/NimbusSpectrumFooter';
 import { MobileFloatingNavigation } from './MobileFloatingNavigation';
 import { Footer } from './Footer';
 import { MobileAppDiscovery } from './MobileAppDiscovery';
@@ -17,6 +18,8 @@ import { PageTransition } from './ui/PageTransition';
 import { ToastViewport } from './ui/ToastViewport';
 import { CursorProvider } from '../cursor';
 import { OpticalGlassFilter } from './spatial/OpticalGlassFilter';
+import { DemoBusinessProvider } from './flagship/DemoBusinessContext';
+import { attachAdaptiveRootSync } from '@/lib/flagship/adaptiveExperience';
 
 const CommandCenter = dynamic(
   () => import('./CommandCenter').then((m) => m.CommandCenter),
@@ -48,12 +51,14 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     pathname.startsWith('/intake/') ||
     pathname.startsWith('/pay/') ||
     pathname === '/chat' ||
-    pathname === '/cursor-playground';
+    pathname === '/cursor-playground' ||
+    pathname === '/motion-prototype';
 
   const isPublicMarketing =
     !isOpticalStudio && !isInternalRoute && !isAuthRoute && !isStandaloneFlow;
   const showNavbar = isPublicMarketing || pathname === '/login' || pathname === '/signup';
   const showFooter = isPublicMarketing;
+  const DemoScope = isPublicMarketing ? DemoBusinessProvider : React.Fragment;
   const showInternalAmbient = !isOpticalStudio && !isPublicMarketing;
   const showInternalMobileNav =
     isInternalRoute && !isAuthRoute && !isOpticalStudio;
@@ -63,8 +68,6 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   const isDemoOpen = useUIStore((state) => state.isDemoOpen);
   const closeDemo = useUIStore((state) => state.closeDemo);
   const theme = useUIStore((state) => state.theme);
-  const loggedIn = useAuthStore((state) => state.isLoggedIn);
-  const authLoading = useAuthStore((state) => state.isLoading);
   const initSession = useAuthStore((state) => state.initSession);
 
   const [mounted, setMounted] = useState(false);
@@ -72,9 +75,15 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setMounted(true);
     initSession();
-    const cleanup = setupAuthListener();
-    return cleanup;
+    const cleanupAuth = setupAuthListener();
+    return () => {
+      cleanupAuth();
+    };
   }, [initSession]);
+
+  useEffect(() => {
+    if (isPublicMarketing) return attachAdaptiveRootSync();
+  }, [isPublicMarketing]);
 
   useEffect(() => {
     if (isPublicMarketing) {
@@ -92,7 +101,8 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     <MotionConfig reducedMotion="user">
       <MotionProvider>
         <CursorProvider>
-          <OpticalGlassFilter />
+          <DemoScope>
+            <OpticalGlassFilter />
           <a
             href="#main-content"
             className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[9999] focus:bg-emerald-500 focus:text-black focus:px-4 focus:py-2 focus:rounded-lg focus:font-bold"
@@ -101,7 +111,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
           </a>
           {showInternalAmbient && <AmbientEnvironment />}
           {mounted && <CommandCenter />}
-          {showNavbar && <Navbar enhanced={isPublicMarketing} />}
+          {isPublicMarketing ? <Navbar enhanced /> : showNavbar && <Navbar />}
           <main
             id="main-content"
             aria-label="Main content"
@@ -112,14 +122,18 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
                 : 'relative z-10 flex-1 flex flex-col'
             }
           >
-            <PageTransition
+            {pathname === '/' ? children : <PageTransition
               className="flex-1 flex flex-col"
               enhanced={isPublicMarketing}
             >
               {children}
-            </PageTransition>
+            </PageTransition>}
           </main>
-          {showFooter && <><Footer /><MobileAppDiscovery automatic={pathname === '/' && !loggedIn && !authLoading && !isSignupOpen && !isDemoOpen} /></>}
+          {isPublicMarketing ? (
+            <><NimbusSpectrumFooter /><MobileAppDiscovery automatic={false} /></>
+          ) : (
+            showFooter && <><Footer /><MobileAppDiscovery automatic={false} /></>
+          )}
           {showInternalMobileNav && <MobileFloatingNavigation />}
 
           {mounted && (
@@ -129,9 +143,10 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
                 {isDemoOpen && <DemoModal onClose={closeDemo} />}
               </AnimatePresence>
               <ToastViewport />
-              {isPublicMarketing && pathname !== '/' && <ConsentBanner />}
+              {isPublicMarketing && <ConsentBanner />}
             </>
           )}
+          </DemoScope>
         </CursorProvider>
       </MotionProvider>
     </MotionConfig>

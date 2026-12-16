@@ -1,0 +1,223 @@
+/* ============================================================================
+   STARX FLOW — PUBLIC BRAND SYSTEM TOKENS ("CHROMATIC SPATIAL INTELLIGENCE")
+   Strictly scoped to public marketing routes and shells (.sx-public-shell,
+   .sx-nav-scene, .bp-page, .bp-home, .bp-footer, #consent-banner).
+   Protected internal dashboards (/dashboard, /setup, /admin, /book, /intake, /pay,
+   auth routes) remain completely isolated.
+   ============================================================================ */
+
+.sx-public-shell,
+.sx-nav-scene,
+.bp-page,
+.bp-home,
+.bp-footer,
+#consent-banner {
+  /* Primary Brand Emerald Signature */
+  --sf-electric-emerald: #00f5a0;
+  --sf-emerald-deep: #176b50;
+  --sf-emerald: #34d399;
+  --sf-mint: #a5e8cf;
+
+  /* Dark Spatial Neutral Foundation */
+  --sf-void: #06070b;
+  --sf-forest: #0a0d14;
+  --sf-surface-base: #111520;
+  --sf-white: #f8fafc;
+  --sf-muted: #94a3b8;
+  --sf-border: rgba(248, 250, 252, 0.16);
+
+  /* Supporting Spectral Palette */
+  --sf-cyan: #67e8f9;
+  --sf-sky: #38bdf8;
+  --sf-royal: #6366f1;
+  --sf-indigo: #818cf8;
+  --sf-lavender: #a8b5f5;
+  --sf-lavender-soft: #d3c5e8;
+  --sf-violet: #c084fc;
+  --sf-magenta: #e879f9;
+  --sf-pink: #f472b6;
+  --sf-coral: #fb7185;
+  --sf-amber: #fbbf24;
+  --sf-champagne: #f2d6a0;
+  --sf-optical-white: #f8fafc;
+
+  /* Light Editorial Primitives */
+  --sf-paper: #fafafa;
+  --sf-paper-warm: #faf9f6;
+  --sf-paper-surface: #eef2f6;
+  --sf-ink-dark: #14231e;
+  --sf-ink-dark-muted: #4b5b53;
+  --sf-light-border: #d2dce0;
+  --sf-light-accent: #176b50;
+
+  /* Semantic role aliases (Dark default) */
+  --sf-bg-primary: var(--sf-void);
+  --sf-bg-secondary: var(--sf-forest);
+  --sf-surface: var(--sf-surface-base);
+  --sf-surface-elevated: #181d2b;
+  --sf-text-primary: var(--sf-white);
+  --sf-text-secondary: #cbd5e1;
+  --sf-text-muted: var(--sf-muted);
+  --sf-border-subtle: rgba(248, 250, 252, 0.12);
+  --sf-border-strong: rgba(248, 250, 252, 0.2);
+  --sf-accent: var(--sf-emerald);
+  --sf-accent-hover: #6ee7b7;
+  --sf-accent-deep: var(--sf-emerald-deep);
+  --sf-accent-ink: #050908;
+  --sf-focus-ring: var(--sf-mint);
+
+  /* Shared Optical Liquid Glass tokens (neutral high-transmission clarity) */
+  --sf-glass-tint: rgba(8, 10, 18, 0.62);
+  --sf-glass-highlight: rgba(248, 250, 252, 0.18);
+  --sf-glass-shadow: rgba(2, 4, 10, 0.64);
+  --sf-glass-transmission: 0.84;
+
+  /* Typography roles */
+  --sf-font-sans: var(--font-sx-sans), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --sf-font-serif: var(--font-sx-serif), Georgia, serif;
+  --sf-font-mono: var(--font-sx-mono), ui-monospace, SFMono-Regular, monospace;
+
+  /* Restrained commercial motion */
+  --sf-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sf-t-hover: 180ms;
+  --sf-t-select: 240ms;
+  --sf-t-content: 340ms;
+  --sf-t-drawer: 460ms;
+  --sf-t-reveal: 650ms;
+
+  font-family: var(--sf-font-sans);
+}
+
+/* Light editorial surface override for About, Industry Solutions, Integrations top, Security top & Footer card */
+.bp-page[data-surface="light"],
+.bp-page [data-surface="light"],
+.bp-footer[data-surface="light"],
+.sx-public-shell [data-surface="light"] {
+  --sf-bg-primary: var(--sf-paper);
+  --sf-bg-secondary: var(--sf-paper-warm);
+  --sf-surface: #ffffff;
+  --sf-surface-elevated: var(--sf-paper-surface);
+  --sf-text-primary: var(--sf-ink-dark);
+  --sf-text-secondary: #2d3b36;
+  --sf-text-muted: var(--sf-ink-dark-muted);
+  --sf-border-subtle: rgba(20, 35, 30, 0.1);
+  --sf-border-strong: var(--sf-light-border);
+  --sf-accent: var(--sf-light-accent);
+  --sf-accent-hover: #11533e;
+  --sf-accent-ink: var(--sf-white);
+  --sf-focus-ring: var(--sf-light-accent);
+  --sf-glass-tint: rgba(255, 255, 255, 0.72);
+  --sf-glass-highlight: rgba(20, 35, 30, 0.14);
+  --sf-glass-shadow: rgba(15, 23, 42, 0.12);
+}
+
+/* Context-aware Optical Navigation Light-Surface Mode */
+.sx-nav-scene[data-nav-surface="light"] .sx-nav-bar {
+  background: rgba(252, 252, 250, 0.84);
+  border-color: rgba(20, 35, 30, 0.14);
+  box-shadow:
+    0 14px 36px rgba(15, 23, 42, 0.11),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.sx-nav-scene[data-nav-surface="light"][data-optical-status="ready"] .sx-nav-bar {
+  background: rgba(255, 255, 255, 0.28);
+  border-color: rgba(20, 35, 30, 0.1);
+  box-shadow:
+    0 12px 32px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+.sx-nav-scene[data-nav-surface="light"] .sx-nav-brand,
+.sx-nav-scene[data-nav-surface="light"] .sx-nav-item,
+.sx-nav-scene[data-nav-surface="light"] .sx-nav-signin {
+  color: #14231e;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.65);
+}
+
+.sx-nav-scene[data-nav-surface="light"] .sx-nav-item:hover,
+.sx-nav-scene[data-nav-surface="light"] .sx-nav-item[aria-expanded="true"],
+.sx-nav-scene[data-nav-surface="light"] .sx-nav-item[aria-current="page"],
+.sx-nav-scene[data-nav-surface="light"] .sx-nav-signin:hover {
+  color: #176b50;
+}
+
+.sx-nav-scene[data-nav-surface="light"] .sx-nav-signin:hover {
+  background: rgba(20, 35, 30, 0.06);
+}
+
+.sx-nav-scene[data-nav-surface="light"] .sx-nav-cta {
+  background-color: #176b50;
+  color: #f8fafc;
+}
+
+.sx-nav-scene[data-nav-surface="light"] .sx-nav-cta:hover {
+  background-color: #14231e;
+}
+
+@media (max-width: 767px) {
+  .sx-nav-scene[data-nav-surface="light"] .sx-nav-mobile {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.68) 0%,
+      rgba(241, 244, 248, 0.84) 100%
+    );
+  }
+  .sx-nav-scene[data-nav-surface="light"] .sx-nav-mobile-btn {
+    color: #14231e;
+    text-shadow: none;
+  }
+  .sx-nav-scene[data-nav-surface="light"] .sx-nav-mobile-btn[aria-current="page"] {
+    color: #176b50;
+  }
+}
+
+/* Public focus-visible unity */
+.bp-home :is(a, button, input, select, textarea):focus-visible,
+.bp-page :is(a, button, input, select, textarea):focus-visible,
+.bp-footer :is(a, button, input):focus-visible {
+  outline: 2px solid var(--sf-focus-ring);
+  outline-offset: 3px;
+}
+
+/* Discrete synthetic demo pill label */
+.sf-demo-data-note {
+  font-family: var(--sf-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sf-text-muted);
+}
+
+/* Neutral crystal navigation drawer surface with emerald hover/accent cues */
+.sx-nav-scene .sx-nav-panel-surface {
+  background: rgba(9, 12, 20, 0.9);
+  border-color: rgba(248, 250, 252, 0.16);
+}
+
+/* Neutralize green overlay on mobile bottom pill when WebGL optical status is active */
+@media (max-width: 767px) {
+  .sx-nav-scene[data-nav-surface="dark"] .sx-nav-mobile {
+    background: linear-gradient(
+      180deg,
+      rgba(10, 13, 22, 0.36) 0%,
+      rgba(6, 7, 11, 0.56) 100%
+    );
+  }
+  .sx-nav-scene[data-nav-surface="dark"] .sx-nav-mobile-btn[aria-current="page"]::before {
+    background: rgba(16, 24, 34, 0.48);
+  }
+}
+
+/* Consistent Editorial Type Classes */
+.sf-type-serif {
+  font-family: var(--sf-font-serif);
+}
+
+.sf-type-mono {
+  font-family: var(--sf-font-mono);
+}
+
+.sf-type-sans {
+  font-family: var(--sf-font-sans);
+}

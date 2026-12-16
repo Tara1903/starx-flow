@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { getPageMeta, SEO_CONFIG } from '@/lib/seoConfig';
 import { JsonLd, organizationSchema, websiteSchema, softwareApplicationSchema } from '@/components/seo/SchemaMarkup';
-import { StarXFlowLanding } from '@/components/StarXFlowLanding';
+import { HomeBlueprint } from '@/components/blueprint/HomeBlueprint';
 
 export async function generateMetadata(): Promise<Metadata> {
   const pageMeta = getPageMeta('/');
@@ -42,6 +42,6 @@ export default function Home() {
     <JsonLd data={organizationSchema()} />
     <JsonLd data={websiteSchema()} />
     <JsonLd data={softwareApplicationSchema(true)} />
-    <StarXFlowLanding />
+    <HomeBlueprint />
   </>;
 }

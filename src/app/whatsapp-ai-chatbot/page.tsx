@@ -7,24 +7,24 @@ import { JsonLd, faqPageSchema, softwareApplicationSchema, webPageSchema } from 
 import { SEO_CONFIG, getCanonicalUrl } from "@/lib/seoConfig";
 
 export const metadata: Metadata = {
-  title: "WhatsApp AI Chatbot & 24/7 Booking Assistant | StarX Flow",
+  title: "WhatsApp AI Chatbot & Booking Architecture | StarX Flow",
   description:
-    "Turn your WhatsApp into an autonomous 24/7 front desk. Answer customer questions, check real-time Google Calendar availability, and book appointments in under 2 seconds.",
+    "Official WhatsApp Business Cloud API architecture for AI triage, voice-note transcription, and Google Calendar availability checks—awaiting Meta App Review (Web Chat & Email live today).",
   alternates: {
     canonical: getCanonicalUrl("/whatsapp-ai-chatbot"),
   },
   openGraph: {
     siteName: SEO_CONFIG.siteName,
-    title: `WhatsApp AI Chatbot & Booking Assistant | ${SEO_CONFIG.siteName}`,
+    title: `WhatsApp AI Chatbot & Booking Architecture | ${SEO_CONFIG.siteName}`,
     description:
-      "Turn your WhatsApp into an autonomous 24/7 front desk. Answer questions, check Google Calendar availability, and book appointments automatically.",
+      "Official WhatsApp Business Cloud API integration architecture synced with Google Calendar availability and human takeover (subject to Meta approval).",
     url: getCanonicalUrl("/whatsapp-ai-chatbot"),
     images: [{ url: SEO_CONFIG.defaultOgImage, width: 1200, height: 630, alt: "WhatsApp AI Chatbot" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: `WhatsApp AI Chatbot & Booking Assistant | ${SEO_CONFIG.siteName}`,
-    description: "Turn your WhatsApp into an autonomous 24/7 front desk with instant calendar booking.",
+    title: `WhatsApp AI Chatbot & Booking Architecture | ${SEO_CONFIG.siteName}`,
+    description: "Official WhatsApp Cloud API integration synced with Google Calendar (subject to Meta approval).",
     images: [SEO_CONFIG.defaultOgImage],
   },
 };

@@ -43,12 +43,12 @@ export function organizationSchema() {
     },
     knowsAbout: [
       "AI-powered Business Operating System",
-      "WhatsApp AI Automation",
-      "Instagram Lead Automation",
-      "Conversational AI Booking",
-      "Calendar Synchronization",
-      "CRM Lead Management",
-      "Global Service Business Automation",
+      "Unified Inbox (Web Chat & Business Email)",
+      "Industry-Specific AI Receptionist (19 Categories, 153 Business Types)",
+      "Conversational AI Booking & Conflict Protection",
+      "Two-Way Google Calendar & Outlook Sync",
+      "CRM Lead Management & Deduplication",
+      "Official Meta Cloud API Workflows (Pending Review)",
     ],
   };
 }
@@ -118,12 +118,12 @@ export function softwareApplicationSchema(includeOffers = false) {
       },
     }),
     featureList: [
-      "24/7 WhatsApp AI Receptionist",
-      "Two-Way Google Calendar & Microsoft Outlook Sync",
-      "Multi-Channel Ingestion (WhatsApp, Instagram, Web)",
-      "Customer Relationship Management (CRM)",
-      "Business Workflow Automation",
-      "Row Level Security (RLS) Tenant Data Isolation",
+      "Grounded AI Receptionist & Workforce (19 Industry Categories / 153 Business Types)",
+      "Two-Way Google Calendar & Configurable Microsoft Outlook Sync",
+      "Website Chat Widget & Verified Business Email (Meta Channels Subject to Approval)",
+      "Customer Relationship Management (CRM) with Duplicate Merge & Stale Lead Detection",
+      "Business Workflow Automation Templates & AI Playground Sandbox",
+      "Row Level Security (RLS) Tenant Data Isolation & Instant Human Takeover",
     ],
   };
 }
@@ -188,7 +188,7 @@ export function howToSchema(steps: Array<{ name: string; text: string }>) {
     "@context": "https://schema.org",
     "@type": "HowTo",
     name: `How to Automate Your Business with ${SEO_CONFIG.siteName}`,
-    description: "Set up your AI-powered WhatsApp receptionist and booking automation.",
+    description: "Configure your grounded AI receptionist, industry presets, calendar sync, and booking workflows.",
     step: steps.map((step, idx) => ({
       "@type": "HowToStep",
       position: idx + 1,

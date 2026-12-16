@@ -1,0 +1,97 @@
+/* StarX Flow — Intelligence in Motion Scoped Extensions
+   Applies strictly inside .sx-public-shell and .sx-footer. */
+
+.sx-public-shell section[id^="chapter-"] {
+  scroll-margin-top: var(--bp-nav-clear, 96px);
+}
+
+.sx-public-shell .sx-glass-card {
+  background: var(--sx-glass-fill);
+  border: 1px solid var(--pub-hairline);
+  border-radius: 20px;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow:
+    0 24px 64px rgba(5, 9, 8, 0.55),
+    inset 0 1px 0 rgba(165, 232, 207, 0.14);
+}
+
+.sx-public-shell .sx-chapter-index {
+  font-family: var(--font-sx-mono), var(--font-mono), monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sx-emerald-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-public-shell .sx-champagne-pill {
+  border: 1px solid rgba(242, 214, 160, 0.34);
+  background: rgba(242, 214, 160, 0.08);
+  color: var(--sx-champagne);
+}
+
+.sx-public-shell .sx-stage-frame {
+  position: relative;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid var(--pub-hairline);
+  background: radial-gradient(
+    ellipse 80% 60% at 50% 0%,
+    rgba(25, 181, 131, 0.12),
+    rgba(5, 9, 8, 0.96) 72%
+  );
+}
+
+/* Chapter 6 5x7 Block-Reveal Drawer Animation */
+@keyframes sxBlockRevealFade {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+.sx-block-tile-revealed {
+  animation: sxBlockRevealFade 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Oversized cropped typographic footer wordmark */
+.sx-footer-signature {
+  position: relative;
+  overflow: hidden;
+  padding-top: clamp(2rem, 5vw, 4rem);
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+  border-top: 1px solid var(--pub-hairline);
+}
+
+.sx-footer-signature-text {
+  font-family: var(--font-sx-sans), sans-serif;
+  font-weight: 600;
+  font-size: clamp(3.6rem, 15.5vw, 13.5rem);
+  line-height: 0.84;
+  letter-spacing: -0.045em;
+  color: transparent;
+  background: linear-gradient(
+    180deg,
+    rgba(165, 232, 207, 0.24) 0%,
+    rgba(25, 181, 131, 0.08) 68%,
+    rgba(5, 9, 8, 0) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  user-select: none;
+  pointer-events: none;
+  white-space: nowrap;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-block-tile-revealed {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}

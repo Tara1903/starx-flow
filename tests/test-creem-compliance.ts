@@ -112,13 +112,27 @@ async function run() {
 
   // 4. Unsupported Social Proof & Claims Removal
   const landingSrc = readRepo('src/components/StarXFlowLanding.tsx');
+  const blueprintHomepageSrc = [
+    readRepo('src/app/page.tsx'),
+    readRepo('src/components/blueprint/HomeBlueprint.tsx'),
+    readRepo('src/components/blueprint/HeroParticleBrain.tsx'),
+    readRepo('src/components/blueprint/NimbusSpectrumFooter.tsx'),
+  ].join('\n');
   check(
     'Homepage removes "Trusted by 3,000+ service businesses" and fake initials',
-    !landingSrc.includes('3,000+') && !landingSrc.includes('>SK<') && landingSrc.includes('Built for modern service businesses worldwide.')
+    !landingSrc.includes('3,000+') &&
+      !landingSrc.includes('>SK<') &&
+      !blueprintHomepageSrc.includes('3,000+') &&
+      !blueprintHomepageSrc.includes('>SK<') &&
+      blueprintHomepageSrc.includes('service businesses worldwide')
   );
   check(
     'Homepage & spatial scene remove unverified $48,590 & 30+ hours / 75% claims',
-    !landingSrc.includes('$48,590') && !landingSrc.includes('estimated 75%') && !readRepo('src/components/spatial/SpatialProblemScene.tsx').includes('$48,590')
+    !landingSrc.includes('$48,590') &&
+      !landingSrc.includes('estimated 75%') &&
+      !blueprintHomepageSrc.includes('$48,590') &&
+      !blueprintHomepageSrc.includes('estimated 75%') &&
+      !readRepo('src/components/spatial/SpatialProblemScene.tsx').includes('$48,590')
   );
   check(
     'Product, Resources, and AI Automation pages remove unverified thousands/10,000+ claims',
@@ -128,13 +142,18 @@ async function run() {
   );
   check(
     'Navigation and plans remove unverified SOC-2 / HIPAA compliance claims',
-    !readRepo('src/components/MobileFloatingNavigation.tsx').includes('SOC-2') &&
+    !readRepo('src/components/Navbar.tsx').includes('SOC-2') &&
+      !readRepo('src/components/MobileFloatingNavigation.tsx').includes('SOC-2') &&
       !readRepo('src/components/admin/AdminPlansView.tsx').includes('SOC2 & HIPAA')
   );
 
   // 5. Official Business Support Email Standardization & Email Delivery Config
   check('Canonical SUPPORT_EMAIL resolves to business.starxflow@gmail.com', SUPPORT_EMAIL === 'business.starxflow@gmail.com');
-  check('Footer does not reference support@starx-flow.runs-on.dev', !readRepo('src/components/Footer.tsx').includes('support@starx-flow.runs-on.dev'));
+  check(
+    'Footer does not reference support@starx-flow.runs-on.dev',
+    !readRepo('src/components/Footer.tsx').includes('support@starx-flow.runs-on.dev') &&
+      !readRepo('src/components/blueprint/NimbusSpectrumFooter.tsx').includes('support@starx-flow.runs-on.dev')
+  );
   check('Privacy & Security pages reference canonical SUPPORT_EMAIL', readRepo('src/app/privacy/PrivacyClient.tsx').includes('SUPPORT_EMAIL') && readRepo('src/app/security/SecurityClient.tsx').includes('Privacy Policy'));
   check('llms.txt includes business.starxflow@gmail.com and /terms', readRepo('public/llms.txt').includes('business.starxflow@gmail.com') && readRepo('public/llms.txt').includes('https://starx-flow.runs-on.dev/terms'));
 

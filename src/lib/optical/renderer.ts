@@ -151,6 +151,7 @@ export function mountOpticalRenderer(
 
   renderer.autoClear = false;
   renderer.info.autoReset = false;
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   let timer = gl.getExtension("EXT_disjoint_timer_query_webgl2") as TimerQuerySupport | null;
   const makeTarget = () => new WebGLRenderTarget(1, 1, {
     type: gl.getExtension("EXT_color_buffer_float") ? HalfFloatType : UnsignedByteType,

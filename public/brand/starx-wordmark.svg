@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 56" fill="none">
+  <defs>
+    <clipPath id="sx-wm-clip">
+      <path fill-rule="evenodd" d="M28 3 32.1 23.9 51 28 32.1 32.1 28 53 23.9 32.1 5 28 23.9 23.9Z M28 21.8 29.5 26.5 34.2 28 29.5 29.5 28 34.2 26.5 29.5 21.8 28 26.5 26.5Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#sx-wm-clip)">
+    <path fill="#34D399" d="M28 3 28 28 5 28 23.9 23.9Z"/>
+    <path fill="#19B583" d="M28 3 32.1 23.9 51 28 28 28Z"/>
+    <path fill="#147D5B" d="M51 28 32.1 32.1 28 53 28 28Z"/>
+    <path fill="#20C58E" d="M28 53 23.9 32.1 5 28 28 28Z"/>
+  </g>
+  <text x="64" y="37" fill="#EFF8F3" font-family="Inter Tight, system-ui, sans-serif" font-size="27" font-weight="500" letter-spacing="-0.025em">StarX Flow</text>
+</svg>

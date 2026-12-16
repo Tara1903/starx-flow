@@ -1,4 +1,136 @@
 {
+  "flagshipCinematicViewportCheckpoint": {
+    "state": "CINEMATIC_CORRECTION_PRODUCTION_RETEST_RUNNING",
+    "baselineBuild": "w-3Eq1pyVQ_z-wpd5ZEs9",
+    "founderViewport": "1280 × 665 CSS px at 1.5 device scale, reconstructed from the supplied screenshot",
+    "previewBuild": "SAsFcqtWFOR9K6RqaQpss",
+    "evidence": "docs/flagship-experience/cinematic-viewport",
+    "preview": "http://localhost:3100/",
+    "deployed": false
+  },
+  "flagshipPerformanceGateCheckpoint": {
+    "state": "PRODUCTION_RETESTED_PERFORMANCE_GATE_OPEN",
+    "baselineBuild": "DZUc1E2i8o-pZXDyppMVS",
+    "previewBuild": "w-3Eq1pyVQ_z-wpd5ZEs9",
+    "preview": "http://localhost:3100/",
+    "evidence": "docs/flagship-experience/performance-gate",
+    "receipt": "docs/flagship-experience/performance-gate/PERFORMANCE_RECEIPT.md",
+    "openFinding": "Compositor-only cold traversals delivered 28.6 to 30.0 FPS with gaps up to 240 ms on the tested Intel Iris Xe. Controlled repeated traversals improved, but neither acceptance target is consistent across cold runs.",
+    "deployed": false
+  },
+  "flagshipStabilizationCheckpoint": {
+    "date": "2026-12-16",
+    "state": "LOCAL_STABILIZATION_VERIFIED_WITH_OPEN_COLD_FIBRE_STALL",
+    "workspace": "C:/Web Apps/starx-flow-redesign",
+    "branch": "feat/external-site-redesign",
+    "preview": "http://localhost:3100/",
+    "baselineBuild": "KDaeePwx-bFpM1JHplhlC",
+    "firstPassBuild": "JPH3hJI5onfWLbZscZSg4",
+    "renderIsolationBuild": "MVtU80YNNtV_P0DwQVybL",
+    "benchmarkBuild": "o2tJQnw4gkUR97N-s4mtM",
+    "previewBuild": "DZUc1E2i8o-pZXDyppMVS",
+    "report": "docs/flagship-experience/stabilization/ENGINEERING_REPORT.md",
+    "desktopWalkthrough": "docs/flagship-experience/stabilization/after/flagship-desktop.mp4",
+    "mobileWalkthrough": "docs/flagship-experience/stabilization/after/viewport-recheck/flagship-mobile.mp4",
+    "openFinding": "First desktop Energy Fibres sweep recorded a 500 ms frame gap on the tested Intel Iris Xe after repeat-pass improvements.",
+    "progress": "docs/flagship-experience/stabilization/PROGRESS.md",
+    "recovery": "docs/flagship-experience/stabilization/RECOVERY.md",
+    "deployed": false
+  },
+  "flagshipCreativeFinishingCheckpoint": {
+    "date": "2026-12-15",
+    "state": "LOCAL_REVIEW_AVAILABLE_PERFORMANCE_SIGNOFF_OPEN",
+    "workspace": "C:/Web Apps/starx-flow-redesign",
+    "branch": "feat/external-site-redesign",
+    "preview": "http://localhost:3100/",
+    "buildId": "yxT4ettfnJCuMF0aVia5s",
+    "progress": "docs/flagship-experience/final-polish/PROGRESS.md",
+    "report": "docs/flagship-experience/final-polish/FINAL_REFINEMENT_REPORT.md",
+    "recordings": "docs/flagship-experience/final-polish/evidence/after/recordings.json",
+    "performance": "docs/flagship-experience/final-polish/evidence/after/performance.json",
+    "evidence": "docs/flagship-experience/final-polish/evidence",
+    "deployed": false
+  },
+  "flagshipExperienceCheckpoint": {
+    "date": "2026-12-15",
+    "state": "LIVING_OPERATING_SYSTEM_LOCAL_REVIEW_READY",
+    "workspace": "C:/Web Apps/starx-flow-redesign",
+    "branch": "feat/external-site-redesign",
+    "preview": "http://localhost:3100/",
+    "progress": "docs/flagship-experience/PROGRESS.md",
+    "recovery": "docs/flagship-experience/RECOVERY.md",
+    "verification": "docs/flagship-experience/VERIFICATION.md",
+    "evidence": "docs/flagship-experience/evidence",
+    "report": "docs/flagship-experience/FINAL_ENGINEERING_REPORT.md",
+    "buildId": "F8XIHSirvVNUfLQ2gJabR",
+    "deployed": false
+  },
+  "energyFibresCheckpoint": {
+    "date": "2026-12-13",
+    "state": "V3_GREEN_ENERGY_FIBRES_LOCAL_REVIEW",
+    "workspace": "C:/Web Apps/starx-flow-redesign",
+    "branch": "feat/external-site-redesign",
+    "preview": "http://127.0.0.1:3152/",
+    "browserReport": "docs/development/motion-v3/energy-fibres/browser-report.json",
+    "walkthroughReport": "docs/development/motion-v3/energy-fibres/walkthrough-report.json",
+    "recordings": [
+      "docs/development/motion-v3/energy-fibres/energy-fibres-desktop.mp4",
+      "docs/development/motion-v3/energy-fibres/energy-fibres-mobile.mp4"
+    ],
+    "evidence": "docs/development/motion-v3/energy-fibres",
+    "stageColor": "#020704",
+    "limitations": [
+      "Mobile was checked in Chromium touch emulation",
+      "Physical mobile and Safari were not verified"
+    ],
+    "deployed": false
+  },
+  "commercialMotionCheckpoint": {
+    "date": "2026-12-12",
+    "state": "V3_LOCAL_REVIEW_READY",
+    "workspace": "C:/Web Apps/starx-flow-redesign",
+    "branch": "feat/external-site-redesign",
+    "authorization": "Founder reviewed Motion V2 and approved integrating its engine into the commercial public website. Production deployment and merging into main remain unauthorized.",
+    "preview": "http://127.0.0.1:3152/",
+    "report": "docs/development/motion-v3/REVIEW_REPORT.md",
+    "evidence": "docs/development/motion-v3/evidence",
+    "recordings": [
+      "docs/development/motion-v3/evidence/motion-v3-desktop.mp4",
+      "docs/development/motion-v3/evidence/motion-v3-mobile.mp4"
+    ],
+    "selfAssessment": 8.04,
+    "limitations": [
+      "Mobile Lighthouse performance score 73",
+      "Physical Android and Safari testing pending",
+      "Warmed frame outlier near fragmentation",
+      "Founder artistic acceptance pending"
+    ],
+    "deployed": false
+  },
+  "motionResearchCheckpoint": {
+    "date": "2026-12-12",
+    "state": "LOCAL_MOTION_REVIEW_READY_OWNER_REVIEW_PENDING",
+    "workspace": "C:/Web Apps/starx-flow-redesign",
+    "branch": "feat/external-site-redesign",
+    "authorization": "Owner explicitly approved isolated Motion V2 execution with mandatory refinements; marketing integration, merge and deployment remain prohibited",
+    "approvalPhrase": "APPROVE MOTION V2 — START EXECUTION",
+    "plan": "IMPLEMENTATION_PLAN.md",
+    "handover": "CODEX_HANDOVER_STATE.md",
+    "evidence": "docs/development/motion-v2/evidence",
+    "preview": "http://127.0.0.1:3150/motion-prototype",
+    "recordings": [
+      "docs/development/motion-v2/evidence/motion-v2-desktop.mp4",
+      "docs/development/motion-v2/evidence/motion-v2-mobile.mp4"
+    ],
+    "limitations": [
+      "Energy Fibres original video/live site unavailable",
+      "21st.dev tools unavailable; private setup documented",
+      "Physical mobile, Safari/iOS, field INP and GPU memory unverified",
+      "Artistic 9.7 target not certified; personal owner motion review pending"
+    ],
+    "applicationSourceChangedByCodex": true,
+    "deployed": false
+  },
   "baselineCommit": "58cc08a1b3eb2739020fc93890b14347464fd611",
   "branch": "codex/road-to-production",
   "approvedProductScope": {
@@ -129,7 +261,18 @@
   },
   "productionDatabaseCheckpoint": {
     "date": "2026-12-02",
-    "migrationLedger": ["20261111203000", "20261202000001", "20261202000002", "20261202000003", "20261202000004", "20261202000005", "20261202000006", "20261202000007", "20261202100000", "20261202202000"],
+    "migrationLedger": [
+      "20261111203000",
+      "20261202000001",
+      "20261202000002",
+      "20261202000003",
+      "20261202000004",
+      "20261202000005",
+      "20261202000006",
+      "20261202000007",
+      "20261202100000",
+      "20261202202000"
+    ],
     "catalog": "Verified key production objects across all eight prior Antigravity batches and recorded them as baseline references with no SQL replay. Applied 20261202202000 in the same transaction. Verified service-role-only execution and enabled intake RLS with MCP. Counts of accounts, workspaces, appointments and subscriptions matched the backup.",
     "backup": "Fresh encrypted PostgreSQL archive verified by SHA-256, decode, and successful restore in matching Supabase Postgres with networking disabled. The retained archive and checksum stay in the private local recovery directory. Storage object inventory was empty."
   },
@@ -392,5 +535,22 @@
     "Guest chat counts admitted requests, including downstream failures. Other quota-bearing producers still need atomic enforcement and retry semantics.",
     "One unisolated CRM test attempted hosted CRUD using local environment entries and returned 500; its result is excluded from verified evidence. Subsequent CRM tests default to fixture-only."
   ],
-  "lastSuccessfulCheckpoint": "Consolidated production release candidate on codex/road-to-production: active Polar paths retired (410 /api/webhook/polar, SQL RPC revocations, CI & seed scripts updated, historical legacy_manual entitlements & invoices preserved), Creem established as sole subscription billing provider (fail-closed 503 while live keys await Creem KYC approval), compliance & Google Calendar fixes integrated. Production SQL batches (001, 002, 004-007, 20261202100000, 20261202110000; skipping already-applied 003), Vercel env cleanup/config, remote branch sync, and production promotion await explicit owner authorization."
+  "lastSuccessfulCheckpoint": "Consolidated production release candidate on codex/road-to-production: active Polar paths retired (410 /api/webhook/polar, SQL RPC revocations, CI & seed scripts updated, historical legacy_manual entitlements & invoices preserved), Creem established as sole subscription billing provider (fail-closed 503 while live keys await Creem KYC approval), compliance & Google Calendar fixes integrated. Production SQL batches (001, 002, 004-007, 20261202100000, 20261202110000; skipping already-applied 003), Vercel env cleanup/config, remote branch sync, and production promotion await explicit owner authorization.",
+  "commercialCheckoutCheckpoint": {
+    "date": "2026-12-06",
+    "productionCommit": "aa3812b",
+    "productionDeployment": "dpl_C3HyX6TVPrurV3Qkph8gAUv3zHw1",
+    "liveCatalog": "Eight base subscription and nineteen add-on products confirmed against Creem live metadata. Production subscription variable values remain masked.",
+    "status": "Local guard and usage fixes prepared. Hosted sessions, live payment-to-entitlement, portal and provider capacity remain unverified. Add-ons and Single Platform have implementation prerequisites.",
+    "report": "docs/development/COMMERCIAL-CHECKOUT-VERIFICATION.md"
+  },
+  "externalRedesignIntegrationCheckpoint": {
+    "date": "2026-12-16",
+    "state": "INTEGRATED_VERIFIED_READY_FOR_PUBLICATION",
+    "sourceWorktree": "C:/Web Apps/starx-flow-redesign",
+    "branch": "release/external-redesign-integration",
+    "backupRef": "backup/pre-integration-main",
+    "handover": "docs/dashboard-modernization/HANDOVER.md",
+    "docs": "docs/release/external-redesign-integration/"
+  }
 }

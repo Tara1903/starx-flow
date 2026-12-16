@@ -5,19 +5,19 @@ import { ARTICLES_DATABASE } from "./articles/[articleSlug]/articleData";
 
 const playbooks = [
   {
-    title: "24/7 AI Receptionist Setup Masterclass",
+    title: "AI Receptionist Setup Masterclass",
     href: "/resources/ai-receptionist",
-    cover: "/receptionist-cover.png",
+    cover: "/motion-v3/receptionist.webp",
     description:
-      "Interactive 4-chapter setup guide covering calendar connection, knowledge mapping, staff escalation rules, and pre-launch checks.",
+      "Interactive 4-chapter setup guide covering calendar connection, knowledge mapping across 153 business types, staff escalation rules, and Playground testing.",
     meta: "Interactive deck · 4 chapters",
   },
   {
     title: "WhatsApp Booking Templates & Playbook",
     href: "/resources/whatsapp-playbook",
-    cover: "/playbook-cover.png",
+    cover: "/motion-v3/calendar.webp",
     description:
-      "Copy-ready conversation flows, booking confirmation previews, and post-visit follow-up message templates.",
+      "Copy-ready conversation flows, booking confirmation previews, and post-visit follow-up message templates aligned with official Meta Cloud API rules (subject to Meta approval).",
     meta: "Interactive playbook · 4 templates",
   },
 ] as const;

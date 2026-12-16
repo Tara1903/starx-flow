@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Directory, PublicClosingBand, PublicHero, Questions } from "@/components/PublicStory";
-import { ProductWalkthrough } from "@/components/ProductWalkthrough";
+import { ProductEvidence } from "@/components/public/ProductEvidence";
 import { JsonLd, faqPageSchema, softwareApplicationSchema, webPageSchema } from "@/components/seo/SchemaMarkup";
 import { SEO_CONFIG, getCanonicalUrl } from "@/lib/seoConfig";
 
@@ -92,7 +92,7 @@ export default function AIAgentsPage() {
           </>
         }
         lead="Assign each AI worker clear instructions, grounded workspace knowledge, and strict tool permissions. Validate multi-turn behavior in the isolated Playground before going live."
-        aside={<ProductWalkthrough initial={1} />}
+        aside={<ProductEvidence capability="workforce" />}
       />
 
       <section className="py-16 sm:py-24 bg-[#02110A]" data-optical-capture="box">

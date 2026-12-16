@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <clipPath id="sx-prism-v2">
+      <path fill-rule="evenodd" d="M256 28 294 218 468 256 294 294 256 484 218 294 44 256 218 218Z M256 200 270 242 312 256 270 270 256 312 242 270 200 256 242 242Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#sx-prism-v2)">
+    <path fill="#34D399" d="M256 28 256 256 44 256 218 218Z"/>
+    <path fill="#19B583" d="M256 28 294 218 468 256 256 256Z"/>
+    <path fill="#147D5B" d="M468 256 294 294 256 484 256 256Z"/>
+    <path fill="#20C58E" d="M256 484 218 294 44 256 256 256Z"/>
+  </g>
+  <path stroke="#A5E8CF" stroke-opacity="0.45" stroke-width="2" d="M256 28 294 218 468 256 294 294 256 484 218 294 44 256 218 218Z"/>
+</svg>

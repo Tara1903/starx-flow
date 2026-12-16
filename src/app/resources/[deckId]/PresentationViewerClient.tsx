@@ -156,13 +156,13 @@ export function PresentationViewerClient() {
                 <div className="relative group rounded-2xl overflow-hidden border border-emerald-500/20 bg-black/40 p-2 shadow-2xl">
                   <div className="absolute inset-0 bg-emerald-500/5 blur-xl group-hover:bg-emerald-500/10 transition-all" />
                   <img
-                    src="/receptionist-cover.png"
-                    alt="AI Receptionist Cover"
+                    src="/motion-v3/receptionist.webp"
+                    alt="AI Receptionist conversation workspace synthetic demonstration"
                     className="w-full max-w-md h-auto rounded-xl object-cover border border-white/5 transition-transform duration-700 group-hover:scale-105"
                   />
                   <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-500/30 bg-black/85 text-[10px] font-bold text-emerald-400 backdrop-blur-md shadow-lg">
                     <Sparkles size={10} className="animate-pulse text-emerald-400" />
-                    LIVE DEMO INTERACTIVE
+                    SYNTHETIC PRODUCT PREVIEW
                   </div>
                 </div>
               </div>
@@ -343,7 +343,7 @@ export function PresentationViewerClient() {
                     <Sparkles size={24} className="text-emerald-400 mb-3" />
                     <h5 className="text-white font-bold text-base mb-2">Did You Know?</h5>
                     <p className="text-zinc-400 text-xs font-medium leading-relaxed mb-4">
-                      Merchants using the StarX Flow 4-step calendar checklist reduce onboarding setup timelines from several days to under 15 minutes.
+                      Merchants using the StarX Flow 4-step setup checklist streamline onboarding cleanly by mapping industry templates and testing calendar sync in advance.
                     </p>
                     <div className="p-3 bg-black/40 rounded-xl border border-white/5">
                       <span className="text-[10px] font-bold tracking-widest text-emerald-400 uppercase block mb-1">PRO-TIP</span>
@@ -369,8 +369,8 @@ export function PresentationViewerClient() {
                 <div className="relative group rounded-2xl overflow-hidden border border-emerald-500/20 bg-black/40 p-2 shadow-2xl">
                   <div className="absolute inset-0 bg-emerald-500/5 blur-xl group-hover:bg-emerald-500/10 transition-all" />
                   <img
-                    src="/playbook-cover.png"
-                    alt="WhatsApp Playbook Cover"
+                    src="/motion-v3/calendar.webp"
+                    alt="Calendar & Booking Sync Playbook Preview"
                     className="w-full max-w-md h-auto rounded-xl object-cover border border-white/5 transition-transform duration-700 group-hover:scale-105"
                   />
                   <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-500/30 bg-black/85 text-[10px] font-bold text-emerald-400 backdrop-blur-md shadow-lg">

@@ -2,14 +2,14 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Directory, PublicClosingBand, PublicHero, Questions } from "@/components/PublicStory";
-import { ProductWalkthrough } from "@/components/ProductWalkthrough";
+import { ProductEvidence } from "@/components/public/ProductEvidence";
 import { JsonLd, faqPageSchema, softwareApplicationSchema, webPageSchema } from "@/components/seo/SchemaMarkup";
 import { SEO_CONFIG, getCanonicalUrl } from "@/lib/seoConfig";
 
 export const metadata: Metadata = {
-  title: "AI Customer Support Software & Chatbots | StarX Flow",
+  title: "AI Customer Support Software & Unified Inbox | StarX Flow",
   description:
-    "Deliver instant 24/7 customer support across WhatsApp, Instagram, and Web. StarX Flow resolves routine inquiries automatically with RAG knowledge retrieval and human handoff.",
+    "Deliver grounded customer support across Website Chat and verified Email today (with WhatsApp & Instagram pending Meta approval), featuring AI thread summaries and 1-click human handoff.",
   alternates: {
     canonical: getCanonicalUrl("/ai-customer-support"),
   },
@@ -17,14 +17,14 @@ export const metadata: Metadata = {
     siteName: SEO_CONFIG.siteName,
     title: `AI Customer Support Software | ${SEO_CONFIG.siteName}`,
     description:
-      "Deliver instant 24/7 customer support across WhatsApp, Instagram, and Web. Grounded answers, calendar booking, and seamless human handoff.",
+      "Unify Website Chat and Business Email support with grounded workspace knowledge, AI summaries, smart reply drafts, and 1-click human takeover.",
     url: getCanonicalUrl("/ai-customer-support"),
     images: [{ url: SEO_CONFIG.defaultOgImage, width: 1200, height: 630, alt: "AI Customer Support Software" }],
   },
   twitter: {
     card: "summary_large_image",
     title: `AI Customer Support Software | ${SEO_CONFIG.siteName}`,
-    description: "Instant 24/7 customer support across WhatsApp, Instagram, and Web with flat pricing.",
+    description: "Unified customer support across Web Chat and Email (Meta pending) with human takeover.",
     images: [SEO_CONFIG.defaultOgImage],
   },
 };
@@ -92,7 +92,7 @@ export default function AICustomerSupportPage() {
           </>
         }
         lead="Receive inbound requests, inspect AI-suggested responses grounded in your policies, and hand threads to a teammate with a single click."
-        aside={<ProductWalkthrough initial={0} />}
+        aside={<ProductEvidence capability="inbox" />}
       />
 
       <section className="py-16 sm:py-24 bg-[#02110A]" data-optical-capture="box">

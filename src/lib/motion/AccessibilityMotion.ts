@@ -21,16 +21,6 @@ class AccessibilityMotionEngine {
     this.checkStatus();
 
     this.mediaQuery.addEventListener("change", this.checkStatus);
-
-    // Also check query param or stored preference
-    if (typeof window !== "undefined") {
-      const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.get("motion") === "off") {
-        this.isReduced = true;
-      }
-    }
-
-    this.syncRootAttribute();
   }
 
   private checkStatus = () => {
@@ -45,19 +35,9 @@ class AccessibilityMotionEngine {
     const nextState = systemPref || overridePref;
     if (this.isReduced !== nextState) {
       this.isReduced = nextState;
-      this.syncRootAttribute();
       this.listeners.forEach((l) => l(this.isReduced));
     }
   };
-
-  private syncRootAttribute() {
-    if (typeof document === "undefined") return;
-    if (this.isReduced) {
-      document.documentElement.setAttribute("data-reduced-motion", "true");
-    } else {
-      document.documentElement.removeAttribute("data-reduced-motion");
-    }
-  }
 
   public isReducedMotion(): boolean {
     return this.isReduced;

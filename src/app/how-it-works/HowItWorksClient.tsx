@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PublicClosingBand, PublicHero } from "@/components/PublicStory";
-import { ProductWalkthrough } from "@/components/ProductWalkthrough";
+import { ProductEvidence } from "@/components/public/ProductEvidence";
 import { EditorialReveal } from "@/components/PublicMotion";
 
 const stages = [
@@ -47,7 +47,7 @@ export function HowItWorksClient() {
           </>
         }
         lead="See how StarX Flow receives inbound messages, grounds AI workers in your business knowledge, checks live calendars, and hands control to your team."
-        aside={<ProductWalkthrough />}
+        aside={<ProductEvidence capability="appointments" />}
       />
 
       <section className="py-20 sm:py-28 bg-[#02110A]" data-optical-capture="box">

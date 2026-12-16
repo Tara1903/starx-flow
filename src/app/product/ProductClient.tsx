@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Bot, CalendarDays, GitBranch, Inbox, ShieldCheck, Users } from "lucide-react";
 import { PublicClosingBand, PublicHero } from "@/components/PublicStory";
-import { ProductWalkthrough } from "@/components/ProductWalkthrough";
+import { ProductEvidence } from "@/components/public/ProductEvidence";
 import { ArchitecturalRule, EditorialReveal } from "@/components/PublicMotion";
 
 const architecturePillars = [
@@ -12,8 +12,8 @@ const architecturePillars = [
     summary:
       "Consolidate incoming threads from Website Chat, Resend Email, and authorized Meta messaging channels into one workspace queue with live staff takeover.",
     capabilities: [
-      "Channel filtering & search across active customer conversations",
-      "AI reply drafts grounded in workspace knowledge documents",
+      "Channel filtering across Web Chat, verified Email, and Meta-pending queues",
+      "AI conversation summaries and policy-grounded smart reply drafts",
       "One-click pause of AI automation when a teammate steps in",
     ],
   },
@@ -22,11 +22,11 @@ const architecturePillars = [
     href: "/ai-agents",
     icon: Bot,
     summary:
-      "Configure specialized AI workers with bounded tool permissions, explicit escalation policies, and isolated Playground testing prior to deployment.",
+      "Configure specialized AI workers seeded across 19 industry categories and 153 business types, with personality controls, website extraction, gap detection, and Playground testing.",
     capabilities: [
-      "Grounded answers drawn directly from uploaded service menus and policies",
-      "Verified appointment booking and customer lookup permissions",
-      "Safe preview testing in AI Playground with detailed activity logs",
+      "Automatic multilingual responses calibrated to workspace policy rules",
+      "Verified appointment booking, gap alerts, and transparent AI activity logs",
+      "Safe preview testing in AI Playground without live customer messages",
     ],
   },
   {
@@ -34,10 +34,10 @@ const architecturePillars = [
     href: "/features#customers",
     icon: Users,
     summary:
-      "Connect every conversation to complete customer profiles, pipeline deal stages, segment filters, and consent-aware follow-up sequences.",
+      "Connect every conversation to deduplicated customer profiles, stale lead alerts, saved filters, pipeline stages, and consent-aware follow-up sequences.",
     capabilities: [
-      "Automatic customer profile matching across supported channels",
-      "Built-in Lead Finder discovery within your workspace plan",
+      "Duplicate contact detection and profile merging across channels",
+      "Stale lead detection, saved CRM filters, and built-in Lead Finder",
       "Opt-in sequence enrollment with automatic unsubscribe handling",
     ],
   },
@@ -49,7 +49,7 @@ const architecturePillars = [
       "Coordinate triggers, conditions, calendar bookings, digital intake forms, orders, and team tasks from one AI-powered Business Operating System.",
     capabilities: [
       "Two-way Google Calendar and Microsoft Outlook availability sync",
-      "Encrypted digital waivers and private tokenized intake links",
+      "Non-clinical digital intake checklists and private tokenized form links",
       "Service order tracking, team tasks, and workspace analytics",
     ],
   },
@@ -67,7 +67,7 @@ export function ProductClient() {
           </>
         }
         lead="StarX Flow bridges the gap between customer conversations and back-office execution. Explore how a single request moves across your inbox, AI workforce, CRM, and calendar."
-        aside={<ProductWalkthrough />}
+        aside={<ProductEvidence capability="takeover" />}
       />
 
       <section className="py-20 sm:py-28 bg-[#02110A] border-b border-[#0D4729]/70" data-optical-capture="box">

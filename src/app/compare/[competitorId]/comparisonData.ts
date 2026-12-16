@@ -46,18 +46,18 @@ export const comparisonData: Record<string, ComparisonData> = {
     intendedAudience: 'Mindbody targets large fitness chains, multi-location gym franchises, and wellness facilities needing full back-office ERP and hardware. StarX Flow targets boutique gyms, fitness studios, personal trainers, and wellness clinics wanting instant conversational booking and high speed-to-lead without marketplace fees.',
     supportedChannels: ['WhatsApp', 'Instagram DM', 'Email', 'Web Chat (StarX Flow)'] ,
     automationType: 'Conversational LLM Receptionist (StarX Flow) vs. Scheduled Automated SMS/Email Sequences (Mindbody)',
-    pricingModel: 'StarX Flow offers flat rates ($29–$99/mo) with zero booking commissions. Mindbody tiers start at $139–$169/mo (Starter) up to $499+/mo (Ultimate) plus merchant processing fees and marketplace commission cuts.',
+    pricingModel: 'StarX Flow offers a 7-day free trial and flat tiers starting at $19/mo (Single Platform) and $29–$99/mo (multi-platform) with zero booking commissions. Mindbody tiers start at $139–$169/mo (Starter) up to $499+/mo (Ultimate) plus merchant processing fees and marketplace commission cuts.',
     verifiedSource: {
       url: 'https://www.mindbodyonline.com/business/pricing',
       label: 'Mindbody Business Official Pricing',
       lastVerified: 'November 2026'
     },
     starxPros: [
-      'Clients book natively via WhatsApp in seconds without app downloads',
-      '24/7 AI Receptionist answers complex service FAQs and checks calendars',
-      'Flat monthly pricing ($29–$99/mo) with zero per-booking or merchant commission fees',
+      'Clients chat directly over Web Chat, Email, or (pending Meta review) WhatsApp without app downloads',
+      'AI Receptionist answers service FAQs from workspace knowledge and checks calendars',
+      'Flat monthly pricing ($19–$99/mo) with zero per-booking or merchant commission fees',
       'Direct Google Calendar and Outlook 365 real-time two-way synchronization',
-      'Fast 5-minute setup with zero staff training required',
+      'Guided workspace onboarding powered by 19 industry categories and 153 business types',
     ],
     competitorCons: [
       'Forces prospective gym members to download and register on the Mindbody consumer app',
@@ -111,7 +111,7 @@ export const comparisonData: Record<string, ComparisonData> = {
     intendedAudience: 'Vagaro is suited for solo booth renters and salon owners seeking affordable basic POS hardware and web form scheduling. StarX Flow is built for salons, barbershops, med spas, and private studios wanting hands-free 24/7 conversational booking on WhatsApp and Instagram.',
     supportedChannels: ['WhatsApp', 'Instagram DM', 'Email', 'Web Chat (StarX Flow)'],
     automationType: 'Conversational Generative AI (StarX Flow) vs. Scheduled Notification Reminders (Vagaro)',
-    pricingModel: 'StarX Flow starts at $29/mo flat. Vagaro starts at $30/mo for 1 staff member, adding $10/mo per extra staff member, plus paid add-ons for custom websites, forms, and automated text marketing.',
+    pricingModel: 'StarX Flow starts with a 7-day free trial and $19/mo Single Platform ($29–$99/mo multi-platform). Vagaro starts at $30/mo for 1 staff member, adding $10/mo per extra staff member, plus paid add-ons for custom websites, forms, and automated text marketing.',
     verifiedSource: {
       url: 'https://sales.vagaro.com/pricing',
       label: 'Vagaro Official Pricing Page',
@@ -170,7 +170,7 @@ export const comparisonData: Record<string, ComparisonData> = {
     intendedAudience: 'Calendly is ideal for B2B sales professionals, tech recruiters, and corporate teams scheduling Zoom calls. StarX Flow is designed for local service businesses (clinics, salons, gyms, contractors) whose customers communicate via WhatsApp and text messaging.',
     supportedChannels: ['WhatsApp', 'Instagram DM', 'Web Chat', 'Email (StarX Flow)'],
     automationType: 'Autonomous Conversational AI (StarX Flow) vs. Event-Triggered Email/SMS Notifications (Calendly)',
-    pricingModel: 'StarX Flow offers flat pricing ($29–$99/mo). Calendly offers a free tier (1 event type), Standard ($10/user/mo), Teams ($16/user/mo), and Enterprise plans.',
+    pricingModel: 'StarX Flow offers a 7-day free trial and flat pricing ($19–$99/mo). Calendly offers a free tier (1 event type), Standard ($10/user/mo), Teams ($16/user/mo), and Enterprise plans.',
     verifiedSource: {
       url: 'https://calendly.com/pricing',
       label: 'Calendly Official Pricing Page',
@@ -229,7 +229,7 @@ export const comparisonData: Record<string, ComparisonData> = {
     intendedAudience: 'ManyChat serves digital marketers, creators, and e-commerce brands driving promotional giveaways and sales funnels. StarX Flow serves appointment-driven service businesses (salons, clinics, gyms, real estate) needing intelligent front-desk operations.',
     supportedChannels: ['WhatsApp', 'Instagram DM', 'Email', 'Web Chat'],
     automationType: 'Generative AI Natural Language Reasoning (StarX Flow) vs. Visual Decision-Tree Rule Nodes (ManyChat)',
-    pricingModel: 'StarX Flow is flat-rate ($29–$99/mo). ManyChat offers a limited free tier (up to 1,000 contacts) and a Pro tier starting at $15/mo scaling with contact count, plus Meta WhatsApp conversation fees.',
+    pricingModel: 'StarX Flow is flat-rate ($19–$99/mo after a 7-day free trial). ManyChat offers a limited free tier (up to 1,000 contacts) and a Pro tier starting at $15/mo scaling with contact count, plus Meta WhatsApp conversation fees.',
     verifiedSource: {
       url: 'https://manychat.com/pricing',
       label: 'ManyChat Official Pricing Page',
@@ -288,7 +288,7 @@ export const comparisonData: Record<string, ComparisonData> = {
     intendedAudience: 'WATI is designed for growing customer support teams where multiple human agents manage WhatsApp conversations simultaneously. StarX Flow is built for local service owners who lack dedicated front-desk staff and need an AI to operate autonomously.',
     supportedChannels: ['WhatsApp, Instagram DM, Email, Web Chat (StarX Flow) vs. WhatsApp Only (WATI)'],
     automationType: 'Autonomous Generative AI Receptionist (StarX Flow) vs. Keyword-Triggered Routing & Human Handoff (WATI)',
-    pricingModel: 'StarX Flow starts at $29/mo flat. WATI starts at $49/mo (Growth) up to $299/mo (Business) plus per-seat charges ($12.99–$20/user/mo) and official Meta conversation rates.',
+    pricingModel: 'StarX Flow starts at $19/mo (Single Platform) and $29/mo (Starter) with a 7-day free trial. WATI starts at $49/mo (Growth) up to $299/mo (Business) plus per-seat charges ($12.99–$20/user/mo) and official Meta conversation rates.',
     verifiedSource: {
       url: 'https://www.wati.io/pricing/',
       label: 'WATI Official Pricing Page',
@@ -346,17 +346,17 @@ export const comparisonData: Record<string, ComparisonData> = {
     intendedAudience: 'Acuity serves independent consultants, coaches, and small clinics with Squarespace websites who want traditional self-service web form booking. StarX Flow serves service businesses whose clients prefer texting on WhatsApp and Instagram rather than navigating web forms.',
     supportedChannels: ['WhatsApp, Instagram DM, Email, Web Chat (StarX Flow) vs. Webpage / Squarespace Embed (Acuity)'],
     automationType: 'Conversational Generative AI (StarX Flow) vs. Form-Triggered Email/SMS Notifications (Acuity)',
-    pricingModel: 'StarX Flow offers flat rates ($29–$99/mo). Acuity Scheduling tiers are Emerging ($16/mo), Growing ($27/mo), and Powerhouse ($49/mo).',
+    pricingModel: 'StarX Flow offers a 7-day free trial and flat rates ($19–$99/mo). Acuity Scheduling tiers are Emerging ($16/mo), Growing ($27/mo), and Powerhouse ($49/mo).',
     verifiedSource: {
       url: 'https://acuityscheduling.com/pricing.php',
       label: 'Acuity Scheduling Official Pricing',
       lastVerified: 'November 2026'
     },
     starxPros: [
-      'Clients book conversationally in natural language on WhatsApp without visiting external websites',
-      '24/7 AI answers service questions, explains prep requirements, and quotes pricing',
-      'Two-way calendar sync guarantees zero double bookings on Google Calendar and Outlook',
-      'Automated appointment reminders delivered on WhatsApp',
+      'Clients book conversationally over Web Chat or approved messaging channels without navigating external forms',
+      'AI answers service questions, explains prep requirements, and quotes pricing from workspace knowledge',
+      'Two-way calendar sync with PostgreSQL exclusion locks helps prevent overlapping bookings on Google Calendar and Outlook',
+      'Automated booking follow-ups delivered across supported workspace channels',
       'Flat monthly subscription with no hidden booking commissions'
     ],
     competitorCons: [
@@ -386,7 +386,7 @@ export const comparisonData: Record<string, ComparisonData> = {
     faqs: [
       {
         question: 'How does conversational WhatsApp booking compare to Acuity web forms?',
-        answer: 'Acuity requires a client to open a web browser, tap through service categories, inspect a calendar grid, and fill out text fields. StarX Flow allows the client to text "Can I book a massage Wednesday afternoon?" and confirms the appointment in seconds in the same chat.'
+        answer: 'Acuity requires a client to open a web browser, tap through service categories, inspect a calendar grid, and fill out text fields. StarX Flow allows the client to ask conversationally in real time and confirm an available slot directly in the same thread.'
       },
       {
         question: 'Can StarX Flow collect intake forms like Acuity does?',
@@ -409,17 +409,17 @@ export const comparisonData: Record<string, ComparisonData> = {
     intendedAudience: 'Phorest targets established multi-chair salons and luxury day spas seeking comprehensive in-salon hardware and chemical inventory management. StarX Flow is built for independent salons, barbershops, med spas, and private studios wanting an AI receptionist that works on WhatsApp and Instagram without expensive contracts.',
     supportedChannels: ['WhatsApp, Instagram DM, Email, Web Chat (StarX Flow) vs. Branded Client App & SMS (Phorest)'],
     automationType: 'Conversational Generative AI (StarX Flow) vs. Triggered Marketing Sequences & SMS (Phorest)',
-    pricingModel: 'StarX Flow offers simple flat pricing ($29–$99/mo). Phorest requires custom sales quotes (typically $99 to $300+/mo) plus SMS bundles and card processing hardware fees.',
+    pricingModel: 'StarX Flow offers simple flat pricing ($19–$99/mo after a 7-day trial). Phorest requires custom sales quotes (typically $99 to $300+/mo) plus SMS bundles and card processing hardware fees.',
     verifiedSource: {
       url: 'https://www.phorest.com/pricing/',
       label: 'Phorest Official Pricing Information',
       lastVerified: 'November 2026'
     },
     starxPros: [
-      'Transparent flat pricing ($29–$99/mo) with zero annual hardware contracts',
-      '24/7 conversational booking directly inside WhatsApp and Instagram DMs',
-      'No complex salon software training required; live in 5 minutes',
-      'Automated Google review booster drives local search ranking without extra SMS fees',
+      'Transparent flat pricing ($19–$99/mo) with zero annual hardware contracts',
+      'Conversational booking across Web Chat, Email, and (subject to Meta approval) Instagram & WhatsApp',
+      'Prebuilt salon and beauty presets minimize manual setup with intuitive operator controls',
+      'Automated post-visit follow-ups without paid SMS bundles',
       'Compatible with existing Google Calendar and Microsoft Outlook Calendar setups'
     ],
     competitorCons: [
@@ -472,7 +472,7 @@ export const comparisonData: Record<string, ComparisonData> = {
     intendedAudience: 'Intercom is built for tech startups, SaaS companies, and digital platforms with dedicated support teams. StarX Flow is built for local service businesses (clinics, salons, gyms, contractors) that need automated calendar booking without expensive per-seat software fees.',
     supportedChannels: ['WhatsApp, Instagram DM, Messenger, Web Chat, Email (StarX Flow) vs. Web Chat, Email, WhatsApp, Mobile SDK (Intercom)'],
     automationType: 'Autonomous Local Booking Receptionist (StarX Flow) vs. Technical Knowledge Resolution Agent & Ticketing (Intercom Fin)',
-    pricingModel: 'StarX Flow offers flat rates ($29–$99/mo). Intercom starts at $39/seat/mo up to $139/seat/mo, plus $0.99 for every successful Fin AI resolution.',
+    pricingModel: 'StarX Flow offers flat rates ($19–$99/mo). Intercom starts at $39/seat/mo up to $139/seat/mo, plus $0.99 for every successful Fin AI resolution.',
     verifiedSource: {
       url: 'https://www.intercom.com/pricing',
       label: 'Intercom Official Pricing Page',
@@ -530,7 +530,7 @@ export const comparisonData: Record<string, ComparisonData> = {
     intendedAudience: 'Respond.io serves multinational enterprises and regional sales teams across Asia and Latin America. StarX Flow serves independent service businesses that want turnkey appointment automation without complex workflow engineering.',
     supportedChannels: ['WhatsApp, Instagram, Email, Web Chat (StarX Flow) vs. 10+ Global Channels including LINE, WeChat, Telegram, Viber (Respond.io)'],
     automationType: 'Autonomous Generative AI Receptionist (StarX Flow) vs. Workflow Rule Engine with AI Assist (Respond.io)',
-    pricingModel: 'StarX Flow starts at $29/mo flat. Respond.io starts at $79/mo (Team) up to $249/mo (Business) and custom enterprise pricing.',
+    pricingModel: 'StarX Flow starts at $19/mo (Single Platform) and $29/mo (Starter). Respond.io starts at $79/mo (Team) up to $249/mo (Business) and custom enterprise pricing.',
     verifiedSource: {
       url: 'https://respond.io/pricing',
       label: 'Respond.io Official Pricing Page',
@@ -539,9 +539,9 @@ export const comparisonData: Record<string, ComparisonData> = {
     starxPros: [
       'Turnkey appointment booking with native Google and Outlook calendar sync',
       'Affordable flat subscription with zero per-contact or enterprise add-on fees',
-      'Autonomous 24/7 front desk operation requiring zero human staff monitoring',
-      'Pre-configured for local service workflows (appointment booking, reminders, and follow-ups)',
-      'Up and running in 5 minutes with zero technical workflow programming'
+      'Automated front-desk coverage backed by one-click human operator pause',
+      'Pre-configured across 19 industry categories and 153 business types',
+      'Guided onboarding with zero visual flow programming'
     ],
     competitorCons: [
       'High starting cost ($79–$249/mo) and steep learning curve for local businesses',
@@ -588,14 +588,14 @@ export const comparisonData: Record<string, ComparisonData> = {
     intendedAudience: 'n8n is built for software engineers, DevOps specialists, and technical agencies. StarX Flow is built for non-technical salon, clinic, and gym owners who need an AI receptionist without writing code or managing servers.',
     supportedChannels: ['WhatsApp, Instagram, Email, Web Chat (Both, but n8n requires custom API setup)'],
     automationType: 'Autonomous Pre-Configured Front Desk (StarX Flow) vs. Visual Node Graph & Custom Code (n8n)',
-    pricingModel: 'StarX Flow is $29–$99/mo flat. n8n Community is free self-hosted; n8n Cloud starts at €20/mo (~$22/mo) up to €50/mo and enterprise tiers.',
+    pricingModel: 'StarX Flow is $19–$99/mo flat after a 7-day free trial. n8n Community is free self-hosted; n8n Cloud starts at €20/mo (~$22/mo) up to €50/mo and enterprise tiers.',
     verifiedSource: {
       url: 'https://n8n.io/pricing',
       label: 'n8n Official Pricing Page',
       lastVerified: 'November 2026'
     },
     starxPros: [
-      'Ready to use in 5 minutes with zero coding or server maintenance',
+      'Self-serve workspace onboarding with zero coding or server maintenance',
       'Pre-built conversational receptionist UX with calendar conflict detection',
       'Built-in customer CRM dashboard and messaging-native appointment booking',
       'Direct WhatsApp and Instagram connections without developer API keys',
@@ -627,7 +627,7 @@ export const comparisonData: Record<string, ComparisonData> = {
     faqs: [
       {
         question: 'Can I build an AI receptionist in n8n?',
-        answer: 'Yes, if you are an experienced developer. You would need to connect Meta Cloud API, OpenAI/Gemini, Google Calendar API, Supabase, and build conflict detection logic from scratch. StarX Flow gives you this entire capability pre-built in under 5 minutes.'
+        answer: 'Yes, if you are an experienced developer. You would need to connect Meta Cloud API, OpenAI/Gemini, Google Calendar API, Supabase, and build conflict detection logic from scratch. StarX Flow provides this entire workspace pre-built without engineering maintenance.'
       }
     ],
     verdict: 'If you are an engineer who loves building custom automated workflows, n8n is brilliant. But if you run a business and want a receptionist that works today without writing code, StarX Flow is the obvious choice.',
@@ -646,7 +646,7 @@ export const comparisonData: Record<string, ComparisonData> = {
     intendedAudience: 'Zapier serves digital marketers, operations managers, and businesses connecting disjointed SaaS applications. StarX Flow serves local service businesses that want a single, complete AI receptionist without piecing together multiple external apps.',
     supportedChannels: ['6,000+ SaaS apps connected via Zapier middleware'],
     automationType: 'Autonomous Conversational Receptionist (StarX Flow) vs. Trigger/Action Event Middleware (Zapier)',
-    pricingModel: 'StarX Flow offers flat rates ($29–$99/mo). Zapier offers a free tier (100 tasks/mo) and paid plans starting at $19.99/mo (750 tasks) scaling rapidly as task volume increases.',
+    pricingModel: 'StarX Flow offers flat rates ($19–$99/mo). Zapier offers a free tier (100 tasks/mo) and paid plans starting at $19.99/mo (750 tasks) scaling rapidly as task volume increases.',
     verifiedSource: {
       url: 'https://zapier.com/pricing',
       label: 'Zapier Official Pricing Page',
@@ -654,10 +654,10 @@ export const comparisonData: Record<string, ComparisonData> = {
     },
     starxPros: [
       'All-in-one platform: messaging, generative AI, calendar sync, and CRM are built in',
-      'Flat monthly subscription with no per-task or per-action overage fees',
+      'Flat monthly subscription with clear plan allowances',
       'Single point of accountability; zero multi-app failure points',
       'Natural conversational interface designed specifically for appointment booking',
-      'Instant 5-minute setup'
+      'Guided workspace setup with preloaded industry templates'
     ],
     competitorCons: [
       'Requires connecting multiple disparate tools (e.g. Twilio + OpenAI + Google Calendar + Zapier)',
@@ -703,7 +703,7 @@ export const comparisonData: Record<string, ComparisonData> = {
     intendedAudience: 'Make serves technical operations managers, automation agencies, and power users who need deep data transformation. StarX Flow serves non-technical service business owners who want an AI receptionist that works on day one.',
     supportedChannels: ['1,500+ native cloud app connectors and custom HTTP modules via Make'],
     automationType: 'Autonomous Pre-Trained AI Receptionist (StarX Flow) vs. Visual Dataflow Scenario Graph (Make)',
-    pricingModel: 'StarX Flow is $29–$99/mo flat. Make offers a free tier (1,000 ops) and paid plans starting at $9/mo (Core, 10k ops) up to $29/mo (Teams) and Enterprise.',
+    pricingModel: 'StarX Flow is $19–$99/mo flat. Make offers a free tier (1,000 ops) and paid plans starting at $9/mo (Core, 10k ops) up to $29/mo (Teams) and Enterprise.',
     verifiedSource: {
       url: 'https://www.make.com/en/pricing',
       label: 'Make Official Pricing Page',
@@ -741,7 +741,7 @@ export const comparisonData: Record<string, ComparisonData> = {
     faqs: [
       {
         question: 'Why not just build my own WhatsApp bot in Make?',
-        answer: 'You can, but building an AI bot in Make requires configuring WhatsApp Cloud webhooks, prompt management, context memory storage, Google Calendar collision logic, and error handlers. StarX Flow packages this entire infrastructure into an intuitive 5-minute setup.'
+        answer: 'You can, but building an AI bot in Make requires configuring WhatsApp Cloud webhooks, prompt management, context memory storage, Google Calendar collision logic, and error handlers. StarX Flow packages this infrastructure into a unified guided setup without manual scenario plumbing.'
       }
     ],
     verdict: 'Make is a remarkable visual data orchestration tool for developers. But for service business owners looking for a reliable AI receptionist that books appointments on WhatsApp, StarX Flow delivers immediate results without the engineering headache.',
@@ -760,7 +760,7 @@ export const comparisonData: Record<string, ComparisonData> = {
     intendedAudience: 'Langflow is for AI researchers, Python developers, and machine learning engineers experimenting with prompt engineering and RAG architectures. StarX Flow is for business owners who want an AI receptionist that manages real appointments today.',
     supportedChannels: ['Visual prototyping sandbox & REST API endpoints (Langflow)'],
     automationType: 'Autonomous Front-Desk Receptionist (StarX Flow) vs. Modular LangChain Component Graph (Langflow)',
-    pricingModel: 'StarX Flow is $29–$99/mo flat. Langflow is free open-source software (Apache 2.0 license).',
+    pricingModel: 'StarX Flow is $19–$99/mo flat with a 7-day free trial. Langflow is free open-source software (Apache 2.0 license).',
     verifiedSource: {
       url: 'https://github.com/langflow-ai/langflow',
       label: 'Langflow Open-Source Repository',

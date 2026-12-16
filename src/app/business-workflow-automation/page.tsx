@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Directory, PublicClosingBand, PublicHero, Questions } from "@/components/PublicStory";
+import { ProductEvidence } from "@/components/public/ProductEvidence";
 import { JsonLd, faqPageSchema, softwareApplicationSchema, webPageSchema } from "@/components/seo/SchemaMarkup";
 import { SEO_CONFIG, getCanonicalUrl } from "@/lib/seoConfig";
 
@@ -96,37 +97,11 @@ export default function BusinessWorkflowAutomationPage() {
           </>
         }
         lead="Configure trigger, condition, and action workflows across customer messages, bookings, CRM stages, and team tasks—with inspectable execution traces."
-        aside={
-          <div
-            className="rounded-2xl border border-[#1E623D]/70 bg-[#02110A] p-6 space-y-3"
-            data-optical-capture="box"
-          >
-            <p className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#34D399]" data-optical-capture="text">
-              Execution Sequence
-            </p>
-            {[
-              ["01 · Trigger", "Website chat initiated or appointment completed"],
-              ["02 · Condition", "Check customer segment & latest channel consent"],
-              ["03 · Action", "Send follow-up, update CRM stage, assign team task"],
-            ].map(([step, desc]) => (
-              <div
-                key={step}
-                className="rounded-xl border border-[#0D4729] bg-[#010B06] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                data-optical-capture="box"
-              >
-                <span className="font-mono text-xs text-[#D6F7E8]" data-optical-capture="text">
-                  {step}
-                </span>
-                <span className="text-xs text-[#A4C7B5]" data-optical-capture="text">
-                  {desc}
-                </span>
-              </div>
-            ))}
-          </div>
-        }
+        secondaryCta={{ href: "#workflow-sequence", label: "See an example" }}
+        aside={<ProductEvidence capability="automation" />}
       />
 
-      <section className="py-16 sm:py-24 bg-[#02110A]" data-optical-capture="box">
+      <section id="workflow-sequence" className="scroll-mt-24 py-16 sm:py-24 bg-[#02110A]" data-optical-capture="box">
         <div className="sx-wrap space-y-12">
           <h2 className="sx-display-md" data-optical-capture="text">
             Reliable trigger-to-action execution

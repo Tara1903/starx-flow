@@ -34,7 +34,7 @@ export function PromoVideoModal({
           <span>StarX Flow in Action</span>
         </span>
       }
-      subtitle="Autonomous WhatsApp, Instagram & real-time Calendar infrastructure (48s overview)"
+      subtitle="StarX Flow overview: Unified Inbox, Google Calendar sync & AI workflows (48s)"
     >
       <div className="p-4 sm:p-6 space-y-4">
         <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-canvas-alt border border-emerald-500/25 shadow-2xl">

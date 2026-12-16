@@ -54,7 +54,7 @@ export default function WhatsAppAutomation() {
             <span className="text-[#34D399]">WhatsApp.</span>
           </>
         }
-        lead="See how an authorized business coordinates an incoming messaging request across its Unified Inbox, CRM, and calendar."
+        lead="See how an authorized business coordinates an incoming messaging request across its Unified Inbox, CRM, and calendar (official Meta Cloud API access remains subject to Meta App Review; Web Chat and verified Email are available today)."
         aside={<ProductWalkthrough initial={4} />}
       />
 

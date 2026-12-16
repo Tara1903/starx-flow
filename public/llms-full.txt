@@ -10,33 +10,37 @@
 - **Market:** Global
 - **Official Website:** https://starx-flow.runs-on.dev
 - **Business & Support Email:** business.starxflow@gmail.com
-- **Companion Platforms:** Web Application (Next.js) & Android Companion (`com.starxflow.mobile`)
+- **Companion Platforms:** Web Application (Next.js) & Android Companion (`com.starxflow.mobile` APK via `/app`; Play Store & Apple App Store coming soon)
 - **Merchant of Record:** Creem
 
-## 2. Core Platform Capabilities
+## 2. Core Platform Capabilities & Intelligence Upgrades
 
-StarX Flow unifies customer messaging, AI front-desk automation, real-time appointment scheduling, CRM, and operational workflows into one workspace:
+StarX Flow unifies customer messaging, grounded AI front-desk automation, real-time appointment scheduling, CRM, and operational workflows into one workspace:
 
-- **AI Receptionist & Knowledge Base:** Uses uploaded business service menus, pricing tables, hours, and FAQs to answer inquiries across connected messaging channels with bounded tool execution, AI Playground testing, and instant human staff takeover.
-- **Unified Omnichannel Inbox:** Centralizes WhatsApp (Meta Cloud API v25.0), Instagram Direct Messages, Facebook Messenger, Email, and embeddable Website Chat into a workspace queue with conversation pause/resume controls.
-- **Appointment Scheduling & Two-Way Calendar Sync:** Real-time booking conflict checks backed by PostgreSQL exclusion constraints (`btree_gist`) alongside optional Google Calendar and Microsoft Outlook two-way sync.
-- **CRM, Pipelines, Tasks & Orders:** Automatic customer profile matching, lead qualification, deal stages, follow-up tasks, digital intake waivers (`/intake/[token]`), tokenized booking payments (`/pay/[token]`), and reputation recovery reminders.
+- **Universal Industry Registry (19 Categories / 153 Business Types):** Automatically seeds tailored AI knowledge recommendations, assistant guardrails, and starter workflow templates from structured business classification.
+- **Grounded AI Workforce, Personality Controls & Sandbox:** Configures tone/formality and automatic multilingual adaptation over Google Gemini (with NVIDIA NIM fallback inference), pulls public website pages into the knowledge base, surfaces unanswered knowledge gaps, logs every turn inside AI Activity transparency views, and provides an isolated AI Playground (`simulationOnly`).
+- **Unified Inbox & Operator Oversight:** Live today for Embeddable Website Chat (`/widget.js`) and verified DNS Business Email (Resend + Svix), alongside AI conversation summaries, smart reply suggestions, integration health diagnostics, global workspace command search, and instant 1-click AI pause / human takeover. Meta WhatsApp Business Cloud API (v25.0 + voice-note transcription), Instagram Direct, and Facebook Messenger remain staged pending Meta App Review approval.
+- **Appointment Scheduling & Two-Way Calendar Sync:** Real-time booking conflict checks backed by PostgreSQL exclusion constraints (`btree_gist`) alongside owner-verified Google Calendar two-way sync and configurable Microsoft Outlook OAuth sync.
+- **CRM, Deduplication, Tasks & Orders:** Automatic contact identity resolution, duplicate contact detection/merge, stale lead alerts, saved CRM filter views, targeted Lead Finder import, staff tasks, non-clinical intake checklists (clinical health PHI remains disabled pending DPIA), and order tracking.
+- **Excluded / Deferred Scope:** Direct SMS (Twilio), live PSTN telephony, physical POS registers, customer booking deposits, native iOS distribution, and unofficial WhatsApp Web/QR libraries (`Baileys`) are not part of active plans.
 
 ## 3. Verified Pricing & Free Trial
 
 Flat-rate monthly and annual USD subscriptions with zero per-booking commissions:
 
-- **7-Day Free Trial:** Evaluation access with 100 AI credits, 100 CRM contacts, 100 automation runs, and 100 MB storage across supported channels; no credit card required.
-- **Single Platform:** **$19/month** (or $190/year) — 1 chosen communication platform (WhatsApp, Instagram, Messenger, Email, or Web Chat), 2,000 monthly AI credits, 2,500 CRM contacts, 3 team members.
-- **Starter:** **$29/month** (or $290/year) — All 5 platforms, 4,000 monthly AI credits, 5,000 CRM contacts, 5 team members, full calendar sync.
-- **Growth:** **$59/month** (or $590/year) — All 5 platforms, 10,000 monthly AI credits, 25,000 CRM contacts, 15 team members, 3 workspaces, reputation recovery, and CRM sequences.
-- **Pro:** **$99/month** (or $990/year) — All 5 platforms, 20,000 monthly AI credits, 100,000 CRM contacts, 30 team members, 5 workspaces, custom reporting.
+- **7-Day Free Trial:** Evaluation access with fixed, non-renewable allowances (100 AI credits, 100 CRM contacts, 100 automation runs, and 100 MB storage; no credit card required).
+- **Single Platform:** **$19/month** (or $190/year) — 1 chosen communication platform (Website Chat Widget or verified Business Email currently available; Meta channels gated pending approval), 2,000 monthly AI credits, 2,500 CRM contacts, 3 team members.
+- **Starter:** **$29/month** (or $290/year) — Full multi-platform tier, 4,000 monthly AI credits, 5,000 CRM contacts, 5 team members, full calendar sync.
+- **Growth:** **$59/month** (or $590/year) — Full multi-platform tier, 10,000 monthly AI credits, 25,000 CRM contacts, 15 team members, 3 workspaces, reputation recovery, and CRM sequences.
+- **Pro:** **$99/month** (or $990/year) — Full multi-platform tier, 20,000 monthly AI credits, 100,000 CRM contacts, 30 team members, 5 workspaces, custom reporting.
+
+*Billing Note:* Live self-serve Creem checkout requires merchant live billing activation (`CREEM_LIVE_ENABLED`). Optional add-on capacity estimator on `/pricing` runs client-side simulation prior to authenticated workspace checkout.
 
 ## 4. Security, Privacy & Data Governance
 
 - **Tenant Isolation:** PostgreSQL Row Level Security (RLS) isolates workspace data per organization.
 - **Encryption:** TLS 1.3 transport encryption and AES-256-GCM at rest for OAuth tokens.
-- **Google API Limited Use Compliance:** Google Calendar access (`calendar.calendarlist.readonly`, `calendar.events`) is used solely for user-authorized double-booking prevention and appointment synchronization—never for advertising or generalized AI/ML model training. Disconnecting revokes tokens immediately via Google OAuth revocation.
+- **Google API Limited Use Compliance:** Google Calendar access (`calendar.calendarlist.readonly`, `calendar.events`) is used solely for user-authorized conflict prevention and appointment synchronization—never for advertising or generalized AI/ML model training. Disconnecting revokes tokens immediately via Google OAuth revocation.
 - **GDPR Data Rights:** Built-in workspace export (`/api/gdpr/export`), erasure (`/api/gdpr/delete`), and Meta data deletion callback (`/api/meta/data-deletion`).
 
 ## 5. Primary Public URLs
@@ -48,8 +52,10 @@ Flat-rate monthly and annual USD subscriptions with zero per-booking commissions
 - Pricing: https://starx-flow.runs-on.dev/pricing
 - How It Works: https://starx-flow.runs-on.dev/how-it-works
 - Integrations: https://starx-flow.runs-on.dev/integrations
+- Industry Playbooks: https://starx-flow.runs-on.dev/industries
 - Security & Privacy: https://starx-flow.runs-on.dev/security
-- Interactive Demo: https://starx-flow.runs-on.dev/demo
+- Tailored Demo Request: https://starx-flow.runs-on.dev/demo
+- Contact Page (`mailto:` draft prep): https://starx-flow.runs-on.dev/contact
 - Android App Showcase: https://starx-flow.runs-on.dev/app
 - Resources Hub: https://starx-flow.runs-on.dev/resources
 - Privacy Policy: https://starx-flow.runs-on.dev/privacy

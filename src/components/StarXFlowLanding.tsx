@@ -1,22 +1,35 @@
 "use client";
 
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRef, useState } from "react";
-import { motion, useScroll, useSpring, useTransform } from "motion/react";
+import dynamic from "next/dynamic";
 import {
   ArrowRight,
   ArrowUpRight,
+  CheckCircle2,
+  Hand,
+  Layers,
   Lock,
-  MessageSquare,
   ShieldCheck,
-  Smartphone,
+  Sparkles,
   Users,
 } from "lucide-react";
-import { ProductWalkthrough } from "./ProductWalkthrough";
-import { SpatialBusinessSequence } from "./SpatialBusinessSequence";
-import { ArchitecturalRule, EditorialReveal, MagneticAction, usePublicReducedMotion } from "./PublicMotion";
-import { MOTION_EASINGS, MOTION_SPRINGS } from "@/lib/motion/MotionConfig";
 import { CANONICAL_PLANS } from "@/lib/plans";
+import { StarXBrandMark } from "./public/StarXBrandMark";
+import { ArchitecturalRule, EditorialReveal, MagneticAction } from "./PublicMotion";
+
+const HeroFibreStage = dynamic(
+  () => import("./public/HeroFibreStage").then((m) => m.HeroFibreStage),
+  { ssr: false }
+);
+const DeviceStageShowcase = dynamic(
+  () => import("./public/DeviceStageShowcase").then((m) => m.DeviceStageShowcase),
+  { ssr: false }
+);
+const CurvedOpticalExplorer = dynamic(
+  () => import("./public/CurvedOpticalExplorer").then((m) => m.CurvedOpticalExplorer),
+  { ssr: false }
+);
 
 type EcosystemGroup = "All" | "Available" | "Meta Authorization" | "Calendars & Billing";
 
@@ -54,7 +67,7 @@ const ecosystemRows = [
     category: "Meta Messaging",
     group: "Meta Authorization" as const,
     status: "Subject to Meta approval",
-    detail: "Official Meta business messaging requiring workspace authorization and Meta approval.",
+    detail: "Official Meta business messaging requiring workspace authorization and Meta App Review.",
   },
   {
     name: "Subscriptions & Billing",
@@ -65,32 +78,87 @@ const ecosystemRows = [
   },
 ] as const;
 
+const fragmentationPoints = [
+  {
+    code: "F-01",
+    title: "Enquiries arrive scattered across inboxes",
+    detail: "Website questions, emails, and calendar requests split context across separate browser tabs.",
+  },
+  {
+    code: "F-02",
+    title: "Manual follow-ups drop outside hours",
+    detail: "Potential customers wait hours for basic opening-hour or pricing replies while staff are with clients.",
+  },
+  {
+    code: "F-03",
+    title: "Generic chatbots guess outside policy",
+    detail: "Unconstrained AI prompts risk inventing treatments, slots, or prices your business never approved.",
+  },
+] as const;
+
+const unificationPillars = [
+  {
+    code: "U-01",
+    title: "One Shared Thread Record",
+    detail: "Every Web Chat and Email interaction binds directly to a single workspace customer timeline.",
+  },
+  {
+    code: "U-02",
+    title: "Industry-Grounded Intelligence",
+    detail: "Universal industry presets pair with your uploaded docs, extracted website copy, and gap alerts.",
+  },
+  {
+    code: "U-03",
+    title: "Overlap-Free Calendar Execution",
+    detail: "Bookings check live Google Calendar and Outlook slots backed by PostgreSQL conflict constraints.",
+  },
+] as const;
+
+const industryPresets = [
+  {
+    vertical: "Dental & Medical Clinics",
+    href: "/industries/dental-clinics",
+    summary: "Patient booking triage, intake readiness, strict non-diagnostic safety boundaries.",
+  },
+  {
+    vertical: "Beauty & Salons",
+    href: "/industries/beauty-salons",
+    summary: "Service duration matching, stylist scheduling, and automated appointment reminders.",
+  },
+  {
+    vertical: "Gyms & Fitness Studios",
+    href: "/industries/gyms-fitness",
+    summary: "Trial session discovery, membership follow-ups, and coach calendar coordination.",
+  },
+  {
+    vertical: "Real Estate & Property",
+    href: "/industries/real-estate",
+    summary: "Property enquiry qualification, viewing slots, and CRM duplicate lead checks.",
+  },
+] as const;
+
 export function StarXFlowLanding() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const progressRef = useRef(0);
   const [ecoFilter, setEcoFilter] = useState<EcosystemGroup>("All");
-  const heroRef = useRef<HTMLElement>(null);
-  const mobileSectionRef = useRef<HTMLElement>(null);
-  const prefersReduced = usePublicReducedMotion();
 
-  // Hero scroll transition: gentle depth recede + subtle perspective pivot
-  const { scrollYProgress: heroScroll } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
-  });
-  const heroSmooth = useSpring(heroScroll, { stiffness: 140, damping: 24, mass: 0.7 });
-  const heroStageScale = useTransform(heroSmooth, [0, 1], [1, 0.965]);
-  const heroStageRotateX = useTransform(heroSmooth, [0, 1], [0, 2.8]);
-  const heroStageY = useTransform(heroSmooth, [0, 1], [0, 28]);
-  const heroGlowScale = useTransform(heroSmooth, [0, 1], [1, 1.12]);
-
-  // Mobile Companion scroll parallax (3D perspective device frame)
-  const { scrollYProgress: mobileScroll } = useScroll({
-    target: mobileSectionRef,
-    offset: ["start end", "end start"],
-  });
-  const mobileSmooth = useSpring(mobileScroll, { stiffness: 130, damping: 24, mass: 0.8 });
-  const phoneRotateY = useTransform(mobileSmooth, [0, 0.5, 1], [7, 0, -4]);
-  const phoneRotateX = useTransform(mobileSmooth, [0, 0.5, 1], [3, 0, -2]);
-  const phoneY = useTransform(mobileSmooth, [0, 1], [24, -18]);
+  // Passive scroll listener driving fixed HeroFibreStage smoothly (no React per-frame state)
+  useEffect(() => {
+    const updateScroll = () => {
+      const el = rootRef.current;
+      if (!el) return;
+      const total = Math.max(1, el.scrollHeight - window.innerHeight);
+      const s = Math.max(0, Math.min(1, window.scrollY / total));
+      progressRef.current = s;
+    };
+    updateScroll();
+    window.addEventListener("scroll", updateScroll, { passive: true });
+    window.addEventListener("resize", updateScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateScroll);
+      window.removeEventListener("resize", updateScroll);
+    };
+  }, []);
 
   const filteredEcosystem =
     ecoFilter === "All"
@@ -98,409 +166,452 @@ export function StarXFlowLanding() {
       : ecosystemRows.filter((row) => row.group === ecoFilter);
 
   return (
-    <div className="sx-surface-obsidian">
-      {/* 1. CINEMATIC PANORAMA HERO */}
-      <section
-        ref={heroRef}
-        className="relative overflow-hidden border-b border-[#0D4729]/70 pt-8 md:pt-28 lg:pt-32 pb-16 sm:pb-24 bg-[#010B06]"
-        data-optical-capture="box"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse 75% 45% at 50% 0%, rgba(12, 58, 34, 0.36), transparent 72%)",
-        }}
-      >
-        <div className="sx-wrap space-y-10 sm:space-y-14">
-          {/* Editorial Header: Immediately readable on first paint */}
-          <div className="max-w-3xl mx-auto text-center space-y-5 sm:space-y-6">
-            <div className="sx-eyebrow justify-center" data-optical-capture="text">
-              <span className="sx-eyebrow-rule" />
-              <span>AI Business Operating System</span>
-            </div>
+    <div ref={rootRef} className="relative overflow-x-clip">
+      {/* Persistent WebGL2 Optical Protagonist & Flowing Fibre Stage */}
+      <HeroFibreStage progressRef={progressRef} />
 
-            <h1 className="sx-display-xl" data-optical-capture="text">
-              The operating system
-              <span className="text-[#A4C7B5] block">
-                for customer operations.
-              </span>
-            </h1>
-
-            <p className="sx-lead mx-auto" data-optical-capture="text">
-              StarX Flow brings your shared inbox, AI workforce, CRM records,
-              live calendar scheduling, and workflow automation together inside
-              one dark-room Business OS.
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-3.5 pt-1">
-              <MagneticAction href="/signup" className="sx-cta-primary">
-                <span>Start 7-day free trial</span>
-                <ArrowUpRight size={16} />
-              </MagneticAction>
-              <MagneticAction href="/demo" strength="low" className="sx-cta-secondary">
-                <span>Book a demonstration</span>
-                <ArrowRight size={15} />
-              </MagneticAction>
-            </div>
-          </div>
-
-          {/* Spatial Emergence + Scroll-Linked Perspective Centerpiece */}
-          <div
-            className="relative max-w-[1140px] mx-auto"
-            style={{ perspective: "1400px" }}
-          >
-            <motion.div
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-x-8 -top-8 bottom-12 rounded-[36px] opacity-80"
-              style={{
-                background:
-                  "radial-gradient(ellipse 70% 55% at 50% 25%, rgba(16, 185, 129, 0.14), transparent 72%)",
-                scale: prefersReduced ? 1 : heroGlowScale,
-              }}
-            />
-            <motion.div
-              initial={prefersReduced ? false : { opacity: 0.9 }}
-              animate={{ opacity: 1 }}
-              transition={
-                prefersReduced
-                  ? { duration: 0 }
-                  : { duration: 0.55, ease: MOTION_EASINGS.premium }
-              }
-              style={
-                prefersReduced
-                  ? undefined
-                  : {
-                      scale: heroStageScale,
-                      rotateX: heroStageRotateX,
-                      y: heroStageY,
-                      transformOrigin: "50% 20%",
-                    }
-              }
-              className="relative"
-            >
-              <ProductWalkthrough wide />
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. SIGNATURE 7-STAGE 3D SCROLL-CONTROLLED BUSINESS OS SEQUENCE */}
-      <SpatialBusinessSequence />
-
-      {/* 3. CONNECTED ECOSYSTEM LEDGER */}
-      <section
-        className="py-20 sm:py-28 border-b border-[#0D4729]/70 bg-[#010B06]"
-        data-optical-capture="box"
-      >
-        <div className="sx-wrap space-y-12">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <EditorialReveal className="space-y-4 max-w-2xl">
-              <div className="sx-eyebrow" data-optical-capture="text">
-                <span className="sx-eyebrow-rule" />
-                <span>Connected Ecosystem</span>
+      <div className="relative z-10">
+        {/* CHAPTER 0: ARRIVAL — HERO */}
+        <section
+          id="chapter-arrival"
+          className="relative min-h-[92vh] flex items-end md:items-center pt-56 pb-24 sm:pt-36 sm:pb-28 border-b border-[rgba(165,232,207,0.12)]"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(5,9,8,0.12) 0%, rgba(5,9,8,0.72) 52%, rgba(5,9,8,0.88) 100%), linear-gradient(90deg, rgba(5,9,8,0.86) 0%, rgba(5,9,8,0.48) 46%, rgba(5,9,8,0.02) 100%)",
+          }}
+        >
+          <div className="sx-wrap">
+            <div className="max-w-2xl space-y-6">
+              <div className="inline-flex items-center gap-3">
+                <StarXBrandMark size={20} />
+                <span className="sx-chapter-index">
+                  00 / 07 · AI Business Operating System
+                </span>
               </div>
+
+              <h1 className="sx-display-xl" data-optical-capture="text">
+                Every customer conversation, guided into{" "}
+                <span className="sx-serif-italic font-normal">flow.</span>
+              </h1>
+
+              <p className="sx-lead" data-optical-capture="text">
+                StarX Flow brings your shared inbox, grounded AI workers, live
+                calendar booking, and CRM records together inside one
+                workspace-isolated Business Operating System.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                <MagneticAction href="/signup" className="sx-cta-primary">
+                  <span>Start 7-day free trial</span>
+                  <ArrowUpRight size={16} />
+                </MagneticAction>
+                <MagneticAction href="/demo" strength="low" className="sx-cta-secondary">
+                  <span>Book a demonstration</span>
+                  <ArrowRight size={15} />
+                </MagneticAction>
+              </div>
+
+              <div className="pt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#9CB3A8]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" aria-hidden="true" />
+                  Web Chat, Email &amp; Calendar live now
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#5F7A6E]" aria-hidden="true" />
+                  Meta channels pending Meta approval
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* CHAPTER 1: FRAGMENTATION */}
+        <section
+          id="chapter-fragmentation"
+          className="py-20 sm:py-28 border-b border-[rgba(165,232,207,0.12)]"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(5,9,8,0.82) 0%, rgba(11,21,17,0.72) 100%)",
+          }}
+        >
+          <div className="sx-wrap space-y-12">
+            <EditorialReveal className="max-w-2xl space-y-4">
+              <span className="sx-chapter-index block">01 / 07 · Fragmentation</span>
               <h2 className="sx-display-lg" data-optical-capture="text">
-                Channels, calendars, and billing{" "}
-                <span className="text-[#A4C7B5]">honestly mapped.</span>
+                Before unification, customer context scatters across every{" "}
+                <span className="sx-serif-italic">disconnected</span> tool.
               </h2>
-              <p className="sx-body" data-optical-capture="text">
-                Direct channels and calendar synchronization work immediately,
-                while Meta messaging channels remain gated on business
-                authorization and Meta App Review approval.
+              <p className="sx-body">
+                When enquiries, bookings, and policy docs live in separate
+                inboxes and spreadsheets, response speed drops and manual errors
+                multiply.
               </p>
             </EditorialReveal>
 
-            <div
-              className="flex flex-wrap gap-1.5"
-              role="tablist"
-              aria-label="Filter ecosystem integrations"
-            >
-              {(
-                [
-                  "All",
-                  "Available",
-                  "Meta Authorization",
-                  "Calendars & Billing",
-                ] as const
-              ).map((group) => {
-                const isSelected = ecoFilter === group;
-                return (
-                  <button
-                    key={group}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => setEcoFilter(group)}
-                    className={`relative px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
-                      isSelected
-                        ? "text-[#010B06]"
-                        : "bg-[#02110A] border border-[#0D4729] text-[#A4C7B5] hover:text-[#FAFAFA]"
-                    }`}
-                  >
-                    {isSelected && (
-                      <motion.span
-                        layoutId="eco-filter-pill"
-                        transition={MOTION_SPRINGS.navPill}
-                        className="absolute inset-0 rounded-full bg-[#D6F7E8]"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span className="relative z-10">{group}</span>
-                  </button>
-                );
-              })}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {fragmentationPoints.map((pt) => (
+                <article
+                  key={pt.code}
+                  className="sx-glass-card p-6 space-y-3"
+                >
+                  <span className="sx-mono text-xs text-[#5F7A6E]">{pt.code}</span>
+                  <h3 className="text-lg font-medium text-[#EFF8F3]">{pt.title}</h3>
+                  <p className="text-sm text-[#9CB3A8] leading-relaxed">{pt.detail}</p>
+                </article>
+              ))}
             </div>
           </div>
+        </section>
 
-          <div className="divide-y divide-[#0D4729] border-t border-b border-[#0D4729]">
-            {filteredEcosystem.map((row) => (
-              <div
-                key={row.name}
-                className="py-5 grid grid-cols-1 md:grid-cols-12 gap-3 items-baseline transition-colors hover:bg-[#02110A]/75 px-2 -mx-2 rounded-lg"
-                data-optical-capture="box"
-              >
-                <div className="md:col-span-4">
-                  <p
-                    className="text-base font-medium text-[#FAFAFA]"
-                    data-optical-capture="text"
-                  >
-                    {row.name}
+        {/* CHAPTER 2: UNIFICATION */}
+        <section
+          id="chapter-unification"
+          className="py-20 sm:py-28 border-b border-[rgba(165,232,207,0.12)]"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(5,9,8,0.68) 0%, rgba(11,21,17,0.84) 100%)",
+          }}
+        >
+          <div className="sx-wrap space-y-12">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <EditorialReveal className="max-w-2xl space-y-4">
+                <span className="sx-chapter-index block">02 / 07 · Unification</span>
+                <h2 className="sx-display-lg" data-optical-capture="text">
+                  One optical core linking inbox,{" "}
+                  <span className="sx-serif-italic">knowledge,</span> and schedule.
+                </h2>
+              </EditorialReveal>
+              <Link href="/product" className="sx-text-action shrink-0">
+                <span>Explore architecture overview</span>
+                <ArrowUpRight size={15} />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {unificationPillars.map((item) => (
+                <article
+                  key={item.code}
+                  className="sx-glass-card p-6 space-y-3 border-[rgba(25,181,131,0.28)]"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="sx-mono text-xs text-[#34D399]">{item.code}</span>
+                    <Sparkles size={16} className="text-[#34D399]" />
+                  </div>
+                  <h3 className="text-lg font-medium text-[#EFF8F3]">{item.title}</h3>
+                  <p className="text-sm text-[#9CB3A8] leading-relaxed">{item.detail}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* CHAPTER 3: REAL BUSINESS PROOF — DEVICE STAGE & ANDROID COMPANION */}
+        <section
+          id="chapter-system"
+          className="py-20 sm:py-28 border-b border-[rgba(165,232,207,0.12)] bg-[#050908]/95"
+        >
+          <div className="sx-wrap space-y-10">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <EditorialReveal className="max-w-2xl space-y-4">
+                <span className="sx-chapter-index block">03 / 07 · Inside StarX Flow</span>
+                <h2 className="sx-display-lg" data-optical-capture="text">
+                  Meet your customer operations{" "}
+                  <span className="sx-serif-italic">system.</span>
+                </h2>
+                <p className="sx-body">
+                  Switch between the four core operational surfaces below. Every
+                  view reflects actual StarX Flow workspace capabilities alongside
+                  the Android companion app.
+                </p>
+              </EditorialReveal>
+              <Link href="/features" className="sx-text-action shrink-0">
+                <span>Inspect all workspace capabilities</span>
+                <ArrowRight size={15} />
+              </Link>
+            </div>
+
+            <DeviceStageShowcase />
+          </div>
+        </section>
+
+        {/* CHAPTER 4: AUTOMATION & INDUSTRY DEPTH */}
+        <section
+          id="chapter-industries"
+          className="py-20 sm:py-28 border-b border-[rgba(165,232,207,0.12)]"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(11,21,17,0.88) 0%, rgba(5,9,8,0.88) 100%)",
+          }}
+        >
+          <div className="sx-wrap grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+            <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-5">
+              <span className="sx-chapter-index block">04 / 07 · Industry Intelligence</span>
+              <h2 className="sx-display-lg" data-optical-capture="text">
+                19 industry families,{" "}
+                <span className="sx-serif-italic">zero</span> blank prompts.
+              </h2>
+              <p className="sx-body">
+                Selecting your trade configures domain vocabulary, safety
+                guardrails, recommended knowledge checklists, and automation
+                blueprints automatically—while keeping custom business types
+                isolated to your workspace.
+              </p>
+              <div className="pt-2 flex flex-wrap gap-3">
+                <Link href="/business-workflow-automation" className="sx-cta-primary">
+                  <span>View workflow automations</span>
+                  <ArrowUpRight size={16} />
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {industryPresets.map((preset) => (
+                <Link
+                  key={preset.vertical}
+                  href={preset.href}
+                  className="sx-glass-card p-6 space-y-3 hover:border-[#34D399] transition-colors group"
+                >
+                  <div className="flex items-center justify-between">
+                    <Layers size={18} className="text-[#34D399]" />
+                    <ArrowUpRight
+                      size={16}
+                      className="text-[#9CB3A8] group-hover:text-[#34D399] transition-colors"
+                    />
+                  </div>
+                  <h3 className="text-lg font-medium text-[#EFF8F3]">
+                    {preset.vertical}
+                  </h3>
+                  <p className="text-sm text-[#9CB3A8] leading-relaxed">
+                    {preset.summary}
                   </p>
-                  <p
-                    className="text-[11px] font-mono text-[#4E9D77] mt-0.5"
-                    data-optical-capture="text"
-                  >
-                    {row.category}
-                  </p>
-                </div>
-                <div className="md:col-span-5">
-                  <p
-                    className="text-sm text-[#A4C7B5] leading-relaxed"
-                    data-optical-capture="text"
-                  >
-                    {row.detail}
-                  </p>
-                </div>
-                <div className="md:col-span-3 md:text-right">
-                  <span
-                    className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-mono border ${
-                      row.status === "Available" ||
-                      row.status === "Merchant of Record"
-                        ? "border-[#1E623D] bg-[#071D13] text-[#34D399]"
-                        : "border-[#4E9D77]/45 bg-[#042515] text-[#D6F7E8]"
-                    }`}
-                    data-optical-capture="text"
-                  >
-                    {row.status}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* CHAPTER 5: HUMAN CONTROL (#F2D6A0 CHAMPAGNE SHIFT) + CONNECTED ECOSYSTEM */}
+        <section
+          id="chapter-control"
+          className="py-20 sm:py-28 border-b border-[rgba(165,232,207,0.12)]"
+          style={{
+            background:
+              "radial-gradient(ellipse 68% 52% at 85% 22%, rgba(242,214,160,0.09), rgba(5,9,8,0.88) 72%)",
+          }}
+        >
+          <div className="sx-wrap space-y-16">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+              <div className="lg:col-span-6 space-y-5">
+                <span className="inline-flex items-center gap-2 sx-mono text-xs uppercase tracking-[0.14em] px-3 py-1 rounded-full sx-champagne-pill">
+                  <Hand size={13} />
+                  05 / 07 · Human Control &amp; Channel Honesty
+                </span>
+                <h2 className="sx-display-lg" data-optical-capture="text">
+                  Automation that steps back the{" "}
+                  <span className="sx-serif-italic text-[#F2D6A0]">instant</span>{" "}
+                  a person takes over.
+                </h2>
+                <p className="sx-body">
+                  Click Take Over inside any customer conversation to pause
+                  automated AI responses immediately, inspect summarized intent,
+                  and continue with full audit visibility.
+                </p>
+                <div className="flex flex-wrap gap-3 pt-1">
+                  <span className="sx-mono text-xs px-3 py-1.5 rounded-full sx-champagne-pill">
+                    Instant AI Pause on Handoff
+                  </span>
+                  <span className="sx-mono text-xs px-3 py-1.5 rounded-full border border-[rgba(165,232,207,0.2)] text-[#EFF8F3]">
+                    Conversation Summary + Smart Replies
                   </span>
                 </div>
               </div>
-            ))}
-          </div>
 
-          <div>
-            <Link href="/integrations" className="sx-text-action">
-              <span>Inspect the full integrations directory</span>
-              <ArrowRight size={15} />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. MOBILE COMPANION & FIELD OPERATIONS (3D Parallax Showcase) */}
-      <section
-        ref={mobileSectionRef}
-        className="py-20 sm:py-28 border-b border-[#0D4729]/70 bg-[#02110A]"
-        data-optical-capture="box"
-      >
-        <div className="sx-wrap grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          <EditorialReveal className="lg:col-span-6 space-y-6">
-            <div className="sx-eyebrow" data-optical-capture="text">
-              <span className="sx-eyebrow-rule" />
-              <span>Mobile Companion</span>
-            </div>
-            <h2 className="sx-display-lg" data-optical-capture="text">
-              Workspace continuity on Android.
-            </h2>
-            <p className="sx-body" data-optical-capture="text">
-              Review customer conversations, inspect appointments, update CRM
-              leads, and receive privacy-redacted notifications from the native
-              Android companion—backed by workspace-scoped offline sync.
-            </p>
-            <Link href="/app" className="sx-text-action"><span>Explore the mobile app</span><ArrowUpRight size={15} /></Link>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-[#0D4729]">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2 text-[#34D399]">
-                  <Smartphone size={15} />
-                  <p
-                    className="text-sm font-medium text-[#FAFAFA]"
-                    data-optical-capture="text"
-                  >
-                    Offline-ready mobile queue
-                  </p>
+              <div className="lg:col-span-6 sx-glass-card p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[rgba(165,232,207,0.12)]">
+                  <span className="sx-mono text-xs text-[#9CB3A8]">
+                    CHANNEL &amp; PARTNER AVAILABILITY
+                  </span>
+                  <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter ecosystem integrations">
+                    {(["All", "Available", "Meta Authorization", "Calendars & Billing"] as const).map((group) => {
+                      const active = ecoFilter === group;
+                      return (
+                        <button
+                          key={group}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setEcoFilter(group)}
+                          className={`sx-mono text-[11px] px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
+                            active
+                              ? "bg-[#EFF8F3] text-[#050908] font-semibold"
+                              : "bg-[#050908] border border-[rgba(165,232,207,0.16)] text-[#9CB3A8] hover:text-[#EFF8F3]"
+                          }`}
+                        >
+                          {group}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <p className="text-xs text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
-                  Pending updates sync cleanly with the selected workspace as
-                  soon as connectivity returns.
-                </p>
-              </div>
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2 text-[#34D399]">
-                  <MessageSquare size={15} />
-                  <p
-                    className="text-sm font-medium text-[#FAFAFA]"
-                    data-optical-capture="text"
-                  >
-                    Privacy-safe alerts
-                  </p>
+
+                <div className="divide-y divide-[rgba(165,232,207,0.1)]">
+                  {filteredEcosystem.map((row) => (
+                    <div
+                      key={row.name}
+                      className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    >
+                      <div>
+                        <div className="text-sm font-medium text-[#EFF8F3]">{row.name}</div>
+                        <div className="text-xs text-[#9CB3A8]">{row.detail}</div>
+                      </div>
+                      <span
+                        className={`sx-mono shrink-0 text-[11px] px-2.5 py-1 rounded-full border ${
+                          row.status === "Subject to Meta approval"
+                            ? "sx-champagne-pill"
+                            : "border-[rgba(25,181,131,0.34)] bg-[rgba(25,181,131,0.1)] text-[#34D399]"
+                        }`}
+                      >
+                        {row.status}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-                <p className="text-xs text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
-                  Push notifications protect sensitive intake details while
-                  keeping your team responsive.
-                </p>
               </div>
             </div>
-          </EditorialReveal>
-
-          <div
-            className="lg:col-span-6 flex justify-center"
-            style={{ perspective: "1100px" }}
-          >
-            <motion.figure
-              style={
-                prefersReduced
-                  ? undefined
-                  : {
-                      rotateY: phoneRotateY,
-                      rotateX: phoneRotateX,
-                      y: phoneY,
-                      transformStyle: "preserve-3d",
-                    }
-              }
-              className="relative p-3 rounded-[2rem] border border-[#1E623D]/75 bg-[#010B06] shadow-[0_32px_90px_rgba(1,11,6,0.94),inset_0_1px_0_rgba(214,247,232,0.14)] max-w-[280px]"
-              data-optical-capture="box"
-            >
-              <img
-                src="/android-sign-in.webp"
-                alt="StarX Flow native Android application sign-in screen"
-                width="320"
-                height="718"
-                loading="lazy"
-                className="rounded-[1.45rem] w-full h-auto block"
-                data-optical-capture="image"
-              />
-              <figcaption
-                className="mt-3 text-center text-[11px] font-mono text-[#A4C7B5]"
-                data-optical-capture="text"
-              >
-                StarX Flow Android · Workspace sign-in
-              </figcaption>
-            </motion.figure>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* 5. GOVERNANCE & PRICING ARCHITECTURE */}
-      <section
-        className="py-20 sm:py-28 border-b border-[#0D4729]/70 bg-[#010B06]"
-        data-optical-capture="box"
-      >
-        <div className="sx-wrap">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-            <EditorialReveal delay={0} className="space-y-3">
-              <ArchitecturalRule />
-              <div className="pt-3 space-y-3" data-optical-capture="box">
-                <ShieldCheck size={18} className="text-[#34D399]" />
-                <h3 className="text-lg font-medium text-[#FAFAFA]" data-optical-capture="text">
-                  Private workspace isolation
-                </h3>
-                <p className="text-sm text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
-                  Every business workspace keeps its customer threads, uploaded
-                  knowledge documents, schedules, and orders strictly separated by
-                  team permissions.
-                </p>
-                <Link href="/security" className="sx-text-action text-xs">
-                  <span>Read security overview</span>
-                  <ArrowUpRight size={14} />
-                </Link>
-              </div>
+        {/* CHAPTER 6: CURVED OPTICAL EXPLORER */}
+        <section
+          id="chapter-capabilities"
+          className="py-20 sm:py-28 border-b border-[rgba(165,232,207,0.12)] bg-[#050908]"
+        >
+          <div className="sx-wrap space-y-10">
+            <EditorialReveal className="max-w-2xl space-y-4">
+              <span className="sx-chapter-index block">06 / 07 · Connected Capabilities</span>
+              <h2 className="sx-display-lg" data-optical-capture="text">
+                Explore the complete{" "}
+                <span className="sx-serif-italic">optical</span> capability lens.
+              </h2>
+              <p className="sx-body">
+                Drag, use arrow keys, or select any capability tile to inspect
+                how StarX Flow connects messaging, knowledge, scheduling, and
+                security controls.
+              </p>
             </EditorialReveal>
 
-            <EditorialReveal delay={0.07} className="space-y-3">
-              <ArchitecturalRule />
-              <div className="pt-3 space-y-3" data-optical-capture="box">
-                <Lock size={18} className="text-[#34D399]" />
-                <h3 className="text-lg font-medium text-[#FAFAFA]" data-optical-capture="text">
-                  Encrypted intake &amp; GDPR
-                </h3>
-                <p className="text-sm text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
-                  Digital client intake forms encrypt submitted answers and
-                  include built-in GDPR export and deletion tools right inside
-                  Workspace Settings.
-                </p>
-                <Link href="/privacy" className="sx-text-action text-xs">
-                  <span>Review privacy policy</span>
-                  <ArrowUpRight size={14} />
-                </Link>
-              </div>
-            </EditorialReveal>
-
-            <EditorialReveal delay={0.14} className="space-y-3">
-              <ArchitecturalRule />
-              <div className="pt-3 space-y-3" data-optical-capture="box">
-                <Users size={18} className="text-[#34D399]" />
-                <h3 className="text-lg font-medium text-[#FAFAFA]" data-optical-capture="text">
-                  Flat USD workspace plans
-                </h3>
-                <p className="text-sm text-[#A4C7B5] leading-relaxed" data-optical-capture="text">
-                  Start with a 7-day free trial. Paid plans begin at $
-                  {CANONICAL_PLANS.single_platform.price} USD/month with zero booking
-                  commissions, billed via Creem as Merchant of Record.
-                </p>
-                <Link href="/pricing" className="sx-text-action text-xs">
-                  <span>Compare plans &amp; quotas</span>
-                  <ArrowUpRight size={14} />
-                </Link>
-              </div>
-            </EditorialReveal>
+            <CurvedOpticalExplorer />
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* 6. CLOSING CONVERSION BAND */}
-      <section
-        className="py-20 sm:py-28 bg-[#02110A]"
-        data-optical-capture="box"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse 65% 75% at 50% 100%, rgba(12, 58, 34, 0.42), transparent 72%)",
-        }}
-      >
-        <div className="sx-wrap flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-          <EditorialReveal className="space-y-4 max-w-2xl">
-            <div className="sx-eyebrow" data-optical-capture="text">
-              <span className="sx-eyebrow-rule" />
-              <span>Get Started</span>
+        {/* CHAPTER 7: GOVERNANCE, PRICING CLARITY & CLOSING CTA */}
+        <section
+          id="chapter-closing"
+          className="py-20 sm:py-28"
+          style={{
+            background:
+              "radial-gradient(ellipse 68% 72% at 50% 100%, rgba(25,181,131,0.16), rgba(5,9,8,0.92) 72%)",
+          }}
+        >
+          <div className="sx-wrap space-y-20">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+              <EditorialReveal delay={0} className="space-y-3">
+                <ArchitecturalRule />
+                <div className="pt-3 space-y-3">
+                  <ShieldCheck size={18} className="text-[#34D399]" />
+                  <h3 className="text-lg font-medium text-[#EFF8F3]">
+                    Private workspace isolation
+                  </h3>
+                  <p className="text-sm text-[#9CB3A8] leading-relaxed">
+                    Every workspace isolates customer threads, knowledge
+                    documents, custom business types, and schedules behind
+                    database Row-Level Security.
+                  </p>
+                  <Link href="/security" className="sx-text-action text-xs">
+                    <span>Read security architecture</span>
+                    <ArrowUpRight size={14} />
+                  </Link>
+                </div>
+              </EditorialReveal>
+
+              <EditorialReveal delay={0.07} className="space-y-3">
+                <ArchitecturalRule />
+                <div className="pt-3 space-y-3">
+                  <Lock size={18} className="text-[#34D399]" />
+                  <h3 className="text-lg font-medium text-[#EFF8F3]">
+                    Encrypted intake &amp; GDPR
+                  </h3>
+                  <p className="text-sm text-[#9CB3A8] leading-relaxed">
+                    Digital client intake forms encrypt submitted records and
+                    support workspace GDPR export and deletion directly inside
+                    Settings.
+                  </p>
+                  <Link href="/privacy" className="sx-text-action text-xs">
+                    <span>Review privacy policy</span>
+                    <ArrowUpRight size={14} />
+                  </Link>
+                </div>
+              </EditorialReveal>
+
+              <EditorialReveal delay={0.14} className="space-y-3">
+                <ArchitecturalRule />
+                <div className="pt-3 space-y-3">
+                  <Users size={18} className="text-[#34D399]" />
+                  <h3 className="text-lg font-medium text-[#EFF8F3]">
+                    Flat USD workspace plans
+                  </h3>
+                  <p className="text-sm text-[#9CB3A8] leading-relaxed">
+                    Start with a 7-day free trial. Paid plans begin at $
+                    {CANONICAL_PLANS.single_platform.price} USD/month (Web Chat
+                    &amp; Email) with zero booking commissions, billed via Creem
+                    as Merchant of Record.
+                  </p>
+                  <Link href="/pricing" className="sx-text-action text-xs">
+                    <span>Compare plans &amp; quotas</span>
+                    <ArrowUpRight size={14} />
+                  </Link>
+                </div>
+              </EditorialReveal>
             </div>
-            <h2 className="sx-display-lg" data-optical-capture="text">
-              Put your customer operations in flow.
-            </h2>
-            <p className="sx-lead" data-optical-capture="text">
-              Start a 7-day free trial workspace or book a guided walkthrough
-              tailored to your messaging channels and team calendar.
-            </p>
-          </EditorialReveal>
-          <div className="flex flex-wrap items-center gap-4">
-            <MagneticAction href="/signup" className="sx-cta-primary">
-              <span>Start 7-day free trial</span>
-              <ArrowUpRight size={16} />
-            </MagneticAction>
-            <MagneticAction href="/demo" strength="low" className="sx-cta-secondary">
-              <span>Book a demonstration</span>
-              <ArrowRight size={15} />
-            </MagneticAction>
+
+            <div className="sx-glass-card p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+              <div className="space-y-4 max-w-2xl">
+                <span className="sx-chapter-index block">07 / 07 · Get Started</span>
+                <h2 className="sx-display-lg" data-optical-capture="text">
+                  Put your customer operations in{" "}
+                  <span className="sx-serif-italic">flow.</span>
+                </h2>
+                <p className="sx-lead">
+                  Start a 7-day free trial workspace or book a guided
+                  walkthrough tailored to your channels, industry workflows, and
+                  team calendar.
+                </p>
+                <div className="flex flex-wrap gap-4 pt-1 text-xs text-[#9CB3A8]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 size={14} className="text-[#34D399]" />
+                    No credit card surprise renewals
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 size={14} className="text-[#34D399]" />
+                    Grounded AI with explicit human takeover
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 shrink-0">
+                <MagneticAction href="/signup" className="sx-cta-primary">
+                  <span>Start 7-day free trial</span>
+                  <ArrowUpRight size={16} />
+                </MagneticAction>
+                <MagneticAction href="/demo" strength="low" className="sx-cta-secondary">
+                  <span>Book a demonstration</span>
+                  <ArrowRight size={15} />
+                </MagneticAction>
+              </div>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }

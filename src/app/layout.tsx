@@ -1,8 +1,13 @@
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans, Inter, JetBrains_Mono, Cormorant_Garamond } from 'next/font/google';
+import { Plus_Jakarta_Sans, Inter, JetBrains_Mono, Cormorant_Garamond, Inter_Tight, Instrument_Serif, Geist_Mono, Barlow } from 'next/font/google';
 import localFont from 'next/font/local';
 import './globals.css';
 import '../styles/public-obsidian.css';
+import '../styles/public-redesign.css';
+import '../styles/commercial-motion.css';
+import '../styles/public-brand.css';
+import '../styles/final-blueprint.css';
+import '../styles/flagship-polish.css';
 import '../styles/starx-motion.css';
 import '../styles/starx-lusion.css';
 import '../cursor/cursor.css';
@@ -41,6 +46,35 @@ const playfairDisplay = localFont({
   src: './fonts/playfair-display-latin.woff2',
   variable: '--font-serif',
   weight: '400 700',
+  display: 'swap',
+});
+
+const interTight = Inter_Tight({
+  subsets: ['latin'],
+  variable: '--font-sx-sans',
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ['latin'],
+  variable: '--font-sx-serif',
+  weight: '400',
+  style: ['normal', 'italic'],
+  display: 'swap',
+});
+
+const geistMono = Geist_Mono({
+  subsets: ['latin'],
+  variable: '--font-sx-mono',
+  weight: ['400', '500', '600'],
+  display: 'swap',
+});
+
+const barlow = Barlow({
+  subsets: ['latin'],
+  variable: '--font-barlow',
+  weight: ['300', '400', '500', '600'],
   display: 'swap',
 });
 
@@ -92,7 +126,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`dark scroll-smooth ${plusJakartaSans.variable} ${inter.variable} ${jetbrainsMono.variable} ${playfairDisplay.variable} ${cormorantGaramond.variable}`}
+      className={`dark scroll-smooth ${plusJakartaSans.variable} ${inter.variable} ${jetbrainsMono.variable} ${playfairDisplay.variable} ${cormorantGaramond.variable} ${interTight.variable} ${instrumentSerif.variable} ${geistMono.variable} ${barlow.variable}`}
     >
       <head>
         <meta name="theme-color" content={SEO_CONFIG.themeColor} />

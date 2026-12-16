@@ -14,49 +14,40 @@
 
 ## What is StarX Flow?
 
-StarX Flow brings customer conversations, AI reception, appointment scheduling, CRM, and business workflow automation into one workspace. Teams can use connected channels such as WhatsApp, Instagram, and website chat to answer questions and manage bookings.
+StarX Flow brings customer conversations, grounded AI workers, appointment scheduling, CRM, orders/tasks, and workflow automation into one multi-tenant workspace.
 
-## Core Capabilities
+**Channel Readiness Status:**
+- **Available today:** Embeddable Website Chat Widget (`/widget.js`), verified DNS Business Email (Resend + Svix), two-way Google Calendar sync (`calendar.events`, `calendar.calendarlist.readonly`), configurable Microsoft Outlook OAuth sync, and Android companion APK download (`/app`).
+- **Awaiting external provider approval:** WhatsApp Business Cloud API (v25.0), Instagram Direct, and Facebook Messenger integrations remain built cleanly behind Meta App Review (`Subject to Meta approval`; Single Platform self-serve paid checkout for Meta channels is disabled until review completes).
+- **Deferred / excluded:** Direct SMS (Twilio), live PSTN voice calling, physical POS hardware, customer booking deposits, and native iOS App Store distribution are not included in active plans. Unofficial QR/linked-device WhatsApp workarounds (e.g., Baileys) are permanently removed.
 
-- **AI Receptionist and Shared Inbox:** Answer routine customer questions using the business knowledge base. Staff can take over conversations that need their attention.
-- **Appointment Scheduling and Calendar Sync:** Manage availability and bookings with the internal calendar and connect Google Calendar or Microsoft Outlook.
-- **CRM:** Organize contacts, leads, and customer conversations in the same workspace.
-- **Workflow Automation:** Coordinate routine tasks such as appointment reminders and customer follow-ups.
-- **Data Protection:** Workspace data isolation and tools for data export and erasure.
+## Core Capabilities & 15 Intelligence Upgrades
 
-## Who is StarX Flow for?
-
-StarX Flow is designed for appointment-driven and high-inquiry service businesses worldwide, including:
-- Dental clinics and private medical practices
-- Hair salons and beauty studios
-- Day spas and aesthetic clinics
-- Boutique gyms and fitness studios
-- Physiotherapy, wellness, and therapy centers
-- Real estate brokerages and property managers
-- Hospitality and boutique venues
-- Restaurants and dining reservations
-- Educational academies and tutoring centers
-- Plumbers and premium home service contractors
+- **Universal Industry Intelligence:** Preloaded registry across **19 industry categories and 153 business types** (`13` public vertical playbooks online) shaping AI receptionist knowledge and starter automation templates.
+- **Grounded AI Workforce & Playground:** Custom AI personality controls, automatic multilingual replies, website knowledge extraction, AI knowledge gap detection, transparent AI activity logs, Gemini + NVIDIA NIM fallback inference, and an isolated AI Playground (`simulationOnly`).
+- **Unified Inbox & Human Takeover:** Conversation summaries, context-aware smart reply drafts, integration health diagnostics, global workspace command search, and instant 1-click AI pause for human staff override.
+- **Scheduling, CRM & Operations:** Conflict-protected scheduling backed by PostgreSQL exclusion constraints (`btree_gist`) alongside CRM duplicate contact detection/merge, saved filter views, stale lead detection, orders, and staff tasks.
+- **Data Protection:** PostgreSQL Row Level Security (RLS), AES-256-GCM OAuth token custody, zero generalized AI model training on merchant or Google data, and self-serve GDPR export/erasure tools.
 
 ## Commercial Pricing & Merchant of Record
 
-Four predictable flat-rate plans with monthly or annual billing and zero booking commissions, processed securely via **Creem** as Merchant of Record:
-- **Single Platform** ($19/mo or $190/yr): 1 chosen platform (WhatsApp, Instagram, Messenger, Email, or Web Chat), 2,000 monthly AI credits, 2,500 CRM contacts, 3 team members
-- **Starter** ($29/mo or $290/yr): All 5 platforms, 4,000 monthly AI credits, 5,000 CRM contacts, 5 team members, full calendar sync
-- **Growth** ($59/mo or $590/yr): All 5 platforms, 10,000 monthly AI credits, 25,000 CRM contacts, 15 team members, 3 workspaces, reputation recovery & CRM sequences
-- **Pro** ($99/mo or $990/yr): All 5 platforms, 20,000 monthly AI credits, 100,000 CRM contacts, 30 team members, 5 workspaces, custom reporting
+Four predictable flat-rate USD plans with monthly or annual billing (2 months free annually) and zero booking commissions, processed via **Creem** as Merchant of Record (live self-serve checkout requires merchant live billing activation):
+- **Single Platform** ($19/mo or $190/yr): 1 chosen platform (Website Chat Widget or verified Business Email currently available; Meta channels await approval), 2,000 monthly AI credits, 2,500 CRM contacts, 3 team members
+- **Starter** ($29/mo or $290/yr): Full multi-platform tier, 4,000 monthly AI credits, 5,000 CRM contacts, 5 team members, full calendar sync
+- **Growth** ($59/mo or $590/yr): Full multi-platform tier, 10,000 monthly AI credits, 25,000 CRM contacts, 15 team members, 3 workspaces, reputation recovery & CRM sequences
+- **Pro** ($99/mo or $990/yr): Full multi-platform tier, 20,000 monthly AI credits, 100,000 CRM contacts, 30 team members, 5 workspaces, custom reporting
 
-New workspaces receive a 7-day free trial with fixed, non-renewable evaluation allowances (100 AI credits, 100 CRM contacts, no credit card required). International sales tax, VAT calculation, and receipts are handled automatically by Creem.
+New workspaces receive a **7-day free trial** with fixed, non-renewable evaluation allowances (100 AI credits, 100 CRM contacts, 100 automation runs, 100 MB storage; no credit card required).
 
 ## Key Differentiators
 
-1. **Messaging-Native Booking**: Clients book via the messaging channels they already use (WhatsApp, Instagram, Web) — no app downloads or passwords required.
-2. **0% Booking Commission**: Flat subscription pricing with no percentage fee per appointment.
-3. **After-hours support**: The AI receptionist can answer common questions when staff are unavailable.
-4. **Direct Client Ownership**: You own your client database and contact relationships, unlike marketplace aggregators.
-5. **Availability checks**: Scheduling checks for conflicts before confirming a booking.
+1. **All-in-One Workspace Architecture**: Unifies customer threads, industry presets, calendar conflict checks, CRM, orders, and tasks without stitching disconnected tools.
+2. **0% Booking Commission**: Flat subscription pricing with no percentage cut per booked appointment.
+3. **Human Control First**: Any operator can inspect AI reasoning via AI Activity logs or pause AI replies in one click.
+4. **Direct Client Ownership**: Merchants retain ownership of their CRM records, policies, and conversation histories.
+5. **Scheduling Protection**: Availability checks evaluate synced Google/Outlook busy windows and enforce PostgreSQL exclusion locks.
 
-## Industry Solutions
+## Industry Playbooks (13 Public Guides · 153 Types in App)
 
 - Hair Salons & Beauty: https://starx-flow.runs-on.dev/industries/beauty-salons
 - Dental & Medical Clinics: https://starx-flow.runs-on.dev/industries/dental-clinics
@@ -91,33 +82,17 @@ New workspaces receive a 7-day free trial with fixed, non-renewable evaluation a
 ## Product, Trust & Architecture
 
 - Homepage: https://starx-flow.runs-on.dev/
-- Live Tailored Demonstration: https://starx-flow.runs-on.dev/demo
+- Tailored Walkthrough Request (`/demo` logs demo + CRM lead + confirmation dispatch): https://starx-flow.runs-on.dev/demo
 - Product Overview: https://starx-flow.runs-on.dev/product
 - Features Directory: https://starx-flow.runs-on.dev/features
 - How It Works & Architecture: https://starx-flow.runs-on.dev/how-it-works
 - Security & Privacy Architecture: https://starx-flow.runs-on.dev/security
 - Verified Integrations: https://starx-flow.runs-on.dev/integrations
 - Pricing & Plans: https://starx-flow.runs-on.dev/pricing
+- Android Companion App: https://starx-flow.runs-on.dev/app
+- Contact (Email Draft Preparation): https://starx-flow.runs-on.dev/contact
 - Resources Hub: https://starx-flow.runs-on.dev/resources
 - About StarX Flow: https://starx-flow.runs-on.dev/about
-
-## Core Feature Pillars
-
-- AI Automation: https://starx-flow.runs-on.dev/ai-automation
-- WhatsApp AI Chatbot: https://starx-flow.runs-on.dev/whatsapp-ai-chatbot
-- Instagram DM Automation: https://starx-flow.runs-on.dev/instagram-ai-automation
-- AI Customer Support: https://starx-flow.runs-on.dev/ai-customer-support
-- AI Agents: https://starx-flow.runs-on.dev/ai-agents
-- Business Workflow Automation: https://starx-flow.runs-on.dev/business-workflow-automation
-
-## Editorial Research & Guides
-
-- Why Polling APIs Cause Double-Bookings: https://starx-flow.runs-on.dev/resources/articles/calendar-integration
-- Deploying AI Receptionists in Medical Practices: https://starx-flow.runs-on.dev/resources/articles/clinic-receptionist
-- The Local SEO Review Engine: https://starx-flow.runs-on.dev/resources/articles/google-reviews-seo
-- Automating Member Onboarding for Gyms: https://starx-flow.runs-on.dev/resources/articles/gym-onboarding
-- Reducing Spa & Salon No-Shows via WhatsApp: https://starx-flow.runs-on.dev/resources/articles/spa-no-shows
-- Why Local Service Businesses Fail to Scale: https://starx-flow.runs-on.dev/resources/articles/scaling-failures
 
 ## Support & Legal
 

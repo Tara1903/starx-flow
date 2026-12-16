@@ -2,14 +2,14 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Directory, PublicClosingBand, PublicHero, Questions } from "@/components/PublicStory";
-import { ProductWalkthrough } from "@/components/ProductWalkthrough";
+import { ProductEvidence } from "@/components/public/ProductEvidence";
 import { JsonLd, faqPageSchema, softwareApplicationSchema, webPageSchema } from "@/components/seo/SchemaMarkup";
 import { SEO_CONFIG, getCanonicalUrl } from "@/lib/seoConfig";
 
 export const metadata: Metadata = {
-  title: "AI Automation for Business | Autonomous Operating System | StarX Flow",
+  title: "AI Automation for Business | Business Operating System | StarX Flow",
   description:
-    "Deploy AI business automation in under 5 minutes. StarX Flow unifies 24/7 conversational AI, WhatsApp booking, Google Calendar sync, and operational workflows.",
+    "Unify customer conversations, industry-grounded AI workers (153 business types), Google & Outlook Calendar sync, CRM pipelines, and workflow automation.",
   alternates: {
     canonical: getCanonicalUrl("/ai-automation"),
   },
@@ -17,14 +17,14 @@ export const metadata: Metadata = {
     siteName: SEO_CONFIG.siteName,
     title: `AI Automation for Business | ${SEO_CONFIG.siteName}`,
     description:
-      "Deploy AI business automation in under 5 minutes. Unify conversational AI, WhatsApp booking, Google Calendar sync, and workflows.",
+      "Unify conversational AI, live Web Chat & Email support, Google Calendar sync, and workflow automation.",
     url: getCanonicalUrl("/ai-automation"),
     images: [{ url: SEO_CONFIG.defaultOgImage, width: 1200, height: 630, alt: "AI Automation for Business" }],
   },
   twitter: {
     card: "summary_large_image",
     title: `AI Automation for Business | ${SEO_CONFIG.siteName}`,
-    description: "Deploy AI business automation in under 5 minutes. Unify conversational AI, WhatsApp booking, and workflows.",
+    description: "Unify conversational AI, calendar conflict checks, CRM, and operational workflows.",
     images: [SEO_CONFIG.defaultOgImage],
   },
 };
@@ -38,12 +38,12 @@ const faqs = [
   {
     question: "How does StarX Flow differ from traditional automation tools like Zapier?",
     answer:
-      "Traditional tools like Zapier connect APIs via rigid 'if-this-then-that' rules requiring multi-step configurations and separate subscriptions. StarX Flow is an all-in-one autonomous AI operating system featuring native conversational AI on WhatsApp and Instagram, a RAG knowledge engine, real-time two-way calendar booking, and an omnichannel team inbox.",
+      "Traditional tools like Zapier connect APIs via rigid 'if-this-then-that' rules requiring separate apps. StarX Flow is an all-in-one AI operating system uniting Web Chat & verified Email (with Meta WhatsApp & Instagram pending Meta App Review), grounded website knowledge, two-way calendar conflict checks, CRM, and an AI Playground sandbox.",
   },
   {
-    question: "How quickly can my business deploy StarX Flow?",
+    question: "How does my business set up StarX Flow?",
     answer:
-      "Most businesses go live in under 5 minutes: connect your calendar (Google Calendar or Outlook), upload your services and FAQs into the knowledge base, and pair your WhatsApp or Instagram account.",
+      "Select from 19 industry categories and 153 business types to seed tone and templates automatically, connect Google Calendar or Outlook, extract your public website pages into the knowledge base, test in the AI Playground sandbox, and publish Website Chat or verified Business Email (Meta channels await App Review approval).",
   },
   {
     question: "What language models power StarX Flow's AI automation?",
@@ -92,7 +92,7 @@ export default function AIAutomationPage() {
           </>
         }
         lead="Unify customer intake, live calendar scheduling, CRM updates, and post-visit follow-up inside one workspace where staff remain in command."
-        aside={<ProductWalkthrough initial={3} />}
+        aside={<ProductEvidence capability="receptionist" />}
       />
 
       <section className="py-16 sm:py-24 bg-[#02110A]" data-optical-capture="box">
