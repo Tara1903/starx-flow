@@ -113,6 +113,9 @@ export async function GET(req: NextRequest) {
         .from('knowledge_documents')
         .select('id, title, document_type, status')
         .eq('organization_id', orgId)
+        .eq('status', 'indexed')
+        .eq('source_status', 'active')
+        .is('superseded_by', null)
         .ilike('title', pattern)
         .limit(5),
       supabaseAdmin

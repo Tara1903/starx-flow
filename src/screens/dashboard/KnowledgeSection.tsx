@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { ContextualQuotaBanner } from "../../components/commercial/ContextualQuotaBanner";
 import {
   BookOpen,
@@ -45,7 +45,7 @@ import {
 import { cn } from "../../lib/utils";
 
 export function KnowledgeSection() {
-  const { documents, isLoading, fetchDocuments, ingestDocument, deleteDocument } = useKnowledgeStore();
+  const { documents, isLoading, error, canManagePublication, fetchDocuments, ingestDocument, deleteDocument, publishDocument } = useKnowledgeStore();
   const [search, setSearch] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -54,6 +54,13 @@ export function KnowledgeSection() {
   const [sourceUrl, setSourceUrl] = useState("");
   const [content, setContent] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [saveAsDraft, setSaveAsDraft] = useState(false);
+  const [staffOnly, setStaffOnly] = useState(false);
+  const [publishingId, setPublishingId] = useState<string | null>(null);
+  const [previousByDraft, setPreviousByDraft] = useState<Record<string, string>>({});
+  const [publicationError, setPublicationError] = useState<string | null>(null);
+  const pendingUpload = useRef<{ fields: string; id: string } | null>(null);
+  const websiteRequests = useRef<Record<string, { fields: string; id: string }>>({});
 
   const [testQuery, setTestQuery] = useState("");
   const [testResults, setTestResults] = useState<
@@ -168,13 +175,20 @@ export function KnowledgeSection() {
         body: JSON.stringify({
           action: "commit",
           rootUrl: extractPreview.rootUrl,
-          drafts: chosen.map((d) => ({
-            title: (editedDrafts[d.id]?.title || d.title).trim(),
-            documentType: d.documentType,
-            sourceUrl: d.sourceUrl,
-            content: (editedDrafts[d.id]?.content || d.content).trim(),
-            category: d.category,
-          })),
+          drafts: chosen.map((d) => {
+            const draft = {
+              title: (editedDrafts[d.id]?.title || d.title).trim(),
+              documentType: d.documentType,
+              sourceUrl: d.sourceUrl,
+              content: (editedDrafts[d.id]?.content || d.content).trim(),
+              category: d.category,
+            };
+            const fields = JSON.stringify([extractPreview.rootUrl, draft]);
+            if (websiteRequests.current[d.id]?.fields !== fields) {
+              websiteRequests.current[d.id] = { fields, id: crypto.randomUUID() };
+            }
+            return { ...draft, requestId: websiteRequests.current[d.id].id };
+          }),
           applyProfileUpdates: applyProfileHints,
           profileUpdates: applyProfileHints
             ? {
@@ -243,18 +257,28 @@ export function KnowledgeSection() {
   );
 
   const totalChunks = documents.reduce((acc, d) => acc + (d.chunks_count || 1), 0);
+  const replaceableDocuments = documents.filter((source) =>
+    source.source_status === "active" && !source.superseded_by && source.status === "indexed"
+  );
 
   const handleIngest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
     setIsSubmitting(true);
-    const res = await ingestDocument({
+    const input = {
       title,
       documentType: docType,
       content: content.trim(),
       sourceUrl: docType === "url" ? sourceUrl.trim() : undefined,
-    });
+      publication: canManagePublication && saveAsDraft ? "draft" : "publish",
+      audience: canManagePublication && staffOnly ? "staff" : "customer",
+    } as const;
+    const fields = JSON.stringify(input);
+    if (pendingUpload.current?.fields !== fields) {
+      pendingUpload.current = { fields, id: crypto.randomUUID() };
+    }
+    const res = await ingestDocument({ ...input, requestId: pendingUpload.current.id });
 
     setIsSubmitting(false);
     if (res.success) {
@@ -262,8 +286,21 @@ export function KnowledgeSection() {
       setTitle("");
       setContent("");
       setSourceUrl("");
+      setSaveAsDraft(false);
+      setStaffOnly(false);
+      pendingUpload.current = null;
       loadIndustryGuidance();
     }
+  };
+
+  const handlePublish = async (id: string) => {
+    if (publishingId) return;
+    setPublishingId(id);
+    setPublicationError(null);
+    const result = await publishDocument(id, previousByDraft[id] || undefined);
+    setPublishingId(null);
+    if (result.success) loadIndustryGuidance();
+    else setPublicationError(result.error ?? "Could not publish the draft.");
   };
 
   const handleRunTestSearch = async () => {
@@ -604,6 +641,9 @@ export function KnowledgeSection() {
           </div>
 
           <div className="space-y-3">
+            {(publicationError || (!isModalOpen && error)) && (
+              <p role="alert" className="text-xs text-state-error-ink">{publicationError || error}</p>
+            )}
             {filteredDocs.length === 0 ? (
               <div className={cn(CONSOLE_PANEL, "p-10 text-center text-xs text-ink-muted")}>
                 No documents indexed yet. Add FAQs or policies to train assistant replies.
@@ -623,6 +663,12 @@ export function KnowledgeSection() {
                         {doc.document_type}
                       </span>
                       <h2 className="text-xs font-medium text-ink truncate">{doc.title}</h2>
+                      {doc.source_status && (
+                        <span className={CONSOLE_BADGE_MUTED}>
+                          {doc.source_status === "active" ? "Published" : doc.source_status === "draft" ? "Draft" : doc.source_status === "stale" ? "Stale" : "Archived"}
+                        </span>
+                      )}
+                      {doc.publication_audience === "staff" && <span className={CONSOLE_BADGE_MUTED}>Staff only</span>}
                       {doc.source_url && (
                         <a
                           href={doc.source_url}
@@ -638,10 +684,30 @@ export function KnowledgeSection() {
                       {doc.content}
                     </p>
                     <div className="flex items-center gap-3 text-[11px] text-ink-muted pt-1">
-                      <span>{doc.chunks_count || 1} chunks</span>
+                      <span>{doc.chunks_count} chunks</span>
                       <span>·</span>
-                      <span>Indexed {formatEuropeanDate(doc.created_at)}</span>
+                      <span>{doc.source_status === "draft" ? "Saved" : "Updated"} {formatEuropeanDate(doc.updated_at || doc.created_at)}</span>
+                      {doc.version && doc.source_status !== "draft" && <span>Version {doc.version}</span>}
                     </div>
+                    {canManagePublication && doc.source_status === "draft" && (
+                      <div className="flex flex-wrap items-center gap-2 pt-2">
+                        <label className="sr-only" htmlFor={"source-to-replace-" + doc.id}>Source to replace</label>
+                        <select
+                          id={"source-to-replace-" + doc.id}
+                          value={previousByDraft[doc.id] || ""}
+                          onChange={(event) => setPreviousByDraft({ ...previousByDraft, [doc.id]: event.target.value })}
+                          className={cn(CONSOLE_INPUT, "min-w-0 max-w-full px-2 py-1 text-xs")}
+                        >
+                          <option value="">Publish as a new source</option>
+                          {replaceableDocuments.map((source) => (
+                            <option key={source.id} value={source.id}>Replace {source.title} (v{source.version ?? 1})</option>
+                          ))}
+                        </select>
+                        <button type="button" disabled={!!publishingId} onClick={() => void handlePublish(doc.id)} className={CONSOLE_BTN_SECONDARY}>
+                          {publishingId === doc.id ? "Publishing..." : "Publish draft"}
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <button
@@ -1013,6 +1079,19 @@ export function KnowledgeSection() {
                 </div>
               )}
 
+              {canManagePublication && (
+                <div className="space-y-2">
+                  <label className="flex items-center gap-2 text-xs text-ink-secondary">
+                    <input type="checkbox" checked={saveAsDraft} onChange={(event) => setSaveAsDraft(event.target.checked)} />
+                    Save as draft for review
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-ink-secondary">
+                    <input type="checkbox" checked={staffOnly} onChange={(event) => setStaffOnly(event.target.checked)} />
+                    Staff only
+                  </label>
+                </div>
+              )}
+              {error && <p role="alert" className="text-xs text-state-error-ink">{error}</p>}
               <div className="border-t border-divider pt-3 flex justify-end gap-2">
                 <button
                   type="button"
@@ -1023,7 +1102,7 @@ export function KnowledgeSection() {
                 </button>
                 <button type="submit" disabled={isSubmitting} className={CONSOLE_BTN_PRIMARY}>
                   {isSubmitting && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Save document</span>
+                  <span>{canManagePublication && saveAsDraft ? "Save draft" : "Save document"}</span>
                 </button>
               </div>
             </form>

@@ -199,6 +199,10 @@ export interface KnowledgeDocument {
   content: string;
   chunks_count: number;
   status: 'processing' | 'indexed' | 'failed';
+  source_status?: 'draft' | 'active' | 'stale' | 'archived';
+  version?: number;
+  superseded_by?: string | null;
+  publication_audience?: 'customer' | 'staff';
   metadata?: Record<string, any>;
   created_at: string;
   updated_at: string;

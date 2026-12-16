@@ -95,6 +95,10 @@ export class MultiTenantRAG {
     this.inMemoryDocs.clear();
   }
 
+  static forgetCachedDocument(documentId: string): void {
+    this.inMemoryDocs.delete(documentId);
+  }
+
   /**
    * Generates a dense semantic embedding vector via Gemini Gemini Embedding (bounded timeout).
    * Returns null gracefully when API key is missing or offline.
@@ -174,6 +178,13 @@ export class MultiTenantRAG {
   /**
    * Ingests, chunks, embeds, and persists a document with strict organization & tenant isolation.
    */
+  static async prepareDocumentChunks(title: string, content: string) {
+    return Promise.all(this.splitText(content).map(async (chunk, index) => ({
+      ...chunk,
+      embedding: index < 12 ? await this.generateEmbedding(title + '\n' + chunk.content) : null,
+    })));
+  }
+
   static async ingestDocument(options: IngestionOptions): Promise<{ documentId: string; chunkCount: number }> {
     const { userId, organizationId, title, documentType, content, sourceUrl, metadata } = options;
 
@@ -182,19 +193,12 @@ export class MultiTenantRAG {
     }
 
     const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-    const chunks = this.splitText(content);
     const documentId =
       typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
         ? crypto.randomUUID()
         : `doc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
-    // Generate embeddings concurrently in bounded batches of up to 12 chunks
-    const embeddedChunks = await Promise.all(
-      chunks.map(async (c, idx) => ({
-        ...c,
-        embedding: idx < 12 ? await this.generateEmbedding(`${title}\n${c.content}`) : null,
-      }))
-    );
+    const embeddedChunks = await this.prepareDocumentChunks(title, content);
 
     this.inMemoryDocs.set(documentId, {
       id: documentId,
@@ -322,17 +326,20 @@ export class MultiTenantRAG {
             id,
             document_id,
             chunk_content,
-            ${persistedLexicalOnly ? 'knowledge_documents!inner ( id, organization_id, title, source_url )' : 'embedding, knowledge_documents ( id, title, source_url )'}
+            ${persistedLexicalOnly ? '' : 'embedding,'}
+            knowledge_documents!inner ( id, title, source_url )
           `)
+          .eq('knowledge_documents.status', 'indexed')
+          .eq('knowledge_documents.source_status', 'active')
+          .eq('knowledge_documents.publication_audience', 'customer')
+          .is('knowledge_documents.superseded_by', null)
           .limit(120);
 
         dbQuery = validOrg
-          ? dbQuery.eq('organization_id', organizationId)
-          : dbQuery.eq('user_id', userId).is('organization_id', null);
-        if (persistedLexicalOnly) {
-          if (!validOrg) throw new Error('Workspace scope is required for durable knowledge retrieval.');
-          dbQuery = dbQuery.eq('knowledge_documents.organization_id', organizationId);
-        }
+          ? dbQuery.eq('organization_id', organizationId).eq('knowledge_documents.organization_id', organizationId)
+          : dbQuery.eq('user_id', userId).is('organization_id', null)
+              .eq('knowledge_documents.user_id', userId).is('knowledge_documents.organization_id', null);
+        if (persistedLexicalOnly && !validOrg) throw new Error('Workspace scope is required for durable knowledge retrieval.');
 
         const [{ data: ftsChunks }, { data: dbChunks, error }] = await Promise.all([
           ftsPromise,
@@ -356,22 +363,29 @@ export class MultiTenantRAG {
           const docIds = Array.from(new Set(ftsChunks.map((f: any) => f.document_id).filter(Boolean)));
           let docTitleMap = new Map<string, { title: string; source_url?: string | null }>();
           if (docIds.length > 0) {
-            const { data: docMeta } = await client
+            const activeDocs = client
               .from('knowledge_documents')
               .select('id, title, source_url')
+              .eq('status', 'indexed')
+              .eq('source_status', 'active')
+              .eq('publication_audience', 'customer')
+              .is('superseded_by', null)
               .in('id', docIds);
+            const { data: docMeta } = await (validOrg
+              ? activeDocs.eq('organization_id', organizationId)
+              : activeDocs.eq('user_id', userId).is('organization_id', null));
             if (Array.isArray(docMeta)) {
               docTitleMap = new Map(docMeta.map((d: any) => [d.id, { title: d.title, source_url: d.source_url }]));
             }
           }
           for (const fc of ftsChunks as any[]) {
             const meta = docTitleMap.get(fc.document_id);
-            if (!chunkMap.has(fc.id)) {
+            if (meta && !chunkMap.has(fc.id)) {
               chunkMap.set(fc.id, {
                 id: fc.id,
                 documentId: fc.document_id,
-                title: meta?.title || 'Knowledge Base',
-                sourceUrl: meta?.source_url || null,
+                title: meta.title,
+                sourceUrl: meta.source_url ?? null,
                 content: fc.chunk_content,
                 embedding:
                   fc.embedding?.model === GEMINI_EMBEDDING_MODEL && Array.isArray(fc.embedding.values)
@@ -388,7 +402,7 @@ export class MultiTenantRAG {
     }
 
     // 2. Include matching in-memory docs (strict tenant isolation)
-    for (const doc of persistedLexicalOnly ? [] : this.inMemoryDocs.values()) {
+    for (const doc of persistedLexicalOnly || validOrg ? [] : this.inMemoryDocs.values()) {
       const matchesUser = Boolean(userId && doc.userId === userId);
       const matchesOrg = Boolean(organizationId && doc.organizationId === organizationId);
       if (organizationId ? matchesOrg : matchesUser && !doc.organizationId) {

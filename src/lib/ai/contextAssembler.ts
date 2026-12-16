@@ -86,10 +86,29 @@ export class AIContextAssembler {
     const validOrgUuid = isValidUuid(resolvedOrg) ? resolvedOrg : null;
     const validUserUuid = isValidUuid(params.userId) ? params.userId : null;
     const validLeadUuid = isValidUuid(params.leadId) ? params.leadId : null;
+    const profileTask = BusinessProfileService.getProfile(
+      resolvedOrg,
+      params.verifiedWorkspace ? resolvedOrg : params.userId,
+      params.verifiedWorkspace,
+    ).then((profile): BusinessReceptionistProfile => {
+      if (params.publicContextOnly) {
+        return { ...profile, customInstructions: undefined, handoffRules: undefined, faqs: [] };
+      }
+      return params.simulateProfile ? { ...profile, ...params.simulateProfile } : profile;
+    });
+    const parsedRef = params.referenceTimestamp ? new Date(params.referenceTimestamp) : null;
+    const referenceDate = parsedRef && !Number.isNaN(parsedRef.getTime()) ? parsedRef : new Date();
 
     const loadCore = async (): Promise<AssembledAIContext> => {
-      const [baseProfile, rawRagMatches, dbContext, catalogRes] = await Promise.all([
-        BusinessProfileService.getProfile(resolvedOrg, params.verifiedWorkspace ? resolvedOrg : params.userId, params.verifiedWorkspace),
+      const [businessProfile, customIndustry, rawRagMatches, dbContext, catalogRes] = await Promise.all([
+        profileTask,
+        params.publicContextOnly ? null : profileTask.then((profile) =>
+          CustomIndustryService.findByIdOrName({
+            organizationId: resolvedOrg,
+            customIndustryId: profile.customIndustryId,
+            businessType: profile.businessType,
+            fallbackUserId: params.userId,
+          }).catch(() => null)),
         params.publicContextOnly ? Promise.resolve([]) : KnowledgeEngine.retrieveRelevantContext(params.userId, params.query, 6, resolvedOrg, params.verifiedWorkspace),
         !params.publicContextOnly && isSupabaseAdminConfigured && (validOrgUuid || validUserUuid)
           ? this.loadDatabaseIntelligence({
@@ -133,27 +152,11 @@ export class AIContextAssembler {
             )
           : rawRagMatches;
 
-      const businessProfile: BusinessReceptionistProfile = params.publicContextOnly
-        ? { ...baseProfile, customInstructions: undefined, handoffRules: undefined, faqs: [] }
-        : params.simulateProfile
-          ? { ...baseProfile, ...params.simulateProfile }
-          : baseProfile;
-      const customIndustry =
-        !params.publicContextOnly
-          ? await CustomIndustryService.findByIdOrName({
-              organizationId: resolvedOrg,
-              customIndustryId: businessProfile.customIndustryId,
-              businessType: businessProfile.businessType,
-              fallbackUserId: params.userId,
-            }).catch(() => null)
-          : null;
       const industryIntelligence = resolveEffectiveIndustryIntelligence({
         businessType: businessProfile.businessType,
         industryId: businessProfile.industryId,
         customIndustry,
       });
-      const parsedRef = params.referenceTimestamp ? new Date(params.referenceTimestamp) : null;
-      const referenceDate = parsedRef && !Number.isNaN(parsedRef.getTime()) ? parsedRef : new Date();
       const verifiedFactsSection = BusinessProfileService.formatSystemContext(businessProfile, referenceDate);
 
       const contextSourcesUsed: string[] = [
@@ -198,15 +201,9 @@ export class AIContextAssembler {
     // The durable worker applies its own deadline and can retry context storage failures.
     if (params.verifiedWorkspace) return loadCore();
 
-    // Bounded latency race so external DB hiccups never stall chat replies
+    // The optional enrichment budget starts alongside the profile lookup.
     const timeoutFallback = async (): Promise<AssembledAIContext> => {
-      await new Promise((r) => setTimeout(r, 2400));
-      const baseProfile = await BusinessProfileService.getProfile(resolvedOrg, params.userId);
-      const merged = params.publicContextOnly
-        ? { ...baseProfile, customInstructions: undefined, handoffRules: undefined, faqs: [] }
-        : params.simulateProfile ? { ...baseProfile, ...params.simulateProfile } : baseProfile;
-      const parsedRef = params.referenceTimestamp ? new Date(params.referenceTimestamp) : null;
-      const referenceDate = parsedRef && !Number.isNaN(parsedRef.getTime()) ? parsedRef : new Date();
+      const merged = await profileTask;
       const industryIntelligence = resolveEffectiveIndustryIntelligence({
         businessType: merged.businessType,
         industryId: merged.industryId,
@@ -228,7 +225,15 @@ export class AIContextAssembler {
       };
     };
 
-    return Promise.race([loadCore(), timeoutFallback()]);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const enrichmentBudget = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, 2400);
+    });
+    try {
+      return await Promise.race([loadCore(), enrichmentBudget.then(timeoutFallback)]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   private static async loadDatabaseIntelligence(params: {

@@ -1,4 +1,18 @@
 {
+  "intelligenceEngineV2Checkpoint": {
+    "date": "2026-12-16",
+    "state": "LOCAL_KNOWLEDGE_PUBLICATION_AND_OUTBOX_VERIFIED_FULL_ENGINE_OPEN",
+    "workspace": "C:/Web Apps/starx-flow-sxie",
+    "branch": "feat/intelligence-engine-v2",
+    "baseCommit": "cfac2059efc1db6e0052ca272bb5e06902153918",
+    "priorLocalProductionBuild": "FEarvYo_mMD72QM_emPgu",
+    "localProductionBuild": "tvL6yZjmhPglz1kKElhEP",
+    "progress": "docs/intelligence-engine-v2/TASK_STATUS.md",
+    "recovery": "docs/intelligence-engine-v2/RECOVERY_AND_RESUME.md",
+    "verification": "docs/intelligence-engine-v2/VERIFICATION_EVIDENCE.md",
+    "report": "docs/intelligence-engine-v2/FINAL_ENGINEERING_REPORT.md",
+    "deployed": false
+  },
   "flagshipCinematicViewportCheckpoint": {
     "state": "CINEMATIC_CORRECTION_PRODUCTION_RETEST_RUNNING",
     "baselineBuild": "w-3Eq1pyVQ_z-wpd5ZEs9",

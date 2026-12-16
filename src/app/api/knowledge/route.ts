@@ -5,18 +5,6 @@ import { MultiTenantRAG } from '@/lib/rag/multiTenantRAG';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 
-function buildKnowledgeTenantScope(userId: string, orgId?: string | null): string | null {
-  const validUser = isValidUuid(userId);
-  const validOrg = isValidUuid(orgId);
-  if (validOrg && validUser && orgId !== userId) {
-    return `organization_id.eq.${orgId},user_id.eq.${userId}`;
-  }
-  if (validOrg) {
-    return `organization_id.eq.${orgId},user_id.eq.${orgId}`;
-  }
-  return null;
-}
-
 export async function GET(req: NextRequest) {
   try {
     const auth = await authenticateStaffRequest(req);
@@ -26,23 +14,24 @@ export async function GET(req: NextRequest) {
 
     const userId = auth.session.user.id;
     const orgId = auth.session.organizationId;
-    const tenantId = orgId || userId;
-    const scope = buildKnowledgeTenantScope(userId, orgId);
+    const hasWorkspace = auth.session.memberships?.some((membership) => membership.organization_id === orgId);
+    const canManage = auth.session.role === 'owner' || auth.session.role === 'admin';
 
     const baseQuery = supabaseAdmin
       .from('knowledge_documents')
-      .select('id, user_id, organization_id, title, document_type, source_url, content, chunks_count, status, metadata, created_at, updated_at')
+      .select('id, user_id, organization_id, title, document_type, source_url, content, chunks_count, status, source_status, version, superseded_by, publication_audience, metadata, created_at, updated_at')
       .order('created_at', { ascending: false });
 
-    const { data: docs, error } = scope
-      ? await baseQuery.or(scope)
-      : await baseQuery.eq('user_id', tenantId);
+    const scoped = hasWorkspace
+      ? baseQuery.eq('organization_id', orgId)
+      : baseQuery.eq('user_id', userId).is('organization_id', null);
+    const { data: docs, error } = await (canManage ? scoped : scoped.eq('source_status', 'active').is('superseded_by', null));
 
     if (error) {
-      return NextResponse.json({ documents: [] });
+      throw error;
     }
 
-    return NextResponse.json({ documents: docs || [] });
+    return NextResponse.json({ documents: docs || [], canManagePublication: Boolean(canManage && hasWorkspace) });
   } catch (err: unknown) {
     return NextResponse.json(
       { error: sanitizeClientError(err, 'Failed to load knowledge documents') },
@@ -60,20 +49,19 @@ export async function DELETE(req: NextRequest) {
 
     const userId = auth.session.user.id;
     const orgId = auth.session.organizationId;
-    const tenantId = orgId || userId;
-    const scope = buildKnowledgeTenantScope(userId, orgId);
+    const hasWorkspace = auth.session.memberships?.some((membership) => membership.organization_id === orgId);
     const { searchParams } = new URL(req.url);
     const documentId = searchParams.get('id')?.trim();
 
-    if (!documentId) {
-      return NextResponse.json({ error: 'Missing id parameter' }, { status: 400 });
+    if (!isValidUuid(documentId)) {
+      return NextResponse.json({ error: 'A valid document ID is required' }, { status: 400 });
     }
 
     // Verify ownership/org access by deleting the tenant-scoped document row first
     const deleteDocQuery = supabaseAdmin.from('knowledge_documents').delete().eq('id', documentId);
-    const { data: deletedDoc, error: docErr } = await (scope
-      ? deleteDocQuery.or(scope)
-      : deleteDocQuery.eq('user_id', tenantId)
+    const { data: deletedDoc, error: docErr } = await (hasWorkspace
+      ? deleteDocQuery.eq('organization_id', orgId)
+      : deleteDocQuery.eq('user_id', userId).is('organization_id', null)
     )
       .select('id')
       .maybeSingle();
@@ -89,13 +77,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'Document not found' }, { status: 404 });
     }
 
-    const deleteChunksQuery = supabaseAdmin.from('knowledge_chunks').delete().eq('document_id', documentId);
-    await (scope ? deleteChunksQuery.or(scope) : deleteChunksQuery.eq('user_id', tenantId));
-
-    await MultiTenantRAG.deleteDocument(tenantId, documentId);
-    if (userId !== tenantId) {
-      await MultiTenantRAG.deleteDocument(userId, documentId);
-    }
+    MultiTenantRAG.forgetCachedDocument(documentId);
 
     return NextResponse.json({ success: true, message: 'Document and vectorized chunks removed' });
   } catch (err: unknown) {

@@ -88,14 +88,18 @@ export async function GET(req: NextRequest) {
             .order('created_at', { ascending: false })
             .limit(200)
         : personalOnly,
-      scope ? personalOnly : supabaseAdmin.from('workflows').select('id, is_active, executions_count').eq('user_id', userId),
+      scope
+        ? supabaseAdmin.from('workflows').select('id, is_active, executions_count').eq('organization_id', scope)
+        : supabaseAdmin.from('workflows').select('id, is_active, executions_count').eq('user_id', userId).is('organization_id', null),
       scope ? leads.eq('organization_id', scope) : leads.eq('user_id', userId).is('organization_id', null),
       scope
         ? supabaseAdmin.from('crm_deals').select('id, value, status').eq('organization_id', scope)
         : personalOnly,
       scope ? orders.eq('organization_id', scope) : orders.eq('user_id', userId).is('organization_id', null),
       scope ? appts.eq('organization_id', scope) : appts.eq('user_id', userId).is('organization_id', null),
-      scope ? personalOnly : supabaseAdmin.from('tasks').select('id, status').eq('user_id', userId).neq('status', 'completed'),
+      scope
+        ? supabaseAdmin.from('tasks').select('id, status').eq('organization_id', scope).neq('status', 'completed')
+        : supabaseAdmin.from('tasks').select('id, status').eq('user_id', userId).is('organization_id', null).neq('status', 'completed'),
       scope
         ? supabaseAdmin.from('receptionist_jobs').select('id, status').eq('organization_id', scope).limit(200)
         : personalOnly,

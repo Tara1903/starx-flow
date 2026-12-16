@@ -5,18 +5,38 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import { BYTES_PER_MB } from '@/lib/addonsCatalog';
+import { z } from 'zod';
+import { parseJsonBody, resolveCorrelationId, sxieError } from '@/lib/sxie/http/apiContract';
+import { knowledgePublicationError, storeWorkspaceKnowledge } from '@/lib/sxie/knowledge/publication';
+
+const ingestSchema = z.object({
+  title: z.string().trim().min(1).max(240),
+  documentType: z.enum(['text', 'faq', 'url', 'pdf', 'docx']),
+  content: z.string().optional(),
+  sourceUrl: z.string().optional(),
+  fileBase64: z.string().optional(),
+  publication: z.enum(['draft', 'publish']).default('publish'),
+  audience: z.enum(['customer', 'staff']).default('customer'),
+  requestId: z.uuid().optional(),
+});
 
 export async function POST(req: NextRequest) {
+  const correlationId = resolveCorrelationId(req);
   try {
     const auth = await authenticateStaffRequest(req, { requiredRole: 'admin' });
     if (!auth.authenticated) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
-    const body = await req.json();
-    const { title, documentType, content, sourceUrl, fileBase64 } = body;
+    const body = await parseJsonBody(req, ingestSchema, correlationId);
+    if (!body.ok) return body.response;
+    const { title, documentType, content, sourceUrl, fileBase64, publication, audience, requestId } = body.data;
     const userId = auth.session.user.id;
     const organizationId = auth.session.organizationId;
+    const hasWorkspace = auth.session.memberships?.some((membership) => membership.organization_id === organizationId);
+    if (!hasWorkspace && (publication === 'draft' || audience === 'staff')) {
+      return sxieError(403, 'WORKSPACE_FORBIDDEN', 'Select a workspace to use publishing controls.', correlationId);
+    }
     const entCheck = await enforceEntitlement({
       organizationId,
       userId,
@@ -32,13 +52,6 @@ export async function POST(req: NextRequest) {
           { status: 413 },
         );
       }
-    }
-
-    if (!title || !documentType) {
-      return NextResponse.json(
-        { error: 'Missing required parameters: title, documentType' },
-        { status: 400 }
-      );
     }
 
     let parsedContent = content || '';
@@ -92,15 +105,30 @@ export async function POST(req: NextRequest) {
     }
 
     // 2. Ingest into Multi-Tenant RAG
-    const { documentId, chunkCount } = await MultiTenantRAG.ingestDocument({
+    const document = {
       userId,
-      organizationId: organizationId || null,
+      organizationId: hasWorkspace ? organizationId : null,
       title,
       documentType,
       content: parsedContent,
       sourceUrl,
       metadata: extractedMetadata,
-    });
+    };
+    if (hasWorkspace) {
+      try {
+        const receipt = await storeWorkspaceKnowledge({
+          ...document, organizationId, correlationId, requestId, audience, publish: publication === 'publish',
+        });
+        return NextResponse.json({
+          success: true,
+          ...receipt,
+          message: receipt.sourceStatus === 'draft' ? 'Knowledge draft saved.' : 'Knowledge source saved.',
+        });
+      } catch (error) {
+        return knowledgePublicationError(error, correlationId);
+      }
+    }
+    const { documentId, chunkCount } = await MultiTenantRAG.ingestDocument(document);
 
     return NextResponse.json({
       success: true,

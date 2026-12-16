@@ -7,6 +7,8 @@ import { MultiTenantRAG } from '@/lib/rag/multiTenantRAG';
 import { BusinessProfileService } from '@/lib/ai/businessProfileService';
 import { evaluateProhibitedSexualContent } from '@/lib/ai/contentSafety';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import { resolveCorrelationId } from '@/lib/sxie/http/apiContract';
+import { knowledgePublicationError, storeWorkspaceKnowledge } from '@/lib/sxie/knowledge/publication';
 
 const PreviewSchema = z
   .object({
@@ -23,6 +25,7 @@ const CommitDraftSchema = z
     sourceUrl: z.string().trim().max(500).optional(),
     content: z.string().trim().min(20).max(40000),
     category: z.string().trim().max(40).optional(),
+    requestId: z.uuid().optional(),
   })
   .strict();
 
@@ -114,10 +117,11 @@ export async function POST(req: NextRequest) {
     }
 
     const createdDocuments: Array<{ documentId: string; title: string; chunkCount: number }> = [];
+    const hasWorkspace = auth.session.memberships?.some((membership) => membership.organization_id === organizationId);
+    const correlationId = resolveCorrelationId(req);
     for (const draft of drafts) {
-      const ingested = await MultiTenantRAG.ingestDocument({
+      const document = {
         userId,
-        organizationId,
         title: draft.title,
         documentType: draft.documentType,
         content: draft.content,
@@ -126,9 +130,16 @@ export async function POST(req: NextRequest) {
           extractedFromWebsite: true,
           extractionRootUrl: rootUrl || draft.sourceUrl || null,
           extractionCategory: draft.category || 'page',
-          extractedAt: new Date().toISOString(),
         },
-      });
+      };
+      let ingested;
+      try {
+        ingested = hasWorkspace
+          ? await storeWorkspaceKnowledge({ ...document, organizationId, correlationId, publish: true, requestId: draft.requestId })
+          : await MultiTenantRAG.ingestDocument({ ...document, organizationId: null });
+      } catch (error) {
+        return knowledgePublicationError(error, correlationId);
+      }
       createdDocuments.push({
         documentId: ingested.documentId,
         title: draft.title,

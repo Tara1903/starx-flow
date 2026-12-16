@@ -1,0 +1,7 @@
+# Verification & Test Strategy
+
+Testing separates four strict evidence tiers (never conflating mocked provider responses with live inference):
+1. **Tier A — Deterministic Unit & Service Tests:** `CognitiveEngine`, `KnowledgeGraph`, `HybridRetrieval`, `MemoryEngine`, `ContextEngine2`, `DecisionEngine`, `PlanningEngine`, `ActionRegistry`, `EventOutbox`, `LearningEngine`, `ProactiveInsightsEngine`, `PredictiveEngine`, `SmartOnboarding2`.
+2. **Tier B — Isolated PostgreSQL (`@electric-sql/pglite`) Schema, Upgrade & RLS Verification:** Replay all historical migrations `001..20261210020000` + `20261211010000_sxie_v2_core_foundation.sql` (upgrade AND fresh bootstrap); assert `rowsecurity = true` and cross-tenant isolation on all SXIE tables.
+3. **Tier C — Mocked/Synthetic E2E + Fault-Injection Lifecycle (`tests/test-sxie-v2-e2e.ts`):** All 17 customer steps + adversarial cases (invalid permissions, missing/conflicting KB, duplicate events, concurrent booking conflict, provider circuit-open fallback, expired trial/budget, human takeover interruption, prompt-injection payload, cross-tenant ID rejection, DLQ replay).
+4. **Tier D — Comparative Benchmark & Intelligence Evaluation Harness (`tests/evals/sxie-eval-suite.ts`):** Versioned multi-industry synthetic dataset comparing baseline (`cfac205`) vs SXIE 2.0 on accuracy, abstention, injection resistance, token count, and orchestration latency. Live provider calls run only if explicit sandbox quota/key is permitted and labeled explicitly.

@@ -1,0 +1,10 @@
+# Architectural Decisions Log (ADR)
+
+| ADR | Decision | Rationale | Constraints / Trade-offs |
+|---|---|---|---|
+| ADR-001 | Implement SXIE 2.0 in modular TypeScript + Supabase PostgreSQL rather than Rust/Neo4j/Redis | Preserves existing Next.js 16 + Vercel + Supabase stack at ₹0 extra infrastructure cost (`Section 2`). | Serverless execution bounded to <=25s per cron batch (`DEFAULT_MAX_DURATION_MS`); long tasks chunked via durable jobs. |
+| ADR-002 | Store Knowledge Graph in relational tables (`kg_entities`, `kg_edges`) with canonical foreign/soft IDs | Avoids Neo4j purchase and prevents split-brain duplication of CRM/calendar truth. | Traversal depth bounded (`maxDepth <= 3`) with PostgreSQL B-tree/GIN indexes. |
+| ADR-003 | Dual-mode storage adapter (`supabaseAdmin` + isolated in-memory / PGlite test parity) | Enables fast deterministic offline regression & PGlite RLS verification without live DB mutation or creds. | All production queries enforce Supabase RLS + server-side membership checks (`resolveValidOrganizationId`). |
+| ADR-004 | Keep `gemini-3.8-flash`, `gemini-embedding-001` (768-dim JSON/vector bridge), and `nvidia/nemotron-3.5-bolt-e4b` | Matches verified existing config (`geminiModels.ts`, `provider.ts`) without inventing unverified models. | Supports graceful fallback to deterministic structured answers when provider quota/keys are absent. |
+| ADR-005 | Maintain compatibility facades on existing `AIOrchestrator`, `AIContextAssembler`, `MultiTenantRAG`, `KnowledgeEngine` | Preserves all `200+` API routes, Android contracts, and existing regression suites during incremental rollout. | Incremental opt-in flags + side-by-side verification before cutting over default paths. |
+| ADR-006 | Deprecate-contain legacy `supabase/functions/ai-processor` & `process-queue` without breaking existing routes | Stops split-brain expansion; keeps `receptionist_jobs` + `/api/cron/process-jobs` + `workspace_events` authoritative. | Legacy Edge functions remain documented; production traffic routes through unified Next.js API. |

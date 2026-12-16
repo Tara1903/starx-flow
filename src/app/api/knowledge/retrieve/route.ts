@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     const { query, limit, minScore } = parsed.data;
     const result = await MultiTenantRAG.retrieveContext({
       userId: auth.session.user.id,
-      organizationId: auth.session.organizationId,
+      organizationId: auth.session.organizationId === auth.session.user.id ? null : auth.session.organizationId,
       query,
       limit,
       minScore,

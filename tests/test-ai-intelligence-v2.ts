@@ -126,6 +126,34 @@ async function main() {
     assert.ok(promptBlock.includes('Nordic Dental Pricing 2026'));
   });
 
+  await check('Context enrichment deadline reuses the resolved profile', async () => {
+    const { KnowledgeEngine } = await import('../src/lib/ai/knowledgeEngine');
+    const getProfile = BusinessProfileService.getProfile;
+    const retrieve = KnowledgeEngine.retrieveRelevantContext;
+    let profileLoads = 0;
+    let release!: (matches: []) => void;
+    BusinessProfileService.getProfile = (...args) => {
+      profileLoads += 1;
+      return getProfile.call(BusinessProfileService, ...args);
+    };
+    KnowledgeEngine.retrieveRelevantContext = () => new Promise((resolve) => { release = resolve; });
+    try {
+      const assembled = await AIContextAssembler.assemble({
+        userId: 'user-alpha-1',
+        organizationId: 'org-alpha',
+        channel: 'Web',
+        query: 'pricing',
+      });
+      assert.equal(assembled.businessProfile.businessName, 'Nordic Dental Berlin');
+      assert.equal(assembled.ragMatches.length, 0);
+      assert.equal(profileLoads, 1);
+    } finally {
+      release?.([]);
+      BusinessProfileService.getProfile = getProfile;
+      KnowledgeEngine.retrieveRelevantContext = retrieve;
+    }
+  });
+
   // ------------------------------------------------------------------
   // 2. ToolExecutor Security & Write-Back Handlers
   // ------------------------------------------------------------------

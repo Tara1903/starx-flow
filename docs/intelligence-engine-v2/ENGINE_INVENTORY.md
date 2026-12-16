@@ -1,0 +1,18 @@
+# Existing Intelligence Capability Inventory (Phase 0 Classification)
+
+| Capability | Primary Current File(s) | Classification | Verified Gaps & Remediation Plan |
+|---|---|---|---|
+| Conversation Orchestrator | `src/lib/ai/orchestrator.ts` | **Architecturally weak / monolith** | 1023 lines coupling channel rules, DB IO, tracing, and workflow evaluation. Extract cognitive router, plan/action gates, event emission. |
+| AI Provider / Model Gateway | `src/lib/ai/provider.ts`, `geminiModels.ts` | **Partially implemented / provider dependent** | Supports Gemini + NVIDIA tool loop, but lacks formal health circuit breaker, token budget estimation before call, and structured telemetry gateway. |
+| Context Assembly & Prompt Firewall | `src/lib/ai/contextAssembler.ts`, `promptComposer.ts` | **Implemented & verified (unoptimized)** | Baseline prompt averages `~2,610` tokens on sparse data; serial custom industry query; unconditional catalog search. Add budget ranker & compression. |
+| Knowledge Ingestion & Parsing | `src/lib/rag/documentParser.ts`, `websiteExtractor.ts`, `knowledgeEngine.ts` | **Implemented & verified (missing versioning/conflicts)** | Strong SSRF guard; misses chunk-batch >12 embeddings, version superseding, contradiction detection, and incremental reindex hash checks. |
+| Hybrid RAG Retrieval | `src/lib/rag/multiTenantRAG.ts` | **Performance constrained / duplicated** | Pulls up to 120 raw chunks into Node.js for cosine scoring; only 12 chunks embedded per doc. Add authoritative SQL/graph/FTS + bounded rerank. |
+| Knowledge Graph | _None (absent)_ | **Missing** | Implement `kg_entities` & `kg_edges` over canonical records with bounded multi-hop retrieval. |
+| Memory Engine | `business_memories`, `agent_memories` (direct queries in `contextAssembler.ts`) | **Partially implemented / ungoverned** | Flat key-value dumps without TTL, working/episodic separation, confidence/source provenance, invalidation, or memory GDPR purge integration. |
+| Agent Fleet & Coordination | `src/lib/ai/agentFleetService.ts` | **Implemented & verified (no plan state)** | Supports role selection, hop limit, permission-to-tool mapping; lacks persistent multi-step plans & shared delegated budget ledger. |
+| Tool Execution Engine | `src/lib/ai/tools/toolExecutor.ts`, `schemas.ts` | **Fully implemented & verified (for current tools)** | Wrap into formalized `ActionRegistry` with risk tiers, explicit approval states (`pending_approval`), idempotency keys, and compensation metadata. |
+| Workflow Engine | `src/lib/workflows/workflowExecutionEngine.ts` | **Partially implemented** | Inbound evaluation only; lacks durable delay/wait resume checkpoints across invocations and event outbox integration. |
+| Durable Job Scheduler | `receptionistJobScheduler.ts`, `jobBatchProcessor.ts` | **Implemented & verified (no dead-letter / outbox)** | Atomic lease claiming works; add typed `workspace_events` transactional outbox, dead-letter state, jittered backoff, and correlation IDs. |
+| Proactive & Predictive BI | _None_ (only `analytics/summary`, `staleLead.ts`, `knowledgeGapService.ts`) | **Partially implemented / fragmented** | Add unified `ProactiveInsightsEngine` + statistically sound `PredictiveEngine` with minimum-sample guards. |
+| Legacy Edge Functions | `supabase/functions/{ai-processor,process-queue}` | **Deprecated / split-brain risk** | Bypasses org isolation, RAG, tools, entitlements; mark deprecated and keep Next.js unified pipeline authoritative. |
+| Intelligence Evaluation | Ad-hoc assertions in `tests/*.ts` | **Partially implemented** | Build deterministic evaluation harness covering classification, grounding, abstention, injection resistance, and cost/token regression. |

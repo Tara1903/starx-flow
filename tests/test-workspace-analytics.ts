@@ -25,6 +25,11 @@ try {
     if (table === 'leads') return Response.json([{ id: randomUUID(), status: 'qualified' }]);
     if (table === 'orders') return failOrders ? Response.json({ message: 'Fixture failure' }, { status: 503 })
       : Response.json([{ total_amount: 55, payment_status: 'paid' }]);
+    if (table === 'workflows') return Response.json([{ id: randomUUID(), is_active: true, executions_count: 4 }]);
+    if (table === 'tasks') {
+      assert.equal(url.searchParams.get('status'), 'neq.completed');
+      return Response.json([{ id: randomUUID(), status: 'pending' }]);
+    }
     if (table === 'appointments' || table === 'crm_sequence_enrollments') {
       assert.equal(init?.method, 'HEAD');
       if (table === 'appointments') assert.match(url.searchParams.get('start_time') || '', /^gte\.\d{4}-/);
@@ -44,7 +49,10 @@ try {
   assert.equal(summary.revenueAndCrm.totalLeads, 1);
   assert.equal(summary.revenueAndCrm.upcomingBookings, 3);
   assert.equal(summary.operations.activeSequenceEnrollments, 2);
-  assert.ok(!requestedTables.includes('workflows') && !requestedTables.includes('tasks') && !requestedTables.includes('execution_logs'));
+  assert.equal(summary.operations.workflowsActive, 1);
+  assert.equal(summary.operations.totalWorkflowRuns, 4);
+  assert.equal(summary.operations.openTasks, 1);
+  assert.ok(!requestedTables.includes('execution_logs'));
   failOrders = true;
   assert.equal((await request()).status, 503);
   console.log('Workspace analytics passed: verified scope, upcoming bookings, exact counts, and failure reporting.');

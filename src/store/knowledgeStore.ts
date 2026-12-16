@@ -17,12 +17,16 @@ interface KnowledgeState {
   documents: KnowledgeDocument[];
   isLoading: boolean;
   error: string | null;
+  canManagePublication: boolean;
   fetchDocuments: () => Promise<void>;
   ingestDocument: (params: {
     title: string;
     documentType: 'pdf' | 'docx' | 'url' | 'text' | 'faq';
     content: string;
     sourceUrl?: string;
+    publication?: 'draft' | 'publish';
+    audience?: 'customer' | 'staff';
+    requestId?: string;
   }) => Promise<{ success: boolean; error?: string }>;
   retrieveContext: (
     query: string,
@@ -34,6 +38,7 @@ interface KnowledgeState {
     error: string | null;
   }>;
   deleteDocument: (id: string) => Promise<{ success: boolean; error?: string }>;
+  publishDocument: (id: string, previousId?: string) => Promise<{ success: boolean; error?: string }>;
 }
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
@@ -50,10 +55,11 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   return {};
 }
 
-export const useKnowledgeStore = create<KnowledgeState>((set) => ({
+export const useKnowledgeStore = create<KnowledgeState>((set, get) => ({
   documents: [],
   isLoading: false,
   error: null,
+  canManagePublication: false,
 
   fetchDocuments: async () => {
     const user = useAuthStore.getState().user;
@@ -62,23 +68,26 @@ export const useKnowledgeStore = create<KnowledgeState>((set) => ({
     set({ isLoading: true, error: null });
     try {
       const authHeaders = await getAuthHeaders();
-      const res = await fetch(`/api/knowledge?userId=${encodeURIComponent(user.id)}`, {
+      const res = await fetch('/api/knowledge', {
         headers: authHeaders,
+        cache: 'no-store',
       });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.documents)) {
-          set({ documents: data.documents });
+          set({ documents: data.documents, canManagePublication: data.canManagePublication === true });
         }
+      } else {
+        set({ documents: [], canManagePublication: false, error: 'Could not load workspace knowledge.' });
       }
     } catch (err: any) {
-      console.warn('Could not fetch knowledge documents:', err.message);
+      set({ documents: [], canManagePublication: false, error: 'Could not load workspace knowledge.' });
     } finally {
       set({ isLoading: false });
     }
   },
 
-  ingestDocument: async ({ title, documentType, content, sourceUrl }) => {
+  ingestDocument: async ({ title, documentType, content, sourceUrl, publication, audience, requestId }) => {
     const user = useAuthStore.getState().user;
     if (!user) return { success: false, error: 'User not authenticated' };
 
@@ -92,11 +101,13 @@ export const useKnowledgeStore = create<KnowledgeState>((set) => ({
           ...authHeaders,
         },
         body: JSON.stringify({
-          userId: user.id,
           title,
           documentType,
           content,
           sourceUrl,
+          publication,
+          audience,
+          requestId,
         }),
       });
 
@@ -107,29 +118,22 @@ export const useKnowledgeStore = create<KnowledgeState>((set) => ({
         return { success: false, error: errMsg };
       }
 
-      const newDoc: KnowledgeDocument = {
-        id: data.documentId || `doc-${Date.now()}`,
-        user_id: user.id,
-        title,
-        document_type: documentType,
-        source_url: sourceUrl || null,
-        content,
-        chunks_count: data.chunkCount || data.chunksCount || Math.ceil(content.length / 500) || 1,
-        status: 'indexed',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-
-      set((state) => ({
-        documents: [newDoc, ...state.documents],
-        isLoading: false,
-      }));
-
+      await get().fetchDocuments();
       return { success: true };
     } catch (err: any) {
       set({ error: err.message, isLoading: false });
       return { success: false, error: err.message };
     }
+  },
+
+  publishDocument: async (documentId, previousDocumentId) => {
+    const result = await crmFetch('/api/intelligence/knowledge/publication', {
+      method: 'POST',
+      body: JSON.stringify({ documentId, previousDocumentId }),
+    });
+    if (!result.ok) return { success: false, error: result.error ?? 'Could not publish the draft.' };
+    await get().fetchDocuments();
+    return { success: true };
   },
 
   retrieveContext: async (query: string, limit = 5) => {
