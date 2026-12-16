@@ -198,51 +198,50 @@ export function ConsoleSidebar<SectionId extends string = string>({
           if (!forceExpanded) handleItemMouseLeave();
         }}
         className={cn(
-          "relative flex items-center rounded-xl transition-colors duration-150 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-hover/70 select-none flex-shrink-0 border-0",
+          "relative flex items-center rounded-lg transition-colors duration-150 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-hover/70 select-none flex-shrink-0 border-0",
           collapsedView
-            ? "w-11 h-11 justify-center mx-auto"
-            : "w-full h-11 px-3.5 gap-3.5",
+            ? "w-10 h-10 justify-center mx-auto"
+            : "w-full h-9 px-3 gap-3",
           isActive
-            ? "bg-raised text-ink font-medium"
-            : "bg-surface text-ink-secondary hover:bg-raised hover:text-ink"
+            ? "bg-selected-surface text-selected font-medium"
+            : "bg-transparent text-ink-secondary hover:bg-raised hover:text-ink"
         )}
       >
         {isActive && (
           <motion.span
             layoutId={forceExpanded ? undefined : `${layoutIdPrefix}-active-bar`}
             transition={prefersReduced ? { duration: 0 } : navPillSpring}
-            className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full bg-action-hover"
+            className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-action"
             aria-hidden="true"
           />
         )}
 
         <span
           className={cn(
-            "relative flex items-center justify-center flex-shrink-0 transition-colors",
-            collapsedView ? "w-6 h-6" : "w-6 h-6",
-            isActive ? "text-action-hover" : "text-[#8e9992] group-hover:text-ink"
+            "relative flex items-center justify-center flex-shrink-0 transition-colors w-5 h-5",
+            isActive ? "text-selected" : "text-ink-muted group-hover:text-ink"
           )}
         >
-          <IconComp className="w-[20px] h-[20px]" strokeWidth={1.75} />
+          <IconComp className="w-[17px] h-[17px]" strokeWidth={1.75} />
 
           {collapsedView && item.badge !== undefined && (
-            <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-raised text-ink text-[10px] font-mono font-medium flex items-center justify-center leading-none tabular-nums">
+            <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-raised border border-divider text-ink text-[10px] font-mono font-medium flex items-center justify-center leading-none tabular-nums">
               {item.badge === "Live" ? "·" : item.badge}
             </span>
           )}
         </span>
 
         {!collapsedView && (
-          <span className="flex items-center justify-between flex-1 min-w-0 gap-2.5">
-            <span className="truncate text-[14px] leading-none">{item.label}</span>
+          <span className="flex items-center justify-between flex-1 min-w-0 gap-2">
+            <span className="truncate text-[13px] leading-none">{item.label}</span>
 
             {item.badge !== undefined && (
               <span
                 className={cn(
-                  "px-2 py-0.5 text-[11px] font-mono rounded-md ml-auto tabular-nums leading-tight whitespace-nowrap flex-shrink-0",
+                  "px-1.5 py-0.5 text-[10px] font-mono rounded-md ml-auto tabular-nums leading-tight whitespace-nowrap flex-shrink-0",
                   item.badge === "Live"
-                    ? "bg-action-hover/14 text-selected"
-                    : "bg-[#1c2420] text-ink-secondary"
+                    ? "bg-selected-surface text-selected"
+                    : "bg-raised border border-divider text-ink-secondary"
                 )}
               >
                 {item.badge}
@@ -334,13 +333,13 @@ export function ConsoleSidebar<SectionId extends string = string>({
       <motion.aside
         aria-label={asideAriaLabel}
         initial={false}
-        animate={{ width: isCollapsed ? 72 : 280 }}
+        animate={{ width: isCollapsed ? 68 : 252 }}
         transition={prefersReduced ? { duration: 0 } : sidebarSpring}
-        className="hidden md:flex flex-col fixed top-3.5 bottom-3.5 left-3.5 z-40 select-none h-[calc(100vh-1.75rem)] h-[calc(100dvh-1.75rem)] pointer-events-auto"
+        className="hidden md:flex flex-col fixed top-3 bottom-3 left-3 z-40 select-none h-[calc(100vh-1.5rem)] h-[calc(100dvh-1.5rem)] pointer-events-auto"
       >
         <div
           ref={asideContainerRef}
-          className="flex flex-col h-full rounded-2xl border border-divider bg-canvas-alt relative justify-between"
+          className="flex flex-col h-full rounded-2xl border border-divider bg-canvas-alt shadow-[var(--sx-surface-shadow)] relative justify-between"
         >
           {/* Header & Optional Collapsed Search Button */}
           <div className="flex flex-col flex-shrink-0">

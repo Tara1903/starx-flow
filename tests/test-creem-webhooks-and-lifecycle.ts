@@ -274,6 +274,22 @@ async function runLifecycleSuite() {
     const subId = 'sub_creem_clean_001';
     const orderId = 'ord_creem_clean_001';
 
+    const invalidPaidCheckout = await sendSignedWebhook({
+      id: 'evt_checkout_wrong_currency',
+      eventType: 'checkout.completed',
+      created_at: '2026-12-01T09:59:00Z',
+      object: {
+        id: 'ch_wrong_currency',
+        customer: 'cust_creem_clean_001',
+        product: { id: 'prod_starter_m', external_id: 'starx-flow-starter-monthly', price: 2900, currency: 'USD' },
+        subscription: { id: subId, status: 'active' },
+        order: { id: 'ord_wrong_currency', amount_paid: 2900, currency: 'EUR' },
+        metadata: { organization_id: otherWorkspaceId, user_id: outsider },
+      },
+    });
+    assert.equal(invalidPaidCheckout.status, 422);
+    assert.equal((await db.query('select 1 from public.subscriptions where provider_subscription_id = $1', [subId])).rows.length, 0);
+
     const paidCheckout = await sendSignedWebhook({
       id: 'evt_checkout_001',
       eventType: 'checkout.completed',

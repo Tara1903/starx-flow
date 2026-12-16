@@ -1,0 +1,953 @@
+{
+  "buildId": "qWL50gtAN9mxdBcWZF3Fp",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "args": [
+    "--use-angle=d3d11",
+    "--disable-gpu-shader-disk-cache"
+  ],
+  "diagnostic": false,
+  "displayOnly": false,
+  "pace": "fast",
+  "runs": [
+    {
+      "mode": "normal",
+      "context": 1,
+      "browser": "158.0.8127.18",
+      "gpu": {
+        "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "parallelCompile": true,
+        "gpuTimer": true
+      },
+      "startup": {
+        "contentfulPaintMs": 2712,
+        "loadEndMs": 2603
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "tiers": [
+            "high"
+          ],
+          "mainFrames": {
+            "fps": 1.6552865714876888,
+            "medianMs": 150,
+            "p95Ms": 2083.199999999997,
+            "p99Ms": 2083.199999999997,
+            "maxMs": 2083.199999999997,
+            "over100Ms": 3
+          },
+          "fibreSubmissions": null,
+          "firstFibreSubmissionMs": 2355.199999998513,
+          "prepMaxMs": 233.40000000000146,
+          "gpuSamples": [],
+          "worstGaps": [
+            {
+              "afterEntryMs": 2416.5,
+              "gap": 2083.199999999997
+            },
+            {
+              "afterEntryMs": 183.3000000000029,
+              "gap": 183.3000000000029
+            },
+            {
+              "afterEntryMs": 333.3000000000029,
+              "gap": 150
+            },
+            {
+              "afterEntryMs": 0,
+              "gap": 16.69999999999709
+            }
+          ],
+          "longFrames": [
+            {
+              "afterEntryMs": -594.6000000022323,
+              "duration": 237.80000000074506,
+              "blocking": 187.4,
+              "renderStart": 2,
+              "styleStart": 236.90000000223517,
+              "scripts": [
+                {
+                  "duration": 229,
+                  "forcedStyle": 0,
+                  "function": "",
+                  "position": 25794,
+                  "source": "/_next/static/chunks/6928.1d2255dede107d04.js"
+                }
+              ]
+            },
+            {
+              "afterEntryMs": -826.3000000014872,
+              "duration": 226.19999999925494,
+              "blocking": 98,
+              "renderStart": 85.30000000074506,
+              "styleStart": 220.69999999925494,
+              "scripts": [
+                {
+                  "duration": 5.899999998509884,
+                  "forcedStyle": 0,
+                  "function": "",
+                  "position": 0,
+                  "source": "/_next/static/chunks/app/integrations/page-734bd91f8ad95af6.js"
+                },
+                {
+                  "duration": 6.899999998509884,
+                  "forcedStyle": 0,
+                  "function": "",
+                  "position": 0,
+                  "source": "/_next/static/chunks/9997-8a649e5ba95777d4.js"
+                },
+                {
+                  "duration": 129,
+                  "forcedStyle": 126.7,
+                  "function": "",
+                  "position": 25794,
+                  "source": "/_next/static/chunks/6928.1d2255dede107d04.js"
+                }
+              ]
+            },
+            {
+              "afterEntryMs": -317.10000000223226,
+              "duration": 224.60000000149012,
+              "blocking": 113.1,
+              "renderStart": 64,
+              "styleStart": 223.90000000223517,
+              "scripts": [
+                {
+                  "duration": 154.69999999925494,
+                  "forcedStyle": 0,
+                  "function": "",
+                  "position": 25794,
+                  "source": "/_next/static/chunks/6928.1d2255dede107d04.js"
+                }
+              ]
+            }
+          ],
+          "calls": {},
+          "slowCalls": []
+        },
+        {
+          "pass": 2,
+          "tiers": [
+            "high",
+            "med",
+            "low"
+          ],
+          "mainFrames": {
+            "fps": 15.540686380315131,
+            "medianMs": 66.59999999999854,
+            "p95Ms": 150,
+            "p99Ms": 166.59999999999854,
+            "maxMs": 166.59999999999854,
+            "over100Ms": 8
+          },
+          "fibreSubmissions": {
+            "fps": 14.677314914742068,
+            "medianMs": 52.69999999925494,
+            "p95Ms": 141.70000000298023,
+            "p99Ms": 169.09999999776483,
+            "maxMs": 169.09999999776483,
+            "over100Ms": 7
+          },
+          "firstFibreSubmissionMs": 157.80000000074506,
+          "prepMaxMs": 200,
+          "gpuSamples": [],
+          "worstGaps": [
+            {
+              "afterEntryMs": 1033.199999999997,
+              "gap": 166.59999999999854
+            },
+            {
+              "afterEntryMs": 716.5999999999985,
+              "gap": 150
+            },
+            {
+              "afterEntryMs": 150,
+              "gap": 133.40000000000146
+            },
+            {
+              "afterEntryMs": 416.59999999999854,
+              "gap": 116.59999999999854
+            },
+            {
+              "afterEntryMs": 2316.5,
+              "gap": 116.59999999999854
+            }
+          ],
+          "longFrames": [
+            {
+              "afterEntryMs": -723.3000000007451,
+              "duration": 202.5,
+              "blocking": 0,
+              "renderStart": 192.10000000149012,
+              "styleStart": 202,
+              "scripts": []
+            },
+            {
+              "afterEntryMs": 861.5999999977648,
+              "duration": 167.5,
+              "blocking": 107.5,
+              "renderStart": 13.800000000745058,
+              "styleStart": 166.20000000298023,
+              "scripts": [
+                {
+                  "duration": 136,
+                  "forcedStyle": 0,
+                  "function": "ee",
+                  "position": 710627,
+                  "source": "/_next/static/chunks/app/page-19a3d129a745f60d.js"
+                }
+              ]
+            },
+            {
+              "afterEntryMs": -237.10000000149012,
+              "duration": 158.5,
+              "blocking": 46.9,
+              "renderStart": 63.100000001490116,
+              "styleStart": 157.5,
+              "scripts": [
+                {
+                  "duration": 79.80000000074506,
+                  "forcedStyle": 0,
+                  "function": "ee",
+                  "position": 710627,
+                  "source": "/_next/static/chunks/app/page-19a3d129a745f60d.js"
+                },
+                {
+                  "duration": 8.199999999254942,
+                  "forcedStyle": 7.9,
+                  "function": "",
+                  "position": -1
+                }
+              ]
+            },
+            {
+              "afterEntryMs": 590.0999999977648,
+              "duration": 139.20000000298023,
+              "blocking": 0,
+              "renderStart": 129.70000000298023,
+              "styleStart": 138.70000000298023,
+              "scripts": []
+            },
+            {
+              "afterEntryMs": 41.69999999925494,
+              "duration": 120.30000000074506,
+              "blocking": 0,
+              "renderStart": 109.5,
+              "styleStart": 119.89999999850988,
+              "scripts": [
+                {
+                  "duration": 5.5,
+                  "forcedStyle": 0,
+                  "function": "ee",
+                  "position": 710627,
+                  "source": "/_next/static/chunks/app/page-19a3d129a745f60d.js"
+                }
+              ]
+            },
+            {
+              "afterEntryMs": 168,
+              "duration": 117.30000000074506,
+              "blocking": 0,
+              "renderStart": 89.39999999850988,
+              "styleStart": 116.80000000074506,
+              "scripts": [
+                {
+                  "duration": 5.5,
+                  "forcedStyle": 0,
+                  "function": "ee",
+                  "position": 710627,
+                  "source": "/_next/static/chunks/app/page-19a3d129a745f60d.js"
+                },
+                {
+                  "duration": 15.200000002980232,
+                  "forcedStyle": 15,
+                  "function": "",
+                  "position": -1
+                }
+              ]
+            },
+            {
+              "afterEntryMs": -505.80000000074506,
+              "duration": 103.69999999925494,
+              "blocking": 45.1,
+              "renderStart": 10,
+              "styleStart": 103.10000000149012,
+              "scripts": [
+                {
+                  "duration": 87.80000000074506,
+                  "forcedStyle": 0,
+                  "function": "ei",
+                  "position": 661928,
+                  "source": "/_next/static/chunks/app/page-19a3d129a745f60d.js"
+                }
+              ]
+            },
+            {
+              "afterEntryMs": -386,
+              "duration": 101.19999999925494,
+              "blocking": 0,
+              "renderStart": 87.30000000074506,
+              "styleStart": 99.30000000074506,
+              "scripts": []
+            }
+          ],
+          "calls": {},
+          "slowCalls": []
+        },
+        {
+          "pass": 3,
+          "tiers": [
+            "low"
+          ],
+          "mainFrames": {
+            "fps": 10.94624179031863,
+            "medianMs": 83.30000000000291,
+            "p95Ms": 200.10000000000582,
+            "p99Ms": 216.6999999999971,
+            "maxMs": 216.6999999999971,
+            "over100Ms": 12
+          },
+          "fibreSubmissions": {
+            "fps": 9.72999270250545,
+            "medianMs": 81.19999999925494,
+            "p95Ms": 167.29999999701977,
+            "p99Ms": 218.80000000074506,
+            "maxMs": 218.80000000074506,
+            "over100Ms": 8
+          },
+          "firstFibreSubmissionMs": 62.99999999925785,
+          "prepMaxMs": 283.40000000000146,
+          "gpuSamples": [],
+          "worstGaps": [
+            {
+              "afterEntryMs": 350,
+              "gap": 216.6999999999971
+            },
+            {
+              "afterEntryMs": 2466.600000000006,
+              "gap": 200.10000000000582
+            },
+            {
+              "afterEntryMs": 33.30000000000291,
+              "gap": 183.3000000000029
+            },
+            {
+              "afterEntryMs": 1599.9000000000015,
+              "gap": 166.59999999999854
+            },
+            {
+              "afterEntryMs": 933.2000000000044,
+              "gap": 133.3000000000029
+            }
+          ],
+          "longFrames": [
+            {
+              "afterEntryMs": 148.49999999925785,
+              "duration": 231.89999999850988,
+              "blocking": 0,
+              "renderStart": 205.89999999850988,
+              "styleStart": 230.69999999925494,
+              "scripts": [
+                {
+                  "duration": 17.100000001490116,
+                  "forcedStyle": 16.9,
+                  "function": "",
+                  "position": -1
+                }
+              ]
+            },
+            {
+              "afterEntryMs": -131.3000000014872,
+              "duration": 175.19999999925494,
+              "blocking": 0,
+              "renderStart": 165.60000000149012,
+              "styleStart": 173.90000000223517,
+              "scripts": []
+            },
+            {
+              "afterEntryMs": 1463.100000000748,
+              "duration": 159.79999999701977,
+              "blocking": 0,
+              "renderStart": 147.69999999925494,
+              "styleStart": 157.89999999850988,
+              "scripts": []
+            },
+            {
+              "afterEntryMs": -600.399999999252,
+              "duration": 123.09999999776483,
+              "blocking": 68.7,
+              "renderStart": 4.799999997019768,
+              "styleStart": 122.19999999925494,
+              "scripts": [
+                {
+                  "duration": 109.89999999850988,
+                  "forcedStyle": 0,
+                  "function": "",
+                  "position": 25794,
+                  "source": "/_next/static/chunks/6928.1d2255dede107d04.js"
+                }
+              ]
+            },
+            {
+              "afterEntryMs": 1338.300000000003,
+              "duration": 113.80000000074506,
+              "blocking": 0,
+              "renderStart": 105.89999999850988,
+              "styleStart": 112.80000000074506,
+              "scripts": []
+            },
+            {
+              "afterEntryMs": 834.8000000000029,
+              "duration": 110.19999999925494,
+              "blocking": 0,
+              "renderStart": 100.39999999850988,
+              "styleStart": 109.59999999776483,
+              "scripts": [
+                {
+                  "duration": 13.099999997764826,
+                  "forcedStyle": 0,
+                  "function": "A",
+                  "position": 45653,
+                  "source": "/_next/static/chunks/3794-2b9927d1ac7b6f51.js"
+                }
+              ]
+            },
+            {
+              "afterEntryMs": 717.8999999977677,
+              "duration": 107.90000000223517,
+              "blocking": 0,
+              "renderStart": 84,
+              "styleStart": 106.40000000223517,
+              "scripts": [
+                {
+                  "duration": 5,
+                  "forcedStyle": 0,
+                  "function": "ee",
+                  "position": 710627,
+                  "source": "/_next/static/chunks/app/page-19a3d129a745f60d.js"
+                },
+                {
+                  "duration": 5.699999999254942,
+                  "forcedStyle": 0,
+                  "function": "",
+                  "position": 25794,
+                  "source": "/_next/static/chunks/6928.1d2255dede107d04.js"
+                }
+              ]
+            },
+            {
+              "afterEntryMs": 602.1999999985128,
+              "duration": 97.69999999925494,
+              "blocking": 0,
+              "renderStart": 90.19999999925494,
+              "styleStart": 97.10000000149012,
+              "scripts": []
+            }
+          ],
+          "calls": {},
+          "slowCalls": []
+        }
+      ]
+    },
+    {
+      "mode": "normal",
+      "context": 2,
+      "browser": "158.0.8127.18",
+      "gpu": {
+        "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "parallelCompile": true,
+        "gpuTimer": true
+      },
+      "startup": {
+        "contentfulPaintMs": 2980,
+        "loadEndMs": 4202.900000002235
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "tiers": [
+            "high",
+            "med",
+            "low"
+          ],
+          "mainFrames": {
+            "fps": 5.9156595960449625,
+            "medianMs": 133.1999999999971,
+            "p95Ms": 566.6999999999971,
+            "p99Ms": 566.6999999999971,
+            "maxMs": 566.6999999999971,
+            "over100Ms": 10
+          },
+          "fibreSubmissions": {
+            "fps": 4.648018254035327,
+            "medianMs": 111.30000000074506,
+            "p95Ms": 413.80000000074506,
+            "p99Ms": 413.80000000074506,
+            "maxMs": 413.80000000074506,
+            "over100Ms": 6
+          },
+          "firstFibreSubmissionMs": 833.5000000022337,
+          "prepMaxMs": 200,
+          "gpuSamples": [],
+          "worstGaps": [
+            {
+              "afterEntryMs": 866.6999999999971,
+              "gap": 566.6999999999971
+            },
+            {
+              "afterEntryMs": 2366.5999999999985,
+              "gap": 283.40000000000146
+            },
+            {
+              "afterEntryMs": 1499.9000000000015,
+              "gap": 266.6000000000058
+            },
+            {
+              "afterEntryMs": 183.29999999999563,
+              "gap": 266.59999999999854
+            },
+            {
+              "afterEntryMs": 1033.199999999997,
+              "gap": 166.5
+            }
+          ],
+          "longFrames": [
+            {
+              "afterEntryMs": 203.30000000297878,
+              "duration": 659.6999999992549,
+              "blocking": 502,
+              "renderStart": 110.69999999925494,
+              "styleStart": 659.1999999992549,
+              "scripts": [
+                {
+                  "duration": 519,
+                  "forcedStyle": 0,
+                  "function": "ee",
+                  "position": 710627,
+                  "source": "/_next/static/chunks/app/page-19a3d129a745f60d.js"
+                },
+                {
+                  "duration": 23.600000001490116,
+                  "forcedStyle": 23.4,
+                  "function": "",
+                  "position": -1
+                }
+              ]
+            },
+            {
+              "afterEntryMs": 1266.5999999999985,
+              "duration": 255.60000000149012,
+              "blocking": 0,
+              "renderStart": 244.90000000223517,
+              "styleStart": 254.60000000149012,
+              "scripts": []
+            },
+            {
+              "afterEntryMs": -59.79999999851134,
+              "duration": 255.30000000074506,
+              "blocking": 0,
+              "renderStart": 244.5,
+              "styleStart": 254.30000000074506,
+              "scripts": []
+            },
+            {
+              "afterEntryMs": -868.4999999977663,
+              "duration": 199.5,
+              "blocking": 145.2,
+              "renderStart": 12.300000000745058,
+              "styleStart": 191.19999999925494,
+              "scripts": [
+                {
+                  "duration": 7.899999998509884,
+                  "forcedStyle": 0,
+                  "function": "",
+                  "position": 34447,
+                  "source": "/_next/static/chunks/3794-2b9927d1ac7b6f51.js"
+                },
+                {
+                  "duration": 170.59999999776483,
+                  "forcedStyle": 168.8,
+                  "function": "",
+                  "position": 25794,
+                  "source": "/_next/static/chunks/6928.1d2255dede107d04.js"
+                }
+              ]
+            },
+            {
+              "afterEntryMs": 1112.5999999999985,
+              "duration": 149.60000000149012,
+              "blocking": 0,
+              "renderStart": 127.70000000298023,
+              "styleStart": 148.80000000074506,
+              "scripts": [
+                {
+                  "duration": 7.599999997764826,
+                  "forcedStyle": 0,
+                  "function": "a",
+                  "position": 756578,
+                  "source": "/_next/static/chunks/app/page-19a3d129a745f60d.js"
+                },
+                {
+                  "duration": 5.399999998509884,
+                  "forcedStyle": 0,
+                  "function": "ee",
+                  "position": 710627,
+                  "source": "/_next/static/chunks/app/page-19a3d129a745f60d.js"
+                }
+              ]
+            },
+            {
+              "afterEntryMs": 867.4000000007436,
+              "duration": 143,
+              "blocking": 91.9,
+              "renderStart": 5.5,
+              "styleStart": 141.90000000223517,
+              "scripts": [
+                {
+                  "duration": 108.5,
+                  "forcedStyle": 0,
+                  "function": "ee",
+                  "position": 710627,
+                  "source": "/_next/static/chunks/app/page-19a3d129a745f60d.js"
+                },
+                {
+                  "duration": 20.300000000745058,
+                  "forcedStyle": 20,
+                  "function": "",
+                  "position": -1
+                }
+              ]
+            },
+            {
+              "afterEntryMs": -564.7999999985113,
+              "duration": 122.89999999850988,
+              "blocking": 44.8,
+              "renderStart": 28.800000000745058,
+              "styleStart": 122.10000000149012,
+              "scripts": [
+                {
+                  "duration": 86.19999999925494,
+                  "forcedStyle": 0,
+                  "function": "",
+                  "position": 25794,
+                  "source": "/_next/static/chunks/6928.1d2255dede107d04.js"
+                }
+              ]
+            },
+            {
+              "afterEntryMs": -268.4999999977663,
+              "duration": 79.80000000074506,
+              "blocking": 0,
+              "renderStart": 65.30000000074506,
+              "styleStart": 78.80000000074506,
+              "scripts": [
+                {
+                  "duration": 6.400000002235174,
+                  "forcedStyle": 5.9,
+                  "function": "",
+                  "position": -1
+                }
+              ]
+            }
+          ],
+          "calls": {},
+          "slowCalls": []
+        },
+        {
+          "pass": 2,
+          "tiers": [
+            "low"
+          ],
+          "mainFrames": {
+            "fps": 21.932547072211875,
+            "medianMs": 50,
+            "p95Ms": 116.59999999999854,
+            "p99Ms": 166.8000000000029,
+            "maxMs": 166.8000000000029,
+            "over100Ms": 4
+          },
+          "fibreSubmissions": {
+            "fps": 21.104903786468032,
+            "medianMs": 48.899999998509884,
+            "p95Ms": 113.60000000149012,
+            "p99Ms": 137.39999999850988,
+            "maxMs": 137.39999999850988,
+            "over100Ms": 3
+          },
+          "firstFibreSubmissionMs": 65.20000000074651,
+          "prepMaxMs": 250,
+          "gpuSamples": [],
+          "worstGaps": [
+            {
+              "afterEntryMs": 33.400000000001455,
+              "gap": 166.8000000000029
+            },
+            {
+              "afterEntryMs": 2416.5,
+              "gap": 149.90000000000146
+            },
+            {
+              "afterEntryMs": 166.59999999999854,
+              "gap": 116.59999999999854
+            },
+            {
+              "afterEntryMs": 300,
+              "gap": 100
+            },
+            {
+              "afterEntryMs": 2116.5999999999985,
+              "gap": 83.39999999999418
+            }
+          ],
+          "longFrames": [
+            {
+              "afterEntryMs": -121.39999999701831,
+              "duration": 153.69999999925494,
+              "blocking": 103.4,
+              "renderStart": 5.899999998509884,
+              "styleStart": 152.89999999850988,
+              "scripts": [
+                {
+                  "duration": 5.400000002235174,
+                  "forcedStyle": 0,
+                  "function": "A",
+                  "position": 45653,
+                  "source": "/_next/static/chunks/3794-2b9927d1ac7b6f51.js"
+                },
+                {
+                  "duration": 7,
+                  "forcedStyle": 6.9,
+                  "function": "e",
+                  "position": 30824,
+                  "source": "/_next/static/chunks/app/layout-aec4a4e849d4b021.js"
+                },
+                {
+                  "duration": 137.69999999925494,
+                  "forcedStyle": 0,
+                  "function": "ei",
+                  "position": 661928,
+                  "source": "/_next/static/chunks/app/page-19a3d129a745f60d.js"
+                }
+              ]
+            },
+            {
+              "afterEntryMs": -581.5999999999985,
+              "duration": 129.40000000223517,
+              "blocking": 0,
+              "renderStart": 116.20000000298023,
+              "styleStart": 128.20000000298023,
+              "scripts": []
+            },
+            {
+              "afterEntryMs": 227.80000000223663,
+              "duration": 116.09999999776483,
+              "blocking": 0,
+              "renderStart": 79.09999999776483,
+              "styleStart": 114.59999999776483,
+              "scripts": [
+                {
+                  "duration": 8.399999998509884,
+                  "forcedStyle": 8.2,
+                  "function": "e",
+                  "position": 30824,
+                  "source": "/_next/static/chunks/app/layout-aec4a4e849d4b021.js"
+                },
+                {
+                  "duration": 19.099999997764826,
+                  "forcedStyle": 18.8,
+                  "function": "",
+                  "position": -1
+                }
+              ]
+            },
+            {
+              "afterEntryMs": 73.80000000223663,
+              "duration": 114.5,
+              "blocking": 0,
+              "renderStart": 99.30000000074506,
+              "styleStart": 113.69999999925494,
+              "scripts": [
+                {
+                  "duration": 10.700000002980232,
+                  "forcedStyle": 0,
+                  "function": "A",
+                  "position": 45653,
+                  "source": "/_next/static/chunks/3794-2b9927d1ac7b6f51.js"
+                }
+              ]
+            },
+            {
+              "afterEntryMs": 498.90000000000146,
+              "duration": 93.70000000298023,
+              "blocking": 0,
+              "renderStart": 78.90000000223517,
+              "styleStart": 92.90000000223517,
+              "scripts": [
+                {
+                  "duration": 5.199999999254942,
+                  "forcedStyle": 0,
+                  "function": "",
+                  "position": 25794,
+                  "source": "/_next/static/chunks/6928.1d2255dede107d04.js"
+                }
+              ]
+            },
+            {
+              "afterEntryMs": -432.59999999999854,
+              "duration": 90.20000000298023,
+              "blocking": 0,
+              "renderStart": 76.10000000149012,
+              "styleStart": 89.30000000074506,
+              "scripts": []
+            },
+            {
+              "afterEntryMs": 2043.0000000014916,
+              "duration": 88.5,
+              "blocking": 0,
+              "renderStart": 82,
+              "styleStart": 88.19999999925494,
+              "scripts": []
+            },
+            {
+              "afterEntryMs": -195.99999999850843,
+              "duration": 67.5,
+              "blocking": 0,
+              "renderStart": 56.600000001490116,
+              "styleStart": 66.69999999925494,
+              "scripts": []
+            }
+          ],
+          "calls": {},
+          "slowCalls": []
+        },
+        {
+          "pass": 3,
+          "tiers": [
+            "low"
+          ],
+          "mainFrames": {
+            "fps": 15.001013581998784,
+            "medianMs": 66.70000000000437,
+            "p95Ms": 166.70000000000437,
+            "p99Ms": 283.3000000000029,
+            "maxMs": 283.3000000000029,
+            "over100Ms": 6
+          },
+          "fibreSubmissions": {
+            "fps": 13.784715183458342,
+            "medianMs": 67.80000000074506,
+            "p95Ms": 142.89999999850988,
+            "p99Ms": 283.8999999985099,
+            "maxMs": 283.8999999985099,
+            "over100Ms": 4
+          },
+          "firstFibreSubmissionMs": 46.600000002232264,
+          "prepMaxMs": 133.40000000000146,
+          "gpuSamples": [],
+          "worstGaps": [
+            {
+              "afterEntryMs": 316.59999999999854,
+              "gap": 283.3000000000029
+            },
+            {
+              "afterEntryMs": 2466.5,
+              "gap": 166.70000000000437
+            },
+            {
+              "afterEntryMs": 2133.199999999997,
+              "gap": 133.3000000000029
+            },
+            {
+              "afterEntryMs": 516.5999999999985,
+              "gap": 100
+            },
+            {
+              "afterEntryMs": 616.5999999999985,
+              "gap": 100
+            }
+          ],
+          "longFrames": [
+            {
+              "afterEntryMs": 53.50000000074215,
+              "duration": 281.6000000014901,
+              "blocking": 0,
+              "renderStart": 274,
+              "styleStart": 281.19999999925494,
+              "scripts": []
+            },
+            {
+              "afterEntryMs": 2013.4000000029773,
+              "duration": 138.5,
+              "blocking": 0,
+              "renderStart": 131.89999999850988,
+              "styleStart": 138.09999999776483,
+              "scripts": []
+            },
+            {
+              "afterEntryMs": -594.3000000000029,
+              "duration": 138.20000000298023,
+              "blocking": 0,
+              "renderStart": 131.5,
+              "styleStart": 137.20000000298023,
+              "scripts": []
+            },
+            {
+              "afterEntryMs": -304.99999999925785,
+              "duration": 136.80000000074506,
+              "blocking": 0,
+              "renderStart": 127.19999999925494,
+              "styleStart": 135.90000000223517,
+              "scripts": []
+            },
+            {
+              "afterEntryMs": -453.3000000000029,
+              "duration": 131.60000000149012,
+              "blocking": 0,
+              "renderStart": 121.70000000298023,
+              "styleStart": 130.80000000074506,
+              "scripts": []
+            },
+            {
+              "afterEntryMs": -777.3999999977677,
+              "duration": 103.69999999925494,
+              "blocking": 0,
+              "renderStart": 94.89999999850988,
+              "styleStart": 103,
+              "scripts": []
+            },
+            {
+              "afterEntryMs": 1060.4000000029773,
+              "duration": 94.59999999776483,
+              "blocking": 0,
+              "renderStart": 75.79999999701977,
+              "styleStart": 93.59999999776483,
+              "scripts": [
+                {
+                  "duration": 10.900000002235174,
+                  "forcedStyle": 10.6,
+                  "function": "e",
+                  "position": 30824,
+                  "source": "/_next/static/chunks/app/layout-aec4a4e849d4b021.js"
+                }
+              ]
+            },
+            {
+              "afterEntryMs": 1331.0000000007421,
+              "duration": 89.60000000149012,
+              "blocking": 0,
+              "renderStart": 82.10000000149012,
+              "styleStart": 88.60000000149012,
+              "scripts": []
+            }
+          ],
+          "calls": {},
+          "slowCalls": []
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

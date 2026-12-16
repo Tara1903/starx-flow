@@ -123,6 +123,11 @@ export const PAGE_META: Record<string, PageMeta> = {
     description:
       "Learn how StarX Flow helps service businesses worldwide bring customer communication, appointment scheduling, CRM, and everyday workflows into one workspace.",
   },
+  "/company": {
+    title: "Company",
+    description:
+      "Explore StarX Flow's mission, tenant security architecture, implementation resources, product demonstrations, and legal commitments.",
+  },
   "/privacy": {
     title: "Privacy Policy",
     description:

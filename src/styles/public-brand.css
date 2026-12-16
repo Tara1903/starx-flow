@@ -113,33 +113,43 @@
 
 /* Context-aware Optical Navigation Light-Surface Mode */
 .sx-nav-scene[data-nav-surface="light"] .sx-nav-bar {
-  background: rgba(252, 252, 250, 0.84);
-  border-color: rgba(20, 35, 30, 0.14);
+  background: rgba(252, 252, 250, 0.88);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  backdrop-filter: blur(18px) saturate(1.25);
+  border-color: rgba(17, 24, 39, 0.14);
   box-shadow:
     0 14px 36px rgba(15, 23, 42, 0.11),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
 }
 
 .sx-nav-scene[data-nav-surface="light"][data-optical-status="ready"] .sx-nav-bar {
-  background: rgba(255, 255, 255, 0.28);
-  border-color: rgba(20, 35, 30, 0.1);
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+  border-color: rgba(17, 24, 39, 0.12);
   box-shadow:
     0 12px 32px rgba(15, 23, 42, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 
 .sx-nav-scene[data-nav-surface="light"] .sx-nav-brand,
 .sx-nav-scene[data-nav-surface="light"] .sx-nav-item,
 .sx-nav-scene[data-nav-surface="light"] .sx-nav-signin {
-  color: #14231e;
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.65);
+  color: #111827;
+  text-shadow: none;
 }
 
 .sx-nav-scene[data-nav-surface="light"] .sx-nav-item:hover,
 .sx-nav-scene[data-nav-surface="light"] .sx-nav-item[aria-expanded="true"],
 .sx-nav-scene[data-nav-surface="light"] .sx-nav-item[aria-current="page"],
 .sx-nav-scene[data-nav-surface="light"] .sx-nav-signin:hover {
-  color: #176b50;
+  color: #087f5b;
+}
+
+.sx-nav-scene[data-nav-surface="light"] .refractive-nav-indicator {
+  background: rgba(8, 127, 91, 0.11);
+  border-color: rgba(8, 127, 91, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 
 .sx-nav-scene[data-nav-surface="light"] .sx-nav-signin:hover {

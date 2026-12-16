@@ -126,12 +126,18 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`dark scroll-smooth ${plusJakartaSans.variable} ${inter.variable} ${jetbrainsMono.variable} ${playfairDisplay.variable} ${cormorantGaramond.variable} ${interTight.variable} ${instrumentSerif.variable} ${geistMono.variable} ${barlow.variable}`}
     >
       <head>
         <meta name="theme-color" content={SEO_CONFIG.themeColor} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var p=location.pathname||'';var app=/^(\\/dashboard|\\/setup|\\/admin|\\/login|\\/signup|\\/auth)/.test(p);if(!app)return;var m=localStorage.getItem('starx_theme');var d=m==='light'?false:m==='dark'?true:m==='system'?!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):true;document.documentElement.classList.toggle('dark',d);}catch(e){}})();`,
+          }}
+        />
       </head>
-      <body className="min-h-screen text-white font-sans overflow-x-hidden bg-canvas flex flex-col relative z-0 selection:bg-emerald-500/30">
+      <body className="min-h-screen text-ink font-sans overflow-x-hidden bg-canvas flex flex-col relative z-0 selection:bg-emerald-500/30">
         <ClientShell>{children}</ClientShell>
         <Analytics />
         <SpeedInsights />

@@ -142,7 +142,7 @@ export function DashboardLayout({ canManageBilling }: { canManageBilling?: boole
       <style>{`
         @media (min-width: 768px) {
           .dashboard-viewport-clearance {
-            padding-left: ${isSidebarCollapsed ? "96px" : "304px"} !important;
+            padding-left: ${isSidebarCollapsed ? "92px" : "276px"} !important;
           }
         }
       `}</style>
@@ -153,18 +153,18 @@ export function DashboardLayout({ canManageBilling }: { canManageBilling?: boole
       {/* 2. Main Content Scrollable Viewport */}
       <div 
         className={cn(
-          "flex-1 h-screen h-[100dvh] overflow-y-auto console-scroll flex flex-col min-w-0 transition-[padding] duration-300 relative z-10 pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0 dashboard-viewport-clearance",
-          isSidebarCollapsed ? "dashboard-content-collapsed md:pl-24" : "dashboard-content-expanded md:pl-[304px]"
+          "flex-1 h-screen h-[100dvh] overflow-y-auto console-scroll flex flex-col min-w-0 transition-[padding] duration-200 relative z-10 pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0 dashboard-viewport-clearance",
+          isSidebarCollapsed ? "dashboard-content-collapsed md:pl-[92px]" : "dashboard-content-expanded md:pl-[276px]"
         )}
       >
         {/* 3. TopBar Component */}
-        <div className="sticky top-0 z-30 bg-canvas/92 backdrop-blur-md border-b border-divider">
+        <div className="sticky top-0 z-30 bg-canvas/90 backdrop-blur-md border-b border-divider">
           <DashboardTopBar onNewWorkflowClick={handleOpenWorkflowWizard} />
         </div>
         <NetworkStatusBanner onReconnectRetry={fetchInboxData} />
 
         {/* 4. Section Render Area */}
-        <div role="region" aria-label="Dashboard workspace" className="flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-32 sm:pb-32 max-w-[1520px] w-full mx-auto relative z-10">
+        <div role="region" aria-label="Dashboard workspace" className="flex-1 px-4 py-5 sm:px-6 lg:px-8 pb-32 sm:pb-24 max-w-[1600px] w-full mx-auto relative z-10">
           <motion.div
             key={activeSection}
             initial={prefersReduced ? false : { opacity: 0.94, y: 4 }}

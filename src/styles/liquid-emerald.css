@@ -1,4 +1,5 @@
 :root {
+  /* Named optical palette tokens (6-digit hex required by OpticalScene readPalette) */
   --obsidian-black: #010B06;
   --midnight-forest: #02110A;
   --deep-emerald: #071D13;
@@ -17,45 +18,102 @@
   --liquid-teal: #14B8A6;
   --frosted-silver: #E3F3E8;
   --polar-white: #FAFAFA;
-  --success: var(--signature-emerald);
+
+  /* Core brand & semantic accents */
+  --sx-brand-emerald: #34D399;
+  --sx-brand-bright: #00F5A0;
+  --sx-brand-mint: #A5E8CF;
+  --sx-brand-deep: #176B50;
+  --success: #34D399;
   --warning: #F59E0B;
   --error: #EF4444;
-  --information: #3B82F6;
+  --information: #38BDF8;
+  --sx-semantic-cyan: #22D3EE;
+  --sx-semantic-indigo: #818CF8;
+  --sx-semantic-violet: #A78BFA;
 
-  --gradient-liquid-emerald: linear-gradient(135deg, var(--dark-jade), var(--signature-emerald), var(--aurora-green));
-  --gradient-aurora-flow: linear-gradient(115deg, var(--signature-emerald), var(--aurora-green), var(--aurora-lime));
+  --gradient-liquid-emerald: linear-gradient(135deg, var(--sx-brand-deep), var(--signature-emerald), var(--sx-brand-emerald));
+  --gradient-aurora-flow: linear-gradient(115deg, var(--signature-emerald), var(--sx-brand-emerald), var(--aurora-lime));
   --gradient-metallic-glass: linear-gradient(155deg, var(--deep-emerald), var(--metallic-emerald), var(--crystal-mint), var(--liquid-forest));
-  --gradient-midnight-atmosphere: linear-gradient(155deg, var(--obsidian-black), var(--deep-emerald), var(--dark-jade));
+  --gradient-midnight-atmosphere: linear-gradient(155deg, #090B0F, #0D1117, #151A22);
   --gradient-crystal-glow: linear-gradient(115deg, var(--liquid-teal), var(--liquid-mint), var(--crystal-mint));
 
-  --sx-canvas: var(--obsidian-black);
-  --sx-canvas-alt: var(--midnight-forest);
-  --sx-surface: var(--deep-emerald);
-  --sx-glass: var(--forest-glass);
-  --sx-raised: var(--liquid-forest);
-  --sx-border: var(--dark-jade);
-  --sx-border-strong: var(--royal-jade);
-  --sx-control-border: var(--metallic-emerald);
-  --sx-text: var(--polar-white);
-  --sx-text-secondary: var(--silver-mint);
-  --sx-text-support: var(--frosted-silver);
-  --sx-text-muted: color-mix(in srgb, var(--silver-mint) 86%, var(--deep-emerald));
-  --sx-action: var(--signature-emerald);
-  --sx-hover: var(--liquid-mint);
-  --sx-selected: var(--aurora-green);
-  --sx-on-action: var(--obsidian-black);
-  --sx-premium: var(--aurora-lime);
-  --sx-integration: var(--liquid-teal);
-  --sx-focus: var(--liquid-mint);
-  --sx-success-text: var(--aurora-green);
-  --sx-warning-text: color-mix(in srgb, var(--warning) 75%, var(--polar-white));
-  --sx-error-text: color-mix(in srgb, var(--error) 65%, var(--polar-white));
-  --sx-info-text: color-mix(in srgb, var(--information) 65%, var(--polar-white));
+  /* Unified Spatial Workspace 2.0 — Neutral Graphite Dark Foundation */
+  --sx-canvas: #090B0F;
+  --sx-canvas-alt: #0D1117;
+  --sx-surface: #11151C;
+  --sx-glass: #151A22;
+  --sx-raised: #191F28;
+  --sx-overlay: #202732;
+  --sx-border: #252D37;
+  --sx-border-strong: #28313D;
+  --sx-control-border: #394554;
+  --sx-text: #F1F5F9;
+  --sx-text-secondary: #9CA9B8;
+  --sx-text-support: #CBD5E1;
+  --sx-text-muted: #778494;
+  --sx-text-disabled: #4B5665;
 
-  --button-shadow: color-mix(in srgb, var(--sx-action) 18%, transparent);
+  --sx-action: #10B981;
+  --sx-hover: #34D399;
+  --sx-selected: #34D399;
+  --sx-selected-surface: rgba(52, 211, 153, 0.12);
+  --sx-on-action: #05130D;
+  --sx-premium: #00F5A0;
+  --sx-integration: #22D3EE;
+  --sx-focus: #34D399;
 
-  --sx-day-canvas: color-mix(in srgb, var(--polar-white) 70%, var(--frosted-silver));
-  --sx-day-action: color-mix(in srgb, var(--dark-jade) 70%, var(--signature-emerald));
+  --sx-success-text: #34D399;
+  --sx-warning-text: #FBBF24;
+  --sx-error-text: #F87171;
+  --sx-info-text: #38BDF8;
+
+  --sx-surface-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+  --sx-overlay-shadow: 0 18px 48px rgba(0, 0, 0, 0.58);
+  --sx-glass-edge: rgba(241, 245, 249, 0.08);
+  --button-shadow: rgba(16, 185, 129, 0.18);
+
+  --sx-day-canvas: #F7F8FA;
+  --sx-day-action: #087F5B;
+  color-scheme: dark;
+}
+
+/* Unified Spatial Workspace 2.0 — Crafted Light Appearance */
+html:not(.dark) {
+  --sx-canvas: #F7F8FA;
+  --sx-canvas-alt: #F0F2F5;
+  --sx-surface: #FFFFFF;
+  --sx-glass: #FFFFFF;
+  --sx-raised: #F0F2F5;
+  --sx-overlay: #FFFFFF;
+  --sx-border: #E7EBEF;
+  --sx-border-strong: #DDE3E9;
+  --sx-control-border: #CBD3DC;
+  --sx-text: #111827;
+  --sx-text-secondary: #64748B;
+  --sx-text-support: #334155;
+  --sx-text-muted: #6E7A8A;
+  --sx-text-disabled: #94A3B8;
+
+  --sx-action: #087F5B;
+  --sx-hover: #099268;
+  --sx-selected: #087F5B;
+  --sx-selected-surface: #DDF4EA;
+  --sx-on-action: #FFFFFF;
+  --sx-premium: #087F5B;
+  --sx-integration: #0284C7;
+  --sx-focus: #087F5B;
+
+  --sx-success-text: #087F5B;
+  --sx-warning-text: #B45309;
+  --sx-error-text: #DC2626;
+  --sx-info-text: #0369A1;
+
+  --sx-surface-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.04);
+  --sx-overlay-shadow: 0 16px 40px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --sx-glass-edge: rgba(15, 23, 42, 0.06);
+  --button-shadow: rgba(8, 127, 91, 0.14);
+  color-scheme: light;
 }
 
 @theme inline {
@@ -64,6 +122,7 @@
   --color-surface: var(--sx-surface);
   --color-glass: var(--sx-glass);
   --color-raised: var(--sx-raised);
+  --color-overlay: var(--sx-overlay);
   --color-divider: var(--sx-border);
   --color-divider-strong: var(--sx-border-strong);
   --color-control-border: var(--sx-control-border);
@@ -71,10 +130,12 @@
   --color-ink-secondary: var(--sx-text-secondary);
   --color-ink-support: var(--sx-text-support);
   --color-ink-muted: var(--sx-text-muted);
+  --color-ink-disabled: var(--sx-text-disabled);
   --color-action: var(--sx-action);
   --color-action-hover: var(--sx-hover);
   --color-on-action: var(--sx-on-action);
   --color-selected: var(--sx-selected);
+  --color-selected-surface: var(--sx-selected-surface);
   --color-state-success: var(--success);
   --color-state-warning: var(--warning);
   --color-state-error: var(--error);
@@ -85,7 +146,7 @@
   --color-state-info-ink: var(--sx-info-text);
   --color-integration: var(--sx-integration);
 
-  /* Keep existing utility consumers on the brand scale. */
+  /* Preserve utility consumers mapped onto semantic neutral/brand scale. */
   --color-emerald-50: var(--frosted-silver);
   --color-emerald-100: var(--crystal-mint);
   --color-emerald-200: var(--electric-jade);

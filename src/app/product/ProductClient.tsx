@@ -139,7 +139,43 @@ export function ProductClient() {
       </section>
 
       <section className="py-16 sm:py-20 bg-[#010B06]" data-optical-capture="box">
-        <div className="sx-wrap grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+        <div className="sx-wrap space-y-10">
+          <div className="space-y-2 max-w-2xl">
+            <div className="text-xs font-mono uppercase tracking-wider text-[#34D399]">
+              Module Directory
+            </div>
+            <h2 className="sx-display-md" data-optical-capture="text">
+              Explore every module in StarX Flow.
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              { label: "AI Workforce", detail: "Grounded assistants & guardrails", href: "/ai-agents" },
+              { label: "Unified Inbox", detail: "Web Chat & verified Email threads", href: "/ai-customer-support" },
+              { label: "CRM & Segments", detail: "Deduplication & stale lead alerts", href: "/features#customers" },
+              { label: "Calendar & Bookings", detail: "Google & Outlook live availability", href: "/how-it-works#schedule" },
+              { label: "Workflow Automation", detail: "Templates & failure recovery", href: "/business-workflow-automation" },
+              { label: "Orders & Tasks", detail: "Service fulfillment & team queues", href: "/features" },
+              { label: "Analytics", detail: "Volume & AI resolution telemetry", href: "/features" },
+              { label: "Knowledge Base", detail: "Website extraction & gap alerts", href: "/ai-agents" },
+              { label: "How It Works", detail: "Enquiry-to-booking walkthrough", href: "/how-it-works" },
+              { label: "Mobile App", detail: "Native Android companion app", href: "/app" },
+              { label: "Security & Privacy", detail: "Workspace isolation & RLS", href: "/security" },
+              { label: "Integrations", detail: "Live vs pending Meta channels", href: "/integrations" },
+            ].map((mod) => (
+              <Link
+                key={mod.label}
+                href={mod.href}
+                className="rounded-xl border border-white/10 bg-[#0A1118]/75 hover:border-emerald-400/50 px-4 py-3.5 transition-colors flex flex-col justify-between gap-1.5"
+              >
+                <span className="text-sm font-medium text-[#F1F5F9]">{mod.label}</span>
+                <span className="text-xs text-[#9CA9B8]">{mod.detail}</span>
+              </Link>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center pt-4">
           <div className="space-y-4">
             <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#34D399]">
               <CalendarDays size={15} />
@@ -174,6 +210,7 @@ export function ProductClient() {
                 <ArrowRight size={14} />
               </Link>
             </div>
+          </div>
           </div>
         </div>
       </section>

@@ -1,0 +1,332 @@
+{
+  "baseUrl": "http://127.0.0.1:3100",
+  "timestamp": "2026-12-16T15:14:48.037Z",
+  "navigation": {
+    "desktopHome": {
+      "hasBar": true,
+      "linkLabels": [
+        "Product",
+        "Solutions",
+        "Integrations",
+        "Pricing",
+        "Company"
+      ],
+      "linkHrefs": [
+        "/product",
+        "/industries",
+        "/integrations",
+        "/pricing",
+        "/company"
+      ],
+      "ctaText": "Start free trial",
+      "ctaClipped": false,
+      "menuCount": 0,
+      "chevronCount": 0,
+      "opticalStatus": "fallback",
+      "navBottom": 70,
+      "h1Top": 233.25,
+      "heroOverlapPx": 0,
+      "compactAfterScroll": "true",
+      "compactAtTop": "false",
+      "errors": []
+    },
+    "company": {
+      "surface": "light",
+      "overflow": 0,
+      "h1": "Built for reliable, accountable customer operations."
+    },
+    "product": {
+      "surface": "dark",
+      "overflow": 0,
+      "moduleTiles": 68
+    },
+    "login": {
+      "publicNavCount": 0,
+      "customCursorCount": 0,
+      "hasBackLink": false,
+      "isDark": true
+    },
+    "mobile": {
+      "hasTopBar": true,
+      "hasDock": true,
+      "dockSlotCount": 5,
+      "topBottom": 58,
+      "h1Top": 363.65625,
+      "overlapPx": 0,
+      "dockTop": 781,
+      "overflow": 0,
+      "drawerVisible": 1,
+      "focusedTagAfterEsc": "BUTTON:More",
+      "errors": []
+    },
+    "reducedMotionNoWebGL": {
+      "h1": "Your business.Powered by AI.",
+      "overflow": 0,
+      "navLinks": 5,
+      "errors": []
+    }
+  },
+  "responsive": [
+    {
+      "viewport": "desktop-fhd",
+      "width": 1920,
+      "height": 1080,
+      "route": "/",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "desktop-fhd",
+      "width": 1920,
+      "height": 1080,
+      "route": "/product",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "desktop-fhd",
+      "width": 1920,
+      "height": 1080,
+      "route": "/company",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "desktop-fhd",
+      "width": 1920,
+      "height": 1080,
+      "route": "/pricing",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "desktop-fhd",
+      "width": 1920,
+      "height": 1080,
+      "route": "/integrations",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "desktop-1440",
+      "width": 1440,
+      "height": 900,
+      "route": "/industries",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "desktop-1440",
+      "width": 1440,
+      "height": 900,
+      "route": "/security",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "desktop-1440",
+      "width": 1440,
+      "height": 900,
+      "route": "/about",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "desktop-1440",
+      "width": 1440,
+      "height": 900,
+      "route": "/signup",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "laptop-short",
+      "width": 1280,
+      "height": 650,
+      "route": "/",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "laptop-short",
+      "width": 1280,
+      "height": 650,
+      "route": "/pricing",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "laptop-short",
+      "width": 1280,
+      "height": 650,
+      "route": "/company",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "tablet-landscape",
+      "width": 1024,
+      "height": 768,
+      "route": "/",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "tablet-landscape",
+      "width": 1024,
+      "height": 768,
+      "route": "/product",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "tablet-landscape",
+      "width": 1024,
+      "height": 768,
+      "route": "/company",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "tablet-portrait",
+      "width": 768,
+      "height": 1024,
+      "route": "/",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "tablet-portrait",
+      "width": 768,
+      "height": 1024,
+      "route": "/product",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "tablet-portrait",
+      "width": 768,
+      "height": 1024,
+      "route": "/pricing",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "mobile-360",
+      "width": 360,
+      "height": 800,
+      "route": "/",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "mobile-360",
+      "width": 360,
+      "height": 800,
+      "route": "/product",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "mobile-360",
+      "width": 360,
+      "height": 800,
+      "route": "/pricing",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "mobile-360",
+      "width": 360,
+      "height": 800,
+      "route": "/company",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "mobile-360",
+      "width": 360,
+      "height": 800,
+      "route": "/login",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "mobile-320",
+      "width": 320,
+      "height": 700,
+      "route": "/",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "mobile-320",
+      "width": 320,
+      "height": 700,
+      "route": "/company",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "mobile-320",
+      "width": 320,
+      "height": 700,
+      "route": "/login",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "mobile-landscape",
+      "width": 844,
+      "height": 390,
+      "route": "/",
+      "overflowPx": 0,
+      "errors": []
+    },
+    {
+      "viewport": "mobile-landscape",
+      "width": 844,
+      "height": 390,
+      "route": "/company",
+      "overflowPx": 0,
+      "errors": []
+    }
+  ],
+  "workspace": {
+    "urlNow": "http://127.0.0.1:3100/dashboard",
+    "darkMetrics": {
+      "url": "/dashboard",
+      "isDark": true,
+      "bodyBg": "rgb(9, 11, 15)",
+      "bodyInk": "rgb(241, 245, 249)",
+      "publicNavCount": 0,
+      "customCursorCount": 0,
+      "asideWidth": 252,
+      "headerHeight": 56,
+      "hasThemeToggle": true
+    },
+    "lightMetrics": {
+      "themeStored": "light",
+      "isDark": false,
+      "bodyBg": "rgb(247, 248, 250)",
+      "bodyInk": "rgb(17, 24, 39)"
+    },
+    "reloadedIsDark": {
+      "isDarkAfterReload": false,
+      "bodyBgAfterReload": "rgb(247, 248, 250)"
+    }
+  },
+  "screenshots": [
+    "public-home-laptop-1440x750.png",
+    "public-company-desktop.png",
+    "public-product-desktop.png",
+    "public-home-desktop.png",
+    "auth-login-desktop.png",
+    "public-home-mobile-390.png",
+    "workspace-dark-desktop.png",
+    "workspace-light-desktop.png",
+    "auth-login-light-desktop.png",
+    "workspace-light-mobile-390.png"
+  ],
+  "failures": []
+}

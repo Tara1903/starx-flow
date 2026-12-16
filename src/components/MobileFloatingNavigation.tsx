@@ -334,8 +334,8 @@ export function MobileFloatingNavigation() {
                     className={cn(
                       "relative flex items-center justify-center rounded-full transition-colors cursor-pointer min-h-[42px] py-2",
                       isActive
-                        ? "px-3 text-white font-semibold"
-                        : "px-2.5 text-zinc-400 hover:text-zinc-200"
+                        ? "px-3 text-ink font-semibold"
+                        : "px-2.5 text-ink-muted hover:text-ink"
                     )}
                   >
                     {isActive && (
@@ -347,9 +347,9 @@ export function MobileFloatingNavigation() {
                     )}
 
                     <div className="relative flex items-center justify-center flex-shrink-0">
-                      <Icon className={cn("w-4 h-4 transition-colors", isActive ? "text-emerald-300" : "text-zinc-400")} />
+                      <Icon className={cn("w-4 h-4 transition-colors", isActive ? "text-selected" : "text-ink-muted")} />
                       {!isActive && tab.badge !== undefined && (
-                        <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 bg-red-500 text-white border border-[#09120f] text-[7px] font-extrabold rounded-full flex items-center justify-center leading-none">
+                        <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 bg-red-500 text-white border border-surface text-[7px] font-extrabold rounded-full flex items-center justify-center leading-none">
                           {tab.badge}
                         </span>
                       )}
@@ -363,7 +363,7 @@ export function MobileFloatingNavigation() {
                         initial={prefersReduced ? false : { opacity: 0, x: -4 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={prefersReduced ? { duration: 0 } : { duration: 0.16, ease: MOTION_EASE.premium }}
-                        className="text-xs font-bold text-white tracking-tight whitespace-nowrap ml-1.5"
+                        className="text-xs font-bold text-ink tracking-tight whitespace-nowrap ml-1.5"
                       >
                         {tab.label}
                       </motion.span>
@@ -389,8 +389,8 @@ export function MobileFloatingNavigation() {
                     className={cn(
                       "relative flex items-center justify-center rounded-full transition-colors cursor-pointer min-h-[42px] py-2",
                       isActive
-                        ? "px-3 text-white font-semibold"
-                        : "px-2.5 text-zinc-400 hover:text-zinc-200"
+                        ? "px-3 text-ink font-semibold"
+                        : "px-2.5 text-ink-muted hover:text-ink"
                     )}
                   >
                     {isActive && (
@@ -402,9 +402,9 @@ export function MobileFloatingNavigation() {
                     )}
 
                     <div className="relative flex items-center justify-center flex-shrink-0">
-                      <Icon className={cn("w-4 h-4 transition-colors", isActive ? "text-emerald-300" : "text-zinc-400")} />
+                      <Icon className={cn("w-4 h-4 transition-colors", isActive ? "text-selected" : "text-ink-muted")} />
                       {!isActive && tab.badge !== undefined && (
-                        <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 bg-red-500 text-white border border-[#09120f] text-[7px] font-extrabold rounded-full flex items-center justify-center leading-none">
+                        <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 bg-red-500 text-white border border-surface text-[7px] font-extrabold rounded-full flex items-center justify-center leading-none">
                           {tab.badge}
                         </span>
                       )}
@@ -415,7 +415,7 @@ export function MobileFloatingNavigation() {
                         initial={prefersReduced ? false : { opacity: 0, x: -4 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={prefersReduced ? { duration: 0 } : { duration: 0.16, ease: MOTION_EASE.premium }}
-                        className="text-xs font-bold text-white tracking-tight whitespace-nowrap ml-1.5"
+                        className="text-xs font-bold text-ink tracking-tight whitespace-nowrap ml-1.5"
                       >
                         {tab.label}
                       </motion.span>
@@ -436,8 +436,8 @@ export function MobileFloatingNavigation() {
                     className={cn(
                       "relative flex items-center justify-center rounded-full transition-colors cursor-pointer min-h-[42px] py-2",
                       isActive
-                        ? "px-3 text-white font-semibold"
-                        : "px-2.5 text-zinc-400 hover:text-zinc-200"
+                        ? "px-3 text-ink font-semibold"
+                        : "px-2.5 text-ink-muted hover:text-ink"
                     )}
                   >
                     {isActive && (
@@ -449,7 +449,7 @@ export function MobileFloatingNavigation() {
                     )}
 
                     <div className="relative flex items-center justify-center flex-shrink-0">
-                      <Icon className={cn("w-4 h-4 transition-colors", isActive ? "text-emerald-300" : "text-zinc-400")} />
+                      <Icon className={cn("w-4 h-4 transition-colors", isActive ? "text-selected" : "text-ink-muted")} />
                     </div>
 
                     {isActive && (
@@ -457,7 +457,7 @@ export function MobileFloatingNavigation() {
                         initial={prefersReduced ? false : { opacity: 0, x: -4 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={prefersReduced ? { duration: 0 } : { duration: 0.16, ease: MOTION_EASE.premium }}
-                        className="text-xs font-bold text-white tracking-tight whitespace-nowrap ml-1.5"
+                        className="text-xs font-bold text-ink tracking-tight whitespace-nowrap ml-1.5"
                       >
                         {tab.label}
                       </motion.span>

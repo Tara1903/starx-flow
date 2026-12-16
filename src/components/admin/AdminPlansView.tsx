@@ -528,7 +528,7 @@ export function AdminPlansView({ clients }: AdminPlansViewProps) {
             onChange={(e) => setOverrideReason(e.target.value)}
             className="px-3 py-2 rounded-lg bg-surface border border-divider text-ink"
           />
-          <button type="submit" className="px-3 py-2 rounded-lg bg-action-hover text-white font-medium cursor-pointer">
+          <button type="submit" className="px-3 py-2 rounded-lg bg-action hover:bg-action-hover text-on-action font-medium cursor-pointer">
             Grant Override (30d)
           </button>
         </form>

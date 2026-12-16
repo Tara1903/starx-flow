@@ -11,7 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: route === '' ? 1 : 0.8,
   }));
 
-  const trustRoutes = ['/how-it-works', '/security', '/integrations', '/contact', '/industries'].map((route) => ({
+  const trustRoutes = ['/how-it-works', '/security', '/integrations', '/contact', '/industries', '/company'].map((route) => ({
     url: `${SEO_CONFIG.siteUrl}${route}`,
     lastModified: currentDate,
     changeFrequency: 'weekly' as const,

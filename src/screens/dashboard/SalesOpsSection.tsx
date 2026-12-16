@@ -674,7 +674,7 @@ export function SalesOpsSection() {
             type="button"
             onClick={() => void loadAll()}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl border border-divider/30 bg-canvas px-3.5 py-2 text-xs font-medium hover:bg-white/5"
+            className="inline-flex items-center gap-2 rounded-xl border border-divider/30 bg-canvas px-3.5 py-2 text-xs font-medium hover:bg-raised"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             Refresh State
@@ -701,8 +701,8 @@ export function SalesOpsSection() {
                 onClick={() => setTab(item.id)}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   tab === item.id
-                    ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                    : "text-ink-secondary hover:bg-white/5 border border-transparent"
+                    ? "bg-selected-surface text-selected border border-selected/35"
+                    : "text-ink-secondary hover:bg-raised border border-transparent"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -873,7 +873,7 @@ export function SalesOpsSection() {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-sm">{lead.display_name}</span>
-                        <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] font-mono">
+                        <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] font-mono">
                           v{lead.version} · {lead.stage}
                         </span>
                       </div>
@@ -1025,7 +1025,7 @@ export function SalesOpsSection() {
                         type="button"
                         disabled={submitting || !noteSummary.trim()}
                         onClick={() => void handleProposeNoteToQueue()}
-                        className="rounded-lg border border-divider/40 bg-canvas px-3 py-2 font-medium hover:bg-white/5 disabled:opacity-50"
+                        className="rounded-lg border border-divider/40 bg-canvas px-3 py-2 font-medium hover:bg-raised disabled:opacity-50"
                       >
                         Send to Review Queue
                       </button>
@@ -1087,7 +1087,7 @@ export function SalesOpsSection() {
                                   type="button"
                                   disabled={submitting}
                                   onClick={() => void handleUpdateFollowUpStatus(fu.task_id, "in_progress")}
-                                  className="rounded border border-divider/40 px-2 py-0.5 text-[11px] hover:bg-white/5"
+                                  className="rounded border border-divider/40 px-2 py-0.5 text-[11px] hover:bg-raised"
                                 >
                                   Start
                                 </button>

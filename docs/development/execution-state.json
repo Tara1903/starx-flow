@@ -554,5 +554,18 @@
     "deployed": true,
     "handover": "docs/dashboard-modernization/HANDOVER.md",
     "docs": "docs/release/external-redesign-integration/"
+  },
+  "unifiedSpatialDesignSystemCheckpoint": {
+    "date": "2026-12-16",
+    "state": "LOCAL_PREVIEW_VERIFIED_AWAITING_FOUNDER_SIGN_OFF",
+    "workspace": "C:/Web Apps/starx-flow",
+    "branch": "feat/unified-spatial-design-system",
+    "baseCommit": "cfac2059efc1db6e0052ca272bb5e06902153918",
+    "preview": "http://localhost:3100/",
+    "buildId": "qWL50gtAN9mxdBcWZF3Fp",
+    "docs": "docs/unified-spatial-design/",
+    "evidence": "docs/unified-spatial-design/evidence/",
+    "report": "docs/unified-spatial-design/FINAL_ENGINEERING_REPORT.md",
+    "deployed": false
   }
 }

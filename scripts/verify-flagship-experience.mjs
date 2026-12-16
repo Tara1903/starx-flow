@@ -104,23 +104,16 @@ try {
       await page.getByRole("navigation", { name: "Chapter quick navigation" }).waitFor();
       await page.keyboard.press("Escape");
       assert.equal(await toggle.getAttribute("aria-expanded"), "false");
-      const dock = page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Menu" });
+      const dock = page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "More" });
       await dock.click();
-      await page.locator('#site-links a[href="/industries/beauty-salons"]').waitFor();
+      await page.locator('#site-mobile-links a[href="/company"]').waitFor();
       await page.keyboard.press("Escape");
       assert.equal(await dock.getAttribute("aria-expanded"), "false");
       interaction("Touch viewport chapter navigation and Liquid Glass dock open and dismiss");
     } else {
-      const product = page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Product", exact: true });
+      const product = page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Product", exact: true });
       await product.focus();
-      await page.keyboard.press("Enter");
-      const menu = page.locator("#site-links");
-      await menu.getByRole("link", { name: /Product overview/ }).waitFor();
-      await menu.getByRole("link", { name: /Calendar/ }).first().focus();
-      await page.waitForTimeout(150);
-      await capture(page, "desktop-product-mega-menu");
-      await page.keyboard.press("Escape");
-      assert.equal(await product.getAttribute("aria-expanded"), "false");
+      await assert.equal(await product.getAttribute("href"), "/product");
       await product.evaluate(el => el.blur());
       await page.mouse.move(width * .73, height * .42);
       await page.waitForTimeout(450);

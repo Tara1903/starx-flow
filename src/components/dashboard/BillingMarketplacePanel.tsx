@@ -174,13 +174,13 @@ export function BillingMarketplacePanel() {
   const trialCountdown = sub?.planId === "trial" ? formatCountdown(sub.trialEndsAt) : null;
 
   return (
-    <div className="space-y-6 rounded-2xl border border-white/10 bg-[#04140D] p-6 text-[#E3F3E8]" id="billing">
+    <div className="space-y-6 rounded-2xl border border-divider bg-surface p-6 text-ink" id="billing">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-divider pb-4">
         <div>
-          <h3 className="text-lg font-semibold text-white">Subscription &amp; Usage Center</h3>
-          <p className="text-xs text-[#A4C7B5] mt-0.5">
-            Plan: <strong className="text-[#34D399]">{sub?.planName || (loading ? "Loading..." : "7-Day Free Trial")}</strong> · State:{" "}
+          <h3 className="text-lg font-semibold text-ink">Subscription &amp; Usage Center</h3>
+          <p className="text-xs text-ink-secondary mt-0.5">
+            Plan: <strong className="text-selected">{sub?.planName || (loading ? "Loading..." : "7-Day Free Trial")}</strong> · State:{" "}
             <span className="font-mono">{sub?.lifecycleState || "trialing"}</span>
             {sub?.selectedPlatform
               ? ` · Channel: ${PLATFORM_CHANNEL_LABELS[sub.selectedPlatform as PlatformChannel] || sub.selectedPlatform}`
@@ -192,7 +192,7 @@ export function BillingMarketplacePanel() {
           <button
             type="button"
             onClick={() => refresh()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/10 text-xs text-[#A4C7B5] hover:text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-divider text-xs text-ink-secondary hover:text-ink cursor-pointer"
           >
             <RefreshCw size={13} />
             <span>Refresh</span>
@@ -201,7 +201,7 @@ export function BillingMarketplacePanel() {
             type="button"
             onClick={openPortal}
             disabled={busy}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#10B981]/20 border border-[#34D399]/40 text-xs font-medium text-[#D6F7E8] hover:bg-[#10B981]/30 cursor-pointer"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-selected-surface border border-selected/35 text-xs font-medium text-selected hover:bg-action/20 cursor-pointer"
           >
             <CreditCard size={14} />
             <span>Manage Billing &amp; Invoices</span>
@@ -211,7 +211,7 @@ export function BillingMarketplacePanel() {
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-1.5 border-b border-white/10 pb-3">
+      <div className="flex flex-wrap gap-1.5 border-b border-divider pb-3">
         {(
           [
             ["overview", "Overview"],
@@ -227,7 +227,7 @@ export function BillingMarketplacePanel() {
             type="button"
             onClick={() => setTab(id)}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
-              tab === id ? "bg-[#10B981]/20 text-[#D6F7E8] border border-[#34D399]/40" : "text-[#A4C7B5] hover:text-white"
+              tab === id ? "bg-selected-surface text-selected border border-selected/35" : "text-ink-secondary hover:text-ink"
             }`}
           >
             {label}
@@ -241,23 +241,23 @@ export function BillingMarketplacePanel() {
       {tab === "overview" && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="rounded-xl border border-white/10 bg-[#02110A] p-4 space-y-1">
-              <div className="text-[11px] text-[#A4C7B5]">Current Subscription</div>
-              <div className="text-base font-semibold text-white">{sub?.planName || "7-Day Free Trial"}</div>
-              <div className="text-xs font-mono text-[#34D399]">
+            <div className="rounded-xl border border-divider bg-canvas-alt p-4 space-y-1">
+              <div className="text-[11px] text-ink-secondary">Current Subscription</div>
+              <div className="text-base font-semibold text-ink">{sub?.planName || "7-Day Free Trial"}</div>
+              <div className="text-xs font-mono text-selected">
                 ${sub?.basePriceUsd ?? 0} / {sub?.billingCycle === "annual" ? "year" : "month"}
               </div>
             </div>
-            <div className="rounded-xl border border-white/10 bg-[#02110A] p-4 space-y-1">
-              <div className="text-[11px] text-[#A4C7B5]">Recurring Add-ons</div>
-              <div className="text-base font-semibold text-white font-mono">
+            <div className="rounded-xl border border-divider bg-canvas-alt p-4 space-y-1">
+              <div className="text-[11px] text-ink-secondary">Recurring Add-ons</div>
+              <div className="text-base font-semibold text-ink font-mono">
                 ${(sub?.recurringAddonsMonthlyUsd ?? 0).toFixed(2)} / mo
               </div>
-              <div className="text-xs text-[#A4C7B5]">{purchasedAddons.filter((a) => a.status === "active").length} active add-ons</div>
+              <div className="text-xs text-ink-secondary">{purchasedAddons.filter((a) => a.status === "active").length} active add-ons</div>
             </div>
-            <div className="rounded-xl border border-white/10 bg-[#02110A] p-4 space-y-1">
-              <div className="text-[11px] text-[#A4C7B5]">Renewal / Reset Date</div>
-              <div className="text-xs font-mono text-white">
+            <div className="rounded-xl border border-divider bg-canvas-alt p-4 space-y-1">
+              <div className="text-[11px] text-ink-secondary">Renewal / Reset Date</div>
+              <div className="text-xs font-mono text-ink">
                 {sub?.planId === "trial"
                   ? "No monthly reset (7-day trial)"
                   : sub?.nextResetAt
@@ -265,17 +265,17 @@ export function BillingMarketplacePanel() {
                     : "Active"}
               </div>
               {sub?.currentPeriodEnd && (
-                <div className="text-[11px] text-[#A4C7B5]">
+                <div className="text-[11px] text-ink-secondary">
                   Period ends: {new Date(sub.currentPeriodEnd).toLocaleDateString()}
                 </div>
               )}
             </div>
-            <div className="rounded-xl border border-white/10 bg-[#02110A] p-4 space-y-1">
-              <div className="text-[11px] text-[#A4C7B5]">AI Credits Available</div>
-              <div className="text-base font-semibold text-[#34D399] font-mono">
+            <div className="rounded-xl border border-divider bg-canvas-alt p-4 space-y-1">
+              <div className="text-[11px] text-ink-secondary">AI Credits Available</div>
+              <div className="text-base font-semibold text-selected font-mono">
                 {(wallet?.availableTotal ?? 0).toLocaleString()}
               </div>
-              <div className="text-[11px] text-[#A4C7B5]">
+              <div className="text-[11px] text-ink-secondary">
                 Included: {wallet?.includedRemaining ?? 0} · Packs: {wallet?.purchasedRemaining ?? 0}
               </div>
             </div>
@@ -295,7 +295,7 @@ export function BillingMarketplacePanel() {
         <div className="space-y-5">
           {usageCategories.map((cat) => (
             <div key={cat.title} className="space-y-2.5">
-              <h4 className="text-xs font-mono uppercase tracking-wider text-[#34D399] flex items-center gap-1.5">
+              <h4 className="text-xs font-mono uppercase tracking-wider text-selected flex items-center gap-1.5">
                 <Layers size={13} />
                 <span>{cat.title}</span>
               </h4>
@@ -305,24 +305,24 @@ export function BillingMarketplacePanel() {
                   const threshold = hasCount ? evaluateUsageThreshold(item.used!, item.limit) : "normal";
                   const pct = hasCount && item.limit > 0 ? Math.min(100, Math.round((item.used! / item.limit) * 100)) : 0;
                   return (
-                    <div key={item.label} className="rounded-lg border border-white/10 bg-[#02110A] p-3 space-y-1.5">
+                    <div key={item.label} className="rounded-lg border border-divider bg-canvas-alt p-3 space-y-1.5">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-[#E3F3E8]">{item.label}</span>
-                        <span className="text-[10px] font-mono text-[#6D9481]">{item.cadence}</span>
+                        <span className="text-ink">{item.label}</span>
+                        <span className="text-[10px] font-mono text-ink-muted">{item.cadence}</span>
                       </div>
-                      <div className="flex items-center justify-between text-xs font-mono text-white">
+                      <div className="flex items-center justify-between text-xs font-mono text-ink">
                         <span>{hasCount ? `${item.used!.toLocaleString()} / ${item.limit.toLocaleString()}` : `Limit: ${item.limit.toLocaleString()}`}</span>
                         {threshold !== "normal" && <AlertTriangle size={12} className="text-amber-400" />}
                       </div>
                       {hasCount && (
-                        <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden">
+                        <div className="h-1 w-full rounded-full bg-raised overflow-hidden">
                           <div
                             className={`h-full rounded-full ${
                               threshold === "exhausted_100"
                                 ? "bg-rose-500"
                                 : threshold === "warning_90" || threshold === "warning_80"
                                   ? "bg-amber-400"
-                                  : "bg-[#10B981]"
+                                  : "bg-action"
                             }`}
                             style={{ width: `${pct}%` }}
                           />
@@ -341,46 +341,46 @@ export function BillingMarketplacePanel() {
       {tab === "wallet" && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
-            <div className="rounded-xl border border-white/10 bg-[#02110A] p-3">
-              <div className="text-[#A4C7B5]">Included Monthly</div>
-              <div className="text-base font-mono text-white mt-1">{(wallet?.includedTotal ?? 0).toLocaleString()}</div>
+            <div className="rounded-xl border border-divider bg-canvas-alt p-3">
+              <div className="text-ink-secondary">Included Monthly</div>
+              <div className="text-base font-mono text-ink mt-1">{(wallet?.includedTotal ?? 0).toLocaleString()}</div>
             </div>
-            <div className="rounded-xl border border-white/10 bg-[#02110A] p-3">
-              <div className="text-[#A4C7B5]">Consumed</div>
-              <div className="text-base font-mono text-white mt-1">{(wallet?.includedUsed ?? 0).toLocaleString()}</div>
+            <div className="rounded-xl border border-divider bg-canvas-alt p-3">
+              <div className="text-ink-secondary">Consumed</div>
+              <div className="text-base font-mono text-ink mt-1">{(wallet?.includedUsed ?? 0).toLocaleString()}</div>
             </div>
-            <div className="rounded-xl border border-white/10 bg-[#02110A] p-3">
-              <div className="text-[#A4C7B5]">Purchased Packs</div>
-              <div className="text-base font-mono text-[#34D399] mt-1">{(wallet?.purchasedRemaining ?? 0).toLocaleString()}</div>
+            <div className="rounded-xl border border-divider bg-canvas-alt p-3">
+              <div className="text-ink-secondary">Purchased Packs</div>
+              <div className="text-base font-mono text-selected mt-1">{(wallet?.purchasedRemaining ?? 0).toLocaleString()}</div>
             </div>
-            <div className="rounded-xl border border-white/10 bg-[#02110A] p-3">
-              <div className="text-[#A4C7B5]">Reserved (In-Flight)</div>
+            <div className="rounded-xl border border-divider bg-canvas-alt p-3">
+              <div className="text-ink-secondary">Reserved (In-Flight)</div>
               <div className="text-base font-mono text-amber-300 mt-1">{(wallet?.reservedCredits ?? 0).toLocaleString()}</div>
             </div>
-            <div className="rounded-xl border border-white/10 bg-[#02110A] p-3">
-              <div className="text-[#A4C7B5]">Net Available</div>
-              <div className="text-base font-mono text-[#34D399] mt-1">{(wallet?.availableTotal ?? 0).toLocaleString()}</div>
+            <div className="rounded-xl border border-divider bg-canvas-alt p-3">
+              <div className="text-ink-secondary">Net Available</div>
+              <div className="text-base font-mono text-selected mt-1">{(wallet?.availableTotal ?? 0).toLocaleString()}</div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-[#02110A] p-4 space-y-2">
-            <div className="flex items-center gap-2 text-xs font-medium text-white">
-              <Wallet size={14} className="text-[#34D399]" />
+          <div className="rounded-xl border border-divider bg-canvas-alt p-4 space-y-2">
+            <div className="flex items-center gap-2 text-xs font-medium text-ink">
+              <Wallet size={14} className="text-selected" />
               <span>Recent AI Credit Reservations &amp; Settlements ($0.001 reference cost/credit)</span>
             </div>
             {wallet?.recentTransactions?.length ? (
               <div className="space-y-1.5 text-xs">
                 {wallet.recentTransactions.map((tx) => (
-                  <div key={tx.id} className="flex items-center justify-between border-t border-white/5 pt-1.5">
-                    <span className="font-mono text-[#E3F3E8]">{tx.modelId}</span>
-                    <span className="text-[#A4C7B5]">{tx.status}</span>
-                    <span className="font-mono text-[#34D399]">{tx.settledCredits ?? tx.reservedCredits} credits</span>
-                    <span className="text-[#6D9481]">{new Date(tx.createdAt).toLocaleDateString()}</span>
+                  <div key={tx.id} className="flex items-center justify-between border-t border-divider pt-1.5">
+                    <span className="font-mono text-ink">{tx.modelId}</span>
+                    <span className="text-ink-secondary">{tx.status}</span>
+                    <span className="font-mono text-selected">{tx.settledCredits ?? tx.reservedCredits} credits</span>
+                    <span className="text-ink-muted">{new Date(tx.createdAt).toLocaleDateString()}</span>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-[#6D9481]">No AI credit reservation ledger entries yet for this billing cycle.</p>
+              <p className="text-xs text-ink-muted">No AI credit reservation ledger entries yet for this billing cycle.</p>
             )}
           </div>
         </div>
@@ -390,14 +390,14 @@ export function BillingMarketplacePanel() {
       {tab === "addons" && (
         <div className="space-y-4">
           {purchasedAddons.length > 0 && (
-            <div className="rounded-xl border border-white/10 bg-[#02110A] p-4 space-y-2">
-              <h4 className="text-xs font-mono uppercase tracking-wider text-[#34D399]">Purchased Add-ons</h4>
+            <div className="rounded-xl border border-divider bg-canvas-alt p-4 space-y-2">
+              <h4 className="text-xs font-mono uppercase tracking-wider text-selected">Purchased Add-ons</h4>
               <div className="space-y-2 text-xs">
                 {purchasedAddons.map((a) => (
-                  <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-2">
-                    <span className="font-medium text-white">{a.name}</span>
-                    <span className="font-mono text-[#34D399]">Remaining: {a.remainingQuantity.toLocaleString()} / {a.initialQuantity.toLocaleString()}</span>
-                    <span className="text-[#A4C7B5]">{a.status}{a.expiresAt ? ` · Expires ${new Date(a.expiresAt).toLocaleDateString()}` : ""}</span>
+                  <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-divider pt-2">
+                    <span className="font-medium text-ink">{a.name}</span>
+                    <span className="font-mono text-selected">Remaining: {a.remainingQuantity.toLocaleString()} / {a.initialQuantity.toLocaleString()}</span>
+                    <span className="text-ink-secondary">{a.status}{a.expiresAt ? ` · Expires ${new Date(a.expiresAt).toLocaleDateString()}` : ""}</span>
                   </div>
                 ))}
               </div>
@@ -405,26 +405,26 @@ export function BillingMarketplacePanel() {
           )}
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-sm font-medium text-white">
-              <Package size={15} className="text-[#34D399]" />
+            <div className="flex items-center gap-2 text-sm font-medium text-ink">
+              <Package size={15} className="text-selected" />
               <span>Add-on Marketplace ({ADDON_PRODUCTS.length} products)</span>
             </div>
             <div className="flex items-center gap-2">
               <div className="relative">
-                <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#A4C7B5]" />
+                <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-secondary" />
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Filter add-ons..."
-                  className="pl-8 pr-3 py-1.5 rounded-lg bg-[#02110A] border border-white/10 text-xs text-white"
+                  className="pl-8 pr-3 py-1.5 rounded-lg bg-canvas-alt border border-divider text-xs text-ink"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setKind("consumption_pack")}
                 className={`px-2.5 py-1.5 rounded-lg text-xs cursor-pointer ${
-                  kind === "consumption_pack" ? "bg-[#10B981]/20 text-[#D6F7E8]" : "text-[#A4C7B5]"
+                  kind === "consumption_pack" ? "bg-selected-surface text-selected" : "text-ink-secondary"
                 }`}
               >
                 Packs
@@ -433,7 +433,7 @@ export function BillingMarketplacePanel() {
                 type="button"
                 onClick={() => setKind("recurring_capacity")}
                 className={`px-2.5 py-1.5 rounded-lg text-xs cursor-pointer ${
-                  kind === "recurring_capacity" ? "bg-[#10B981]/20 text-[#D6F7E8]" : "text-[#A4C7B5]"
+                  kind === "recurring_capacity" ? "bg-selected-surface text-selected" : "text-ink-secondary"
                 }`}
               >
                 Capacity
@@ -446,10 +446,10 @@ export function BillingMarketplacePanel() {
               const elig = checkAddonEligibility(prod, planId, data?.selectedPlatform ?? null, Boolean(data?.isReadOnly), 1);
               const qty = cart[prod.id] ?? 0;
               return (
-                <div key={prod.id} className="rounded-lg border border-white/10 bg-[#02110A] p-3 flex flex-col justify-between gap-2">
+                <div key={prod.id} className="rounded-lg border border-divider bg-canvas-alt p-3 flex flex-col justify-between gap-2">
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs font-medium text-white">{prod.name}</span>
-                    <span className="text-xs font-mono text-[#34D399]">${prod.priceUsd}</span>
+                    <span className="text-xs font-medium text-ink">{prod.name}</span>
+                    <span className="text-xs font-mono text-selected">${prod.priceUsd}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     {elig.eligible ? (
@@ -457,7 +457,7 @@ export function BillingMarketplacePanel() {
                         <button
                           type="button"
                           onClick={() => setCart((c) => ({ ...c, [prod.id]: Math.max(0, (c[prod.id] ?? 0) - 1) }))}
-                          className="px-2 py-0.5 rounded border border-white/15 text-xs cursor-pointer"
+                          className="px-2 py-0.5 rounded border border-control-border text-xs cursor-pointer"
                         >
                           -
                         </button>
@@ -465,13 +465,13 @@ export function BillingMarketplacePanel() {
                         <button
                           type="button"
                           onClick={() => setCart((c) => ({ ...c, [prod.id]: (c[prod.id] ?? 0) + 1 }))}
-                          className="px-2 py-0.5 rounded border border-[#34D399]/50 text-xs cursor-pointer"
+                          className="px-2 py-0.5 rounded border border-selected/50 text-xs cursor-pointer"
                         >
                           +
                         </button>
                       </div>
                     ) : (
-                      <span className="text-[11px] text-[#6D9481]">{elig.reason}</span>
+                      <span className="text-[11px] text-ink-muted">{elig.reason}</span>
                     )}
                   </div>
                 </div>
@@ -480,14 +480,14 @@ export function BillingMarketplacePanel() {
           </div>
 
           {cartLines.length > 0 && (
-            <div className="rounded-xl border border-[#34D399]/30 bg-[#071D13] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="rounded-xl border border-selected/30 bg-selected-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div className="space-y-1">
                 <div>
                   One-time: <strong className="font-mono">${(quote.oneTimeCents / 100).toFixed(2)}</strong> · Recurring:{" "}
                   <strong className="font-mono">${(quote.recurringMonthlyCents / 100).toFixed(2)}/mo</strong>
                 </div>
                 {quote.recommendation && (
-                  <div className="flex items-center gap-1.5 text-[#34D399]">
+                  <div className="flex items-center gap-1.5 text-selected">
                     <Sparkles size={13} />
                     <span>{quote.recommendation.reason}</span>
                   </div>
@@ -517,7 +517,7 @@ export function BillingMarketplacePanel() {
                     setBusy(false);
                   }
                 }}
-                className="px-4 py-2 rounded-lg bg-[#10B981] text-[#010B06] font-medium cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-lg bg-action hover:bg-action-hover text-on-action font-medium cursor-pointer disabled:opacity-50"
               >
                 {busy ? "Opening Checkout..." : `Checkout ($${(quote.totalCents / 100).toFixed(2)})`}
               </button>
@@ -530,12 +530,12 @@ export function BillingMarketplacePanel() {
       {tab === "features" && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
           {featureMatrix.map((f) => (
-            <div key={f.name} className="rounded-lg border border-white/10 bg-[#02110A] p-3 flex items-center justify-between gap-2">
+            <div key={f.name} className="rounded-lg border border-divider bg-canvas-alt p-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                {f.enabled ? <Check size={14} className="text-[#34D399]" /> : <Lock size={14} className="text-[#6D9481]" />}
-                <span className={f.enabled ? "text-white" : "text-[#A4C7B5]"}>{f.name}</span>
+                {f.enabled ? <Check size={14} className="text-selected" /> : <Lock size={14} className="text-ink-muted" />}
+                <span className={f.enabled ? "text-ink" : "text-ink-secondary"}>{f.name}</span>
               </div>
-              <span className="text-[10px] font-mono text-[#6D9481]">{f.enabled ? "Available" : f.req}</span>
+              <span className="text-[10px] font-mono text-ink-muted">{f.enabled ? "Available" : f.req}</span>
             </div>
           ))}
         </div>
@@ -546,13 +546,13 @@ export function BillingMarketplacePanel() {
         <div className="space-y-2 text-xs">
           {invoices.length > 0 ? (
             invoices.map((inv: any) => (
-              <div key={inv.id} className="flex justify-between items-center rounded-lg border border-white/10 bg-[#02110A] p-3 text-[#E3F3E8]">
+              <div key={inv.id} className="flex justify-between items-center rounded-lg border border-divider bg-canvas-alt p-3 text-ink">
                 <span className="font-mono">{inv.id}</span>
-                <span className="font-mono text-[#34D399]">${((inv.total_minor || 0) / 100).toFixed(2)} USD</span>
+                <span className="font-mono text-selected">${((inv.total_minor || 0) / 100).toFixed(2)} USD</span>
               </div>
             ))
           ) : (
-            <p className="text-[#6D9481]">No paid Creem invoices recorded for this workspace yet.</p>
+            <p className="text-ink-muted">No paid Creem invoices recorded for this workspace yet.</p>
           )}
         </div>
       )}

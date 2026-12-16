@@ -289,7 +289,7 @@
 }
 @media (max-width: 767px) {
   .bp-continuum-band:not([data-fallback="true"]) { height: 780vh; height: 780svh; }
-  .bp-home #scene-workspace { padding: 22px 10px var(--bp-context-bottom); }
+  .bp-home #scene-workspace { padding: clamp(66px, calc(var(--bp-nav-clear, 64px) + 6px), 78px) 10px var(--bp-context-bottom); }
   .bp-home #scene-workspace .bp-ambrel-dash { width: 100%; max-height: calc(100dvh - var(--bp-context-bottom) - 38px); }
   .bp-ambrel-band[data-fallback="true"] #scene-workspace .bp-ambrel-dash { max-height: none; }
   .bp-ambrel-authentic .bp-product-screen { max-height: 32dvh; }
@@ -304,10 +304,10 @@
   .bp-fibres-hud { bottom: calc(var(--bp-context-bottom) + 5px); }
   .bp-ambrel-copy { bottom: calc(var(--bp-context-bottom) + 104px); max-width: min(410px, calc(100vw - 26px)); }
   .bp-ambrel-copy::before { inset: -22px -12px; }
-  .bp-exp-mobile-wrap { bottom: calc(var(--bp-context-bottom) + 4px); }
+  .bp-exp-mobile-wrap { bottom: calc(var(--bp-context-bottom) + 12px); }
   #consent-banner { bottom: var(--bp-mobile-rail); }
   #consent-banner button { min-height: 44px; }
-  .bp-home .bp-brain-hero:not([data-fallback="true"]) { padding-bottom: calc(var(--bp-mobile-rail) + 28px); }
+  .bp-home .bp-brain-hero:not([data-fallback="true"]) { padding-bottom: calc(var(--bp-mobile-rail) + 52px); }
   .bp-lgc-content { padding-bottom: calc(var(--bp-mobile-rail) - 28px); }
   .bp-lgc-content::before { inset: -33px -23px 0; background: radial-gradient(ellipse,#030711ee 0,#030711c9 36%,#0307115e 62%,transparent 76%); }
   .bp-industry-theatre .bp-theatre-workbench { grid-template-columns: minmax(0, 1fr); }

@@ -2424,7 +2424,7 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                         "flex items-center justify-between gap-3 p-2.5 rounded-lg border cursor-pointer transition-colors",
                         isSelected
                           ? "border-action-hover bg-action-hover/10"
-                          : "border-divider bg-[#111715] hover:border-divider/25"
+                          : "border-divider bg-surface hover:border-divider-strong"
                       )}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
