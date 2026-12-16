@@ -9,4 +9,4 @@
 - [x] Integrated `npm run scan:secrets`, `npm run lint`, `npm run test:seo:build`, `npm run test:integrity`, `npm run test:security`, `tests/test-flagship-experience.ts`, `tests/test-motion-v2.ts`, commercial/PQC/Creem tests, and `npm run build` executed on `C:\Web Apps\starx-flow`
 - [x] Browser viewport, interactive motion, destination FPS, and internal `/dashboard` + `/login` CSS/DOM isolation verified on `C:\Web Apps\starx-flow` build
 - [x] Dashboard modernization handover (`docs/dashboard-modernization/HANDOVER.md`) created
-- [ ] Clean commit & push to `origin/main` + canonical Vercel production deploy verified live on `https://starx-flow.runs-on.dev/`
+- [x] Clean commit (`2fbedf8`) & push to `origin/main` + Vercel production deployment (`dpl_HpBB5knPBLN65S252AEMwiJLdUL8`) promoted and verified live on `https://starx-flow.runs-on.dev/`

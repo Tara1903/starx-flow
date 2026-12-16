@@ -546,10 +546,12 @@
   },
   "externalRedesignIntegrationCheckpoint": {
     "date": "2026-12-16",
-    "state": "INTEGRATED_VERIFIED_READY_FOR_PUBLICATION",
+    "state": "DEPLOYED_AND_LIVE_VERIFIED",
     "sourceWorktree": "C:/Web Apps/starx-flow-redesign",
-    "branch": "release/external-redesign-integration",
+    "branch": "main",
     "backupRef": "backup/pre-integration-main",
+    "productionUrl": "https://starx-flow.runs-on.dev/",
+    "deployed": true,
     "handover": "docs/dashboard-modernization/HANDOVER.md",
     "docs": "docs/release/external-redesign-integration/"
   }

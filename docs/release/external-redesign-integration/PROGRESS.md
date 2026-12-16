@@ -5,5 +5,5 @@
 - [x] Phase 2 — Backup ref (`backup/pre-integration-main`), patch archives, branch `release/external-redesign-integration`, and baseline release docs
 - [x] Phase 3–6 — Selective redesign copy, `execution-state.json` merge, CSS `[data-surface="light"]` tightening, asset/doc hygiene
 - [x] Phase 7 — Integrated static, build, SEO (`28/28`), security (`40/40`), integrity (`10/10`), Creem compliance (`25/25`), Playwright viewport/interaction, destination FPS, and auth/dashboard isolation verification
-- [ ] Phase 8–10 — Git publication to `main`, production deploy (`https://starx-flow.runs-on.dev/`), and live smoke verification
-- [ ] Phase 11–14 — Final hygiene audit & release closure
+- [x] Phase 8–10 — Git publication (`2fbedf8` on `main`), Vercel production rollout (`dpl_HpBB5knPBLN65S252AEMwiJLdUL8`), and live smoke verification (`https://starx-flow.runs-on.dev/`)
+- [x] Phase 11–14 — Final hygiene audit, dashboard handover (`docs/dashboard-modernization/HANDOVER.md`), and release closure
