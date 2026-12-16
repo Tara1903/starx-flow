@@ -1,17 +1,17 @@
-# Intelligence Engine 2.0 checkpoint
+# Intelligence Engine 2.0 Task Status
 
-Worktree C:/Web Apps/starx-flow-sxie on feat/intelligence-engine-v2, based on cfac2059efc1db6e0052ca272bb5e06902153918. The 24-document planning and recovery package was inherited and inspected before implementation resumed.
+**Consolidated Workspace:** `C:/Web Apps/starx-flow` on branch `feat/intelligence-engine-v2` (temporary worktree `C:/Web Apps/starx-flow-sxie` cleanly removed after preserving `checkpoint/sxie-v2-pre-relocation` and `checkpoint/unified-spatial-20261216`).
 
-| Phase | State | Evidence or remaining gate |
+| Area | Status | Implementation & Verification Summary |
 |---|---|---|
-| 0. Audit and baseline | UNVERIFIED | Repository, test baseline, current database plan and migration history checked. Provider quotas, full hosting limits and earlier token measurement reproducibility remain open. |
-| 1–2. Foundation and authorization | UNVERIFIED | Service-only table permissions, same-workspace foreign keys, correlated staff search API and analytics scope verified locally. Wider API conversion remains open. |
-| 3. Durable event execution | UNVERIFIED | Workspace upload and publication enqueue in the canonical transaction. The existing authorized cron drains a bounded knowledge batch and projects sources and facts atomically with event acknowledgement. Admins can replay dead-lettered knowledge events with a recorded receipt. Other event types and independent-connection worker verification remain open. |
-| 4–5. Knowledge and retrieval | UNVERIFIED | Workspace drafts, publication, archival, provenance, staff audience, revision nodes, structured evidence and conflict candidates are implemented. Existing legacy and staff search exclude draft and retired records. Semantic graph reranking, historical backfill and full conflict review remain open. |
-| 6. Context and memory | UNVERIFIED | Profile lookup reused across normal and degraded context, custom-industry lookup starts alongside other enrichment. Persistent governed memory integration and privacy flows remain open. |
-| 7–13. Gateway, agents and operations | UNVERIFIED | Existing capabilities stay in service. The proposed consolidated gateway, action approvals, learning, forecasting and integrated observability need implementation and verification. |
-| 14. Performance | UNVERIFIED | Synthetic SQL comparison captured. Production traffic, prompt-token reduction and provider throughput remain unverified. |
-| 15–16. Management UI and sync | UNVERIFIED | The knowledge library supports draft creation, audience, replacement, publication and revision status. Broader management controls, KMP/Android sync integration and device verification remain open. |
-| 17–19. Verification and release | BLOCKED | Local replay and focused regressions recorded. Full workflow, privacy and final weighted audit remain open. Hosted migration and production rollout require explicit owner authorization. |
-
-No production migration or deployment was executed. The previously inspected hosted migration ledger had 34 entries, with the newest two matching the December 10 PQC migrations. The local chain contains 74 baseline files and five SXIE files. A schema and ledger reconciliation on an authorized release target remains required.
+| 1. Repo Consolidation | **DONE** | Both `feat/unified-spatial-design-system` (`9b7c5c1`) and `feat/intelligence-engine-v2` preserved; consolidated safely in `C:/Web Apps/starx-flow` with zero push/deploy. |
+| 2. Schema, RLS & 80-Migration Replay | **VERIFIED (Local)** | `20261211010000`..`20261217010000` replayed idempotently in PGlite; 80/80 migration replay passed; `test:security` 40/40 passed. |
+| 3. Durable Outbox & Concurrency | **VERIFIED (Local PGlite/Mock)** | Disjoint multi-worker claiming, stale lease fencing, expired-lease recovery, exponential backoff, DLQ, active-cancel guard, concurrent replay exclusion, and side-effect idempotency passed. Multi-host production Postgres load remains unverified locally. |
+| 4. Knowledge Graph & Conflict Resolution | **VERIFIED** | Canonical linkage, entity merge, temporal validity, cleanup on delete, customer-vs-staff permission filtering, and full conflict lifecycle (`open -> under_review -> resolved -> rollback`) integrated into `MultiTenantRAG`, `AIContextAssembler`, `AIOrchestrator`, and `KnowledgeSection.tsx`. |
+| 5. Hybrid Retrieval & Customer Path | **VERIFIED** | FTS + Vector + Keyword + Graph traversal + Open-Conflict abstention + Draft/Staff exclusion connected to customer `AIContextAssembler` and `AIOrchestrator` (`3/3` eval precision & `3/3` out-of-domain abstention). |
+| 6. Governed Memory & Privacy | **VERIFIED** | 6 memory tiers, TTL expiration, prompt-injection defense, `model_proposed` permanent write block, returning-customer synthesis, and `/api/gdpr/{export,delete}` erasure cascade. |
+| 7. Context & Consolidated Model Gateway | **VERIFIED** | Priority trust-boundary context budgeting (`219` vs `2,610` baseline tokens in synthetic eval), conditional catalog lookup, Gemini (`gemini-3.8-flash`) + NVIDIA (`nvidia/nemotron-3.5-bolt-e4b`) circuit breaker, fallback, streaming, Zod output validation. |
+| 8. Cognitive, ActionRegistry, Planner & Workforce | **VERIFIED** | Deterministic greeting/hours fast-path, prompt-injection block, risk-tiered approvals, human-takeover suppression, `uncertain` external outcome marking, bounded checkpointed multi-step plans. |
+| 9. Learning, Onboarding, Proactive BI & Forecasting | **VERIFIED** | Owner-reviewed FAQ proposals + rollback, non-fabricating onboarding readiness, 10 deduplicated insight detectors, statistical forecasting with `insufficient_history` guards. |
+| 10. Unified API, Mobile Sync & Rust Readiness | **VERIFIED** | 10 new/updated endpoints (`/api/sxie/*`, `/api/mobile/v1/sync`, `/api/analytics/summary`), 401/403 & correlation-ID tested; `RUST_MIGRATION_READINESS.md` documented. |
+| 11. Production Rollout & External Providers | **EXTERNAL / BLOCKED** | Hosted Supabase migration apply, Vercel production deploy, Meta App Review, live Gemini/NVIDIA/Creem quota checks await explicit owner authorization & live credentials. |

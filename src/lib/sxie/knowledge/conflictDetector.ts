@@ -1,5 +1,6 @@
-import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import type { KnowledgeConflictRecord } from '@/lib/sxie/types';
+import { KnowledgeGraphService } from '@/lib/sxie/graph/knowledgeGraphService';
 import type { ExtractedFact } from './factExtractor';
 
 interface IndexedDocumentFacts {
@@ -9,13 +10,30 @@ interface IndexedDocumentFacts {
   sourceStatus: string;
 }
 
+export interface ExtendedConflictRecord extends KnowledgeConflictRecord {
+  resolutionStrategy?: string | null;
+  authoritativeDocId?: string | null;
+  authoritativeValue?: string | null;
+  resolutionNotes?: string | null;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+  rolledBackAt?: string | null;
+  evidenceComparison?: {
+    docATitle: string;
+    docAValue: string;
+    docBTitle: string;
+    docBValue: string;
+  };
+}
+
 /**
- * Detects, persists, and resolves contradictory business facts across active
- * workspace knowledge documents (e.g., conflicting business hours, prices, or policies).
+ * Complete knowledge conflict lifecycle:
+ * Detection -> Evidence Comparison -> Review -> Resolution -> Publication Authority ->
+ * Retrieval & Graph Invalidation -> Rollback & Audit.
  */
 export class KnowledgeConflictDetector {
   private static memoryFactsByOrg = new Map<string, Map<string, IndexedDocumentFacts>>();
-  private static memoryConflictsByOrg = new Map<string, KnowledgeConflictRecord[]>();
+  private static memoryConflictsByOrg = new Map<string, ExtendedConflictRecord[]>();
 
   static clearMemoryForTests(organizationId?: string): void {
     if (organizationId) {
@@ -33,9 +51,11 @@ export class KnowledgeConflictDetector {
     title: string,
     facts: ExtractedFact[],
     sourceStatus = 'active'
-  ): KnowledgeConflictRecord[] {
-    if (sourceStatus === 'archived') {
-      this.removeDocumentFacts(organizationId, documentId);
+  ): ExtendedConflictRecord[] {
+    if (sourceStatus === 'archived' || sourceStatus === 'draft') {
+      if (sourceStatus === 'archived') {
+        this.removeDocumentFacts(organizationId, documentId);
+      }
       return [];
     }
 
@@ -45,12 +65,12 @@ export class KnowledgeConflictDetector {
       this.memoryFactsByOrg.set(organizationId, orgDocs);
     }
 
-    const detected: KnowledgeConflictRecord[] = [];
+    const detected: ExtendedConflictRecord[] = [];
     const existingList = this.memoryConflictsByOrg.get(organizationId) || [];
 
     for (const newFact of facts) {
       for (const [otherDocId, otherDoc] of orgDocs.entries()) {
-        if (otherDocId === documentId || otherDoc.sourceStatus === 'archived') continue;
+        if (otherDocId === documentId || otherDoc.sourceStatus !== 'active') continue;
         const matchingOther = otherDoc.facts.find(
           (candidate) =>
             candidate.factKey === newFact.factKey &&
@@ -64,22 +84,29 @@ export class KnowledgeConflictDetector {
             : 'medium';
 
         const summary = `Conflicting value for ${newFact.factKey}: "${otherDoc.title}" states "${matchingOther.normalizedValue}" whereas "${title}" states "${newFact.normalizedValue}".`;
+        const evidenceComparison = {
+          docATitle: otherDoc.title,
+          docAValue: matchingOther.normalizedValue,
+          docBTitle: title,
+          docBValue: newFact.normalizedValue,
+        };
 
-        const duplicate = existingList.find(
+        const existingOpen = existingList.find(
           (item) =>
             item.factKey === newFact.factKey &&
-            item.status === 'open' &&
+            (item.status === 'open' || (item.status as string) === 'under_review') &&
             ((item.docAId === otherDocId && item.docBId === documentId) ||
               (item.docAId === documentId && item.docBId === otherDocId))
         );
-        if (duplicate) {
-          duplicate.summary = summary;
-          duplicate.severity = severity;
-          detected.push(duplicate);
+        if (existingOpen) {
+          existingOpen.summary = summary;
+          existingOpen.severity = severity;
+          existingOpen.evidenceComparison = evidenceComparison;
+          detected.push(existingOpen);
           continue;
         }
 
-        const record: KnowledgeConflictRecord = {
+        const record: ExtendedConflictRecord = {
           id: globalThis.crypto.randomUUID(),
           organizationId,
           factKey: newFact.factKey,
@@ -91,6 +118,7 @@ export class KnowledgeConflictDetector {
           resolvedBy: null,
           resolvedAt: null,
           createdAt: new Date().toISOString(),
+          evidenceComparison,
         };
         existingList.push(record);
         detected.push(record);
@@ -109,32 +137,46 @@ export class KnowledgeConflictDetector {
 
   static removeDocumentFacts(organizationId: string, documentId: string): void {
     const orgDocs = this.memoryFactsByOrg.get(organizationId);
-    if (orgDocs) {
-      orgDocs.delete(documentId);
-    }
+    if (orgDocs) orgDocs.delete(documentId);
+
     const existing = this.memoryConflictsByOrg.get(organizationId) || [];
     for (const conflict of existing) {
       if ((conflict.docAId === documentId || conflict.docBId === documentId) && conflict.status === 'open') {
         conflict.status = 'resolved';
+        conflict.resolutionStrategy = 'source_archived';
         conflict.resolvedAt = new Date().toISOString();
       }
     }
   }
 
-  static async listOpenConflicts(organizationId: string): Promise<KnowledgeConflictRecord[]> {
-    const localOpen = (this.memoryConflictsByOrg.get(organizationId) || []).filter(
-      (item) => item.status === 'open'
+  static async listOpenConflicts(organizationId: string): Promise<ExtendedConflictRecord[]> {
+    return this.listConflicts(organizationId, 'open');
+  }
+
+  static async listConflicts(
+    organizationId: string,
+    filter: 'open' | 'all' = 'open'
+  ): Promise<ExtendedConflictRecord[]> {
+    const localList = (this.memoryConflictsByOrg.get(organizationId) || []).filter((item) =>
+      filter === 'all' ? true : item.status === 'open' || (item.status as string) === 'under_review'
     );
+
+    if (!isSupabaseAdminConfigured) return localList;
     try {
-      const { data, error } = await supabaseAdmin
+      let query = supabaseAdmin
         .from('workspace_knowledge_conflicts')
         .select('*')
         .eq('organization_id', organizationId)
-        .eq('status', 'open')
         .order('created_at', { ascending: false })
         .limit(50);
+
+      if (filter === 'open') {
+        query = query.in('status', ['open', 'under_review']);
+      }
+
+      const { data, error } = await query;
       if (!error && Array.isArray(data) && data.length > 0) {
-        const dbMapped: KnowledgeConflictRecord[] = data.map((row) => ({
+        const mapped: ExtendedConflictRecord[] = data.map((row) => ({
           id: String(row.id),
           organizationId: String(row.organization_id),
           factKey: String(row.fact_key),
@@ -146,67 +188,130 @@ export class KnowledgeConflictDetector {
           resolvedBy: row.resolved_by ? String(row.resolved_by) : null,
           resolvedAt: row.resolved_at ? String(row.resolved_at) : null,
           createdAt: String(row.created_at),
+          resolutionStrategy: row.resolution_strategy ? String(row.resolution_strategy) : null,
+          authoritativeDocId: row.authoritative_doc_id ? String(row.authoritative_doc_id) : null,
+          authoritativeValue: row.authoritative_value ? String(row.authoritative_value) : null,
+          resolutionNotes: row.resolution_notes ? String(row.resolution_notes) : null,
+          reviewedBy: row.reviewed_by ? String(row.reviewed_by) : null,
+          reviewedAt: row.reviewed_at ? String(row.reviewed_at) : null,
+          rolledBackAt: row.rolled_back_at ? String(row.rolled_back_at) : null,
         }));
-        const byId = new Map<string, KnowledgeConflictRecord>();
-        for (const item of [...dbMapped, ...localOpen]) {
+        const byId = new Map<string, ExtendedConflictRecord>();
+        for (const item of [...mapped, ...localList]) {
           byId.set(item.id, item);
         }
         return Array.from(byId.values());
       }
     } catch {
-      // Offline/local fallback below
+      // Offline / local test fallback
     }
-    return localOpen;
+
+    return localList;
   }
 
   static async resolveConflict(
     organizationId: string,
     conflictId: string,
     actorUserId: string,
-    status: 'resolved' | 'dismissed' = 'resolved'
-  ): Promise<KnowledgeConflictRecord | null> {
+    action: 'under_review' | 'resolved' | 'dismissed' | 'rollback' = 'resolved',
+    options?: {
+      authoritativeDocId?: string | null;
+      authoritativeValue?: string | null;
+      notes?: string | null;
+      correlationId?: string;
+    }
+  ): Promise<ExtendedConflictRecord | null> {
     const now = new Date().toISOString();
     const list = this.memoryConflictsByOrg.get(organizationId) || [];
     const found = list.find((c) => c.id === conflictId);
+
     if (found) {
-      found.status = status;
-      found.resolvedBy = actorUserId;
-      found.resolvedAt = now;
+      if (action === 'under_review') {
+        (found as { status: string }).status = 'under_review';
+        found.reviewedBy = actorUserId;
+        found.reviewedAt = now;
+        found.resolutionNotes = options?.notes ?? found.resolutionNotes ?? null;
+      } else if (action === 'rollback') {
+        found.status = 'open';
+        found.rolledBackAt = now;
+        found.resolvedBy = null;
+        found.resolvedAt = null;
+        found.resolutionNotes = options?.notes ?? found.resolutionNotes ?? null;
+        KnowledgeGraphService.restoreConflictInvalidatedEntities(organizationId, conflictId);
+      } else {
+        found.status = action;
+        found.resolvedBy = actorUserId;
+        found.resolvedAt = now;
+        found.authoritativeDocId = options?.authoritativeDocId ?? null;
+        found.authoritativeValue = options?.authoritativeValue ?? null;
+        found.resolutionNotes = options?.notes ?? null;
+        found.resolutionStrategy =
+          action === 'dismissed'
+            ? 'dismissed'
+            : options?.authoritativeDocId
+              ? 'prefer_document'
+              : 'authoritative_override';
+
+        if (action === 'resolved' && options?.authoritativeDocId) {
+          const losingDocId =
+            found.docAId === options.authoritativeDocId
+              ? found.docBId
+              : found.docBId === options.authoritativeDocId
+                ? found.docAId
+                : null;
+          if (losingDocId) {
+            KnowledgeGraphService.invalidateDocumentFactKey(
+              organizationId,
+              losingDocId,
+              found.factKey,
+              conflictId
+            );
+          }
+        }
+      }
     }
 
-    try {
-      const { data } = await supabaseAdmin
-        .from('workspace_knowledge_conflicts')
-        .update({ status, resolved_by: actorUserId, resolved_at: now })
-        .eq('organization_id', organizationId)
-        .eq('id', conflictId)
-        .select('*')
-        .maybeSingle();
-      if (data) {
-        return {
-          id: String(data.id),
-          organizationId: String(data.organization_id),
-          factKey: String(data.fact_key),
-          docAId: data.doc_a_id ? String(data.doc_a_id) : null,
-          docBId: data.doc_b_id ? String(data.doc_b_id) : null,
-          summary: String(data.summary),
-          severity: (data.severity as KnowledgeConflictRecord['severity']) || 'medium',
-          status: (data.status as KnowledgeConflictRecord['status']) || status,
-          resolvedBy: data.resolved_by ? String(data.resolved_by) : actorUserId,
-          resolvedAt: data.resolved_at ? String(data.resolved_at) : now,
-          createdAt: String(data.created_at),
-        };
+    if (isSupabaseAdminConfigured) {
+      try {
+        const { data, error } = await supabaseAdmin.rpc('sxie_resolve_knowledge_conflict', {
+          p_organization_id: organizationId,
+          p_actor_id: actorUserId,
+          p_conflict_id: conflictId,
+          p_action: action,
+          p_authoritative_doc_id: options?.authoritativeDocId ?? null,
+          p_authoritative_value: options?.authoritativeValue ?? null,
+          p_notes: options?.notes ?? null,
+          p_correlation_id: options?.correlationId ?? 'sxie-conflict',
+        });
+        if (!error && data && found) {
+          return found;
+        }
+        if (!error && data && typeof data === 'object') {
+          const d = data as Record<string, unknown>;
+          return {
+            id: String(d.id ?? conflictId),
+            organizationId,
+            factKey: String(d.factKey ?? ''),
+            status: (d.status as KnowledgeConflictRecord['status']) ?? (action === 'rollback' ? 'open' : 'resolved'),
+            summary: 'Conflict updated',
+            severity: 'medium',
+            createdAt: now,
+            authoritativeDocId: d.authoritativeDocId ? String(d.authoritativeDocId) : null,
+            authoritativeValue: d.authoritativeValue ? String(d.authoritativeValue) : null,
+          };
+        }
+      } catch {
+        // Offline / local fallback
       }
-    } catch {
-      // Offline/local fallback
     }
 
     return found || null;
   }
 
-  private static async persistConflictsBestEffort(conflicts: KnowledgeConflictRecord[]): Promise<void> {
+  private static async persistConflictsBestEffort(conflicts: ExtendedConflictRecord[]): Promise<void> {
+    if (!isSupabaseAdminConfigured) return;
     try {
-      await supabaseAdmin.from('workspace_knowledge_conflicts').upsert(
+      await supabaseAdmin.from('workspace_knowledge_conflicts').insert(
         conflicts.map((c) => ({
           id: c.id,
           organization_id: c.organizationId,
@@ -217,11 +322,10 @@ export class KnowledgeConflictDetector {
           severity: c.severity,
           status: c.status,
           created_at: c.createdAt,
-        })),
-        { onConflict: 'organization_id,fact_key,coalesce(doc_a_id, \'00000000-0000-0000-0000-000000000000\'),coalesce(doc_b_id, \'00000000-0000-0000-0000-000000000000\')' }
+        }))
       );
     } catch {
-      // Offline / partial index compatibility handled in memory
+      // Unique conflict or offline fallback handled gracefully
     }
   }
 }

@@ -1,0 +1,209 @@
+import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
+import { EventOutboxService } from '@/lib/sxie/events/eventOutbox';
+import { ProactiveInsightsEngine } from '@/lib/sxie/intelligence/proactiveInsightsEngine';
+import { LearningEngine } from '@/lib/sxie/intelligence/learningEngine';
+import { ActionRegistry } from '@/lib/sxie/runtime/actionRegistry';
+import { KnowledgeConflictDetector } from '@/lib/sxie/knowledge/conflictDetector';
+import { recordTelemetrySpan } from '@/lib/sxie/observability/tracer';
+
+export interface SxieBackgroundBatchResult {
+  organizationsScanned: number;
+  eventsClaimed: number;
+  eventsCompleted: number;
+  eventsFailed: number;
+  insightsDetected: number;
+}
+
+/**
+ * Generalized SXIE 2.0 background worker invoked by cron & job runner endpoints.
+ * Drains durable `workspace_event_outbox` workflow/learning/cleanup events and evaluates
+ * proactive operational insights even when no client dashboard session is open.
+ */
+export async function drainSxieBackgroundWork(limit = 10): Promise<SxieBackgroundBatchResult> {
+  const result: SxieBackgroundBatchResult = {
+    organizationsScanned: 0,
+    eventsClaimed: 0,
+    eventsCompleted: 0,
+    eventsFailed: 0,
+    insightsDetected: 0,
+  };
+
+  if (!isSupabaseAdminConfigured) {
+    return result;
+  }
+
+  const started = Date.now();
+  try {
+    const { data: orgs } = await supabaseAdmin
+      .from('organizations')
+      .select('id')
+      .limit(Math.min(25, Math.max(1, limit)));
+
+    const orgIds = Array.isArray(orgs) ? orgs.map((o) => String(o.id)) : [];
+    const staleCutoff = new Date(Date.now() - 7 * 86_400_000).toISOString();
+    const dayAgo = new Date(Date.now() - 86_400_000).toISOString();
+
+    for (const orgId of orgIds) {
+      result.organizationsScanned += 1;
+
+      // 1. Claim & settle generalized SXIE outbox events
+      const claimed = await EventOutboxService.claimDueEvents({
+        organizationId: orgId,
+        eventTypes: ['workflow.step', 'insight.scan', 'learning.evaluate', 'memory.cleanup'],
+        limit: 5,
+        leaseSeconds: 45,
+      });
+      result.eventsClaimed += claimed.length;
+
+      for (const ev of claimed) {
+        try {
+          if (ev.eventType === 'workflow.step') {
+            const actionName = String(ev.payload.actionName || 'createTask') as
+              | 'createTask'
+              | 'updateCustomerProfile'
+              | 'sendReply';
+            const actionRes = await ActionRegistry.execute({
+              organizationId: orgId,
+              actorUserId: String(ev.payload.actorUserId || 'system'),
+              sessionType: 'system',
+              correlationId: ev.correlationId,
+              idempotencyKey: `outbox:${ev.id}`,
+              actionName,
+              params: (ev.payload.params as Record<string, unknown>) ?? { title: 'Scheduled workflow follow-up' },
+            });
+            if (!actionRes.allowed && actionRes.record.status !== 'awaiting_approval') {
+              throw new Error(actionRes.error || 'Workflow outbox step failed');
+            }
+          } else if (ev.eventType === 'memory.cleanup') {
+            await supabaseAdmin
+              .from('sxie_memories')
+              .update({ invalidated_at: new Date().toISOString() })
+              .eq('organization_id', orgId)
+              .is('invalidated_at', null)
+              .lt('expires_at', new Date().toISOString());
+          } else if (ev.eventType === 'learning.evaluate') {
+            const { data: gaps } = await supabaseAdmin
+              .from('workspace_knowledge_gaps')
+              .select('topic, occurrences, sample_question')
+              .eq('organization_id', orgId)
+              .eq('status', 'open')
+              .gte('occurrences', 2)
+              .limit(5);
+            if (Array.isArray(gaps) && gaps.length > 0) {
+              await LearningEngine.generateProposalsFromSignals({
+                organizationId: orgId,
+                recurringKnowledgeGaps: gaps.map((g) => ({
+                  topic: String(g.topic || 'General FAQ'),
+                  count: Number(g.occurrences || 2),
+                  sampleQuestion: String(g.sample_question || ''),
+                })),
+              });
+            }
+          }
+
+          await EventOutboxService.settleEvent({
+            organizationId: orgId,
+            eventId: ev.id,
+            leaseToken: ev.leaseToken,
+            succeeded: true,
+          });
+          result.eventsCompleted += 1;
+        } catch (err) {
+          await EventOutboxService.settleEvent({
+            organizationId: orgId,
+            eventId: ev.id,
+            leaseToken: ev.leaseToken,
+            succeeded: false,
+            errorReason: err instanceof Error ? err.message : 'Worker processing error',
+          });
+          result.eventsFailed += 1;
+        }
+      }
+
+      // 2. Proactive background anomaly scan (runs even when UI is closed)
+      try {
+        const [unanswered, staleLeads, unassignedLeads, cancelledBookings, totalBookings, gaps, handoffs, dlq, openConflicts] =
+          await Promise.all([
+            supabaseAdmin
+              .from('conversations')
+              .select('id', { count: 'exact', head: true })
+              .eq('organization_id', orgId)
+              .eq('status', 'needs_attention'),
+            supabaseAdmin
+              .from('leads')
+              .select('id', { count: 'exact', head: true })
+              .eq('organization_id', orgId)
+              .lt('updated_at', staleCutoff),
+            supabaseAdmin
+              .from('leads')
+              .select('id', { count: 'exact', head: true })
+              .eq('organization_id', orgId)
+              .is('assigned_to', null),
+            supabaseAdmin
+              .from('appointments')
+              .select('id', { count: 'exact', head: true })
+              .eq('organization_id', orgId)
+              .eq('status', 'cancelled')
+              .gte('updated_at', dayAgo),
+            supabaseAdmin
+              .from('appointments')
+              .select('id', { count: 'exact', head: true })
+              .eq('organization_id', orgId)
+              .gte('created_at', staleCutoff),
+            supabaseAdmin
+              .from('workspace_knowledge_gaps')
+              .select('id', { count: 'exact', head: true })
+              .eq('organization_id', orgId)
+              .eq('status', 'open'),
+            supabaseAdmin
+              .from('ai_intelligence_traces')
+              .select('id', { count: 'exact', head: true })
+              .eq('organization_id', orgId)
+              .eq('requires_handoff', true)
+              .gte('created_at', dayAgo),
+            supabaseAdmin
+              .from('workspace_event_outbox')
+              .select('id', { count: 'exact', head: true })
+              .eq('organization_id', orgId)
+              .eq('status', 'dead_letter'),
+            KnowledgeConflictDetector.listOpenConflicts(orgId),
+          ]);
+
+        const detected = await ProactiveInsightsEngine.evaluateSnapshot({
+          organizationId: orgId,
+          unansweredInquiryCount: unanswered.count ?? 0,
+          unassignedLeadCount: unassignedLeads.count ?? 0,
+          staleLeadCount: staleLeads.count ?? 0,
+          recentCancellationsCount: cancelledBookings.count ?? 0,
+          totalBookingsCount: totalBookings.count ?? 0,
+          openConflictCount: openConflicts.length,
+          openKnowledgeGapCount: gaps.count ?? 0,
+          handoffCount24h: handoffs.count ?? 0,
+          deadLetterOutboxCount: dlq.count ?? 0,
+          quotaUsagePct: 0,
+          unusedSlotCount: 0,
+        });
+        result.insightsDetected += detected.length;
+      } catch {
+        // Non-blocking background scan per org
+      }
+    }
+
+    recordTelemetrySpan({
+      correlationId: `cron-sxie-${started}`,
+      organizationId: orgIds[0] || 'system',
+      stage: 'sxieWorker.drain',
+      status: result.eventsFailed > 0 ? 'degraded' : 'ok',
+      durationMs: Date.now() - started,
+      detail: {
+        orgs: result.organizationsScanned,
+        completed: result.eventsCompleted,
+        failed: result.eventsFailed,
+      },
+    });
+  } catch {
+    // Non-fatal in partial environments
+  }
+
+  return result;
+}

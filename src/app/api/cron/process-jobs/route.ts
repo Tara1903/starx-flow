@@ -26,6 +26,7 @@ import {
 import { runKeyAndLogMaintenance } from '@/lib/crypto/keyRegistry';
 import { SECURITY_RATE_LIMITS, sharedRateLimiter } from '@/lib/entitlements/rateLimiter';
 import { drainKnowledgePublications } from '@/lib/sxie/knowledge/publicationWorker';
+import { drainSxieBackgroundWork } from '@/lib/sxie/events/sxieWorker';
 
 function verifyCronSecret(request: Request): { authorized: boolean; reason?: string } {
   const cronSecret = process.env.CRON_SECRET;
@@ -313,7 +314,7 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
     requestedMaxDuration > 0 ? Math.min(requestedMaxDuration, DEFAULT_MAX_DURATION_MS) : DEFAULT_MAX_DURATION_MS;
 
   try {
-    const [summary, retention, catalogSync, knowledgeProjection] = await Promise.all([
+    const [summary, retention, catalogSync, knowledgeProjection, sxieBackground] = await Promise.all([
       processDueJobBatch({ batchSize, maxDurationMs, workerPrefix: 'cron-worker' }),
       runIntakeRetentionForCron(),
       MetaCatalogService.syncDueCatalogs(5).catch((err: any) => ({
@@ -323,15 +324,16 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
         error: err?.message || 'Catalog scheduled sync failed',
       })),
       drainKnowledgePublications(batchSize),
+      drainSxieBackgroundWork(batchSize),
     ]);
     if (isSupabaseAdminConfigured) {
       await runKeyAndLogMaintenance().catch(() => null);
     }
     if (retention.error || typeof retention.data !== 'number') {
       console.error('[Cron] Intake retention cleanup failed.', retention.error?.code);
-      return NextResponse.json({ ...summary, catalogSync, knowledgeProjection, success: false, intakeRetention: 'failed' }, { status: 503 });
+      return NextResponse.json({ ...summary, catalogSync, knowledgeProjection, sxieBackground, success: false, intakeRetention: 'failed' }, { status: 503 });
     }
-    return NextResponse.json({ ...summary, catalogSync, knowledgeProjection, intakeSubmissionsPurged: retention.data }, { status: 200 });
+    return NextResponse.json({ ...summary, catalogSync, knowledgeProjection, sxieBackground, intakeSubmissionsPurged: retention.data }, { status: 200 });
   } catch {
     return NextResponse.json(
       {

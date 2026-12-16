@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const [profile, leads, convos, appointments, tasks, workflows, orders, consentLogs, intakeRequests, logs] =
+    const [profile, leads, convos, appointments, tasks, workflows, orders, consentLogs, intakeRequests, logs, sxieMemories] =
       await Promise.all([
         supabaseAdmin.from('profiles').select('*').eq('id', userId).maybeSingle(),
         scopeOrg
@@ -76,6 +76,9 @@ export async function GET(request: NextRequest) {
               .limit(1000)
           : Promise.resolve({ data: [] as any[], error: null }),
         supabaseAdmin.from('execution_logs').select('*').eq('user_id', userId).limit(500),
+        scopeOrg
+          ? supabaseAdmin.from('sxie_memories').select('id, tier, lead_id, memory_key, content, confidence, source_ref, expires_at, created_at').eq('organization_id', scopeOrg).is('invalidated_at', null).limit(500)
+          : Promise.resolve({ data: [] as any[], error: null }),
       ]);
 
     if ([profile, leads, convos, appointments, tasks, workflows, orders, consentLogs, intakeRequests, logs].some(result => result.error)) {
@@ -105,6 +108,7 @@ export async function GET(request: NextRequest) {
       consent_logs: (consentLogs.data || []).map(({ leads: _scope, ...consent }) => consent),
       intake_requests: intakeRequests.data || [],
       execution_logs: logs.data || [],
+      sxie_memories: sxieMemories.data || [],
     };
 
     return new NextResponse(JSON.stringify(exportData, null, 2), {

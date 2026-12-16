@@ -12,6 +12,10 @@ import { loadOrganizationEntitlements } from '../entitlements/enforceEntitlement
 import { detectMessageLanguage, localizeSystemNotice } from './personality';
 import { KnowledgeGapService } from './knowledgeGapService';
 import { BusinessProfileService } from './businessProfileService';
+import { CognitiveEngine } from '../sxie/cognitive/cognitiveEngine';
+import { KnowledgeConflictDetector } from '../sxie/knowledge/conflictDetector';
+import { GovernedMemoryEngine } from '../sxie/memory/memoryEngine';
+import { recordTelemetrySpan } from '../sxie/observability/tracer';
 
 export interface InboundMessageEvent {
   userId: string;
@@ -573,6 +577,44 @@ export class AIOrchestrator {
           provider: 'fallback',
         };
       } else {
+        const cognitiveCheck = CognitiveEngine.assessRequest({
+          message: messageText,
+          role: fleetPlan.targetRole,
+        });
+        const openConflicts = effectiveOrgId
+          ? await KnowledgeConflictDetector.listOpenConflicts(effectiveOrgId).catch(() => [])
+          : [];
+        const queryTokens = messageText.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
+        const blockingConflict = openConflicts.find(
+          (c) =>
+            c.severity === 'high' &&
+            queryTokens.some((tok) => `${c.factKey} ${c.summary}`.toLowerCase().includes(tok))
+        );
+
+        if (cognitiveCheck.promptInjectionDetected) {
+          executionStatus = 'completed';
+          aiResult = {
+            replyText: cognitiveCheck.directReply || 'I can only help with legitimate customer inquiries.',
+            confidence: 1,
+            requiresHumanHandoff: false,
+            suggestedAction: { type: 'none' },
+            sources: [],
+            model: 'sxie-cognitive-guard',
+            provider: 'fallback',
+          };
+        } else if (blockingConflict) {
+          executionStatus = 'handoff';
+          aiResult = {
+            replyText: `I want to give you accurate verified information about ${blockingConflict.factKey}, which currently has conflicting team notes. I have flagged our staff to confirm the exact details for you.`,
+            confidence: 0.9,
+            requiresHumanHandoff: true,
+            handoffReason: `Unresolved high-severity knowledge conflict (${blockingConflict.factKey})`,
+            suggestedAction: { type: 'human_handoff' },
+            sources: [],
+            model: 'sxie-conflict-guard',
+            provider: 'fallback',
+          };
+        } else {
       aiResult = await AIProvider.executeAgent({
         userId,
         organizationId: effectiveOrgId || undefined,
@@ -607,6 +649,7 @@ export class AIOrchestrator {
         publicContextOnly: suppressPrivateTools,
       });
       if (aiResult.requiresHumanHandoff) executionStatus = 'handoff';
+        }
       }
     } catch (err: any) {
       executionStatus = 'failed';
@@ -756,6 +799,25 @@ export class AIOrchestrator {
       }
 
       if (executionStatus !== 'failed') {
+        if (effectiveOrgId && messageText.trim().length >= 8) {
+          await GovernedMemoryEngine.writeMemory({
+            organizationId: effectiveOrgId,
+            tier: 'episodic',
+            leadId: isValidUuid(leadId) ? leadId : null,
+            conversationId,
+            memoryKey: `turn.${selectedRole}`,
+            content: `[${channel}] Customer asked: "${messageText.trim().slice(0, 140)}". Outcome: ${executionStatus}.`,
+            provenanceActor: 'system',
+            verified: true,
+          }).catch(() => null);
+        }
+        recordTelemetrySpan({
+          correlationId: event.externalMessageId || conversationId,
+          organizationId: effectiveOrgId,
+          stage: `orchestrator.inbound.${channel}.${selectedRole}`,
+          status: executionStatus === 'handoff' ? 'blocked' : 'ok',
+          durationMs: aiResult.trace?.latencyMs ?? 0,
+        });
         try {
           const profileForGap = await BusinessProfileService.getProfile(effectiveOrgId, userId);
           await KnowledgeGapService.recordFromTurn({

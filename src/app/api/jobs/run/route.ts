@@ -4,6 +4,7 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { processDueJobBatch } from '@/lib/jobs/jobBatchProcessor';
+import { drainSxieBackgroundWork } from '@/lib/sxie/events/sxieWorker';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 
@@ -92,13 +93,16 @@ export async function POST(req: NextRequest) {
       return zodValidationError(parsed.error, 'Invalid job execution parameters');
     }
 
-    const result = await processDueJobBatch({
-      batchSize: parsed.data.batchSize,
-      workerPrefix: 'manual-admin',
-      organizationId: auth.session.organizationId,
-    });
+    const [result, sxieBackground] = await Promise.all([
+      processDueJobBatch({
+        batchSize: parsed.data.batchSize,
+        workerPrefix: 'manual-admin',
+        organizationId: auth.session.organizationId,
+      }),
+      drainSxieBackgroundWork(parsed.data.batchSize),
+    ]);
 
-    return NextResponse.json(result, { status: 200 });
+    return NextResponse.json({ ...result, sxieBackground }, { status: 200 });
   } catch (err) {
     return internalErrorResponse(err, 'Failed to run background jobs');
   }

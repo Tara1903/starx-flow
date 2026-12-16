@@ -1,4 +1,4 @@
-import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import type { KnowledgeSourceStatus } from '@/lib/sxie/types';
 import { computeContentHash, normalizeSlug } from './factExtractor';
 
@@ -132,6 +132,7 @@ export class KnowledgeVersioningService {
     record: KnowledgeDocumentVersionRecord,
     supersededPreviousId: string | null
   ): Promise<void> {
+    if (!isSupabaseAdminConfigured) return;
     try {
       await supabaseAdmin
         .from('knowledge_documents')

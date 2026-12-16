@@ -59,6 +59,18 @@ export function KnowledgeSection() {
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [previousByDraft, setPreviousByDraft] = useState<Record<string, string>>({});
   const [publicationError, setPublicationError] = useState<string | null>(null);
+  const [openConflicts, setOpenConflicts] = useState<
+    Array<{
+      id: string;
+      factKey: string;
+      summary: string;
+      severity: string;
+      status: string;
+      docAId?: string | null;
+      docBId?: string | null;
+    }>
+  >([]);
+  const [resolvingConflictId, setResolvingConflictId] = useState<string | null>(null);
   const pendingUpload = useRef<{ fields: string; id: string } | null>(null);
   const websiteRequests = useRef<Record<string, { fields: string; id: string }>>({});
 
@@ -125,10 +137,52 @@ export function KnowledgeSection() {
       .catch(() => {});
   };
 
+  const loadConflicts = () => {
+    crmFetch<{
+      success: boolean;
+      conflicts?: Array<{
+        id: string;
+        factKey: string;
+        summary: string;
+        severity: string;
+        status: string;
+        docAId?: string | null;
+        docBId?: string | null;
+      }>;
+    }>("/api/sxie/conflicts?status=open", { cache: "no-store" })
+      .then((res) => {
+        if (res.ok && res.data?.success && Array.isArray(res.data.conflicts)) {
+          setOpenConflicts(res.data.conflicts);
+        }
+      })
+      .catch(() => {});
+  };
+
+  const handleResolveConflict = async (
+    conflictId: string,
+    action: "resolved" | "dismissed",
+    authoritativeDocId?: string | null
+  ) => {
+    if (resolvingConflictId) return;
+    setResolvingConflictId(conflictId);
+    const res = await crmFetch<{ success: boolean }>(`/api/sxie/conflicts/${conflictId}`, {
+      method: "POST",
+      body: JSON.stringify({
+        action,
+        ...(authoritativeDocId ? { authoritativeDocId } : {}),
+      }),
+    });
+    setResolvingConflictId(null);
+    if (res.ok) {
+      loadConflicts();
+    }
+  };
+
   useEffect(() => {
     fetchDocuments();
     loadIndustryGuidance();
     loadGaps("open");
+    loadConflicts();
   }, [fetchDocuments]);
 
   const handlePreviewWebsiteExtract = async (e: React.FormEvent) => {
@@ -336,6 +390,64 @@ export function KnowledgeSection() {
   return (
     <div className="space-y-6 select-none tabular-nums">
       <ContextualQuotaBanner resource="kb_storage_mb" label="Knowledge Base Storage" unit="MB" />
+      {openConflicts.length > 0 && (
+        <div className={cn(CONSOLE_PANEL, "p-4 space-y-3 border-state-warning-ink/25")}>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-state-warning-ink" />
+              <h2 className={CONSOLE_SECTION_TITLE}>
+                Knowledge Conflicts Detected ({openConflicts.length})
+              </h2>
+            </div>
+            <span className={CONSOLE_BADGE_WARN}>Customer answers held until resolved</span>
+          </div>
+          <div className="space-y-2">
+            {openConflicts.slice(0, 5).map((conflict) => (
+              <div
+                key={conflict.id}
+                className={cn(CONSOLE_SUBCARD, "p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3")}
+              >
+                <div className="space-y-0.5">
+                  <p className="text-xs font-semibold text-ink-primary">{conflict.factKey}</p>
+                  <p className="text-xs text-ink-muted">{conflict.summary}</p>
+                </div>
+                {canManagePublication && (
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {conflict.docAId && (
+                      <button
+                        type="button"
+                        disabled={resolvingConflictId === conflict.id}
+                        onClick={() => handleResolveConflict(conflict.id, "resolved", conflict.docAId)}
+                        className={CONSOLE_BTN_SECONDARY}
+                      >
+                        Keep First Source
+                      </button>
+                    )}
+                    {conflict.docBId && (
+                      <button
+                        type="button"
+                        disabled={resolvingConflictId === conflict.id}
+                        onClick={() => handleResolveConflict(conflict.id, "resolved", conflict.docBId)}
+                        className={CONSOLE_BTN_SECONDARY}
+                      >
+                        Keep Newer Source
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={resolvingConflictId === conflict.id}
+                      onClick={() => handleResolveConflict(conflict.id, "dismissed")}
+                      className={CONSOLE_BTN_GHOST}
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">

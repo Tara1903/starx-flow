@@ -1,13 +1,13 @@
-# Intelligence Engine 2.0 migration plan
+# Intelligence Engine 2.0 Migration Plan
 
-1. 20261211010000 adds provenance fields and ten internal tables. All ten have RLS and service-role access. Composite foreign keys bind graph edges, knowledge conflicts, document lineage, action plans and agent references to their workspace.
-2. 20261211020000 adds the staff search RPC. It runs with caller privileges, checks current workspace membership and matches chunks to eligible documents in that same workspace.
-3. 20261211030000 adds outbox leases and service-only functions for enqueue, claim and settlement. Existing job schedulers have no dependency on these functions.
-4. 20261216163020 adds document receipts and audience, guards direct workspace writes, publishes or replaces revisions, and enqueues a knowledge event in the same transaction. The updated lexical RPC preserves its signature.
-5. 20261216163152 projects published sources, revision edges and deterministic facts from the outbox. It stores possible conflicts with source references. The existing cron calls the scoped processor. The new source foreign key cascades graph records on document erasure.
+## Local Chain (6 Additive SXIE Migrations over 74 Baseline = 80 Total)
+1. `20261211010000_sxie_v2_core_foundation.sql`: Provenance columns on `knowledge_documents` + 10 RLS-protected SXIE tables (`workspace_knowledge_conflicts`, `kg_entities`, `kg_edges`, `sxie_memories`, `sxie_execution_plans`, `sxie_action_executions`, `workspace_event_outbox`, `workspace_insights`, `learning_proposals`, `sync_change_log`) with static `ENABLE ROW LEVEL SECURITY` and least-privilege grants referencing `private.auth_user_org_ids()`.
+2. `20261211020000_sxie_v2_grounded_workspace_search.sql`: `sxie_search_workspace_knowledge` membership-verified workspace FTS RPC.
+3. `20261211030000_sxie_v2_outbox_leases.sql`: Lease tokens, `sxie_enqueue_event`, `sxie_claim_events` (`FOR UPDATE SKIP LOCKED`), and exponential-backoff `sxie_settle_event`.
+4. `20261216163020_sxie_workspace_knowledge_publication.sql`: Restrictive personal write policies, `sxie_request_fingerprint`, `publication_audience`, `sxie_store_workspace_knowledge`, and transactional `sxie_publish_workspace_knowledge`.
+5. `20261216163152_sxie_knowledge_outbox_projection.sql`: Document-scoped graph FK cleanup, `sxie_drain_knowledge_publications`, `sxie_workspace_knowledge_evidence`, and audited `sxie_replay_knowledge_publication`.
+6. `20261217010000_sxie_v2_complete_intelligence.sql`: Conflict lifecycle columns/constraints (`under_review`, `resolved`, `dismissed`, `rolled_back`), `pending_task` + `provenance_actor` memory constraints, `sxie_resolve_knowledge_conflict` (with graph invalidation/rollback + `sync_change_log` write), `sxie_customer_grounded_knowledge`, and `sxie_cancel_outbox_event`.
 
-Local verification uses a double migration replay over synthetic legacy rows and a separate full replay (79 SQL files) with PGlite compatibility shims for Supabase Auth and cron. Actual Data API schema exposure, hosted backup/restore, lock durations and multi-connection concurrency need rehearsal.
-
-The hosted database reports PostgreSQL 17.6 and 34 migration-history entries, ending at 20261210020000. Catalog checks confirmed the canonical organizations, membership, agents, workflows, tasks and knowledge tables, and the columns and service-role reads needed by this increment. The SXIE outbox and provenance columns were absent. Baseline ledger file counts differ between repository and host. Reconcile the applied schema and migration history before forming an authorized deployment batch.
-
-The composite set-null actions preserve workspace IDs when a referenced record is removed. This form is documented in [PostgreSQL foreign key constraints](https://www.postgresql.org/docs/15/ddl-constraints.html). For Data API requirements, see [Supabase RLS and grants](https://supabase.com/docs/guides/database/postgres/row-level-security).
+## Reconciliation & Deployment Prerequisite (Hosted Supabase)
+- Hosted project (`iotuxpcqewdzvqzncpad`, PostgreSQL 17.6) remains unmodified (previously reported 34 hosted ledger entries ending at `20261210020000` vs 80 local migrations).
+- **Mandatory before production apply:** Take a database snapshot/backup on Supabase, reconcile the hosted `supabase_migrations.schema_migrations` ledger against the 74 baseline + 6 SXIE files on an authorized maintenance window with explicit owner sign-off, then verify post-apply RLS & Security Advisor cleanly.

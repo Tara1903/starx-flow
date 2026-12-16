@@ -1,4 +1,5 @@
 import { MultiTenantRAG } from '../rag/multiTenantRAG';
+import { HybridRetrievalEngine, type HybridRetrievalResult } from '../sxie/retrieval/hybridRetrievalEngine';
 
 export interface KnowledgeMatch {
   chunkId: string;
@@ -71,5 +72,20 @@ export class KnowledgeEngine {
 
   static async deleteDocument(userId: string, documentId: string): Promise<boolean> {
     return MultiTenantRAG.deleteDocument(userId, documentId);
+  }
+
+  /**
+   * SXIE 2.0 hybrid grounded retrieval with graph neighborhood, conflict detection,
+   * sensitive/draft exclusion, and insufficient-evidence abstention.
+   */
+  static async retrieveGrounded(options: {
+    organizationId: string;
+    tenantKey?: string;
+    query: string;
+    limit?: number;
+    audience?: 'customer' | 'staff';
+    skipEmbeddings?: boolean;
+  }): Promise<HybridRetrievalResult> {
+    return HybridRetrievalEngine.retrieve(options);
   }
 }

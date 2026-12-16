@@ -26,6 +26,9 @@ import { ToolExecutor, type ToolExecutionResponse } from './tools/toolExecutor';
 import { BusinessProfileService, BusinessReceptionistProfile } from './businessProfileService';
 import { AIContextAssembler } from './contextAssembler';
 import type { EffectiveIndustryIntelligence } from '../industries/types';
+import { ModelGateway } from '../sxie/gateway/modelGateway';
+import { ActionRegistry, type SupportedActionName } from '../sxie/runtime/actionRegistry';
+import { computeContentHash } from '../sxie/knowledge/factExtractor';
 
 const DEFAULT_NVIDIA_MODEL = 'nvidia/nemotron-3.5-bolt-e4b';
 const NVIDIA_TIMEOUT_MS = 3500;
@@ -158,11 +161,72 @@ function buildToolContext(input: AgentExecutionInput) {
   };
 }
 
+/**
+ * Unified governed tool dispatcher shared by Gemini and NVIDIA multi-turn loops.
+ * Enforces agent tool allowlists, risk/approval gates, and per-turn idempotency via ActionRegistry.
+ */
+async function dispatchGovernedTool(
+  input: AgentExecutionInput,
+  fleet: FleetInferenceControl | undefined,
+  allowedToolSet: Set<string> | null,
+  name: ToolName,
+  args: Record<string, any> | null,
+): Promise<ToolExecutionResponse> {
+  if (fleet) {
+    return executeFleetTool(fleet, input, name, args);
+  }
+  if (allowedToolSet && !allowedToolSet.has(name)) {
+    return {
+      success: false,
+      tool: name,
+      error: `Permission denied: ${name} is not enabled for this agent.`,
+    };
+  }
+  const safeArgs = args || {};
+  const orgScope = input.organizationId || input.userId;
+  const turnScope = input.conversationId || `${input.userId}:${Date.now()}`;
+  const digest = computeContentHash(`${name}:${JSON.stringify(safeArgs)}`).slice(0, 16);
+  const actionRes = await ActionRegistry.execute({
+    organizationId: orgScope,
+    actorUserId: input.userId,
+    sessionType: input.actorType === 'staff' ? 'staff' : 'customer',
+    agentId: input.agentId,
+    correlationId: turnScope,
+    idempotencyKey: `turn:${turnScope}:${name}:${digest}`,
+    actionName: name as SupportedActionName,
+    params: safeArgs,
+    allowedTools: input.allowedTools,
+    requireHumanApproval: input.requireHumanApproval,
+    toolContext: buildToolContext(input),
+  });
+
+  if (actionRes.record.status === 'awaiting_approval') {
+    return {
+      success: false,
+      tool: name,
+      error: 'Action paused pending workspace administrator approval.',
+    };
+  }
+  if (!actionRes.allowed) {
+    return {
+      success: false,
+      tool: name,
+      error: actionRes.error || `Tool ${name} could not execute.`,
+    };
+  }
+  return {
+    success: true,
+    tool: name,
+    data: actionRes.record.resultSummary?.data as any,
+  };
+}
+
 export class AIProvider {
   private static nvidiaCooldownUntil = 0;
 
   static resetCircuitBreakers(): void {
     this.nvidiaCooldownUntil = 0;
+    ModelGateway.clearHealthStateForTests();
   }
 
   static getProviderHealthStatus(): {
@@ -375,6 +439,7 @@ export class AIProvider {
     const tryGemini = async (): Promise<AgentExecutionResult | null> => {
       if (!hasGemini) return null;
       providerAttempted.push('gemini');
+      const tStart = Date.now();
       try {
         const geminiRes = await this.callGeminiMultiTurn(
           secureSystemPrompt,
@@ -386,6 +451,14 @@ export class AIProvider {
           resolvedPersonality,
         );
         if (geminiRes) {
+          ModelGateway.recordProviderObservation({
+            provider: 'gemini',
+            ok: true,
+            durationMs: Date.now() - tStart,
+            organizationId: input.organizationId || input.userId,
+            correlationId: input.conversationId,
+            model: getGeminiModel(),
+          });
           if (geminiRes.policyBlocked) {
             if (fleet) throw new FleetProviderFailure('Fleet output was blocked by provider content policy.', false, false);
             return applyFleetConstraints({
@@ -401,6 +474,15 @@ export class AIProvider {
           return processLiveOutput(geminiRes.replyText, 'gemini', geminiRes.toolExecutions);
         }
       } catch (err) {
+        ModelGateway.recordProviderObservation({
+          provider: 'gemini',
+          ok: false,
+          error: err,
+          durationMs: Date.now() - tStart,
+          organizationId: input.organizationId || input.userId,
+          correlationId: input.conversationId,
+          model: getGeminiModel(),
+        });
         handleProviderFailure(err, 'gemini');
       }
       return null;
@@ -409,6 +491,7 @@ export class AIProvider {
     const tryNvidia = async (): Promise<AgentExecutionResult | null> => {
       if (!hasNvidia || (!fleet && Date.now() < this.nvidiaCooldownUntil)) return null;
       providerAttempted.push('nvidia');
+      const tStart = Date.now();
       try {
         const nvidiaRes = await this.callNvidiaMultiTurn(
           secureSystemPrompt,
@@ -421,9 +504,26 @@ export class AIProvider {
         );
         if (nvidiaRes) {
           if (!fleet) this.nvidiaCooldownUntil = 0;
+          ModelGateway.recordProviderObservation({
+            provider: 'nvidia',
+            ok: true,
+            durationMs: Date.now() - tStart,
+            organizationId: input.organizationId || input.userId,
+            correlationId: input.conversationId,
+            model: getNvidiaModel(),
+          });
           return processLiveOutput(nvidiaRes.replyText, 'nvidia', nvidiaRes.toolExecutions);
         }
       } catch (err) {
+        ModelGateway.recordProviderObservation({
+          provider: 'nvidia',
+          ok: false,
+          error: err,
+          durationMs: Date.now() - tStart,
+          organizationId: input.organizationId || input.userId,
+          correlationId: input.conversationId,
+          model: getNvidiaModel(),
+        });
         handleProviderFailure(err, 'nvidia');
       }
       return null;
@@ -579,11 +679,7 @@ export class AIProvider {
       for (const p of functionCalls) {
         const name = p.functionCall.name as ToolName;
         const args = fleet ? p.functionCall.args : hydrateToolArgs(name, p.functionCall.args || {}, input);
-        const toolResult = fleet
-          ? await executeFleetTool(fleet, input, name, args)
-          : allowedToolSet && !allowedToolSet.has(name)
-            ? { success: false, tool: name, error: `Permission denied: ${name} is not enabled for this agent.` }
-            : await ToolExecutor.executeTool(name, args, buildToolContext(input));
+        const toolResult = await dispatchGovernedTool(input, fleet, allowedToolSet, name, args);
 
         toolExecutions.push({ tool: name, input: fleet ? undefined : args, result: toolResult });
         if (toolResult.success && toolResult.data?.message) {
@@ -731,11 +827,7 @@ export class AIProvider {
             parsedArgs = fleet ? null : {};
           }
           const args = fleet ? parsedArgs : hydrateToolArgs(name, parsedArgs || {}, input);
-          const toolResult = fleet
-            ? await executeFleetTool(fleet, input, name, args)
-            : allowedToolSet && !allowedToolSet.has(name)
-              ? { success: false, tool: name, error: `Permission denied: ${name} is not enabled for this agent.` }
-              : await ToolExecutor.executeTool(name, args, buildToolContext(input));
+          const toolResult = await dispatchGovernedTool(input, fleet, allowedToolSet, name, args);
 
           toolExecutions.push({ tool: name, input: fleet ? undefined : args, result: toolResult });
           if (toolResult.success && toolResult.data?.message) {

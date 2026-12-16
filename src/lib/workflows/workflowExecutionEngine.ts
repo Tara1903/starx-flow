@@ -4,6 +4,7 @@ import { BusinessProfileService, BusinessReceptionistProfile } from '../ai/busin
 import { DocumentParser } from '../rag/documentParser';
 import { resolveTaskWorkspace } from '../tasks/taskWorkspace';
 import { queueAndroidAlert } from '../mobile/androidPushDelivery';
+import { EventOutboxService } from '../sxie/events/eventOutbox';
 
 export interface WorkflowStepNode {
   id: string;
@@ -297,6 +298,30 @@ export class WorkflowExecutionEngine {
                   channel: input.channel,
                 }).catch(() => {});
               }
+            }
+          } else if (act.nodeType === 'delay' || act.nodeType === 'schedule_followup') {
+            if (isValidUuid(orgId)) {
+              await EventOutboxService.enqueue({
+                organizationId: orgId,
+                eventType: 'workflow.step',
+                idempotencyKey: `wf:${wf.id}:step:${act.id}:${input.conversationId || input.leadId || 'anon'}`,
+                correlationId: input.conversationId || wf.id,
+                payload: {
+                  workflowId: wf.id,
+                  actorUserId: input.userId,
+                  actionName: 'createTask',
+                  params: {
+                    title: String(props.title || `Scheduled follow-up (${wf.name})`),
+                    leadId: input.leadId || null,
+                    delayMinutes: Number(props.delayMinutes || 60),
+                  },
+                },
+              });
+              outcome.executedActions.push({
+                workflowId: wf.id,
+                action: act.nodeType,
+                detail: 'Enqueued durably in workspace_event_outbox',
+              });
             }
           }
         }

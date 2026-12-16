@@ -10,6 +10,7 @@ import { ChannelDistribution } from "../../components/dashboard/ChannelDistribut
 import { ActivityFeed } from "../../components/dashboard/ActivityFeed";
 import { ChannelHealth } from "../../components/dashboard/ChannelHealth";
 import { SmartSetupChecklist } from "../../components/dashboard/SmartSetupChecklist";
+import { WorkspaceIntelligencePanel } from "../../components/dashboard/WorkspaceIntelligencePanel";
 import { useAuthStore } from "../../store/authStore";
 import { useCrmStore } from "../../store/crmStore";
 
@@ -43,6 +44,9 @@ export function OverviewSection({
 
       {/* Adaptive Smart Setup Checklist derived from persisted workspace state */}
       <SmartSetupChecklist />
+
+      {/* SXIE 2.0 Proactive Insights, Learning Proposals & Action Approvals */}
+      <WorkspaceIntelligencePanel />
 
       {/* 4 Compact Stat Cards (Real metrics only) */}
       <KPIGrid />

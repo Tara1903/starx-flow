@@ -6,9 +6,13 @@ import { GEMINI_EMBEDDING_MODEL } from '../ai/geminiModels';
  * and context assembly with grounded citations.
  */
 
-import { supabaseAdmin } from '../supabaseAdmin';
+import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { supabase } from '../supabase';
 import { isValidUuid } from '../crm/organizationHelper';
+import { extractStructuredFacts, isSensitiveInternalContent } from '../sxie/knowledge/factExtractor';
+import { KnowledgeConflictDetector } from '../sxie/knowledge/conflictDetector';
+import { KnowledgeVersioningService } from '../sxie/knowledge/versioningService';
+import { KnowledgeGraphService } from '../sxie/graph/knowledgeGraphService';
 
 export interface RAGChunk {
   chunkIndex: number;
@@ -250,6 +254,45 @@ export class MultiTenantRAG {
       }
     }
 
+    const sxieOrgId = organizationId || userId;
+    if (sxieOrgId) {
+      const sourceStatus =
+        metadata?.sourceStatus === 'draft' ||
+        metadata?.sourceStatus === 'stale' ||
+        metadata?.sourceStatus === 'archived'
+          ? metadata.sourceStatus
+          : 'active';
+      const audience =
+        metadata?.sxieAudience === 'staff' || isSensitiveInternalContent(content, title)
+          ? 'staff'
+          : 'customer';
+      const { facts } = extractStructuredFacts(content, title);
+      await KnowledgeVersioningService.registerDocumentVersion({
+        organizationId: sxieOrgId,
+        documentId,
+        title,
+        content,
+        sourceUrl,
+        sourceStatus,
+        verified: Boolean(metadata?.verified),
+      });
+      KnowledgeConflictDetector.indexDocumentFactsAndDetectConflicts(
+        sxieOrgId,
+        documentId,
+        title,
+        facts,
+        sourceStatus
+      );
+      await KnowledgeGraphService.indexDocumentIntoGraph({
+        organizationId: sxieOrgId,
+        documentId,
+        title,
+        content,
+        audience,
+        sourceStatus,
+      });
+    }
+
     return {
       documentId,
       chunkCount: embeddedChunks.length,
@@ -306,7 +349,7 @@ export class MultiTenantRAG {
     const validOrg = isValidUuid(organizationId);
 
     // 1. Database fetch strictly scoped to tenant's user_id OR organization_id
-    if (validUser || validOrg) {
+    if ((validUser || validOrg) && (client !== supabaseAdmin || isSupabaseAdminConfigured || persistedLexicalOnly)) {
       try {
         // Prioritize Postgres FTS ('simple' GIN index preserves non-English tokens) alongside recent chunk sweep
         const ftsPromise = !persistedLexicalOnly
@@ -402,7 +445,8 @@ export class MultiTenantRAG {
     }
 
     // 2. Include matching in-memory docs (strict tenant isolation)
-    for (const doc of persistedLexicalOnly || validOrg ? [] : this.inMemoryDocs.values()) {
+    const allowInMemoryFallback = !persistedLexicalOnly && (!validOrg || !isSupabaseAdminConfigured);
+    for (const doc of allowInMemoryFallback ? this.inMemoryDocs.values() : []) {
       const matchesUser = Boolean(userId && doc.userId === userId);
       const matchesOrg = Boolean(organizationId && doc.organizationId === organizationId);
       if (organizationId ? matchesOrg : matchesUser && !doc.organizationId) {
@@ -507,8 +551,13 @@ export class MultiTenantRAG {
    */
   static async deleteDocument(userId: string, documentId: string): Promise<boolean> {
     const doc = this.inMemoryDocs.get(documentId);
+    const sxieOrgId = doc?.organizationId || userId;
     if (doc && doc.userId === userId) {
       this.inMemoryDocs.delete(documentId);
+    }
+    if (sxieOrgId) {
+      KnowledgeConflictDetector.removeDocumentFacts(sxieOrgId, documentId);
+      KnowledgeGraphService.invalidateOrRemoveDocumentGraph(sxieOrgId, documentId, 'delete');
     }
 
     try {

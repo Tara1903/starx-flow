@@ -16,6 +16,11 @@ import { MetaCatalogService, MetaCatalogProductRecord } from '../meta/catalogSer
 import { CustomIndustryService } from '../industries/customIndustryService';
 import { resolveEffectiveIndustryIntelligence } from '../industries/templates';
 import type { EffectiveIndustryIntelligence } from '../industries/types';
+import { GovernedMemoryEngine } from '../sxie/memory/memoryEngine';
+import { KnowledgeConflictDetector, type ExtendedConflictRecord } from '../sxie/knowledge/conflictDetector';
+import { KnowledgeGraphService } from '../sxie/graph/knowledgeGraphService';
+import { KnowledgeVersioningService } from '../sxie/knowledge/versioningService';
+import { isSensitiveInternalContent } from '../sxie/knowledge/factExtractor';
 
 export interface AssembledCrmDossier {
   leadId: string;
@@ -50,6 +55,14 @@ export interface AssembledAIContext {
   ragMatches: KnowledgeMatch[];
   catalogProducts: MetaCatalogProductRecord[];
   catalogSyncInfo: { hasSelectedCatalog: boolean; staleWarning: boolean; lastSyncedAt: string | null };
+  hybridGrounding?: {
+    graphFacts: string[];
+    openConflicts: string[];
+    shouldAbstain: boolean;
+    abstentionReason?: string;
+    evidenceConfidence: number;
+  };
+  governedMemories?: Array<{ tier: string; key: string; content: string }>;
   contextSourcesUsed: string[];
 }
 
@@ -100,7 +113,10 @@ export class AIContextAssembler {
     const referenceDate = parsedRef && !Number.isNaN(parsedRef.getTime()) ? parsedRef : new Date();
 
     const loadCore = async (): Promise<AssembledAIContext> => {
-      const [businessProfile, customIndustry, rawRagMatches, dbContext, catalogRes] = await Promise.all([
+      const needsCatalog = /(price|cost|catalog|product|item|buy|order|menu|shop|stock|available|₹|\$|€)/i.test(
+        params.query || ''
+      );
+      const [businessProfile, customIndustry, baseRagMatches, graphResult, openConflicts, dbContext, catalogRes, sxieMemories] = await Promise.all([
         profileTask,
         params.publicContextOnly ? null : profileTask.then((profile) =>
           CustomIndustryService.findByIdOrName({
@@ -109,7 +125,23 @@ export class AIContextAssembler {
             businessType: profile.businessType,
             fallbackUserId: params.userId,
           }).catch(() => null)),
-        params.publicContextOnly ? Promise.resolve([]) : KnowledgeEngine.retrieveRelevantContext(params.userId, params.query, 6, resolvedOrg, params.verifiedWorkspace),
+        params.publicContextOnly
+          ? Promise.resolve([])
+          : KnowledgeEngine.retrieveRelevantContext(params.userId, params.query, 6, resolvedOrg, params.verifiedWorkspace),
+        params.publicContextOnly
+          ? Promise.resolve({ entities: [], edges: [], summaryLines: [] as string[] })
+          : KnowledgeGraphService.traverseNeighborhood({
+              organizationId: resolvedOrg,
+              query: params.query,
+              audience: 'customer',
+              maxDepth: 2,
+              maxNodes: 10,
+            }).catch(() => ({ entities: [], edges: [], summaryLines: [] as string[] })),
+        params.publicContextOnly
+          ? Promise.resolve([] as ExtendedConflictRecord[])
+          : KnowledgeConflictDetector.listOpenConflicts(resolvedOrg).catch(
+              () => [] as ExtendedConflictRecord[]
+            ),
         !params.publicContextOnly && isSupabaseAdminConfigured && (validOrgUuid || validUserUuid)
           ? this.loadDatabaseIntelligence({
               orgId: validOrgUuid,
@@ -126,17 +158,60 @@ export class AIContextAssembler {
               agentPersonaOverrides: [],
               activeWorkflows: [],
             }),
-        MetaCatalogService.searchProducts({
-          organizationId: resolvedOrg,
-          query: params.query,
-          limit: 6,
-        }).catch(() => ({
-          hasSelectedCatalog: false,
-          staleWarning: false,
-          lastSyncedAt: null,
-          products: [] as MetaCatalogProductRecord[],
-        })),
+        needsCatalog
+          ? MetaCatalogService.searchProducts({
+              organizationId: resolvedOrg,
+              query: params.query,
+              limit: 6,
+            }).catch(() => ({
+              hasSelectedCatalog: false,
+              staleWarning: false,
+              lastSyncedAt: null,
+              products: [] as MetaCatalogProductRecord[],
+            }))
+          : Promise.resolve({
+              hasSelectedCatalog: false,
+              staleWarning: false,
+              lastSyncedAt: null,
+              products: [] as MetaCatalogProductRecord[],
+            }),
+        params.publicContextOnly
+          ? Promise.resolve([])
+          : GovernedMemoryEngine.queryMemories({
+              organizationId: resolvedOrg,
+              leadId: validLeadUuid,
+              conversationId: params.conversationId || null,
+              query: params.query,
+              limit: 5,
+            }).catch(() => []),
       ]);
+
+      const rawRagMatches: KnowledgeMatch[] = (baseRagMatches || []).filter((m) => {
+        const version = KnowledgeVersioningService.getVersionRecord(resolvedOrg, m.chunkId);
+        if (version && (version.sourceStatus === 'draft' || version.sourceStatus === 'archived')) {
+          return false;
+        }
+        return !isSensitiveInternalContent(m.content, m.documentTitle);
+      });
+
+      const queryTokens = params.query.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
+      const relevantConflicts = openConflicts.filter((c) =>
+        queryTokens.some((tok) => `${c.factKey} ${c.summary}`.toLowerCase().includes(tok))
+      );
+      const shouldAbstain =
+        relevantConflicts.some((c) => c.severity === 'high') ||
+        (rawRagMatches.length === 0 && graphResult.summaryLines.length === 0);
+      const hybridGrounded = params.publicContextOnly
+        ? null
+        : {
+            graphFacts: graphResult.summaryLines,
+            openConflicts: relevantConflicts,
+            shouldAbstain,
+            abstentionReason: relevantConflicts.some((c) => c.severity === 'high')
+              ? `Conflicting knowledge on ${relevantConflicts[0].factKey}`
+              : undefined,
+            evidenceConfidence: rawRagMatches[0]?.score ?? (graphResult.summaryLines.length > 0 ? 0.48 : 0),
+          };
 
       const scopedCats = (params.knowledgeCategories || [])
         .map((c) => c.trim().toLowerCase())
@@ -176,6 +251,12 @@ export class AIContextAssembler {
       if (dbContext.activeWorkflows.length > 0) {
         contextSourcesUsed.push('Active Workflows');
       }
+      if (hybridGrounded && hybridGrounded.graphFacts.length > 0) {
+        contextSourcesUsed.push(`Knowledge Graph (${hybridGrounded.graphFacts.length})`);
+      }
+      if (sxieMemories.length > 0) {
+        contextSourcesUsed.push(`Governed Memory (${sxieMemories.length})`);
+      }
 
       return {
         organizationId: resolvedOrg,
@@ -194,6 +275,20 @@ export class AIContextAssembler {
           staleWarning: catalogRes.staleWarning,
           lastSyncedAt: catalogRes.lastSyncedAt,
         },
+        hybridGrounding: hybridGrounded
+          ? {
+              graphFacts: hybridGrounded.graphFacts,
+              openConflicts: hybridGrounded.openConflicts.map((c) => c.summary),
+              shouldAbstain: hybridGrounded.shouldAbstain,
+              abstentionReason: hybridGrounded.abstentionReason,
+              evidenceConfidence: hybridGrounded.evidenceConfidence,
+            }
+          : undefined,
+        governedMemories: sxieMemories.map((m) => ({
+          tier: m.tier,
+          key: m.memoryKey,
+          content: m.content,
+        })),
         contextSourcesUsed,
       };
     };
