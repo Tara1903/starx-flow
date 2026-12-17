@@ -1,0 +1,11 @@
+# StarX Intelligence Engine 3.0 — Risk Register
+
+| ID | Risk | Severity | Mitigation Plan |
+|---|---|---|---|
+| **R1** | `20261217020000` un-ordered `LIMIT 160` in SQL CTE (`bounded`) can truncate high-rank documents placed after row 160 in physical heap/bitmap order on broad queries | **High** | Explicitly test with large dataset (>160 matches per query where relevant doc is at tail end) in Phase 2 and fix SQL ranking/scanning without regressing tail latency |
+| **R2** | Missing local `psql`/`postgres`/`docker` + `rustc`/`cargo` on Windows host blocks independent TCP Postgres concurrency & native Rust compilation | **High** | Exhaustively investigate zero-cost Windows install options (Scoop/winget/MSVC/LLVM) and obtain explicit owner approval at Phase 2 / Phase 4 gates before modifying system binaries |
+| **R3** | Spatial + SXIE merge could accidentally overwrite commercial pricing fixes (`$19 Single Platform`, `$29/$59/$99`, `test-billing-entitlements.ts`) | **Medium** | Merge carefully on `integration/sxie-v3-wave1`, inspect every file diff (`AGENTS.md`, `execution-state.json`), and validate full commercial entitlement suite |
+| **R4** | Hosted Supabase (`iotuxpcqewdzvqzncpad`) has `34` ledger rows vs `81` local migrations; unsafe push or reset would corrupt production | **Critical** | Strict read-only inspection only (`migration list`, schema compare); zero remote writes without explicit owner approval |
+| **R5** | Rust FFI (`napi-rs` / `wasm-bindgen`) serialization overhead could negate computational speedups or break Vercel Linux serverless bundling | **Medium** | Benchmark cold start, warm p50/p95/p99, serialization cost, memory, and bundle size across `typescript`, `rust` (N-API / WASM) before enabling Rust mode |
+| **R6** | Unicode / regex parity drift between JavaScript (`\s`, UTF-16 `.length`) and Rust (`regex` crate vs fancy-regex, UTF-8 byte indices) | **High** | Freeze UTF-8/Unicode/edge-case test vectors in Phase 3 and enforce 100% differential parity in Phase 8 |
+| **R7** | Shadow/fallback mode re-executing mutating side effects twice | **Critical** | Enforce strict rule: `shadow` runs only on pure/non-mutating computation; never retry mutating tool/webhook actions after uncertain/partial commit |
