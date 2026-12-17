@@ -9,7 +9,7 @@ const rows=[];
 try {
   const cold=await browser.newContext({javaScriptEnabled:false});
   const coldPage=await cold.newPage();await coldPage.goto(base+'/demo');
-  const frozen=await coldPage.locator('form button[type=submit]').isDisabled();
+  const frozen=await coldPage.locator('form:has([name=fullName]) button[type=submit]').isDisabled();
   rows.push({scenario:'slow/no JavaScript prevents native demo submission',pass:frozen});
   await cold.close();
   const values=[
@@ -43,15 +43,15 @@ try {
       await el.fill(input);await el.press('Tab');
       const consent=page.locator('#consent-essential-only');if(await consent.isVisible())await consent.click();
       const count=submissions.length;
-      await page.locator('form button[type=submit]').click();
+      await page.locator('form:has([name=fullName]) button[type=submit]').click();
       let pass;
       try {
         if(valid) {
-          await page.waitForFunction(()=>document.querySelector('form')?.textContent.includes('Test boundary reached'));
+          await page.waitForFunction(()=>document.querySelector('form:has([name=fullName])')?.textContent.includes('Test boundary reached'));
           assert.equal(submissions.length,count+1);
           assert.equal(submissions.at(-1)[field],input.trim());
         } else {
-          await page.waitForFunction(()=>document.querySelector('form :invalid, form p.text-red-400'));
+          await page.waitForFunction(()=>document.querySelector('form:has([name=fullName]) :invalid, form:has([name=fullName]) p.text-red-400'));
           assert.equal(submissions.length,count);
         }
         pass=true;

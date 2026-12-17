@@ -318,7 +318,7 @@ export class WorkflowExecutionEngine {
                   params: {
                     title: String(props.title || `Scheduled follow-up (${wf.name})`),
                     leadId: input.leadId || null,
-                    delayMinutes: Number(props.delayMinutes || 60),
+                    delayMinutes: Number(props.delayMinutes === '' ? 60 : (props.delayMinutes ?? 60)),
                   },
                 },
               });

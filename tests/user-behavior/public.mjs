@@ -57,6 +57,11 @@ async function worker(queue) {
 }
 try {
   await Promise.all([worker(paths.filter((_,i) => i%2 === 0)),worker(paths.filter((_,i) => i%2 === 1))]);
+  const prototype = await fetch(base + '/motion-prototype');
+  assert.equal(prototype.status, 404);
+  const playground = await fetch(base + '/cursor-playground');
+  assert.equal(playground.status, 200);
+  assert.match(await playground.text(), /Internal QA Playground Restricted/);
 } finally {
   await browser.close();
   await writeFile(output + '/public.json', JSON.stringify(rows, null, 2));

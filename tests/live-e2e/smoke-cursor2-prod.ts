@@ -229,7 +229,7 @@ async function run() {
       })
     );
 
-    // 7. Desktop `/cursor-playground` (production restricted) & `?qa=verify` (QA unlocked)
+    // 7. Desktop `/cursor-playground` (production restricted)
     results.push(
       await inspectRoute(browser, '/cursor-playground', 'desktop', async (page, notes) => {
         const restricted = await page.locator('[data-testid="pg-production-restricted"]').count();
@@ -237,26 +237,6 @@ async function run() {
         notes.push(`restricted=${restricted}, unlocked=${unlocked}`);
         if (restricted !== 1 || unlocked !== 0) {
           throw new Error(`/cursor-playground production gate failed (restricted=${restricted}, unlocked=${unlocked})`);
-        }
-      })
-    );
-
-    results.push(
-      await inspectRoute(browser, '/cursor-playground?qa=verify', 'desktop', async (page, notes) => {
-        const primary = page.locator('[data-testid="pg-btn-primary"]');
-        const pCount = await primary.count();
-        if (pCount !== 1) throw new Error('?qa=verify did not unlock playground');
-        await primary.scrollIntoViewIfNeeded();
-        await page.waitForTimeout(100);
-        const box = await primary.boundingBox();
-        if (box) {
-          const beforeBg = await primary.evaluate((el) => getComputedStyle(el).backgroundColor);
-          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-          await page.waitForTimeout(300);
-          const afterBg = await primary.evaluate((el) => getComputedStyle(el).backgroundColor);
-          const m = await getCursorDomMetrics(page);
-          notes.push(`pg_primary_bg(${beforeBg} -> ${afterBg}, variant=${m.cursorVariant}, mode=${m.cursorMode})`);
-          if (beforeBg === afterBg) throw new Error(`Primary button did not invert on live hover (${beforeBg} -> ${afterBg})`);
         }
       })
     );

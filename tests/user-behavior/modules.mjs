@@ -49,7 +49,7 @@ export async function exerciseModules({run,page,context,base,nav,visit,button}) 
     const deny = route => {paths.push(new URL(route.request().url()).pathname);return route.fulfill({status:503,json:{error:'Billing is temporarily unavailable'}});};
     await page.route('**/api/billing/{checkout,portal}',deny);
     try {
-      for(const label of ['Upgrade to Growth ($59/mo)','Manage Invoices & Billing']) {
+      for(const label of ['Upgrade to Growth ($59/mo)','Manage Billing & Invoices']) {
         const btn=button(label);await btn.click();
         await page.getByText('Billing is temporarily unavailable',{exact:false}).first().waitFor();
         await page.waitForFunction(() => !document.querySelector('button[aria-busy=true]'));assert(await btn.isEnabled());

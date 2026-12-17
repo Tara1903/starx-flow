@@ -35,18 +35,49 @@ try {
   ].join('\n'));
   const directory = new URL('../supabase/migrations/', import.meta.url);
   const files = (await readdir(directory)).filter(file => file.endsWith('.sql')).sort();
+  const upgradeStart = '20261211010000_sxie_v2_core_foundation.sql';
+  const upgradeIndex = files.indexOf(upgradeStart);
+  assert.ok(upgradeIndex > 0, 'Forward migration boundary must be present.');
+  const upgradeDocument = '77777777-7777-4777-8777-777777777771';
+  const upgradeChunk = '77777777-7777-4777-8777-777777777772';
+  const legacyQuery = (workspace, user) => db.query(
+    "SELECT id, document_id, chunk_content FROM public.search_knowledge_chunks_fts($1,$2,'quartz schedule',5)",
+    [user, workspace]);
+  let originalLegacy;
+  const timings = [];
   for (const file of files) {
+    if (file === upgradeStart) {
+      await db.query("INSERT INTO auth.users(id,email) VALUES ($1,'owner-a@fixture.invalid'), ($2,'owner-b@fixture.invalid')", [actor, peer]);
+      await db.query("INSERT INTO organizations(id,name,slug,plan) VALUES ($1,'Synthetic Studio A','sxie-tcp-a','starter'), ($2,'Synthetic Studio B','sxie-tcp-b','starter')", [org, sibling]);
+      await db.query("INSERT INTO organization_members(organization_id,user_id,role) VALUES ($1,$3,'owner'), ($2,$4,'owner')", [org, sibling, actor, peer]);
+      await db.query(
+        "INSERT INTO public.knowledge_documents(id,user_id,organization_id,title,document_type,content,status) VALUES ($1,$2,$3,'Legacy fixture schedule','faq','Quartz schedule is weekdays','indexed')",
+        [upgradeDocument, actor, org]);
+      await db.query(
+        "INSERT INTO public.knowledge_chunks(id,document_id,user_id,organization_id,chunk_index,chunk_content,token_count) VALUES ($1,$2,$3,$4,0,'Quartz schedule is weekdays',4)",
+        [upgradeChunk, upgradeDocument, actor, org]);
+      originalLegacy = (await legacyQuery(org, actor)).rows;
+      assert.deepEqual(originalLegacy, [{ id: upgradeChunk, document_id: upgradeDocument, chunk_content: 'Quartz schedule is weekdays' }]);
+      assert.equal((await legacyQuery(sibling, peer)).rowCount, 0);
+    }
     const source = await readFile(new URL(file, directory), 'utf8');
     const sql = source
       .replace(/create\s+extension\s+if\s+not\s+exists\s+(?:"?(?:btree_gist|uuid-ossp|pgcrypto|pg_cron|pg_net|supabase_vault|vector)"?)\b"?[^;]*;/gi, '')
       .replace(/\bvector\(\d+\)/gi, 'text');
+    const started = performance.now();
     try { await db.exec(sql); }
     catch (cause) { throw new Error('Standalone migration failed: ' + file, { cause }); }
+    if (file >= upgradeStart) {
+      timings.push({ file, elapsedMs: Number((performance.now() - started).toFixed(3)) });
+    }
   }
-  await db.query("INSERT INTO auth.users(id,email) VALUES ($1,'owner-a@fixture.invalid'), ($2,'owner-b@fixture.invalid')", [actor, peer]);
-  await db.query("INSERT INTO organizations(id,name,slug,plan) VALUES ($1,'Synthetic Studio A','sxie-tcp-a','starter'), ($2,'Synthetic Studio B','sxie-tcp-b','starter')", [org, sibling]);
-  await db.query("INSERT INTO organization_members(organization_id,user_id,role) VALUES ($1,$3,'owner'), ($2,$4,'owner')", [org, sibling, actor, peer]);
-
+  assert.ok(originalLegacy);
+  assert.deepEqual((await legacyQuery(org, actor)).rows, originalLegacy, 'Existing legacy callers must retrieve the same source.');
+  assert.equal((await legacyQuery(sibling, peer)).rowCount, 0);
+  assert.equal(await value(db, 'SELECT organization_id FROM public.knowledge_chunks WHERE id=$1', [upgradeChunk]), org);
+  assert.equal(await value(db, "SELECT has_function_privilege('authenticated','public.search_knowledge_chunks_fts(uuid,uuid,text,integer)','EXECUTE')"), false);
+  console.log('PASS: synthetic pre-SXIE workspace, membership and knowledge retain legacy retrieval after the ordered forward upgrade.');
+  console.log(JSON.stringify({ replayedBase: upgradeIndex, forwardMigrations: timings }));
   const a = await connect();
   const b = await connect();
   const c = await connect();
@@ -495,6 +526,17 @@ try {
     const outboxKey = ['wf', workflow, 'step', 'task', conversationKey].join(':');
     const workflowEvent = await value(db,
       'SELECT id FROM workspace_event_outbox WHERE organization_id=$1 AND idempotency_key=$2', [org, outboxKey]);
+    const firstDueTime = await value(db, 'SELECT next_attempt_at FROM workspace_event_outbox WHERE id=$1', [workflowEvent]);
+    assert.equal(await value(db,
+      "SELECT next_attempt_at > now() + interval '59 minutes' FROM workspace_event_outbox WHERE id=$1",
+      [workflowEvent]), true, 'A 60-minute workflow event must remain pending before its scheduled time.');
+    assert.equal((await claim(c, org, 'workflow.step')).rowCount, 0);
+    assert.deepEqual(await runChild(workflowSource, { SXIE_CONVERSATION: conversationKey }), { executed: 1, failed: 0 });
+    assert.equal(await rowCount(outboxKey), '1');
+    assert.equal(await value(db, 'SELECT next_attempt_at FROM workspace_event_outbox WHERE id=$1', [workflowEvent]),
+      firstDueTime, 'An idempotent retry must preserve the first scheduled time.');
+    await db.query("UPDATE workspace_event_outbox SET next_attempt_at=now() WHERE id=$1", [workflowEvent]);
+    console.log('PASS: a real scheduled workflow remains unclaimable before its due time and a duplicate enqueue does not move the schedule.');
     const foreignEvent = await enqueue(c, sibling, 'workflow.step', 'separate-workspace-step');
     const scheduledWorkerSource = [
       "import { drainSxieBackgroundWork } from './src/lib/sxie/events/sxieWorker.ts';",

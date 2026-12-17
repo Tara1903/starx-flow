@@ -15,18 +15,8 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-interface CursorPlaygroundPageProps {
-  searchParams: Promise<{ qa?: string }>;
-}
-
-export default async function CursorPlaygroundPage({
-  searchParams,
-}: CursorPlaygroundPageProps) {
-  const params = await searchParams;
-  const isDev = process.env.NODE_ENV !== 'production';
-  const isAuthorizedQa = params?.qa === 'verify';
-
-  if (!isDev && !isAuthorizedQa) {
+export default function CursorPlaygroundPage() {
+  if (process.env.NODE_ENV !== 'development') {
     return (
       <div className="min-h-screen bg-canvas text-zinc-100 flex items-center justify-center px-6 py-24">
         <div
@@ -41,7 +31,7 @@ export default async function CursorPlaygroundPage({
           </h1>
           <p className="text-sm text-zinc-400 leading-relaxed">
             The Custom Cursor 2.0 tuning sandbox is disabled on public production traffic.
-            Authorized QA verification sessions require an explicit internal access parameter.
+            Open this playground from a local development server.
           </p>
           <div className="pt-2">
             <Link

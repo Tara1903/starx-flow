@@ -95,3 +95,4 @@ version,local_migration,hosted_migration_name,disposition
 20261217040000,20261217040000_sxie_v31_durable_action_approvals.sql,,forward-sxie-candidate
 20261217050000,20261217050000_sxie_v31_booking_demand_series.sql,,forward-sxie-candidate
 20261217060000,20261217060000_sxie_v31_message_receipt_link.sql,,forward-sxie-candidate
+20261217125737,20261217125737_sxie_schedule_workflow_outbox.sql,,forward-sxie-candidate

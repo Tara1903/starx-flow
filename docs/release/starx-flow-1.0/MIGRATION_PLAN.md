@@ -1,6 +1,6 @@
 # Database migration plan
 
-Read-only Supabase inspection identified PostgreSQL 17.6, 34 hosted ledger rows, 116 public tables, and 381 public indexes. The local directory contains 85 versions. There are 23 shared version IDs, 51 historically reconciled local-only versions, 11 proposed forward local-only SXIE versions, and 11 hosted-only batches. A shared version ID records lineage. SQL definitions and constraints must still be compared where they affect the release.
+Read-only Supabase inspection identified PostgreSQL 17.6, 34 hosted ledger rows, 116 public tables, and 381 public indexes. The baseline contains 85 versions. The release candidate adds one scheduling correction, bringing the total to 86. There are 23 shared version IDs, 51 historically reconciled local-only versions, 12 proposed forward local-only SXIE versions, and 11 hosted-only batches. A shared version ID records lineage. SQL definitions and constraints must still be compared where they affect the release.
 
 The hosted catalog contains the legacy FTS function and the knowledge gap table. The newer action and outbox tables and SXIE RPCs were absent in this inspection. Reuse the detailed historical classification and check the working prerequisites with read-only catalog metadata. Preserve the hosted-only Mail and Device lineage. [Reconciliation inventory](../../intelligence-engine-v3/MIGRATION_INVENTORY.md) · [Supabase migration guidance](https://supabase.com/docs/guides/deployment/database-migrations)
 
@@ -19,5 +19,6 @@ Rehearse the ordered forward batch against an isolated synthetic pre-SXIE databa
 9. `20261217040000_sxie_v31_durable_action_approvals.sql`
 10. `20261217050000_sxie_v31_booking_demand_series.sql`
 11. `20261217060000_sxie_v31_message_receipt_link.sql`
+12. `20261217125737_sxie_schedule_workflow_outbox.sql`
 
 [Version-by-version release manifest](migration-manifest.csv)

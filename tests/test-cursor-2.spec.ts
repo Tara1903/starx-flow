@@ -23,9 +23,9 @@ function assert(condition: boolean, label: string, detail?: string): void {
 
 function startLocalServer(): ChildProcess {
   const nextBin = path.join(process.cwd(), 'node_modules', 'next', 'dist', 'bin', 'next');
-  return spawn(process.execPath, [nextBin, 'start', '-p', String(PORT), '-H', '127.0.0.1'], {
+  return spawn(process.execPath, [nextBin, 'dev', '--webpack', '-p', String(PORT), '-H', '127.0.0.1'], {
     cwd: process.cwd(),
-    env: { ...process.env, NODE_ENV: 'production' },
+    env: { ...process.env, NODE_ENV: 'development' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 }
@@ -41,7 +41,7 @@ async function waitForServer(url: string, timeoutMs = 30000): Promise<void> {
     }
     await new Promise((r) => setTimeout(r, 300));
   }
-  throw new Error(`Timed out waiting for Next.js production server at ${url}`);
+  throw new Error(`Timed out waiting for Next.js development server at ${url}`);
 }
 
 async function stopLocalServer(): Promise<void> {
@@ -112,18 +112,7 @@ async function runCoreDesktopSuite(browser: Browser, labelPrefix: string, browse
   const pageErrors: string[] = [];
   page.on('pageerror', (err) => pageErrors.push(err.message));
 
-  // Check production restriction without ?qa=verify before unlocking QA lab
-  if (browserKind === 'chromium') {
-    await page.goto(`${BASE_URL}/cursor-playground`, { waitUntil: 'load', timeout: 30000 });
-    const restrictedVisible = await page.getByTestId('pg-production-restricted').isVisible().catch(() => false);
-    assert(
-      restrictedVisible,
-      `${labelPrefix}: /cursor-playground enforces production access guard when ?qa=verify omitted`,
-    );
-  }
-
-  // Navigate to QA Playground with authorized QA param
-  await page.goto(`${BASE_URL}/cursor-playground?qa=verify`, { waitUntil: 'load', timeout: 30000 });
+  await page.goto(`${BASE_URL}/cursor-playground`, { waitUntil: 'load', timeout: 30000 });
   await page.getByTestId('starx-cursor-layer').waitFor({ state: 'attached', timeout: 20000 });
   await page.waitForTimeout(150);
 
@@ -637,7 +626,7 @@ async function runReducedMotionAndTouchSuite(browser: Browser) {
     hasTouch: false,
   });
   const rmPage = await rmContext.newPage();
-  await rmPage.goto(`${BASE_URL}/cursor-playground?qa=verify`, { waitUntil: 'load' });
+  await rmPage.goto(`${BASE_URL}/cursor-playground`, { waitUntil: 'load' });
   await rmPage.waitForTimeout(250);
   await rmPage.mouse.move(150, 220);
   await rmPage.waitForTimeout(120);
@@ -691,7 +680,7 @@ async function runReducedMotionAndTouchSuite(browser: Browser) {
     hasTouch: false,
   });
   const zoomPage = await zoomCtx.newPage();
-  await zoomPage.goto(`${BASE_URL}/cursor-playground?qa=verify`, { waitUntil: 'load' });
+  await zoomPage.goto(`${BASE_URL}/cursor-playground`, { waitUntil: 'load' });
   await zoomPage.waitForTimeout(250);
   const zoomPrimary = zoomPage.getByTestId('pg-btn-primary');
   const zoomBox = await getBoxInView(zoomPrimary);

@@ -25,8 +25,13 @@ const visit = async path => {
   if(await consent.isVisible()) await consent.click();
 };
 const button = (name,p=page) => p.getByRole('button',{name,exact:true}).first();
+const workspaceLabels = new Map([
+  ['Home','Overview'], ['AI Receptionist','AI Workforce'], ['Customers','CRM & Leads'],
+  ['Workflows','Automation'], ['Channels','Integrations'], ['Inbox','Unified Inbox'],
+]);
 const nav = async (name,p=page) => {
-  const item = p.locator('button[data-nav-item]').filter({has:p.getByText(name,{exact:true})}).first();
+  const label = workspaceLabels.get(name) ?? name;
+  const item = p.locator('button[data-nav-item]').filter({has:p.getByText(label,{exact:true})}).first();
   await item.click();
   await p.waitForFunction(() => document.querySelector('[aria-label="Dashboard workspace"]')?.innerText.trim().length > 10);
 };
@@ -41,7 +46,7 @@ const fillDemo = async () => {
   await page.locator('[name=businessName]').fill('Étoile & मित्र');
   await page.locator('[name=workEmail]').fill(email);
 };
-const submitDemo = () => page.locator('form button[type=submit]').click();
+const submitDemo = () => page.locator('form:has([name=fullName]) button[type=submit]').click();
 const awaitChange = async predicate => {
   for(let i=0;i<120;i++){if(predicate())return; await sleep(50);}
   assert.fail('Expected disposable storage change');
@@ -81,7 +86,7 @@ try {
   await run('20 rapid demo submit clicks during a two-second write create one record',async()=>{
     await visit('/demo'); await fillDemo(); delays.set('POST demo_requests',2000);
     const before = tables.get('demo_requests')?.length ?? 0;
-    try {await page.locator('form button[type=submit]').evaluate(el=>{for(let i=0;i<20;i++)el.click();});
+    try {await page.locator('form:has([name=fullName]) button[type=submit]').evaluate(el=>{for(let i=0;i<20;i++)el.click();});
       await page.getByText('Demonstration Request Confirmed').waitFor({timeout:20000});
       assert.equal(tables.get('demo_requests').length-before,1);
     } finally {delays.delete('POST demo_requests');}
@@ -106,7 +111,7 @@ try {
     const text = await page.locator('[aria-label="Dashboard workspace"]').innerText(); return text.slice(0,100);
   });
   await run('empty inbox has no fictitious unread badge',async()=>{
-    const text=await page.locator('[data-nav-item]').filter({hasText:/^Inbox/}).innerText();
+    const text=await page.locator('[data-nav-item]').filter({hasText:/^Unified Inbox/}).innerText();
     assert.doesNotMatch(text,/\d/);
   });
   await run('whitespace workflow name cannot advance',async()=>{

@@ -73,7 +73,7 @@ try {
   });
 
   await run('AI Fleet creates specialist agent and renders History & Analytics tab', async () => {
-    await nav('AI Receptionist');
+    await nav('AI Workforce');
     await page.getByRole('button', { name: 'Create specialist' }).click();
     await page.getByPlaceholder('e.g. Retention Concierge').fill('Retention QA Specialist');
     await page.getByRole('button', { name: 'Create agent' }).click();
@@ -84,7 +84,7 @@ try {
   });
 
   await run('CRM directory exposes segmentation filter, Lead Finder, and Sequences tabs', async () => {
-    await nav('Customers');
+    await nav('CRM & Leads');
     await page.getByRole('button', { name: 'Directory', exact: true }).click();
     const segSelect = page.getByLabel('Filter by segment');
     await segSelect.waitFor();
@@ -176,7 +176,7 @@ try {
 
   await run('Removed Baileys/calling & deferred SMS/Voice/deposits are absent from UI and blocked by API', async () => {
     await visit('/dashboard');
-    await nav('Channels');
+    await nav('Integrations');
     const channelsText = await page.getByRole('region', { name: 'Dashboard workspace' }).innerText();
     assert(!/baileys|scan qr|qr pairing|whatsapp calling/i.test(channelsText), 'Channels workspace must not expose Baileys/QR/calling');
     assert(/SMS \/ Twilio Gateway/i.test(channelsText) && /Deferred/i.test(channelsText), 'Channels must label SMS/Twilio as Deferred');
