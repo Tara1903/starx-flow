@@ -3,9 +3,11 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
+import { openStandalonePg } from './fixtures/sxie-standalone-pg.mjs';
 
 async function main() {
-  const db = new PGlite({ extensions: { btree_gist } });
+  const tcp = process.argv.includes('--tcp');
+  const db = (tcp ? await openStandalonePg() : new PGlite({ extensions: { btree_gist } })) as PGlite;
   const migDir = join(process.cwd(), 'supabase', 'migrations');
   const files = (await readdir(migDir)).filter((f) => f.endsWith('.sql')).sort();
 

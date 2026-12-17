@@ -5,6 +5,7 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import type { ActionApprovalStatus, ActionRiskTier } from '@/lib/sxie/types';
 import { computeContentHash } from '@/lib/sxie/knowledge/factExtractor';
 import { ACTION_RISK_TIERS } from './decisionEngine';
+import { isValidUuid } from '@/lib/crm/organizationHelper';
 
 export type SupportedActionName =
   | ToolName
@@ -170,13 +171,14 @@ export class ActionRegistry {
       params: input.params,
       createdAt: new Date().toISOString(),
     };
+    const durable = isSupabaseAdminConfigured && isValidUuid(input.organizationId) && !input.toolContext?.simulationOnly;
 
     const failAndRecord = async (code: string, message: string) => {
       baseRecord.status = 'failed';
       baseRecord.resultSummary = { code, error: message };
       orgLedger.push(baseRecord);
       this.ledgerByOrg.set(input.organizationId, orgLedger);
-      await this.persistActionBestEffort(baseRecord);
+      if (durable) await this.reserveAction(baseRecord).catch(() => null);
       return { allowed: false, deduplicated: false, record: baseRecord, code, error: message };
     };
 
@@ -222,14 +224,36 @@ export class ActionRegistry {
       baseRecord.status = 'awaiting_approval';
       baseRecord.approvalStatus = 'pending';
       baseRecord.resultSummary = { message: `Pending administrator approval (${riskTier}).` };
-      orgLedger.push(baseRecord);
-      this.ledgerByOrg.set(input.organizationId, orgLedger);
-      await this.persistActionBestEffort(baseRecord);
-      return { allowed: true, deduplicated: false, record: baseRecord };
     }
 
-    // 8. Execute validated domain mutation
-    return this.runActionInvocation(baseRecord, orgLedger, input);
+    if (durable) {
+      try {
+        const previous = await this.reserveAction(baseRecord);
+        if (previous) {
+          if (previous.inputDigest !== inputDigest) {
+            return {
+              allowed: false, deduplicated: false, record: { ...baseRecord, status: 'failed' },
+              code: 'IDEMPOTENCY_MISMATCH', error: 'Idempotency key was already assigned to a different action payload.',
+            };
+          }
+          return {
+            allowed: previous.status === 'succeeded' || previous.status === 'awaiting_approval',
+            deduplicated: true,
+            record: previous,
+          };
+        }
+      } catch {
+        return {
+          allowed: false, deduplicated: false, record: { ...baseRecord, status: 'uncertain' },
+          code: 'ACTION_LEDGER_UNAVAILABLE', error: 'Could not confirm a durable execution reservation.',
+        };
+      }
+    }
+    const current = this.ledgerByOrg.get(input.organizationId) ?? orgLedger;
+    current.push(baseRecord);
+    this.ledgerByOrg.set(input.organizationId, current);
+    if (needsApproval) return { allowed: true, deduplicated: false, record: baseRecord };
+    return this.runActionInvocation(baseRecord, input, durable);
   }
 
   static async reviewPendingAction(input: {
@@ -243,33 +267,44 @@ export class ActionRegistry {
     const ledger = this.ledgerByOrg.get(input.organizationId) || [];
     const record = ledger.find((r) => r.id === input.actionId && r.organizationId === input.organizationId);
     if (!record || record.status !== 'awaiting_approval') return null;
+    const durable = isSupabaseAdminConfigured && isValidUuid(input.organizationId) && !input.toolContext?.simulationOnly;
+    if (durable) {
+      const { data, error } = await supabaseAdmin.from('sxie_action_executions')
+        .update({
+          status: input.decision,
+          approval_status: input.decision,
+          approved_by: input.reviewerUserId,
+        })
+        .eq('organization_id', input.organizationId).eq('id', input.actionId)
+        .eq('status', 'awaiting_approval').select('id').maybeSingle();
+      if (error || !data) return null;
+    }
 
     record.approvedBy = input.reviewerUserId;
     if (input.decision === 'rejected') {
       record.status = 'rejected';
       record.approvalStatus = 'rejected';
       record.resultSummary = { message: 'Rejected by workspace administrator.' };
-      await this.persistActionBestEffort(record);
       return record;
     }
 
     record.approvalStatus = 'approved';
     record.status = 'approved';
-    const res = await this.runActionInvocation(record, ledger, {
+    const res = await this.runActionInvocation(record, {
       organizationId: record.organizationId,
       actorUserId: input.reviewerUserId,
       actionName: record.actionName,
       params: record.params,
       customExecutor: input.customExecutor,
       toolContext: input.toolContext,
-    });
+    }, durable);
     return res.record;
   }
 
   private static async runActionInvocation(
     record: GovernedActionRecord,
-    orgLedger: GovernedActionRecord[],
-    input: Pick<GovernedActionInput, 'actionName' | 'params' | 'customExecutor' | 'toolContext' | 'organizationId' | 'actorUserId'>
+    input: Pick<GovernedActionInput, 'actionName' | 'params' | 'customExecutor' | 'toolContext' | 'organizationId' | 'actorUserId'>,
+    durable: boolean,
   ) {
     try {
       let outcome: { success: boolean; data?: unknown; error?: string; uncertain?: boolean };
@@ -305,11 +340,22 @@ export class ActionRegistry {
       record.resultSummary = { error: err instanceof Error ? err.message : 'Action invocation error' };
     }
 
-    if (!orgLedger.some((r) => r.id === record.id)) {
-      orgLedger.push(record);
-      this.ledgerByOrg.set(input.organizationId, orgLedger);
+    if (durable) {
+      try {
+        const { data, error } = await supabaseAdmin.from('sxie_action_executions')
+          .update({
+            status: record.status,
+            result_summary: record.resultSummary ?? null,
+            executed_at: record.executedAt ?? null,
+          })
+          .eq('id', record.id).eq('organization_id', record.organizationId)
+          .in('status', ['pending', 'approved']).select('id').maybeSingle();
+        if (error || !data) throw new Error('Action completion could not be recorded');
+      } catch {
+        record.status = 'uncertain';
+        record.resultSummary = { error: 'Action was dispatched. Its final receipt could not be confirmed.' };
+      }
     }
-    await this.persistActionBestEffort(record);
 
     return {
       allowed: record.status === 'succeeded',
@@ -319,10 +365,8 @@ export class ActionRegistry {
     };
   }
 
-  private static async persistActionBestEffort(record: GovernedActionRecord): Promise<void> {
-    if (!isSupabaseAdminConfigured) return;
-    try {
-      await supabaseAdmin.from('sxie_action_executions').upsert(
+  private static async reserveAction(record: GovernedActionRecord): Promise<GovernedActionRecord | null> {
+      const { data, error } = await supabaseAdmin.from('sxie_action_executions').upsert(
         {
           id: record.id,
           organization_id: record.organizationId,
@@ -339,10 +383,19 @@ export class ActionRegistry {
           executed_at: record.executedAt ?? null,
           created_at: record.createdAt,
         },
-        { onConflict: 'organization_id,idempotency_key' }
-      );
-    } catch {
-      // Offline / migration tolerance
-    }
+        { onConflict: 'organization_id,idempotency_key', ignoreDuplicates: true }
+      ).select('id').maybeSingle();
+      if (error) throw error;
+      if (data) return null;
+      const previous = await supabaseAdmin.from('sxie_action_executions')
+        .select('id,input_digest,status,approval_status,result_summary,executed_at,created_at')
+        .eq('organization_id', record.organizationId).eq('idempotency_key', record.idempotencyKey).single();
+      if (previous.error || !previous.data) throw previous.error ?? new Error('Action reservation missing');
+      const row = previous.data;
+      return {
+        ...record, id: row.id, inputDigest: row.input_digest, status: row.status,
+        approvalStatus: row.approval_status, resultSummary: row.result_summary,
+        executedAt: row.executed_at, createdAt: row.created_at,
+      };
   }
 }

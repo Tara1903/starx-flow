@@ -5,6 +5,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { buildBudgetedContext } from '../src/lib/sxie/context/contextAssembler2';
 import type { HybridRetrievalResult } from '../src/lib/sxie/retrieval/hybridRetrievalEngine';
+import { openStandalonePg } from './fixtures/sxie-standalone-pg.mjs';
 
 function percentile(sorted: number[], p: number): number {
   if (sorted.length === 0) return 0;
@@ -28,7 +29,8 @@ function summarizeTimings(samples: number[]) {
 }
 
 async function main() {
-  const db = new PGlite();
+  const tcp = process.argv.includes('--tcp');
+  const db = (tcp ? await openStandalonePg() : new PGlite()) as PGlite;
   const orgId = '11111111-1111-4111-8111-111111111111';
   const userId = 'aaaa1111-1111-4111-8111-111111111111';
 
@@ -204,6 +206,7 @@ async function main() {
     console.log(
       JSON.stringify({
         benchmark: 'PASS',
+        environment: tcp ? 'standalone-postgres-tcp' : 'pglite',
         syntheticChunks: 9600,
         errorCount: errors,
         coldStartMs: { staff: coldStaffMs, customer: coldCustomerMs },

@@ -1,4 +1,22 @@
 {
+  "intelligenceEngineV3Checkpoint": {
+    "date": "2026-12-17",
+    "state": "LOCAL_POSTGRES_AND_NATIVE_PARITY_VERIFIED_PERFORMANCE_GATE_OPEN",
+    "workspace": "C:/Web Apps/starx-flow",
+    "branch": "integration/sxie-v3-wave1",
+    "baseCommit": "8fd0457",
+    "localProductionBuild": "yp9Vo7kiWeD-0ntdywpjP",
+    "postgresVersion": "17.12",
+    "migrationsVerifiedLocal": 82,
+    "tcpRetrievalCasesPassed": 9,
+    "nativeParityCasesPerPlatform": 46,
+    "releaseDefault": "typescript",
+    "progress": "docs/intelligence-engine-v3/TASK_STATUS.md",
+    "recovery": "docs/intelligence-engine-v3/RECOVERY_AND_RESUME.md",
+    "verification": "docs/intelligence-engine-v3/VERIFICATION_EVIDENCE.md",
+    "report": "docs/intelligence-engine-v3/FINAL_ENGINEERING_REPORT.md",
+    "deployed": false
+  },
   "intelligenceEngineV2Checkpoint": {
     "date": "2026-12-16",
     "state": "CONSOLIDATED_COMPLETE_LOCALLY_VERIFIED_AWAITING_OWNER_RELEASE_APPROVAL",

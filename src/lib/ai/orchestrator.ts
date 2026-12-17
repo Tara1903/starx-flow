@@ -12,7 +12,7 @@ import { loadOrganizationEntitlements } from '../entitlements/enforceEntitlement
 import { detectMessageLanguage, localizeSystemNotice } from './personality';
 import { KnowledgeGapService } from './knowledgeGapService';
 import { BusinessProfileService } from './businessProfileService';
-import { CognitiveEngine } from '../sxie/cognitive/cognitiveEngine';
+import { assessWave1Request } from '../sxie/native/wave1';
 import { KnowledgeConflictDetector } from '../sxie/knowledge/conflictDetector';
 import { GovernedMemoryEngine } from '../sxie/memory/memoryEngine';
 import { recordTelemetrySpan } from '../sxie/observability/tracer';
@@ -577,7 +577,7 @@ export class AIOrchestrator {
           provider: 'fallback',
         };
       } else {
-        const cognitiveCheck = CognitiveEngine.assessRequest({
+        const cognitiveCheck = assessWave1Request({
           message: messageText,
           role: fleetPlan.targetRole,
         });

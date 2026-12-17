@@ -1,0 +1,13 @@
+Lead Finder admission and workspace- and lease-scoped job completion passed.
+Web chat quota passed: final slot, changed plan, sibling isolation and restricted grants.
+Workspace tasks passed: member read scope, personal isolation and server-only writes.
+Workspace orders passed: member read scope, personal isolation and server-only writes.
+Local PostgreSQL compatibility replay passed: 82 migrations, with btree_gist and Auth/cron shims.
+PASS: three distinct TCP backends, concurrent disjoint claims, uncommitted isolation, sibling fencing.
+PASS: child worker exits with open connection after claiming; real lease timeout, recovery and stale token rejection.
+PASS: racing publications yield one successor; cross-workspace denial, transaction rollback, audited dead-letter replay and recovery.
+PASS: native action ledger admits one reservation across three concurrent sessions.
+PASS: two independent Node ActionRegistry processes share one database reservation and one synthetic dispatch.
+PASS: replayed 82 migrations on PostgreSQL 17.12 through authenticated TCP.
+PASS: SXIE 3.0 Full-Accuracy & Unicode Retrieval Correctness Verified (9/9 scenarios).
+PASS: PostgreSQL 17.12 was restricted to 127.0.0.1 with SCRAM-SHA-256 and had zero remaining fixture databases.

@@ -24,3 +24,19 @@
 - `npx tsx tests/test-sxie-behavioral-reference.ts`: **PASS** (10-category fixtures + immutable `contextAssembler2` `governingHeader` fix)
 - `npx tsx tests/evals/sxie-eval-suite.ts`: **PASS** (`8/8` industries, `269` avg tokens)
 - `npx tsx tests/test-sxie-v2-e2e.ts`: **PASS** (12 adversarial paths)
+
+## Authorized verification from checkpoint `8fd0457`
+
+| Area | Fresh verification result |
+|---|---|
+| Integrated web build | `npm ci`, `npm run build`, `npm run lint`, `npm run test:seo`, and `npm run test:seo:build` passed. Build ID `yp9Vo7kiWeD-0ntdywpjP`, 225 entries, 28 SEO cases |
+| RBAC, data integrity and privacy | RBAC 40/40, integrity 10/10, database security 10/10, hybrid authentication 20/20, customer erasure and workspace privacy export fixtures passed |
+| Commerce | Billing entitlements 27/27, commercial architecture 12/12, Creem compliance 25/25, Creem webhook lifecycle, workspace AI admission and durable usage events passed |
+| Runtime and persistence | Mobile API 10/10, SXIE E2E 12 paths, eval 8/8, frozen reference, PGlite migration and concurrency, crash recovery, workspace analytics and durable fleet passed |
+| Standalone PostgreSQL | Three distinct TCP backends, 82 migrations, 9/9 retrieval, and two independent registry processes produced one durable action reservation and one synthetic dispatch |
+| Windows and Linux native | 46/46 direct differential comparisons per OS. Runtime wrapper verified fallback, shadow equality and workspace denial. Assembled Next.js production HTTP artifact loaded each platform's release addon and passed equality checks in TypeScript, Rust and shadow modes |
+| Chromium | The production build rendered the homepage, redirected the anonymous dashboard request to login, accepted the authorized compute request and rejected the sibling workspace |
+| Android shared KMP | Gradle wrapper with JDK 17 ran 16 tasks with `--rerun-tasks`. 11 tests passed, zero skipped. iOS/Xcode was unavailable |
+| Retrieval and native performance | Both measured gates remain open. See the [engineering report](FINAL_ENGINEERING_REPORT.md) for timings and limitations |
+
+The verification used synthetic fixtures and a preload that prevents Next.js and its child processes from reading local owner environment files. The local Supabase adapters and PostgreSQL fixture were bound to loopback.

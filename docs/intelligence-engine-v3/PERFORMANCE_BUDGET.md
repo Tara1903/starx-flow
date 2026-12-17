@@ -10,3 +10,5 @@
 - Compare **Original TS (pre-stabilization)** vs **Stabilized TS (`ce16332`)** vs **Rust (N-API / WASM)** on identical fixtures across cold init, warm p50/p95/p99, serialization overhead, memory delta, and Throughput (QPS).
 - Target non-regression for tiny inputs (binding crossing cost <= sub-millisecond threshold) and measurable >= 2x throughput / >= 40% lower CPU & memory on large text/context inputs (`> 10 KB` documents, multi-doc context assembly, high-frequency batch extraction).
 - Serverless bundle constraint: keep Vercel Next.js serverless function native/WASM artifacts well within Vercel deployment limits and verify zero runtime load regression.
+
+The December 17 PostgreSQL TCP and PGlite samples ran without query errors and exceeded the p95 target on all three SQL paths. The verified release addons also missed the throughput target. The original numerical gates remain in force. [Measured report](FINAL_ENGINEERING_REPORT.md)

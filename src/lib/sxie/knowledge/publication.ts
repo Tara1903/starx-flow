@@ -4,7 +4,8 @@ import { GEMINI_EMBEDDING_MODEL } from '@/lib/ai/geminiModels';
 import { MultiTenantRAG, type IngestionOptions } from '@/lib/rag/multiTenantRAG';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { sxieError } from '@/lib/sxie/http/apiContract';
-import { extractStructuredFacts, isSensitiveInternalContent } from './factExtractor';
+import { isSensitiveInternalContent } from './factExtractor';
+import { extractWave1Facts } from '@/lib/sxie/native/wave1';
 
 const receiptSchema = z.object({
   documentId: z.uuid(),
@@ -31,7 +32,7 @@ export async function storeWorkspaceKnowledge(input: IngestionOptions & Publicat
     chunks.push({ content, chunkIndex: 0, tokenCount: Math.ceil(content.length / 4), embedding: null });
   }
   const audience = input.audience === 'staff' || isSensitiveInternalContent(input.content, input.title) ? 'staff' : 'customer';
-  const facts = audience === 'customer' ? extractStructuredFacts(input.content).facts.slice(0, 32) : [];
+  const facts = audience === 'customer' ? extractWave1Facts(input.content).facts.slice(0, 32) : [];
   const { data, error } = await supabaseAdmin.rpc('sxie_store_workspace_knowledge', {
     p_actor_id: input.userId,
     p_organization_id: input.organizationId,
