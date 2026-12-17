@@ -44,7 +44,7 @@ async function main() {
 
     const insertDoc = async (opts: {
       id: string;
-      orgId: string;
+      orgId: string | null;
       userId: string;
       title: string;
       content: string;
@@ -266,6 +266,25 @@ async function main() {
     );
 
     if (process.argv.includes('--rank-projection-trial')) {
+      const personalA = '00000000-0000-4000-8000-000000009011';
+      const personalB = '00000000-0000-4000-8000-000000009012';
+      const personalQuery = 'unassigned rate';
+      await insertDoc({ id: personalA, orgId: null, userId: staffA, title: 'Personal A', content: personalQuery });
+      await insertDoc({ id: personalB, orgId: null, userId: staffB, title: 'Personal B', content: personalQuery });
+
+      const grantsQuery = `
+        SELECT function_name, role_name,
+          has_function_privilege(role_name, function_name, 'EXECUTE') AS can_execute
+        FROM unnest(ARRAY[
+          'public.sxie_search_workspace_knowledge(uuid,uuid,text,integer)',
+          'public.sxie_customer_grounded_knowledge(uuid,text,integer)',
+          'public.search_knowledge_chunks_fts(uuid,uuid,text,integer)'
+        ]) AS fn(function_name)
+        CROSS JOIN unnest(ARRAY['anon','authenticated','service_role']) AS role(role_name)
+        ORDER BY function_name, role_name`;
+      const priorGrants = await db.query(grantsQuery);
+      assert.equal(priorGrants.rows.length, 9);
+
       const baseline = await readFile(join(migDir, '20261217030000_sxie_v3_search_accuracy_fix.sql'), 'utf8');
       await db.exec('CREATE SCHEMA sxie_baseline;');
       await db.exec(baseline.replaceAll('CREATE OR REPLACE FUNCTION public.', 'CREATE OR REPLACE FUNCTION sxie_baseline.'));
@@ -294,6 +313,17 @@ async function main() {
         () => db.query('SELECT * FROM public.sxie_search_workspace_knowledge($1,$2,$3,5)', [orgA, staffB, 'policy']),
         /Workspace membership required/,
       );
+      for (const [actor, document] of [[staffA, personalA], [staffB, personalB]]) {
+        const args = [actor, null, personalQuery, 5];
+        const call = 'search_knowledge_chunks_fts($1,$2,$3,$4)';
+        const before = await db.query('SELECT * FROM sxie_baseline.' + call, args);
+        const after = await db.query('SELECT * FROM public.' + call, args);
+        assert.deepEqual(after.rows, before.rows);
+        assert.deepEqual(after.rows.map((row: any) => row.document_id), [document]);
+        comparisons++;
+      }
+      assert.deepEqual((await db.query(grantsQuery)).rows, priorGrants.rows, 'The trial must preserve production grants.');
+
       console.log('PASS: ' + comparisons + ' experimental comparisons preserved all ordered fields, with sibling membership denied.');
     }
 

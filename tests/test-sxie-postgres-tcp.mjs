@@ -237,6 +237,8 @@ try {
 
   let effects = 0;
   let enqueueMode = 'healthy';
+  const workflowSettlements = [];
+  let lostWorkflowSettlement = false;
   const workflow = '88888888-8888-4888-8888-888888888888';
   const conversationKey = '99999999-9999-4999-8999-999999999999';
   const workflowStatuses = [];
@@ -289,6 +291,36 @@ try {
           }
           return;
         }
+        const rpc = url.pathname.split('/').at(-1);
+        if (rpc === 'sxie_claim_events') {
+          assert.equal(item.p_organization_id, org);
+          const { rows } = await db.query('SELECT * FROM sxie_claim_events($1,$2,$3,$4)',
+            [item.p_organization_id, item.p_event_types, item.p_limit, item.p_lease_seconds]);
+          reply(rows);
+          return;
+        }
+        if (rpc === 'sxie_complete_workflow_followup') {
+          assert.equal(item.p_org, org);
+          assert.equal(item.p_actor, actor);
+          reply(await value(db, 'SELECT sxie_complete_workflow_followup($1,$2,$3,$4)',
+            [item.p_org, item.p_action, item.p_actor, item.p_title]));
+          return;
+        }
+        if (rpc === 'sxie_settle_event') {
+          assert.equal(item.p_organization_id, org);
+          workflowSettlements.push(item.p_succeeded);
+          const status = await value(db, 'SELECT sxie_settle_event($1,$2,$3,$4)',
+            [item.p_organization_id, item.p_event_id, item.p_lease_token, item.p_succeeded]);
+          if (lostWorkflowSettlement) req.socket.destroy();
+          else reply(status);
+          return;
+        }
+        if (['sxie_sweep_action_receipts', 'sxie_reconcile_governed_message_receipts',
+          'sxie_reconcile_governed_booking_receipts'].includes(rpc)) {
+          assert.equal(item.p_org, org);
+          reply(0);
+          return;
+        }
         if (url.pathname.endsWith('/increment_workflow_stats')) {
           assert.equal(item.wf_id, workflow);
           reply(null);
@@ -301,6 +333,7 @@ try {
         return;
       }
       if (url.pathname === '/rest/v1/organizations') {
+        if (url.searchParams.has('id')) assert.equal(url.searchParams.get('id'), 'eq.' + org);
         reply([{ id: org, name: 'Synthetic Studio' }]);
         return;
       }
@@ -458,6 +491,33 @@ try {
     assert.deepEqual(workflowStatuses, ['failed', 'completed']);
     assert.equal(await rowCount(`wf:${workflow}:step:task:${conversationKey}`), '1');
     console.log('PASS: configured outage and rollback fail closed, fresh producers recover the same committed ID, one worker claims, and workflow audit reflects failure and recovery.');
+
+    const outboxKey = ['wf', workflow, 'step', 'task', conversationKey].join(':');
+    const workflowEvent = await value(db,
+      'SELECT id FROM workspace_event_outbox WHERE organization_id=$1 AND idempotency_key=$2', [org, outboxKey]);
+    const foreignEvent = await enqueue(c, sibling, 'workflow.step', 'separate-workspace-step');
+    const scheduledWorkerSource = [
+      "import { drainSxieBackgroundWork } from './src/lib/sxie/events/sxieWorker.ts';",
+      'try {',
+      '  console.log(JSON.stringify(await drainSxieBackgroundWork(5, process.env.SXIE_LOCAL_ORG)));',
+      '} catch (error) { console.log(JSON.stringify({ error: error.name })); }',
+    ].join('\n');
+    lostWorkflowSettlement = true;
+    assert.deepEqual(await runChild(scheduledWorkerSource, {}), { error: 'OutboxStorageError' });
+    assert.deepEqual(workflowSettlements, [true], 'An unknown settlement must not trigger a second negative acknowledgement.');
+    assert.equal(await value(db, 'SELECT status FROM workspace_event_outbox WHERE id=$1', [workflowEvent]), 'completed');
+    const actionId = await value(db,
+      "SELECT id FROM sxie_action_executions WHERE organization_id=$1 AND idempotency_key=$2 AND status='succeeded'",
+      [org, 'outbox:' + workflowEvent]);
+    assert.ok(actionId);
+    assert.equal(await value(db, 'SELECT count(*) FROM tasks WHERE id=$1 AND organization_id=$2', [actionId, org]), '1');
+    lostWorkflowSettlement = false;
+    const recoveredWorker = await runChild(scheduledWorkerSource, {});
+    assert.equal(recoveredWorker.organizationsScanned, 1);
+    assert.equal(recoveredWorker.eventsClaimed, 0);
+    assert.deepEqual(workflowSettlements, [true]);
+    assert.equal(await value(db, 'SELECT attempts FROM workspace_event_outbox WHERE id=$1', [foreignEvent]), 0);
+    console.log('PASS: the scoped workflow worker committed one task and settlement, surfaced a lost acknowledgement, and restarted without redispatching or claiming a sibling event.');
 
     const results = await Promise.all([invoke('Synthetic request'), invoke('Synthetic request')]);
     assert.equal(results.filter(result => result.duplicate === false && result.allowed).length, 1);

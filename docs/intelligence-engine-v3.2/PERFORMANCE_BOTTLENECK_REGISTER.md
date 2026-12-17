@@ -14,7 +14,7 @@ The named Supabase skill was unavailable at the configured path and through the 
 
 ## Post-approval isolation
 
-- The 1,000-sample retrieval diagnostic measured loopback SELECT 1 p95 at 0.719 ms and one broad customer inner execution at 12.153 ms. The broad query remains the dominant measured tail. Results from that session and the quieter Phase 0 session use distinct host conditions.
-- Dense fact extraction still favors TypeScript. The sparse TypeScript workload suffered repeated futile price scans on long lines without currency. The retained candidate uses a single document-level check and preserves the original dense traversal.
+- The 1,000-sample retrieval diagnostic measured loopback SELECT 1 p95 at 0.723 ms and one broad customer inner execution at 12.150 ms. The broad query remains the dominant measured tail. Results from that session and the quieter Phase 0 session use distinct host conditions.
+- Dense fact extraction still favors TypeScript. The sparse TypeScript workload suffered repeated futile price scans on long lines without currency. A document-level check and a shared-regex variant sped up sparse documents. Both introduced repeatable Windows dense tail regressions and were rejected.
 - Context tracing isolated an independent workflow-read stage serializing six dependent CRM reads. A scope-checked lead first path overlapped all 204 eligible dependent reads with the slow workflow lookup in each fixture run. The baseline overlapped 34 of 204.
 - The outbox reliability defect was deterministic under an upstream write failure and process exit. It required a correctness fix independent of latency.

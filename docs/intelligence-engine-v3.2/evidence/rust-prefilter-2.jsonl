@@ -1,0 +1,6 @@
+{"workload":"dense","variant":0,"samples":1000,"p50":1.3637000000000001,"p95":1.7316,"p99":2.6732}
+{"workload":"dense","variant":1,"samples":1000,"p50":1.4553,"p95":1.8008,"p99":2.7114000000000003}
+{"workload":"sparse","variant":0,"samples":1000,"p50":0.0784,"p95":0.1105,"p99":0.1503}
+{"workload":"sparse","variant":1,"samples":1000,"p50":0.0876,"p95":0.1852,"p99":0.25980000000000003}
+{"workload":"mixed","variant":0,"samples":1000,"p50":0.7203999999999999,"p95":0.9211,"p99":1.6161999999999999}
+{"workload":"mixed","variant":1,"samples":1000,"p50":0.6563,"p95":0.8231,"p99":1.1065}

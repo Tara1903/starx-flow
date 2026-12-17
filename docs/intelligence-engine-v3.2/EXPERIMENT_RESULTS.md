@@ -30,3 +30,14 @@ With the fix, a configured outage or rollback returned a typed storage failure a
 | Reuse conflict snapshots, compress live prompt, replace native boundary or add adaptive routing | Deferred. A fresh conflict check can observe changes between stages. Live prompt and provider evidence is absent, and the pure kernel remains the dominant measured native cost. No crossover justified a new runtime. |
 
 [SQL diagnostics](evidence/retrieval-rank-projection-diagnostics.jsonl) · [Context baseline](evidence/context-before-1.jsonl) · [Context candidate](evidence/context-after-1.jsonl)
+
+| TypeScript follow-up | Result |
+|---|---|
+| Document-level currency guard | Rejected. Windows sparse p50 fell from 12.662 to 0.341 ms. Dense p95 rose from 3.746 to 5.449 ms, and dense p99 from 4.617 to 7.854 ms. |
+| Module-scope price regex and document guard | Rejected. Three interleaved Windows runs improved sparse p50 and increased dense p95 in every pair. The final checkout restores the frozen TypeScript extractor. |
+
+The guarded TypeScript copy is recoverable at the optimization checkpoint. The module-scope trial used that copy, moved the original non-global pricing expression to a module constant and replaced the equivalent line match with RegExp.exec. Each trial confirmed full output equality for the dense and sparse fixtures. The candidate is retained as evidence. [TypeScript comparisons](BASELINE_BENCHMARKS.md)
+
+## Rust scan trial
+
+A Windows release-only comparison used one compiled crate for both implementations and alternated 50-call blocks. One RegexSet replaced the baseline lowercase ASCII marker scans, leaving the existing capture expressions and non-ASCII path intact. Three runs matched full serialized output for all three inputs. Dense p50 rose from 1.276–1.364 ms to 1.392–1.455 ms. Sparse p50 also regressed. Mixed-language p50 improved, with mixed p95 results. The production and optional addon code keep the existing marker scans. [Trial 1](evidence/rust-prefilter-1.jsonl) · [Trial 2](evidence/rust-prefilter-2.jsonl) · [Trial 3](evidence/rust-prefilter-3.jsonl)

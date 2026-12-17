@@ -1,0 +1,4 @@
+Before-fix reproduction using the actual TypeScript EventOutboxService and a configured transport returning HTTP 503 and SQLSTATE 57P01:
+{"durableResponse":503,"callerReceivedEventId":true,"processMemoryRows":1}
+A separate fresh Node.js process:
+{"freshProcessRows":0}

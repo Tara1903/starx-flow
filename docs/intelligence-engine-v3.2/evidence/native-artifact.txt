@@ -1,0 +1,2 @@
+{"artifact":".sxie-native/starx-sxie-wave1.linux-x64-gnu.node","bytes":5400944,"sha256":"f0dc52b3bc90a97818678b8de0e83a6ce17ad2cc5ed2f0cd8f04406c95a31fdb","target":"x86_64-unknown-linux-gnu","nodeApi":4}
+{"artifact":".sxie-native/starx-sxie-wave1.linux-x64-gnu.node","bytes":5400944,"sha256":"f0dc52b3bc90a97818678b8de0e83a6ce17ad2cc5ed2f0cd8f04406c95a31fdb","target":"x86_64-unknown-linux-gnu","nodeApi":4,"buildId":"iKDQDN7Dk1dXa4UgrwR-i","traces":["sxie/compute","sxie/overview","cron/process-jobs","chat","intelligence/knowledge/publication","jobs/run","whatsapp/webhook"]}

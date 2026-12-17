@@ -1,0 +1,137 @@
+Isolated tracked mobile archive. Debug build with no signing or Firebase configuration.
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :shared:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :shared:preBuild UP-TO-DATE
+> Task :shared:preDebugBuild UP-TO-DATE
+> Task :shared:generateDebugResValues
+> Task :shared:generateDebugResources
+> Task :shared:packageDebugResources
+> Task :shared:preDebugUnitTestBuild UP-TO-DATE
+> Task :composeApp:preBuild UP-TO-DATE
+> Task :composeApp:preDebugBuild UP-TO-DATE
+> Task :shared:javaPreCompileDebug
+> Task :shared:javaPreCompileDebugUnitTest
+> Task :composeApp:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :composeApp:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :composeApp:convertXmlValueResourcesForAndroidMain NO-SOURCE
+> Task :composeApp:copyNonXmlValueResourcesForAndroidMain NO-SOURCE
+> Task :composeApp:prepareComposeResourcesTaskForAndroidMain NO-SOURCE
+> Task :composeApp:generateResourceAccessorsForAndroidMain NO-SOURCE
+> Task :composeApp:convertXmlValueResourcesForCommonMain NO-SOURCE
+> Task :shared:parseDebugLocalResources
+> Task :composeApp:copyNonXmlValueResourcesForCommonMain
+> Task :composeApp:prepareComposeResourcesTaskForCommonMain
+> Task :shared:generateDebugRFile
+> Task :composeApp:generateResourceAccessorsForCommonMain
+> Task :composeApp:generateActualResourceCollectorsForAndroidMain
+> Task :composeApp:generateComposeResClass
+> Task :composeApp:generateDebugBuildConfig
+> Task :composeApp:generateExpectResourceCollectorsForCommonMain
+> Task :composeApp:convertXmlValueResourcesForAndroidDebug NO-SOURCE
+> Task :composeApp:copyNonXmlValueResourcesForAndroidDebug NO-SOURCE
+> Task :composeApp:prepareComposeResourcesTaskForAndroidDebug NO-SOURCE
+> Task :composeApp:generateResourceAccessorsForAndroidDebug NO-SOURCE
+> Task :composeApp:generateDebugResValues
+> Task :shared:writeDebugAarMetadata
+> Task :shared:generateDebugUnitTestStubRFile
+> Task :composeApp:mapDebugSourceSetPaths
+> Task :composeApp:generateDebugResources
+> Task :composeApp:checkDebugAarMetadata
+> Task :shared:generateCommonMainStarXDatabaseInterface
+> Task :composeApp:mergeDebugResources
+> Task :composeApp:packageDebugResources
+> Task :composeApp:createDebugCompatibleScreenManifests
+> Task :composeApp:extractDeepLinksDebug
+> Task :shared:extractDeepLinksDebug
+> Task :composeApp:parseDebugLocalResources
+> Task :shared:compileDebugLibraryResources
+> Task :composeApp:javaPreCompileDebug
+> Task :composeApp:mergeDebugShaders
+> Task :composeApp:compileDebugShaders NO-SOURCE
+> Task :composeApp:copyDebugComposeResourcesToAndroidAssets
+> Task :composeApp:debugAssetsCopyForAGP NO-SOURCE
+> Task :composeApp:generateDebugAssets UP-TO-DATE
+> Task :shared:mergeDebugShaders
+> Task :shared:compileDebugShaders NO-SOURCE
+> Task :shared:debugAssetsCopyForAGP NO-SOURCE
+> Task :shared:generateDebugAssets UP-TO-DATE
+> Task :shared:packageDebugAssets
+> Task :shared:processDebugManifest
+> Task :composeApp:mergeDebugAssets
+> Task :composeApp:processDebugMainManifest
+> Task :composeApp:processDebugManifest
+> Task :composeApp:compressDebugAssets
+> Task :composeApp:desugarDebugFileDependencies
+> Task :composeApp:mergeDebugStartupProfile
+> Task :composeApp:mergeDebugJniLibFolders
+> Task :shared:mergeDebugJniLibFolders
+> Task :shared:mergeDebugNativeLibs NO-SOURCE
+> Task :shared:copyDebugJniLibsProjectOnly
+> Task :composeApp:validateSigningDebug
+> Task :composeApp:checkDebugDuplicateClasses
+> Task :composeApp:mergeDebugNativeLibs
+> Task :composeApp:writeDebugAppMetadata
+
+> Task :composeApp:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so.
+
+> Task :composeApp:writeDebugSigningConfigVersions
+> Task :composeApp:processDebugManifestForPackage
+> Task :composeApp:processDebugResources
+> Task :shared:compileDebugKotlinAndroid
+> Task :composeApp:mergeExtDexDebug
+
+> Task :shared:compileDebugKotlinAndroid
+w: file:///C:/Users/taras/AppData/Local/Temp/starx-android-fixture-7ee56eb6b5e74068ba5f32d7bc265226/mobile/shared/src/androidMain/kotlin/com/starxflow/shared/auth/SecureStorage.android.kt:8:1 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. You can use -Xexpect-actual-classes flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+w: file:///C:/Users/taras/AppData/Local/Temp/starx-android-fixture-7ee56eb6b5e74068ba5f32d7bc265226/mobile/shared/src/androidMain/kotlin/com/starxflow/shared/database/DriverFactory.android.kt:7:1 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. You can use -Xexpect-actual-classes flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+w: file:///C:/Users/taras/AppData/Local/Temp/starx-android-fixture-7ee56eb6b5e74068ba5f32d7bc265226/mobile/shared/src/commonMain/kotlin/com/starxflow/shared/auth/SecureStorage.kt:3:1 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. You can use -Xexpect-actual-classes flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+w: file:///C:/Users/taras/AppData/Local/Temp/starx-android-fixture-7ee56eb6b5e74068ba5f32d7bc265226/mobile/shared/src/commonMain/kotlin/com/starxflow/shared/database/DriverFactory.kt:5:1 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. You can use -Xexpect-actual-classes flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+
+> Task :shared:compileDebugJavaWithJavac NO-SOURCE
+> Task :shared:processDebugJavaRes
+> Task :shared:bundleLibRuntimeToJarDebug
+> Task :shared:bundleLibCompileToJarDebug
+> Task :shared:bundleLibRuntimeToDirDebug
+> Task :shared:compileDebugUnitTestKotlinAndroid
+> Task :composeApp:compileDebugKotlinAndroid
+> Task :composeApp:mergeLibDexDebug
+> Task :shared:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :shared:processDebugUnitTestJavaRes
+> Task :shared:testDebugUnitTest
+
+> Task :composeApp:compileDebugKotlinAndroid
+w: file:///C:/Users/taras/AppData/Local/Temp/starx-android-fixture-7ee56eb6b5e74068ba5f32d7bc265226/mobile/composeApp/src/androidMain/kotlin/com/starxflow/mobile/AppUpdateManager.android.kt:23:1 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. You can use -Xexpect-actual-classes flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+w: file:///C:/Users/taras/AppData/Local/Temp/starx-android-fixture-7ee56eb6b5e74068ba5f32d7bc265226/mobile/composeApp/src/commonMain/kotlin/com/starxflow/mobile/App.kt:162:34 'val Icons.Filled.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Chat.
+w: file:///C:/Users/taras/AppData/Local/Temp/starx-android-fixture-7ee56eb6b5e74068ba5f32d7bc265226/mobile/composeApp/src/commonMain/kotlin/com/starxflow/mobile/App.kt:599:58 'val Icons.Filled.ExitToApp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ExitToApp.
+w: file:///C:/Users/taras/AppData/Local/Temp/starx-android-fixture-7ee56eb6b5e74068ba5f32d7bc265226/mobile/composeApp/src/commonMain/kotlin/com/starxflow/mobile/App.kt:1578:36 Condition is always 'true'.
+w: file:///C:/Users/taras/AppData/Local/Temp/starx-android-fixture-7ee56eb6b5e74068ba5f32d7bc265226/mobile/composeApp/src/commonMain/kotlin/com/starxflow/mobile/AppUpdateManager.kt:33:1 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. You can use -Xexpect-actual-classes flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+w: file:///C:/Users/taras/AppData/Local/Temp/starx-android-fixture-7ee56eb6b5e74068ba5f32d7bc265226/mobile/composeApp/src/commonMain/kotlin/com/starxflow/mobile/ui/screens/AgentScreen.kt:466:53 'val Icons.Filled.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Chat.
+w: file:///C:/Users/taras/AppData/Local/Temp/starx-android-fixture-7ee56eb6b5e74068ba5f32d7bc265226/mobile/composeApp/src/commonMain/kotlin/com/starxflow/mobile/ui/screens/AnalyticsScreen.kt:114:42 'val Icons.Filled.TrendingUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.TrendingUp.
+w: file:///C:/Users/taras/AppData/Local/Temp/starx-android-fixture-7ee56eb6b5e74068ba5f32d7bc265226/mobile/composeApp/src/commonMain/kotlin/com/starxflow/mobile/ui/screens/AuthScreen.kt:290:65 'val Icons.Filled.HelpOutline: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.HelpOutline.
+w: file:///C:/Users/taras/AppData/Local/Temp/starx-android-fixture-7ee56eb6b5e74068ba5f32d7bc265226/mobile/composeApp/src/commonMain/kotlin/com/starxflow/mobile/ui/screens/DashboardScreen.kt:227:56 'val Icons.Filled.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Chat.
+w: file:///C:/Users/taras/AppData/Local/Temp/starx-android-fixture-7ee56eb6b5e74068ba5f32d7bc265226/mobile/composeApp/src/commonMain/kotlin/com/starxflow/mobile/ui/screens/DashboardScreen.kt:279:57 'val Icons.Filled.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Chat.
+w: file:///C:/Users/taras/AppData/Local/Temp/starx-android-fixture-7ee56eb6b5e74068ba5f32d7bc265226/mobile/composeApp/src/commonMain/kotlin/com/starxflow/mobile/ui/screens/InboxScreen.kt:235:38 'val Icons.Filled.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Chat.
+w: file:///C:/Users/taras/AppData/Local/Temp/starx-android-fixture-7ee56eb6b5e74068ba5f32d7bc265226/mobile/composeApp/src/commonMain/kotlin/com/starxflow/mobile/ui/screens/SettingsScreen.kt:706:49 'val Icons.Filled.ExitToApp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ExitToApp.
+w: file:///C:/Users/taras/AppData/Local/Temp/starx-android-fixture-7ee56eb6b5e74068ba5f32d7bc265226/mobile/composeApp/src/commonMain/kotlin/com/starxflow/mobile/ui/screens/WorkflowScreen.kt:237:53 'val Icons.Filled.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowForward.
+w: file:///C:/Users/taras/AppData/Local/Temp/starx-android-fixture-7ee56eb6b5e74068ba5f32d7bc265226/mobile/composeApp/src/commonMain/kotlin/com/starxflow/mobile/ui/screens/WorkflowScreen.kt:249:53 'val Icons.Filled.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowForward.
+
+> Task :composeApp:compileDebugJavaWithJavac
+> Task :composeApp:dexBuilderDebug
+> Task :composeApp:processDebugJavaRes
+> Task :composeApp:mergeDebugGlobalSynthetics
+> Task :composeApp:mergeProjectDexDebug
+> Task :composeApp:mergeDebugJavaResource
+> Task :composeApp:packageDebug
+> Task :composeApp:createDebugApkListingFileRedirect
+> Task :composeApp:assembleDebug
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 5m 9s
+70 actionable tasks: 70 executed
+Shared unit tests 11, failures 0, errors 0

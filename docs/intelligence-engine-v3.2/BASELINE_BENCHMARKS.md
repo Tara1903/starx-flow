@@ -31,7 +31,7 @@ A separate Windows release run of the existing Rust example measured 1.4537 ms p
 
 ## Paired implementation comparisons
 
-The 3.1 addon and frozen TypeScript module were used in the same experiment processes as their 3.2 counterparts. Five Windows and five WSL2 processes each measured 1,000 warmed calls per variant and workload. The raw files contain p50/p90/p95/p99, maximum, throughput, CPU and memory deltas. The initial TypeScript experiment used a per-line currency check and is distinct from the document-level guard in the final source. Native timings from those runs use the final Rust artifact.
+The 3.1 addon and frozen TypeScript module were used in the same experiment processes as their 3.2 counterparts. Five Windows and five WSL2 processes each measured 1,000 warmed calls per variant and workload. The raw files contain p50/p90/p95/p99, maximum, throughput, CPU and memory deltas. The initial TypeScript experiment used a per-line currency check and was followed by a document-level guard and a module-scope pattern trial. The final source uses the frozen extractor. Native timings from those runs use the final Rust artifact.
 
 | Dense Rust extraction | 3.1 p50 / p95 / p99 | 3.2 p50 / p95 / p99 | Median throughput |
 |---|---:|---:|---:|
@@ -39,3 +39,16 @@ The 3.1 addon and frozen TypeScript module were used in the same experiment proc
 | Linux WSL2 | 2.169 / 2.765 / 3.465 ms | 1.920 / 2.336 / 2.941 ms | 452 to 514 ops/s |
 
 Each cell is the median of five per-run percentiles. Native before/after p50 ranges were 2.068–5.394 / 1.866–4.766 ms on Windows and 2.093–2.431 / 1.868–2.104 ms on Linux. Adding the Rust kernel optimization improved these paired figures while leaving the absolute gate open. Linux and Windows use different Node versions and are independent populations. [Windows sample](evidence/facts-windows-5.jsonl) · [Linux sample](evidence/facts-linux-5.jsonl)
+
+## TypeScript candidate decision
+
+Five paired processes per OS tested the document-level guard with 1,000 timed samples per workload and path. Percentiles below are medians across processes.
+
+| Workload | Reference p50 / p95 / p99 | Candidate p50 / p95 / p99 |
+|---|---:|---:|
+| Windows dense | 2.847 / 3.746 / 4.617 ms | 3.011 / 5.449 / 7.854 ms |
+| Windows sparse | 12.662 / 16.740 / 20.182 ms | 0.341 / 0.494 / 0.641 ms |
+| Linux dense | 1.030 / 1.499 / 1.955 ms | 1.048 / 1.570 / 1.929 ms |
+| Linux sparse | 4.814 / 5.709 / 6.584 ms | 0.128 / 0.172 / 0.293 ms |
+
+A separate Windows experiment shared the pricing regex at module scope and used RegExp.exec with the original expression. It interleaved 50-call blocks and checked entire fact and entity results. Sparse p50 fell from 11.727–12.586 ms to 0.237–0.252 ms. Dense p95 rose from 3.256–3.347 ms to 3.394–3.609 ms. The production-default TypeScript source was restored to the frozen version after the experiments. [Windows paired retest](evidence/typescript-windows-5.jsonl) · [Linux paired retest](evidence/typescript-linux-5.jsonl) · [Shared-regex experiment](evidence/typescript-pattern-trial-2.jsonl)

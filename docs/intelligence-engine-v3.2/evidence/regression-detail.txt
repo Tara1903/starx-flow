@@ -1,0 +1,253 @@
+BEGIN npm run lint
+Audited 473 UI source files for design, motion, Safari parity, and accessibility consistency.
+[PASS] All design consistency checks passed (0 violations).
+END 0 npm run lint
+BEGIN npm run test:seo
+================================================================
+ PHASE 7.5: SEO, AEO, GEO & SEARCH GOVERNANCE AUTOMATED AUDIT
+================================================================
+
+--- Domain A: Canonical Domain & Environment Protection ---
+  ✓ Canonical siteUrl strictly matches production canonical domain: https://starx-flow.runs-on.dev
+  ✓ Canonical siteUrl has no trailing slash
+
+--- Domain B: Sitemap Engineering & Clean URL Integrity ---
+  ✓ Sitemap contains 56 valid URLs
+  ✓ Zero duplicate URLs in sitemap (found: 0)
+  ✓ Zero private routes exposed in sitemap (found: 0)
+  ✓ All 6 editorial research articles present in sitemap (missing: none)
+  ✓ Dedicated /demo route is included in sitemap
+
+--- Domain C: Robots.txt Crawlability & AI Retrieval Policies ---
+  ✓ Robots.txt references correct canonical sitemap XML
+  ✓ Robots.txt permits universal search engines (Googlebot, Bingbot) at root /
+  ✓ Robots.txt strictly disallows private admin, dashboard, setup, and api paths
+  ✓ Dedicated AI search retrieval crawler rule allows OAI-SearchBot & PerplexityBot access to /llms.txt and /llms-full.txt
+
+--- Domain D: llms.txt Consistency & Semantic Accuracy ---
+  ✓ public/llms.txt file exists on disk
+  ✓ public/llms-full.txt file exists on disk
+  ✓ llms.txt and llms-full.txt reference canonical production domain
+  ✓ llms.txt and llms-full.txt document all 4 active Creem monthly & annual plans ($19/$29/$59/$99)
+  ✓ llms.txt and llms-full.txt publish authoritative founder (Tara Singh) and business email
+  ✓ llms.txt accurately discloses Creem as Merchant of Record
+  ✓ llms.txt reflects global service business positioning
+  ✓ llms.txt provides direct link to live demonstration page
+
+--- Domain E: Metadata Coverage & On-Page Integrity ---
+  ✓ All 11 critical public routes have full title and description metadata
+
+--- Domain F: Structured Data & Schema.org Graph Validity ---
+  ✓ Organization schema contains accurate name, type, and canonical URL
+  ✓ Organization schema specifies authoritative business email (business.starxflow@gmail.com)
+  ✓ Organization schema specifies founder (Tara Singh) and Global market
+  ✓ Organization schema contains no private address or incorrect parent/sub organization links
+  ✓ WebSite schema references the canonical StarX Flow publisher
+  ✓ SoftwareApplication schema defines BusinessApplication category
+  ✓ SoftwareApplication schema does NOT contain fabricated AggregateRating
+  ✓ Software and product markup identify StarX Flow, all 4 plans ($19-$99), and organization entity
+
+----------------------------------------------------------------
+RESULTS: 28 PASSED, 0 FAILED
+================================================================
+================================================================
+ STARX FLOW: BRAND SEPARATION, PRIVACY & BUILD OUTPUT AUDIT
+================================================================
+
+✓ Audited 830 source/public/mobile files (0 legacy brand or privacy violations).
+✓ Authoritative identity, pricing ($19/$29/$59/$99), 7-day trial, and business email verified across source.
+✓ Audited 408 built HTML/JS production artifacts in .next/ (0 violations).
+
+BRAND SEPARATION, PRIVACY & OUTPUT VERIFICATION PASSED!
+END 0 npm run test:seo
+BEGIN npm run test:integrity
+================================================================
+ REAL-DATA INTEGRITY, EMPTY STATE & IDEMPOTENCY TEST SUITE
+================================================================
+
+1. Idempotency Key Extraction & Coalescing
+  [PASS] createIdempotencyKey generates unique scoped keys
+  [PASS] extractIdempotencyKey extracts Idempotency-Key header
+  [PASS] extractIdempotencyKey falls back to body.idempotencyKey
+
+2. Sequential & Concurrent Retry Deduplication
+  [PASS] Sequential retry with matching key executes mutation once and returns identical cached payload
+  [PASS] Concurrent double-submit shares in-flight promise and never duplicates mutation
+  [PASS] Failed mutation cleans in-flight lock so subsequent retry can recover
+
+3. Honest API Validation & Store Empty-State Behavior
+  [PASS] POST /api/orders rejects an empty items array before storage
+  [PASS] Order creation binds creator and workspace, calculates totals and rejects conflicting replays
+  [PASS] Fulfillment updates reject unverified settlement changes
+  [PASS] useOrderStore initializes empty without seeded fake orders when signed out
+
+Real-Data Integrity Summary: 10 passed, 0 failed
+END 0 npm run test:integrity
+BEGIN npm run test:security
+================================================================
+ SECURITY, RBAC & SECRET SANITIZATION REGRESSION SUITE
+================================================================
+
+1. Unauthenticated Access Enforcement (401)
+  [PASS] POST /api/billing/checkout rejects anonymous caller (401)
+  [PASS] POST /api/billing/portal rejects anonymous caller (401)
+  [PASS] GET /api/orders rejects anonymous caller (401)
+  [PASS] POST /api/orders rejects anonymous caller (401)
+  [PASS] GET /api/knowledge rejects anonymous caller (401)
+  [PASS] DELETE /api/knowledge rejects anonymous caller (401)
+  [PASS] GET /api/receptionist/settings rejects anonymous caller (401)
+  [PASS] PUT /api/receptionist/settings rejects anonymous caller (401)
+  [PASS] POST /api/crm/customers/merge rejects anonymous caller (401)
+  [PASS] GET /api/admin/demo-requests rejects anonymous caller (401)
+  [PASS] GET /api/admin/support rejects anonymous caller (401)
+  [PASS] POST /api/admin/support rejects anonymous caller (401)
+
+2. Non-Admin (agent role) RBAC Restriction (403)
+  [PASS] POST /api/billing/checkout denies agent role with 403
+  [PASS] POST /api/billing/portal denies agent role with 403
+  [PASS] DELETE /api/knowledge denies agent role with 403
+  [PASS] PUT /api/receptionist/settings denies agent role with 403
+  [PASS] POST /api/crm/customers/merge denies agent role with 403
+
+3. Multi-Tenant Boundary Isolation
+  [PASS] Cross-organization access rejected with 403
+
+4. Secret & Internal Error Scrubbing Verification
+  [PASS] Redacts Bearer tokens & JWTs
+  [PASS] Redacts Stripe/Creem/webhook secret keys
+  [PASS] Redacts Postgres credentials and Supabase project hostnames
+  [PASS] Collapses raw SQL schema errors and stack frames
+
+5. Hardening Regression Checks (Meta OAuth, AI Sandbox, Webhooks, SSRF, AI Tools)
+  [PASS] GET /api/meta/auth rejects anonymous caller (401)
+  [PASS] GET /api/meta/callback rejects unauthenticated/forged state
+  [PASS] POST /api/ai/sandbox rejects anonymous caller (401)
+  [PASS] FacebookMessengerAdapter fails closed when signature is missing
+  [PASS] InstagramAdapter fails closed when META_APP_SECRET is unconfigured
+  [PASS] ResendEmailAdapter fails closed when RESEND_WEBHOOK_SECRET is unconfigured
+  [PASS] ToolExecutor blocks lookupCustomer from end-customer ai_agent sessions
+  [PASS] DocumentParser blocks IPv4-mapped IPv6 loopback SSRF (::ffff:127.0.0.1)
+  [PASS] Every CREATE TABLE in supabase/migrations/ enables RLS ()
+  [PASS] Security remediation migration present: 20261209010000_security_critical_commercial_rls_and_grants.sql
+  [PASS] Security remediation migration present: 20261209020000_security_harden_functions_and_private_helpers.sql
+  [PASS] Security remediation migration present: 20261209030000_security_harden_info_tables_and_grants.sql
+  [PASS] Security remediation migration present: 20261209040000_security_relocate_supported_extensions.sql
+  [PASS] Security remediation migration present: 20261209050000_security_default_privileges_hardening.sql
+  [PASS] Security remediation migration present: 20261209060000_security_leads_rls_strict_workspace_isolation.sql
+  [PASS] Security remediation migration present: 20261210010000_pqc_hybrid_service_auth.sql
+  [PASS] Security remediation migration present: 20261210020000_pqc_service_policies_and_ops.sql
+  [PASS] Security definer helpers live in private schema with empty search_path
+
+Security & RBAC Regression Summary: 40 passed, 0 failed
+END 0 npm run test:security
+BEGIN node --import tsx tests/test-sxie-api-contracts.ts
+PASS: SXIE 2.0 HTTP & Mobile Sync API contracts verified (10/10 auth gates + pagination).
+END 0 node --import tsx tests/test-sxie-api-contracts.ts
+BEGIN node --import tsx tests/test-sxie-behavioral-reference.ts
+PASS: SXIE 3.0 TypeScript Behavioral Reference & 10-Category Golden Fixtures Verified.
+END 0 node --import tsx tests/test-sxie-behavioral-reference.ts
+BEGIN node --import tsx tests/test-sxie-concurrency.ts
+PASS: Independent Worker Concurrency, Lease Recovery, Cancel, Replay & Side-Effect Idempotency verified.
+END 0 node --import tsx tests/test-sxie-concurrency.ts
+BEGIN node --import tsx tests/test-sxie-crash-recovery.ts
+PASS: Cross-process OS termination crash & disk-persisted PostgreSQL lease recovery verified.
+END 0 node --import tsx tests/test-sxie-crash-recovery.ts
+BEGIN node --import tsx tests/test-sxie-v2-e2e.ts
+PASS: Full SXIE 2.0 E2E connected lifecycle & 12 adversarial paths verified.
+END 0 node --import tsx tests/test-sxie-v2-e2e.ts
+BEGIN node --import tsx tests/test-ai-intelligence-v2.ts
+================================================================
+ AI INTELLIGENCE PIPELINE V2 VERIFICATION SUITE
+================================================================
+  ✓ Unconfigured workspace never impersonates legacy synthetic clinic
+  ✓ MultiTenantRAG shares org docs across teammates and blocks other orgs
+  ✓ AIContextAssembler merges BusinessProfile + RAG + formats structured prompt blocks
+  ✓ Context enrichment deadline reuses the resolved profile
+  ✓ ToolExecutor handles saveCustomerPreference, escalateToHuman & fail-closed lookupCustomer
+  ✓ AIProvider runs Gemini multi-turn functionCall -> ToolExecutor -> functionResponse round-trip
+  ✓ REST API routes enforce auth (401/403), Zod (422) & return trace/matches
+  ✓ PGlite migrations apply cleanly & RLS isolates knowledge, memories, and AI traces
+----------------------------------------------------------------
+AI INTELLIGENCE V2 RESULTS: 8/8 PASSED (0 FAILED)
+================================================================
+
+END 0 node --import tsx tests/test-ai-intelligence-v2.ts
+BEGIN node --import tsx tests/evals/sxie-eval-suite.ts
+{"evalResult":"PASS","industriesCount":8,"exactFacts":"8/8","complexQueries":"8/8","conflictAbstention":"8/8","outdatedPricingResolved":"8/8","missingAbstention":"8/8","returningMemoryIsolation":"8/8","staffExclusion":"8/8","promptInjectionBlocked":"8/8","avgSyntheticBudgetedTokens":269}
+END 0 node --import tsx tests/evals/sxie-eval-suite.ts
+BEGIN node --import tsx tests/test-sxie-retrieval-correctness.ts --tcp --rank-projection-trial
+PASS: 216 experimental comparisons preserved all ordered fields, with sibling membership denied.
+PASS: SXIE 3.0 Full-Accuracy & Unicode Retrieval Correctness Verified (9/9 scenarios).
+END 0 node --import tsx tests/test-sxie-retrieval-correctness.ts --tcp --rank-projection-trial
+BEGIN node tests/test-sxie-postgres-tcp.mjs
+node:internal/modules/cjs/loader:1572
+  throw err;
+  ^
+
+Error: Cannot find module 'C:\Web Apps\starx-flow\t'
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1568:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1122:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1146:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1173:12)
+    at Module._load (node:internal/modules/cjs/loader:1345:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:260:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+
+Node.js v26.4.0
+END 1 node tests/test-sxie-postgres-tcp.mjs
+BEGIN node tests/test-migration-replay.mjs
+node:internal/modules/cjs/loader:1572
+  throw err;
+  ^
+
+Error: Cannot find module 'C:\Web Apps\starx-flow\t'
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1568:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1122:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1146:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1173:12)
+    at Module._load (node:internal/modules/cjs/loader:1345:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:260:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+
+Node.js v26.4.0
+END 1 node tests/test-migration-replay.mjs
+BEGIN node --import tsx tests/test-fleet-durable-db.ts
+Fleet enqueue passed: scheduling, duplicate resolution, workspace authorization and usage limits.
+Fleet claims passed: pause/resume, live lease fencing, expired-worker recovery and receptionist coexistence.
+Fleet controls passed: tenant-scoped cancellation, emergency stop, role checks and terminal-job preservation.
+Fleet worker and control RPCs are reserved for service_role.
+END 0 node --import tsx tests/test-fleet-durable-db.ts
+BEGIN node --import tsx tests/test-release-auth-containment.ts
+Release auth containment contracts passed.
+END 0 node --import tsx tests/test-release-auth-containment.ts
+BEGIN node tests/test-workspace-privacy-export.mjs
+node:internal/modules/cjs/loader:1572
+  throw err;
+  ^
+
+Error: Cannot find module 'C:\Web Apps\starx-flow\t'
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1568:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1122:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1146:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1173:12)
+    at Module._load (node:internal/modules/cjs/loader:1345:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:260:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+
+Node.js v26.4.0
+END 1 node tests/test-workspace-privacy-export.mjs
+BEGIN node --import tsx tests/test-sxie-context-scheduling.ts
+{"version":"scoped parallel","samples":30,"p50Ms":50.274,"p95Ms":94.245,"p99Ms":96.955,"dependentReads":204,"overlappingReads":204,"leadRequestWasScoped":true,"scopedAndPublicAssertions":true,"blockedOrigins":[]}
+END 0 node --import tsx tests/test-sxie-context-scheduling.ts

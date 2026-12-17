@@ -1,0 +1,18 @@
+0 npm run lint
+0 npm run test:seo
+0 npm run test:integrity
+0 npm run test:security
+0 node --import tsx tests/test-sxie-api-contracts.ts
+0 node --import tsx tests/test-sxie-behavioral-reference.ts
+0 node --import tsx tests/test-sxie-concurrency.ts
+0 node --import tsx tests/test-sxie-crash-recovery.ts
+0 node --import tsx tests/test-sxie-v2-e2e.ts
+0 node --import tsx tests/test-ai-intelligence-v2.ts
+0 node --import tsx tests/evals/sxie-eval-suite.ts
+0 node --import tsx tests/test-sxie-retrieval-correctness.ts --tcp --rank-projection-trial
+1 node tests/test-sxie-postgres-tcp.mjs
+1 node tests/test-migration-replay.mjs
+0 node --import tsx tests/test-fleet-durable-db.ts
+0 node --import tsx tests/test-release-auth-containment.ts
+1 node tests/test-workspace-privacy-export.mjs
+0 node --import tsx tests/test-sxie-context-scheduling.ts

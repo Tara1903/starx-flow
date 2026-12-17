@@ -1,0 +1,2 @@
+   Compiling starx-sxie-wave1 v0.1.0 (C:\Users\taras\AppData\Local\Temp\sxie-fact-prefilter-1da3fbc7467c46c1ab4c846a704f452a)
+    Finished `release` profile [optimized] target(s) in 16.96s

@@ -1,0 +1,14 @@
+PASS: three distinct TCP backends, concurrent disjoint claims, uncommitted isolation, sibling fencing.
+PASS: child worker exits with open connection after claiming; real lease timeout, recovery and stale token rejection.
+PASS: racing publications yield one successor; cross-workspace denial, transaction rollback, audited dead-letter replay and recovery.
+PASS: native action ledger admits one reservation across three concurrent sessions.
+PASS: durable approval fencing, expiry, uncertain receipt reconciliation and duplicate receipt prevention.
+PASS: linked message receipt resolves only the authorized operation once across independent workers.
+PASS: booking demand source uses persisted appointments and denies foreign workspace members.
+PASS: booking operation receipt reconciles the persisted local appointment once and does not call the calendar provider.
+PASS: outbox follow-up transaction creates one scoped task and commits the receipt together.
+PASS: configured outage and rollback fail closed, fresh producers recover the same committed ID, one worker claims, and workflow audit reflects failure and recovery.
+PASS: the scoped workflow worker committed one task and settlement, surfaced a lost acknowledgement, and restarted without redispatching or claiming a sibling event.
+PASS: two independent Node ActionRegistry processes share one database reservation and one synthetic dispatch.
+PASS: encrypted approval survives process exit; parallel fresh reviewers and a lost provider receipt cause one dispatch and durable uncertainty.
+PASS: replayed 85 migrations on PostgreSQL 17.12 through authenticated TCP.

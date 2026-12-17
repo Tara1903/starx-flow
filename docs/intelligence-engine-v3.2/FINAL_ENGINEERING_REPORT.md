@@ -1,15 +1,68 @@
 # StarX Intelligence Engine 3.2 engineering report
 
-**Interim Phase 0 report · owner decision pending**
+**Local stabilization on integration/sxie-v3-wave1. Release acceptance remains open.**
 
-The discovery phase reconciled the checkout with `216557e`, documented engine, workflow and authorization paths and re-ran the current release fixtures. TypeScript is the verified baseline for adoption comparisons. No performance candidate or production activation was attempted in Phase 0.
+The outbox now surfaces unconfirmed durable writes. Scoped CRM context assembly starts dependent reads as soon as the authorized lead is available. The optional Rust fact engine uses typed attributes and cheaper UTF-safe short prefixes. The TypeScript fact extractor uses the frozen implementation. Two candidate pricing guards improved sparse inputs and regressed the Windows dense-document tail. Exact PostgreSQL ranking remains on its existing released path.
 
-- The fresh Windows Rust large-fact p50 was 1.736–1.764 ms against 0.997–1.003 ms for TypeScript. Linux Rust was 1.708–1.812 ms against 0.813–0.856 ms for TypeScript. Both native platforms passed 304/304 in both fresh runs.
-- Real PostgreSQL verified 85 migrations, durable approvals and receipts, and 9/9 retrieval. At 9,600 chunks, p95 remained 6.246–8.159 ms across all measured paths. The current observations confirm that broad server-side ranking and native kernel work are higher priorities than isolated boundary-crossing micro-optimizations.
-- Fresh absolute times differed from 3.1 reports. The proposed evaluation locks payload, release build and order and records background and power conditions with independent repeats. The complete app and provider pipeline require their own controlled comparisons.
+## Durability and correctness
 
-The plan prioritizes exact PostgreSQL retrieval and hot-kernel profiling, then tests native interface, bounded scheduling, caching and context candidates only when the measurements justify them. It retains TypeScript and prepared fallback paths until explicit promotion gates are met. The required hosted preview, external provider calendar reschedule reconciliation and iOS remain open.
+The original producer returned an event ID when the configured database transport failed. The ID referred to a process-local event, which vanished on restart. The revised producer returns a typed storage error and leaves no process-local event. Across authenticated PostgreSQL TCP sessions, a backend terminated before commit left zero events. When commit succeeded but the response was lost, fresh processes returned the same committed event ID on retry. PostgreSQL rejected the same key with different content, and one worker claimed and settled the event. The workflow test verified failed and successful audit outcomes.
 
-The 9.7/10 target has no Phase 0 score. The final report will include optimized TS/Rust/SQL/adaptive before-and-after matrices, role and quality results, local and external verification status, benchmark variability, resource impact, changed files and release sequence. The proposal adds no engineering dependency or migration. No push, merge, deployment or production migration occurred.
+Worker completion counts require a confirmed settlement. A manual worker request operates on its authenticated selected workspace. The TCP suite also verified publication races, workspace isolation, transaction rollback, stale lease fencing, dead-letter recovery, durable approval recovery, action reservation and receipt reconciliation. Tests used synthetic actions and the local database. Transaction evidence covers the tested enqueue and settlement boundaries. Separate actions in a workflow can finish independently of a failed enqueue, and a database interruption can prevent an audit record from being persisted. [Outbox evidence](evidence/outbox-durability.txt) · [TCP and release regression retest](evidence/regression-retests.txt)
 
-[Approval roadmap](IMPLEMENTATION_ROADMAP.md) · [Baseline](BASELINE_BENCHMARKS.md) · [Acceptance criteria](ACCEPTANCE_CRITERIA.md) · [Risks](RISK_REGISTER.md) · [Recovery](RECOVERY_AND_RESUME.md)
+## Before and after
+
+| Workload | Reference | Candidate or delivered | Result |
+|---|---:|---:|---|
+| CRM context assembly, three paired fixture runs | p50 77.26–77.79 ms, p95 79.12–84.41 ms | p50 46.37–47.09 ms, p95 50.48–62.30 ms | Retained. The scoped lead and matching output were checked in every run |
+| Dense Rust facts on Windows, median of five runs | p50 2.197 ms, p95 2.701 ms | p50 2.029 ms, p95 2.459 ms | Improved relative to Rust 3.1. Above 1.5 ms p50 |
+| Dense Rust facts on Linux under WSL2, median of five runs | p50 2.169 ms, p95 2.765 ms | p50 1.920 ms, p95 2.336 ms | Improved relative to Rust 3.1. Above 1.2 ms p50 |
+| Staff SQL at 9,600 chunks, 1,000 paired calls | p95 20.83 ms | p95 17.46 ms experimental | 5 ms gate open |
+| Customer-grounded SQL at 9,600 chunks, 1,000 paired calls | p95 23.07 ms | p95 18.65 ms experimental | 5 ms gate open |
+| Legacy SQL at 9,600 chunks, 1,000 paired calls | p95 20.88 ms | p95 17.67 ms experimental | 5 ms gate open |
+| Full simulated inbound Web turn, TypeScript with synthetic generation | p50 31.18 ms, p95 35.88 ms | p50 31.45 ms, p95 35.58 ms | No practical overall latency gain demonstrated on this workload |
+
+The SQL comparison includes TCP and decoded response time. Overlapping broad queries still rank almost the entire eligible corpus. Customer broad-query p95 dropped from 30.33 to 21.19 ms in this diagnostic. The projection also increased some small-corpus latencies. The 5 ms and 3 ms targets remain open. The reference and trial returned the same complete ordered fields, with 218 additional comparisons across languages, query shapes, limits, organizations and personal ownership. RPC execute grants were identical. All 9 retained retrieval scenarios passed. No 3.2 SQL migration was added. [SQL diagnostic](evidence/retrieval-rank-projection-diagnostics.jsonl) · [Regression evidence](evidence/regression-detail.txt)
+
+The context fixture preserved the expected dossier, workflow and customer preference. It also verified no dependent CRM reads for public context or a foreign lead. The synthetic inbound provider delayed each response and made one simulated model call per turn. It cannot establish live inference latency or token savings. The eight-industry synthetic quality suite passed all eight checks in each industry and averaged 269 approximate budgeted tokens. Production prompt and provider behavior remain on the existing contract. [Baseline context](evidence/context-before-1.jsonl) · [Scoped context](evidence/context-after-1.jsonl) · [Simulated workflow](evidence/workflow-simulated-windows.jsonl)
+
+## Release fixture and promotion
+
+The isolated Next.js 16.4.6 build ID is 9rbhQMTK5wUOGUnUTyBKY. npm ci completed with zero reported npm advisories. The build generated 226 pages and traced the Linux addon across seven routes. Chromium exercised the built homepage, dashboard redirect, administrator compute boundary and sibling workspace denial. The same artifact started in a Linux-local WSL2 fixture. It loaded the native addon once in each enabled mode, and the missing-addon case returned equivalent output with no loads. The ELF imports require glibc 2.34. Windows uses x86-64 MSVC Rust 1.100.1 and Node 26.4.0. Linux execution used GNU x86-64 and Node 24.14.0.
+
+- 316/316 deterministic fixtures passed on both platforms, preserving all 304 cases. The release test exercised native, shadow, workspace authorization and TypeScript fallback. Rust formatting, all-target Clippy and two unit tests passed.
+- Lint, SEO and built-output audit, integrity, 40 security/RBAC checks, 10 API and mobile contract checks, synthetic workflow, crash recovery, fleet and privacy export passed. The independent database replay covered 85 migrations over authenticated PostgreSQL 17.12. A regression command wrapper initially mispassed three one-argument invocations. The corrected commands passed, with tsx required for the privacy fixture's Next.js imports.
+- Hosted runtime, live provider behavior and macOS/Xcode iOS verification remain independent gates. A live external calendar reschedule result still requires trustworthy operation correlation. No native production activation is authorized.
+
+[Build](evidence/final-build.txt) · [Traced addon](evidence/final-native-artifact.txt) · [Windows HTTP](evidence/final-http-windows.jsonl) · [Linux packaging](evidence/final-linux-packaging.txt) · [Rust](evidence/rust-verification.txt) · [Privacy retest](evidence/privacy-retest.txt)
+
+## Engineering decisions
+
+The exact SQL projection remains a benchmark fixture. Forced custom plans reduced throughput, and the narrow ranking approach fell short of the acceptance budget. Native scheduling, protocol replacement, cross-turn caching and an adaptive router had insufficient measured benefit for adoption. End-to-end token reduction still needs comparable final prompt inputs and provider-side measurements. TypeScript remains the production default. [Experiment register](EXPERIMENT_RESULTS.md) · [Architecture](ARCHITECTURE_DECISIONS.md)
+
+## Concurrency and resource observations
+
+The built HTTP fixture exercised 50 serial requests per mode plus 48 verified responses with four clients on each OS. Windows additionally passed 192 responses per mode at 16 clients. In the 16-client run, TypeScript, Rust and shadow p95 were 808, 802 and 971 ms, and peak RSS was approximately 193, 199 and 209 MiB. These snapshots satisfy the local peak memory guard for the tested process. The high request and event-loop tails and concurrent host activity preclude a stable native adoption result. The run did not measure long-term retention or sustained mixed traffic. [Windows 16-client stress](evidence/http-windows-16.jsonl)
+
+The Android Debug APK assembled in an isolated tracked-source fixture with no release signing or Firebase configuration. Its 11 shared tests passed. An earlier checkout-based debug invocation was excluded from the evidence because its Gradle configuration could read owner signing metadata. The native boundary test on each OS rejected 257 malformed inputs, an unknown engine and an oversized UTF-8 payload. Each process then returned the exact expected extraction for a valid payload. [Android](evidence/android-isolated.txt) · [Windows native boundaries](evidence/native-boundaries-windows.jsonl) · [Linux native boundaries](evidence/native-boundaries-linux.jsonl)
+
+## Built compute comparisons
+
+These are separate artifact runs. They used equivalent local inputs but different cache, background load and power conditions. The figures document observed changes and do not establish a repeatable native or end-to-end improvement.
+
+| Platform and mode | 3.1 p50 / p95 / p99 | 3.2 p50 / p95 / p99 | Four-client 3.1 to 3.2 p95 |
+|---|---:|---:|---:|
+| Windows TypeScript | 37.79 / 49.53 / 50.13 ms | 45.24 / 51.28 / 51.76 ms | 60.94 to 35.14 ms |
+| Windows Rust | 45.47 / 58.78 / 151.40 ms | 45.57 / 50.47 / 57.67 ms | 220.09 to 38.80 ms |
+| Windows shadow | 41.27 / 53.37 / 60.45 ms | 43.79 / 49.80 / 53.51 ms | 93.15 to 33.77 ms |
+| Linux WSL2 TypeScript | 18.03 / 23.76 / 25.00 ms | 6.67 / 9.73 / 10.42 ms | 67.17 to 28.95 ms |
+| Linux WSL2 Rust | 14.64 / 18.30 / 23.14 ms | 6.60 / 10.17 / 12.02 ms | 45.30 to 26.68 ms |
+| Linux WSL2 shadow | 13.58 / 17.05 / 17.33 ms | 7.71 / 10.88 / 13.09 ms | 43.96 to 24.77 ms |
+
+All final built modes matched the reference response. One native load per enabled mode was observed for both targets. The missing-addon build produced equivalent results with zero native loads. The final four-client peak RSS ranged from approximately 169 to 178 MiB on Windows and 194 to 199 MiB under WSL2. These measurements do not isolate native allocation. [3.1 Windows](../intelligence-engine-v3.1/evidence/http-windows-final.jsonl) · [3.1 Linux](../intelligence-engine-v3.1/evidence/http-linux-final.jsonl) · [Final Windows](evidence/final-http-windows.jsonl) · [Final Linux](evidence/final-http-linux.jsonl) · [Linux fallback](evidence/final-http-linux-fallback.jsonl)
+
+## Remaining limits
+
+A producer retry with the same key safely recovers a committed follow-up after acknowledgement loss. The application reports a confirmed noncommit as a failure. The checkout does not introduce durable recovery for an inbound request that cannot persist any event, and automatic retry of the entire inbound turn would also need to account for independent side effects. Existing delay values are carried in the follow-up payload. Timing accuracy for those delays was outside the tested durability scenarios. Learning proposal persistence and optional diagnostic scans still use best-effort paths. These have no broader durable-delivery certification in this report.
+
+No repeatable native crossover justifies adaptive routing. No cache, pool or queue candidate qualified for a rollout or its corresponding long-duration validation. The existing seven-layer prompt passed the available synthetic quality tests. Equivalent live responses, live token consumption and time to first token remain unverified. Hosted runtime and iOS require their own environments and authorization. No provider was called outside the synthetic fixtures and no production, deployment, branch merge or remote push occurred.

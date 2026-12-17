@@ -1,0 +1,4 @@
+0 npm run test:seo:build
+0 node tests/test-sxie-postgres-tcp.mjs
+0 node tests/test-migration-replay.mjs
+1 node tests/test-workspace-privacy-export.mjs

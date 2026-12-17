@@ -8,7 +8,7 @@
 | Owner approval to begin Phase 1 | Approved at 09a2559. Outbox reliability takes precedence |
 | Priority 0. Durable enqueue and recovery | Implemented and verified on PostgreSQL 17.12 over authenticated localhost TCP. Production/default mode fails closed on durable write errors. Fresh processes reconcile ambiguous commits by idempotency key |
 | Priority 1. Exact retrieval | Paired SQL and plan experiments complete for the current candidate. Rank projection is benchmark-only. The 5 ms p95 gate remains open |
-| Priority 2. Fact extraction | Five 1,000-sample comparisons per platform. Windows and Linux passed 316/316 deterministic cases. Retesting the revised TypeScript guard |
-| Priorities 3–4 and final release checks | Scoped parallel CRM assembly retained. Context simulator evidence complete. Production-build and regression checks underway |
+| Priority 2. Fact extraction | Five 1,000-sample comparisons per platform. Windows and Linux passed 316/316 deterministic cases. Reverted both TypeScript candidates after confirming the dense-document tail regression. Retained the optional Rust kernel improvement |
+| Priorities 3–4 and final release checks | Scoped parallel CRM assembly retained. Context simulator evidence complete. Verified production build on Windows and WSL2 with Chromium, packaging and fallback. Isolated Android build and 11 shared tests passed |
 
-Approved release defaults within the current checkout remain the existing TypeScript settings. Final weighted score and all Phase 3.2 implementation acceptance decisions are pending. [Plan](IMPLEMENTATION_ROADMAP.md) · [Recovery](RECOVERY_AND_RESUME.md)
+Approved release defaults within the current checkout remain the existing TypeScript settings. The absolute retrieval and dense native latency targets remain open, as do hosted, live provider and iOS verification. [Plan](IMPLEMENTATION_ROADMAP.md) · [Recovery](RECOVERY_AND_RESUME.md)

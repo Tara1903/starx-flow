@@ -1,0 +1,126 @@
+rustc 1.100.1 (20ddd0171 2026-11-25)
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+stable-x86_64-pc-windows-msvc (default)
+Microsoft.PowerShell.Commands.Internal.Format.FormatStartData
+Microsoft.PowerShell.Commands.Internal.Format.GroupStartData
+Microsoft.PowerShell.Commands.Internal.Format.FormatEntryData
+Microsoft.PowerShell.Commands.Internal.Format.GroupEndData
+Microsoft.PowerShell.Commands.Internal.Format.FormatEndData
+fmt status 0
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+    Checking memchr v2.8.4
+   Compiling version_check v0.9.5
+   Compiling napi-build v2.7.0
+    Checking windows-link v0.2.1
+    Checking typenum v1.20.1
+    Checking futures-sink v0.3.34
+   Compiling autocfg v1.5.2
+    Checking futures-core v0.3.34
+    Checking futures-task v0.3.34
+    Checking pin-project-lite v0.2.19
+   Compiling serde_core v1.0.230
+    Checking slab v0.4.12
+    Checking futures-channel v0.3.34
+    Checking futures-io v0.3.34
+   Compiling zmij v1.0.23
+   Compiling unicode-segmentation v1.14.0
+   Compiling napi-sys v3.4.1
+    Checking siphasher v1.0.5
+   Compiling generic-array v0.14.7
+   Compiling napi v3.17.0
+   Compiling num-traits v0.2.19
+    Checking phf_shared v0.12.1
+    Checking aho-corasick v1.1.5
+    Checking libloading v0.9.1
+   Compiling convert_case v0.12.0
+   Compiling semver v1.0.28
+   Compiling serde v1.0.230
+    Checking hashbrown v0.17.2
+    Checking equivalent v1.0.3
+    Checking regex-syntax v0.8.12
+   Compiling chrono-tz v0.10.4
+   Compiling serde_json v1.0.157
+    Checking phf v0.12.1
+   Compiling starx-sxie-wave1 v0.1.0 (C:\Web Apps\starx-flow\crates\sxie-wave1)
+    Checking itoa v1.0.19
+    Checking rustc-hash v2.1.5
+    Checking nohash-hasher v0.2.0
+    Checking ctor v1.0.15
+    Checking indexmap v2.15.0
+    Checking cfg-if v1.0.5
+    Checking cpufeatures v0.2.17
+    Checking foldhash v0.2.0
+    Checking bitflags v2.13.2
+    Checking crypto-common v0.1.7
+    Checking block-buffer v0.10.4
+    Checking digest v0.10.7
+    Checking chrono v0.4.46
+   Compiling syn v3.0.10
+    Checking sha2 v0.10.9
+    Checking regex-automata v0.4.19
+    Checking regex v1.13.2
+   Compiling napi-derive-backend v9.0.0
+   Compiling futures-macro v0.3.34
+   Compiling serde_derive v1.0.230
+    Checking futures-util v0.3.34
+   Compiling napi-derive v3.8.0
+    Checking futures-executor v0.3.34
+    Checking futures v0.3.34
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 07s
+clippy status 0
+   Compiling version_check v0.9.5
+   Compiling proc-macro2 v1.0.107
+   Compiling typenum v1.20.1
+   Compiling quote v1.0.47
+   Compiling autocfg v1.5.2
+   Compiling unicode-ident v1.0.27
+   Compiling memchr v2.8.4
+   Compiling serde_core v1.0.230
+   Compiling zmij v1.0.23
+   Compiling siphasher v1.0.5
+   Compiling hashbrown v0.17.2
+   Compiling serde v1.0.230
+   Compiling equivalent v1.0.3
+   Compiling phf_shared v0.12.1
+   Compiling chrono-tz v0.10.4
+   Compiling generic-array v0.14.7
+   Compiling napi-build v2.7.0
+   Compiling windows-link v0.2.1
+   Compiling serde_json v1.0.157
+   Compiling regex-syntax v0.8.12
+   Compiling phf v0.12.1
+   Compiling num-traits v0.2.19
+   Compiling aho-corasick v1.1.5
+   Compiling cpufeatures v0.2.17
+   Compiling foldhash v0.2.0
+   Compiling cfg-if v1.0.5
+   Compiling starx-sxie-wave1 v0.1.0 (C:\Web Apps\starx-flow\crates\sxie-wave1)
+   Compiling itoa v1.0.19
+   Compiling indexmap v2.15.0
+   Compiling syn v3.0.10
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling digest v0.10.7
+   Compiling chrono v0.4.46
+   Compiling sha2 v0.10.9
+   Compiling regex-automata v0.4.19
+   Compiling serde_derive v1.0.230
+   Compiling regex v1.13.2
+    Finished `release` profile [optimized] target(s) in 2m 49s
+     Running unittests src\lib.rs (C:\Users\taras\AppData\Local\StarX-SXIE-v3\cargo-target-win\release\build\starx-sxie-wave1/efdeab3a25058e84\out\starx_sxie_wave1-efdeab3a25058e84.exe)
+
+running 2 tests
+test knowledge::tests::slug_preserves_unicode_folding_and_truncation ... ok
+test knowledge::tests::ascii_price_pattern_has_the_same_capture_offsets ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+   Doc-tests starx_sxie_wave1
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+test status 0

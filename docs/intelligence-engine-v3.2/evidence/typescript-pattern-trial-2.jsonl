@@ -1,0 +1,4 @@
+{"workload":"dense","variant":"baseline","samples":1000,"p50":2.4252,"p95":3.347,"p99":3.9447}
+{"workload":"dense","variant":"candidate","samples":1000,"p50":2.5377,"p95":3.6086,"p99":4.6587}
+{"workload":"sparse","variant":"baseline","samples":1000,"p50":11.7273,"p95":13.7566,"p99":15.5561}
+{"workload":"sparse","variant":"candidate","samples":1000,"p50":0.2373,"p95":0.3582,"p99":0.6759}

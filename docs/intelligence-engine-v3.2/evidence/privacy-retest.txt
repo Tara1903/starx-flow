@@ -1,0 +1,1 @@
+Privacy export fixture passed: workspace roles, personal scope, no caching and read failure.

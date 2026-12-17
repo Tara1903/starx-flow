@@ -1,0 +1,2 @@
+{"nativeTarget":"linux-x64","node":"v24.14.0","counts":{"facts":114,"knowledge-guards":102,"context":26,"cognitive":26,"decision":21,"forecast":23,"utilization":4},"total":316,"mismatches":0,"coldLoadMs":11.746304000000237,"appBoundary":"admin compute with workspace isolation, shadow and fallback","runtime":{"attempted":13,"matched":9,"mismatches":0,"unavailable":1}}
+{"nativeBoundary":"malformed input and recovery","malformedCases":257,"unknownEngineCases":1,"oversizedUtf8Cases":1,"recovered":true}

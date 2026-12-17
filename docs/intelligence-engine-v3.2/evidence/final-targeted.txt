@@ -1,0 +1,15 @@
+BEGIN node --import tsx tests/test-sxie-retrieval-correctness.ts --tcp --rank-projection-trial
+PASS: 218 experimental comparisons preserved all ordered fields, with sibling membership denied.
+PASS: SXIE 3.0 Full-Accuracy & Unicode Retrieval Correctness Verified (9/9 scenarios).
+END 0 node --import tsx tests/test-sxie-retrieval-correctness.ts --tcp --rank-projection-trial
+BEGIN node --import tsx tests/test-sxie-native-parity.ts --boundaries
+{"nativeTarget":"win32-x64","node":"v26.4.0","counts":{"facts":114,"knowledge-guards":102,"context":26,"cognitive":26,"decision":21,"forecast":23,"utilization":4},"total":316,"mismatches":0,"coldLoadMs":1.7445000000000164,"appBoundary":"admin compute with workspace isolation, shadow and fallback","runtime":{"attempted":13,"matched":9,"mismatches":0,"unavailable":1}}
+{"nativeBoundary":"malformed input and recovery","malformedCases":257,"unknownEngineCases":1,"oversizedUtf8Cases":1,"recovered":true}
+END 0 node --import tsx tests/test-sxie-native-parity.ts --boundaries
+BEGIN node --import tsx tests/test-sxie-context-scheduling.ts
+{"version":"scoped parallel","samples":30,"p50Ms":47.105,"p95Ms":49.257,"p99Ms":50.487,"dependentReads":204,"overlappingReads":204,"leadRequestWasScoped":true,"scopedAndPublicAssertions":true,"blockedOrigins":[]}
+END 0 node --import tsx tests/test-sxie-context-scheduling.ts
+BEGIN npm run lint
+Audited 473 UI source files for design, motion, Safari parity, and accessibility consistency.
+[PASS] All design consistency checks passed (0 violations).
+END 0 npm run lint

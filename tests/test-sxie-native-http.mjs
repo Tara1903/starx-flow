@@ -1,12 +1,19 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 
 const binding = process.env.SXIE_NATIVE_BINDING;
 assert.ok(binding, 'Set SXIE_NATIVE_BINDING to the target-matched release addon.');
 const missingAddon = process.argv.includes('--missing-addon');
+const clientsOption = process.argv.find(argument => argument.startsWith('--clients='));
+const clientCount = clientsOption ? Number(clientsOption.slice('--clients='.length)) : 4;
+assert.ok(Number.isInteger(clientCount) && clientCount >= 1 && clientCount <= 32);
+const soakOption = process.argv.find(argument => argument.startsWith('--soak-seconds='));
+const soakSeconds = soakOption ? Number(soakOption.slice('--soak-seconds='.length)) : 0;
+assert.ok(Number.isInteger(soakSeconds) && soakSeconds >= 0 && soakSeconds <= 1800);
 const preload = fileURLToPath(new URL('./fixtures/sxie-env-guard.cjs', import.meta.url));
 const actor = '11111111-1111-4111-8111-111111111111';
 const organization = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -74,10 +81,10 @@ async function sampleRuntime(proc) {
 }
 
 const body = JSON.stringify(payload);
-const post = async (base, requestHeaders = headers) => {
+const post = async (base, requestHeaders = headers, requestBody = body) => {
   const start = performance.now();
   const response = await fetch(base + '/api/sxie/compute', {
-    method: 'POST', headers: requestHeaders, body, signal: AbortSignal.timeout(30000),
+    method: 'POST', headers: requestHeaders, body: requestBody, signal: AbortSignal.timeout(30000),
   });
   const { meta, ...result } = await response.json();
   return { result, status: response.status, ms: performance.now() - start };
@@ -85,7 +92,8 @@ const post = async (base, requestHeaders = headers) => {
 const measurements = {};
 let reference;
 try {
-  for (const mode of ['typescript', 'rust', 'shadow']) {
+  const modes = soakSeconds ? ['typescript'] : ['typescript', 'rust', 'shadow'];
+  for (const mode of modes) {
     const { proc, base, getLog } = await start(mode);
     try {
       const first = await post(base);
@@ -106,11 +114,11 @@ try {
       assert.equal(addonLoads, mode === 'typescript' || missingAddon ? 0 : 1, `Native load count in ${mode} mode.\n${getLog()}`);
       const p = (q) => Number(times[Math.ceil(q * times.length) - 1].toFixed(3));
       measurements[mode] = { firstMs: Number(first.ms.toFixed(3)), p50Ms: p(.5), p95Ms: p(.95), p99Ms: p(.99), samples: times.length, addonLoads };
-      if (process.argv.includes('--concurrent')) {
+      if (process.argv.includes('--concurrent') || clientsOption) {
         const concurrent = [];
         const startTime = performance.now();
         for (let batch = 0; batch < 12; batch += 1) {
-          const responses = await Promise.all(Array.from({ length: 4 }, () => post(base)));
+          const responses = await Promise.all(Array.from({ length: clientCount }, () => post(base)));
           for (const response of responses) {
             assert.equal(response.status, 200);
             assert.deepEqual(response.result, reference);
@@ -120,11 +128,52 @@ try {
         const duration = performance.now() - startTime;
         concurrent.sort((a, b) => a - b);
         measurements[mode].concurrent = {
-          clients: 4, samples: concurrent.length, requestsPerSecond: concurrent.length * 1000 / duration,
+          clients: clientCount, samples: concurrent.length, requestsPerSecond: concurrent.length * 1000 / duration,
           p50Ms: concurrent[Math.ceil(concurrent.length * .5) - 1],
           p95Ms: concurrent[Math.ceil(concurrent.length * .95) - 1],
           p99Ms: concurrent[Math.ceil(concurrent.length * .99) - 1],
         };
+      }
+      if (soakSeconds) {
+        const mixedInputs = [
+          body,
+          JSON.stringify({ ...payload, title: 'Sparse operations', document: 'Public information is available during business hours. '.repeat(270) }),
+          JSON.stringify({ ...payload, title: 'Multilingual operations', document: 'Clinic fee ₹1,500.\n診療のご案内。\nخدمة العملاء.' }),
+          JSON.stringify({ message: 'What hours are available?', bookingSeries: [1, 2, 3, 4, 5, 6, 7] }),
+        ];
+        const expected = await Promise.all(mixedInputs.map(input => post(base, headers, input)));
+        assert.ok(expected.every(sample => sample.status === 200));
+        const runtime = [];
+        const latencies = [];
+        const startsAt = performance.now();
+        let nextSample = startsAt;
+        let requestOffset = 0;
+        while (performance.now() - startsAt < soakSeconds * 1000) {
+          const batchStart = performance.now();
+          await Promise.all(Array.from({ length: clientCount }, async (_, index) => {
+            const kind = (requestOffset + index) % mixedInputs.length;
+            const response = await post(base, headers, mixedInputs[kind]);
+            assert.equal(response.status, 200);
+            assert.deepEqual(response.result, expected[kind].result);
+            latencies.push(response.ms);
+          }));
+          requestOffset += clientCount;
+          if (performance.now() >= nextSample) {
+            const metrics = await sampleRuntime(proc);
+            const sample = { elapsedSeconds: Math.round((performance.now() - startsAt) / 1000),
+              requests: latencies.length, ...metrics };
+            runtime.push(sample);
+            console.log(JSON.stringify({ soakProgress: sample }));
+            nextSample += 30000;
+          }
+          await delay(Math.max(0, 250 - (performance.now() - batchStart)));
+        }
+        const elapsedSeconds = (performance.now() - startsAt) / 1000;
+        latencies.sort((a, b) => a - b);
+        const percentile = p => Number(latencies[Math.ceil(p * latencies.length) - 1].toFixed(3));
+        measurements[mode].soak = { clients: clientCount, workloads: mixedInputs.length, elapsedSeconds,
+          requests: latencies.length, errors: 0, requestsPerSecond: latencies.length / elapsedSeconds,
+          p50Ms: percentile(.5), p95Ms: percentile(.95), p99Ms: percentile(.99), runtime };
       }
       measurements[mode].runtime = await sampleRuntime(proc);
       if (mode === 'rust' && process.argv.includes('--chromium')) {

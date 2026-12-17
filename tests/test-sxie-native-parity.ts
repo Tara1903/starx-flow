@@ -210,6 +210,29 @@ console.log(JSON.stringify({ nativeTarget: process.platform + '-' + process.arch
   counts, total: Object.values(counts).reduce((n, size) => n + size, 0), mismatches: failures.length,
   coldLoadMs, appBoundary: 'admin compute with workspace isolation, shadow and fallback', runtime: wave1Metrics() }));
 
+if (process.argv.includes('--boundaries')) {
+  const engines = ['facts', 'knowledge-guards', 'context', 'cognitive', 'decision', 'forecast', 'utilization'];
+  const words = ['Apex', 'Café', 'नमस्ते', '診療', 'خدمة', '🟢'];
+  for (let index = 0; index < 256; index++) {
+    const full = JSON.stringify({
+      text: pick(words).repeat(index % 26) + '\t$' + index,
+      title: pick(words),
+      series: [1, index, 3],
+    });
+    const prefix = full.slice(0, Math.floor(full.length * pick([.2, .4, .6, .8, .95])));
+    assert.throws(() => addon.evaluate(engines[index % engines.length], prefix), /Invalid native JSON input/);
+  }
+  assert.throws(() => addon.evaluate('unknown', '{}'), /Unknown SXIE engine/);
+  assert.throws(() => addon.evaluate('facts', '{"text":"\\ud800"}'), /Invalid native JSON input/);
+  assert.throws(() => addon.evaluate('facts', JSON.stringify({ text: '€'.repeat(1_400_000) })),
+    /Native payload limit exceeded/);
+  const payload = { title: 'After invalid input', text: 'Dental cleaning costs $75.' };
+  assert.deepEqual(JSON.parse(addon.evaluate('facts', JSON.stringify(payload))),
+    extractStructuredFacts(payload.text, payload.title));
+  console.log(JSON.stringify({ nativeBoundary: 'malformed input and recovery', malformedCases: 257,
+    unknownEngineCases: 1, oversizedUtf8Cases: 1, recovered: true }));
+}
+
 if (process.argv.includes('--benchmark')) {
   const countArg = process.argv.find(arg => arg.startsWith('--samples='));
   const sampleCount = countArg ? Number(countArg.slice('--samples='.length)) : 250;

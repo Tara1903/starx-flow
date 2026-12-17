@@ -1,0 +1,275 @@
+▲ Next.js 16.4.6 (webpack)
+✓ Running next.config.js took 26ms
+
+  Creating an optimized production build ...
+(node:24492) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✓ Compiled successfully in 33.8s
+  Running TypeScript ...
+  Finished TypeScript in 34.1s ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/226) ...
+  Generating static pages using 11 workers (56/226)
+  Generating static pages using 11 workers (112/226)
+  Generating static pages using 11 workers (169/226)
+✓ Generating static pages using 11 workers (226/226) in 8.1s
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /.well-known/oauth-authorization-server
+├ ƒ /.well-known/oauth-protected-resource
+├ ○ /about
+├ ○ /admin
+├ ○ /admin/login
+├ ○ /admin/setup
+├ ○ /ai-agents
+├ ○ /ai-automation
+├ ○ /ai-customer-support
+├ ƒ /api/addons
+├ ƒ /api/addons/checkout
+├ ƒ /api/admin/audit
+├ ƒ /api/admin/clients
+├ ƒ /api/admin/commercial
+├ ƒ /api/admin/demo-requests
+├ ƒ /api/admin/releases
+├ ƒ /api/admin/security/pqc
+├ ƒ /api/admin/support
+├ ƒ /api/agents
+├ ƒ /api/agents/[id]
+├ ƒ /api/agents/[id]/execute
+├ ƒ /api/agents/jobs
+├ ƒ /api/ai/activity
+├ ƒ /api/ai/sandbox
+├ ƒ /api/analytics/summary
+├ ƒ /api/appointments
+├ ƒ /api/appointments/[id]
+├ ƒ /api/auth/otp/send
+├ ƒ /api/auth/otp/verify
+├ ƒ /api/automation/recovery
+├ ƒ /api/billing/checkout
+├ ƒ /api/billing/invoices
+├ ƒ /api/billing/portal
+├ ƒ /api/billing/subscription
+├ ƒ /api/billing/webhook
+├ ƒ /api/booking/[orgId]
+├ ƒ /api/chat
+├ ƒ /api/chat/config
+├ ƒ /api/conversations
+├ ƒ /api/conversations/[id]
+├ ƒ /api/conversations/[id]/messages
+├ ƒ /api/conversations/[id]/presence
+├ ƒ /api/conversations/[id]/suggest
+├ ƒ /api/conversations/[id]/summary
+├ ƒ /api/crm/customers/identities
+├ ƒ /api/crm/customers/merge
+├ ƒ /api/crm/deals
+├ ƒ /api/crm/deals/[id]
+├ ƒ /api/crm/duplicates
+├ ƒ /api/crm/filters
+├ ƒ /api/crm/finder/import
+├ ƒ /api/crm/finder/search
+├ ƒ /api/crm/leads
+├ ƒ /api/crm/leads/[id]
+├ ƒ /api/crm/leads/[id]/actions
+├ ƒ /api/crm/leads/[id]/workspace
+├ ƒ /api/crm/pipelines
+├ ƒ /api/crm/sequences
+├ ƒ /api/crm/sequences/[id]/enroll
+├ ƒ /api/crm/sequences/unsubscribe
+├ ƒ /api/cron/process-jobs
+├ ƒ /api/demo
+├ ƒ /api/downloads/android
+├ ƒ /api/email/preview
+├ ƒ /api/entitlements
+├ ƒ /api/gdpr/delete
+├ ƒ /api/gdpr/export
+├ ƒ /api/health
+├ ƒ /api/industries
+├ ƒ /api/industries/custom
+├ ƒ /api/industries/custom/[id]
+├ ƒ /api/industries/intelligence
+├ ƒ /api/industries/intelligence/review
+├ ƒ /api/intake/public/[token]
+├ ƒ /api/intake/requests
+├ ƒ /api/intake/submissions/[id]
+├ ƒ /api/intake/templates
+├ ƒ /api/integrations/calendar
+├ ƒ /api/integrations/calendar/disconnect
+├ ƒ /api/integrations/catalog
+├ ƒ /api/integrations/catalog/connect
+├ ƒ /api/integrations/catalog/disconnect
+├ ƒ /api/integrations/catalog/select
+├ ƒ /api/integrations/catalog/sync
+├ ƒ /api/integrations/catalog/webhook
+├ ƒ /api/integrations/channels/connect
+├ ƒ /api/integrations/channels/verify
+├ ƒ /api/integrations/email/send
+├ ƒ /api/integrations/email/webhook
+├ ƒ /api/integrations/facebook/webhook
+├ ƒ /api/integrations/google/oauth/authorize
+├ ƒ /api/integrations/google/oauth/callback
+├ ƒ /api/integrations/google/webhook
+├ ƒ /api/integrations/health
+├ ƒ /api/integrations/instagram/connect
+├ ƒ /api/integrations/instagram/disconnect
+├ ƒ /api/integrations/instagram/send
+├ ƒ /api/integrations/instagram/webhook
+├ ƒ /api/integrations/messenger/connect
+├ ƒ /api/integrations/messenger/disconnect
+├ ƒ /api/integrations/messenger/select-page
+├ ƒ /api/integrations/microsoft/oauth/authorize
+├ ƒ /api/integrations/microsoft/oauth/callback
+├ ƒ /api/integrations/microsoft/webhook
+├ ƒ /api/integrations/twilio/voice/webhook
+├ ƒ /api/integrations/whatsapp/disconnect
+├ ƒ /api/integrations/whatsapp/embedded-signup
+├ ƒ /api/integrations/whatsapp/select-waba
+├ ƒ /api/integrations/whatsapp/test
+├ ƒ /api/intelligence/knowledge/publication
+├ ƒ /api/intelligence/knowledge/retrieve
+├ ƒ /api/jobs/run
+├ ƒ /api/knowledge
+├ ƒ /api/knowledge/extract-website
+├ ƒ /api/knowledge/gaps
+├ ƒ /api/knowledge/ingest
+├ ƒ /api/knowledge/retrieve
+├ ƒ /api/mcp
+├ ƒ /api/meta/auth
+├ ƒ /api/meta/callback
+├ ƒ /api/meta/credentials
+├ ƒ /api/meta/data-deletion
+├ ƒ /api/mobile/v1/dashboard/summary
+├ ƒ /api/mobile/v1/notifications/feed
+├ ƒ /api/mobile/v1/notifications/preferences
+├ ƒ /api/mobile/v1/notifications/register
+├ ƒ /api/mobile/v1/releases/latest
+├ ƒ /api/mobile/v1/sync
+├ ƒ /api/onboarding/checklist
+├ ƒ /api/orders
+├ ƒ /api/payments/[token]
+├ ƒ /api/receptionist/settings
+├ ƒ /api/sales/oauth/authorize
+├ ƒ /api/sales/oauth/token
+├ ƒ /api/sales/v1/campaigns/founding-100
+├ ƒ /api/sales/v1/capabilities
+├ ƒ /api/sales/v1/follow-ups
+├ ƒ /api/sales/v1/follow-ups/[id]
+├ ƒ /api/sales/v1/governance
+├ ƒ /api/sales/v1/leads
+├ ƒ /api/sales/v1/leads/[id]
+├ ƒ /api/sales/v1/leads/[id]/activities
+├ ƒ /api/sales/v1/leads/[id]/timeline
+├ ƒ /api/sales/v1/oauth/register
+├ ƒ /api/sales/v1/offers
+├ ƒ /api/sales/v1/offers/[id]
+├ ƒ /api/sales/v1/offers/[id]/checkout
+├ ƒ /api/sales/v1/offers/[id]/revoke
+├ ƒ /api/sales/v1/offers/approvals
+├ ƒ /api/sales/v1/offers/preview
+├ ƒ /api/sales/v1/reports/summary
+├ ƒ /api/sales/v1/review-batches
+├ ƒ /api/sales/v1/review-batches/[id]
+├ ƒ /api/sales/v1/review-batches/[id]/apply
+├ ƒ /api/sales/v1/snapshots/export
+├ ƒ /api/sales/v1/webhooks/creem
+├ ƒ /api/search
+├ ƒ /api/settings/profile
+├ ƒ /api/sxie/actions
+├ ƒ /api/sxie/compute
+├ ƒ /api/sxie/conflicts
+├ ƒ /api/sxie/conflicts/[id]
+├ ƒ /api/sxie/events/replay
+├ ƒ /api/sxie/insights/[id]
+├ ƒ /api/sxie/learning
+├ ƒ /api/sxie/learning/[id]/decision
+├ ƒ /api/sxie/overview
+├ ƒ /api/sxie/plans
+├ ƒ /api/sxie/plans/[id]
+├ ƒ /api/tasks
+├ ƒ /api/tasks/[id]
+├ ƒ /api/team
+├ ƒ /api/team/accept
+├ ƒ /api/team/workspaces
+├ ƒ /api/usage/summary
+├ ƒ /api/voice/simulate
+├ ƒ /api/webhook/creem
+├ ƒ /api/webhook/polar
+├ ƒ /api/webhooks/whatsapp
+├ ƒ /api/whatsapp/media/[mediaId]
+├ ƒ /api/whatsapp/webhook
+├ ƒ /api/workflows
+├ ƒ /api/workflows/[id]
+├ ƒ /api/workflows/templates
+├ ƒ /app
+├ ○ /auth/reset-password
+├ ○ /auth/verify-demo
+├ ƒ /book/[orgId]
+├ ○ /business-workflow-automation
+├ ○ /chat
+├ ○ /company
+├   /compare/[competitorId]
+│ ├ ● /compare/starx-flow-vs-mindbody
+│ ├ ● /compare/starx-flow-vs-vagaro
+│ ├ ● /compare/starx-flow-vs-calendly
+│ └ ● [+10 more paths]
+├ ○ /contact
+├ ƒ /cursor-playground
+├ ○ /dashboard
+├ ○ /dashboard/sales
+├ ○ /dashboard/settings
+├ ○ /demo
+├ ○ /features
+├ ƒ /health
+├ ○ /how-it-works
+├ ○ /industries
+├   /industries/[industryId]
+│ ├ ● /industries/gyms-fitness
+│ ├ ● /industries/beauty-salons
+│ ├ ● /industries/dental-clinics
+│ └ ● [+10 more paths]
+├ ○ /instagram-ai-automation
+├ ƒ /intake/[token]
+├ ○ /integrations
+├ ○ /login
+├ ○ /motion-prototype
+├ ○ /opengraph-image.png
+├ ƒ /optical-studio
+├ ƒ /pay/[token]
+├ ○ /pricing
+├ ○ /privacy
+├ ○ /product
+├ ○ /resources
+├ ƒ /resources/[deckId]
+├   /resources/articles/[articleSlug]
+│ ├ ● /resources/articles/calendar-integration
+│ ├ ● /resources/articles/clinic-receptionist
+│ ├ ● /resources/articles/google-reviews-seo
+│ └ ● [+3 more paths]
+├ ○ /robots.txt
+├ ○ /scenarios/ai-agents
+├ ○ /security
+├ ○ /setup
+├ ○ /setup/account
+├ ○ /setup/ai
+├ ○ /setup/instagram
+├ ○ /setup/launch
+├ ○ /setup/sms
+├ ○ /setup/test
+├ ○ /setup/welcome
+├ ○ /setup/whatsapp
+├ ○ /signup
+├ ƒ /signup/invite
+├ ○ /sitemap.xml
+├ ○ /terms
+├ ○ /twitter-image.png
+├ ○ /use-cases/whatsapp-automation
+├ ○ /whatsapp-ai-chatbot
+└ ƒ /widget.js
+
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand
