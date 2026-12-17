@@ -1,4 +1,14 @@
 {
+  "starxFlow10LaunchCheckpoint": {
+    "state": "PHASE_0_INVENTORY_COMPLETE_LOCAL_VERIFICATION_IN_PROGRESS",
+    "baseline": "6456105",
+    "productionRevision": "cfac205",
+    "checkpointRef": "refs/checkpoints/starx-flow-1.0-phase0",
+    "path": "docs/release/starx-flow-1.0/TASK_STATUS.md",
+    "hostedMigrations": 34,
+    "localMigrations": 85,
+    "forwardCandidates": 11
+  },
   "intelligenceEngineV32Checkpoint": {
     "date": "2026-12-17",
     "state": "LOCAL_VERIFICATION_COMPLETE_RELEASE_GATES_OPEN",
