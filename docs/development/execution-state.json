@@ -1,4 +1,20 @@
 {
+  "intelligenceEngineV32Checkpoint": {
+    "date": "2026-12-17",
+    "state": "PHASE_0_COMPLETE_AWAITING_OWNER_APPROVAL",
+    "workspace": "C:/Web Apps/starx-flow",
+    "branch": "integration/sxie-v3-wave1",
+    "baselineCommit": "216557e31fcf013600a027b18184198f252772aa",
+    "checkpointRef": "refs/checkpoints/sxie-v3.2-phase0",
+    "nativeParityCasesPerPlatform": 304,
+    "retrievalCorrectnessCases": 9,
+    "migrationsVerifiedLocal": 85,
+    "progress": "docs/intelligence-engine-v3.2/TASK_STATUS.md",
+    "recovery": "docs/intelligence-engine-v3.2/RECOVERY_AND_RESUME.md",
+    "plan": "docs/intelligence-engine-v3.2/IMPLEMENTATION_ROADMAP.md",
+    "releaseDefault": "typescript",
+    "deployed": false
+  },
   "intelligenceEngineV31Checkpoint": {
     "date": "2026-12-17",
     "state": "LOCAL_APPROVALS_AND_PARITY_VERIFIED_NATIVE_PERFORMANCE_GATE_OPEN",
