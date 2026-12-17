@@ -13,3 +13,13 @@
 | API and clients | Preserve HTTP contracts and Android/iOS integration | Existing contract fixtures, browser regressions, KMP shared and Android build. iOS requires macOS/Xcode. Hosted preview requires separate authorization |
 
 Defensive tests use synthetic fixtures. Security and correctness failures block the affected route even when performance improves.
+
+## Post-approval local verification
+
+| Boundary | Observed result |
+|---|---|
+| Durable enqueue | Configured transport outage, transaction rollback, terminated backend, lost commit acknowledgement, fresh-process retry, payload conflict and single claim/settlement verified through authenticated TCP. |
+| Context | Exact selected workspace filter applied before reading a lead. Foreign and public contexts returned no CRM dossier or customer memories and performed no dependent customer-record reads. |
+| Native | 316/316 deterministic cases on Windows and Linux. The fixture exercises selected-workspace authorization, shadow and fallback. |
+| Retrieval | Full ordered field comparison retained across all three experimental RPC paths. Exact production ranking remains on the verified 3.1 SQL path. |
+| Deployment boundaries | Live provider operation, iOS and hosted compatibility remain separate gates. |

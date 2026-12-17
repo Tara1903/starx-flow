@@ -1,0 +1,1 @@
+{"version":"scoped parallel","samples":30,"p50Ms":46.563,"p95Ms":50.476,"p99Ms":51.651,"dependentReads":204,"overlappingReads":204,"leadRequestWasScoped":true,"scopedAndPublicAssertions":true,"blockedOrigins":[]}

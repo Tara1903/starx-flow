@@ -15,3 +15,7 @@
 | iOS, hosted preview or external calendar provider is unavailable | High | Separate verification status for each. Share exact outstanding prerequisite and continue independent local phases after approval |
 
 Risk controls apply equally to TypeScript, Rust and SQL changes. An unknown correctness or security boundary blocks the corresponding candidate.
+
+## Current dispositions
+
+The configured outbox failure risk closed for the tested enqueue, rollback, backend loss, retry and lease scenarios. Hosted fault handling and live provider idempotency require their own evidence. The SQL p95 and native adoption risks stay open. The current context change retains the existing timing budget, and unapproved cache lifetime, native queue and prompt optimization carry no new production exposure.

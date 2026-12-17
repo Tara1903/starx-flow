@@ -31,6 +31,11 @@ function summarizeTimings(samples: number[]) {
 async function main() {
   const tcp = process.argv.includes('--tcp');
   const profile = process.argv.includes('--profile');
+  const sampleOption = process.argv.find(argument => argument.startsWith('--samples='));
+  const sampleCount = sampleOption ? Number(sampleOption.slice('--samples='.length)) : 100;
+  assert.ok(Number.isInteger(sampleCount) && sampleCount >= 100 && sampleCount <= 5000);
+  const planTrial = process.argv.includes('--plan-trial');
+  const rankProjectionTrial = process.argv.includes('--rank-projection-trial');
   const chunkOption = process.argv.find(argument => argument.startsWith('--chunks='));
   const chunkCount = chunkOption ? Number(chunkOption.slice('--chunks='.length)) : 9600;
   assert.ok(Number.isInteger(chunkCount) && chunkCount >= 100 && chunkCount <= 100000);
@@ -105,6 +110,13 @@ async function main() {
     ]) {
       await db.exec(await fs.readFile(path.join(process.cwd(), 'supabase/migrations', file), 'utf8'));
     }
+    if (rankProjectionTrial) {
+      const migrations = path.join(process.cwd(), 'supabase/migrations');
+      const baseline = await fs.readFile(path.join(migrations, '20261217030000_sxie_v3_search_accuracy_fix.sql'), 'utf8');
+      await db.exec('CREATE SCHEMA sxie_baseline;');
+      await db.exec(baseline.replaceAll('CREATE OR REPLACE FUNCTION public.', 'CREATE OR REPLACE FUNCTION sxie_baseline.'));
+      await db.exec(await fs.readFile(path.join(process.cwd(), 'tests/fixtures/sxie-v32-rank-before-projection.sql'), 'utf8'));
+    }
 
     await db.query(`INSERT INTO auth.users VALUES ($1)`, [userId]);
     await db.query(`INSERT INTO public.organizations VALUES ($1)`, [orgId]);
@@ -134,6 +146,17 @@ async function main() {
     `);
 
     const queries = ['teeth whitening price', 'whitening laser 180', 'cancellation policy hours', 'consultation reference', 'package cost'];
+
+    // Measure the first per-session RPC on seeded data before optional profiling.
+    const coldT0 = performance.now();
+    const coldStaff = await db.query<{ content: string }>(`SELECT content FROM public.sxie_search_workspace_knowledge($1, $2, 'teeth whitening price', 5)`, [orgId, userId]);
+    const coldStaffMs = Math.round((performance.now() - coldT0) * 1000) / 1000;
+    assert.ok(coldStaff.rows[0]?.content.includes('$180'), 'Selective target row must still match cleanly');
+
+    const coldCT0 = performance.now();
+    const coldCust = await db.query<{ content: string }>(`SELECT content FROM public.sxie_customer_grounded_knowledge($1, 'teeth whitening price', 5)`, [orgId]);
+    const coldCustomerMs = Math.round((performance.now() - coldCT0) * 1000) / 1000;
+    assert.ok(coldCust.rows[0]?.content.includes('$180'), 'Customer grounded target row must still match cleanly');
 
     if (profile) {
       assert.ok(tcp, 'Execution-plan diagnostics require standalone PostgreSQL.');
@@ -199,23 +222,59 @@ async function main() {
         fullPayloadProjection: summarizeTimings(eager), latePayloadProjection: summarizeTimings(late) }));
     }
 
-    // Measure separate cold first execution
-    const coldT0 = performance.now();
-    const coldStaff = await db.query<{ content: string }>(`SELECT content FROM public.sxie_search_workspace_knowledge($1, $2, 'teeth whitening price', 5)`, [orgId, userId]);
-    const coldStaffMs = Math.round((performance.now() - coldT0) * 1000) / 1000;
-    assert.ok(coldStaff.rows[0]?.content.includes('$180'), 'Selective target row must still match cleanly');
-
-    const coldCT0 = performance.now();
-    const coldCust = await db.query<{ content: string }>(`SELECT content FROM public.sxie_customer_grounded_knowledge($1, 'teeth whitening price', 5)`, [orgId]);
-    const coldCustomerMs = Math.round((performance.now() - coldCT0) * 1000) / 1000;
-    assert.ok(coldCust.rows[0]?.content.includes('$180'), 'Customer grounded target row must still match cleanly');
+    if (planTrial || rankProjectionTrial) {
+      assert.ok(tcp, 'Plan experiments require standalone PostgreSQL.');
+      const scoped = db as unknown as Awaited<ReturnType<typeof openStandalonePg>>;
+      const control = await scoped.connect();
+      const candidate = await scoped.connect();
+      const paths = [
+        { name: 'staff', sql: 'SELECT * FROM sxie_search_workspace_knowledge($1,$2,$3,5)', args: (q: string) => [orgId, userId, q] },
+        { name: 'customer', sql: 'SELECT * FROM sxie_customer_grounded_knowledge($1,$2,5)', args: (q: string) => [orgId, q] },
+        { name: 'legacy', sql: 'SELECT * FROM search_knowledge_chunks_fts($1,$2,$3,5)', args: (q: string) => [userId, orgId, q] },
+      ];
+      try {
+        if (planTrial) await candidate.query("SET plan_cache_mode = 'force_custom_plan'");
+        for (const entry of paths) {
+          const buckets = { automatic: [] as number[], custom: [] as number[] };
+          const byQuery = queries.map(query => ({ query, automatic: [] as number[], custom: [] as number[] }));
+          const run = async (variant: 'automatic' | 'custom', shape: number, measured: boolean) => {
+            const client = variant === 'automatic' ? control : candidate;
+            const start = performance.now();
+            const sql = rankProjectionTrial && variant === 'automatic'
+              ? entry.sql.replace('FROM ', 'FROM sxie_baseline.') : entry.sql;
+            const { rows } = await client.query(sql, entry.args(byQuery[shape].query));
+            if (measured) {
+              const elapsed = performance.now() - start;
+              buckets[variant].push(elapsed);
+              byQuery[shape][variant].push(elapsed);
+            }
+            return rows;
+          };
+          for (let index = 0; index < sampleCount + 20; index += 1) {
+            const shape = index % queries.length;
+            const order = index % 2 ? ['custom', 'automatic'] as const : ['automatic', 'custom'] as const;
+            const first = await run(order[0], shape, index >= 20);
+            const second = await run(order[1], shape, index >= 20);
+            assert.deepEqual(first, second, 'Planner choice must preserve the exact ordered response.');
+          }
+          console.log(JSON.stringify({ experiment: rankProjectionTrial ? 'rank-before-projection' : 'force_custom_plan',
+            path: entry.name, chunkCount, baseline: summarizeTimings(buckets.automatic),
+            candidate: summarizeTimings(buckets.custom),
+            byQuery: byQuery.map(shape => ({ query: shape.query, baseline: summarizeTimings(shape.automatic),
+              candidate: summarizeTimings(shape.custom) })) }));
+        }
+      } finally {
+        control.release(true);
+        candidate.release(true);
+      }
+    }
 
     const staffTimings: number[] = [];
     const customerTimings: number[] = [];
     const legacyTimings: number[] = [];
     let errors = 0;
 
-    for (let i = 0; i < 110; i++) {
+    for (let i = 0; i < sampleCount + 10; i++) {
       const q = queries[i % queries.length];
       try {
         const t0 = performance.now();
@@ -294,6 +353,7 @@ async function main() {
         },
       })
     );
+    assert.equal(errors, 0, 'Retrieval benchmark had query errors.');
   } finally {
     await db.close();
   }

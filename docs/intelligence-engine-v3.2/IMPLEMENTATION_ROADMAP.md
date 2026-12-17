@@ -22,3 +22,7 @@ The plan uses the mandate's phase numbers. Phase 0 ends at owner approval. Eligi
 | 15. Final deliverables | Phase 14 | Publish measured before/after outcomes, blocked items, evidence, risk and release sequence. Leave hosted and production actions subject to explicit authorization |
 
 The first work after approval is Phase 1, with paired current-version profiling for fact extraction and exact retrieval. Retrieval prototypes can proceed once their own baseline and correctness oracle are ready. Record conditional and rejected experiments as evidence. Stop an optimization line after two equivalent, adequately powered candidate experiments fail the practical threshold or when further work conflicts with security, compatibility or zero expenditure.
+
+## Implementation disposition
+
+The owner's priorities placed the durable outbox repair first. The implementation completed configured-storage failure handling and workspace-scoped context scheduling before end-to-end regression. Experimental SQL and runtime changes must continue to satisfy the original gates. Speculative cross-turn caching, concurrency pools, native boundary replacement and native promotion are conditional phases. End-to-end prompt/provider and hosted/runtime verification remain separate evidence lines.

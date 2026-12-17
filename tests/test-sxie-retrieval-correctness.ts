@@ -265,6 +265,38 @@ async function main() {
       /Workspace membership required/
     );
 
+    if (process.argv.includes('--rank-projection-trial')) {
+      const baseline = await readFile(join(migDir, '20261217030000_sxie_v3_search_accuracy_fix.sql'), 'utf8');
+      await db.exec('CREATE SCHEMA sxie_baseline;');
+      await db.exec(baseline.replaceAll('CREATE OR REPLACE FUNCTION public.', 'CREATE OR REPLACE FUNCTION sxie_baseline.'));
+      await db.exec(await readFile(join(process.cwd(), 'tests/fixtures/sxie-v32-rank-before-projection.sql'), 'utf8'));
+      const queries = ['policy', 'policy missingword', 'laser whitening', 'सफ़ाई कीमत', 'Straße Öffnungszeiten',
+        'ホワイトニング 料金', 'OMEGA-99', 'BETA-SECRET', 'ZZZ-OLD', '', '!!', 'ZZZ nonexistent'];
+      let comparisons = 0;
+      for (const [org, user] of [[orgA, staffA], [orgB, staffB]]) {
+        for (const query of queries) {
+          for (const limit of [1, 5, 15]) {
+            const scenarios = [
+              ['sxie_search_workspace_knowledge($1,$2,$3,$4)', [org, user, query, limit]],
+              ['sxie_customer_grounded_knowledge($1,$2,$3)', [org, query, limit]],
+              ['search_knowledge_chunks_fts($1,$2,$3,$4)', [user, org, query, limit]],
+            ] as const;
+            for (const [call, args] of scenarios) {
+              const before = await db.query('SELECT * FROM sxie_baseline.' + call, [...args]);
+              const after = await db.query('SELECT * FROM public.' + call, [...args]);
+              assert.deepEqual(after.rows, before.rows, 'Exact ordered retrieval changed for ' + call);
+              comparisons++;
+            }
+          }
+        }
+      }
+      await assert.rejects(
+        () => db.query('SELECT * FROM public.sxie_search_workspace_knowledge($1,$2,$3,5)', [orgA, staffB, 'policy']),
+        /Workspace membership required/,
+      );
+      console.log('PASS: ' + comparisons + ' experimental comparisons preserved all ordered fields, with sibling membership denied.');
+    }
+
     console.log('PASS: SXIE 3.0 Full-Accuracy & Unicode Retrieval Correctness Verified (9/9 scenarios).');
   } finally {
     await db.close();

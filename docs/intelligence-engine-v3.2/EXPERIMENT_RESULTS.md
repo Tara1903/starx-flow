@@ -17,3 +17,16 @@ No new service, dependency, migration or provider job was introduced. The benchm
 The pre-fix service was run with a configured transport returning HTTP 503 and PostgreSQL error 57P01. The producer received an event ID and had one process-memory event. A second Node process had zero events. The resulting acknowledgement did not represent persisted work.
 
 With the fix, a configured outage or rollback returned a typed storage failure and created zero durable or process-memory events. The integration fixture also terminated a PostgreSQL backend during an open enqueue transaction. The event rolled back. A separately committed enqueue whose transport lost the acknowledgement was recovered by fresh producer processes using the same idempotency key. An altered request was rejected as an idempotency conflict, and one worker settled the recovered event. [TCP fault evidence](evidence/outbox-durability.txt)
+
+## Controlled optimization dispositions
+
+| Experiment | Outcome |
+|---|---|
+| PostgreSQL force custom plans | Rejected. Throughput fell across all three measured paths. Customer p95 was effectively unchanged in the trial. |
+| Rank before projecting wide fields | Exact equality on paired inputs. At 9,600 chunks with 1,000 samples per path, p95 fell from 20.83 to 17.46 ms for staff, 23.07 to 18.65 for customers, and 20.88 to 17.67 for legacy. The broad customer stratum fell from 30.33 to 21.19 ms. At 100 chunks the candidate was slower in all paths. Retained as a fixture. |
+| Rust typed attributes and cheap short-prefix handling | Retained for the optional addon. Dense median p50 improved about 8% on Windows and 11% on Linux in the paired runs. The absolute target and TypeScript crossover remain open. |
+| TypeScript per-line currency guard and trimmed traversal | Rejected after substantial Windows dense p99 and RSS regressions. The sparse speedup justified the simpler document-level guard retest. |
+| Context dependency scheduling | Retained. Three paired runs showed p50 of 77.26–77.79 ms before and 46.37–47.09 ms after. Outputs matched for the allowed lead in all runs. The candidate exercised foreign-lead denial and public-context isolation. |
+| Reuse conflict snapshots, compress live prompt, replace native boundary or add adaptive routing | Deferred. A fresh conflict check can observe changes between stages. Live prompt and provider evidence is absent, and the pure kernel remains the dominant measured native cost. No crossover justified a new runtime. |
+
+[SQL diagnostics](evidence/retrieval-rank-projection-diagnostics.jsonl) · [Context baseline](evidence/context-before-1.jsonl) · [Context candidate](evidence/context-after-1.jsonl)

@@ -18,3 +18,11 @@
 ## Rollback approach
 
 Keep each accepted performance change in a separate local checkpoint. Disable opt-in routing and shadow flags to restore the reference path. Disable caches and clear only versioned new entries. For accepted additive SQL, verify both a clean replay and upgrade from the preserved 3.1 fixture. Keep runtime entry points compatible during rollout and prepare a forward reversal for SQL behavior. Retain approval records and receipts through rollback. Existing external operations stay subject to reconciliation.
+
+## Implemented decisions
+
+- A configured write must return a durable acknowledgement. A transport failure leaves the caller with a retryable or reconcilable failure. Retrying with the original idempotency key delegates the commit decision to PostgreSQL. Only an unconfigured test process can use the in-memory fixture.
+- Keep the existing JSON N-API boundary. The measured Windows reference spent about 0.084 ms in native JSON parsing and serialization versus 1.454 ms in extraction. Typed Rust entity attributes reduce materialization inside the kernel without changing the JS boundary.
+- Start independent context reads together. Start dependent CRM reads only after the workspace-scoped lead is found. Use the existing authorized legacy owner path for unassigned records. Public context excludes CRM.
+- Retain full text search behavior. Narrow rank-before-projection and custom planning remain experiments. The large-corpus tail gain did not meet the absolute budget and the narrow projection regressed several small-corpus paths.
+- Retain the existing prompt, provider contract and per-engine runtime controls. The current native crossover, resource evidence and local-only simulation do not justify a new router, a cross-turn cache or production promotion.

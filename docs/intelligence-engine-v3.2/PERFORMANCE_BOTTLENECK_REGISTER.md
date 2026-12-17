@@ -11,3 +11,10 @@
 | 7. Deferred production uncertainty | Linux ELF and Next.js traces have been validated locally. Actual hosted CPU, ABI and provider calendar reschedule confirmation remain open | Collect hosted evidence only through a separately approved preview. Maintain portable scalar artifacts and conservative receipt reconciliation |
 
 The named Supabase skill was unavailable at the configured path and through the local skill search. The retrieval design uses the inspected SQL, actual plans and PostgreSQL primary documentation. [PostgreSQL text-search indexes](https://www.postgresql.org/docs/17/textsearch-indexes.html)
+
+## Post-approval isolation
+
+- The 1,000-sample retrieval diagnostic measured loopback SELECT 1 p95 at 0.719 ms and one broad customer inner execution at 12.153 ms. The broad query remains the dominant measured tail. Results from that session and the quieter Phase 0 session use distinct host conditions.
+- Dense fact extraction still favors TypeScript. The sparse TypeScript workload suffered repeated futile price scans on long lines without currency. The retained candidate uses a single document-level check and preserves the original dense traversal.
+- Context tracing isolated an independent workflow-read stage serializing six dependent CRM reads. A scope-checked lead first path overlapped all 204 eligible dependent reads with the slow workflow lookup in each fixture run. The baseline overlapped 34 of 204.
+- The outbox reliability defect was deterministic under an upstream write failure and process exit. It required a correctness fix independent of latency.

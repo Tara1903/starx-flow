@@ -28,3 +28,14 @@ A separate Windows release run of the existing Rust example measured 1.4537 ms p
 | Simulation | Retained inbound fixture p50 of 31.177 ms TypeScript and 31.241 ms Rust. Measured simulator wait around 24–25 ms. Actual model execution, network round trips and hosted latency are unverified |
 
 [TCP replay](evidence/phase0-postgres-replay.txt) · [Correctness](evidence/phase0-retrieval.txt) · [Retained verification](../intelligence-engine-v3.1/VERIFICATION_EVIDENCE.md)
+
+## Paired implementation comparisons
+
+The 3.1 addon and frozen TypeScript module were used in the same experiment processes as their 3.2 counterparts. Five Windows and five WSL2 processes each measured 1,000 warmed calls per variant and workload. The raw files contain p50/p90/p95/p99, maximum, throughput, CPU and memory deltas. The initial TypeScript experiment used a per-line currency check and is distinct from the document-level guard in the final source. Native timings from those runs use the final Rust artifact.
+
+| Dense Rust extraction | 3.1 p50 / p95 / p99 | 3.2 p50 / p95 / p99 | Median throughput |
+|---|---:|---:|---:|
+| Windows | 2.197 / 2.701 / 3.598 ms | 2.029 / 2.459 / 2.843 ms | 443 to 490 ops/s |
+| Linux WSL2 | 2.169 / 2.765 / 3.465 ms | 1.920 / 2.336 / 2.941 ms | 452 to 514 ops/s |
+
+Each cell is the median of five per-run percentiles. Native before/after p50 ranges were 2.068–5.394 / 1.866–4.766 ms on Windows and 2.093–2.431 / 1.868–2.104 ms on Linux. Adding the Rust kernel optimization improved these paired figures while leaving the absolute gate open. Linux and Windows use different Node versions and are independent populations. [Windows sample](evidence/facts-windows-5.jsonl) · [Linux sample](evidence/facts-linux-5.jsonl)

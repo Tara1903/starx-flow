@@ -43,3 +43,7 @@ Score each category on the verified required checks in its denominator and apply
 | Documentation and recoverability | 5% |
 
 Target ≥9.7/10. Phase 0 has no final score. Critical security, reliability or correctness failure and unverified required gates prevent unconditional acceptance at any score.
+
+## Local assessment
+
+Windows and Linux each passed 316 deterministic cases, including the original 304. The dense Rust p50 and exact 9,600-chunk p95 targets remain open. The experimental SQL met result equivalence in the paired corpus, and the tested runtime selection remains TypeScript. The context experiment measures synthetic latency and does not certify live model behavior. Separate release and hosted gates remain in the denominator.

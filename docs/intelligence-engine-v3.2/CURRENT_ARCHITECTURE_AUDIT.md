@@ -54,3 +54,7 @@ The Windows and WSL figures represent separate environments. Neither the local h
 ## Reliability fault paths to verify after approval
 
 `EventOutboxService.enqueue` can continue to the process-local map and return an event ID when an otherwise configured PostgreSQL RPC does not succeed. `PlanningEngine` also lists from process memory and persists plan checkpoints on a best-effort basis. These source paths warrant an outage and fresh-process acceptance case. The healthy TCP replay proves durable database behavior in the exercised cases. It does not establish what callers see during a configured database interruption. [Outbox source](../../src/lib/sxie/events/eventOutbox.ts) · [Planner source](../../src/lib/sxie/runtime/planningEngine.ts)
+
+## Post-approval changes
+
+The outbox now treats PostgreSQL and its acknowledgement as authoritative for operational enqueue and settlement. The manual worker is confined to the selected workspace. CRM context scheduling separates independent workflow and workspace reads from customer-record reads, with a scoped lead lookup gating the latter. No new persistent cache, native process, external dependency or service is on the execution path.

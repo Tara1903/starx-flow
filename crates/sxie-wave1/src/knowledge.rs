@@ -1,7 +1,6 @@
 use crate::text::{is_js_space, prefix, regex, trim};
 use regex::{CaptureLocations, Regex};
 use serde::Serialize;
-use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{borrow::Cow, collections::HashSet, sync::LazyLock};
 
@@ -102,21 +101,43 @@ struct Fact<'a> {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Entity {
+struct Entity<'a> {
     entity_type: &'static str,
     name: String,
     slug: String,
-    attributes: Value,
+    attributes: Attributes<'a>,
+}
+
+#[derive(Serialize)]
+#[serde(untagged)]
+enum Attributes<'a> {
+    Price {
+        price: Cow<'a, str>,
+    },
+    Cancellation {
+        window: &'a str,
+    },
+    Refund {
+        summary: &'a str,
+    },
+    Address {
+        address: &'a str,
+    },
+    Document {
+        #[serde(rename = "factCount")]
+        fact_count: usize,
+    },
+    Empty {},
 }
 
 #[derive(Default, Serialize)]
 pub struct Extraction<'a> {
     facts: Vec<Fact<'a>>,
-    entities: Vec<Entity>,
+    entities: Vec<Entity<'a>>,
     #[serde(skip)]
     fact_keys: HashSet<(String, String)>,
     #[serde(skip)]
-    entity_keys: HashSet<(String, String)>,
+    entity_keys: HashSet<(&'static str, String)>,
 }
 
 impl<'a> Extraction<'a> {
@@ -139,19 +160,13 @@ impl<'a> Extraction<'a> {
         }
         Ok(())
     }
-    fn entity(
-        &mut self,
-        kind: &'static str,
-        name: &str,
-        slug: &str,
-        attributes: impl FnOnce() -> Value,
-    ) {
-        if !slug.is_empty() && self.entity_keys.insert((kind.to_owned(), slug.to_owned())) {
+    fn entity(&mut self, kind: &'static str, name: &str, slug: &str, attributes: Attributes<'a>) {
+        if !slug.is_empty() && self.entity_keys.insert((kind, slug.to_owned())) {
             self.entities.push(Entity {
                 entity_type: kind,
                 name: name.to_owned(),
                 slug: slug.to_owned(),
-                attributes: attributes(),
+                attributes,
             });
         }
     }
@@ -232,7 +247,7 @@ pub fn extract<'a>(content: &'a str, title: &str) -> Result<Extraction<'a>, &'st
             };
             if !id.is_empty() {
                 out.fact(&format!("pricing.{id}"), &amount, line, "pricing", 0.9)?;
-                out.entity("service", name, &id, || json!({"price": amount}));
+                out.entity("service", name, &id, Attributes::Price { price: amount });
             }
         }
         if contains(&["cancel", "reschedul"]) && CANCEL.captures_read(&mut cancel, line).is_some() {
@@ -248,7 +263,9 @@ pub fn extract<'a>(content: &'a str, title: &str) -> Result<Extraction<'a>, &'st
                 "policy",
                 "Cancellation Policy",
                 "cancellation-policy",
-                || json!({"window": trim(window)}),
+                Attributes::Cancellation {
+                    window: trim(window),
+                },
             );
         }
         if contains(&["refund"]) && REFUND.captures_read(&mut refund, line).is_some() {
@@ -258,14 +275,16 @@ pub fn extract<'a>(content: &'a str, title: &str) -> Result<Extraction<'a>, &'st
                 "policy",
                 "Refund Policy",
                 "refund-policy",
-                || json!({"summary": trim(summary)}),
+                Attributes::Refund {
+                    summary: trim(summary),
+                },
             );
         }
         if contains(&["service", "treatment", "package", "plan"])
             && SERVICE.captures_read(&mut service, line).is_some()
         {
             let name = trim(capture(line, &service, 1));
-            out.entity("service", name, &slug(name), || json!({}));
+            out.entity("service", name, &slug(name), Attributes::Empty {});
         }
         if contains(&["location", "address", "branch"])
             && LOCATION.captures_read(&mut location, line).is_some()
@@ -282,7 +301,7 @@ pub fn extract<'a>(content: &'a str, title: &str) -> Result<Extraction<'a>, &'st
                 "location",
                 prefix(name, 60)?,
                 &slug(prefix(name, 48)?),
-                || json!({"address": name}),
+                Attributes::Address { address: name },
             );
         }
     }
@@ -292,7 +311,7 @@ pub fn extract<'a>(content: &'a str, title: &str) -> Result<Extraction<'a>, &'st
             "document",
             trim(title),
             &slug(title),
-            || json!({"factCount": fact_count}),
+            Attributes::Document { fact_count },
         );
     }
     Ok(out)

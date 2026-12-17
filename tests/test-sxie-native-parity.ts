@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
 import { NextRequest } from 'next/server';
 import { WAVE1_PARITY_FIXTURES as fixtures, GOLDEN_BUSINESS_FIXTURE as business } from './fixtures/sxie-golden-fixtures';
 import { CognitiveEngine } from '../src/lib/sxie/cognitive/cognitiveEngine';
@@ -19,6 +20,10 @@ const addon = createRequire(import.meta.url)(binding) as {
   echo(payload: string): string;
 };
 const coldLoadMs = performance.now() - initStarted;
+const frozenTypeScriptFile = process.env.SXIE_BASELINE_TS_MODULE;
+const frozenTypeScript = frozenTypeScriptFile
+  ? await import(pathToFileURL(frozenTypeScriptFile).href) as { extractStructuredFacts: typeof extractStructuredFacts }
+  : undefined;
 const referenceDate = new Date(fixtures.cognitiveAndDecision.referenceDateIso);
 const profile = {
   organizationId: business.organizationId, businessName: business.businessName, businessType: business.businessType,
@@ -31,9 +36,31 @@ const failures: string[] = [];
 const counts: Record<string, number> = {};
 function compare(engine: string, name: string, input: unknown, reference: unknown) {
   try {
+    if (engine === 'facts' && frozenTypeScript) {
+      const factInput = input as { text: string; title: string };
+      assert.deepEqual(reference, frozenTypeScript.extractStructuredFacts(factInput.text, factInput.title));
+    }
     assert.deepEqual(JSON.parse(addon.evaluate(engine, JSON.stringify(input))), serialize(reference));
     counts[engine] = (counts[engine] ?? 0) + 1;
   } catch (error) { failures.push(engine + '/' + name + ': ' + error); }
+}
+
+for (const [name, line] of [
+  ['literal money', 'Gold treatment: $41.75 + Welcome gift worth $12'],
+  ['price without money', 'Treatment cost is listed on the consultation page.'],
+  ['prices and slots', 'Hours: 9am - 5pm. Studio Facial pricing: ₹ 3,500.75'],
+  ['long blank runs', 'Service: Back massage' + ' '.repeat(120) + 'costs €92'],
+  ['long scanned line', 'Operational reference. '.repeat(27) + 'Service fee £89'],
+  ['refund before price', 'No refund. Winter branch fee $90. Full refund within 2 days.'],
+  ['standalone markers', 'Package: Peak Plan\rLocation: Studio 47'],
+  ['Unicode currency and whitespace', '\u00a0Apex Facial price:\u2009₹\u00a07,499.90'],
+  ['multilingual tail', 'केंद्र Service Package costs £ 40.'],
+  ['repeat entries', 'Treatment: Facial\r\nTreatment: Facial\nFacial treatment costs $40'],
+  ['bare symbols', 'Amount $\nPricing €\nPolicy only'],
+  ['literal minus', 'Summer - Trial Plan - $35'],
+] as const) {
+  const input = { text: line, title: 'Edge | ' + name };
+  compare('facts', 'v3.2/' + name, input, extractStructuredFacts(input.text, input.title));
 }
 
 for (const [name, input] of Object.entries(fixtures.factExtraction)) {
@@ -184,13 +211,18 @@ console.log(JSON.stringify({ nativeTarget: process.platform + '-' + process.arch
   coldLoadMs, appBoundary: 'admin compute with workspace isolation, shadow and fallback', runtime: wave1Metrics() }));
 
 if (process.argv.includes('--benchmark')) {
+  const countArg = process.argv.find(arg => arg.startsWith('--samples='));
+  const sampleCount = countArg ? Number(countArg.slice('--samples='.length)) : 250;
+  assert.ok(Number.isInteger(sampleCount) && sampleCount >= 100 && sampleCount <= 5000);
   const previousBinding = process.env.SXIE_WAVE1_BASELINE_BINDING;
   const previous = previousBinding ? createRequire(import.meta.url)(previousBinding) as typeof addon : undefined;
   type Bench = { label: string; input: unknown; engine: string; js: () => unknown };
   const large = fixtures.factExtraction.largeDocument;
+  const sparse = { text: ('Public information and general booking enquiries are welcome.\n').repeat(400), title: 'Sparse source' };
   const jobs: Bench[] = [
     { label: 'small facts', input: fact, engine: 'facts', js: () => extractStructuredFacts(fact.text, fact.title) },
     { label: 'large facts', input: large, engine: 'facts', js: () => extractStructuredFacts(large.text, large.title) },
+    { label: 'sparse facts', input: sparse, engine: 'facts', js: () => extractStructuredFacts(sparse.text, sparse.title) },
     { label: 'budgeted context', input: fixtures.contextAssembly.normal, engine: 'context', js: () => buildBudgetedContext(fixtures.contextAssembly.normal) },
     { label: 'cognitive', input: sampleMessage, engine: 'cognitive', js: () => CognitiveEngine.assessRequest(sampleMessage) },
     { label: 'decision', input: policy, engine: 'decision', js: () => DecisionEngine.decide(policy) },
@@ -199,24 +231,34 @@ if (process.argv.includes('--benchmark')) {
   const summary = (timings: number[]) => {
     timings.sort((a, b) => a - b);
     const at = (p: number) => Number(timings[Math.ceil(timings.length * p) - 1].toFixed(4));
-    return { p50Ms: at(0.5), p95Ms: at(0.95), p99Ms: at(0.99),
+    return { p50Ms: at(0.5), p90Ms: at(0.90), p95Ms: at(0.95), p99Ms: at(0.99), maxMs: at(1),
       opsPerSecond: Math.round(timings.length * 1000 / timings.reduce((a,b) => a+b, 0)) };
   };
+  const typescriptOnly = process.argv.includes('--typescript-only');
+  if (typescriptOnly) assert.ok(frozenTypeScript, 'The TypeScript retest requires the frozen TypeScript reference.');
   for (const job of jobs) {
+    if (typescriptOnly && job.engine !== 'facts') continue;
     const prepared = JSON.stringify(job.input);
+    const factInput = job.engine === 'facts' ? job.input as { text: string; title: string } : undefined;
     const paths = {
       typescript: () => job.js(),
       crossing: () => addon.echo(prepared),
       nativeBridge: () => addon.evaluate(job.engine, prepared),
       nativeEndToEnd: () => JSON.parse(addon.evaluate(job.engine, JSON.stringify(job.input))),
       ...(previous ? { wave1EndToEnd: () => JSON.parse(previous.evaluate(job.engine, JSON.stringify(job.input))) } : {}),
+      ...(frozenTypeScript && factInput ? {
+        baselineTypeScript: () => frozenTypeScript.extractStructuredFacts(factInput.text, factInput.title),
+      } : {}),
     };
-    for (let i = 0; i < 40; i++) for (const fn of Object.values(paths)) fn();
-    for (const [kind, fn] of Object.entries(paths)) {
+    const orderedPaths = Object.entries(paths).filter(([name]) =>
+      !typescriptOnly || name === 'typescript' || name === 'baselineTypeScript');
+    for (let i = 0; i < 40; i++) for (const [, fn] of orderedPaths) fn();
+    if (process.env.SXIE_BENCH_ORDER === 'reverse') orderedPaths.reverse();
+    for (const [kind, fn] of orderedPaths) {
       globalThis.gc?.();
       const before = process.memoryUsage();
       const cpuBefore = process.cpuUsage();
-      const measured = Array.from({ length: 250 }, () => { const now = performance.now(); fn(); return performance.now() - now; });
+      const measured = Array.from({ length: sampleCount }, () => { const now = performance.now(); fn(); return performance.now() - now; });
       const cpu = process.cpuUsage(cpuBefore);
       globalThis.gc?.();
       const after = process.memoryUsage();

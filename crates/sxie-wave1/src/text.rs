@@ -29,6 +29,9 @@ pub fn len(text: &str) -> usize {
 }
 
 pub fn prefix(text: &str, limit: usize) -> Result<&str, &'static str> {
+    if text.len() <= limit {
+        return Ok(text);
+    }
     let mut length = 0;
     for (offset, ch) in text.char_indices() {
         if length == limit {

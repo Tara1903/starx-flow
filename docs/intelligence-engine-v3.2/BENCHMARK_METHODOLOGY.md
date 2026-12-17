@@ -23,3 +23,9 @@ Use existing Rust stage profiling and Node CPU/heap profiles first. Windows ETW/
 ## Reproduction
 
 Start with the clean fixture environment and the commands in [recovery](RECOVERY_AND_RESUME.md). Extend existing harnesses only after approval. Preserve the current correctness denominators and keep raw JSONL alongside the recorded assumptions.
+
+## Executed denominator
+
+The paired native series uses five independent processes per platform and 1,000 warm observations per path. The SQL matrix uses four 250-sample 9,600-chunk trials and one 1,000-sample diagnostic, plus the 100, 1,000 and 50,000 chunk scale runs. Alternating variant order and full response equality checks run in every paired SQL experiment. The diagnostic now records samples by query shape and measures initial RPCs before optional profiling, on a newly seeded database. That measures the first function call within the session rather than a cold operating-system cache.
+
+The context fixture used 30 timed turns per run in each of three baseline and candidate pairs. This uses delays of 5 ms for lead lookup, 26 ms per dependent CRM read and 36 ms for an independent workflow read. The fixture compares output and checks data flow as well as elapsed time. Host scheduling is variable. Report observed ranges, omit unsupported confidence claims and keep whole-process allocation proxies distinct from retained memory.

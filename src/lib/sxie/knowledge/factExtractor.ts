@@ -153,6 +153,8 @@ export function extractStructuredFacts(text: string, title = ''): {
     }
   };
 
+  // The pricing pattern cannot match a document without a supported currency marker.
+  const mayContainPrices = /[$₹€£]/.test(text);
   const lines = text
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -175,9 +177,9 @@ export function extractStructuredFacts(text: string, title = ''): {
     }
 
     // 2. Pricing extraction per service or named item
-    const priceMatch = line.match(
+    const priceMatch = mayContainPrices ? line.match(
       /([A-Za-z][A-Za-z0-9\s/&+-]{2,48}?)\s*(?:costs?|price|pricing|fee|fees|starting\s+at|:|-|is)\s*([$₹€£]\s?[0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)/i
-    );
+    ) : null;
     if (priceMatch?.[1] && priceMatch?.[2]) {
       const cleanedService = priceMatch[1]
         .replace(/\b(?:promotional|promo|legacy|old|special|discount|seasonal)\s+(?:price|pricing|rate|offer|fee|tariff)\b/gi, '')

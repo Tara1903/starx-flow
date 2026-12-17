@@ -144,7 +144,7 @@ export class AIContextAssembler {
           : KnowledgeConflictDetector.listOpenConflicts(resolvedOrg).catch(
               () => [] as ExtendedConflictRecord[]
             ),
-        !params.publicContextOnly && isSupabaseAdminConfigured && (validOrgUuid || validUserUuid)
+        !params.publicContextOnly && isSupabaseAdminConfigured && (validOrgUuid || (!params.verifiedWorkspace && validUserUuid))
           ? this.loadDatabaseIntelligence({
               orgId: validOrgUuid,
               userId: validUserUuid,
@@ -373,15 +373,12 @@ export class AIContextAssembler {
     agentPersonaOverrides: Array<{ name: string; role: string; system_prompt: string }>;
     activeWorkflows: Array<{ name: string; channel: string; trigger: string; custom_prompt?: string | null }>;
   }> {
-    const scopeFilter = params.verifiedWorkspace
-      ? `organization_id.eq.${params.orgId}`
-      : params.orgId && params.userId && params.orgId !== params.userId
-        ? `organization_id.eq.${params.orgId},user_id.eq.${params.userId}`
-        : params.orgId
-          ? `organization_id.eq.${params.orgId},user_id.eq.${params.orgId}`
-          : `user_id.eq.${params.userId}`;
-
-    const [bMemRes, agentsRes, wfRes, leadRes, aMemRes] = await Promise.allSettled([
+    const workspaceScope = params.orgId && 'organization_id.eq.' + params.orgId;
+    const legacyOwnerScope = !params.verifiedWorkspace && params.userId
+      && 'and(organization_id.is.null,user_id.eq.' + params.userId + ')';
+    const scopeFilter = [workspaceScope, legacyOwnerScope].filter(Boolean).join(',');
+    const crmTask = this.loadCrmIntelligence(scopeFilter, params);
+    const [bMemRes, agentsRes, wfRes, crmRes] = await Promise.allSettled([
       supabaseAdmin
         .from('business_memories')
         .select('category, key, value')
@@ -401,21 +398,7 @@ export class AIContextAssembler {
         .or(scopeFilter)
         .eq('is_active', true)
         .limit(10),
-      params.leadId
-        ? supabaseAdmin
-            .from('leads')
-            .select('id, name, company_name, industry, city, status, score, deal_value, currency, tags, notes, ai_summary')
-            .eq('id', params.leadId)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
-      params.leadId
-        ? supabaseAdmin
-            .from('agent_memories')
-            .select('key, value')
-            .eq('lead_id', params.leadId)
-            .order('created_at', { ascending: false })
-            .limit(12)
-        : Promise.resolve({ data: [] }),
+      crmTask,
     ]);
 
     const businessMemories =
@@ -453,120 +436,134 @@ export class AIContextAssembler {
             }))
         : [];
 
-    const customerMemories =
-      aMemRes.status === 'fulfilled' && Array.isArray(aMemRes.value.data)
-        ? aMemRes.value.data
-            .filter((m: any) => m.key && m.value)
-            .map((m: any) => ({ key: m.key, value: m.value }))
-        : [];
-
-    let crmDossier: AssembledCrmDossier | null = null;
-    const leadRow = leadRes.status === 'fulfilled' ? (leadRes.value.data as any) : null;
-
-    if (leadRow?.id) {
-      const [dealsRes, apptsRes, ordersRes, tasksRes, convosRes] = await Promise.allSettled([
-        supabaseAdmin
-          .from('crm_deals')
-          .select('title, value, status')
-          .eq('lead_id', leadRow.id)
-          .order('updated_at', { ascending: false })
-          .limit(3),
-        supabaseAdmin
-          .from('appointments')
-          .select('id, service_name, start_time, status')
-          .eq('lead_id', leadRow.id)
-          .neq('status', 'cancelled')
-          .order('start_time', { ascending: false })
-          .limit(3),
-        supabaseAdmin
-          .from('orders')
-          .select('order_number, status, payment_status, total_amount, currency')
-          .eq('lead_id', leadRow.id)
-          .order('created_at', { ascending: false })
-          .limit(3),
-        supabaseAdmin
-          .from('tasks')
-          .select('title, priority, due_date')
-          .eq('lead_id', leadRow.id)
-          .neq('status', 'completed')
-          .order('created_at', { ascending: false })
-          .limit(3),
-        supabaseAdmin
-          .from('conversations')
-          .select('id, channel, last_message, last_message_at')
-          .eq('lead_id', leadRow.id)
-          .order('last_message_at', { ascending: false })
-          .limit(3),
-      ]);
-
-      const otherConvo =
-        convosRes.status === 'fulfilled' && Array.isArray(convosRes.value.data)
-          ? convosRes.value.data.find(
-              (c: any) => c.id !== params.conversationId && c.last_message
-            )
-          : null;
-
-      crmDossier = {
-        leadId: leadRow.id,
-        name: leadRow.name,
-        companyName: leadRow.company_name,
-        industry: leadRow.industry,
-        city: leadRow.city,
-        status: leadRow.status || 'new',
-        score: Number(leadRow.score || 50),
-        dealValue: Number(leadRow.deal_value || 0),
-        currency: leadRow.currency || 'EUR',
-        tags: Array.isArray(leadRow.tags) ? leadRow.tags : [],
-        notes: leadRow.notes,
-        aiSummary: leadRow.ai_summary,
-        deals:
-          dealsRes.status === 'fulfilled' && Array.isArray(dealsRes.value.data)
-            ? dealsRes.value.data.map((d: any) => ({
-                title: d.title,
-                value: Number(d.value || 0),
-                status: d.status || 'open',
-              }))
-            : [],
-        upcomingAppointments:
-          apptsRes.status === 'fulfilled' && Array.isArray(apptsRes.value.data)
-            ? apptsRes.value.data.map((a: any) => ({
-                id: a.id,
-                serviceName: a.service_name,
-                startTime: a.start_time,
-                status: a.status,
-              }))
-            : [],
-        recentOrders:
-          ordersRes.status === 'fulfilled' && Array.isArray(ordersRes.value.data)
-            ? ordersRes.value.data.map((o: any) => ({
-                orderNumber: o.order_number,
-                status: o.status,
-                paymentStatus: o.payment_status,
-                totalAmount: Number(o.total_amount || 0),
-                currency: o.currency || 'EUR',
-              }))
-            : [],
-        openTasks:
-          tasksRes.status === 'fulfilled' && Array.isArray(tasksRes.value.data)
-            ? tasksRes.value.data.map((t: any) => ({
-                title: t.title,
-                priority: t.priority,
-                dueDate: t.due_date,
-              }))
-            : [],
-        otherChannelSummary: otherConvo
-          ? `${otherConvo.channel}: "${String(otherConvo.last_message).slice(0, 140)}"`
-          : null,
-      };
-    }
-
     return {
-      crmDossier,
+      crmDossier: crmRes.status === 'fulfilled' ? crmRes.value.crmDossier : null,
       businessMemories,
-      customerMemories,
+      customerMemories: crmRes.status === 'fulfilled' ? crmRes.value.customerMemories : [],
       agentPersonaOverrides,
       activeWorkflows,
     };
+  }
+
+  private static async loadCrmIntelligence(
+    scopeFilter: string,
+    params: { leadId: string | null; conversationId: string | null },
+  ): Promise<Pick<AssembledAIContext, 'crmDossier' | 'customerMemories'>> {
+    if (!params.leadId) return { crmDossier: null, customerMemories: [] };
+
+    const { data: leadRow, error } = await supabaseAdmin
+      .from('leads')
+      .select('id, name, company_name, industry, city, status, score, deal_value, currency, tags, notes, ai_summary')
+      .eq('id', params.leadId)
+      .or(scopeFilter)
+      .maybeSingle();
+    if (error || !leadRow) return { crmDossier: null, customerMemories: [] };
+
+    const [dealsRes, apptsRes, ordersRes, tasksRes, convosRes, memoriesRes] = await Promise.allSettled([
+      supabaseAdmin
+        .from('crm_deals')
+        .select('title, value, status')
+        .eq('lead_id', leadRow.id)
+        .order('updated_at', { ascending: false })
+        .limit(3),
+      supabaseAdmin
+        .from('appointments')
+        .select('id, service_name, start_time, status')
+        .eq('lead_id', leadRow.id)
+        .neq('status', 'cancelled')
+        .order('start_time', { ascending: false })
+        .limit(3),
+      supabaseAdmin
+        .from('orders')
+        .select('order_number, status, payment_status, total_amount, currency')
+        .eq('lead_id', leadRow.id)
+        .order('created_at', { ascending: false })
+        .limit(3),
+      supabaseAdmin
+        .from('tasks')
+        .select('title, priority, due_date')
+        .eq('lead_id', leadRow.id)
+        .neq('status', 'completed')
+        .order('created_at', { ascending: false })
+        .limit(3),
+      supabaseAdmin
+        .from('conversations')
+        .select('id, channel, last_message, last_message_at')
+        .eq('lead_id', leadRow.id)
+        .order('last_message_at', { ascending: false })
+        .limit(3),
+      supabaseAdmin
+        .from('agent_memories')
+        .select('key, value')
+        .eq('lead_id', leadRow.id)
+        .order('created_at', { ascending: false })
+        .limit(12),
+    ]);
+
+    const otherConvo =
+      convosRes.status === 'fulfilled' && Array.isArray(convosRes.value.data)
+        ? convosRes.value.data.find(
+            (c: any) => c.id !== params.conversationId && c.last_message
+          )
+        : null;
+
+    const crmDossier: AssembledCrmDossier = {
+      leadId: leadRow.id,
+      name: leadRow.name,
+      companyName: leadRow.company_name,
+      industry: leadRow.industry,
+      city: leadRow.city,
+      status: leadRow.status || 'new',
+      score: Number(leadRow.score || 50),
+      dealValue: Number(leadRow.deal_value || 0),
+      currency: leadRow.currency || 'EUR',
+      tags: Array.isArray(leadRow.tags) ? leadRow.tags : [],
+      notes: leadRow.notes,
+      aiSummary: leadRow.ai_summary,
+      deals:
+        dealsRes.status === 'fulfilled' && Array.isArray(dealsRes.value.data)
+          ? dealsRes.value.data.map((d: any) => ({
+              title: d.title,
+              value: Number(d.value || 0),
+              status: d.status || 'open',
+            }))
+          : [],
+      upcomingAppointments:
+        apptsRes.status === 'fulfilled' && Array.isArray(apptsRes.value.data)
+          ? apptsRes.value.data.map((a: any) => ({
+              id: a.id,
+              serviceName: a.service_name,
+              startTime: a.start_time,
+              status: a.status,
+            }))
+          : [],
+      recentOrders:
+        ordersRes.status === 'fulfilled' && Array.isArray(ordersRes.value.data)
+          ? ordersRes.value.data.map((o: any) => ({
+              orderNumber: o.order_number,
+              status: o.status,
+              paymentStatus: o.payment_status,
+              totalAmount: Number(o.total_amount || 0),
+              currency: o.currency || 'EUR',
+            }))
+          : [],
+      openTasks:
+        tasksRes.status === 'fulfilled' && Array.isArray(tasksRes.value.data)
+          ? tasksRes.value.data.map((t: any) => ({
+              title: t.title,
+              priority: t.priority,
+              dueDate: t.due_date,
+            }))
+          : [],
+      otherChannelSummary: otherConvo
+        ? `${otherConvo.channel}: "${String(otherConvo.last_message).slice(0, 140)}"`
+        : null,
+    };
+    const customerMemories =
+      memoriesRes.status === 'fulfilled' && Array.isArray(memoriesRes.value.data)
+        ? memoriesRes.value.data.filter((m) => m.key && m.value).map((m) => ({ key: m.key, value: m.value }))
+        : [];
+    return { crmDossier, customerMemories };
   }
 
   /**
