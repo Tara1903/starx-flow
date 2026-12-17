@@ -56,10 +56,10 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
 
   const isPublicMarketing =
     !isOpticalStudio && !isInternalRoute && !isAuthRoute && !isStandaloneFlow;
-  const showNavbar = isPublicMarketing || pathname === '/login' || pathname === '/signup';
+  const showNavbar = isPublicMarketing;
   const showFooter = isPublicMarketing;
   const DemoScope = isPublicMarketing ? DemoBusinessProvider : React.Fragment;
-  const showInternalAmbient = !isOpticalStudio && !isPublicMarketing;
+  const showInternalAmbient = !isOpticalStudio && !isPublicMarketing && !isInternalRoute;
   const showInternalMobileNav =
     isInternalRoute && !isAuthRoute && !isOpticalStudio;
 
@@ -68,18 +68,30 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   const isDemoOpen = useUIStore((state) => state.isDemoOpen);
   const closeDemo = useUIStore((state) => state.closeDemo);
   const theme = useUIStore((state) => state.theme);
+  const themeMode = useUIStore((state) => state.themeMode);
+  const initTheme = useUIStore((state) => state.initTheme);
+  const setThemeMode = useUIStore((state) => state.setThemeMode);
   const initSession = useAuthStore((state) => state.initSession);
 
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+    initTheme();
     initSession();
     const cleanupAuth = setupAuthListener();
     return () => {
       cleanupAuth();
     };
-  }, [initSession]);
+  }, [initSession, initTheme]);
+
+  useEffect(() => {
+    if (isPublicMarketing || themeMode !== 'system') return;
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    const onChange = () => setThemeMode('system');
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, [isPublicMarketing, themeMode, setThemeMode]);
 
   useEffect(() => {
     if (isPublicMarketing) return attachAdaptiveRootSync();
@@ -102,7 +114,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
       <MotionProvider>
         <CursorProvider>
           <DemoScope>
-            <OpticalGlassFilter />
+            {isPublicMarketing && <OpticalGlassFilter />}
           <a
             href="#main-content"
             className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[9999] focus:bg-emerald-500 focus:text-black focus:px-4 focus:py-2 focus:rounded-lg focus:font-bold"

@@ -148,10 +148,10 @@ export function GlassDropdown({
         className={cn(
           "relative inline-flex items-center gap-1 xl:gap-1.5 px-2.5 xl:px-3 py-2 min-h-[34px] rounded-full text-[12px] xl:text-[13px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 cursor-pointer select-none group",
           isActive
-            ? "text-white font-bold"
+            ? "text-ink font-bold"
             : open
-              ? "text-emerald-300 bg-white/[0.06]"
-              : "text-zinc-300 hover:text-white hover:bg-white/[0.05]"
+              ? "text-selected bg-raised"
+              : "text-ink-secondary hover:text-ink hover:bg-raised"
         )}
       >
         {isActive && activeLayoutId && (
@@ -165,15 +165,15 @@ export function GlassDropdown({
           <span className="glass-lens-active-pill" />
         )}
         {triggerIcon && (
-          <span className={cn("transition-colors flex-shrink-0", isActive ? "text-emerald-300" : "text-zinc-400 group-hover:text-zinc-200")}>
+          <span className={cn("transition-colors flex-shrink-0", isActive ? "text-selected" : "text-ink-muted group-hover:text-ink")}>
             {triggerIcon}
           </span>
         )}
         <span>{triggerLabel}</span>
         <ChevronDown
           className={cn(
-            "w-3 h-3 xl:w-3.5 xl:h-3.5 transition-transform duration-200 text-zinc-400 flex-shrink-0",
-            open && "rotate-180 text-emerald-400"
+            "w-3 h-3 xl:w-3.5 xl:h-3.5 transition-transform duration-200 text-ink-muted flex-shrink-0",
+            open && "rotate-180 text-selected"
           )}
         />
       </button>
@@ -210,23 +210,23 @@ export function GlassDropdown({
                     className="w-full text-left flex items-start gap-3 px-3 py-2.5 rounded-xl hover:bg-emerald-500/10 border border-transparent hover:border-emerald-500/20 transition-all group"
                   >
                     {item.icon && (
-                      <div className="mt-0.5 w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.06] flex items-center justify-center text-zinc-400 group-hover:text-emerald-400 group-hover:border-emerald-500/30 transition-colors flex-shrink-0">
+                      <div className="mt-0.5 w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-ink-muted group-hover:text-selected group-hover:border-selected/30 transition-colors flex-shrink-0">
                         {item.icon}
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-zinc-100 group-hover:text-emerald-300 transition-colors">
+                        <span className="text-sm font-medium text-ink group-hover:text-selected transition-colors">
                           {item.label}
                         </span>
                         {item.badge && (
-                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-selected-surface text-selected border border-selected/25">
                             {item.badge}
                           </span>
                         )}
                       </div>
                       {item.description && (
-                        <p className="text-xs text-zinc-400 line-clamp-1 mt-0.5">{item.description}</p>
+                        <p className="text-xs text-ink-muted line-clamp-1 mt-0.5">{item.description}</p>
                       )}
                     </div>
                   </button>

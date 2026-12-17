@@ -68,45 +68,50 @@ export function DashboardSidebar() {
 
   const groups: ConsoleSidebarGroup<DashboardSection>[] = [
     {
-      id: "core",
-      title: "Core",
+      id: "workspace",
+      title: "Workspace",
       items: [
-        { id: "overview", label: "Home", icon: Home, group: "core" },
+        { id: "overview", label: "Overview", icon: Home, group: "workspace" },
         {
           id: "conversations",
-          label: "Inbox",
+          label: "Unified Inbox",
           icon: MessageSquare,
           badge: unreadConversationsCount || undefined,
-          group: "core",
+          group: "workspace",
         },
+      ],
+    },
+    {
+      id: "intelligence",
+      title: "Intelligence",
+      items: [
         {
-          id: "calendar",
-          label: "Calendar",
-          icon: CalendarIcon,
-          group: "core",
+          id: "agents",
+          label: "AI Workforce",
+          icon: Bot,
+          badge: "Live",
+          group: "intelligence",
           subItems: [
-            { label: "Discovery calls", action: () => setActiveSection("calendar") },
-            { label: "Book consultation", action: () => setActiveSection("calendar") },
-            { label: "Calendar sync", action: () => setActiveSection("calendar") },
+            { label: "Live routing", action: () => setActiveSection("agents") },
+            { label: "Persona config", action: () => setActiveSection("agents") },
+            { label: "Knowledge grounding", action: () => setActiveSection("agents") },
           ],
         },
-        {
-          id: "workflows",
-          label: "Workflows",
-          icon: Layers,
-          badge: activeWorkflowsCount || undefined,
-          group: "core",
-          subItems: [
-            { label: "Active automations", action: () => setActiveSection("workflows") },
-            { label: "Flow builder", action: () => setActiveSection("workflows") },
-            { label: "Draft templates", action: () => setActiveSection("workflows") },
-          ],
-        },
+        { id: "knowledge", label: "Knowledge", icon: BookOpen, group: "intelligence" },
+        { id: "playground", label: "AI Playground", icon: Brain, group: "intelligence" },
+        { id: "voice", label: "Voice AI", icon: Phone, group: "intelligence" },
+        { id: "os", label: "Business OS", icon: Cpu, group: "intelligence" },
+      ],
+    },
+    {
+      id: "customers",
+      title: "Customers",
+      items: [
         {
           id: "crm",
-          label: "Customers",
+          label: "CRM & Leads",
           icon: Users,
-          group: "core",
+          group: "customers",
           subItems: [
             {
               label: "Pipeline & Deals",
@@ -145,49 +150,60 @@ export function DashboardSidebar() {
             },
           ],
         },
-        { id: "orders", label: "Orders", icon: ShoppingBag, group: "core" },
       ],
     },
     {
-      id: "ai",
-      title: "AI workforce",
-      items: [
-        {
-          id: "agents",
-          label: "AI Receptionist",
-          icon: Bot,
-          badge: "Live",
-          group: "ai",
-          subItems: [
-            { label: "Live routing", action: () => setActiveSection("agents") },
-            { label: "Persona config", action: () => setActiveSection("agents") },
-            { label: "Knowledge grounding", action: () => setActiveSection("agents") },
-          ],
-        },
-        { id: "voice", label: "Voice AI", icon: Phone, group: "ai" },
-        { id: "playground", label: "AI Playground", icon: Brain, group: "ai" },
-        { id: "os", label: "Business OS", icon: Cpu, group: "ai" },
-      ],
-    },
-    {
-      id: "ops",
+      id: "operations",
       title: "Operations",
       items: [
-        { id: "knowledge", label: "Knowledge", icon: BookOpen, group: "ops" },
-        { id: "tasks", label: "Tasks", icon: CheckSquare, group: "ops" },
-        ...(salesOpsEnabled
-          ? [{ id: "sales" as DashboardSection, label: "Sales Ops", icon: ShieldCheck, group: "ops" }]
-          : []),
-        { id: "team", label: "Team", icon: Contact, group: "ops" },
-        { id: "analytics", label: "Analytics", icon: BarChart3, group: "ops" },
+        {
+          id: "calendar",
+          label: "Calendar",
+          icon: CalendarIcon,
+          group: "operations",
+          subItems: [
+            { label: "Discovery calls", action: () => setActiveSection("calendar") },
+            { label: "Book consultation", action: () => setActiveSection("calendar") },
+            { label: "Calendar sync", action: () => setActiveSection("calendar") },
+          ],
+        },
+        { id: "orders", label: "Orders", icon: ShoppingBag, group: "operations" },
+        { id: "tasks", label: "Tasks", icon: CheckSquare, group: "operations" },
+        {
+          id: "workflows",
+          label: "Automation",
+          icon: Layers,
+          badge: activeWorkflowsCount || undefined,
+          group: "operations",
+          subItems: [
+            { label: "Active automations", action: () => setActiveSection("workflows") },
+            { label: "Flow builder", action: () => setActiveSection("workflows") },
+            { label: "Draft templates", action: () => setActiveSection("workflows") },
+          ],
+        },
+      ],
+    },
+    {
+      id: "insights",
+      title: "Insights",
+      items: [{ id: "analytics", label: "Analytics", icon: BarChart3, group: "insights" }],
+    },
+    {
+      id: "admin",
+      title: "Administration",
+      items: [
         {
           id: "channels",
-          label: "Channels",
+          label: "Integrations",
           icon: Radio,
           badge: connectedChannelsCount > 0 ? connectedChannelsCount : undefined,
-          group: "ops",
+          group: "admin",
         },
-        { id: "settings", label: "Settings", icon: Settings, group: "ops" },
+        { id: "team", label: "Team", icon: Contact, group: "admin" },
+        { id: "settings", label: "Settings", icon: Settings, group: "admin" },
+        ...(salesOpsEnabled
+          ? [{ id: "sales" as DashboardSection, label: "Sales Ops", icon: ShieldCheck, group: "admin" }]
+          : []),
       ],
     },
   ];

@@ -170,3 +170,10 @@ test('Add-ons v1.0 eligibility, split checkout & Section 19 upgrade recommendati
   assert.equal(quote.recommendation?.recommendedPlanId, 'starter');
   assert.equal(quote.recommendation?.monthlyPriceDifferenceUsd, 10);
 });
+
+test('Add-on quotes reject fractional quantities, duplicate SKUs and unselected Single Platform channels', () => {
+  const sku = 'ai_credits_1000';
+  assert.equal(quoteAddonCart([{ productId: sku, quantity: 1.5 }], 'starter', null, false).valid, false);
+  assert.equal(quoteAddonCart([{ productId: sku, quantity: 10 }, { productId: sku, quantity: 1 }], 'starter', null, false).valid, false);
+  assert.equal(checkAddonEligibility(ADDON_PRODUCTS_BY_ID.connected_account_1, 'single_platform', null, false).eligible, false);
+});

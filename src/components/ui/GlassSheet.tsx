@@ -70,7 +70,7 @@ export function GlassSheet({
             animate="visible"
             exit="exit"
             className={cn(
-              "!absolute glass-card-obsidian border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.5)] flex flex-col overflow-hidden",
+              "!absolute bg-surface border-divider shadow-[var(--sx-overlay-shadow)] flex flex-col overflow-hidden",
               side === 'left' && "border-r",
               side === 'right' && "border-l",
               side === 'bottom' && "border-t",
@@ -84,21 +84,21 @@ export function GlassSheet({
             )}
             {side === 'bottom' && (
               <div className="absolute top-4 inset-x-0 flex justify-center">
-                <div className="w-12 h-1.5 bg-white/20 rounded-full" />
+                <div className="w-12 h-1.5 bg-divider-strong rounded-full" />
               </div>
             )}
 
             {(title || !!onClose) && (
               <div className={cn(
-                "flex items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/5",
+                "flex items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-divider",
                 side === 'bottom' && "mt-5"
               )}>
-                <div className="min-w-0 flex-1 text-base sm:text-lg font-bold text-white tracking-tight">{title}</div>
+                <div className="min-w-0 flex-1 text-base sm:text-lg font-bold text-ink tracking-tight">{title}</div>
                 <button
                   type="button"
                   aria-label="Close panel"
                   onClick={onClose}
-                  className="w-11 h-11 sm:w-9 sm:h-9 flex-shrink-0 flex items-center justify-center rounded-full bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white transition-colors border border-white/10 cursor-pointer"
+                  className="w-11 h-11 sm:w-9 sm:h-9 flex-shrink-0 flex items-center justify-center rounded-full bg-raised hover:bg-divider text-ink-secondary hover:text-ink transition-colors border border-divider cursor-pointer"
                 >
                   <X size={16} />
                 </button>

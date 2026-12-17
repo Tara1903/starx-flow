@@ -88,7 +88,7 @@ async function runBillingTests() {
 
   const freePlan = getPlanById('free');
   assert(
-    freePlan.id === 'free' &&
+    freePlan.id === 'trial' &&
     freePlan.price === 0 &&
     freePlan.priceInCents === 0,
     'Free trial plan resolves to $0/mo'
@@ -136,9 +136,9 @@ async function runBillingTests() {
   );
 
   assert(
-    BILLING_STORE_PLANS.starter.limits.contacts === 1000 &&
-    BILLING_STORE_PLANS.growth.limits.contacts === 5000 &&
-    BILLING_STORE_PLANS.pro.limits.contacts === 25000,
+    BILLING_STORE_PLANS.starter.limits.contacts === 5000 &&
+    BILLING_STORE_PLANS.growth.limits.contacts === 25000 &&
+    BILLING_STORE_PLANS.pro.limits.contacts === 100000,
     'billingStore.ts contact limits match canonical quotas'
   );
 
@@ -155,9 +155,9 @@ async function runBillingTests() {
   );
 
   assert(
-    CONFIGURABLE_PLANS.starter.limits.ai_requests === 1000 &&
-    CONFIGURABLE_PLANS.growth.limits.ai_requests === 5000 &&
-    CONFIGURABLE_PLANS.pro.limits.ai_requests === 25000,
+    CONFIGURABLE_PLANS.starter.limits.ai_requests === 4000 &&
+    CONFIGURABLE_PLANS.growth.limits.ai_requests === 10000 &&
+    CONFIGURABLE_PLANS.pro.limits.ai_requests === 20000,
     'usageService ai_requests quotas match canonical tier limits'
   );
 
@@ -168,9 +168,9 @@ async function runBillingTests() {
 
   assert(normalizePlanId('STARTER') === 'starter', 'Case-insensitive normalization handles uppercase');
   assert(normalizePlanId(' growth ') === 'growth', 'Trimming whitespace normalization handles growth');
-  assert(normalizePlanId('enterprise') === 'pro', 'Legacy enterprise identifier normalizes safely to pro');
-  assert(normalizePlanId('free') === 'free', 'Free normalizes to free');
-  assert(normalizePlanId('unknown_tier_xyz') === 'free', 'Unknown tier safely defaults to free, never elevating privilege');
+  assert(normalizePlanId('enterprise') === 'trial', 'Unrecognized legacy enterprise identifier falls back to trial');
+  assert(normalizePlanId('free') === 'trial', 'Legacy free normalizes to trial');
+  assert(normalizePlanId('unknown_tier_xyz') === 'trial', 'Unknown tier safely defaults to trial');
 
   assert(isPaidPlan('starter') === true, 'Starter is classified as paid plan');
   assert(isPaidPlan('growth') === true, 'Growth is classified as paid plan');
@@ -191,9 +191,8 @@ async function runBillingTests() {
   const checkExceeded = await UsageService.checkEntitlement('test_user_free', 'ai_requests', 99999, null, 'free');
   assert(checkExceeded.allowed === false && checkExceeded.quotaExceeded, 'User exceeding quota is blocked by server-authoritative check');
 
-  // Test unlimited tier allowance
-  const checkUnlimited = await UsageService.checkEntitlement('test_user_pro', 'workflows', 1000, null, 'pro');
-  assert(checkUnlimited.allowed === true, 'Unlimited tier quota (-1) allows operations without limit');
+  const checkPro = await UsageService.checkEntitlement('test_user_pro', 'workflow_executions', 1, null, 'pro');
+  assert(checkPro.allowed && checkPro.planId === 'pro', 'Paid workspace uses its mapped usage plan');
 
   // -------------------------------------------------------------
   // Test 7: Checkout Route Plan Validation

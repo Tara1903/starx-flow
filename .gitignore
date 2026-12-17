@@ -74,3 +74,6 @@ mobile/keystore.properties
 mobile/release/
 *.apk
 *.aab
+
+# Competition submission outputs & large video assets
+competition-submission/

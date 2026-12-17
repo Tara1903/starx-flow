@@ -6,6 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
 
 private val DarkColorScheme = with(DarkStarXColors) {
     darkColorScheme(
@@ -50,25 +51,25 @@ private val DarkColorScheme = with(DarkStarXColors) {
 
 private val LightColorScheme = with(LightStarXColors) {
     lightColorScheme(
-        primary = LiquidEmerald.DayAction,
-        onPrimary = LiquidEmerald.PolarWhite,
-        primaryContainer = LiquidEmerald.CrystalMint,
-        onPrimaryContainer = LiquidEmerald.DarkJade,
-        secondary = LiquidEmerald.RoyalJade,
-        onSecondary = LiquidEmerald.PolarWhite,
+        primary = SpatialPalette.LightAction,
+        onPrimary = Color.White,
+        primaryContainer = SpatialPalette.LightSelectedSurface,
+        onPrimaryContainer = SpatialPalette.EmeraldDeep,
+        secondary = SpatialPalette.LightAction,
+        onSecondary = Color.White,
         secondaryContainer = secondaryBg,
-        onSecondaryContainer = LiquidEmerald.DarkJade,
-        tertiary = LiquidEmerald.DarkJade,
-        onTertiary = LiquidEmerald.PolarWhite,
-        tertiaryContainer = LiquidEmerald.FrostedSilver,
-        onTertiaryContainer = LiquidEmerald.DarkJade,
+        onSecondaryContainer = SpatialPalette.LightTextPrimary,
+        tertiary = SpatialPalette.EmeraldDeep,
+        onTertiary = Color.White,
+        tertiaryContainer = SpatialPalette.LightSurfaceSecondary,
+        onTertiaryContainer = SpatialPalette.LightTextPrimary,
         background = background,
         onBackground = textPrimary,
         surface = cardSurface,
         onSurface = textPrimary,
         surfaceVariant = recessedSurface,
         onSurfaceVariant = textSecondary,
-        surfaceTint = LiquidEmerald.DayAction,
+        surfaceTint = SpatialPalette.LightAction,
         surfaceDim = recessedSurface,
         surfaceBright = cardSurface,
         surfaceContainerLowest = cardSurface,
@@ -78,14 +79,14 @@ private val LightColorScheme = with(LightStarXColors) {
         surfaceContainerHighest = recessedSurface,
         outline = borderActive,
         outlineVariant = border,
-        inverseSurface = LiquidEmerald.DeepEmerald,
-        inverseOnSurface = LiquidEmerald.PolarWhite,
-        inversePrimary = LiquidEmerald.LiquidMint,
+        inverseSurface = SpatialPalette.DarkSurfacePrimary,
+        inverseOnSurface = SpatialPalette.DarkTextPrimary,
+        inversePrimary = SpatialPalette.EmeraldPrimary,
         error = errorInk,
-        onError = LiquidEmerald.PolarWhite,
-        errorContainer = LiquidEmerald.Error.copy(alpha = 0.12f),
+        onError = Color.White,
+        errorContainer = SpatialPalette.Error.copy(alpha = 0.12f),
         onErrorContainer = errorInk,
-        scrim = LiquidEmerald.ObsidianBlack,
+        scrim = scrim,
     )
 }
 

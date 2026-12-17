@@ -1,7 +1,27 @@
 import { create } from 'zustand';
 
-type Theme = 'dark' | 'light';
+export type Theme = 'dark' | 'light';
+export type ThemeMode = 'dark' | 'light' | 'system';
 export type AuthMode = 'login' | 'signup';
+
+const THEME_STORAGE_KEY = 'starx_theme';
+
+export function resolveEffectiveTheme(mode: ThemeMode): Theme {
+  if (mode === 'light' || mode === 'dark') return mode;
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }
+  return 'dark';
+}
+
+export function applyDocumentTheme(theme: Theme) {
+  if (typeof document === 'undefined') return;
+  if (theme === 'dark') {
+    document.documentElement.classList.add('dark');
+  } else {
+    document.documentElement.classList.remove('dark');
+  }
+}
 
 interface UIState {
   isSignupOpen: boolean;
@@ -10,6 +30,7 @@ interface UIState {
   isDemoOpen: boolean;
   isCommandCenterOpen: boolean;
   theme: Theme;
+  themeMode: ThemeMode;
   openSignup: () => void;
   openLogin: () => void;
   openFirstVisitPrompt: () => void;
@@ -24,15 +45,18 @@ interface UIState {
   toggleCommandCenter: () => void;
   toggleTheme: () => void;
   setTheme: (theme: Theme) => void;
+  setThemeMode: (mode: ThemeMode) => void;
+  initTheme: () => void;
 }
 
-export const useUIStore = create<UIState>((set) => ({
+export const useUIStore = create<UIState>((set, get) => ({
   isSignupOpen: false,
   authMode: 'signup',
   isFirstVisitPrompt: false,
   isDemoOpen: false,
   isCommandCenterOpen: false,
   theme: 'dark',
+  themeMode: 'dark',
   openSignup: () => set({ isSignupOpen: true, authMode: 'signup', isFirstVisitPrompt: false }),
   openLogin: () => set({ isSignupOpen: true, authMode: 'login', isFirstVisitPrompt: false }),
   openFirstVisitPrompt: () => set({ isSignupOpen: true, authMode: 'signup', isFirstVisitPrompt: true }),
@@ -46,23 +70,35 @@ export const useUIStore = create<UIState>((set) => ({
   closeCommandCenter: () => set({ isCommandCenterOpen: false }),
   toggleCommandCenter: () =>
     set((state) => ({ isCommandCenterOpen: !state.isCommandCenterOpen })),
-  toggleTheme: () =>
-    set((state) => {
-      const newTheme = state.theme === 'dark' ? 'light' : 'dark';
-      if (newTheme === 'dark') {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-      return { theme: newTheme };
-    }),
-  setTheme: (theme) =>
-    set(() => {
-      if (theme === 'dark') {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-      return { theme };
-    }),
+  toggleTheme: () => {
+    const next: Theme = get().theme === 'dark' ? 'light' : 'dark';
+    if (typeof window !== 'undefined') {
+      try { window.localStorage.setItem(THEME_STORAGE_KEY, next); } catch { /* ignore */ }
+    }
+    applyDocumentTheme(next);
+    set({ theme: next, themeMode: next });
+  },
+  setTheme: (theme) => {
+    if (typeof window !== 'undefined') {
+      try { window.localStorage.setItem(THEME_STORAGE_KEY, theme); } catch { /* ignore */ }
+    }
+    applyDocumentTheme(theme);
+    set({ theme, themeMode: theme });
+  },
+  setThemeMode: (mode) => {
+    const resolved = resolveEffectiveTheme(mode);
+    if (typeof window !== 'undefined') {
+      try { window.localStorage.setItem(THEME_STORAGE_KEY, mode); } catch { /* ignore */ }
+    }
+    applyDocumentTheme(resolved);
+    set({ theme: resolved, themeMode: mode });
+  },
+  initTheme: () => {
+    if (typeof window === 'undefined') return;
+    let stored: string | null = null;
+    try { stored = window.localStorage.getItem(THEME_STORAGE_KEY); } catch { /* ignore */ }
+    const mode: ThemeMode = stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'dark';
+    const resolved = resolveEffectiveTheme(mode);
+    set({ theme: resolved, themeMode: mode });
+  },
 }));

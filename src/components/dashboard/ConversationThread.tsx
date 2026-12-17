@@ -649,7 +649,7 @@ export function ConversationThread() {
                   )}
                 >
                   {msg.reply_to_external_id && (
-                    <div className="pl-2 border-l-2 border-action-hover/50 text-[11px] text-ink-secondary bg-black/20 rounded-r px-2 py-1">
+                    <div className="pl-2 border-l-2 border-action-hover/50 text-[11px] text-ink-secondary bg-raised rounded-r px-2 py-1">
                       <span className="block text-[10px] text-action-hover/80 font-mono">Replying to message</span>
                       <span className="line-clamp-1">{quotedTarget?.text || msg.reply_to_external_id}</span>
                     </div>
@@ -665,7 +665,7 @@ export function ConversationThread() {
                               <img
                                 src={resolvedUrl}
                                 alt={att.fileName || "WhatsApp image"}
-                                className="max-h-56 rounded-lg border border-white/10 object-cover"
+                                className="max-h-56 rounded-lg border border-divider object-cover"
                               />
                             </a>
                           );
@@ -677,7 +677,7 @@ export function ConversationThread() {
                         }
                         if (att.type === "video") {
                           return (
-                            <video key={idx} controls src={resolvedUrl} className="max-h-56 rounded-lg border border-white/10" />
+                            <video key={idx} controls src={resolvedUrl} className="max-h-56 rounded-lg border border-divider" />
                           );
                         }
                         if (att.type === "location") {
@@ -700,7 +700,7 @@ export function ConversationThread() {
                             href={resolvedUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-black/30 border border-white/10 text-ink hover:border-action-hover/40"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-raised border border-divider text-ink hover:border-action-hover/40"
                           >
                             <FileText className="w-3.5 h-3.5 text-action-hover" />
                             <span>{att.fileName || "Download attachment"}</span>
@@ -793,7 +793,7 @@ export function ConversationThread() {
                 type="button"
                 onClick={() => setReplyingTo(null)}
                 aria-label="Cancel reply"
-                className="text-ink-muted hover:text-white cursor-pointer"
+                className="text-ink-muted hover:text-ink cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

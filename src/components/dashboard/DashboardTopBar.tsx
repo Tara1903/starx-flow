@@ -24,10 +24,13 @@ import {
   ShoppingBag,
   BookOpen,
   ShieldCheck,
+  Sun,
+  Moon,
+  Monitor,
 } from "lucide-react";
 import { useDashboardStore, type DashboardSection } from "../../store/dashboardStore";
 import { useAuthStore } from "../../store/authStore";
-import { useUIStore } from "../../store/uiStore";
+import { useUIStore, type ThemeMode } from "../../store/uiStore";
 import { useRouter } from "next/navigation";
 import { CONSOLE_BTN_PRIMARY, CONSOLE_BTN_SECONDARY } from "../../lib/consoleSurface";
 import { cn } from "../../lib/utils";
@@ -141,7 +144,17 @@ export function DashboardTopBar({ onNewWorkflowClick }: DashboardTopBarProps) {
 
   const logout = useAuthStore((s) => s.logout);
   const openCommandCenter = useUIStore((s) => s.openCommandCenter);
+  const themeMode = useUIStore((s) => s.themeMode);
+  const setThemeMode = useUIStore((s) => s.setThemeMode);
   const router = useRouter();
+
+  const cycleThemeMode = () => {
+    const order: ThemeMode[] = ["dark", "light", "system"];
+    const next = order[(order.indexOf(themeMode) + 1) % order.length];
+    setThemeMode(next);
+  };
+  const ThemeIcon = themeMode === "light" ? Sun : themeMode === "system" ? Monitor : Moon;
+  const themeLabel = themeMode === "light" ? "Light appearance" : themeMode === "system" ? "System appearance" : "Dark appearance";
 
   const handleLogout = () => {
     logout();
@@ -158,7 +171,7 @@ export function DashboardTopBar({ onNewWorkflowClick }: DashboardTopBarProps) {
   });
 
   return (
-    <header className="flex items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 h-16 select-none">
+    <header className="flex items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 h-14 select-none">
       {/* Title & single-line context */}
       <AnimatePresence mode="wait">
         <motion.div
@@ -254,6 +267,17 @@ export function DashboardTopBar({ onNewWorkflowClick }: DashboardTopBarProps) {
             <span className="hidden sm:inline">Train receptionist</span>
           </button>
         )}
+
+        <button
+          type="button"
+          onClick={cycleThemeMode}
+          className="inline-flex items-center justify-center w-9 h-8 rounded-lg bg-surface hover:bg-raised border border-divider text-ink-secondary hover:text-ink transition-colors duration-150 cursor-pointer"
+          title={`Appearance: ${themeLabel} (click to switch)`}
+          aria-label={`Switch appearance mode (${themeLabel})`}
+          data-testid="workspace-theme-toggle"
+        >
+          <ThemeIcon className="w-3.5 h-3.5" strokeWidth={1.65} />
+        </button>
 
         <button
           type="button"

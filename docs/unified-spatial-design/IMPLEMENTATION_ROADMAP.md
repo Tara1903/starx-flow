@@ -1,0 +1,10 @@
+# Implementation Roadmap
+
+- **Phase 0 (Done):** Repository inspection, branch creation (`feat/unified-spatial-design-system` @ `cfac205`), and persistent planning docs.
+- **Phase 1:** Design Foundation — Neutral graphite dark & light palette in `liquid-emerald.css`, pre-hydration FOUC-free `light`/`dark`/`system` theme initializer in `layout.tsx` & `uiStore.ts`, workspace typography/surface tokens, and shared `GlassCard`/`consoleSurface` refinements.
+- **Phase 2:** Adaptive Optical Navigation 2.0 — Remove desktop dropdowns/chevrons/mega menus (`Product`, `Solutions`, `Integrations`, `Pricing`, `Company` + `/company` hub), refine optical refraction translucency & `light`/`dark` legibility, and upgrade 5-slot mobile bottom dock + `More` sheet.
+- **Phase 3–4:** Workspace Shell & Shared Primitives — Modernize `DashboardLayout`, `DashboardSidebar`, `ConsoleSidebar`, `DashboardTopBar` (theme switcher + workspace header + search trigger), `EmptyState`, `ErrorState`, `ResponsiveDataTable`, `GlassModal`, `GlassSheet`, `GlassInput`, `GlassButton`.
+- **Phase 5–6:** Core & Remaining Modules — Refine `OverviewSection`, `ConversationsSection`, `AgentsSection`, `AIPlaygroundSection`, `KnowledgeSection`, `ChannelsSection`, `CrmSection`, `CalendarSection`, `WorkflowsSection`, `WorkflowEditor`, `OrdersSection`, `TasksSection`, `AnalyticsSection`, `SettingsSection`, `TeamSection`, `BillingMarketplacePanel`, `SignupModal` (auth), and `AdminLayout`/`AdminSidebar`.
+- **Phase 7:** KMP Native Mobile — Update `Color.kt`, `Theme.kt`, `Components.kt`, and screens to neutral graphite dark + clean light + semantic emerald; verify via Gradle build/tests.
+- **Phase 8–9:** Regenerate authentic captures into `public/motion-v3/` & `public/prototype-v2/` from real upgraded UI, upgrade Command Centre / Product Lab / Configurator / Industry Theatre / Mobile Showcase proportions, verify short-laptop & mobile compositions.
+- **Phase 10–12:** Full static, security, SEO, integrity, responsive matrix, accessibility, performance, and visual gate audit + evidence walkthroughs; leave local preview running for founder approval.

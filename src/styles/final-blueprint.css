@@ -1335,8 +1335,8 @@ html:has(.bp-home) body {
     display: none;
   }
   .bp-hero-strip { margin-top: 9px; }
-  .bp-hero-strip-pills { display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; padding: 3px 3px 5px; }
-  .bp-hero-strip-pill { flex: none; min-height: 37px; padding-inline: 7px; font-size: 10px; }
+  .bp-hero-strip-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+  .bp-hero-strip-pill { flex: 0 1 auto; min-height: 32px; padding-inline: 8px; font-size: 10.5px; }
   .bp-hero-strip-caption { display: none; }
   .bp-brain-cta-wrap { flex-direction: row; flex-wrap: wrap; gap: 6px; }
   .bp-brain-cta { padding-inline: 15px; font-size: 11px; }

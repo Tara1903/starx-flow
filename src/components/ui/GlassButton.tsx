@@ -70,15 +70,15 @@ export const GlassButton = forwardRef<HTMLButtonElement, GlassButtonProps>(
       primary:
         "bg-action text-on-action font-bold border border-action-hover/35 shadow-[0_6px_18px_var(--button-shadow)] enabled:hover:bg-action-hover focus-visible:bg-action-hover enabled:hover:border-selected focus-visible:border-selected",
       secondary:
-        "bg-canvas-alt/80 backdrop-blur-md border border-white/15 text-zinc-100 shadow-[0_6px_20px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.08)] enabled:hover:bg-emerald-400 focus-visible:bg-emerald-400 enabled:hover:text-on-action focus-visible:text-on-action enabled:hover:border-emerald-300 focus-visible:border-emerald-300 enabled:hover:shadow-[0_6px_16px_rgba(0,0,0,0.26)] focus-visible:shadow-[0_6px_16px_rgba(0,0,0,0.26)]",
+        "bg-surface border border-control-border text-ink shadow-[var(--sx-surface-shadow)] enabled:hover:bg-raised focus-visible:bg-raised enabled:hover:border-selected focus-visible:border-selected",
       outline:
-        "bg-transparent border border-emerald-400/55 text-emerald-300 enabled:hover:bg-emerald-400 focus-visible:bg-emerald-400 enabled:hover:text-on-action focus-visible:text-on-action enabled:hover:border-emerald-300 focus-visible:border-emerald-300 enabled:hover:shadow-none focus-visible:shadow-none",
+        "bg-transparent border border-action/55 text-selected enabled:hover:bg-action focus-visible:bg-action enabled:hover:text-on-action focus-visible:text-on-action enabled:hover:border-selected focus-visible:border-selected enabled:hover:shadow-none focus-visible:shadow-none",
       white:
-        "bg-white border border-white text-on-action font-bold shadow-[0_6px_22px_rgba(255,255,255,0.12)] enabled:hover:bg-canvas-alt focus-visible:bg-canvas-alt enabled:hover:text-white focus-visible:text-white enabled:hover:border-emerald-400/80 focus-visible:border-emerald-400/80 enabled:hover:shadow-[0_6px_18px_rgba(0,0,0,0.42)] focus-visible:shadow-[0_6px_18px_rgba(0,0,0,0.42)]",
+        "bg-surface border border-divider-strong text-ink font-bold shadow-[var(--sx-surface-shadow)] enabled:hover:bg-raised focus-visible:bg-raised enabled:hover:border-action focus-visible:border-action",
       ghost:
-        "bg-transparent text-zinc-300 border border-transparent enabled:hover:text-white focus-visible:text-white enabled:hover:bg-white/[0.08] focus-visible:bg-white/[0.08] enabled:hover:border-emerald-400/35 focus-visible:border-emerald-400/35",
+        "bg-transparent text-ink-secondary border border-transparent enabled:hover:text-ink focus-visible:text-ink enabled:hover:bg-raised focus-visible:bg-raised enabled:hover:border-divider focus-visible:border-divider",
       focus:
-        "bg-emerald-500/14 backdrop-blur-md text-emerald-300 border border-emerald-500/40 shadow-[0_6px_16px_rgba(0,0,0,0.28)] enabled:hover:bg-emerald-400 focus-visible:bg-emerald-400 enabled:hover:text-on-action focus-visible:text-on-action enabled:hover:border-emerald-300 focus-visible:border-emerald-300 enabled:hover:shadow-none focus-visible:shadow-none",
+        "bg-selected-surface text-selected border border-action/40 enabled:hover:bg-action focus-visible:bg-action enabled:hover:text-on-action focus-visible:text-on-action enabled:hover:border-selected focus-visible:border-selected enabled:hover:shadow-none focus-visible:shadow-none",
       danger:
         "bg-state-error/15 border border-state-error-ink text-state-error-ink enabled:hover:bg-state-error focus-visible:bg-state-error enabled:hover:text-on-action focus-visible:text-on-action enabled:hover:border-state-error-ink focus-visible:border-state-error-ink enabled:hover:shadow-none focus-visible:shadow-none",
     };

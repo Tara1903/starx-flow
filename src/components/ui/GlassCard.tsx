@@ -32,7 +32,7 @@ export const GlassCard = forwardRef<HTMLDivElement, GlassCardProps>(
       hover = false,
       glow = false,
       sheen = false,
-      spotlight,
+      spotlight = false,
       hoverTilt = false,
       padding = "md",
       className,
@@ -46,8 +46,8 @@ export const GlassCard = forwardRef<HTMLDivElement, GlassCardProps>(
   ) => {
     const prefersReduced = useReducedMotion();
     const isHoverable = hover || hoverable;
-    const enableSpotlight = spotlight ?? isHoverable;
-    const enableTilt = (hoverTilt || isHoverable) && !prefersReduced;
+    const enableSpotlight = Boolean(spotlight);
+    const enableTilt = Boolean(hoverTilt) && !prefersReduced;
 
     // 3D Gyroscopic Tilt Physics
     const mouseX = useMotionValue(0);
