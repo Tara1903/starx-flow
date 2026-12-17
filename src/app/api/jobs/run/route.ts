@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
         workerPrefix: 'manual-admin',
         organizationId: auth.session.organizationId,
       }),
-      drainSxieBackgroundWork(parsed.data.batchSize),
+      drainSxieBackgroundWork(parsed.data.batchSize, auth.session.organizationId),
     ]);
 
     return NextResponse.json({ ...result, sxieBackground }, { status: 200 });

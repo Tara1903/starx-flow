@@ -16,10 +16,21 @@ export interface ClaimedOutboxEvent extends WorkspaceEventRecord {
   leaseExpiresAt: string;
 }
 
+export class OutboxStorageError extends Error {
+  constructor() {
+    super('Durable outbox storage could not confirm the operation.');
+    this.name = 'OutboxStorageError';
+  }
+}
+
+function allowMemoryFixture() {
+  return !isSupabaseAdminConfigured && process.env.NODE_ENV === 'test';
+}
+
 /**
  * Generalized Transactional Event Outbox & Dead-Letter Replay Manager backed by
  * `workspace_event_outbox` RPCs (`sxie_enqueue_event`, `sxie_claim_events`, `sxie_settle_event`,
- * `sxie_cancel_outbox_event`) with in-memory concurrency fallback for unit/offline execution.
+ * `sxie_cancel_outbox_event`). In-memory behavior is available only to isolated tests.
  */
 export class EventOutboxService {
   private static memoryEvents = new Map<string, ClaimedOutboxEvent[]>();
@@ -38,15 +49,11 @@ export class EventOutboxService {
 
   static async enqueue(input: OutboxEnqueueInput): Promise<{ eventId: string; deduplicated: boolean }> {
     const payloadVersion = input.payloadVersion ?? 1;
-    const stableSig = JSON.stringify({
-      eventType: input.eventType,
-      payloadVersion,
-      payload: input.payload,
-    });
-
-    if (isSupabaseAdminConfigured) {
+    if (!allowMemoryFixture()) {
+      if (!isSupabaseAdminConfigured) throw new OutboxStorageError();
+      let result;
       try {
-        const { data, error } = await supabaseAdmin.rpc('sxie_enqueue_event', {
+        result = await supabaseAdmin.rpc('sxie_enqueue_event', {
           p_organization_id: input.organizationId,
           p_event_type: input.eventType,
           p_key: input.idempotencyKey,
@@ -54,18 +61,18 @@ export class EventOutboxService {
           p_payload: input.payload,
           p_payload_version: payloadVersion,
         });
-        if (!error && typeof data === 'string') {
-          return { eventId: data, deduplicated: false };
-        }
-        if (error?.code === '23505') {
-          throw new Error('Outbox event key already assigned to different content');
-        }
-      } catch (err) {
-        if (err instanceof Error && err.message.includes('different content')) throw err;
-        // Fallback to local buffer in unit/offline execution
+      } catch {
+        throw new OutboxStorageError();
       }
+      if (!result.error && typeof result.data === 'string' && result.data) {
+        return { eventId: result.data, deduplicated: false };
+      }
+      if (result.error?.code === '23505') throw new Error('Outbox event key already assigned to different content');
+      if (result.error?.code === '22023') throw new Error('Invalid outbox event');
+      throw new OutboxStorageError();
     }
 
+    const stableSig = JSON.stringify({ eventType: input.eventType, payloadVersion, payload: input.payload });
     const list = this.memoryEvents.get(input.organizationId) || [];
     const existing = list.find((e) => e.idempotencyKey === input.idempotencyKey);
     if (existing) {
@@ -114,7 +121,8 @@ export class EventOutboxService {
     const limit = Math.min(50, Math.max(1, input.limit ?? 10));
     const leaseSeconds = Math.min(300, Math.max(5, input.leaseSeconds ?? 60));
 
-    if (isSupabaseAdminConfigured) {
+    if (!allowMemoryFixture()) {
+      if (!isSupabaseAdminConfigured) throw new OutboxStorageError();
       try {
         const { data, error } = await supabaseAdmin.rpc('sxie_claim_events', {
           p_organization_id: input.organizationId,
@@ -143,8 +151,9 @@ export class EventOutboxService {
           }));
         }
       } catch {
-        // Offline / local fallback
+        throw new OutboxStorageError();
       }
+      throw new OutboxStorageError();
     }
 
     const nowMs = input.nowMs ?? Date.now();
@@ -184,7 +193,8 @@ export class EventOutboxService {
     errorReason?: string;
     nowMs?: number;
   }): Promise<WorkspaceEventRecord['status'] | null> {
-    if (isSupabaseAdminConfigured) {
+    if (!allowMemoryFixture()) {
+      if (!isSupabaseAdminConfigured) throw new OutboxStorageError();
       try {
         const { data, error } = await supabaseAdmin.rpc('sxie_settle_event', {
           p_organization_id: input.organizationId,
@@ -194,8 +204,9 @@ export class EventOutboxService {
         });
         if (!error) return (data as WorkspaceEventRecord['status']) ?? null;
       } catch {
-        // Offline fallback
+        throw new OutboxStorageError();
       }
+      throw new OutboxStorageError();
     }
 
     const nowMs = input.nowMs ?? Date.now();
@@ -233,7 +244,8 @@ export class EventOutboxService {
     eventId: string;
     reason?: string;
   }): Promise<{ ok: boolean; status?: string; error?: string }> {
-    if (isSupabaseAdminConfigured) {
+    if (!allowMemoryFixture()) {
+      if (!isSupabaseAdminConfigured) throw new OutboxStorageError();
       try {
         const { data, error } = await supabaseAdmin.rpc('sxie_cancel_outbox_event', {
           p_organization_id: input.organizationId,
@@ -244,10 +256,13 @@ export class EventOutboxService {
         if (!error && data) {
           return { ok: true, status: String((data as { status?: string }).status ?? 'cancelled') };
         }
-        if (error) return { ok: false, error: error.message };
+        if (error && ['22023', '42501', 'P0002', '55000'].includes(error.code)) {
+          return { ok: false, error: 'Outbox event cannot be cancelled.' };
+        }
       } catch {
-        // Offline fallback
+        throw new OutboxStorageError();
       }
+      throw new OutboxStorageError();
     }
 
     const list = this.memoryEvents.get(input.organizationId) || [];
@@ -267,6 +282,23 @@ export class EventOutboxService {
     eventId: string;
     nowMs?: number;
   }): Promise<{ ok: boolean; status?: string; error?: string }> {
+    if (!allowMemoryFixture()) {
+      if (!isSupabaseAdminConfigured) throw new OutboxStorageError();
+      try {
+        const { data, error } = await supabaseAdmin.from('workspace_event_outbox')
+          .update({
+            status: 'pending', attempts: 0, dead_letter_reason: null, next_attempt_at: new Date().toISOString(),
+            lease_token: null, lease_expires_at: null,
+          })
+          .eq('organization_id', input.organizationId).eq('id', input.eventId)
+          .eq('status', 'dead_letter').neq('event_type', 'knowledge.published')
+          .select('status').maybeSingle();
+        if (!error) return data ? { ok: true, status: data.status } : { ok: false, error: 'Dead-letter event not found' };
+      } catch {
+        throw new OutboxStorageError();
+      }
+      throw new OutboxStorageError();
+    }
     const list = this.memoryEvents.get(input.organizationId) || [];
     const ev = list.find((e) => e.id === input.eventId);
     if (!ev) return { ok: false, error: 'Dead-letter event not found' };

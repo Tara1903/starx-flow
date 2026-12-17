@@ -4,7 +4,8 @@ import { BusinessProfileService, BusinessReceptionistProfile } from '../ai/busin
 import { DocumentParser } from '../rag/documentParser';
 import { resolveTaskWorkspace } from '../tasks/taskWorkspace';
 import { queueAndroidAlert } from '../mobile/androidPushDelivery';
-import { EventOutboxService } from '../sxie/events/eventOutbox';
+import { EventOutboxService, OutboxStorageError } from '../sxie/events/eventOutbox';
+import { recordTelemetrySpan } from '../sxie/observability/tracer';
 
 export interface WorkflowStepNode {
   id: string;
@@ -30,6 +31,7 @@ export interface WorkflowEvaluationOutcome {
   matchedWorkflowNames: string[];
   promptDirectives: string[];
   executedActions: Array<{ workflowId: string; action: string; detail: string }>;
+  failedActions?: Array<{ workflowId: string; action: string; detail: string }>;
   shouldNotifyHuman: boolean;
   aiTone?: string;
 }
@@ -115,7 +117,7 @@ export class WorkflowExecutionEngine {
 
       const scopeFilter =
         orgId && isValidUuid(input.userId) && orgId !== input.userId
-          ? `organization_id.eq.${orgId},user_id.eq.${input.userId}`
+          ? `organization_id.eq.${orgId},and(user_id.eq.${input.userId},organization_id.is.null)`
           : orgId
             ? `organization_id.eq.${orgId},user_id.eq.${orgId}`
             : `user_id.eq.${input.userId}`;
@@ -156,6 +158,7 @@ export class WorkflowExecutionEngine {
       };
 
       for (const wf of matchingByChannel as any[]) {
+        let enqueueFailure: string | undefined;
         const rawSteps: WorkflowStepNode[] = Array.isArray(wf.config?.steps) ? wf.config.steps : [];
         const conditionSteps = rawSteps.filter((s) => s.type === 'condition');
         const allConditionsPass = conditionSteps.every((cond) =>
@@ -300,9 +303,11 @@ export class WorkflowExecutionEngine {
               }
             }
           } else if (act.nodeType === 'delay' || act.nodeType === 'schedule_followup') {
-            if (isValidUuid(orgId)) {
-              await EventOutboxService.enqueue({
-                organizationId: orgId,
+            const started = performance.now();
+            try {
+              if (!isValidUuid(verifiedOrgId)) throw new Error('Workflow workspace membership is required.');
+              const { eventId } = await EventOutboxService.enqueue({
+                organizationId: verifiedOrgId,
                 eventType: 'workflow.step',
                 idempotencyKey: `wf:${wf.id}:step:${act.id}:${input.conversationId || input.leadId || 'anon'}`,
                 correlationId: input.conversationId || wf.id,
@@ -322,16 +327,35 @@ export class WorkflowExecutionEngine {
                 action: act.nodeType,
                 detail: 'Enqueued durably in workspace_event_outbox',
               });
+              recordTelemetrySpan({
+                correlationId: input.conversationId || wf.id, organizationId: verifiedOrgId,
+                stage: 'workflow.schedule', status: 'ok', durationMs: performance.now() - started,
+                detail: { eventId },
+              });
+            } catch (error) {
+              enqueueFailure = error instanceof OutboxStorageError
+                ? 'Durable follow-up enqueue could not be confirmed.'
+                : 'Follow-up enqueue was rejected.';
+              (outcome.failedActions ??= []).push({ workflowId: wf.id, action: act.nodeType, detail: enqueueFailure });
+              if (isValidUuid(verifiedOrgId)) {
+                recordTelemetrySpan({
+                  correlationId: input.conversationId || wf.id, organizationId: verifiedOrgId,
+                  stage: 'workflow.schedule', status: 'error', durationMs: performance.now() - started,
+                  detail: { reason: enqueueFailure },
+                });
+              }
             }
           }
         }
 
         // Persist workflow execution telemetry & stats non-blockingly
         if (isValidUuid(wf.id)) {
-          try {
-            await supabaseAdmin.rpc('increment_workflow_stats', { wf_id: wf.id, hours: 0.1 });
-          } catch {
-            // Non-blocking stats counter
+          if (!enqueueFailure) {
+            try {
+              await supabaseAdmin.rpc('increment_workflow_stats', { wf_id: wf.id, hours: 0.1 });
+            } catch {
+              // Non-blocking stats counter
+            }
           }
 
           if (isValidUuid(orgId)) {
@@ -339,7 +363,8 @@ export class WorkflowExecutionEngine {
               organization_id: orgId,
               workflow_id: wf.id,
               trigger_event: `${input.channel}:${wf.trigger || 'inbound_message'}`,
-              status: 'completed',
+              status: enqueueFailure ? 'failed' : 'completed',
+              error_message: enqueueFailure ?? null,
               context: {
                 conversationId: input.conversationId || null,
                 leadId: input.leadId || null,

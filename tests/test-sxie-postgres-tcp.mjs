@@ -236,6 +236,10 @@ try {
   console.log('PASS: outbox follow-up transaction creates one scoped task and commits the receipt together.');
 
   let effects = 0;
+  let enqueueMode = 'healthy';
+  const workflow = '88888888-8888-4888-8888-888888888888';
+  const conversationKey = '99999999-9999-4999-8999-999999999999';
+  const workflowStatuses = [];
   const api = createServer(async (req, response) => {
     const url = new URL(req.url, 'http://127.0.0.1');
     const reply = (body, status = 200) => {
@@ -253,10 +257,75 @@ try {
         const chunks = [];
         for await (const chunk of req) chunks.push(chunk);
         const item = JSON.parse(Buffer.concat(chunks).toString());
+        if (url.pathname.endsWith('/sxie_enqueue_event')) {
+          assert.equal(item.p_organization_id, org);
+          const args = [item.p_organization_id, item.p_event_type, item.p_key,
+            item.p_correlation_id, JSON.stringify(item.p_payload), item.p_payload_version];
+          const sql = 'SELECT sxie_enqueue_event($1,$2,$3,$4,$5,$6)';
+          if (enqueueMode === 'outage') {
+            reply({ code: '57P01', message: 'Synthetic storage unavailable' }, 503);
+          } else if (enqueueMode === 'rollback' || enqueueMode === 'backend-loss') {
+            const client = await db.connect();
+            try {
+              await client.query('BEGIN');
+              await value(client, sql, args);
+              if (enqueueMode === 'backend-loss') {
+                const lost = once(client, 'error');
+                const pid = await value(client, 'SELECT pg_backend_pid()');
+                assert.equal(await value(c, 'SELECT pg_terminate_backend($1)', [pid]), true);
+                const [error] = await lost;
+                assert.equal(error.code, '57P01');
+              } else {
+                await client.query('ROLLBACK');
+              }
+            } finally {
+              client.release(true);
+            }
+            reply({ code: '40001', message: 'Synthetic write rolled back' }, 503);
+          } else {
+            const id = await value(db, sql, args);
+            if (enqueueMode === 'lost-receipt') req.socket.destroy();
+            else reply(id);
+          }
+          return;
+        }
+        if (url.pathname.endsWith('/increment_workflow_stats')) {
+          assert.equal(item.wf_id, workflow);
+          reply(null);
+          return;
+        }
         assert.equal(url.pathname, '/rest/v1/rpc/sxie_claim_action_approval');
         assert.equal(item.p_org, org);
         reply(await value(db, 'SELECT sxie_claim_action_approval($1,$2,$3,$4,$5,$6)',
           [item.p_org, item.p_action, item.p_plan, item.p_reviewer, item.p_decision, item.p_expected_payload]));
+        return;
+      }
+      if (url.pathname === '/rest/v1/organizations') {
+        reply([{ id: org, name: 'Synthetic Studio' }]);
+        return;
+      }
+      if (url.pathname === '/rest/v1/organization_members') {
+        assert.equal(url.searchParams.get('organization_id'), 'eq.' + org);
+        reply([{ user_id: actor }]);
+        return;
+      }
+      if (url.pathname === '/rest/v1/workflows') {
+        assert.match(url.searchParams.get('or'), new RegExp(org));
+        reply([{ id: workflow, name: 'Synthetic follow-up', channel: 'web',
+          config: { steps: [{ id: 'task', type: 'action', nodeType: 'schedule_followup', properties: { title: 'Fixture follow-up' } }] } }]);
+        return;
+      }
+      if (url.pathname === '/rest/v1/business_receptionist_profiles' || url.pathname === '/rest/v1/profiles') {
+        reply([]);
+        return;
+      }
+      if (url.pathname === '/rest/v1/workflow_executions') {
+        const chunks = [];
+        for await (const chunk of req) chunks.push(chunk);
+        const item = JSON.parse(Buffer.concat(chunks).toString());
+        assert.equal(item.organization_id, org);
+        workflowStatuses.push(item.status);
+        reply(null, 201);
         return;
       }
       if (['subscriptions', 'subscription_addons', 'entitlement_overrides'].some(table => url.pathname === '/rest/v1/' + table)) {
@@ -321,12 +390,12 @@ try {
     "requireHumanApproval: pending, customExecutor: effect,",
     '}); console.log(JSON.stringify({ allowed:result.allowed, duplicate:result.deduplicated, code:result.code, id:result.record?.id, status:result.record?.status }));',
   ].join('\n');
-  const invoke = async (title, options = {}) => {
-    const processFixture = spawn(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', invokeSource], {
+  const runChild = async (source, env) => {
+    const processFixture = spawn(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', source], {
       windowsHide: true,
       env: { ...process.env, SUPABASE_URL: endpoint, NEXT_PUBLIC_SUPABASE_URL: endpoint,
         SUPABASE_SERVICE_ROLE_KEY: 'synthetic-tcp-fixture-service',
-        SXIE_LOCAL_ORG: org, SXIE_LOCAL_ACTOR: actor, SXIE_TASK_TITLE: title, ...options },
+        SXIE_LOCAL_ORG: org, SXIE_LOCAL_ACTOR: actor, ...env },
     });
     let output = '';
     let errors = '';
@@ -336,7 +405,60 @@ try {
     assert.equal(status, 0, errors);
     return JSON.parse(output);
   };
+  const invoke = (title, options = {}) => runChild(invokeSource, { SXIE_TASK_TITLE: title, ...options });
+  const outboxSource = [
+    "import { EventOutboxService } from './src/lib/sxie/events/eventOutbox.ts';",
+    'const organizationId = process.env.SXIE_LOCAL_ORG;',
+    'const idempotencyKey = process.env.SXIE_OUTBOX_KEY;',
+    'try {',
+    "  const event = await EventOutboxService.enqueue({ organizationId, idempotencyKey, eventType: 'fixture.outage', correlationId: 'fixture-outage', payload: { title: process.env.SXIE_OUTBOX_TITLE } });",
+    '  console.log(JSON.stringify({ eventId: event.eventId, memoryRows: EventOutboxService.listMemoryEvents(organizationId).length }));',
+    '} catch (error) {',
+    '  console.log(JSON.stringify({ error: error.name, message: error.message, memoryRows: EventOutboxService.listMemoryEvents(organizationId).length }));',
+    '}',
+  ].join('\n');
+  const enqueueChild = (key, title = 'Fixture') => runChild(outboxSource, { SXIE_OUTBOX_KEY: key, SXIE_OUTBOX_TITLE: title });
+  const rowCount = key => value(db, 'SELECT count(*) FROM workspace_event_outbox WHERE organization_id=$1 AND idempotency_key=$2', [org, key]);
+  const workflowSource = [
+    "import { WorkflowExecutionEngine } from './src/lib/workflows/workflowExecutionEngine.ts';",
+    "const result = await WorkflowExecutionEngine.evaluateInbound({ userId: process.env.SXIE_LOCAL_ACTOR, organizationId: process.env.SXIE_LOCAL_ORG, channel: 'Web', messageText: 'Synthetic message', conversationId: process.env.SXIE_CONVERSATION });",
+    'console.log(JSON.stringify({ executed: result.executedActions.length, failed: result.failedActions?.length ?? 0 }));',
+  ].join('\n');
   try {
+    for (const mode of ['outage', 'rollback', 'backend-loss']) {
+      enqueueMode = mode;
+      assert.deepEqual(await enqueueChild(mode), {
+        error: 'OutboxStorageError', message: 'Durable outbox storage could not confirm the operation.', memoryRows: 0,
+      });
+      assert.equal(await rowCount(mode), '0');
+    }
+    enqueueMode = 'outage';
+    assert.deepEqual(await runChild(workflowSource, { SXIE_CONVERSATION: conversationKey }), { executed: 0, failed: 1 });
+    assert.deepEqual(workflowStatuses, ['failed']);
+    assert.equal(await rowCount(`wf:${workflow}:step:task:${conversationKey}`), '0');
+
+    enqueueMode = 'lost-receipt';
+    const lost = await enqueueChild('ambiguous-commit');
+    assert.equal(lost.error, 'OutboxStorageError');
+    assert.equal(lost.memoryRows, 0);
+    assert.equal(await rowCount('ambiguous-commit'), '1');
+    enqueueMode = 'healthy';
+    const retries = await Promise.all([enqueueChild('ambiguous-commit'), enqueueChild('ambiguous-commit')]);
+    assert.ok(retries[0].eventId);
+    assert.equal(retries[0].eventId, retries[1].eventId);
+    assert.equal(await rowCount('ambiguous-commit'), '1');
+    assert.match((await enqueueChild('ambiguous-commit', 'Changed payload')).message, /different content/);
+    const claimedAfterRestart = await Promise.all([claim(b, org, 'fixture.outage'), claim(c, org, 'fixture.outage')]);
+    const durableClaims = claimedAfterRestart.flatMap(recovery => recovery.rows);
+    assert.equal(durableClaims.length, 1);
+    assert.equal(durableClaims[0].id, retries[0].eventId);
+    assert.equal(await settle(b, org, durableClaims[0], true), 'completed');
+    assert.equal((await claim(c, org, 'fixture.outage')).rows.length, 0);
+    assert.deepEqual(await runChild(workflowSource, { SXIE_CONVERSATION: conversationKey }), { executed: 1, failed: 0 });
+    assert.deepEqual(workflowStatuses, ['failed', 'completed']);
+    assert.equal(await rowCount(`wf:${workflow}:step:task:${conversationKey}`), '1');
+    console.log('PASS: configured outage and rollback fail closed, fresh producers recover the same committed ID, one worker claims, and workflow audit reflects failure and recovery.');
+
     const results = await Promise.all([invoke('Synthetic request'), invoke('Synthetic request')]);
     assert.equal(results.filter(result => result.duplicate === false && result.allowed).length, 1);
     assert.equal(results.filter(result => result.duplicate === true).length, 1);

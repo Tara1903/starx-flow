@@ -4,7 +4,7 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { parseJsonBody, resolveCorrelationId, sxieError, sxieJson } from '@/lib/sxie/http/apiContract';
-import { EventOutboxService } from '@/lib/sxie/events/eventOutbox';
+import { EventOutboxService, OutboxStorageError } from '@/lib/sxie/events/eventOutbox';
 import { knowledgePublicationError, replayKnowledgePublication } from '@/lib/sxie/knowledge/publication';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 
@@ -46,64 +46,45 @@ export async function POST(req: NextRequest) {
   });
   if (!entitlement.allowed) return entitlement.response;
 
-  if (body.data.action === 'cancel') {
-    const res = await EventOutboxService.cancelEvent({
+  const { action, eventId, requestId, reason } = body.data;
+  try {
+    if (action === 'cancel') {
+      const res = await EventOutboxService.cancelEvent({
+        organizationId, actorUserId: user.id, eventId, reason,
+      });
+      if (!res.ok) {
+        return sxieError(409, 'EVENT_CANCEL_CONFLICT', res.error || 'Could not cancel outbox event.', correlationId);
+      }
+      return sxieJson({ success: true, eventId, status: res.status }, { correlationId });
+    }
+
+    if (!isSupabaseAdminConfigured) throw new OutboxStorageError();
+    const { data: event, error } = await supabaseAdmin.from('workspace_event_outbox')
+      .select('event_type').eq('organization_id', organizationId).eq('id', eventId).maybeSingle();
+    if (error) throw new OutboxStorageError();
+    if (!event) return sxieError(404, 'EVENT_NOT_FOUND', 'Dead-letter event not found.', correlationId);
+
+    if (event.event_type === 'knowledge.published') {
+      try {
+        const receipt = await replayKnowledgePublication({
+          organizationId, userId: user.id, correlationId, eventId, requestId,
+        });
+        return sxieJson({ success: true, ...receipt }, { correlationId });
+      } catch (err) {
+        return knowledgePublicationError(err, correlationId);
+      }
+    }
+
+    const result = await EventOutboxService.replayDeadLetterEvent({
       organizationId,
       actorUserId: user.id,
-      eventId: body.data.eventId,
-      reason: body.data.reason,
+      eventId,
     });
-    if (!res.ok) {
-      return sxieError(409, 'EVENT_CANCEL_CONFLICT', res.error || 'Could not cancel outbox event.', correlationId);
+    if (!result.ok) {
+      return sxieError(404, 'EVENT_NOT_FOUND', result.error || 'Dead-letter event not found.', correlationId);
     }
-    return sxieJson({ success: true, eventId: body.data.eventId, status: res.status }, { correlationId });
+    return sxieJson({ success: true, eventId, status: result.status }, { correlationId });
+  } catch {
+    return sxieError(503, 'OUTBOX_STORAGE_UNAVAILABLE', 'Could not confirm the durable outbox operation.', correlationId);
   }
-
-  if (body.data.eventType === 'knowledge.published' && isSupabaseAdminConfigured) {
-    try {
-      const receipt = await replayKnowledgePublication({
-        organizationId,
-        userId: user.id,
-        correlationId,
-        eventId: body.data.eventId,
-        requestId: body.data.requestId,
-      });
-      return sxieJson({ success: true, ...receipt }, { correlationId });
-    } catch (err) {
-      return knowledgePublicationError(err, correlationId);
-    }
-  }
-
-  if (isSupabaseAdminConfigured) {
-    try {
-      const { data, error } = await supabaseAdmin
-        .from('workspace_event_outbox')
-        .update({
-          status: 'pending',
-          attempts: 0,
-          dead_letter_reason: null,
-          next_attempt_at: new Date().toISOString(),
-        })
-        .eq('organization_id', organizationId)
-        .eq('id', body.data.eventId)
-        .eq('status', 'dead_letter')
-        .select('id, status')
-        .maybeSingle();
-      if (!error && data) {
-        return sxieJson({ success: true, eventId: data.id, status: data.status }, { correlationId });
-      }
-    } catch {
-      // Fallback below
-    }
-  }
-
-  const fallback = await EventOutboxService.replayDeadLetterEvent({
-    organizationId,
-    actorUserId: user.id,
-    eventId: body.data.eventId,
-  });
-  if (!fallback.ok) {
-    return sxieError(404, 'EVENT_NOT_FOUND', fallback.error || 'Dead-letter event not found.', correlationId);
-  }
-  return sxieJson({ success: true, eventId: body.data.eventId, status: fallback.status }, { correlationId });
 }

@@ -2,7 +2,7 @@
 
 Work in `C:\Web Apps\starx-flow` on `integration/sxie-v3-wave1`. Active branch HEAD is `8fd0457`; the existing 3.1 implementation is present in the working tree and recorded at `refs/checkpoints/sxie-v3.1-local-verification` (`216557e31fcf013600a027b18184198f252772aa`). The Phase 0 planning ref is `refs/checkpoints/sxie-v3.2-phase0`. It has 3.1 as its parent. Use these refs to inspect individual file versions. No reset is needed. The actual Git index and unrelated owner files are outside the planning snapshot.
 
-**Resume at Phase 1 only after explicit owner approval.** Begin with the paired stage baseline for fact extraction and PostgreSQL retrieval using the approved measurement procedure. Do not repeat the completed Phase 0 audit. The previous app artifact and prior toolchain setup are preserved. [3.1 recovery and tools](../intelligence-engine-v3.1/RECOVERY_AND_RESUME.md)
+Owner approved the roadmap at 09a2559. The first implementation recovery point is refs/checkpoints/sxie-v3.2-outbox. Start by reading TASK_STATUS.md for the latest verification status. The previous app artifact and prior toolchain setup are preserved. [3.1 recovery and tools](../intelligence-engine-v3.1/RECOVERY_AND_RESUME.md)
 
 ## Windows isolated fixture
 

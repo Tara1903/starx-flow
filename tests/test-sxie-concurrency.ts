@@ -287,6 +287,7 @@ async function main() {
     assert.equal(uncertainOut.record.status, 'uncertain');
 
     // In-memory outbox concurrent lease/recovery test
+    process.env.NODE_ENV = 'test';
     EventOutboxService.clearMemoryForTests(orgA);
     const baseNow = Date.now() + 10_000;
     const memEnq = await EventOutboxService.enqueue({

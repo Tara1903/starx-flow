@@ -1,5 +1,5 @@
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
-import { EventOutboxService } from '@/lib/sxie/events/eventOutbox';
+import { EventOutboxService, OutboxStorageError } from '@/lib/sxie/events/eventOutbox';
 import { ProactiveInsightsEngine } from '@/lib/sxie/intelligence/proactiveInsightsEngine';
 import { LearningEngine } from '@/lib/sxie/intelligence/learningEngine';
 import { ActionRegistry } from '@/lib/sxie/runtime/actionRegistry';
@@ -21,7 +21,7 @@ export interface SxieBackgroundBatchResult {
  * Drains durable `workspace_event_outbox` workflow/learning/cleanup events and evaluates
  * proactive operational insights even when no client dashboard session is open.
  */
-export async function drainSxieBackgroundWork(limit = 10): Promise<SxieBackgroundBatchResult> {
+export async function drainSxieBackgroundWork(limit = 10, selectedOrganizationId?: string): Promise<SxieBackgroundBatchResult> {
   const result: SxieBackgroundBatchResult = {
     organizationsScanned: 0,
     eventsClaimed: 0,
@@ -36,10 +36,13 @@ export async function drainSxieBackgroundWork(limit = 10): Promise<SxieBackgroun
 
   const started = Date.now();
   try {
-    const { data: orgs } = await supabaseAdmin
+    let organizations = supabaseAdmin
       .from('organizations')
       .select('id')
       .limit(Math.min(25, Math.max(1, limit)));
+    if (selectedOrganizationId !== undefined) organizations = organizations.eq('id', selectedOrganizationId);
+    const { data: orgs, error: organizationError } = await organizations;
+    if (organizationError) throw new OutboxStorageError();
 
     const orgIds = Array.isArray(orgs) ? orgs.map((o) => String(o.id)) : [];
     const staleCutoff = new Date(Date.now() - 7 * 86_400_000).toISOString();
@@ -61,6 +64,7 @@ export async function drainSxieBackgroundWork(limit = 10): Promise<SxieBackgroun
       result.eventsClaimed += claimed.length;
 
       for (const ev of claimed) {
+        let workError: string | undefined;
         try {
           if (ev.eventType === 'workflow.step') {
             const actionName = ev.payload.actionName ?? 'createTask';
@@ -118,23 +122,18 @@ export async function drainSxieBackgroundWork(limit = 10): Promise<SxieBackgroun
             }
           }
 
-          await EventOutboxService.settleEvent({
-            organizationId: orgId,
-            eventId: ev.id,
-            leaseToken: ev.leaseToken,
-            succeeded: true,
-          });
-          result.eventsCompleted += 1;
         } catch (err) {
-          await EventOutboxService.settleEvent({
-            organizationId: orgId,
-            eventId: ev.id,
-            leaseToken: ev.leaseToken,
-            succeeded: false,
-            errorReason: err instanceof Error ? err.message : 'Worker processing error',
-          });
-          result.eventsFailed += 1;
+          workError = err instanceof Error ? err.message : 'Worker processing error';
         }
+        const status = await EventOutboxService.settleEvent({
+          organizationId: orgId,
+          eventId: ev.id,
+          leaseToken: ev.leaseToken,
+          succeeded: workError === undefined,
+          errorReason: workError,
+        });
+        if (status === 'completed') result.eventsCompleted += 1;
+        else result.eventsFailed += 1;
       }
 
       // 2. Proactive background anomaly scan (runs even when UI is closed)
@@ -218,8 +217,13 @@ export async function drainSxieBackgroundWork(limit = 10): Promise<SxieBackgroun
         failed: result.eventsFailed,
       },
     });
-  } catch {
-    // Non-fatal in partial environments
+  } catch (error) {
+    recordTelemetrySpan({
+      correlationId: `cron-sxie-${started}`, organizationId: selectedOrganizationId ?? 'system',
+      stage: 'sxieWorker.drain', status: 'error', durationMs: Date.now() - started,
+      detail: { completed: result.eventsCompleted, failed: result.eventsFailed },
+    });
+    throw error;
   }
 
   return result;
