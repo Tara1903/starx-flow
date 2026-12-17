@@ -34,8 +34,8 @@ export function buildBudgetedContext(input: ContextCompressionInput): CompiledCo
   const maxChars = maxTokens * CHARS_PER_TOKEN;
   const truncatedSections: string[] = [];
 
-  // Layer 1 (TRUSTED — always preserved up to 45% of total budget)
-  const trustedBudgetChars = Math.floor(maxChars * 0.45);
+  // Layer 1 (TRUSTED — authorization metadata and conflict policies are preserved before fact truncation)
+  const trustedBudgetChars = Math.max(240, Math.floor(maxChars * 0.45));
   const rulesBlock = input.trustedRules.map((r) => `- ${r.trim()}`).join('\n');
   const toolsLine =
     input.availableToolNames.length > 0
@@ -46,23 +46,26 @@ export function buildBudgetedContext(input: ContextCompressionInput): CompiledCo
       ? 'POLICY GUARD: Conflicting workspace facts exist below. Do NOT guess prices/hours/policies in conflict; politely ask clarification or escalate to staff.'
       : '';
 
-  const rawTrusted = [
+  const governingHeader = [conflictInstruction, toolsLine].filter(Boolean).join('\n\n');
+  const bodySegments = [
     rulesBlock,
-    toolsLine,
-    conflictInstruction,
     input.verifiedBusinessFacts.trim(),
     input.operationalSummary?.trim() || '',
   ]
     .filter(Boolean)
     .join('\n\n');
 
-  const trustedSystemBlock =
-    rawTrusted.length > trustedBudgetChars
-      ? (() => {
-          truncatedSections.push('trustedFacts');
-          return rawTrusted.slice(0, trustedBudgetChars - 3) + '...';
-        })()
-      : rawTrusted;
+  const rawTrusted = [governingHeader, bodySegments].filter(Boolean).join('\n\n');
+  let trustedSystemBlock = rawTrusted;
+  if (rawTrusted.length > trustedBudgetChars) {
+    truncatedSections.push('trustedFacts');
+    if (governingHeader.length + 16 < trustedBudgetChars && bodySegments) {
+      const remainingBody = trustedBudgetChars - governingHeader.length - 5;
+      trustedSystemBlock = `${governingHeader}\n\n${bodySegments.slice(0, Math.max(0, remainingBody))}...`;
+    } else {
+      trustedSystemBlock = rawTrusted.slice(0, trustedBudgetChars - 3) + '...';
+    }
+  }
 
   // Layer 2 (UNTRUSTED DATA BOUNDARY — RAG + Graph + Memories + History within remaining budget)
   const remainingChars = Math.max(300, maxChars - trustedSystemBlock.length);

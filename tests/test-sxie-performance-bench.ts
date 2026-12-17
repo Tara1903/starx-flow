@@ -93,6 +93,7 @@ async function main() {
       '20261216163152_sxie_knowledge_outbox_projection.sql',
       '20261217010000_sxie_v2_complete_intelligence.sql',
       '20261217020000_sxie_v2_search_tail_latency_opt.sql',
+      '20261217030000_sxie_v3_search_accuracy_fix.sql',
     ]) {
       await db.exec(await fs.readFile(path.join(process.cwd(), 'supabase/migrations', file), 'utf8'));
     }
