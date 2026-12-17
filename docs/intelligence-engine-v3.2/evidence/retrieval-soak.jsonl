@@ -1,0 +1,7 @@
+{"retrievalSoakProgress":30,"requestsSent":592,"rssBytes":92315648}
+{"retrievalSoakProgress":60,"requestsSent":1172,"rssBytes":92205056}
+{"retrievalSoakProgress":90,"requestsSent":1756,"rssBytes":92704768}
+{"retrievalSoakProgress":120,"requestsSent":2340,"rssBytes":93302784}
+{"retrievalSoakProgress":150,"requestsSent":2924,"rssBytes":93892608}
+{"retrievalSoak":{"clients":4,"chunkCount":9600,"elapsedSeconds":180.0223723,"requestsSent":3500,"errors":0,"requestsPerSecond":19.442027983985188,"staff":{"samples":1167,"p50":2.68,"p90":11.885,"p95":13.721,"p99":17.293,"max":34.998,"throughputQps":221.3},"customer":{"samples":1167,"p50":2.557,"p90":12.654,"p95":14.2,"p99":19.066,"max":29.173,"throughputQps":216.4},"legacy":{"samples":1166,"p50":2.627,"p90":11.896,"p95":13.658,"p99":16.832,"max":28.766,"throughputQps":218.6}}}
+{"benchmark":"PASS","environment":"standalone-postgres-tcp","syntheticChunks":9600,"errorCount":0,"coldStartMs":{"staff":32.886,"customer":17.603},"staffSearch":{"samples":100,"p50":9.584,"p90":26.072,"p95":27.422,"p99":30.233,"max":30.233,"throughputQps":89.1},"customerGroundedSearch":{"samples":100,"p50":8.911,"p90":29.882,"p95":30.797,"p99":33.91,"max":33.91,"throughputQps":86.3},"legacySearch":{"samples":100,"p50":9.507,"p90":22.811,"p95":23.997,"p99":26.482,"max":26.482,"throughputQps":95},"contextCompression":{"phase0BaselineTokens":2610,"sxieV2AvgTokens":145,"contextAssemblyAvgMs":0.092}}

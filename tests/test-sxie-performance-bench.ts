@@ -1,4 +1,5 @@
 import { performance } from 'node:perf_hooks';
+import { setTimeout as delay } from 'node:timers/promises';
 import { PGlite } from '@electric-sql/pglite';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -31,11 +32,18 @@ function summarizeTimings(samples: number[]) {
 async function main() {
   const tcp = process.argv.includes('--tcp');
   const profile = process.argv.includes('--profile');
+  const soakArg = process.argv.find(argument => argument.startsWith('--soak-seconds='));
+  const soakSeconds = soakArg ? Number(soakArg.slice('--soak-seconds='.length)) : 0;
+  assert.ok(Number.isInteger(soakSeconds) && soakSeconds >= 0 && soakSeconds <= 1800);
+  assert.ok(!soakSeconds || tcp, 'The sustained retrieval fixture requires authenticated TCP.');
   const sampleOption = process.argv.find(argument => argument.startsWith('--samples='));
   const sampleCount = sampleOption ? Number(sampleOption.slice('--samples='.length)) : 100;
   assert.ok(Number.isInteger(sampleCount) && sampleCount >= 100 && sampleCount <= 5000);
   const planTrial = process.argv.includes('--plan-trial');
   const rankProjectionTrial = process.argv.includes('--rank-projection-trial');
+  const indexPlanTrial = process.argv.includes('--index-plan-trial');
+  assert.ok([planTrial, rankProjectionTrial, indexPlanTrial].filter(Boolean).length <= 1,
+    'Choose one isolated retrieval experiment.');
   const chunkOption = process.argv.find(argument => argument.startsWith('--chunks='));
   const chunkCount = chunkOption ? Number(chunkOption.slice('--chunks='.length)) : 9600;
   assert.ok(Number.isInteger(chunkCount) && chunkCount >= 100 && chunkCount <= 100000);
@@ -222,7 +230,7 @@ async function main() {
         fullPayloadProjection: summarizeTimings(eager), latePayloadProjection: summarizeTimings(late) }));
     }
 
-    if (planTrial || rankProjectionTrial) {
+    if (planTrial || rankProjectionTrial || indexPlanTrial) {
       assert.ok(tcp, 'Plan experiments require standalone PostgreSQL.');
       const scoped = db as unknown as Awaited<ReturnType<typeof openStandalonePg>>;
       const control = await scoped.connect();
@@ -234,6 +242,7 @@ async function main() {
       ];
       try {
         if (planTrial) await candidate.query("SET plan_cache_mode = 'force_custom_plan'");
+        if (indexPlanTrial) await candidate.query('SET enable_seqscan = off');
         for (const entry of paths) {
           const buckets = { automatic: [] as number[], custom: [] as number[] };
           const byQuery = queries.map(query => ({ query, automatic: [] as number[], custom: [] as number[] }));
@@ -257,7 +266,8 @@ async function main() {
             const second = await run(order[1], shape, index >= 20);
             assert.deepEqual(first, second, 'Planner choice must preserve the exact ordered response.');
           }
-          console.log(JSON.stringify({ experiment: rankProjectionTrial ? 'rank-before-projection' : 'force_custom_plan',
+          console.log(JSON.stringify({ experiment: rankProjectionTrial ? 'rank-before-projection' :
+              indexPlanTrial ? 'discourage-sequential-scan' : 'force_custom_plan',
             path: entry.name, chunkCount, baseline: summarizeTimings(buckets.automatic),
             candidate: summarizeTimings(buckets.custom),
             byQuery: byQuery.map(shape => ({ query: shape.query, baseline: summarizeTimings(shape.automatic),
@@ -297,6 +307,47 @@ async function main() {
       } catch {
         errors += 1;
       }
+    }
+
+    if (soakSeconds) {
+      const requests = queries.flatMap(query => [
+        { path: 'staff' as const, sql: 'SELECT * FROM public.sxie_search_workspace_knowledge($1,$2,$3,5)',
+          args: [orgId, userId, query] },
+        { path: 'customer' as const, sql: 'SELECT * FROM public.sxie_customer_grounded_knowledge($1,$2,5)',
+          args: [orgId, query] },
+        { path: 'legacy' as const, sql: 'SELECT * FROM public.search_knowledge_chunks_fts($1,$2,$3,5)',
+          args: [userId, orgId, query] },
+      ]);
+      const reference = await Promise.all(requests.map(async request =>
+        (await db.query(request.sql, request.args)).rows));
+      const timings = { staff: [] as number[], customer: [] as number[], legacy: [] as number[] };
+      const clients = 4;
+      const start = performance.now();
+      let requestsSent = 0;
+      let nextSampleMs = 30000;
+      while (performance.now() - start < soakSeconds * 1000) {
+        const batchStart = performance.now();
+        await Promise.all(Array.from({ length: clients }, async (_, offset) => {
+          const index = (requestsSent + offset) % requests.length;
+          const request = requests[index];
+          const queryStart = performance.now();
+          const { rows } = await db.query(request.sql, request.args);
+          timings[request.path].push(performance.now() - queryStart);
+          assert.deepEqual(rows, reference[index], 'Sustained retrieval must preserve every returned field.');
+        }));
+        requestsSent += clients;
+        const elapsedMs = performance.now() - start;
+        if (elapsedMs >= nextSampleMs) {
+          console.log(JSON.stringify({ retrievalSoakProgress: Math.floor(elapsedMs / 1000), requestsSent,
+            rssBytes: process.memoryUsage().rss }));
+          nextSampleMs += 30000;
+        }
+        await delay(Math.max(0, 200 - (performance.now() - batchStart)));
+      }
+      const elapsedSeconds = (performance.now() - start) / 1000;
+      console.log(JSON.stringify({ retrievalSoak: { clients, chunkCount, elapsedSeconds, requestsSent, errors: 0,
+        requestsPerSecond: requestsSent / elapsedSeconds, staff: summarizeTimings(timings.staff),
+        customer: summarizeTimings(timings.customer), legacy: summarizeTimings(timings.legacy) } }));
     }
 
     const syntheticRetrieval: HybridRetrievalResult = {

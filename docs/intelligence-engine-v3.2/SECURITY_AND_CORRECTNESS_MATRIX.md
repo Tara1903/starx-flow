@@ -23,3 +23,5 @@ Defensive tests use synthetic fixtures. Security and correctness failures block 
 | Native | 316/316 deterministic cases on Windows and Linux. The fixture exercises selected-workspace authorization, shadow and fallback. |
 | Retrieval | Full ordered field comparison retained across all three experimental RPC paths. Exact production ranking remains on the verified 3.1 SQL path. |
 | Deployment boundaries | Live provider operation, iOS and hosted compatibility remain separate gates. |
+
+The final TCP retest exercised the real scoped background worker after workflow enqueue. PostgreSQL committed one task and one successful settlement. Losing the transport acknowledgement surfaced a storage error. The worker did not issue a second settlement, a new process claimed no completed work, and a sibling workspace event stayed unclaimed. [Worker recovery](evidence/final-outbox-tcp.txt)

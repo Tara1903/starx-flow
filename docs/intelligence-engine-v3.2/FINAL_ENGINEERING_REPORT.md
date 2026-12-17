@@ -42,7 +42,14 @@ The exact SQL projection remains a benchmark fixture. Forced custom plans reduce
 
 ## Concurrency and resource observations
 
-The built HTTP fixture exercised 50 serial requests per mode plus 48 verified responses with four clients on each OS. Windows additionally passed 192 responses per mode at 16 clients. In the 16-client run, TypeScript, Rust and shadow p95 were 808, 802 and 971 ms, and peak RSS was approximately 193, 199 and 209 MiB. These snapshots satisfy the local peak memory guard for the tested process. The high request and event-loop tails and concurrent host activity preclude a stable native adoption result. The run did not measure long-term retention or sustained mixed traffic. [Windows 16-client stress](evidence/http-windows-16.jsonl)
+The pre-final 16-client trial coincided with host build activity. Its TypeScript, Rust and shadow p95 values were 808, 802 and 971 ms. Final production artifact 9rbhQMTK5wUOGUnUTyBKY passed all 192 responses per mode at 16 clients and all 384 per mode at 32 clients. Each response matched the corresponding reference. Final p95 values show how mode ordering changes with load.
+
+| Final Windows test | TypeScript p95 / peak RSS | Rust p95 / peak RSS | Shadow p95 / peak RSS |
+|---|---:|---:|---:|
+| 16 clients | 105.84 ms / 186 MiB | 96.79 ms / 193 MiB | 134.19 ms / 208 MiB |
+| 32 clients | 300.96 ms / 217 MiB | 330.41 ms / 221 MiB | 178.97 ms / 231 MiB |
+
+At 32 clients, TypeScript throughput was 224.9 requests per second, Rust 157.9, and shadow 266.1. Rust event-loop p99 reached 84.21 ms. These bounded single-run measurements verify behavior and process memory under the tested load, with the 15-minute result recorded separately. They leave the native promotion gate open. [16 clients](evidence/final-http-windows-16.jsonl) · [32 clients](evidence/final-http-windows-32.jsonl)
 
 The Android Debug APK assembled in an isolated tracked-source fixture with no release signing or Firebase configuration. Its 11 shared tests passed. An earlier checkout-based debug invocation was excluded from the evidence because its Gradle configuration could read owner signing metadata. The native boundary test on each OS rejected 257 malformed inputs, an unknown engine and an oversized UTF-8 payload. Each process then returned the exact expected extraction for a valid payload. [Android](evidence/android-isolated.txt) · [Windows native boundaries](evidence/native-boundaries-windows.jsonl) · [Linux native boundaries](evidence/native-boundaries-linux.jsonl)
 
@@ -66,3 +73,31 @@ All final built modes matched the reference response. One native load per enable
 A producer retry with the same key safely recovers a committed follow-up after acknowledgement loss. The application reports a confirmed noncommit as a failure. The checkout does not introduce durable recovery for an inbound request that cannot persist any event, and automatic retry of the entire inbound turn would also need to account for independent side effects. Existing delay values are carried in the follow-up payload. Timing accuracy for those delays was outside the tested durability scenarios. Learning proposal persistence and optional diagnostic scans still use best-effort paths. These have no broader durable-delivery certification in this report.
 
 No repeatable native crossover justifies adaptive routing. No cache, pool or queue candidate qualified for a rollout or its corresponding long-duration validation. The existing seven-layer prompt passed the available synthetic quality tests. Equivalent live responses, live token consumption and time to first token remain unverified. Hosted runtime and iOS require their own environments and authorization. No provider was called outside the synthetic fixtures and no production, deployment, branch merge or remote push occurred.
+
+## Commercial and operational impact
+
+The repaired outbox removes the false-success acknowledgement in the tested outage path. Operators can reconcile a committed follow-up by its idempotency key. The scoped CRM path reduces waiting behind unrelated workflow reads and avoids dependent loads for contacts outside the selected context. Hosted latency savings and inference cost reductions remain unmeasured. Existing API and mobile client contracts passed the relevant fixtures.
+
+## Sustained retrieval on the existing exact SQL
+
+On PostgreSQL 17.12 over authenticated TCP, the 180-second run checked all 3,500 complete ordered results across four clients and three RPCs. It completed with zero errors at 19.44 requests per second. Mixed-query p95 was 13.72 ms for staff, 14.20 ms for customer grounding and 13.66 ms for legacy. This overlapped the Windows HTTP soak. The results verify sustained correctness with concurrent activity, while the controlled paired rank experiment remains the comparison for query changes. [Retrieval run](evidence/retrieval-soak.jsonl)
+
+## Final compute soak
+
+The rebuilt Windows artifact served 14,012 verified responses in 900.04 seconds with four clients and zero errors. It delivered 15.57 requests per second. Request p50/p95/p99 was 31.65/41.26/49.34 ms. Sampled RSS started at 167.1 MiB, ended at 166.7 MiB and peaked at 193.0 MiB by the process counter. Event-loop p99 was 21.58 ms at the last sample. The measured process CPU rate was 0.080 CPU-seconds per wall second during sampling. The fixture exercised compute with synthetic inputs while SQL experiments and Linux packaging also ran locally. It captures 15-minute stability for this workload. The roadmap's 30-minute retention and hosted performance evidence remain open. [Compute soak](evidence/final-http-soak.jsonl)
+
+## Weighted acceptance audit
+
+Verified indicators are counted once within each category. Open indicators remain in the denominator. The weighted sum is 72.02% of the defined local and release evidence, or **7.2/10** against the 9.7/10 target.
+
+| Category and weight | Verified indicators | Open indicators |
+|---|---|---|
+| Functional correctness and intelligence quality, 20% | 7 of 8. Frozen native parity, exact retrieval, multilingual results, eight-industry evaluation, full lifecycle E2E, scoped CRM parity, HTTP/mobile contract | Live grounded output quality |
+| Performance and resource efficiency, 25% | 4 of 12. Paired stage baseline, CRM latency improvement, tested peak RSS guard, sustained local workload verification | SQL p95, Windows Rust p50, Linux Rust p50, repeatable native advantage and tails, token reduction under the live prompt contract, overall app latency improvement, baseline-relative cold and first-token targets, long retention |
+| Security and tenant isolation, 15% | 6 of 7. Selected-workspace API, database grants and cross-workspace checks, public and scoped CRM, RBAC and safe errors, privacy export, native input bounds | Revocation across active sessions under sustained runtime load |
+| Reliability and transactional correctness, 15% | 7 of 9. Producer failure semantics, transaction rollback and connection loss, idempotent restart retry, worker lease fencing, approval recovery, publication and dead-letter recovery, task and action receipt consistency | Automatic recovery when an inbound turn fails before any event can persist, live external receipt reconciliation |
+| Architecture and maintainability, 10% | 5 of 5. Existing runtime interface, TypeScript default, conservative side-effect replay policy, contained SQL experiment, no added dependencies | |
+| Cross-platform and production readiness, 10% | 4 of 6. Windows native and Chromium, Linux packaging and fallback, Android shared verification, Android Debug assembly | Hosted runtime, iOS on macOS |
+| Documentation and recoverability, 5% | 4 of 4. Preserved 14 documents, paired raw evidence, architecture and rejection ledger, recoverable local checkpoint chain | |
+
+[Acceptance criteria](ACCEPTANCE_CRITERIA.md) · [Regression evidence](evidence/regression-detail.txt) · [Final targeted checks](evidence/final-targeted.txt) · [Durable worker](evidence/final-outbox-tcp.txt) · [Recovery](RECOVERY_AND_RESUME.md)
