@@ -1,0 +1,15 @@
+{"workload":"price/captures","samples":250,"p50Ms":1.371,"p95Ms":1.7906,"p99Ms":2.0035000000000003}
+{"workload":"price/reused-captures","samples":250,"p50Ms":1.4091,"p95Ms":1.896,"p99Ms":2.664}
+{"workload":"hours/captures","samples":250,"p50Ms":0.10060000000000001,"p95Ms":0.1315,"p99Ms":0.19269999999999998}
+{"workload":"hours/reused-captures","samples":250,"p50Ms":0.035800000000000005,"p95Ms":0.0466,"p99Ms":0.08310000000000001}
+{"workload":"cancel/captures","samples":250,"p50Ms":0.1346,"p95Ms":0.1603,"p99Ms":0.2314}
+{"workload":"cancel/reused-captures","samples":250,"p50Ms":0.09119999999999999,"p95Ms":0.133,"p99Ms":0.1747}
+{"workload":"refund/captures","samples":250,"p50Ms":0.423,"p95Ms":0.5188,"p99Ms":0.5862}
+{"workload":"refund/reused-captures","samples":250,"p50Ms":0.3418,"p95Ms":0.4236,"p99Ms":0.5113}
+{"workload":"service/captures","samples":250,"p50Ms":0.0709,"p95Ms":0.124,"p99Ms":0.14889999999999998}
+{"workload":"service/reused-captures","samples":250,"p50Ms":0.0196,"p95Ms":0.032499999999999994,"p99Ms":0.06219999999999999}
+{"workload":"location/captures","samples":250,"p50Ms":0.0775,"p95Ms":0.1185,"p99Ms":0.1315}
+{"workload":"location/reused-captures","samples":250,"p50Ms":0.025599999999999998,"p95Ms":0.035500000000000004,"p99Ms":0.09000000000000001}
+{"workload":"fact-kernel","samples":250,"p50Ms":7.2623,"p95Ms":9.3627,"p99Ms":10.8345}
+{"workload":"output-serialization","samples":250,"p50Ms":0.3084,"p95Ms":0.41619999999999996,"p99Ms":0.7488}
+{"workload":"input-json","samples":250,"p50Ms":0.0264,"p95Ms":0.041,"p99Ms":0.0532}

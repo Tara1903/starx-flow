@@ -67,6 +67,7 @@ export async function POST(
   const action = await ActionRegistry.reviewPendingAction({
     organizationId,
     actionId: body.data.actionId,
+    planId: id,
     reviewerUserId: user.id,
     decision,
   });

@@ -28,12 +28,34 @@ fs.promises.readFile = function (file, ...options) {
 };
 syncBuiltinESMExports();
 
-if (process.env.SXIE_VERIFY_NATIVE_LOAD === '1' && process.env.SXIE_NATIVE_BINDING) {
+if (process.env.SXIE_MEASURE_HTTP_RUNTIME === '1' && typeof process.send === 'function') {
+  const { monitorEventLoopDelay } = require('node:perf_hooks');
+  const eventLoop = monitorEventLoopDelay({ resolution: 10 });
+  eventLoop.enable();
+  process.on('message', message => {
+    if (message?.type !== 'sxie-http-runtime') return;
+    const memory = process.memoryUsage();
+    const resources = process.resourceUsage();
+    process.send({
+      type: 'sxie-http-runtime',
+      rssBytes: memory.rss,
+      heapBytes: memory.heapUsed,
+      peakRssBytes: resources.maxRSS * 1024,
+      cpuMicros: resources.userCPUTime + resources.systemCPUTime,
+      loopP95Ms: eventLoop.percentile(95) / 1e6,
+      loopP99Ms: eventLoop.percentile(99) / 1e6,
+      loopMaxMs: eventLoop.max / 1e6,
+    });
+  });
+}
+
+const instrumentedBinding = process.env.SXIE_VERIFY_NATIVE_PATH ?? process.env.SXIE_NATIVE_BINDING;
+if (process.env.SXIE_VERIFY_NATIVE_LOAD === '1' && instrumentedBinding) {
   const canonical = file => {
     const resolved = fs.realpathSync.native(file);
     return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
   };
-  const expected = canonical(process.env.SXIE_NATIVE_BINDING);
+  const expected = canonical(instrumentedBinding);
   const dlopen = process.dlopen;
   process.dlopen = function (...args) {
     const result = dlopen.apply(this, args);

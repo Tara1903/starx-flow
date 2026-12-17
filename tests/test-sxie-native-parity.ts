@@ -7,7 +7,7 @@ import { DecisionEngine } from '../src/lib/sxie/runtime/decisionEngine';
 import { PredictiveEngine } from '../src/lib/sxie/intelligence/predictiveEngine';
 import { buildBudgetedContext } from '../src/lib/sxie/context/contextAssembler2';
 import { computeContentHash, extractStructuredFacts, isSensitiveInternalContent, normalizeSlug } from '../src/lib/sxie/knowledge/factExtractor';
-import { assessWave1Request, buildWave1Context, decideWave1, extractWave1Facts, forecastWave1, utilizationWave1, wave1Metrics } from '../src/lib/sxie/native/wave1';
+import { assessWave1Request, buildWave1Context, decideWave1, extractWave1Facts, forecastWave1, utilizationWave1, wave1Metrics, wave1RuntimeSelection } from '../src/lib/sxie/native/wave1';
 import { setTestStaffSession } from '../src/lib/auth/serverAuth';
 import { POST } from '../src/app/api/sxie/compute/route';
 
@@ -43,8 +43,45 @@ for (const [name, input] of Object.entries(fixtures.factExtraction)) {
     sensitive: isSensitiveInternalContent(input.text, input.title),
   });
 }
+const labels = ['Apex Facial', 'Café Facial', 'Bäckerei A1', 'Classic — Massage', 'Studio + Laser', 'नमस्ते Treatment'];
+const currencies = ['$', '₹', '€', '£'];
+const delimiters = [' costs ', ':\t', ' starting\tat ', ' - ', ' price ', ' is '];
+let seed = 0x71ac32dc;
+const pick = <T,>(list: readonly T[]) => {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return list[(seed >>> 8) % list.length];
+};
+for (let i = 0; i < 96; i++) {
+  const title = pick(labels) + ' — ' + 'long title '.repeat(i % 13);
+  const amount = pick(currencies) + pick(['', ' ', '\t', '\u00a0']) + pick(['25', '3,100.50', '0.25', '2,03', '150.123']);
+  const text = [
+    pick(labels) + pick(delimiters) + amount,
+    'Hours: 09:00am - 05:30pm',
+    'Location: Werkstraße 11, Berlin',
+    i % 2 ? 'No refunds with less than 24 hours notice.' : 'Cancellation notice: 7 days.',
+    'Package: Normal package',
+  ].join(i % 3 ? '\n' : '\r\n');
+  compare('facts', 'seeded-multi-currency-' + i, { text, title }, extractStructuredFacts(text, title));
+  compare('knowledge-guards', 'seeded-slug-' + i, { text, title }, {
+    slug: normalizeSlug(title), contentHash: computeContentHash(text), sensitive: isSensitiveInternalContent(text, title),
+  });
+}
 for (const [name, context] of Object.entries(fixtures.contextAssembly)) {
   compare('context', name, context, buildBudgetedContext(context));
+}
+for (const maxTokens of [450, 512, 850, 1000, 1500, 2200]) {
+  for (const messageCount of [0, 2, 8, 30]) {
+    const input = {
+      ...fixtures.contextAssembly.normal,
+      maxTokens,
+      trustedRules: ['Only use scope-verified evidence.', 'Escalate conflicting policy.'],
+      verifiedBusinessFacts: 'Opening hours and service conditions. '.repeat(messageCount),
+      recentMessages: Array.from({ length: messageCount }, (_, i) => ({
+        role: i % 2 ? 'user' : 'assistant', content: ('Termin ' + i + ' Café. ').repeat(i + 1),
+      })),
+    };
+    compare('context', `budget-${maxTokens}-history-${messageCount}`, input, buildBudgetedContext(input));
+  }
 }
 for (const entry of fixtures.cognitiveAndDecision.cases) {
   const hybridRetrieval = entry.id === 'missing_strict'
@@ -64,6 +101,15 @@ for (const [name, samples] of Object.entries({
   const input = { metric: 'booking_demand' as const, dailySeries: [...samples] };
   compare('forecast', name, input, PredictiveEngine.forecastTimeSeries(input));
 }
+for (const metric of ['booking_demand', 'pipeline_velocity', 'inquiry_volume'] as const) {
+  for (const length of [0, 6, 7, 13, 14, 98]) {
+    const input = {
+      metric, dailySeries: Array.from({ length }, (_, i) => i % 11 === 3 ? -1 : (i * 19) % 37),
+      minimumRequiredSamples: length === 0 ? 7 : 5,
+    };
+    compare('forecast', `${metric}-${length}-days`, input, PredictiveEngine.forecastTimeSeries(input));
+  }
+}
 for (const [name, input] of Object.entries({
   standard: fixtures.predictive.utilizationNormal, sparse: fixtures.predictive.utilizationSparse,
   negative: { bookedSlots: -9, totalCapacitySlots: 25 }, saturated: { bookedSlots: 40, totalCapacitySlots: 25 },
@@ -80,6 +126,16 @@ for (const [name, message] of [
   const actual = { ...sampleMessage, message, profile: { ...profile!, timezone: 'Asia/Kolkata' } };
   compare('cognitive', name, actual, CognitiveEngine.assessRequest(actual));
 }
+for (const zone of ['Europe/Berlin', 'America/New_York', 'Asia/Kolkata', 'UTC']) {
+  for (const date of ['2026-03-08T07:00:00Z', '2026-10-25T01:30:00Z', '2026-12-17T10:30:00Z']) {
+    const input = { ...sampleMessage, message: 'Are we open today?',
+      profile: { ...profile!, timezone: zone }, referenceDate: new Date(date) };
+    const outcome = CognitiveEngine.assessRequest(input);
+    compare('cognitive', zone + '-' + date, input, outcome);
+    const decision = { assessment: outcome, humanTakeoverActive: true, strictGroundingRequired: true };
+    compare('decision', zone + '-human-takeover-' + date, decision, DecisionEngine.decide(decision));
+  }
+}
 assert.equal(failures.length, 0, failures.join('\n'));
 
 const fact = fixtures.factExtraction.normal;
@@ -87,6 +143,12 @@ const assessment = CognitiveEngine.assessRequest(sampleMessage);
 const policy = { assessment, humanTakeoverActive: false, allowedTools: ['bookAppointment'] };
 const series = { metric: 'booking_demand' as const, dailySeries: [...fixtures.predictive.sufficient14d] };
 process.env.SXIE_NATIVE_MODE = 'shadow';
+process.env.SXIE_NATIVE_DECISION_MODE = 'typescript';
+assert.equal(wave1RuntimeSelection('decision'), 'typescript');
+assert.equal(wave1RuntimeSelection('facts'), 'shadow');
+assert.deepEqual(decideWave1(policy), DecisionEngine.decide(policy));
+assert.equal(wave1Metrics().attempted, 0);
+delete process.env.SXIE_NATIVE_DECISION_MODE;
 assert.deepEqual(extractWave1Facts(fact.text, fact.title), extractStructuredFacts(fact.text, fact.title));
 assert.deepEqual(buildWave1Context(fixtures.contextAssembly.normal), buildBudgetedContext(fixtures.contextAssembly.normal));
 assert.deepEqual(assessWave1Request(sampleMessage), assessment);
@@ -122,6 +184,8 @@ console.log(JSON.stringify({ nativeTarget: process.platform + '-' + process.arch
   coldLoadMs, appBoundary: 'admin compute with workspace isolation, shadow and fallback', runtime: wave1Metrics() }));
 
 if (process.argv.includes('--benchmark')) {
+  const previousBinding = process.env.SXIE_WAVE1_BASELINE_BINDING;
+  const previous = previousBinding ? createRequire(import.meta.url)(previousBinding) as typeof addon : undefined;
   type Bench = { label: string; input: unknown; engine: string; js: () => unknown };
   const large = fixtures.factExtraction.largeDocument;
   const jobs: Bench[] = [
@@ -145,16 +209,20 @@ if (process.argv.includes('--benchmark')) {
       crossing: () => addon.echo(prepared),
       nativeBridge: () => addon.evaluate(job.engine, prepared),
       nativeEndToEnd: () => JSON.parse(addon.evaluate(job.engine, JSON.stringify(job.input))),
+      ...(previous ? { wave1EndToEnd: () => JSON.parse(previous.evaluate(job.engine, JSON.stringify(job.input))) } : {}),
     };
     for (let i = 0; i < 40; i++) for (const fn of Object.values(paths)) fn();
     for (const [kind, fn] of Object.entries(paths)) {
       globalThis.gc?.();
       const before = process.memoryUsage();
+      const cpuBefore = process.cpuUsage();
       const measured = Array.from({ length: 250 }, () => { const now = performance.now(); fn(); return performance.now() - now; });
+      const cpu = process.cpuUsage(cpuBefore);
       globalThis.gc?.();
       const after = process.memoryUsage();
       console.log(JSON.stringify({ case: job.label, path: kind, bytes: Buffer.byteLength(prepared), samples: measured.length,
-        ...summary(measured), heapDeltaBytes: after.heapUsed - before.heapUsed, rssDeltaBytes: after.rss - before.rss }));
+        ...summary(measured), cpuMicrosPerOp: (cpu.user + cpu.system) / measured.length,
+        heapDeltaBytes: after.heapUsed - before.heapUsed, rssDeltaBytes: after.rss - before.rss }));
     }
   }
 }

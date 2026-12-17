@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const binding = process.env.SXIE_NATIVE_BINDING;
 assert.ok(binding, 'Set SXIE_NATIVE_BINDING to the target-matched release addon.');
+const missingAddon = process.argv.includes('--missing-addon');
 const preload = fileURLToPath(new URL('./fixtures/sxie-env-guard.cjs', import.meta.url));
 const actor = '11111111-1111-4111-8111-111111111111';
 const organization = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -31,10 +32,14 @@ const payload = {
 };
 
 async function start(mode) {
+  const env = { ...process.env, SUPABASE_URL: upstream, SUPABASE_SERVICE_ROLE_KEY: 'synthetic-http-service',
+    SXIE_NATIVE_MODE: mode, SXIE_VERIFY_NATIVE_LOAD: '1', SXIE_VERIFY_NATIVE_PATH: binding,
+    SXIE_MEASURE_HTTP_RUNTIME: '1' };
+  if (process.argv.includes('--packaged')) delete env.SXIE_NATIVE_BINDING;
+  if (missingAddon) env.SXIE_NATIVE_BINDING = binding + '.missing.node';
   const proc = spawn(process.execPath, ['--require', preload, 'node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', '0'], {
-    env: { ...process.env, SUPABASE_URL: upstream, SUPABASE_SERVICE_ROLE_KEY: 'synthetic-http-service',
-      SXIE_NATIVE_MODE: mode, SXIE_VERIFY_NATIVE_LOAD: '1' },
-    windowsHide: true,
+    env,
+    windowsHide: true, stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
   });
   let log = '';
   proc.stderr.on('data', chunk => { log += chunk; });
@@ -48,6 +53,24 @@ async function start(mode) {
     });
   }).catch(error => { proc.kill(); throw error; });
   return { proc, base, getLog: () => log };
+}
+
+async function sampleRuntime(proc) {
+  return new Promise((resolve, reject) => {
+    const onMessage = message => {
+      if (message?.type !== 'sxie-http-runtime') return;
+      clearTimeout(timer);
+      proc.off('message', onMessage);
+      const { type, ...metrics } = message;
+      resolve(metrics);
+    };
+    const timer = setTimeout(() => {
+      proc.off('message', onMessage);
+      reject(new Error('Runtime measurement timed out.'));
+    }, 5000);
+    proc.on('message', onMessage);
+    proc.send({ type: 'sxie-http-runtime' });
+  });
 }
 
 const body = JSON.stringify(payload);
@@ -80,9 +103,30 @@ try {
       }
       times.sort((a, b) => a - b);
       const addonLoads = (getLog().match(/fixture: SXIE native addon loaded/g) ?? []).length;
-      assert.equal(addonLoads, mode === 'typescript' ? 0 : 1, `Native load count in ${mode} mode.\n${getLog()}`);
+      assert.equal(addonLoads, mode === 'typescript' || missingAddon ? 0 : 1, `Native load count in ${mode} mode.\n${getLog()}`);
       const p = (q) => Number(times[Math.ceil(q * times.length) - 1].toFixed(3));
       measurements[mode] = { firstMs: Number(first.ms.toFixed(3)), p50Ms: p(.5), p95Ms: p(.95), p99Ms: p(.99), samples: times.length, addonLoads };
+      if (process.argv.includes('--concurrent')) {
+        const concurrent = [];
+        const startTime = performance.now();
+        for (let batch = 0; batch < 12; batch += 1) {
+          const responses = await Promise.all(Array.from({ length: 4 }, () => post(base)));
+          for (const response of responses) {
+            assert.equal(response.status, 200);
+            assert.deepEqual(response.result, reference);
+            concurrent.push(response.ms);
+          }
+        }
+        const duration = performance.now() - startTime;
+        concurrent.sort((a, b) => a - b);
+        measurements[mode].concurrent = {
+          clients: 4, samples: concurrent.length, requestsPerSecond: concurrent.length * 1000 / duration,
+          p50Ms: concurrent[Math.ceil(concurrent.length * .5) - 1],
+          p95Ms: concurrent[Math.ceil(concurrent.length * .95) - 1],
+          p99Ms: concurrent[Math.ceil(concurrent.length * .99) - 1],
+        };
+      }
+      measurements[mode].runtime = await sampleRuntime(proc);
       if (mode === 'rust' && process.argv.includes('--chromium')) {
         const { chromium } = await import('playwright');
         const browser = await chromium.launch({ headless: true });
@@ -99,9 +143,15 @@ try {
             const denied = await fetch('/api/sxie/compute', { method: 'POST', headers: {
               ...args.headers, 'X-Organization-ID': 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
             }, body: args.body });
-            return { allowed: authorized.status, denied: denied.status, decision: (await authorized.json()).decision.outcome };
+            const actionsAnonymous = await fetch('/api/sxie/actions');
+            const actionsForeign = await fetch('/api/sxie/actions', { headers: {
+              ...args.headers, 'X-Organization-ID': 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+            } });
+            return { allowed: authorized.status, denied: denied.status, decision: (await authorized.json()).decision.outcome,
+              actionsAnonymous: actionsAnonymous.status, actionsForeign: actionsForeign.status };
           }, { headers, body });
-          assert.deepEqual(browserResult, { allowed: 200, denied: 403, decision: 'reject_prohibited' });
+          assert.deepEqual(browserResult, { allowed: 200, denied: 403, decision: 'reject_prohibited',
+            actionsAnonymous: 401, actionsForeign: 403 });
           console.log('PASS: Chromium verified the homepage, dashboard login redirect, built admin API and sibling workspace denial.');
         } finally { await browser.close(); }
       }

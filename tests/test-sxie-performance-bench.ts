@@ -30,6 +30,12 @@ function summarizeTimings(samples: number[]) {
 
 async function main() {
   const tcp = process.argv.includes('--tcp');
+  const profile = process.argv.includes('--profile');
+  const chunkOption = process.argv.find(argument => argument.startsWith('--chunks='));
+  const chunkCount = chunkOption ? Number(chunkOption.slice('--chunks='.length)) : 9600;
+  assert.ok(Number.isInteger(chunkCount) && chunkCount >= 100 && chunkCount <= 100000);
+  const chunksPerDocument = chunkCount === 9600 ? 80 : 10;
+  const pricedDocument = Math.min(42, Math.ceil(chunkCount / chunksPerDocument));
   const db = (tcp ? await openStandalonePg() : new PGlite()) as PGlite;
   const orgId = '11111111-1111-4111-8111-111111111111';
   const userId = 'aaaa1111-1111-4111-8111-111111111111';
@@ -104,26 +110,94 @@ async function main() {
     await db.query(`INSERT INTO public.organizations VALUES ($1)`, [orgId]);
     await db.query(`INSERT INTO public.organization_members VALUES ($1, $2, 'owner')`, [orgId, userId]);
 
-    // Seed exact equivalent 9,600 synthetic chunks across 120 docs
+    // The default preserves all 9,600 baseline fixture rows and their distributions.
     await db.exec(`
+      BEGIN;
+      SET LOCAL statement_timeout = '120s';
       WITH docs AS (
         INSERT INTO public.knowledge_documents (organization_id, user_id, title, content, chunks_count, status, source_status, publication_audience)
-        SELECT '${orgId}'::uuid, '${userId}'::uuid, 'Service Guide #' || g, 'Verified catalog guide ' || g, 80, 'indexed', 'active', 'customer'
-        FROM generate_series(1, 120) AS g
+        SELECT '${orgId}'::uuid, '${userId}'::uuid, 'Service Guide #' || g, 'Verified catalog guide ' || g, ${chunksPerDocument}, 'indexed', 'active', 'customer'
+        FROM generate_series(1, ${Math.ceil(chunkCount / chunksPerDocument)}) AS g
         RETURNING id, title
       )
       INSERT INTO public.knowledge_chunks (document_id, user_id, organization_id, chunk_index, chunk_content, token_count)
       SELECT d.id, '${userId}'::uuid, '${orgId}'::uuid, c,
-        CASE WHEN d.title = 'Service Guide #42' AND c = 7
+        CASE WHEN d.title = 'Service Guide #${pricedDocument}' AND c = 7
           THEN 'Teeth Whitening laser package costs $180 with 24 hours cancellation policy.'
           ELSE 'Operational reference block ' || d.title || ' item ' || c || ' consultation details.'
         END, 18
-      FROM docs d, generate_series(0, 79) AS c;
+      FROM docs d, generate_series(0, ${chunksPerDocument - 1}) AS c
+      WHERE ((split_part(d.title, '#', 2)::int - 1) * ${chunksPerDocument} + c) < ${chunkCount};
       ANALYZE public.knowledge_documents;
       ANALYZE public.knowledge_chunks;
+      COMMIT;
     `);
 
     const queries = ['teeth whitening price', 'whitening laser 180', 'cancellation policy hours', 'consultation reference', 'package cost'];
+
+    if (profile) {
+      assert.ok(tcp, 'Execution-plan diagnostics require standalone PostgreSQL.');
+      const pingTimes: number[] = [];
+      for (let i = 0; i < 30; i++) {
+        const started = performance.now();
+        await db.query('SELECT 1');
+        pingTimes.push(performance.now() - started);
+      }
+      const analysis = 'EXPLAIN (ANALYZE, BUFFERS, SETTINGS, FORMAT JSON) ';
+      const plans: Record<string, unknown> = {};
+      for (const query of ['teeth whitening price', 'consultation reference']) {
+        const { rows } = await db.query(analysis +
+          'SELECT * FROM public.sxie_search_workspace_knowledge($1, $2, $3, 5)', [orgId, userId, query]);
+        plans[query] = rows[0];
+      }
+      const { rows: joins } = await db.query(analysis + `
+        SELECT c.id, ts_rank(c.tsv, plainto_tsquery('simple', $2)) AS score
+        FROM public.knowledge_chunks c JOIN public.knowledge_documents d
+          ON d.id = c.document_id AND d.organization_id = c.organization_id
+        WHERE c.organization_id = $1 AND c.tsv @@ plainto_tsquery('simple', $2)
+          AND d.status = 'indexed' AND d.source_status = 'active'
+          AND d.superseded_by IS NULL AND d.publication_audience = 'customer'
+        ORDER BY score DESC, d.version DESC NULLS LAST, c.document_id, c.chunk_index
+        LIMIT 5
+      `, [orgId, 'consultation reference']);
+      const { rows: settings } = await db.query('SHOW jit');
+      const queryText = `
+        SELECT c.id, ts_rank(c.tsv, plainto_tsquery('simple', $2)) AS score
+        FROM public.knowledge_chunks c JOIN public.knowledge_documents d
+          ON d.id = c.document_id AND d.organization_id = c.organization_id
+        WHERE c.organization_id = $1 AND c.tsv @@ plainto_tsquery('simple', $2)
+          AND d.status = 'indexed' AND d.source_status = 'active'
+          AND d.superseded_by IS NULL AND d.publication_audience = 'customer'
+        ORDER BY score DESC, d.version DESC NULLS LAST, c.document_id, c.chunk_index
+        LIMIT 5`;
+      const fullPayload = queryText.replace('SELECT c.id,', 'SELECT c.id, c.chunk_content, d.title,');
+      const latePayload = `
+        WITH ranked AS MATERIALIZED (${queryText})
+        SELECT r.id, c.chunk_content, d.title, r.score FROM ranked r
+        JOIN public.knowledge_chunks c ON c.id = r.id AND c.organization_id = $1
+        JOIN public.knowledge_documents d ON d.id = c.document_id AND d.organization_id = $1
+        ORDER BY r.score DESC, d.version DESC NULLS LAST, c.document_id, c.chunk_index`;
+      const correspondingPayload = async (sql: string, samples: number[], query: string) => {
+        const start = performance.now();
+        const rows = (await db.query(sql, [orgId, query])).rows;
+        samples.push(performance.now() - start);
+        return rows;
+      };
+      const eager: number[] = [];
+      const late: number[] = [];
+      for (let i = 0; i < 40; i++) {
+        const query = i % 2 ? 'consultation reference' : 'whitening laser 180';
+        const first = i % 4 < 2;
+        const left = first ? await correspondingPayload(fullPayload, eager, query)
+          : await correspondingPayload(latePayload, late, query);
+        const right = first ? await correspondingPayload(latePayload, late, query)
+          : await correspondingPayload(fullPayload, eager, query);
+        assert.deepEqual(left, right, 'Late payload hydration must preserve the ordered documents and ranks.');
+      }
+      console.log(JSON.stringify({ chunkCount, tcpSelectOne: summarizeTimings(pingTimes),
+        jit: settings[0], plans, broadCustomerJoin: joins[0],
+        fullPayloadProjection: summarizeTimings(eager), latePayloadProjection: summarizeTimings(late) }));
+    }
 
     // Measure separate cold first execution
     const coldT0 = performance.now();
@@ -207,7 +281,7 @@ async function main() {
       JSON.stringify({
         benchmark: 'PASS',
         environment: tcp ? 'standalone-postgres-tcp' : 'pglite',
-        syntheticChunks: 9600,
+        syntheticChunks: chunkCount,
         errorCount: errors,
         coldStartMs: { staff: coldStaffMs, customer: coldCustomerMs },
         staffSearch: summarizeTimings(staffTimings),

@@ -149,6 +149,92 @@ try {
   assert.equal(reservations.reduce((n, r) => n + r.rows.length, 0), 1);
   console.log('PASS: native action ledger admits one reservation across three concurrent sessions.');
 
+  const addApproval = (key, expires) => value(a, `
+    INSERT INTO sxie_action_executions
+      (organization_id, correlation_id, action_name, risk_tier, idempotency_key, input_digest,
+       status, approval_status, requested_by, approval_payload, approval_expires_at)
+    VALUES ($1, 'fixture', 'cancelAppointment', 'booking_mutation', $2, 'fixture-digest',
+       'awaiting_approval', 'pending', $3, 'enc:v1:fixture', $4)
+    RETURNING id
+  `, [org, key, actor, expires]);
+  const approval = await addApproval('durable-direct-approval', new Date(Date.now() + 60_000));
+  const expired = await addApproval('expired-approval', new Date(Date.now() - 2000));
+  const review = (client, action, reviewer, payload = 'enc:v1:fixture') => value(client,
+    "SELECT sxie_claim_action_approval($1,$2,NULL,$3,'approved',$4)", [org, action, reviewer, payload]);
+  assert.equal(await review(b, approval, peer), false);
+  assert.equal(await review(b, approval, actor, 'enc:v1:altered'), false);
+  assert.equal(await review(b, expired, actor), false);
+  assert.deepEqual((await Promise.all([review(b, approval, actor), review(c, approval, actor)])).sort(), [false, true]);
+  assert.equal(await value(c, 'SELECT approval_payload FROM sxie_action_executions WHERE id=$1', [approval]), null);
+  await c.query("UPDATE sxie_action_executions SET reconciliation_due_at=now()-interval '1 sec' WHERE id=$1", [approval]);
+  assert.equal(await value(c, 'SELECT sxie_sweep_action_receipts($1)', [org]), 2);
+  assert.equal(await value(c, 'SELECT status FROM sxie_action_executions WHERE id=$1', [expired]), 'rejected');
+  assert.equal(await value(c, 'SELECT status FROM sxie_action_executions WHERE id=$1', [approval]), 'uncertain');
+  const reconcile = (client, reviewer) => value(client,
+    "SELECT sxie_reconcile_action_receipt($1,$2,$3,'succeeded','fixture-receipt')", [org, approval, reviewer]);
+  assert.equal(await reconcile(c, peer), false);
+  assert.deepEqual((await Promise.all([reconcile(b, actor), reconcile(c, actor)])).sort(), [false, true]);
+  assert.equal(await value(c, 'SELECT reconciliation_reference FROM sxie_action_executions WHERE id=$1', [approval]), 'fixture-receipt');
+  assert.equal(await value(c,
+    "SELECT has_function_privilege('authenticated','public.sxie_claim_action_approval(uuid,uuid,uuid,uuid,text,text)','EXECUTE')"), false);
+  console.log('PASS: durable approval fencing, expiry, uncertain receipt reconciliation and duplicate receipt prevention.');
+
+  const conversation = await value(a, `
+    INSERT INTO conversations (user_id, organization_id, channel, customer_name)
+    VALUES ($1, $2, 'Web', 'Synthetic person') RETURNING id
+  `, [actor, org]);
+  const linked = await value(a, `
+    INSERT INTO sxie_action_executions (organization_id, correlation_id, action_name, risk_tier,
+      idempotency_key, input_digest, status, approval_status)
+    VALUES ($1, 'fixture', 'sendReply', 'external_comm', 'linked-receipt', 'fixture-digest', 'uncertain', 'approved')
+    RETURNING id
+  `, [org]);
+  await a.query(`INSERT INTO messages (id, conversation_id, direction, role, content, status, is_internal)
+    VALUES ($1,$2,'outbound','human','Synthetic approved test','sending',false)`, [linked, conversation]);
+  assert.equal(await value(b, 'SELECT sxie_reconcile_governed_message_receipts($1)', [org]), 0);
+  await c.query("UPDATE messages SET external_message_id='fixture-provider-event',status='delivered' WHERE id=$1", [linked]);
+  assert.equal(await value(b, 'SELECT sxie_reconcile_governed_message_receipts($1)', [org]), 0);
+  await a.query("UPDATE sxie_action_executions SET provider_reference_id='fixture-provider-event', provider_received_at=now() WHERE id=$1", [linked]);
+  assert.equal(await value(b, 'SELECT sxie_reconcile_governed_message_receipts($1)', [sibling]), 0);
+  const confirmed = await Promise.all([b, c].map(client =>
+    value(client, 'SELECT sxie_reconcile_governed_message_receipts($1)', [org])));
+  assert.deepEqual(confirmed.sort(), [0, 1]);
+  assert.equal(await value(a, 'SELECT status FROM sxie_action_executions WHERE id=$1', [linked]), 'succeeded');
+  console.log('PASS: linked message receipt resolves only the authorized operation once across independent workers.');
+
+  await a.query(`
+    INSERT INTO appointments (organization_id,user_id,customer_name, service_name,start_time,end_time,status)
+    VALUES ($1,$2,'Synthetic person','Fixture booking',now()-interval '2 days',now()-interval '2 days'+interval '30 minutes','confirmed')
+  `, [org, actor]);
+  assert.equal(await value(a, 'SELECT sum(bookings) FROM sxie_booking_demand_series($1,$2)', [org, actor]), '1');
+  assert.equal(await value(a, 'SELECT count(*) FROM sxie_booking_demand_series($1,$2)', [org, peer]), '0');
+  console.log('PASS: booking demand source uses persisted appointments and denies foreign workspace members.');
+  const bookingAction = await value(a, `
+    INSERT INTO sxie_action_executions (organization_id,correlation_id,action_name,risk_tier,idempotency_key,input_digest,status,approval_status)
+    VALUES ($1,'fixture','bookAppointment','booking_mutation','lost-booking-receipt','fixture-digest','uncertain','approved') RETURNING id
+  `, [org]);
+  assert.equal(await value(b, 'SELECT sxie_reconcile_governed_booking_receipts($1)', [org]), 0);
+  await a.query(`
+    UPDATE appointments SET booking_request_key=encode(sha256(convert_to('approval:' || $2::uuid::text,'UTF8')),'hex')
+    WHERE organization_id=$1
+  `, [org, bookingAction]);
+  assert.equal(await value(b, 'SELECT sxie_reconcile_governed_booking_receipts($1)', [sibling]), 0);
+  assert.deepEqual((await Promise.all([b, c].map(client =>
+    value(client, 'SELECT sxie_reconcile_governed_booking_receipts($1)', [org])))).sort(), [0, 1]);
+  console.log('PASS: booking operation receipt reconciles the persisted local appointment once and does not call the calendar provider.');
+  const followupId = await value(a, `
+    INSERT INTO sxie_action_executions (organization_id,correlation_id,action_name,risk_tier,idempotency_key,input_digest,requested_by)
+    VALUES ($1,'fixture','createTask','internal_write','outbox:fixture-task','fixture-digest',$2) RETURNING id
+  `, [org, actor]);
+  const followup = (client, workspace, requester) => value(client, 'SELECT sxie_complete_workflow_followup($1,$2,$3,$4)',
+    [workspace, followupId, requester, 'Synthetic follow-up']);
+  assert.equal(await followup(a, org, peer), false);
+  assert.equal(await followup(a, sibling, peer), false);
+  assert.deepEqual((await Promise.all([followup(b, org, actor), followup(c, org, actor)])).sort(), [false, true]);
+  assert.equal(await value(a, 'SELECT count(*) FROM tasks WHERE id=$1 AND organization_id=$2', [followupId, org]), '1');
+  assert.equal(await value(a, 'SELECT status FROM sxie_action_executions WHERE id=$1', [followupId]), 'succeeded');
+  console.log('PASS: outbox follow-up transaction creates one scoped task and commits the receipt together.');
+
   let effects = 0;
   const api = createServer(async (req, response) => {
     const url = new URL(req.url, 'http://127.0.0.1');
@@ -163,6 +249,21 @@ try {
         reply({ synthetic: true });
         return;
       }
+      if (url.pathname.startsWith('/rest/v1/rpc/')) {
+        const chunks = [];
+        for await (const chunk of req) chunks.push(chunk);
+        const item = JSON.parse(Buffer.concat(chunks).toString());
+        assert.equal(url.pathname, '/rest/v1/rpc/sxie_claim_action_approval');
+        assert.equal(item.p_org, org);
+        reply(await value(db, 'SELECT sxie_claim_action_approval($1,$2,$3,$4,$5,$6)',
+          [item.p_org, item.p_action, item.p_plan, item.p_reviewer, item.p_decision, item.p_expected_payload]));
+        return;
+      }
+      if (['subscriptions', 'subscription_addons', 'entitlement_overrides'].some(table => url.pathname === '/rest/v1/' + table)) {
+        assert.equal(url.searchParams.get('organization_id'), 'eq.' + org);
+        reply([]);
+        return;
+      }
       assert.equal(url.pathname, '/rest/v1/sxie_action_executions');
       if (req.method === 'POST') {
         assert.match(req.headers.prefer ?? '', /resolution=ignore-duplicates/);
@@ -171,10 +272,11 @@ try {
         const item = JSON.parse(Buffer.concat(chunks).toString());
         assert.equal(item.organization_id, org);
         const { rows } = await db.query([
-          'INSERT INTO sxie_action_executions (id,organization_id,correlation_id,action_name,risk_tier,idempotency_key,input_digest,status,approval_status)',
-          'VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (organization_id,idempotency_key) DO NOTHING RETURNING id',
+          'INSERT INTO sxie_action_executions (id,organization_id,correlation_id,action_name,risk_tier,idempotency_key,input_digest,status,approval_status,approval_payload,requested_by,approval_expires_at)',
+          'VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) ON CONFLICT (organization_id,idempotency_key) DO NOTHING RETURNING id',
         ].join(' '), [item.id, item.organization_id, item.correlation_id, item.action_name, item.risk_tier,
-          item.idempotency_key, item.input_digest, item.status, item.approval_status]);
+          item.idempotency_key, item.input_digest, item.status, item.approval_status,
+          item.approval_payload ?? null, item.requested_by ?? null, item.approval_expires_at ?? null]);
         reply(rows, 201);
         return;
       }
@@ -191,6 +293,12 @@ try {
         reply(rows);
         return;
       }
+      if (url.searchParams.has('id')) {
+        const id = url.searchParams.get('id').slice(3);
+        const { rows } = await db.query("SELECT * FROM sxie_action_executions WHERE organization_id=$1 AND id=$2 AND status='awaiting_approval'", [org, id]);
+        reply(rows);
+        return;
+      }
       const key = url.searchParams.get('idempotency_key').slice(3);
       const { rows } = await db.query('SELECT * FROM sxie_action_executions WHERE organization_id=$1 AND idempotency_key=$2', [org, key]);
       reply(rows[0]);
@@ -203,19 +311,22 @@ try {
   const endpoint = 'http://127.0.0.1:' + api.address().port;
   const invokeSource = [
     "import { ActionRegistry } from './src/lib/sxie/runtime/actionRegistry.ts';",
-    'const result = await ActionRegistry.execute({',
+    "const effect = async () => { const response = await fetch(process.env.SUPABASE_URL + '/fixture-effect'); return { success: response.ok, uncertain: process.env.SXIE_RECEIPT_UNCERTAIN === '1' }; };",
+    "const approve = process.env.SXIE_APPROVAL_ID;",
+    "const pending = process.env.SXIE_CREATE_APPROVAL === '1';",
+    "const result = approve ? { record: await ActionRegistry.reviewPendingAction({ organizationId: process.env.SXIE_LOCAL_ORG, actionId: approve, reviewerUserId: process.env.SXIE_LOCAL_ACTOR, decision: 'approved', customExecutor: effect }) } : await ActionRegistry.execute({",
     'organizationId: process.env.SXIE_LOCAL_ORG, actorUserId: process.env.SXIE_LOCAL_ACTOR,',
-    "sessionType: 'staff', correlationId: 'independent-process-fixture', idempotencyKey: 'registry-dispatch',",
-    "actionName: 'createTask', params: { title: process.env.SXIE_TASK_TITLE },",
-    "customExecutor: async () => { const response = await fetch(process.env.SUPABASE_URL + '/fixture-effect'); return { success: response.ok }; },",
-    '}); console.log(JSON.stringify({ allowed:result.allowed, duplicate:result.deduplicated, code:result.code }));',
+    "sessionType: 'staff', correlationId: 'independent-process-fixture', idempotencyKey: pending ? 'registry-approval' : 'registry-dispatch',",
+    "actionName: pending ? 'cancelAppointment' : 'createTask', params: pending ? { appointmentId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' } : { title: process.env.SXIE_TASK_TITLE },",
+    "requireHumanApproval: pending, customExecutor: effect,",
+    '}); console.log(JSON.stringify({ allowed:result.allowed, duplicate:result.deduplicated, code:result.code, id:result.record?.id, status:result.record?.status }));',
   ].join('\n');
-  const invoke = async (title) => {
+  const invoke = async (title, options = {}) => {
     const processFixture = spawn(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', invokeSource], {
       windowsHide: true,
       env: { ...process.env, SUPABASE_URL: endpoint, NEXT_PUBLIC_SUPABASE_URL: endpoint,
         SUPABASE_SERVICE_ROLE_KEY: 'synthetic-tcp-fixture-service',
-        SXIE_LOCAL_ORG: org, SXIE_LOCAL_ACTOR: actor, SXIE_TASK_TITLE: title },
+        SXIE_LOCAL_ORG: org, SXIE_LOCAL_ACTOR: actor, SXIE_TASK_TITLE: title, ...options },
     });
     let output = '';
     let errors = '';
@@ -231,10 +342,23 @@ try {
     assert.equal(results.filter(result => result.duplicate === true).length, 1);
     assert.equal((await invoke('Different synthetic request')).code, 'IDEMPOTENCY_MISMATCH');
     assert.equal(effects, 1);
+    const pending = await invoke('Approval after cold process', { SXIE_CREATE_APPROVAL: '1' });
+    assert.equal(pending.status, 'awaiting_approval', JSON.stringify(pending));
+    const directPayload = await value(db, 'SELECT approval_payload FROM sxie_action_executions WHERE id=$1', [pending.id]);
+    assert.match(directPayload, /^enc:v1:/);
+    assert.equal(directPayload.includes('appointmentId'), false);
+    const options = { SXIE_APPROVAL_ID: pending.id, SXIE_RECEIPT_UNCERTAIN: '1' };
+    const reviews = await Promise.all([invoke('Cold reviewer 1', options), invoke('Cold reviewer 2', options)]);
+    assert.equal(reviews.filter(result => result.status === 'uncertain').length, 1, JSON.stringify(reviews));
+    assert.equal(effects, 2);
+    assert.equal((await invoke('Repeated review', options)).status, undefined);
+    assert.equal(effects, 2);
+    assert.equal(await value(db, 'SELECT approval_payload FROM sxie_action_executions WHERE id=$1', [pending.id]), null);
   } finally {
     await new Promise(resolve => api.close(resolve));
   }
   console.log('PASS: two independent Node ActionRegistry processes share one database reservation and one synthetic dispatch.');
+  console.log('PASS: encrypted approval survives process exit; parallel fresh reviewers and a lost provider receipt cause one dispatch and durable uncertainty.');
   console.log('PASS: replayed ' + files.length + ' migrations on PostgreSQL ' + (await value(c, 'SHOW server_version')) + ' through authenticated TCP.');
 } finally {
   clients.forEach(client => client.release(true));

@@ -9,6 +9,8 @@ import { ActionRegistry } from '@/lib/sxie/runtime/actionRegistry';
 import { ModelGateway } from '@/lib/sxie/gateway/modelGateway';
 import { listRecentSpans } from '@/lib/sxie/observability/tracer';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
+import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
+import { forecastWave1 } from '@/lib/sxie/native/wave1';
 
 export async function GET(req: NextRequest) {
   const correlationId = resolveCorrelationId(req);
@@ -27,16 +29,19 @@ export async function GET(req: NextRequest) {
     return sxieError(403, 'WORKSPACE_FORBIDDEN', 'Active workspace membership required.', correlationId);
   }
 
-  const [conflicts, insights, learningProposals] = await Promise.all([
+  const [conflicts, insights, learningProposals, pendingActions, seriesResult] = await Promise.all([
     KnowledgeConflictDetector.listOpenConflicts(organizationId),
     ProactiveInsightsEngine.listInsights(organizationId, 'open'),
     LearningEngine.listProposals(organizationId),
+    ActionRegistry.listPendingApprovals(organizationId),
+    isSupabaseAdminConfigured
+      ? supabaseAdmin.rpc('sxie_booking_demand_series', { p_org: organizationId, p_actor: auth.session.user.id })
+      : null,
   ]);
 
   const plans = PlanningEngine.listPlans(organizationId);
-  const pendingActions = ActionRegistry.listActions(organizationId).filter(
-    (a) => a.status === 'awaiting_approval'
-  );
+  const dailySeries = !seriesResult?.error && Array.isArray(seriesResult?.data)
+    ? seriesResult.data.map(row => Number(row.bookings)) : [];
 
   return sxieJson(
     {
@@ -46,6 +51,7 @@ export async function GET(req: NextRequest) {
       insights,
       learningProposals: learningProposals.filter((p) => p.status === 'pending'),
       pendingApprovals: pendingActions,
+      bookingDemandForecast: forecastWave1({ metric: 'booking_demand', dailySeries }),
       activePlans: plans.filter((p) => p.status === 'running' || p.status === 'awaiting_approval'),
       providerHealth: {
         gemini: ModelGateway.getProviderHealth('gemini'),

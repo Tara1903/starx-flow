@@ -40,12 +40,13 @@ export interface EnforcementFailure {
 
 export async function loadOrganizationEntitlements(
   organizationId: string,
+  options?: { requireConfirmedRead?: boolean },
 ): Promise<EffectiveEntitlements> {
   if (!isSupabaseAdminConfigured) {
     return resolveEffectiveEntitlements({ organizationId, planId: 'trial', status: 'trialing' });
   }
 
-  const [{ data: sub }, { data: addons }, { data: overrides }] = await Promise.all([
+  const [{ data: sub, error: subError }, { data: addons, error: addonError }, { data: overrides, error: overrideError }] = await Promise.all([
     supabaseAdmin
       .from('subscriptions')
       .select('plan_id, selected_platform, status, trial_ends_at, grace_period_ends_at, current_period_end, is_reviewer_exempt')
@@ -64,6 +65,9 @@ export async function loadOrganizationEntitlements(
       .eq('organization_id', organizationId)
       .is('revoked_at', null),
   ]);
+  if (options?.requireConfirmedRead && (subError || addonError || overrideError)) {
+    throw new Error('Workspace entitlement could not be verified.');
+  }
 
   const overrideMap: Record<string, number> = {};
   const now = new Date();

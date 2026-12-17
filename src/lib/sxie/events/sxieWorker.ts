@@ -5,6 +5,8 @@ import { LearningEngine } from '@/lib/sxie/intelligence/learningEngine';
 import { ActionRegistry } from '@/lib/sxie/runtime/actionRegistry';
 import { KnowledgeConflictDetector } from '@/lib/sxie/knowledge/conflictDetector';
 import { recordTelemetrySpan } from '@/lib/sxie/observability/tracer';
+import { isValidUuid } from '@/lib/crm/organizationHelper';
+import { loadOrganizationEntitlements } from '@/lib/entitlements/enforceEntitlement';
 
 export interface SxieBackgroundBatchResult {
   organizationsScanned: number;
@@ -45,6 +47,9 @@ export async function drainSxieBackgroundWork(limit = 10): Promise<SxieBackgroun
 
     for (const orgId of orgIds) {
       result.organizationsScanned += 1;
+      await supabaseAdmin.rpc('sxie_sweep_action_receipts', { p_org: orgId, p_limit: 50 });
+      await supabaseAdmin.rpc('sxie_reconcile_governed_message_receipts', { p_org: orgId, p_limit: 50 });
+      await supabaseAdmin.rpc('sxie_reconcile_governed_booking_receipts', { p_org: orgId, p_limit: 50 });
 
       // 1. Claim & settle generalized SXIE outbox events
       const claimed = await EventOutboxService.claimDueEvents({
@@ -58,18 +63,30 @@ export async function drainSxieBackgroundWork(limit = 10): Promise<SxieBackgroun
       for (const ev of claimed) {
         try {
           if (ev.eventType === 'workflow.step') {
-            const actionName = String(ev.payload.actionName || 'createTask') as
-              | 'createTask'
-              | 'updateCustomerProfile'
-              | 'sendReply';
+            const actionName = ev.payload.actionName ?? 'createTask';
+            const actorId = ev.payload.actorUserId;
+            if (typeof actorId !== 'string' || !isValidUuid(actorId)) throw new Error('Workflow requires an authorized actor.');
+            const entitlements = await loadOrganizationEntitlements(orgId, { requireConfirmedRead: true });
+            if (entitlements.isReadOnly) throw new Error('Workflow workspace is read-only.');
+            if (actionName !== 'createTask' && actionName !== 'sendReply') {
+              throw new Error('Workflow action has no durable executor.');
+            }
+            const params = (ev.payload.params as Record<string, unknown>) ?? { title: 'Scheduled workflow follow-up' };
+            const conversationId = typeof params.conversationId === 'string' ? params.conversationId : undefined;
+            if (actionName === 'sendReply' && !isValidUuid(conversationId)) throw new Error('Workflow message requires a workspace conversation.');
+            if (actionName === 'createTask' && (typeof params.title !== 'string' || !params.title.trim() || params.title.trim().length > 240)) {
+              throw new Error('Workflow task title is invalid.');
+            }
             const actionRes = await ActionRegistry.execute({
               organizationId: orgId,
-              actorUserId: String(ev.payload.actorUserId || 'system'),
+              actorUserId: actorId,
               sessionType: 'system',
               correlationId: ev.correlationId,
               idempotencyKey: `outbox:${ev.id}`,
               actionName,
-              params: (ev.payload.params as Record<string, unknown>) ?? { title: 'Scheduled workflow follow-up' },
+              params,
+              requireHumanApproval: actionName === 'sendReply',
+              toolContext: actionName === 'sendReply' ? { userId: actorId, organizationId: orgId, conversationId } : undefined,
             });
             if (!actionRes.allowed && actionRes.record.status !== 'awaiting_approval') {
               throw new Error(actionRes.error || 'Workflow outbox step failed');

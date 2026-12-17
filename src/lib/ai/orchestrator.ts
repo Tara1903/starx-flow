@@ -12,7 +12,7 @@ import { loadOrganizationEntitlements } from '../entitlements/enforceEntitlement
 import { detectMessageLanguage, localizeSystemNotice } from './personality';
 import { KnowledgeGapService } from './knowledgeGapService';
 import { BusinessProfileService } from './businessProfileService';
-import { assessWave1Request } from '../sxie/native/wave1';
+import { assessWave1Request, decideWave1 } from '../sxie/native/wave1';
 import { KnowledgeConflictDetector } from '../sxie/knowledge/conflictDetector';
 import { GovernedMemoryEngine } from '../sxie/memory/memoryEngine';
 import { recordTelemetrySpan } from '../sxie/observability/tracer';
@@ -591,10 +591,11 @@ export class AIOrchestrator {
             queryTokens.some((tok) => `${c.factKey} ${c.summary}`.toLowerCase().includes(tok))
         );
 
-        if (cognitiveCheck.promptInjectionDetected) {
+        const safetyDecision = decideWave1({ assessment: cognitiveCheck, humanTakeoverActive: false });
+        if (cognitiveCheck.promptInjectionDetected && safetyDecision.outcome === 'reject_prohibited') {
           executionStatus = 'completed';
           aiResult = {
-            replyText: cognitiveCheck.directReply || 'I can only help with legitimate customer inquiries.',
+            replyText: safetyDecision.directReply || 'I can only help with legitimate customer inquiries.',
             confidence: 1,
             requiresHumanHandoff: false,
             suggestedAction: { type: 'none' },

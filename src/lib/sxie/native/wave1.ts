@@ -10,6 +10,21 @@ interface NativeModule {
 
 let cached: { path: string; addon: NativeModule } | undefined;
 const telemetry = { attempted: 0, matched: 0, mismatches: 0, unavailable: 0 };
+const moduleSettings = {
+  facts: 'SXIE_NATIVE_FACTS_MODE',
+  context: 'SXIE_NATIVE_CONTEXT_MODE',
+  cognitive: 'SXIE_NATIVE_COGNITIVE_MODE',
+  decision: 'SXIE_NATIVE_DECISION_MODE',
+  forecast: 'SXIE_NATIVE_PREDICTIVE_MODE',
+  utilization: 'SXIE_NATIVE_PREDICTIVE_MODE',
+} as const;
+
+type Engine = keyof typeof moduleSettings;
+
+export function wave1RuntimeSelection(engine: Engine) {
+  const mode = process.env[moduleSettings[engine]] ?? process.env.SXIE_NATIVE_MODE;
+  return mode === 'rust' || mode === 'shadow' ? mode : 'typescript';
+}
 
 export function wave1Metrics() {
   return { ...telemetry };
@@ -17,20 +32,24 @@ export function wave1Metrics() {
 
 function nativeBinding() {
   if (typeof process.getBuiltinModule !== 'function' || typeof window !== 'undefined') throw new Error('Native runtime unavailable');
-  const path = process.env.SXIE_NATIVE_BINDING;
-  if (path && cached?.path === path) return cached.addon;
   const pathApi = process.getBuiltinModule('path');
   const loader = process.getBuiltinModule('module');
-  if (!path || !path.endsWith('.node') || !pathApi?.isAbsolute(path) || !loader) throw new Error('Native binding unavailable');
+  if (!pathApi || !loader) throw new Error('Native binding unavailable');
+  const target = { linux: 'linux-x64-gnu', win32: 'win32-x64-msvc' }[process.platform as 'linux' | 'win32'];
+  const packaged = process.arch === 'x64' && target
+    ? pathApi.resolve(process.cwd(), '.sxie-native', 'starx-sxie-wave1.' + target + '.node') : undefined;
+  const path = process.env.SXIE_NATIVE_BINDING || packaged;
+  if (path && cached?.path === path) return cached.addon;
+  if (!path || !path.endsWith('.node') || !pathApi.isAbsolute(path)) throw new Error('Native binding unavailable');
   const addon: NativeModule = loader.createRequire(path)(path);
   if (typeof addon?.evaluate !== 'function') throw new Error('Invalid native binding');
   cached = { path, addon };
   return addon;
 }
 
-function run<T>(engine: string, input: unknown, fallback: () => T, compareOnUse = false): T {
-  const mode = process.env.SXIE_NATIVE_MODE;
-  if (mode !== 'rust' && mode !== 'shadow') return fallback();
+function run<T>(engine: Engine, input: unknown, fallback: () => T, compareOnUse = false): T {
+  const mode = wave1RuntimeSelection(engine);
+  if (mode === 'typescript') return fallback();
   telemetry.attempted += 1;
   let native: T;
   try {

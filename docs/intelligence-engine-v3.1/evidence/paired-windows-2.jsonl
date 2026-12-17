@@ -1,0 +1,31 @@
+{"nativeTarget":"win32-x64","node":"v26.4.0","counts":{"facts":102,"knowledge-guards":102,"context":2,"cognitive":14,"decision":9,"forecast":5,"utilization":4},"total":238,"mismatches":0,"coldLoadMs":6.0896999999999935,"appBoundary":"admin compute with workspace isolation, shadow and fallback","runtime":{"attempted":13,"matched":9,"mismatches":0,"unavailable":1}}
+{"case":"small facts","path":"typescript","bytes":213,"samples":250,"p50Ms":0.0313,"p95Ms":0.0607,"p99Ms":0.1234,"opsPerSecond":25267,"cpuMicrosPerOp":0,"heapDeltaBytes":30480,"rssDeltaBytes":-376832}
+{"case":"small facts","path":"crossing","bytes":213,"samples":250,"p50Ms":0.0012,"p95Ms":0.0018,"p99Ms":0.0028,"opsPerSecond":685119,"cpuMicrosPerOp":0,"heapDeltaBytes":-648,"rssDeltaBytes":28672}
+{"case":"small facts","path":"nativeBridge","bytes":213,"samples":250,"p50Ms":0.0253,"p95Ms":0.0432,"p99Ms":0.0624,"opsPerSecond":35123,"cpuMicrosPerOp":0,"heapDeltaBytes":1168,"rssDeltaBytes":20480}
+{"case":"small facts","path":"nativeEndToEnd","bytes":213,"samples":250,"p50Ms":0.0308,"p95Ms":0.0884,"p99Ms":0.158,"opsPerSecond":25202,"cpuMicrosPerOp":0,"heapDeltaBytes":696,"rssDeltaBytes":0}
+{"case":"small facts","path":"wave1EndToEnd","bytes":213,"samples":250,"p50Ms":0.0362,"p95Ms":0.0657,"p99Ms":0.1407,"opsPerSecond":22580,"cpuMicrosPerOp":252,"heapDeltaBytes":44144,"rssDeltaBytes":61440}
+{"case":"large facts","path":"typescript","bytes":27894,"samples":250,"p50Ms":2.3455,"p95Ms":5.0047,"p99Ms":6.671,"opsPerSecond":344,"cpuMicrosPerOp":3184,"heapDeltaBytes":4280,"rssDeltaBytes":55582720}
+{"case":"large facts","path":"crossing","bytes":27894,"samples":250,"p50Ms":0.0085,"p95Ms":0.0103,"p99Ms":0.031,"opsPerSecond":120581,"cpuMicrosPerOp":0,"heapDeltaBytes":2360,"rssDeltaBytes":0}
+{"case":"large facts","path":"nativeBridge","bytes":27894,"samples":250,"p50Ms":5.5165,"p95Ms":8.795,"p99Ms":18.4165,"opsPerSecond":171,"cpuMicrosPerOp":5500,"heapDeltaBytes":1064,"rssDeltaBytes":249856}
+{"case":"large facts","path":"nativeEndToEnd","bytes":27894,"samples":250,"p50Ms":6.728,"p95Ms":8.938,"p99Ms":10.3194,"opsPerSecond":149,"cpuMicrosPerOp":5812,"heapDeltaBytes":21648,"rssDeltaBytes":12288}
+{"case":"large facts","path":"wave1EndToEnd","bytes":27894,"samples":250,"p50Ms":6.7912,"p95Ms":11.5395,"p99Ms":12.925,"opsPerSecond":137,"cpuMicrosPerOp":7188,"heapDeltaBytes":1808,"rssDeltaBytes":0}
+{"case":"budgeted context","path":"typescript","bytes":1303,"samples":250,"p50Ms":0.0219,"p95Ms":0.0859,"p99Ms":0.3855,"opsPerSecond":25003,"cpuMicrosPerOp":64,"heapDeltaBytes":208,"rssDeltaBytes":0}
+{"case":"budgeted context","path":"crossing","bytes":1303,"samples":250,"p50Ms":0.0017,"p95Ms":0.0021,"p99Ms":0.0037,"opsPerSecond":534759,"cpuMicrosPerOp":0,"heapDeltaBytes":40,"rssDeltaBytes":0}
+{"case":"budgeted context","path":"nativeBridge","bytes":1303,"samples":250,"p50Ms":0.0524,"p95Ms":0.0674,"p99Ms":0.0848,"opsPerSecond":18796,"cpuMicrosPerOp":64,"heapDeltaBytes":-104,"rssDeltaBytes":0}
+{"case":"budgeted context","path":"nativeEndToEnd","bytes":1303,"samples":250,"p50Ms":0.0696,"p95Ms":0.1058,"p99Ms":0.2383,"opsPerSecond":13718,"cpuMicrosPerOp":124,"heapDeltaBytes":40,"rssDeltaBytes":0}
+{"case":"budgeted context","path":"wave1EndToEnd","bytes":1303,"samples":250,"p50Ms":0.0429,"p95Ms":0.0747,"p99Ms":0.1072,"opsPerSecond":18614,"cpuMicrosPerOp":64,"heapDeltaBytes":40,"rssDeltaBytes":0}
+{"case":"cognitive","path":"typescript","bytes":532,"samples":250,"p50Ms":0.0019,"p95Ms":0.0024,"p99Ms":0.0266,"opsPerSecond":430219,"cpuMicrosPerOp":0,"heapDeltaBytes":136,"rssDeltaBytes":0}
+{"case":"cognitive","path":"crossing","bytes":532,"samples":250,"p50Ms":0.0011,"p95Ms":0.0013,"p99Ms":0.0015,"opsPerSecond":838645,"cpuMicrosPerOp":0,"heapDeltaBytes":-952,"rssDeltaBytes":0}
+{"case":"cognitive","path":"nativeBridge","bytes":532,"samples":250,"p50Ms":0.0227,"p95Ms":0.0266,"p99Ms":0.0492,"opsPerSecond":43208,"cpuMicrosPerOp":0,"heapDeltaBytes":40,"rssDeltaBytes":0}
+{"case":"cognitive","path":"nativeEndToEnd","bytes":532,"samples":250,"p50Ms":0.0327,"p95Ms":0.046,"p99Ms":0.1485,"opsPerSecond":28238,"cpuMicrosPerOp":60,"heapDeltaBytes":40,"rssDeltaBytes":0}
+{"case":"cognitive","path":"wave1EndToEnd","bytes":532,"samples":250,"p50Ms":0.0305,"p95Ms":0.0515,"p99Ms":0.1439,"opsPerSecond":29580,"cpuMicrosPerOp":0,"heapDeltaBytes":40,"rssDeltaBytes":0}
+{"case":"decision","path":"typescript","bytes":337,"samples":250,"p50Ms":0.0009,"p95Ms":0.0011,"p99Ms":0.0014,"opsPerSecond":1096972,"cpuMicrosPerOp":0,"heapDeltaBytes":40,"rssDeltaBytes":0}
+{"case":"decision","path":"crossing","bytes":337,"samples":250,"p50Ms":0.0016,"p95Ms":0.0019,"p99Ms":0.0022,"opsPerSecond":602991,"cpuMicrosPerOp":0,"heapDeltaBytes":40,"rssDeltaBytes":0}
+{"case":"decision","path":"nativeBridge","bytes":337,"samples":250,"p50Ms":0.0098,"p95Ms":0.0131,"p99Ms":0.0146,"opsPerSecond":94891,"cpuMicrosPerOp":0,"heapDeltaBytes":40,"rssDeltaBytes":0}
+{"case":"decision","path":"nativeEndToEnd","bytes":337,"samples":250,"p50Ms":0.0188,"p95Ms":0.021,"p99Ms":0.0398,"opsPerSecond":51703,"cpuMicrosPerOp":248,"heapDeltaBytes":-1064,"rssDeltaBytes":0}
+{"case":"decision","path":"wave1EndToEnd","bytes":337,"samples":250,"p50Ms":0.0178,"p95Ms":0.0224,"p99Ms":0.0502,"opsPerSecond":52379,"cpuMicrosPerOp":312,"heapDeltaBytes":40,"rssDeltaBytes":0}
+{"case":"forecast","path":"typescript","bytes":78,"samples":250,"p50Ms":0.0053,"p95Ms":0.0086,"p99Ms":0.0439,"opsPerSecond":133234,"cpuMicrosPerOp":0,"heapDeltaBytes":40,"rssDeltaBytes":0}
+{"case":"forecast","path":"crossing","bytes":78,"samples":250,"p50Ms":0.0009,"p95Ms":0.001,"p99Ms":0.0014,"opsPerSecond":1000400,"cpuMicrosPerOp":0,"heapDeltaBytes":40,"rssDeltaBytes":0}
+{"case":"forecast","path":"nativeBridge","bytes":78,"samples":250,"p50Ms":0.0111,"p95Ms":0.0131,"p99Ms":0.0153,"opsPerSecond":96109,"cpuMicrosPerOp":0,"heapDeltaBytes":40,"rssDeltaBytes":0}
+{"case":"forecast","path":"nativeEndToEnd","bytes":78,"samples":250,"p50Ms":0.0137,"p95Ms":0.017,"p99Ms":0.0928,"opsPerSecond":67183,"cpuMicrosPerOp":0,"heapDeltaBytes":40,"rssDeltaBytes":0}
+{"case":"forecast","path":"wave1EndToEnd","bytes":78,"samples":250,"p50Ms":0.0142,"p95Ms":0.0171,"p99Ms":0.026,"opsPerSecond":71416,"cpuMicrosPerOp":64,"heapDeltaBytes":40,"rssDeltaBytes":0}

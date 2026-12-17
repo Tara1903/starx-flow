@@ -21,6 +21,8 @@ import { KnowledgeConflictDetector, type ExtendedConflictRecord } from '../sxie/
 import { KnowledgeGraphService } from '../sxie/graph/knowledgeGraphService';
 import { KnowledgeVersioningService } from '../sxie/knowledge/versioningService';
 import { isSensitiveInternalContent } from '../sxie/knowledge/factExtractor';
+import { buildWave1Context, wave1RuntimeSelection } from '../sxie/native/wave1';
+import { recordTelemetrySpan } from '../sxie/observability/tracer';
 
 export interface AssembledCrmDossier {
   leadId: string;
@@ -233,6 +235,32 @@ export class AIContextAssembler {
         customIndustry,
       });
       const verifiedFactsSection = BusinessProfileService.formatSystemContext(businessProfile, referenceDate);
+
+      const contextMode = wave1RuntimeSelection('context');
+      if (params.verifiedWorkspace && hybridGrounded && contextMode !== 'typescript') {
+        const start = performance.now();
+        const bundle = buildWave1Context({
+          trustedRules: ['Ground customer answers in active authorized workspace evidence.'],
+          verifiedBusinessFacts: verifiedFactsSection,
+          hybridRetrieval: {
+            ...hybridGrounded,
+            contextText: '',
+            matches: ragMatches.map(match => ({ ...match, documentId: '', sourceUrl: match.sourceUrl ?? undefined })),
+            sourcesCited: ragMatches.map(match => ({ title: match.documentTitle, sourceUrl: match.sourceUrl ?? undefined, score: match.score })),
+            hasSufficientContext: !hybridGrounded.shouldAbstain,
+            excludedSensitiveCount: 0,
+            excludedNonActiveCount: 0,
+          },
+          memories: sxieMemories,
+          recentMessages: [{ role: 'customer', content: params.query }],
+          availableToolNames: [],
+        });
+        recordTelemetrySpan({
+          organizationId: resolvedOrg, correlationId: params.conversationId ?? 'verified-context',
+          stage: 'budgeted_context_comparison', status: 'ok', durationMs: performance.now() - start,
+          detail: { mode: contextMode, approxTokens: bundle.approxTokens, conflictBlocked: bundle.conflictBlocked },
+        });
+      }
 
       const contextSourcesUsed: string[] = [
         `Industry: ${industryIntelligence.industryLabel} (${industryIntelligence.templateId}@${industryIntelligence.templateVersion})`,

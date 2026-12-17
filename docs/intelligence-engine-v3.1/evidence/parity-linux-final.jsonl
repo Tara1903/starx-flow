@@ -1,0 +1,1 @@
+{"nativeTarget":"linux-x64","node":"v24.14.0","counts":{"facts":102,"knowledge-guards":102,"context":26,"cognitive":26,"decision":21,"forecast":23,"utilization":4},"total":304,"mismatches":0,"coldLoadMs":10.309611999999106,"appBoundary":"admin compute with workspace isolation, shadow and fallback","runtime":{"attempted":13,"matched":9,"mismatches":0,"unavailable":1}}

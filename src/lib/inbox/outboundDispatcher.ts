@@ -24,6 +24,7 @@ export interface OutboundDispatchOptions {
   inReplyTo?: string;
   references?: string[];
   messageId?: string;
+  governedOperationId?: string;
   leadId?: string;
   isInternal?: boolean;
   idempotencyKey?: string;
@@ -120,6 +121,7 @@ export class OutboundDispatcher {
       inReplyTo,
       references,
       messageId,
+      governedOperationId,
       leadId,
       isInternal,
       idempotencyKey,
@@ -134,6 +136,9 @@ export class OutboundDispatcher {
 
     if (isInternal === true) {
       throw new Error('SECURITY VIOLATION: Internal staff notes must never be dispatched to external channels.');
+    }
+    if (governedOperationId && (governedOperationId !== messageId || scheduleRetry || !requireProvider)) {
+      throw new Error('Governed delivery requires a reserved message ID and independent receipt handling.');
     }
 
     if (!recipient) {
@@ -265,6 +270,13 @@ export class OutboundDispatcher {
         (channel.toLowerCase() === 'whatsapp' && !waSimulated) || channel.toLowerCase() === 'email'
           ? 'sent'
           : 'delivered';
+      if (governedOperationId && isSupabaseAdminConfigured && externalId && !waSimulated) {
+        // The provider result is stored in the service-only ledger before message projection.
+        await supabaseAdmin.from('sxie_action_executions')
+          .update({ provider_reference_id: externalId, provider_received_at: new Date().toISOString() })
+          .eq('id', governedOperationId).eq('organization_id', organizationId)
+          .eq('action_name', 'sendReply').eq('approval_status', 'approved').in('status', ['approved', 'uncertain']);
+      }
       if (messageId && isSupabaseAdminConfigured) {
         try {
           const client = typeof window === 'undefined' ? supabaseAdmin : supabase;

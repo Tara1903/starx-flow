@@ -1,9 +1,9 @@
-use crate::text::{prefix, regex, trim};
-use regex::Regex;
+use crate::text::{is_js_space, prefix, regex, trim};
+use regex::{CaptureLocations, Regex};
 use serde::Serialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::{collections::HashSet, sync::LazyLock};
+use std::{borrow::Cow, collections::HashSet, sync::LazyLock};
 
 macro_rules! pattern {
     ($id:ident, $regex:expr) => {
@@ -11,7 +11,6 @@ macro_rules! pattern {
     };
 }
 pattern!(SPACE, r"\s+");
-pattern!(SLUG, r"[^a-z0-9]+");
 pattern!(
     SENSITIVE,
     r"(?i)\[internal\s+only\]|\[staff\s+only\]|\[confidential\]|internal\s+note\s*:|do\s+not\s+share\s+with\s+customer|private_waiver_secret"
@@ -24,6 +23,14 @@ pattern!(
     PRICE,
     r"(?i)([A-Za-z][A-Za-z0-9\s/&+-]{2,48}?)\s*(?:costs?|price|pricing|fee|fees|starting\s+at|:|-|is)\s*([$₹€£]\s?[0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)"
 );
+static ASCII_PRICE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(concat!(
+        r"(?i-u:([a-z][a-z0-9 \t\r\n\x0b\x0c/&+-]{2,48}?)[ \t\r\n\x0b\x0c]*",
+        r"(?:costs?|price|pricing|fee|fees|starting[ \t\r\n\x0b\x0c]+at|:|-|is)[ \t\r\n\x0b\x0c]*",
+        r"(\$[ \t\r\n\x0b\x0c]?[0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?))",
+    ))
+    .expect("static ASCII price expression")
+});
 pattern!(
     PROMO,
     r"(?i)\b(?:promotional|promo|legacy|old|special|discount|seasonal)\s+(?:price|pricing|rate|offer|fee|tariff)\b"
@@ -46,11 +53,30 @@ pattern!(
 );
 
 pub fn slug(value: &str) -> String {
-    SLUG.replace_all(&value.to_lowercase(), "-")
-        .trim_matches('-')
-        .chars()
-        .take(80)
-        .collect()
+    let folded = if value.is_ascii() {
+        Cow::Borrowed(value)
+    } else {
+        Cow::Owned(value.to_lowercase())
+    };
+    let mut slug = String::with_capacity(folded.len().min(80));
+    let mut separator = false;
+    for byte in folded.bytes() {
+        if byte.is_ascii_alphanumeric() {
+            if separator && !slug.is_empty() {
+                slug.push('-');
+            }
+            if slug.len() < 80 {
+                slug.push(byte.to_ascii_lowercase() as char);
+            }
+            if slug.len() == 80 {
+                break;
+            }
+            separator = false;
+        } else {
+            separator = true;
+        }
+    }
+    slug
 }
 
 pub fn content_hash(value: &str) -> String {
@@ -113,51 +139,107 @@ impl<'a> Extraction<'a> {
         }
         Ok(())
     }
-    fn entity(&mut self, kind: &'static str, name: &str, slug: &str, attributes: Value) {
+    fn entity(
+        &mut self,
+        kind: &'static str,
+        name: &str,
+        slug: &str,
+        attributes: impl FnOnce() -> Value,
+    ) {
         if !slug.is_empty() && self.entity_keys.insert((kind.to_owned(), slug.to_owned())) {
             self.entities.push(Entity {
                 entity_type: kind,
                 name: name.to_owned(),
                 slug: slug.to_owned(),
-                attributes,
+                attributes: attributes(),
             });
         }
     }
 }
 
 fn normalized(text: &str) -> String {
-    trim(&SPACE.replace_all(&text.to_lowercase(), " ")).to_owned()
+    collapse_space(&text.to_lowercase()).into_owned()
+}
+
+fn collapse_space(text: &str) -> Cow<'_, str> {
+    let text = trim(text);
+    if !text.contains("  ") && !text.chars().any(|ch| ch != ' ' && is_js_space(ch)) {
+        return Cow::Borrowed(text);
+    }
+    let mut output = String::with_capacity(text.len());
+    for word in text.split(is_js_space).filter(|word| !word.is_empty()) {
+        if !output.is_empty() {
+            output.push(' ');
+        }
+        output.push_str(word);
+    }
+    Cow::Owned(output)
 }
 
 pub fn extract<'a>(content: &'a str, title: &str) -> Result<Extraction<'a>, &'static str> {
     let mut out = Extraction::default();
+    let mut hours = HOURS.capture_locations();
+    let mut price = PRICE.capture_locations();
+    let mut ascii_price = ASCII_PRICE.capture_locations();
+    let mut cancel = CANCEL.capture_locations();
+    let mut refund = REFUND.capture_locations();
+    let mut service = SERVICE.capture_locations();
+    let mut location = LOCATION.capture_locations();
     for line in content
         .split('\n')
         .map(trim)
         .filter(|line| !line.is_empty())
     {
-        if let Some(c) = HOURS.captures(line) {
-            out.fact("business.hours", &normalized(&c[1]), line, "hours", 0.92)?;
+        let lower = line.is_ascii().then(|| line.to_ascii_lowercase());
+        let contains = |markers: &[&str]| {
+            lower
+                .as_ref()
+                .is_none_or(|line| markers.iter().any(|marker| line.contains(marker)))
+        };
+        if contains(&["open", "hours", "timing", "schedule", "mon"])
+            && HOURS.captures_read(&mut hours, line).is_some()
+        {
+            out.fact(
+                "business.hours",
+                &normalized(capture(line, &hours, 1)),
+                line,
+                "hours",
+                0.92,
+            )?;
         }
-        if let Some(c) = PRICE.captures(line) {
-            let stripped = PROMO.replace_all(&c[1], "");
-            let service = SPACE.replace_all(&stripped, " ");
+        let (price_pattern, locations) = if lower.is_some() {
+            (&*ASCII_PRICE, &mut ascii_price)
+        } else {
+            (&*PRICE, &mut price)
+        };
+        if (!line.is_ascii() || line.contains('$'))
+            && price_pattern.captures_read(locations, line).is_some()
+        {
+            let label = capture(line, locations, 1);
+            let stripped = PROMO.replace_all(label, "");
+            let service = collapse_space(&stripped);
             let name = if trim(&service).is_empty() {
-                trim(&c[1])
+                trim(label)
             } else {
                 trim(&service)
             };
             let id = slug(name);
-            let amount = SPACE.replace_all(&c[2], "");
+            let raw = capture(line, locations, 2);
+            let amount = if raw.chars().any(is_js_space) {
+                Cow::Owned(raw.chars().filter(|ch| !is_js_space(*ch)).collect())
+            } else {
+                Cow::Borrowed(raw)
+            };
             if !id.is_empty() {
                 out.fact(&format!("pricing.{id}"), &amount, line, "pricing", 0.9)?;
-                out.entity("service", name, &id, json!({"price": amount}));
+                out.entity("service", name, &id, || json!({"price": amount}));
             }
         }
-        if let Some(c) = CANCEL.captures(line) {
+        if contains(&["cancel", "reschedul"]) && CANCEL.captures_read(&mut cancel, line).is_some() {
+            let window = capture(line, &cancel, 1);
             out.fact(
                 "policy.cancellation_window",
-                &normalized(&c[1]),
+                &normalized(window),
                 line,
                 "policy",
                 0.91,
@@ -166,24 +248,29 @@ pub fn extract<'a>(content: &'a str, title: &str) -> Result<Extraction<'a>, &'st
                 "policy",
                 "Cancellation Policy",
                 "cancellation-policy",
-                json!({"window": trim(&c[1])}),
+                || json!({"window": trim(window)}),
             );
         }
-        if let Some(c) = REFUND.captures(line) {
-            out.fact("policy.refund", &normalized(&c[1]), line, "policy", 0.88)?;
+        if contains(&["refund"]) && REFUND.captures_read(&mut refund, line).is_some() {
+            let summary = capture(line, &refund, 1);
+            out.fact("policy.refund", &normalized(summary), line, "policy", 0.88)?;
             out.entity(
                 "policy",
                 "Refund Policy",
                 "refund-policy",
-                json!({"summary": trim(&c[1])}),
+                || json!({"summary": trim(summary)}),
             );
         }
-        if let Some(c) = SERVICE.captures(line) {
-            let name = trim(&c[1]);
-            out.entity("service", name, &slug(name), json!({}));
+        if contains(&["service", "treatment", "package", "plan"])
+            && SERVICE.captures_read(&mut service, line).is_some()
+        {
+            let name = trim(capture(line, &service, 1));
+            out.entity("service", name, &slug(name), || json!({}));
         }
-        if let Some(c) = LOCATION.captures(line) {
-            let name = trim(&c[1]);
+        if contains(&["location", "address", "branch"])
+            && LOCATION.captures_read(&mut location, line).is_some()
+        {
+            let name = trim(capture(line, &location, 1));
             out.fact(
                 "location.address",
                 &name.to_lowercase(),
@@ -195,17 +282,55 @@ pub fn extract<'a>(content: &'a str, title: &str) -> Result<Extraction<'a>, &'st
                 "location",
                 prefix(name, 60)?,
                 &slug(prefix(name, 48)?),
-                json!({"address": name}),
+                || json!({"address": name}),
             );
         }
     }
     if !trim(title).is_empty() {
+        let fact_count = out.facts.len();
         out.entity(
             "document",
             trim(title),
             &slug(title),
-            json!({"factCount": out.facts.len()}),
+            || json!({"factCount": fact_count}),
         );
     }
     Ok(out)
+}
+
+fn capture<'a>(line: &'a str, locations: &CaptureLocations, index: usize) -> &'a str {
+    let (start, end) = locations.get(index).expect("required fact capture");
+    &line[start..end]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ascii_price_pattern_has_the_same_capture_offsets() {
+        for line in [
+            "Apex Facial costs $99 with full refund",
+            "Laser package starting\tat $ 99.50",
+            "Catalog: $3,100.50",
+            "Order $12 is followed by Winter Care - $8",
+            "No prices listed",
+        ] {
+            let groups = |pattern: &Regex| {
+                pattern.captures(line).map(|captures| {
+                    (1..=2)
+                        .map(|index| captures.get(index).map(|group| group.range()))
+                        .collect::<Vec<_>>()
+                })
+            };
+            assert_eq!(groups(&ASCII_PRICE), groups(&PRICE), "{line}");
+        }
+    }
+
+    #[test]
+    fn slug_preserves_unicode_folding_and_truncation() {
+        assert_eq!(&slug("  K-SKIN / Treatment  "), "k-skin-treatment");
+        let value = format!("{} — B", "a".repeat(79));
+        assert_eq!(slug(&value), format!("{}-", "a".repeat(79)));
+    }
 }

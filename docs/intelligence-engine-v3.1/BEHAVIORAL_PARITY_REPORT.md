@@ -1,0 +1,5 @@
+# Behavioral parity report
+
+The frozen 46 deterministic checks ran unchanged alongside 192 additional paired extraction and guard checks and 66 context, prediction, cognition and decision checks. The fixtures cover currency, accented and Devanagari service text, native whitespace, invalid or partial money formats, policy lines, CRLF, title truncation, 30-message context, several budgets, numerical series and timezone transition dates. Both Windows and Linux returned **304/304 comparisons with zero unexplained differences**. Rust unit checks independently compare ASCII captures and Unicode slug edge behavior. Module-mode override, wrong workspace denial, absent addon fallback and pure shadow behavior also passed.
+
+The broader regression uses the prior context, cognitive, decision and predictive corpus, including conflicting evidence, empty or invalid samples and explicit human escalation. Live provider inference and exhaustive Unicode inputs remain outside this deterministic set. [Final Windows parity](evidence/parity-windows-final.jsonl) · [Final Linux parity](evidence/parity-linux-final.jsonl)

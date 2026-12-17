@@ -1,0 +1,1 @@
+{"artifact":".sxie-native/starx-sxie-wave1.linux-x64-gnu.node","bytes":5401208,"sha256":"a6e0c967da8f8b39b9b66fcd87ae80031d12e61bfe3abb2c66894f189a7eb606","target":"x86_64-unknown-linux-gnu","nodeApi":4,"buildId":"JFm0PBBpSnfKlQZ4ONVNy","traces":["sxie/compute","sxie/overview","cron/process-jobs","chat","intelligence/knowledge/publication","jobs/run","whatsapp/webhook"]}

@@ -37,6 +37,7 @@ export interface PostMessageOptions {
   templateLanguage?: string;
   templateComponents?: any[];
   messageTag?: 'HUMAN_AGENT';
+  durableOperationId?: string;
 }
 
 export interface ConversationUpdateOptions {
@@ -258,10 +259,15 @@ export class InboxService {
       templateLanguage,
       templateComponents,
       messageTag,
+      durableOperationId,
     } = options;
+    if (durableOperationId && (!isValidUuid(durableOperationId) || !isValidUuid(options.organizationId)
+      || role !== 'human' || isInternal || !isSupabaseAdminConfigured)) {
+      throw new Error('Governed delivery requires a workspace-scoped external message.');
+    }
     const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
     const timestamp = new Date().toISOString();
-    const msgId = newUuid();
+    const msgId = durableOperationId ?? newUuid();
     let delivery:
       | { attempted: boolean; success: boolean; channel?: string; externalMessageId?: string; error?: string }
       | undefined;
@@ -278,21 +284,22 @@ export class InboxService {
       role,
       content,
       attachments: attachments || [],
-      status: 'sent',
+      status: durableOperationId ? 'sending' : 'sent',
       is_internal: isInternal,
       created_at: timestamp,
       ...(inReplyTo ? { reply_to_external_id: inReplyTo } : {}),
     };
 
     // Update in-memory thread, hydrating from DB if running in a fresh serverless worker
-    let cached = this.inMemoryConversations.get(conversationId);
+    let cached = durableOperationId ? undefined : this.inMemoryConversations.get(conversationId);
     if (!cached && isValidUuid(conversationId)) {
       try {
-        const { data: dbConvo } = await client
+        let conversation = client
           .from('conversations')
           .select('*')
-          .eq('id', conversationId)
-          .maybeSingle();
+          .eq('id', conversationId);
+        if (durableOperationId) conversation = conversation.eq('organization_id', options.organizationId!);
+        const { data: dbConvo } = await conversation.maybeSingle();
         if (dbConvo) {
           cached = { ...(dbConvo as any), messages: [] };
           this.inMemoryConversations.set(conversationId, cached as any);
@@ -302,6 +309,7 @@ export class InboxService {
       }
     }
     if (!cached) {
+      if (durableOperationId) throw new Error('Governed message conversation is unavailable.');
       const newConvo: Conversation & { messages: Message[]; priority?: string } = {
         id: conversationId,
         user_id: userId,
@@ -334,6 +342,7 @@ export class InboxService {
           ...(inReplyTo ? { reply_to_external_id: inReplyTo } : {}),
         });
         if (writeError) {
+          if (durableOperationId) throw new Error('Governed message could not reserve a unique operation.');
           const { error: fallbackWriteErr } = await client.from('messages').insert({
             id: msgId,
             conversation_id: conversationId,
@@ -350,7 +359,7 @@ export class InboxService {
 
         // Update conversation last_message if not internal
         if (!isInternal) {
-          const { error: updateError } = await client
+          let update = client
             .from('conversations')
             .update({
               last_message: content,
@@ -358,6 +367,8 @@ export class InboxService {
               updated_at: timestamp,
             })
             .eq('id', conversationId);
+          if (durableOperationId) update = update.eq('organization_id', options.organizationId!);
+          const { error: updateError } = await update;
           if (updateError) throw new Error('Could not update conversation');
         }
       } else if (isSupabaseAdminConfigured) {
@@ -379,13 +390,14 @@ export class InboxService {
             (cached as any).metadata?.externalUserId || (cached as any).metadata?.senderIdentifier;
 
         if (!recipient && isValidUuid((cached as any).lead_id)) {
-          const { data: ident } = await client
+          let identity = client
             .from('channel_identities')
             .select('external_user_id')
             .eq('lead_id', (cached as any).lead_id)
             .eq('channel', String(cached.channel || '').toLowerCase())
-            .limit(1)
-            .maybeSingle();
+            .limit(1);
+          if (durableOperationId) identity = identity.eq('organization_id', options.organizationId!);
+          const { data: ident } = await identity.maybeSingle();
           if (ident?.external_user_id) {
             recipient = ident.external_user_id;
           }
@@ -409,12 +421,14 @@ export class InboxService {
             templateLanguage,
             templateComponents,
             attachments: attachments as any,
-            idempotencyKey: cached.channel === 'Email' ? `staff-email:${msgId}` : undefined,
+            idempotencyKey: durableOperationId ? `sxie-message:${durableOperationId}`
+              : cached.channel === 'Email' ? `staff-email:${msgId}` : undefined,
+            ...(durableOperationId ? { governedOperationId: durableOperationId, scheduleRetry: false, enforceWindowCheck: true } : {}),
             leadId: isValidUuid((cached as any).lead_id) ? (cached as any).lead_id : undefined,
             subject: cached.channel === 'Email' ? `Re: ${priorSubject.replace(/^Re:\s*/i, '').slice(0, 240)}` : undefined,
-            requireProvider:
+            requireProvider: Boolean(durableOperationId) || (
               (cached.channel === 'Email' || (cached.channel === 'WhatsApp' && Boolean(templateName))) &&
-              (isSupabaseAdminConfigured || process.env.NODE_ENV === 'production'),
+              (isSupabaseAdminConfigured || process.env.NODE_ENV === 'production')),
             ...(messageTag ? { messageTag, actorRole: role } : { actorRole: role }),
           });
           if (dispatchRes.externalMessageId) {
@@ -438,7 +452,7 @@ export class InboxService {
           }
           delivery = {
             attempted: true,
-            success: dispatchRes.success,
+            success: dispatchRes.success && (!durableOperationId || !dispatchRes.simulated),
             channel: dispatchRes.channel,
             externalMessageId: dispatchRes.externalMessageId,
             error: dispatchRes.error,

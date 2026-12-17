@@ -1,0 +1,7 @@
+# Native deployment readiness
+
+The release addon targets Linux x86-64, N-API 4 and a maximum observed glibc symbol version of 2.34. The staging command validates ELF format, machine and SHA-256 and stages the addon under `.sxie-native`. The Next.js trace check validates that each declared route includes that specific artifact. The Windows developer addon uses the existing verified MSVC toolchain.
+
+Local Linux replay uses Node 24, target-matched production dependencies and Linux-local storage. Read-only Vercel CLI inspection confirmed the project is configured for Node 24.x and the default Next.js build command. The app connector required reauthentication, so the existing authenticated CLI supplied those read-only settings. Hosted function bundling, function resource measurements and deployment-specific module resolution remain a separate verification gate. [Vercel Node.js](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions) · [Build image](https://vercel.com/docs/builds/build-image) · [Next.js trace configuration](https://nextjs.org/docs/app/api-reference/config/next-config-js/output)
+
+For the authorized preview gate, use the existing project infrastructure with isolated fixture settings. Stage the release ELF before Next.js builds, verify the trace and artifact digest, then exercise default, explicit shadow and a missing-addon rollback in a preview. Confirm the project's exact Node version, architecture, function package, init and memory before considering adoption. No hosted preview was executed in this local phase.
