@@ -10,6 +10,7 @@ import crypto from 'crypto';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { supabase } from '../supabase';
 import { UsageService } from '../usage/usageService';
+import { loadOrganizationEntitlements } from '../entitlements/enforceEntitlement';
 
 export type ReceptionistJobType = 
   | 'appointment_reminder' 
@@ -456,6 +457,10 @@ export class ReceptionistJobScheduler {
         return { success: true, completed: true };
       }
       if (job.jobType === 'agent_execution') {
+        const entitlements = await loadOrganizationEntitlements(job.organizationId, { requireConfirmedRead: true });
+        if (entitlements.isReadOnly || !entitlements.featureFlags.ai_workforce) {
+          throw new Error('Fleet execution is unavailable for this workspace subscription.');
+        }
         const { data: agent, error: agentError } = await supabaseAdmin.from('agents')
           .select('id,user_id,organization_id,role,name,is_active,system_prompt,permissions,knowledge_categories,max_execution_steps,require_human_approval')
           .eq('id', job.targetId).eq('organization_id', job.organizationId).maybeSingle();

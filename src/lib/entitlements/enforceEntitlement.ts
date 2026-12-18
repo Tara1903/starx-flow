@@ -65,16 +65,21 @@ export interface EnforcementFailure {
 
 export async function resolveBillingOrganizationId(
   organizationId: string,
+  options?: { requireConfirmedRead?: boolean },
 ): Promise<{ billingOrgId: string; isArchived: boolean }> {
   if (!isSupabaseAdminConfigured || !isValidUuid(organizationId)) {
+    if (options?.requireConfirmedRead) throw new Error('Workspace entitlement could not be verified.');
     return { billingOrgId: organizationId, isArchived: false };
   }
 
-  const { data: orgRow } = await supabaseAdmin
+  const { data: orgRow, error: orgError } = await supabaseAdmin
     .from('organizations')
     .select('settings')
     .eq('id', organizationId)
     .maybeSingle();
+  if (options?.requireConfirmedRead && (orgError || !orgRow)) {
+    throw new Error('Workspace entitlement could not be verified.');
+  }
 
   const settings = (orgRow?.settings || {}) as Record<string, unknown>;
   const isArchived = typeof settings.archivedAt === 'string' && settings.archivedAt.trim().length > 0;
@@ -85,7 +90,7 @@ export async function resolveBillingOrganizationId(
     return { billingOrgId: organizationId, isArchived };
   }
 
-  const [{ data: childOwners }, { data: parentOwners }] = await Promise.all([
+  const [{ data: childOwners, error: childError }, { data: parentOwners, error: parentError }] = await Promise.all([
     supabaseAdmin
       .from('organization_members')
       .select('user_id')
@@ -97,6 +102,9 @@ export async function resolveBillingOrganizationId(
       .eq('organization_id', candidateParent)
       .eq('role', 'owner'),
   ]);
+  if (options?.requireConfirmedRead && (childError || parentError)) {
+    throw new Error('Workspace entitlement could not be verified.');
+  }
 
   const childSet = new Set((childOwners || []).map((r: any) => String(r.user_id)));
   const sharedOwner = (parentOwners || []).some((r: any) => childSet.has(String(r.user_id)));
@@ -111,10 +119,11 @@ export async function loadOrganizationEntitlements(
   options?: { requireConfirmedRead?: boolean },
 ): Promise<EffectiveEntitlements> {
   if (!isSupabaseAdminConfigured || !isValidUuid(organizationId)) {
+    if (options?.requireConfirmedRead) throw new Error('Workspace entitlement could not be verified.');
     return resolveEffectiveEntitlements({ organizationId, planId: 'trial', status: 'trialing' });
   }
 
-  const { billingOrgId, isArchived } = await resolveBillingOrganizationId(organizationId);
+  const { billingOrgId, isArchived } = await resolveBillingOrganizationId(organizationId, options);
 
   const [{ data: sub, error: subError }, { data: addons, error: addonError }, { data: overrides, error: overrideError }] = await Promise.all([
     supabaseAdmin
