@@ -144,15 +144,37 @@ export async function POST(req: NextRequest) {
 
     const userId = auth.session.user.id;
     const orgId = auth.session.organizationId || userId;
-    if (parsed.data.isActive) {
-      const entCheck = await enforceEntitlement({
-        organizationId: orgId,
-        userId,
-        category: 'db_writes_per_min',
-        requireWriteAccess: true,
-      });
-      if (!entCheck.allowed) return entCheck.response;
-    }
+    const channelMap: Record<string, 'whatsapp' | 'instagram' | 'messenger' | 'email' | 'web_chat' | undefined> = {
+      WhatsApp: 'whatsapp',
+      Instagram: 'instagram',
+      Messenger: 'messenger',
+      Email: 'email',
+      Web: 'web_chat',
+    };
+    const entCheck = await enforceEntitlement({
+      organizationId: orgId,
+      userId,
+      category: 'db_writes_per_min',
+      channel: channelMap[parsed.data.channel],
+      requiredFeature: parsed.data.channel === 'All' ? 'cross_platform_automation' : undefined,
+      requireWriteAccess: true,
+      resourceLimit: parsed.data.isActive
+        ? {
+            resource: 'active_workflows',
+            entityLabel: 'active workflows',
+            currentCount: async () => {
+              if (!isSupabaseAdminConfigured || !isValidUuid(orgId)) return 0;
+              const { count } = await supabaseAdmin
+                .from('workflows')
+                .select('id', { count: 'exact', head: true })
+                .eq('organization_id', orgId)
+                .eq('is_active', true);
+              return Number(count || 0);
+            },
+          }
+        : undefined,
+    });
+    if (!entCheck.allowed) return entCheck.response;
 
     const basePayload = {
       user_id: userId,

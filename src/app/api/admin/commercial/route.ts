@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
+import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { verifyPlatformAdmin } from '@/lib/auth/platformAdmin';
 import { ADDON_PRODUCTS, CANONICAL_PLANS, getConfiguredCreemProductId, PLAN_CATALOG_VERSION } from '@/lib/plans';
 
 const OverrideSchema = z.object({
@@ -12,25 +13,6 @@ const OverrideSchema = z.object({
   expiresInDays: z.number().int().min(1).max(365).optional(),
   overrideId: z.string().uuid().optional(),
 });
-
-async function verifyPlatformAdmin(req: NextRequest): Promise<{ ok: true; userId: string } | { ok: false; res: NextResponse }> {
-  if (!isSupabaseAdminConfigured) {
-    return { ok: false, res: NextResponse.json({ error: 'Database unavailable' }, { status: 503 }) };
-  }
-  const token = req.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
-  if (!token) {
-    return { ok: false, res: NextResponse.json({ error: 'Administrator sign-in required' }, { status: 401 }) };
-  }
-  const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
-  if (authError || !user) {
-    return { ok: false, res: NextResponse.json({ error: 'Administrator sign-in required' }, { status: 401 }) };
-  }
-  const { data: profile } = await supabaseAdmin.from('profiles').select('role').eq('id', user.id).maybeSingle();
-  if (!profile || profile.role !== 'admin') {
-    return { ok: false, res: NextResponse.json({ error: 'Platform administrator role required' }, { status: 403 }) };
-  }
-  return { ok: true, userId: user.id };
-}
 
 export async function GET(req: NextRequest) {
   const admin = await verifyPlatformAdmin(req);

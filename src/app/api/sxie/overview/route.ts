@@ -42,6 +42,12 @@ export async function GET(req: NextRequest) {
   const plans = PlanningEngine.listPlans(organizationId);
   const dailySeries = !seriesResult?.error && Array.isArray(seriesResult?.data)
     ? seriesResult.data.map(row => Number(row.bookings)) : [];
+  const primaryProviderHealth = ModelGateway.getProviderHealth('gemini');
+  const backupProviderHealth = ModelGateway.getProviderHealth('nvidia');
+  const runtimeOperational = Boolean(primaryProviderHealth.healthy || backupProviderHealth.healthy);
+  const runtimeDegraded = Boolean(
+    runtimeOperational && (!primaryProviderHealth.healthy || !backupProviderHealth.healthy)
+  );
 
   return sxieJson(
     {
@@ -53,9 +59,9 @@ export async function GET(req: NextRequest) {
       pendingApprovals: pendingActions,
       bookingDemandForecast: forecastWave1({ metric: 'booking_demand', dailySeries }),
       activePlans: plans.filter((p) => p.status === 'running' || p.status === 'awaiting_approval'),
-      providerHealth: {
-        gemini: ModelGateway.getProviderHealth('gemini'),
-        nvidia: ModelGateway.getProviderHealth('nvidia'),
+      aiRuntimeHealth: {
+        operational: runtimeOperational,
+        degraded: runtimeDegraded,
       },
       recentTraces: listRecentSpans(organizationId, 20),
     },

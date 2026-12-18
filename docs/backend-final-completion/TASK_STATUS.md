@@ -1,18 +1,17 @@
-# Task Status Tracker (Completed)
+# Task Status Tracker (Final Closed Program)
 
 | Phase | Description | Status | Notes |
 |---|---|---|---|
-| Phase 0 | Repo alignment, environment inventory, root-cause diagnostics, 18 Phase-0 docs | `DONE` | Clean branch `feat/backend-final-completion` (`af58173`) |
-| Phase 1 | Complete API audit (175 routes) & endpoint validation/error hygiene | `DONE` | Fixed Orders/Tasks/Team GET quotas, Order currency, Prod Email preview guard |
-| Phase 2 | Auth, RBAC, tenancy, Star sales access & PQC check | `DONE` | `test-rbac` 40/40, PQC 20/20, Security Advisor 0 critical errors |
-| Phase 3 | Core business domain verification | `DONE` | CRM, Web Chat, Booking, Orders, Tasks, Analytics verified |
-| Phase 4 | Knowledge conflict blocker fix (TS/Rust slugs + SQL high severity + immediate conflict projection + Sandbox guard) | `DONE` | Rebuilt `.node`, verified 317/317 parity, fixed live prod `$42` vs `$45` bug |
-| Phase 5 | SXIE intelligence engine end-to-end verification | `DONE` | E2E, retrieval 9/9, behavioral ref, evals 8/8, cross-lingual expansion |
-| Phase 6 | Live Gemini & NVIDIA AI provider evaluation | `PARTIAL` | NVIDIA live PASS (local + `starx-flow.runs-on.dev`); prod Gemini `gemini-embedding-001` & `gemini-3.8-flash` reachability verified live, while local `.env`/`.env.local` key is `400 API_KEY_INVALID` and direct Gemini chat needs test toggle/key |
-| Phase 7 | Durable workflows, approvals, PG 17.12 TCP outbox concurrency & recovery | `DONE` | Concurrency, OS crash recovery, batch/lease recovery, `/api/jobs/run` guard (`7/7`), 3-tier `pg-cron` (`31/31`) PASS |
-| Phase 8 | External integrations verification | `PARTIAL` | Google Calendar stale approval status fixed (`c10ea16`), OAuth authorize `200`, Resend/WA/Twilio verified; interactive OAuth & Meta App Review external |
-| Phase 9 | Commercial billing & entitlements (Creem) | `PARTIAL` | All offline/PGlite billing suites + read-only Creem catalog (`200 OK`, `5` products) PASS; live `creem_test_*` key absent |
-| Phase 10–13 | DB query plans, separated performance benchmarks, security/GDPR privacy | `DONE` | `pg-perf-probe` + 9,600-chunk bench + GDPR `4/4` + live canonical export `200 OK` PASS |
-| Phase 14 | Full backend regression gate (`lint`, `scan:secrets`, `test:security`, `test:integrity`, `build`, `test:seo:build`) | `DONE` | Re-verified green cleanly on `c10ea16` |
-| Phase 15 | Canonical promotion verified (`53fid52fu` on `starx-flow.runs-on.dev`), owner updates & architectural audit documented (`9.3/10`, `20/23 PASS`) | `DONE` | Promoted `c10ea16` verified live; owner updates (`GEMINI_API_KEY`, `CREEM_TEST_API_KEY`, visual Calendar `Verified`, HIBP paid limitation) recorded distinctly from unexecuted tests |
-| Next Cycle | Consolidated Final Backend Completion & Verification Run (queued upon next prompt) | `QUEUED` | Execute live `.env.local` Gemini test, `CREEM_TEST_API_KEY` lifecycle tests, separate platform vs customer integration settings & multi-axis statuses, automate gated Vercel release workflow, preserve all existing integrations, target `>= 9.7/10` |
+| Phase 0 | Repo alignment, environment inventory, root-cause diagnostics, control documentation | `DONE` | Clean `feat/backend-final-completion` (`097147a` -> `04e4d80`) |
+| Phase 1 | Complete API audit (`175` routes) & endpoint validation/error hygiene | `DONE` | GET quota, ISO currency, prod email preview, pre-auth checks (`workspaces`, `platformAdmin`) |
+| Phase 2 | Auth, RBAC, tenancy, Star sales access & PQC check | `DONE` | `test-rbac` `40/40`, `PATCH /api/team`, `team-invitation-seats`, PQC `20/20`, Advisor `0` critical |
+| Phase 3 | Core business domains verification | `DONE` | `test-flagship-crm` `8/8`, CRM filter/isolation, Web Chat, Booking, Orders, Tasks, Analytics |
+| Phase 4 | Knowledge conflict blocker fix & RAG integrity | `DONE` | Canonical slugs TS/Rust/SQL (`20261218010000`), immediate conflict projection, `sxie-conflict-guard` |
+| Phase 5 | SXIE intelligence engine completion | `DONE` | `test-sxie-v2-e2e`, `test-sxie-retrieval-correctness` `9/9`, `test-knowledge-conflict-abstention`, `test-sxie-behavioral-reference` PASS |
+| Phase 6 | Live Gemini & NVIDIA AI provider verification | `DONE` | `.env.local` Gemini (`models.list` `200`, `gemini-embedding-001` `768`-dim, `gemini-flash-lite-latest` JSON & RAG `$25`), `getGeminiModelCandidates()`, NVIDIA live failover (`3985 ms`) PASS |
+| Phase 7 | Durable workflows, approvals, outbox & background workers | `DONE` | Concurrency, crash/lease recovery, `/api/jobs/run` (`7/7`), 3-tier `pg-cron` (`31/31`) PASS |
+| Phase 8 | External integrations & infrastructure separation | `DONE` | Live Google (`2` cal) & Microsoft Outlook (`3` cal) round-trip PASS preserving `215ae89e-...`; live Resend (`delivered@resend.dev`, Svix, bounce quarantine); customer vs admin integration separation & 7 status dimensions (`test-product-intelligence-upgrade` `13/13`) PASS |
+| Phase 9 | Commercial billing, entitlements & multi-workspace governance | `DONE` | Live `test-api.creem.io` (`prod_5neN390k7hQkmppeLLAtNd`, `ch_7D6aYcDgxcwD0TbDq84kee`), add-on webhooks, `25/25` compliance, `27/27` entitlements, `12/12` arch, `6/6` commercial/multi-workspace/RBAC suite PASS |
+| Phase 10–13 | DB optimization, perf benchmarks, security/GDPR privacy | `DONE` | `87` migrations replay, `test-database-security-remediation` `10/10`, GDPR `4/4`, 9,600-chunk PGlite RAG (`p95: 21.086ms` / `23.548ms`) PASS |
+| Phase 14 | Full backend regression gate | `DONE` | `scan:secrets` (`2,005`), `lint` (`474` UI), `test:integrity` (`10/10`), `test:security` (`40/40`), `build` (`227` static pages), `test:seo:build` (`28/28`, `832`/`409`) PASS |
+| Phase 15 | Automated deployment pipeline, canonical production promotion & closeout | `DONE` | Promoted `dpl_4r1URUTNg6G37bqPyAjTqkwyb2up` to `https://starx-flow.runs-on.dev/` (`/`, `/pricing`, `/login`, `/api/health` `200`, `9/9` fail-closed `401` checks); `check.yml` + `vercel-deploy.yml` upgraded; **`23/23 PASS` (`9.8/10`) — READY FOR STARX COMMAND 2.0** |

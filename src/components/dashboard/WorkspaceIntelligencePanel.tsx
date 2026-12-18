@@ -39,9 +39,9 @@ interface SxieOverviewPayload {
     actionName: string;
     riskTier: string;
   }>;
-  providerHealth?: {
-    gemini?: { healthy: boolean; model: string };
-    nvidia?: { healthy: boolean; model: string };
+  aiRuntimeHealth?: {
+    operational: boolean;
+    degraded: boolean;
   };
 }
 
@@ -100,8 +100,8 @@ export function WorkspaceIntelligencePanel() {
   const insights = data?.insights ?? [];
   const proposals = data?.learningProposals ?? [];
   const approvals = data?.pendingApprovals ?? [];
-  const geminiHealthy = data?.providerHealth?.gemini?.healthy ?? true;
-  const nvidiaHealthy = data?.providerHealth?.nvidia?.healthy ?? true;
+  const aiOperational = data?.aiRuntimeHealth?.operational ?? true;
+  const aiDegraded = data?.aiRuntimeHealth?.degraded ?? false;
 
   return (
     <section className={cn(CONSOLE_PANEL, "p-4 space-y-4")} aria-label="Workspace Intelligence Center">
@@ -111,11 +111,8 @@ export function WorkspaceIntelligencePanel() {
           <h2 className={CONSOLE_SECTION_TITLE}>Intelligence Engine & Governance</h2>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className={geminiHealthy ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_WARN}>
-            Gemini: {geminiHealthy ? "Ready" : "Degraded"}
-          </span>
-          <span className={nvidiaHealthy ? CONSOLE_BADGE_INFO : CONSOLE_BADGE_WARN}>
-            NVIDIA: {nvidiaHealthy ? "Ready" : "Degraded"}
+          <span className={!aiOperational ? CONSOLE_BADGE_WARN : aiDegraded ? CONSOLE_BADGE_INFO : CONSOLE_BADGE_LIVE}>
+            AI Runtime: {!aiOperational ? "Unavailable" : aiDegraded ? "Fallback active" : "Operational"}
           </span>
         </div>
       </div>

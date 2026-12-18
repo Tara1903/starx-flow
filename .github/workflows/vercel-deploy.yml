@@ -1,11 +1,73 @@
-name: Vercel Release Check
+name: Vercel Production Release
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      deploy_production:
+        description: 'Deploy verified build to Vercel production (main branch only)'
+        required: false
+        type: boolean
+        default: true
+
+concurrency:
+  group: vercel-production-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  release-check:
+  release-gates:
     uses: ./.github/workflows/check.yml
+
+  deploy-production:
+    needs: [release-gates]
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.deploy_production == true) }}
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify Vercel deployment credentials are provisioned
+        run: |
+          if [ -z "${VERCEL_TOKEN}" ] || [ -z "${VERCEL_ORG_ID}" ] || [ -z "${VERCEL_PROJECT_ID}" ]; then
+            echo "::error::Missing GitHub repository secrets required for automated Vercel production promotion (VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID)."
+            echo "Configure these secrets in GitHub Settings -> Secrets and variables -> Actions to enable zero-manual-promotion releases."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+      - run: npm install --global vercel@latest
+      - run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - run: vercel build --prod --token="$VERCEL_TOKEN"
+      - name: Deploy & promote verified build to production
+        run: |
+          DEPLOY_URL=$(vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN")
+          echo "Deployed production URL: ${DEPLOY_URL}"
+          vercel promote "${DEPLOY_URL}" --yes --token="$VERCEL_TOKEN"
+          echo "DEPLOY_URL=${DEPLOY_URL}" >> "$GITHUB_ENV"
+
+      - name: Post-deploy production smoke verification
+        run: |
+          for attempt in 1 2 3 4 5; do
+            HEALTH_CODE=$(curl -s -o health.json -w "%{http_code}" https://starx-flow.runs-on.dev/api/health)
+            if [ "$HEALTH_CODE" = "200" ]; then
+              break
+            fi
+            sleep 5
+          done
+          cat health.json
+          test "$HEALTH_CODE" = "200"
+          node -e "const h = JSON.parse(require('fs').readFileSync('health.json','utf8')); if (h.status !== 'ok') process.exit(1);"
+          test "$(curl -s -o /dev/null -w "%{http_code}" https://starx-flow.runs-on.dev/api/integrations/health)" = "401"
+          test "$(curl -s -o /dev/null -w "%{http_code}" https://starx-flow.runs-on.dev/api/admin/integrations/health)" = "401"

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import { HealthIntakeDisabledError, IntakeService } from '@/lib/intake/intakeService';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
@@ -40,6 +41,15 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       return zodValidationError(parsed.error, 'Invalid intake request payload');
     }
+
+    const entCheck = await enforceEntitlement({
+      organizationId: auth.session.organizationId,
+      userId: auth.session.user.id,
+      category: 'db_writes_per_min',
+      requiredFeature: 'digital_waivers',
+      requireWriteAccess: true,
+    });
+    if (!entCheck.allowed) return entCheck.response;
 
     const created = await IntakeService.createRequest({
       organizationId: auth.session.organizationId,

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { CrmService, mapStageToLeadStatus } from '@/lib/crm/crmService';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import { isAssignableCrmOwner, leadWorkspaceFilter } from '@/lib/crm/leadScope';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
@@ -38,6 +39,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
     const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'routine_crm');
     if (restrictedDenial) return restrictedDenial;
+
+    const entCheck = await enforceEntitlement({
+      organizationId: auth.session.organizationId,
+      userId: auth.session.user.id,
+      category: 'db_writes_per_min',
+      requireWriteAccess: true,
+    });
+    if (!entCheck.allowed) return entCheck.response;
 
     const { id } = await params;
     if (!z.string().uuid().safeParse(id).success) {
@@ -178,6 +187,14 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     }
     const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'destructive_crm');
     if (restrictedDenial) return restrictedDenial;
+
+    const entCheck = await enforceEntitlement({
+      organizationId: auth.session.organizationId,
+      userId: auth.session.user.id,
+      category: 'db_writes_per_min',
+      requireWriteAccess: true,
+    });
+    if (!entCheck.allowed) return entCheck.response;
 
     const { id } = await params;
     if (!z.string().uuid().safeParse(id).success) {

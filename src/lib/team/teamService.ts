@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { isValidUuid, lookupExistingOrganizationId } from '@/lib/crm/organizationHelper';
 import { ResendEmailAdapter } from '@/lib/integrations/email/resendEmailAdapter';
-import { getPlanById } from '@/lib/plans';
+import { loadOrganizationEntitlements } from '@/lib/entitlements/enforceEntitlement';
 
 export interface TeamSeatMember {
   id: string;
@@ -178,12 +178,17 @@ export class TeamService {
     };
 
     if (isSupabaseAdminConfigured && resolvedOrg) {
-      const { data: workspace, error: planError } = await supabaseAdmin.from('organizations')
-        .select('plan').eq('id', resolvedOrg).maybeSingle();
+      const [{ data: workspace, error: planError }, entitlements] = await Promise.all([
+        supabaseAdmin.from('organizations').select('plan').eq('id', resolvedOrg).maybeSingle(),
+        loadOrganizationEntitlements(resolvedOrg, { requireConfirmedRead: true }),
+      ]);
       if (planError || !workspace) throw new InviteCreationError(503, 'TEAM_UNAVAILABLE', 'Could not load the workspace plan.');
+      if (entitlements.isReadOnly) {
+        throw new InviteCreationError(403, 'READ_ONLY_MODE', 'Subscription or trial has expired. Upgrade before inviting team members.');
+      }
       const { data: inserted, error } = await supabaseAdmin.rpc('reserve_team_invitation_seat', {
         p_organization_id: resolvedOrg, p_actor_id: params.userId, p_expected_plan: workspace.plan ?? null,
-        p_seat_limit: getPlanById(workspace.plan).limits.team_members, p_email: cleanEmail,
+        p_seat_limit: entitlements.limits.team_members, p_email: cleanEmail,
         p_full_name: memRecord.full_name, p_role: params.role, p_token: token,
       });
       if (inserted?.code === 'PLAN_LIMIT_REACHED') {
@@ -334,5 +339,75 @@ export class TeamService {
     }
 
     return { removed: true };
+  }
+
+  static async updateMemberRole(params: {
+    actorUserId: string;
+    actorRole: 'owner' | 'admin' | 'agent';
+    organizationId: string;
+    memberId: string;
+    targetRole: 'owner' | 'admin' | 'member';
+  }): Promise<{ updated: boolean; memberId: string; role: string }> {
+    if (!isSupabaseAdminConfigured || !isValidUuid(params.organizationId) || !isValidUuid(params.memberId)) {
+      throw new InviteCreationError(400, 'INVALID_MEMBER', 'Valid workspace member ID is required.');
+    }
+    const { data: target, error: fetchErr } = await supabaseAdmin
+      .from('organization_members')
+      .select('id, user_id, role')
+      .eq('id', params.memberId)
+      .eq('organization_id', params.organizationId)
+      .maybeSingle();
+
+    if (fetchErr || !target) {
+      throw new InviteCreationError(404, 'MEMBER_NOT_FOUND', 'Team member not found in selected workspace.');
+    }
+    if (target.user_id === params.actorUserId) {
+      throw new InviteCreationError(403, 'SELF_ROLE_CHANGE_FORBIDDEN', 'You cannot modify or promote your own workspace role.');
+    }
+    if (params.actorRole !== 'owner' && (target.role === 'owner' || params.targetRole === 'owner' || params.targetRole === 'admin')) {
+      throw new InviteCreationError(403, 'FORBIDDEN', 'Only a workspace owner can manage owner or admin roles.');
+    }
+
+    if (params.targetRole === 'owner') {
+      if (params.actorRole !== 'owner') {
+        throw new InviteCreationError(403, 'FORBIDDEN', 'Only the current owner can transfer workspace ownership.');
+      }
+      // Transfer ownership safely while keeping an owner present at all times
+      const { error: promoteErr } = await supabaseAdmin
+        .from('organization_members')
+        .update({ role: 'owner' })
+        .eq('id', target.id)
+        .eq('organization_id', params.organizationId);
+      if (promoteErr) throw new InviteCreationError(500, 'ROLE_UPDATE_FAILED', 'Could not promote new workspace owner.');
+
+      await supabaseAdmin
+        .from('organization_members')
+        .update({ role: 'admin' })
+        .eq('organization_id', params.organizationId)
+        .eq('user_id', params.actorUserId)
+        .eq('role', 'owner');
+
+      return { updated: true, memberId: target.id, role: 'owner' };
+    }
+
+    if (target.role === 'owner') {
+      const { count } = await supabaseAdmin
+        .from('organization_members')
+        .select('id', { count: 'exact', head: true })
+        .eq('organization_id', params.organizationId)
+        .eq('role', 'owner');
+      if (Number(count || 0) <= 1) {
+        throw new InviteCreationError(409, 'LAST_OWNER_PROTECTED', 'Cannot demote the final workspace owner. Transfer ownership first.');
+      }
+    }
+
+    const { error: updateErr } = await supabaseAdmin
+      .from('organization_members')
+      .update({ role: params.targetRole })
+      .eq('id', target.id)
+      .eq('organization_id', params.organizationId);
+    if (updateErr) throw new InviteCreationError(500, 'ROLE_UPDATE_FAILED', 'Could not update workspace role.');
+
+    return { updated: true, memberId: target.id, role: params.targetRole };
   }
 }

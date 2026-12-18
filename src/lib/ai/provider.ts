@@ -1,4 +1,4 @@
-import { getGeminiModel } from './geminiModels';
+import { getGeminiModel, getGeminiModelCandidates } from './geminiModels';
 import {
   AI_ACCEPTABLE_USE_SYSTEM_RULE,
   AI_NSFW_POLICY_REFUSAL,
@@ -620,11 +620,12 @@ export class AIProvider {
       : GEMINI_TOOL_DECLARATIONS;
     const maxRounds = Math.min(4, Math.max(1, input.maxExecutionSteps ?? 3));
 
+    const geminiCandidates = getGeminiModelCandidates();
+    let activeGeminiModel = geminiCandidates[0];
     for (let round = 0; round < maxRounds; round++) {
       const geminiKey = getGeminiApiKey();
-      const geminiModel = getGeminiModel();
-      const request = () => fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${geminiKey}`,
+      const callModel = (modelName: string) => fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -648,10 +649,21 @@ export class AIProvider {
 
       let data;
       if (fleet) {
-        data = await requestFleetInference(fleet, 'gemini', geminiModel, request);
+        data = await requestFleetInference(fleet, 'gemini', activeGeminiModel, () => callModel(activeGeminiModel));
         fleet.reportUsage(data?.usageMetadata?.totalTokenCount);
       } else {
-        const res = await request();
+        let res = await callModel(activeGeminiModel);
+        if (!res.ok && round === 0 && (res.status === 404 || res.status === 503) && geminiCandidates.length > 1) {
+          for (let ci = 1; ci < geminiCandidates.length; ci++) {
+            const candidate = geminiCandidates[ci];
+            const retryRes = await callModel(candidate);
+            if (retryRes.ok) {
+              activeGeminiModel = candidate;
+              res = retryRes;
+              break;
+            }
+          }
+        }
         if (!res.ok) {
           if (toolExecutions.length > 0 && fallbackSummaryParts.length > 0) {
             return { replyText: fallbackSummaryParts.join('\n'), toolExecutions };

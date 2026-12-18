@@ -37,7 +37,7 @@ interface ChannelHealthProps {
 }
 
 const OVERVIEW_ROWS: Array<{
-  healthKey: IntegrationHealthItem["key"] | "web_chat";
+  healthKey: IntegrationHealthItem["key"];
   legacyKey: string;
   name: string;
   icon: typeof Globe;
@@ -45,7 +45,7 @@ const OVERVIEW_ROWS: Array<{
   actionType: "modal" | "settings";
 }> = [
   {
-    healthKey: "web_chat",
+    healthKey: "website_chat",
     legacyKey: "Web",
     name: "Website Chat Widget",
     icon: Globe,
@@ -53,11 +53,11 @@ const OVERVIEW_ROWS: Array<{
     actionType: "modal",
   },
   {
-    healthKey: "resend_email",
+    healthKey: "business_email",
     legacyKey: "Email",
-    name: "Resend Email System",
+    name: "Business Email",
     icon: Mail,
-    desc: "Inbound & outbound email threads",
+    desc: "Inbound & outbound customer email threads",
     actionType: "settings",
   },
   {
@@ -69,11 +69,11 @@ const OVERVIEW_ROWS: Array<{
     actionType: "settings",
   },
   {
-    healthKey: "nvidia_ai",
+    healthKey: "ai_workforce",
     legacyKey: "AI",
-    name: "AI Engine (NVIDIA / Gemini)",
+    name: "AI Assistant Runtime",
     icon: Cpu,
-    desc: "Primary inference & automatic fallback",
+    desc: "Automated knowledge-grounded responses",
     actionType: "settings",
   },
   {
@@ -152,19 +152,17 @@ export function ChannelHealth({ onOpenIntegration }: ChannelHealthProps) {
         {OVERVIEW_ROWS.map((row) => {
           const Icon = row.icon;
           const dbChannel = connectedChannels.find((c) => c.channelKey === row.legacyKey);
-          const item = row.healthKey !== "web_chat" ? byKey.get(row.healthKey) : undefined;
+          const item = byKey.get(row.healthKey);
           const status =
-            row.healthKey === "web_chat"
+            item?.status ||
+            (row.healthKey === "website_chat"
               ? dbChannel?.isConnected
                 ? "verified"
                 : "configured_unverified"
-              : item?.status || (dbChannel?.isConnected ? "configured_unverified" : "disconnected");
-          const label =
-            row.healthKey === "web_chat"
-              ? dbChannel?.isConnected
-                ? "Live"
-                : "Ready"
-              : item?.badgeLabel;
+              : dbChannel?.isConnected
+                ? "configured_unverified"
+                : "disconnected");
+          const label = item?.badgeLabel;
           const isHealthy = status === "verified" || status === "configured_unverified";
 
           return (

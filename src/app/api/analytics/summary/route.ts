@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { apiErrorResponse, internalErrorResponse } from '@/lib/security/apiError';
@@ -13,6 +14,16 @@ export async function GET(req: NextRequest) {
 
     const userId = auth.session.user.id;
     const resolvedOrg = auth.session.memberships?.length ? auth.session.organizationId : null;
+    const requestedScope = new URL(req.url).searchParams.get('scope');
+    const entCheck = await enforceEntitlement({
+      organizationId: resolvedOrg || auth.session.organizationId || userId,
+      userId,
+      category: 'api_requests_per_min',
+      requiredFeature: requestedScope === 'advanced' ? 'advanced_analytics' : requestedScope === 'custom' ? 'custom_reporting' : undefined,
+      requireWriteAccess: false,
+    });
+    if (!entCheck.allowed) return entCheck.response;
+    const historyDays = Math.min(30, Math.max(1, entCheck.entitlements.limits.analytics_history_days || 7));
     const now = new Date();
     const emptyResponse = {
       success: true,
@@ -65,7 +76,7 @@ export async function GET(req: NextRequest) {
     const orders = supabaseAdmin.from('orders').select('total_amount, payment_status');
     const appts = supabaseAdmin.from('appointments').select('id', { count: 'exact', head: true })
       .in('status', ['scheduled', 'confirmed']).gte('start_time', now.toISOString());
-    const since30d = new Date(now.getTime() - 30 * 86400000).toISOString();
+    const since30d = new Date(now.getTime() - historyDays * 86400000).toISOString();
 
     const [
       tracesRes,
@@ -197,6 +208,12 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      capabilities: {
+        standardAnalytics: entCheck.entitlements.featureFlags.standard_analytics,
+        advancedAnalytics: entCheck.entitlements.featureFlags.advanced_analytics,
+        customReporting: entCheck.entitlements.featureFlags.custom_reporting,
+        analyticsHistoryDays: entCheck.entitlements.limits.analytics_history_days,
+      },
       aiTelemetry: {
         totalRuns,
         avgLatencyMs,

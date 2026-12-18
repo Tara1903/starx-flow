@@ -242,8 +242,8 @@ async function main() {
     assert(summary.nextBestAction.length > 5, 'Next best action present');
   });
 
-  // 7. Upgrade 09: Integration Health Service Never Leaks Secrets
-  await check('Upgrade 09: Public health & workspace integration health never leak raw credentials', async () => {
+  // 7. Upgrade 09: Integration Health Service Separates Workspace & Platform Infra and Never Leaks Secrets
+  await check('Upgrade 09: Public health & workspace integration health isolate infra & never leak raw credentials', async () => {
     const pub = getPublicSystemHealth();
     assert(['ok', 'degraded'].includes(pub.status));
     assert.equal(pub.service, 'starx-flow');
@@ -253,14 +253,34 @@ async function main() {
       userId: '00000000-0000-4000-8000-000000000002',
       probe: false,
     });
-    assert.equal(report.integrations.length, 10, 'All 10 integrations inspected');
+    assert.equal(report.scope, 'customer_workspace');
+    assert.equal(report.integrations.length, 9, 'All 9 customer workspace capabilities inspected');
+    for (const item of report.integrations) {
+      assert.equal(item.scope, 'customer_workspace');
+      assert(item.dimensions && typeof item.dimensions.externalApprovalRequired === 'boolean', 'Multi-axis dimensions included');
+    }
     const serialized = JSON.stringify(report);
     assert(!serialized.includes('enc:v1:'), 'Must not leak encrypted payloads');
+    const lower = serialized.toLowerCase();
+    assert(!lower.includes('resend'), 'Customer workspace health must not leak Resend vendor details');
+    assert(!lower.includes('aisilalune'), 'Customer workspace health must not leak internal routing domain');
+    assert(!lower.includes('nvidia'), 'Customer workspace health must not expose NVIDIA infra');
+    assert(!lower.includes('gemini'), 'Customer workspace health must not expose Gemini infra');
+    assert(!lower.includes('firebase_fcm'), 'Customer workspace health must not expose Firebase FCM infra');
+    assert(!lower.includes('creem_billing'), 'Customer workspace health must not expose Creem infra');
+
+    const platform = await IntegrationHealthService.getPlatformInfrastructureHealth({ probe: false });
+    assert.equal(platform.scope, 'platform_infrastructure');
+    assert.equal(platform.infrastructure.length, 8, 'All 8 platform infrastructure items inspected');
+    const platSerialized = JSON.stringify(platform);
+    assert(!platSerialized.includes('enc:v1:'), 'Platform health must not leak encrypted payloads');
     if (process.env.RESEND_API_KEY && process.env.RESEND_API_KEY.length > 8) {
       assert(!serialized.includes(process.env.RESEND_API_KEY), 'Must not leak RESEND_API_KEY');
+      assert(!platSerialized.includes(process.env.RESEND_API_KEY), 'Platform health must not leak RESEND_API_KEY');
     }
     if (process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY.length > 8) {
       assert(!serialized.includes(process.env.SUPABASE_SERVICE_ROLE_KEY), 'Must not leak service key');
+      assert(!platSerialized.includes(process.env.SUPABASE_SERVICE_ROLE_KEY), 'Platform health must not leak service key');
     }
   });
 

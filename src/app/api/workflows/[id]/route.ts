@@ -55,15 +55,38 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     const userId = auth.session.user.id;
     const orgId = auth.session.organizationId || userId;
-    if (parsed.data.isActive === true) {
-      const entCheck = await enforceEntitlement({
-        organizationId: orgId,
-        userId,
-        category: 'db_writes_per_min',
-        requireWriteAccess: true,
-      });
-      if (!entCheck.allowed) return entCheck.response;
-    }
+    const channelMap: Record<string, 'whatsapp' | 'instagram' | 'messenger' | 'email' | 'web_chat' | undefined> = {
+      WhatsApp: 'whatsapp',
+      Instagram: 'instagram',
+      Messenger: 'messenger',
+      Email: 'email',
+      Web: 'web_chat',
+    };
+    const entCheck = await enforceEntitlement({
+      organizationId: orgId,
+      userId,
+      category: 'db_writes_per_min',
+      channel: parsed.data.channel ? channelMap[parsed.data.channel] : undefined,
+      requiredFeature: parsed.data.channel === 'All' ? 'cross_platform_automation' : undefined,
+      requireWriteAccess: true,
+      resourceLimit: parsed.data.isActive === true
+        ? {
+            resource: 'active_workflows',
+            entityLabel: 'active workflows',
+            currentCount: async () => {
+              if (!isValidUuid(orgId)) return 0;
+              const { count } = await supabaseAdmin
+                .from('workflows')
+                .select('id', { count: 'exact', head: true })
+                .eq('organization_id', orgId)
+                .eq('is_active', true)
+                .neq('id', id);
+              return Number(count || 0);
+            },
+          }
+        : undefined,
+    });
+    if (!entCheck.allowed) return entCheck.response;
 
     const updates: Record<string, any> = { updated_at: new Date().toISOString() };
     if (parsed.data.name !== undefined) updates.name = parsed.data.name;
@@ -151,6 +174,13 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
 
     const userId = auth.session.user.id;
     const orgId = auth.session.organizationId || userId;
+    const entCheck = await enforceEntitlement({
+      organizationId: orgId,
+      userId,
+      category: 'db_writes_per_min',
+      requireWriteAccess: true,
+    });
+    if (!entCheck.allowed) return entCheck.response;
     let query = supabaseAdmin.from('workflows').delete().eq('id', id);
     if (isValidUuid(orgId)) {
       query = query.or(buildWorkflowScopeFilter(userId, orgId));

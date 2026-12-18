@@ -371,7 +371,7 @@ export function ConversationThread() {
       setDraftSources(res.data.sources || []);
       const langNote = res.data.detectedLanguage ? ` · ${res.data.detectedLanguage.toUpperCase()}` : "";
       setDeliveryFeedback(
-        `AI smart reply options generated via ${res.data.provider || "gemini"}${langNote}. Review and edit before sending.`
+        `AI smart reply options generated${langNote}. Review and edit before sending.`
       );
     } else {
       setDeliveryFeedback(res.error || "Unable to draft reply right now.");

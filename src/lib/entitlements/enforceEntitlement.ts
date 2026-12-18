@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
-import { PlatformChannel } from '../plans';
+import { isValidUuid } from '../crm/organizationHelper';
+import type { PlanFeatureFlags, PlanLimits, PlatformChannel } from '../plans';
 import {
   EffectiveEntitlements,
   isPlatformAllowed,
@@ -18,14 +19,38 @@ export type RateLimitCategory =
   | 'file_uploads_per_min'
   | 'calendar_ops_per_min';
 
+export interface ResourceLimitCheck {
+  resource: keyof PlanLimits;
+  currentCount: number | (() => Promise<number>);
+  entityLabel?: string;
+}
+
 export interface EnforcementOptions {
   organizationId: string;
   userId?: string;
   category?: RateLimitCategory;
   channel?: PlatformChannel;
+  requiredFeature?: keyof PlanFeatureFlags | Array<keyof PlanFeatureFlags>;
+  resourceLimit?: ResourceLimitCheck;
   requireWriteAccess?: boolean;
   priority?: WorkloadPriority;
   globalUtilizationPct?: number;
+}
+
+export function getRequiredPlanLabelForFeature(feature: keyof PlanFeatureFlags): string {
+  switch (feature) {
+    case 'custom_reporting':
+    case 'highest_queue_priority':
+      return 'Pro';
+    case 'multiple_workspaces':
+    case 'advanced_analytics':
+    case 'advanced_permission_policies':
+    case 'extended_audit_history':
+    case 'priority_support_queue':
+      return 'Growth';
+    default:
+      return 'Starter';
+  }
 }
 
 export interface EnforcementSuccess {
@@ -38,31 +63,76 @@ export interface EnforcementFailure {
   response: NextResponse;
 }
 
+export async function resolveBillingOrganizationId(
+  organizationId: string,
+): Promise<{ billingOrgId: string; isArchived: boolean }> {
+  if (!isSupabaseAdminConfigured || !isValidUuid(organizationId)) {
+    return { billingOrgId: organizationId, isArchived: false };
+  }
+
+  const { data: orgRow } = await supabaseAdmin
+    .from('organizations')
+    .select('settings')
+    .eq('id', organizationId)
+    .maybeSingle();
+
+  const settings = (orgRow?.settings || {}) as Record<string, unknown>;
+  const isArchived = typeof settings.archivedAt === 'string' && settings.archivedAt.trim().length > 0;
+  const candidateParent =
+    typeof settings.billingOrganizationId === 'string' ? settings.billingOrganizationId.trim() : '';
+
+  if (!isValidUuid(candidateParent) || candidateParent === organizationId) {
+    return { billingOrgId: organizationId, isArchived };
+  }
+
+  const [{ data: childOwners }, { data: parentOwners }] = await Promise.all([
+    supabaseAdmin
+      .from('organization_members')
+      .select('user_id')
+      .eq('organization_id', organizationId)
+      .eq('role', 'owner'),
+    supabaseAdmin
+      .from('organization_members')
+      .select('user_id')
+      .eq('organization_id', candidateParent)
+      .eq('role', 'owner'),
+  ]);
+
+  const childSet = new Set((childOwners || []).map((r: any) => String(r.user_id)));
+  const sharedOwner = (parentOwners || []).some((r: any) => childSet.has(String(r.user_id)));
+  return {
+    billingOrgId: sharedOwner ? candidateParent : organizationId,
+    isArchived,
+  };
+}
+
 export async function loadOrganizationEntitlements(
   organizationId: string,
   options?: { requireConfirmedRead?: boolean },
 ): Promise<EffectiveEntitlements> {
-  if (!isSupabaseAdminConfigured) {
+  if (!isSupabaseAdminConfigured || !isValidUuid(organizationId)) {
     return resolveEffectiveEntitlements({ organizationId, planId: 'trial', status: 'trialing' });
   }
+
+  const { billingOrgId, isArchived } = await resolveBillingOrganizationId(organizationId);
 
   const [{ data: sub, error: subError }, { data: addons, error: addonError }, { data: overrides, error: overrideError }] = await Promise.all([
     supabaseAdmin
       .from('subscriptions')
       .select('plan_id, selected_platform, status, trial_ends_at, grace_period_ends_at, current_period_end, is_reviewer_exempt')
-      .eq('organization_id', organizationId)
+      .eq('organization_id', billingOrgId)
       .order('updated_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
     supabaseAdmin
       .from('subscription_addons')
       .select('addon_id, kind, resource, remaining_quantity, expires_at, status')
-      .eq('organization_id', organizationId)
+      .eq('organization_id', billingOrgId)
       .eq('status', 'active'),
     supabaseAdmin
       .from('entitlement_overrides')
       .select('resource, override_value, expires_at, revoked_at')
-      .eq('organization_id', organizationId)
+      .eq('organization_id', billingOrgId)
       .is('revoked_at', null),
   ]);
   if (options?.requireConfirmedRead && (subError || addonError || overrideError)) {
@@ -78,11 +148,11 @@ export async function loadOrganizationEntitlements(
     }
   }
 
-  return resolveEffectiveEntitlements({
+  const effective = resolveEffectiveEntitlements({
     organizationId,
     planId: sub?.plan_id ?? 'trial',
     selectedPlatform: sub?.selected_platform ?? null,
-    status: sub?.status ?? 'trialing',
+    status: isArchived ? 'read_only' : (sub?.status ?? 'trialing'),
     trialEndsAt: sub?.trial_ends_at ?? null,
     gracePeriodEndsAt: sub?.grace_period_ends_at ?? null,
     currentPeriodEnd: sub?.current_period_end ?? null,
@@ -97,6 +167,19 @@ export async function loadOrganizationEntitlements(
     })),
     overrides: overrideMap,
   });
+
+  // Downgrade safety: if this secondary workspace has a billing parent that downgraded away from multiple_workspaces,
+  // place secondary workspace into read-only preservation mode without deleting customer data.
+  if (billingOrgId !== organizationId && !effective.featureFlags.multiple_workspaces && !effective.isReviewerProtected) {
+    return {
+      ...effective,
+      isReadOnly: true,
+      lifecycleState: 'read_only',
+      canPurchaseAddons: false,
+    };
+  }
+
+  return effective;
 }
 
 export async function enforceEntitlement(
@@ -130,6 +213,54 @@ export async function enforceEntitlement(
         { status: 403 },
       ),
     };
+  }
+
+  if (opts.requiredFeature) {
+    const features = Array.isArray(opts.requiredFeature) ? opts.requiredFeature : [opts.requiredFeature];
+    const missing = features.find((feat) => !entitlements.featureFlags[feat]);
+    if (missing) {
+      const requiredPlan = getRequiredPlanLabelForFeature(missing);
+      return {
+        allowed: false,
+        response: NextResponse.json(
+          {
+            error: `Feature "${missing}" requires the ${requiredPlan} plan or higher.`,
+            code: 'PLAN_FEATURE_LOCKED',
+            feature: missing,
+            planId: entitlements.planId,
+            requiredPlan,
+          },
+          { status: 403 },
+        ),
+      };
+    }
+  }
+
+  if (opts.resourceLimit) {
+    const limit = Number(entitlements.limits[opts.resourceLimit.resource] ?? 0);
+    if (limit !== -1) {
+      const currentCount =
+        typeof opts.resourceLimit.currentCount === 'function'
+          ? await opts.resourceLimit.currentCount()
+          : opts.resourceLimit.currentCount;
+      if (limit <= 0 || currentCount >= limit) {
+        const label = opts.resourceLimit.entityLabel || opts.resourceLimit.resource.replace(/_/g, ' ');
+        return {
+          allowed: false,
+          response: NextResponse.json(
+            {
+              error: `Plan limit reached for ${label} (${currentCount}/${Math.max(0, limit)}). Upgrade your plan or purchase an add-on to increase capacity.`,
+              code: 'PLAN_LIMIT_REACHED',
+              resource: opts.resourceLimit.resource,
+              limit,
+              currentCount,
+              planId: entitlements.planId,
+            },
+            { status: 402 },
+          ),
+        };
+      }
+    }
   }
 
   const priority = opts.priority ?? (entitlements.planId === 'trial' ? 'P4' : 'P2');

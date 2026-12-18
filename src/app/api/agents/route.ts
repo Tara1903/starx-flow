@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { AgentFleetService } from '@/lib/ai/agentFleetService';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import { evaluateProhibitedSexualContent } from '@/lib/ai/contentSafety';
+import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
+import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
 const PersonalityConfigSchema = z
@@ -72,6 +75,27 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       return zodValidationError(parsed.error, 'Invalid agent configuration payload');
     }
+
+    const entCheck = await enforceEntitlement({
+      organizationId: auth.session.organizationId,
+      userId: auth.session.user.id,
+      category: 'db_writes_per_min',
+      requiredFeature: 'ai_workforce',
+      requireWriteAccess: true,
+      resourceLimit: {
+        resource: 'ai_agents',
+        entityLabel: 'AI workforce agents',
+        currentCount: async () => {
+          if (!isSupabaseAdminConfigured || !isValidUuid(auth.session.organizationId)) return 0;
+          const { count } = await supabaseAdmin
+            .from('agents')
+            .select('id', { count: 'exact', head: true })
+            .eq('organization_id', auth.session.organizationId);
+          return Number(count || 0);
+        },
+      },
+    });
+    if (!entCheck.allowed) return entCheck.response;
 
     if (
       evaluateProhibitedSexualContent(parsed.data.name).blocked ||

@@ -101,7 +101,14 @@ export function resolveCreemConfig(): CreemConfig {
 
   const keyMode = inferCreemModeFromKey(apiKey);
   const explicitMode = (process.env.CREEM_MODE || '').trim().toLowerCase();
-  if (explicitMode === 'test' || explicitMode === 'live' || explicitMode === 'production') {
+  if (explicitMode) {
+    if (explicitMode !== 'test' && explicitMode !== 'live' && explicitMode !== 'production') {
+      throw new CreemApiError(
+        'Invalid CREEM_MODE configuration. Expected "live" or "test".',
+        500,
+        'CREEM_INVALID_MODE',
+      );
+    }
     const normalizedExplicit: CreemMode = explicitMode === 'production' ? 'live' : (explicitMode as CreemMode);
     if (normalizedExplicit !== keyMode) {
       throw new CreemApiError(
@@ -268,7 +275,7 @@ export async function ensureCreemProduct(
     throw new CreemApiError(`Unsupported paid plan "${planId}".`, 400);
   }
 
-  const configuredId = getConfiguredCreemProductId(planId, billingCycle);
+  const configuredId = config.mode === 'live' ? getConfiguredCreemProductId(planId, billingCycle) : undefined;
   const cacheKey = `${config.mode}:${spec.externalProductId}`;
   const cached = productCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {

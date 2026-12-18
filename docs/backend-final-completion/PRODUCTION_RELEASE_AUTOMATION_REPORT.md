@@ -1,0 +1,19 @@
+# Production Release Automation Report
+
+## 1. Root Cause of Manual Vercel Promotions
+1. `.github/workflows/vercel-deploy.yml` previously defined only a `workflow_dispatch` stub calling `check.yml` (`lint`, `test:seo`, `test:integrity`, `build`) with zero deployment or promotion steps and omitted `test:seo:build` and critical commercial/security test suites.
+2. GitHub repository Actions secrets (`gh secret list --repo Tara1903/starx-flow`) currently contain only `HYBRID_CRON_*` secrets and lack `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID`.
+
+## 2. Remediated CI/CD Workflows
+- **[`.github/workflows/check.yml`](../../.github/workflows/check.yml):** Updated to execute `scan:secrets`, `lint`, `test:seo`, `test:integrity`, `test:security`, `test-backend-commercial-multiworkspace-rbac.ts`, `test-product-intelligence-upgrade.ts`, `test-database-security-remediation.ts`, `test-post-quantum-hybrid-auth.ts`, `commercial-architecture.test.mjs`, `commercial-db-pglite.test.mjs`, `test-sxie-api-contracts.ts`, plus existing billing, webhook, usage, seat, migration, and analytics tests, followed by `npm run build` and `npm run test:seo:build`.
+- **[`.github/workflows/vercel-deploy.yml`](../../.github/workflows/vercel-deploy.yml):** Replaced the manual stub with a concurrency-locked (`cancel-in-progress: false`) release pipeline:
+  1. Executes full `./.github/workflows/check.yml` gate job (`release-gates`).
+  2. On `push` to `main` (or `workflow_dispatch` with `deploy_production: true`), validates presence of `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`.
+  3. Runs `vercel pull --yes --environment=production`, `vercel build --prod`, and `vercel deploy --prebuilt --prod` to automatically promote verified releases to `https://starx-flow.runs-on.dev/`.
+  4. Executes post-deploy smoke checks against `/api/health` (`200 ok`), `/api/integrations/health` (`401`), and `/api/admin/integrations/health` (`401`).
+
+## 3. Owner External Action Required for Unattended GitHub-Triggered Promotions
+Provision these three GitHub Actions secrets in `Tara1903/starx-flow`:
+- `VERCEL_TOKEN`: Vercel Personal Access Token with deploy access to `tarasinghsikh1903-9152s-projects/starx-flow`
+- `VERCEL_ORG_ID`: `team_fHvXnsz2z7mxWNY8RqCIGf1u`
+- `VERCEL_PROJECT_ID`: `prj_NmWOgLefyhigRXGQfGR2wO3fJwS1`

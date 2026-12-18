@@ -61,6 +61,15 @@ export async function GET(req: NextRequest) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
 
+    const { enforceEntitlement } = await import('@/lib/entitlements/enforceEntitlement');
+    const entCheck = await enforceEntitlement({
+      organizationId: auth.session.organizationId,
+      userId: auth.session.user.id,
+      category: 'db_writes_per_min',
+      requireWriteAccess: true,
+    });
+    if (!entCheck.allowed) return entCheck.response;
+
     const userId = auth.session.user.id;
     const rawOrg = auth.session.organizationId || userId;
     const defaults = {
@@ -185,6 +194,15 @@ export async function PUT(req: NextRequest) {
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
+
+    const { enforceEntitlement } = await import('@/lib/entitlements/enforceEntitlement');
+    const entCheck = await enforceEntitlement({
+      organizationId: auth.session.organizationId,
+      userId: auth.session.user.id,
+      category: 'db_writes_per_min',
+      requireWriteAccess: true,
+    });
+    if (!entCheck.allowed) return entCheck.response;
 
     let rawBody: unknown;
     try {

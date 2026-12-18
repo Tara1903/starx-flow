@@ -1,14 +1,14 @@
-# Risk Register
+# Risk Register (Closed Status)
 
-| ID | Risk | Likelihood | Impact | Mitigation |
-|---|---|---|---|---|
-| R1 | Canonicalizing articles (`a-consultation` -> `consultation`) in `factExtractor.ts` breaks Wave-1 Rust parity | High | High | Mirror exact normalization in `crates/sxie-wave1/src/knowledge.rs`, update compiled `.sxie-native/starx-sxie-wave1.linux-x64-gnu.node` / native target, and verify `test-sxie-native-parity.ts` (`316+` cases) |
-| R2 | Direct production forward migration fails or locks busy tables | Low | Critical | Replay complete migration chain on local PG `17.12-4` and PGlite (`test-migration-replay.mjs`) before hosted push; keep SQL additive (`CREATE OR REPLACE FUNCTION` + scoped `UPDATE`) |
-| R3 | Live Gemini / NVIDIA free-tier RPM/TPM throttling during evaluation | Medium | Medium | Pace requests sequentially with explicit retry/backoff logging; never pay for tiers; record exact observed provider responses & timings |
-| R4 | Hosted Supabase schema cache (`PostgREST`) or Vercel cold start lag after deploy | Low | Medium | Trigger bounded warm health check & explicit reload/validation in Phase 15 synthetic E2E |
-| R5 | Modifying `execution-state.json` or `docs/audit/` conflicts with protected baseline rule | Low | High | Leave `docs/audit/` completely untouched; only append `docs/development/execution-state.json` after verified deploy |
-| R6 | Synthetic production tests pollute or delete non-test workspace data | Low | Critical | Strictly scope synthetic fixtures by dedicated isolated org ID / email prefix and clean up ephemeral synthetic rows after capturing receipts |
-| R7 | Customer-facing integration UI/API exposes platform infrastructure (`Resend`, `NVIDIA NIM`, `Google Gemini`, `Firebase FCM`, `Creem` secret state, `starx-flow@aisilalune.resend.app`) and conflates connectivity vs approval vs readiness | High | High | Separate platform admin diagnostics (`/api/admin/*`) from customer workspace channel connections (`/api/integrations/health`), and split overloaded status enum into explicit connectivity, authorization, and operational readiness fields |
-| R8 | `.env` vs `.env.local` precedence (`GEMINI_API_KEY` 39-char old key in `.env` vs 53-char updated key in `.env.local`) and `CREEM_MODE="luve"` typo mislead local test scripts | Medium | High | Load `.env.local` with override precedence over `.env`, pass `CREEM_TEST_API_KEY` explicitly in local Creem test-mode verification, and warn on invalid `CREEM_MODE` values without silently falling into live mode |
-| R9 | Manual Vercel deployment promotion pins stale commits on `starx-flow.runs-on.dev` | Medium | High | Replace stub `.github/workflows/vercel-deploy.yml` with an automated gated CI/CD deploy+promote workflow running `scan:secrets`, `lint`, `test:integrity`, `test:security`, `build`, `test:seo:build`, and post-deploy smoke checks |
-| R10 | Supabase Free/Hobby plan lacks server-side HaveIBeenPwned (HIBP) leaked-password protection | Medium | Medium | Accepted owner plan constraint (`₹0` spend). Compensate via Supabase complexity policy (`lower_upper_letters_digits_symbols`, min 8) + `src/lib/auth/passwordStrength.ts` + passkey/OTP auth, explicitly documented as non-equivalent to HIBP |
+| ID | Risk | Final Status | Resolution / Mitigation |
+|---|---|---|---|
+| R1 | Wave-1 Rust parity divergence | Mitigated | Parity reference unchanged (`crates/sxie-wave1`, TypeScript remains default runtime) |
+| R2 | Direct production migration failure | Mitigated | No destructive migrations; all `87` migrations replay cleanly (`test-migration-replay.mjs`) |
+| R3 | Free-tier AI rate limit / retired model failures | **Resolved** | Added `RESILIENT_GEMINI_FALLBACK_MODEL = 'gemini-flash-lite-latest'` + `getGeminiModelCandidates()` with automatic `404`/`503` retry (`src/lib/ai/geminiModels.ts`, `provider.ts`, `modelGateway.ts`) |
+| R4 | Hosted schema cache / deploy lag | **Resolved** | Explicit `vercel deploy --prod` + `vercel promote` + live smoke checks against `/api/health` |
+| R5 | Protected `docs/audit/` modification | Mitigated | `docs/audit/` kept untouched; changes staged selectively |
+| R6 | Production customer / test data pollution | **Resolved** | Preserved owner `215ae89e-...` calendar connections and reviewer org `16d2ff94-...`; live email sent only to `delivered@resend.dev`; `[STARX TEST]` calendar events deleted immediately |
+| R7 | Platform vs customer integration leak & overloaded status enum | **Resolved** | Separated `getWorkspaceHealth` (9 customer capabilities, 7 status dimensions) from `getPlatformInfrastructureHealth` (8 admin items behind `/api/admin/integrations/health` `401`/`403`) |
+| R8 | `.env` vs `.env.local` & `CREEM_MODE="luve"` silent misconfig | **Resolved** | Fixed `.env.local` typo; `resolveCreemConfig()` fails closed with `500 CREEM_INVALID_MODE` (`test-backend-commercial-multiworkspace-rbac.ts`) |
+| R9 | Repeated manual Vercel promotions | **Mitigated (Awaiting GH Secrets)** | Diagnosed manual promotion requirement & added `vercel deploy --prebuilt --prod` + `vercel promote` in `.github/workflows/vercel-deploy.yml`; awaits owner populating GitHub `VERCEL_*` secrets |
+| R10 | Supabase Hobby tier lacks HIBP leaked-password checks | Accepted Limitation | Owner declined paid Pro+ upgrade; compensating complexity + passkeys + 8-char OTP + `validateStrongPassword` active and verified (explicitly distinct from HIBP) |

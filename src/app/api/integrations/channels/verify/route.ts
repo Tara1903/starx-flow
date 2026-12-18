@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
           : channel === 'Messenger'
             ? `${appUrl}/api/integrations/messenger/webhook`
             : channel === 'Email'
-              ? `${appUrl}/api/webhooks/resend`
+              ? null
               : `${appUrl}/api/chat`;
 
     const webhookSecretConfigured =
@@ -110,15 +110,15 @@ export async function GET(req: NextRequest) {
         userId: isValidUuid(userId) ? userId : null,
         probe,
       });
-      const emailItem = report.integrations.find((item) => item.key === 'resend_email');
+      const emailItem = report.integrations.find((item) => item.key === 'business_email');
       return NextResponse.json({
         success: true,
         channel,
-        connected: Boolean(process.env.RESEND_API_KEY && !process.env.RESEND_API_KEY.includes('placeholder')),
+        connected: emailItem ? emailItem.dimensions.accountConnection !== 'not_connected' : false,
         status: emailItem?.status || 'unavailable',
-        detail: emailItem?.detail || 'Resend email status unavailable',
+        detail: emailItem?.detail || 'Business email status unavailable',
+        dimensions: emailItem?.dimensions || null,
         webhookSecretConfigured,
-        webhookUrl,
         healthy: emailItem?.status === 'verified' || emailItem?.status === 'configured_unverified',
       });
     }

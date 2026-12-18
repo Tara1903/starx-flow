@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DEFAULT_GEMINI_MODEL } from '@/lib/ai/geminiModels';
+import { DEFAULT_GEMINI_MODEL, getGeminiModel } from '@/lib/ai/geminiModels';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { recordTelemetrySpan } from '@/lib/sxie/observability/tracer';
 
@@ -166,7 +166,11 @@ export class ModelGateway {
         continue;
       }
 
-      const model = CONFIGURED_PROVIDER_MODELS[provider];
+      const model = provider === 'gemini'
+        ? getGeminiModel()
+        : process.env.NVIDIA_MODEL && process.env.NVIDIA_MODEL !== 'deepseek-ai/deepseek-v4.1-flash'
+          ? process.env.NVIDIA_MODEL
+          : CONFIGURED_PROVIDER_MODELS[provider];
 
       try {
         const rawText = req.fixtureResponder

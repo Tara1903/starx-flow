@@ -36,7 +36,7 @@ const TRIGGER_OPTIONS = [
 
 const ACTION_OPTIONS = [
   { value: "ai_reply", label: "Generate AI Response", icon: Brain },
-  { value: "send_email", label: "Dispatch follow-up email (Resend)", icon: MessageSquare },
+  { value: "send_email", label: "Dispatch follow-up email", icon: MessageSquare },
   { value: "review_request", label: "Send review invitation", icon: Star },
   { value: "voucher_send", label: "Send consent-checked offer follow-up", icon: Zap },
 ];

@@ -1,14 +1,16 @@
 /**
  * StarX Flow — Integration Health Service
- * Evaluates live configuration, token validity, cooldowns, and external approval gates
- * across messaging, email, calendar, AI, billing, and mobile push integrations.
- * Never returns raw tokens, API keys, or decrypted secrets.
+ * Separates customer-facing workspace integration health from platform-internal
+ * infrastructure diagnostics (email transport, AI providers, billing, push, OAuth apps).
+ * Never returns raw tokens, API keys, webhook secrets, or decrypted credentials.
  */
 
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { isValidUuid, lookupExistingOrganizationId } from '@/lib/crm/organizationHelper';
 import { CredentialEncryption } from '@/lib/security/encryption';
 import { AIProvider } from '@/lib/ai/provider';
+import { loadOrganizationEntitlements } from '@/lib/entitlements/enforceEntitlement';
+import { isPlatformAllowed, type EffectiveEntitlements } from '@/lib/entitlements/entitlementEngine';
 import { SINGLE_PLATFORM_CHANNEL_AVAILABILITY } from '@/lib/plans';
 import {
   WhatsAppCloudProvider,
@@ -27,31 +29,60 @@ export type IntegrationHealthStatus =
   | 'disconnected';
 
 export type IntegrationCategory =
+  | 'website'
   | 'email'
   | 'ai'
   | 'calendar'
+  | 'messaging'
+  | 'catalog'
   | 'mobile'
-  | 'billing'
-  | 'messaging';
+  | 'billing';
+
+export type IntegrationScope = 'customer_workspace' | 'platform_infrastructure';
+
+export type CustomerIntegrationKey =
+  | 'website_chat'
+  | 'business_email'
+  | 'ai_workforce'
+  | 'google_calendar'
+  | 'microsoft_outlook'
+  | 'whatsapp_cloud'
+  | 'instagram_messaging'
+  | 'facebook_messenger'
+  | 'product_catalog';
+
+export type PlatformInfrastructureKey =
+  | 'resend_email'
+  | 'nvidia_ai'
+  | 'google_gemini'
+  | 'firebase_fcm'
+  | 'creem_billing'
+  | 'meta_app_review'
+  | 'google_oauth_app'
+  | 'microsoft_oauth_app';
+
+export type IntegrationHealthKey = CustomerIntegrationKey | PlatformInfrastructureKey;
+
+export interface IntegrationStatusDimensions {
+  accountConnection: 'connected' | 'not_connected' | 'platform_managed';
+  providerAuthorization: 'authorized' | 'unverified' | 'expired' | 'missing' | 'not_applicable';
+  externalApprovalRequired: boolean;
+  operationalReadiness: 'operational' | 'limited' | 'attention_needed' | 'unavailable';
+  workspaceProvisioned: boolean;
+  subscriptionEligible: boolean;
+  serviceDegradation: boolean;
+}
 
 export interface IntegrationHealthItem {
-  key:
-    | 'resend_email'
-    | 'nvidia_ai'
-    | 'google_gemini'
-    | 'google_calendar'
-    | 'microsoft_outlook'
-    | 'firebase_fcm'
-    | 'creem_billing'
-    | 'whatsapp_cloud'
-    | 'instagram_messaging'
-    | 'facebook_messenger';
+  key: IntegrationHealthKey;
+  scope: IntegrationScope;
   name: string;
   category: IntegrationCategory;
   status: IntegrationHealthStatus;
   badgeLabel: string;
   summary: string;
   detail: string;
+  dimensions: IntegrationStatusDimensions;
   lastCheckedAt: string;
   lastActivityAt?: string | null;
   lastError?: string | null;
@@ -62,25 +93,41 @@ export interface IntegrationHealthItem {
   metadata?: Record<string, string | number | boolean | null>;
 }
 
+export interface IntegrationHealthSummary {
+  total: number;
+  verified: number;
+  readyOrConfigured: number;
+  attentionNeeded: number;
+  pendingApproval: number;
+  degraded: number;
+}
+
 export interface WorkspaceIntegrationHealthReport {
+  scope: 'customer_workspace';
   organizationId: string;
   checkedAt: string;
   fromCache: boolean;
-  summary: {
-    total: number;
-    verified: number;
-    readyOrConfigured: number;
-    attentionNeeded: number;
-    pendingApproval: number;
-  };
+  summary: IntegrationHealthSummary;
   integrations: IntegrationHealthItem[];
 }
 
-const CACHE_TTL_MS = 90_000;
+export interface PlatformInfrastructureHealthReport {
+  scope: 'platform_infrastructure';
+  checkedAt: string;
+  fromCache: boolean;
+  summary: IntegrationHealthSummary;
+  infrastructure: IntegrationHealthItem[];
+}
+
+const CACHE_TTL_MS = 30_000;
 const cachedHealthByOrg = new Map<
   string,
   { expiresAt: number; report: WorkspaceIntegrationHealthReport }
 >();
+let cachedPlatformHealth: {
+  expiresAt: number;
+  report: PlatformInfrastructureHealthReport;
+} | null = null;
 
 function isRealEnvValue(value?: string | null): boolean {
   if (!value) return false;
@@ -114,12 +161,39 @@ function canDecryptSecret(encrypted?: string | null): boolean {
   }
 }
 
+function sanitizeCustomerEmailLabel(identifier?: string | null): string {
+  if (!identifier) return 'Workspace email inbox';
+  const lower = identifier.toLowerCase();
+  if (
+    lower.includes('resend') ||
+    lower.includes('aisilalune') ||
+    lower.includes('starx-flow.runs-on.dev')
+  ) {
+    return 'Managed workspace inbox';
+  }
+  return identifier;
+}
+
+function buildSummary(items: IntegrationHealthItem[]): IntegrationHealthSummary {
+  return {
+    total: items.length,
+    verified: items.filter((i) => i.status === 'verified').length,
+    readyOrConfigured: items.filter((i) => i.status === 'configured_unverified').length,
+    attentionNeeded: items.filter((i) =>
+      ['incomplete', 'expired', 'cooldown', 'unavailable'].includes(i.status)
+    ).length,
+    pendingApproval: items.filter((i) => i.status === 'pending_external_approval').length,
+    degraded: items.filter((i) => i.dimensions.serviceDegradation).length,
+  };
+}
+
 export function clearIntegrationHealthCache(organizationId?: string): void {
   if (organizationId) {
     cachedHealthByOrg.delete(organizationId);
     return;
   }
   cachedHealthByOrg.clear();
+  cachedPlatformHealth = null;
 }
 
 export function getPublicSystemHealth() {
@@ -147,6 +221,10 @@ export function getPublicSystemHealth() {
 }
 
 export class IntegrationHealthService {
+  /**
+   * Customer-facing workspace capabilities & connected accounts only.
+   * Excludes all platform-internal vendor names, model IDs, env keys, webhook internals, and FCM/Creem infra.
+   */
   static async getWorkspaceHealth(params: {
     organizationId?: string | null;
     userId?: string | null;
@@ -173,10 +251,11 @@ export class IntegrationHealthService {
 
     const checkedAt = new Date().toISOString();
     const accountsByProvider = new Map<string, any>();
-    let activeMobileDevices = 0;
+    let orgSubdomain: string | null = null;
+    let entitlements: EffectiveEntitlements | null = null;
 
     if (isSupabaseAdminConfigured && isValidUuid(resolvedOrg)) {
-      const [accountsRes, devicesRes] = await Promise.all([
+      const [accountsRes, orgRes, entRes] = await Promise.all([
         supabaseAdmin
           .from('connected_accounts')
           .select(
@@ -184,26 +263,634 @@ export class IntegrationHealthService {
           )
           .eq('organization_id', resolvedOrg),
         supabaseAdmin
-          .from('mobile_push_devices')
-          .select('id', { count: 'exact', head: true })
-          .eq('organization_id', resolvedOrg)
-          .eq('is_active', true),
+          .from('organizations')
+          .select('subdomain, status')
+          .eq('id', resolvedOrg)
+          .maybeSingle(),
+        loadOrganizationEntitlements(resolvedOrg).catch(() => null),
       ]);
 
       for (const row of accountsRes.data || []) {
         accountsByProvider.set(String(row.provider).toLowerCase(), row);
       }
-      activeMobileDevices = Number(devicesRes.count || 0);
+      orgSubdomain = orgRes.data?.subdomain || null;
+      entitlements = entRes;
     }
+
+    const isEligibleChannel = (channel: 'whatsapp' | 'instagram' | 'messenger' | 'email' | 'web_chat') => {
+      if (!entitlements) return true;
+      if (entitlements.isReadOnly) return false;
+      return isPlatformAllowed(entitlements, channel);
+    };
+    const isGoogleCalendarEligible = entitlements
+      ? !entitlements.isReadOnly && entitlements.featureFlags.google_calendar
+      : true;
+    const isOutlookCalendarEligible = entitlements
+      ? !entitlements.isReadOnly && entitlements.featureFlags.outlook_calendar
+      : true;
+    const isPlanActive = entitlements
+      ? !entitlements.isReadOnly && !['expired', 'cancelled'].includes(entitlements.lifecycleState)
+      : true;
 
     const aiStatus = AIProvider.getProviderHealthStatus();
     const metaVersion = getWhatsAppGraphVersion();
     const integrations: IntegrationHealthItem[] = [];
 
-    // 1. Resend Email
+    // 1. Website Chat Widget
+    const webRow = accountsByProvider.get('web_chat') || accountsByProvider.get('web');
+    const webEligible = isEligibleChannel('web_chat');
+    const webProvisioned = Boolean(webRow?.status === 'connected' || isValidUuid(resolvedOrg));
+    integrations.push({
+      key: 'website_chat',
+      scope: 'customer_workspace',
+      name: 'Website Chat Widget',
+      category: 'website',
+      status: !webEligible
+        ? 'unavailable'
+        : webRow?.status === 'connected'
+          ? 'verified'
+          : 'configured_unverified',
+      badgeLabel: !webEligible
+        ? 'Upgrade required'
+        : webRow?.status === 'connected'
+          ? 'Live'
+          : 'Ready',
+      summary: orgSubdomain ? `Public chat ready (${orgSubdomain})` : 'Embeddable customer chat',
+      detail: !webEligible
+        ? 'Your current plan requires upgrading or selecting Website Chat to accept live visitor chats.'
+        : 'Embeddable web chat widget is ready for live customer conversations and bookings.',
+      dimensions: {
+        accountConnection: webRow?.status === 'connected' ? 'connected' : 'platform_managed',
+        providerAuthorization: webEligible ? 'authorized' : 'not_applicable',
+        externalApprovalRequired: false,
+        operationalReadiness: !webEligible ? 'unavailable' : 'operational',
+        workspaceProvisioned: webProvisioned,
+        subscriptionEligible: webEligible,
+        serviceDegradation: false,
+      },
+      lastCheckedAt: checkedAt,
+      lastActivityAt: webRow?.updated_at || null,
+      actionLabel: 'Manage chat widget',
+      actionTarget: 'Web',
+    });
+
+    // 2. Business Email Channel (sanitized - zero Resend vendor/webhook/internal routing leaks)
+    const emailRow = accountsByProvider.get('resend_email') || accountsByProvider.get('email');
+    const emailTransportReady = isRealEnvValue(process.env.RESEND_API_KEY);
+    const emailEligible = isEligibleChannel('email');
+    const emailConnected = Boolean(emailRow?.status === 'connected' || emailTransportReady);
+
+    let emailStatus: IntegrationHealthStatus = 'unavailable';
+    let emailDetail = 'Workspace email delivery is currently unavailable.';
+    let emailDegraded = false;
+    if (!emailEligible) {
+      emailStatus = 'unavailable';
+      emailDetail = 'Email channel is not enabled on the current subscription plan.';
+    } else if (!emailTransportReady) {
+      emailStatus = 'unavailable';
+      emailDetail = 'Outbound email service is temporarily unavailable.';
+      emailDegraded = true;
+    } else if (emailRow?.status === 'connected') {
+      emailStatus = 'verified';
+      emailDetail = 'Workspace email channel is active for inbound and outbound customer threads.';
+    } else {
+      emailStatus = 'configured_unverified';
+      emailDetail = 'Managed workspace email channel is ready for customer replies.';
+    }
+
+    integrations.push({
+      key: 'business_email',
+      scope: 'customer_workspace',
+      name: 'Business Email',
+      category: 'email',
+      status: emailStatus,
+      badgeLabel:
+        emailStatus === 'verified'
+          ? 'Active'
+          : emailStatus === 'configured_unverified'
+            ? 'Ready'
+            : !emailEligible
+              ? 'Plan locked'
+              : 'Unavailable',
+      summary: sanitizeCustomerEmailLabel(emailRow?.account_identifier),
+      detail: emailDetail,
+      dimensions: {
+        accountConnection: emailRow?.status === 'connected' ? 'connected' : 'platform_managed',
+        providerAuthorization: emailTransportReady ? 'authorized' : 'missing',
+        externalApprovalRequired: false,
+        operationalReadiness: !emailEligible || !emailTransportReady ? 'unavailable' : 'operational',
+        workspaceProvisioned: emailConnected,
+        subscriptionEligible: emailEligible,
+        serviceDegradation: emailDegraded,
+      },
+      lastCheckedAt: checkedAt,
+      lastActivityAt: emailRow?.updated_at || null,
+      actionLabel: 'Email settings',
+      actionTarget: 'settings',
+    });
+
+    // 3. AI Receptionist & Workforce (sanitized - zero NVIDIA/Gemini model names or API keys)
+    const aiAnyReady =
+      aiStatus.geminiConfigured || (aiStatus.nvidiaConfigured && !aiStatus.nvidiaInCooldown);
+    const aiPrimaryDegraded = aiStatus.nvidiaInCooldown || !aiStatus.nvidiaConfigured || !aiStatus.geminiConfigured;
+    let aiBadge = 'Active';
+    let aiItemStatus: IntegrationHealthStatus = 'verified';
+    let aiDetail = 'AI receptionist and automated responses are active for this workspace.';
+    if (!isPlanActive) {
+      aiItemStatus = 'unavailable';
+      aiBadge = 'Read-only';
+      aiDetail = 'AI execution is paused because your subscription requires renewal.';
+    } else if (!aiAnyReady) {
+      aiItemStatus = 'cooldown';
+      aiBadge = 'Degraded';
+      aiDetail = 'AI inference is temporarily degraded; automatic fallback and queueing are active.';
+    } else if (aiStatus.nvidiaInCooldown) {
+      aiItemStatus = 'configured_unverified';
+      aiBadge = 'Fallback active';
+      aiDetail = 'AI assistant is operating on redundant fallback capacity.';
+    }
+
+    integrations.push({
+      key: 'ai_workforce',
+      scope: 'customer_workspace',
+      name: 'AI Assistant Runtime',
+      category: 'ai',
+      status: aiItemStatus,
+      badgeLabel: aiBadge,
+      summary: 'Knowledge-grounded customer replies & workflow actions',
+      detail: aiDetail,
+      dimensions: {
+        accountConnection: 'platform_managed',
+        providerAuthorization: aiAnyReady ? 'authorized' : 'missing',
+        externalApprovalRequired: false,
+        operationalReadiness: !isPlanActive
+          ? 'unavailable'
+          : !aiAnyReady
+            ? 'attention_needed'
+            : aiStatus.nvidiaInCooldown
+              ? 'limited'
+              : 'operational',
+        workspaceProvisioned: true,
+        subscriptionEligible: isPlanActive,
+        serviceDegradation: aiPrimaryDegraded && isPlanActive,
+      },
+      lastCheckedAt: checkedAt,
+      actionLabel: 'Manage AI settings',
+      actionTarget: 'settings',
+    });
+
+    // 4. Google Calendar
+    const gcalEnvOk =
+      isRealEnvValue(process.env.GOOGLE_CALENDAR_CLIENT_ID || process.env.GOOGLE_CLIENT_ID) &&
+      isRealEnvValue(process.env.GOOGLE_CALENDAR_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET);
+    const gcalRow = accountsByProvider.get('google_calendar');
+    const gcalConnected = gcalRow?.status === 'connected';
+    const gcalHasVault = canDecryptSecret(gcalRow?.encrypted_credentials);
+    const gcalExpired =
+      gcalRow?.status === 'expired' ||
+      gcalRow?.status === 'revoked' ||
+      (Boolean(gcalRow?.token_expires_at) &&
+        isTokenExpired(gcalRow.token_expires_at) &&
+        !gcalRow?.metadata?.hasRefreshToken &&
+        !gcalHasVault);
+
+    let gcalStatus: IntegrationHealthStatus;
+    let gcalDetail: string;
+    if (gcalConnected) {
+      gcalStatus = !gcalHasVault ? 'incomplete' : gcalExpired ? 'expired' : 'verified';
+      gcalDetail = !gcalHasVault
+        ? 'Connected Google account requires re-authorization to restore sync.'
+        : gcalExpired
+          ? 'Google Calendar authorization expired; reconnect to restore sync.'
+          : !isGoogleCalendarEligible
+            ? 'Account connected, but your current plan does not include automated Google Calendar sync.'
+            : `Synced calendar for ${gcalRow.account_identifier || gcalRow.account_name || 'workspace'}.`;
+    } else if (!gcalEnvOk) {
+      gcalStatus = 'unavailable';
+      gcalDetail = 'Google Calendar OAuth sign-in is currently unavailable on this server.';
+    } else {
+      gcalStatus = 'disconnected';
+      gcalDetail = 'Not connected. Connect Google Calendar for two-way booking sync & busy lock.';
+    }
+
+    integrations.push({
+      key: 'google_calendar',
+      scope: 'customer_workspace',
+      name: 'Google Calendar',
+      category: 'calendar',
+      status: gcalStatus,
+      badgeLabel:
+        gcalStatus === 'verified'
+          ? isGoogleCalendarEligible
+            ? 'Verified'
+            : 'Plan locked'
+          : gcalStatus === 'expired'
+            ? 'Expired'
+            : gcalStatus === 'incomplete'
+              ? 'Incomplete'
+              : gcalStatus === 'unavailable'
+                ? 'Unavailable'
+                : 'Disconnected',
+      summary: gcalConnected ? gcalRow.account_identifier || 'Connected' : 'Two-way booking sync & busy lock',
+      detail: gcalDetail,
+      dimensions: {
+        accountConnection: gcalConnected ? 'connected' : 'not_connected',
+        providerAuthorization: !gcalConnected
+          ? 'missing'
+          : gcalStatus === 'verified'
+            ? 'authorized'
+            : gcalStatus === 'expired'
+              ? 'expired'
+              : 'unverified',
+        externalApprovalRequired: false,
+        operationalReadiness: !isGoogleCalendarEligible
+          ? 'unavailable'
+          : gcalStatus === 'verified'
+            ? 'operational'
+            : gcalConnected
+              ? 'attention_needed'
+              : 'unavailable',
+        workspaceProvisioned: gcalConnected,
+        subscriptionEligible: isGoogleCalendarEligible,
+        serviceDegradation: gcalConnected && gcalStatus !== 'verified',
+      },
+      lastCheckedAt: checkedAt,
+      lastActivityAt: gcalRow?.updated_at || null,
+      requiresExternalApproval: false,
+      pendingApprovalNote: null,
+      actionLabel: gcalConnected ? 'Manage' : 'Connect',
+      actionTarget: 'settings',
+    });
+
+    // 5. Microsoft Outlook Calendar
+    const outlookEnvOk =
+      isRealEnvValue(process.env.MICROSOFT_CLIENT_ID || process.env.AZURE_CLIENT_ID) &&
+      isRealEnvValue(process.env.MICROSOFT_CLIENT_SECRET || process.env.AZURE_CLIENT_SECRET);
+    const outlookRow = accountsByProvider.get('microsoft_calendar');
+    const outlookConnected = outlookRow?.status === 'connected';
+    const outlookVault = canDecryptSecret(outlookRow?.encrypted_credentials);
+    let outlookStatus: IntegrationHealthStatus = 'disconnected';
+    let outlookDetail = 'Not connected. Connect Microsoft Outlook for calendar sync.';
+    if (outlookConnected) {
+      const expiredNoRefresh =
+        isTokenExpired(outlookRow.token_expires_at) && !outlookRow?.metadata?.hasRefreshToken && !outlookVault;
+      outlookStatus = !outlookVault ? 'incomplete' : expiredNoRefresh ? 'expired' : 'verified';
+      outlookDetail =
+        outlookStatus === 'verified'
+          ? isOutlookCalendarEligible
+            ? `Connected as ${outlookRow.account_identifier || 'Microsoft account'}.`
+            : 'Account connected, but your current plan does not include automated Outlook Calendar sync.'
+          : outlookStatus === 'expired'
+            ? 'Microsoft authorization expired; reconnect Outlook Calendar.'
+            : 'Connected Outlook entry requires re-authorization.';
+    } else if (!outlookEnvOk) {
+      outlookStatus = 'unavailable';
+      outlookDetail = 'Microsoft Outlook OAuth sign-in is currently unavailable on this server.';
+    }
+
+    integrations.push({
+      key: 'microsoft_outlook',
+      scope: 'customer_workspace',
+      name: 'Microsoft Outlook Calendar',
+      category: 'calendar',
+      status: outlookStatus,
+      badgeLabel:
+        outlookStatus === 'verified'
+          ? isOutlookCalendarEligible
+            ? 'Verified'
+            : 'Plan locked'
+          : outlookStatus === 'expired'
+            ? 'Expired'
+            : outlookStatus === 'incomplete'
+              ? 'Incomplete'
+              : outlookStatus === 'unavailable'
+                ? 'Unavailable'
+                : 'Disconnected',
+      summary: outlookRow?.account_identifier || 'Microsoft Graph calendar sync',
+      detail: outlookDetail,
+      dimensions: {
+        accountConnection: outlookConnected ? 'connected' : 'not_connected',
+        providerAuthorization: !outlookConnected
+          ? 'missing'
+          : outlookStatus === 'verified'
+            ? 'authorized'
+            : outlookStatus === 'expired'
+              ? 'expired'
+              : 'unverified',
+        externalApprovalRequired: false,
+        operationalReadiness: !isOutlookCalendarEligible
+          ? 'unavailable'
+          : outlookStatus === 'verified'
+            ? 'operational'
+            : outlookConnected
+              ? 'attention_needed'
+              : 'unavailable',
+        workspaceProvisioned: outlookConnected,
+        subscriptionEligible: isOutlookCalendarEligible,
+        serviceDegradation: outlookConnected && outlookStatus !== 'verified',
+      },
+      lastCheckedAt: checkedAt,
+      lastActivityAt: outlookRow?.updated_at || null,
+      actionLabel: outlookConnected ? 'Manage' : 'Connect',
+      actionTarget: 'settings',
+    });
+
+    // 6. WhatsApp Cloud API
+    const waRow = accountsByProvider.get('whatsapp');
+    const waConnected = waRow?.status === 'connected';
+    const waEligible = isEligibleChannel('whatsapp');
+    const waAvailability = SINGLE_PLATFORM_CHANNEL_AVAILABILITY.whatsapp;
+    let waStatus: IntegrationHealthStatus = 'pending_external_approval';
+    let waDetail = waAvailability.detail || 'Awaiting external provider approval for general onboarding.';
+    let waError: string | null = null;
+
+    if (waConnected) {
+      const hasVault = canDecryptSecret(waRow.encrypted_credentials);
+      if (!hasVault) {
+        waStatus = 'incomplete';
+        waDetail = 'WhatsApp credentials are incomplete; reconnect in WhatsApp settings.';
+      } else if (probe) {
+        const waHealth = await WhatsAppCloudProvider.inspectHealth({
+          organizationId: isValidUuid(resolvedOrg) ? resolvedOrg : null,
+          userId: params.userId || null,
+        });
+        waStatus =
+          waHealth.tokenValid === false
+            ? 'expired'
+            : waHealth.graphReachable
+              ? 'verified'
+              : 'incomplete';
+        waError = waHealth.lastApiError;
+        waDetail = waHealth.graphReachable
+          ? `Connected (${waHealth.displayPhoneNumber || waHealth.phoneNumberId || 'Cloud API'}).`
+          : 'WhatsApp connection check could not verify messaging reachability.';
+      } else {
+        waStatus = isTokenExpired(waRow.token_expires_at) ? 'expired' : 'configured_unverified';
+        waDetail =
+          waStatus === 'expired'
+            ? 'WhatsApp token expired; reconnect in WhatsApp setup.'
+            : `Connected (${waRow.account_name || waRow.account_identifier || 'WhatsApp Business'}).`;
+      }
+    }
+
+    integrations.push({
+      key: 'whatsapp_cloud',
+      scope: 'customer_workspace',
+      name: 'WhatsApp Business',
+      category: 'messaging',
+      status: waStatus,
+      badgeLabel:
+        waStatus === 'verified'
+          ? 'Verified'
+          : waStatus === 'configured_unverified'
+            ? 'Connected'
+            : waStatus === 'expired'
+              ? 'Expired'
+              : waStatus === 'incomplete'
+                ? 'Incomplete'
+                : 'Awaiting Meta approval',
+      summary: waRow?.account_name || waRow?.account_identifier || 'WhatsApp Cloud messaging',
+      detail: waDetail,
+      dimensions: {
+        accountConnection: waConnected ? 'connected' : 'not_connected',
+        providerAuthorization: !waConnected
+          ? 'missing'
+          : waStatus === 'verified'
+            ? 'authorized'
+            : waStatus === 'expired'
+              ? 'expired'
+              : waStatus === 'configured_unverified'
+                ? 'unverified'
+                : 'missing',
+        externalApprovalRequired: true,
+        operationalReadiness:
+          !waEligible
+            ? 'unavailable'
+            : waStatus === 'verified' || waStatus === 'configured_unverified'
+              ? 'limited'
+              : waConnected
+                ? 'attention_needed'
+                : 'unavailable',
+        workspaceProvisioned: waConnected,
+        subscriptionEligible: waEligible,
+        serviceDegradation: waConnected && (waStatus === 'expired' || waStatus === 'incomplete'),
+      },
+      lastCheckedAt: checkedAt,
+      lastActivityAt: waRow?.updated_at || null,
+      lastError: waError,
+      requiresExternalApproval: true,
+      pendingApprovalNote: 'Awaiting Meta App Review for general onboarding',
+      actionLabel: waConnected ? 'Manage WhatsApp' : 'Setup WhatsApp',
+      actionTarget: 'whatsapp',
+    });
+
+    // 7 & 8. Instagram & Facebook Messenger
+    const hasMetaAppSecret = isRealEnvValue(process.env.META_APP_SECRET);
+    const metaSpecs: Array<{
+      provider: 'instagram' | 'messenger';
+      key: 'instagram_messaging' | 'facebook_messenger';
+      name: string;
+      channel: 'instagram' | 'messenger';
+      summaryFallback: string;
+    }> = [
+      {
+        provider: 'instagram',
+        key: 'instagram_messaging',
+        name: 'Instagram Direct Messaging',
+        channel: 'instagram',
+        summaryFallback: 'Instagram DM & 24h messaging window',
+      },
+      {
+        provider: 'messenger',
+        key: 'facebook_messenger',
+        name: 'Facebook Messenger',
+        channel: 'messenger',
+        summaryFallback: 'Facebook Page messaging & engagement',
+      },
+    ];
+
+    for (const spec of metaSpecs) {
+      const row = accountsByProvider.get(spec.provider);
+      const rowConnected = row?.status === 'connected';
+      const chEligible = isEligibleChannel(spec.channel);
+      let status: IntegrationHealthStatus = 'pending_external_approval';
+      let detail = 'Awaiting Meta app review approval for general customer onboarding.';
+      let errorMsg: string | null = null;
+
+      if (rowConnected) {
+        const hasVault = canDecryptSecret(row.encrypted_credentials);
+        if (!hasVault || !hasMetaAppSecret) {
+          status = 'incomplete';
+          detail = !hasVault
+            ? 'Connected channel credentials are incomplete; reconnect page.'
+            : 'Webhook verification configuration is incomplete on this server.';
+        } else if (isTokenExpired(row.token_expires_at)) {
+          status = 'expired';
+          detail = 'Page authorization token expired; reconnect page to restore delivery.';
+        } else if (probe) {
+          try {
+            const decrypted = CredentialEncryption.decrypt<{
+              pageAccessToken?: string;
+              accessToken?: string;
+            }>(row.encrypted_credentials);
+            const token = decrypted?.pageAccessToken || decrypted?.accessToken || '';
+            if (!token) {
+              status = 'incomplete';
+              detail = 'Page access token missing; reconnect page.';
+            } else {
+              const graphRes = await fetch(
+                `https://graph.facebook.com/${metaVersion}/me?fields=id,name&access_token=${encodeURIComponent(token)}`,
+                { signal: AbortSignal.timeout(4000) }
+              );
+              if (graphRes.ok) {
+                status = 'verified';
+                detail = `Page authorization verified for ${row.account_name || row.account_identifier || spec.name}.`;
+              } else {
+                status = graphRes.status === 401 || graphRes.status === 400 ? 'expired' : 'incomplete';
+                errorMsg = `Provider verification returned HTTP ${graphRes.status}`;
+                detail = 'Page token could not be verified; reconnect page.';
+              }
+            }
+          } catch {
+            status = 'configured_unverified';
+            detail = 'Connected; live verification probe timed out.';
+          }
+        } else {
+          status = 'configured_unverified';
+          detail = `Connected (${row.account_name || row.account_identifier || 'Page configured'}).`;
+        }
+      }
+
+      integrations.push({
+        key: spec.key,
+        scope: 'customer_workspace',
+        name: spec.name,
+        category: 'messaging',
+        status,
+        badgeLabel:
+          status === 'verified'
+            ? 'Verified'
+            : status === 'configured_unverified'
+              ? 'Connected'
+              : status === 'expired'
+                ? 'Expired'
+                : status === 'incomplete'
+                  ? 'Incomplete'
+                  : 'Awaiting Meta approval',
+        summary: row?.account_name || row?.account_identifier || spec.summaryFallback,
+        detail,
+        dimensions: {
+          accountConnection: rowConnected ? 'connected' : 'not_connected',
+          providerAuthorization: !rowConnected
+            ? 'missing'
+            : status === 'verified'
+              ? 'authorized'
+              : status === 'expired'
+                ? 'expired'
+                : status === 'configured_unverified'
+                  ? 'unverified'
+                  : 'missing',
+          externalApprovalRequired: true,
+          operationalReadiness: !chEligible
+            ? 'unavailable'
+            : status === 'verified' || status === 'configured_unverified'
+              ? 'limited'
+              : rowConnected
+                ? 'attention_needed'
+                : 'unavailable',
+          workspaceProvisioned: rowConnected,
+          subscriptionEligible: chEligible,
+          serviceDegradation: rowConnected && (status === 'expired' || status === 'incomplete'),
+        },
+        lastCheckedAt: checkedAt,
+        lastActivityAt: row?.updated_at || null,
+        lastError: errorMsg,
+        requiresExternalApproval: true,
+        pendingApprovalNote: 'Awaiting Meta approval for general onboarding',
+        actionLabel: rowConnected ? 'Manage' : 'Configure',
+        actionTarget: 'settings',
+      });
+    }
+
+    // 9. Product & Service Catalog
+    const catalogRow = accountsByProvider.get('catalog');
+    const catalogConnected = catalogRow?.status === 'connected';
+    integrations.push({
+      key: 'product_catalog',
+      scope: 'customer_workspace',
+      name: 'Product & Service Catalog',
+      category: 'catalog',
+      status: !isPlanActive ? 'unavailable' : catalogConnected ? 'verified' : 'disconnected',
+      badgeLabel: !isPlanActive ? 'Read-only' : catalogConnected ? 'Synced' : 'Disconnected',
+      summary: catalogRow?.account_identifier || 'AI quoting & catalog lookup',
+      detail: catalogConnected
+        ? 'Business product and service catalog is connected for AI responses.'
+        : 'Optional: import your catalog in Business Settings so AI can quote items directly.',
+      dimensions: {
+        accountConnection: catalogConnected ? 'connected' : 'not_connected',
+        providerAuthorization: catalogConnected ? 'authorized' : 'not_applicable',
+        externalApprovalRequired: false,
+        operationalReadiness: !isPlanActive ? 'unavailable' : catalogConnected ? 'operational' : 'unavailable',
+        workspaceProvisioned: catalogConnected,
+        subscriptionEligible: isPlanActive,
+        serviceDegradation: false,
+      },
+      lastCheckedAt: checkedAt,
+      lastActivityAt: catalogRow?.updated_at || null,
+      actionLabel: 'Manage catalog',
+      actionTarget: 'settings',
+    });
+
+    const report: WorkspaceIntegrationHealthReport = {
+      scope: 'customer_workspace',
+      organizationId: resolvedOrg,
+      checkedAt,
+      fromCache: false,
+      summary: buildSummary(integrations),
+      integrations,
+    };
+
+    cachedHealthByOrg.set(resolvedOrg, {
+      expiresAt: nowMs + CACHE_TTL_MS,
+      report,
+    });
+
+    return report;
+  }
+
+  /**
+   * Platform-administrator infrastructure diagnostics ONLY.
+   * Exposes Resend, NVIDIA NIM, Google Gemini, Firebase FCM, Creem billing,
+   * and platform OAuth/Meta App Review readiness (never raw credentials).
+   */
+  static async getPlatformInfrastructureHealth(params?: {
+    probe?: boolean;
+  }): Promise<PlatformInfrastructureHealthReport> {
+    const probe = Boolean(params?.probe);
+    const nowMs = Date.now();
+    if (!probe && cachedPlatformHealth && cachedPlatformHealth.expiresAt > nowMs) {
+      return {
+        ...cachedPlatformHealth.report,
+        fromCache: true,
+      };
+    }
+
+    const checkedAt = new Date().toISOString();
+    const aiStatus = AIProvider.getProviderHealthStatus();
+    const items: IntegrationHealthItem[] = [];
+
+    let activeMobileDevices = 0;
+    if (isSupabaseAdminConfigured) {
+      const { count } = await supabaseAdmin
+        .from('mobile_push_devices')
+        .select('id', { count: 'exact', head: true })
+        .eq('is_active', true);
+      activeMobileDevices = Number(count || 0);
+    }
+
+    // 1. Resend Email Infrastructure
     const hasResendKey = isRealEnvValue(process.env.RESEND_API_KEY);
     const hasResendWebhook = isRealEnvValue(process.env.RESEND_WEBHOOK_SECRET);
-    const resendAccount = accountsByProvider.get('resend_email');
     let resendStatus: IntegrationHealthStatus = hasResendKey
       ? hasResendWebhook
         ? 'configured_unverified'
@@ -211,8 +898,8 @@ export class IntegrationHealthService {
       : 'unavailable';
     let resendDetail = hasResendKey
       ? hasResendWebhook
-        ? 'API key and inbound webhook secret are configured.'
-        : 'API key configured; RESEND_WEBHOOK_SECRET is missing for webhook verification.'
+        ? 'RESEND_API_KEY and RESEND_WEBHOOK_SECRET configured.'
+        : 'RESEND_API_KEY configured; RESEND_WEBHOOK_SECRET is missing.'
       : 'RESEND_API_KEY is not configured in environment.';
     let resendError: string | null = null;
 
@@ -238,9 +925,10 @@ export class IntegrationHealthService {
       }
     }
 
-    integrations.push({
+    items.push({
       key: 'resend_email',
-      name: 'Resend Email System',
+      scope: 'platform_infrastructure',
+      name: 'Resend Email Infrastructure',
       category: 'email',
       status: resendStatus,
       badgeLabel:
@@ -253,22 +941,36 @@ export class IntegrationHealthService {
               : resendStatus === 'incomplete'
                 ? 'Incomplete'
                 : 'Unavailable',
-      summary: resendAccount?.account_identifier
-        ? `Inbox ${resendAccount.account_identifier}`
-        : 'Sending: notifications@starx-flow.runs-on.dev',
+      summary: 'Platform inbound & transactional email transport',
       detail: resendDetail,
+      dimensions: {
+        accountConnection: 'platform_managed',
+        providerAuthorization: !hasResendKey
+          ? 'missing'
+          : resendStatus === 'verified'
+            ? 'authorized'
+            : resendStatus === 'expired'
+              ? 'expired'
+              : 'unverified',
+        externalApprovalRequired: false,
+        operationalReadiness:
+          resendStatus === 'verified' || resendStatus === 'configured_unverified'
+            ? 'operational'
+            : resendStatus === 'incomplete'
+              ? 'attention_needed'
+              : 'unavailable',
+        workspaceProvisioned: true,
+        subscriptionEligible: true,
+        serviceDegradation: resendStatus === 'expired' || resendStatus === 'unavailable',
+      },
       lastCheckedAt: checkedAt,
-      lastActivityAt: resendAccount?.updated_at || null,
       lastError: resendError,
-      actionLabel: 'Verify email setup',
-      actionTarget: 'settings',
       metadata: {
         webhookSecretConfigured: hasResendWebhook,
-        inboxProvisioned: Boolean(resendAccount?.status === 'connected'),
       },
     });
 
-    // 2. NVIDIA AI
+    // 2. NVIDIA NIM AI
     let nvidiaStatus: IntegrationHealthStatus = !aiStatus.nvidiaConfigured
       ? 'unavailable'
       : aiStatus.nvidiaInCooldown
@@ -277,7 +979,7 @@ export class IntegrationHealthService {
     let nvidiaDetail = !aiStatus.nvidiaConfigured
       ? 'NVIDIA_API_KEY is not configured.'
       : aiStatus.nvidiaInCooldown
-        ? `Circuit breaker active until ${aiStatus.nvidiaCooldownUntil}. Gemini remains available as fallback.`
+        ? `Circuit breaker active until ${aiStatus.nvidiaCooldownUntil}.`
         : `Model ${aiStatus.nvidiaModel} configured.`;
     let nvidiaError: string | null = null;
 
@@ -301,8 +1003,9 @@ export class IntegrationHealthService {
       }
     }
 
-    integrations.push({
+    items.push({
       key: 'nvidia_ai',
+      scope: 'platform_infrastructure',
       name: 'NVIDIA NIM Reasoning',
       category: 'ai',
       status: nvidiaStatus,
@@ -318,6 +1021,26 @@ export class IntegrationHealthService {
                 : 'Unavailable',
       summary: `Model: ${aiStatus.nvidiaModel}`,
       detail: nvidiaDetail,
+      dimensions: {
+        accountConnection: 'platform_managed',
+        providerAuthorization: !aiStatus.nvidiaConfigured
+          ? 'missing'
+          : nvidiaStatus === 'verified'
+            ? 'authorized'
+            : nvidiaStatus === 'expired'
+              ? 'expired'
+              : 'unverified',
+        externalApprovalRequired: false,
+        operationalReadiness:
+          nvidiaStatus === 'verified' || nvidiaStatus === 'configured_unverified'
+            ? 'operational'
+            : nvidiaStatus === 'cooldown'
+              ? 'limited'
+              : 'unavailable',
+        workspaceProvisioned: true,
+        subscriptionEligible: true,
+        serviceDegradation: nvidiaStatus === 'cooldown' || nvidiaStatus === 'unavailable',
+      },
       lastCheckedAt: checkedAt,
       lastError: nvidiaError,
       metadata: {
@@ -338,7 +1061,7 @@ export class IntegrationHealthService {
     if (aiStatus.geminiConfigured && probe) {
       try {
         const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiStatus.geminiModel)}?key=${encodeURIComponent(process.env.GEMINI_API_KEY || '')}`,
+          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(process.env.GEMINI_API_KEY || '')}`,
           { signal: AbortSignal.timeout(4000) }
         );
         if (res.ok) {
@@ -355,8 +1078,9 @@ export class IntegrationHealthService {
       }
     }
 
-    integrations.push({
+    items.push({
       key: 'google_gemini',
+      scope: 'platform_infrastructure',
       name: 'Google Gemini AI',
       category: 'ai',
       status: geminiStatus,
@@ -372,119 +1096,29 @@ export class IntegrationHealthService {
                 : 'Unavailable',
       summary: `Model: ${aiStatus.geminiModel}`,
       detail: geminiDetail,
+      dimensions: {
+        accountConnection: 'platform_managed',
+        providerAuthorization: !aiStatus.geminiConfigured
+          ? 'missing'
+          : geminiStatus === 'verified'
+            ? 'authorized'
+            : geminiStatus === 'expired'
+              ? 'expired'
+              : 'unverified',
+        externalApprovalRequired: false,
+        operationalReadiness:
+          geminiStatus === 'verified' || geminiStatus === 'configured_unverified'
+            ? 'operational'
+            : 'unavailable',
+        workspaceProvisioned: true,
+        subscriptionEligible: true,
+        serviceDegradation: geminiStatus === 'incomplete' || geminiStatus === 'unavailable',
+      },
       lastCheckedAt: checkedAt,
       lastError: geminiError,
     });
 
-    // 4. Google Calendar
-    const gcalEnvOk =
-      isRealEnvValue(process.env.GOOGLE_CALENDAR_CLIENT_ID || process.env.GOOGLE_CLIENT_ID) &&
-      isRealEnvValue(
-        process.env.GOOGLE_CALENDAR_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET
-      );
-    const gcalRow = accountsByProvider.get('google_calendar');
-    const gcalHasVault = canDecryptSecret(gcalRow?.encrypted_credentials);
-    const gcalExpired =
-      gcalRow?.status === 'expired' ||
-      gcalRow?.status === 'revoked' ||
-      (Boolean(gcalRow?.token_expires_at) &&
-        isTokenExpired(gcalRow.token_expires_at) &&
-        !gcalRow?.metadata?.hasRefreshToken &&
-        !gcalHasVault);
-
-    let gcalStatus: IntegrationHealthStatus;
-    let gcalDetail: string;
-    if (gcalRow?.status === 'connected') {
-      gcalStatus = !gcalHasVault ? 'incomplete' : gcalExpired ? 'expired' : 'verified';
-      gcalDetail = !gcalHasVault
-        ? 'Connected account missing decryptable OAuth credentials.'
-        : gcalExpired
-          ? 'Google OAuth token expired; reconnect Google Calendar.'
-          : `Synced calendar for ${gcalRow.account_identifier || gcalRow.account_name || 'workspace'}.`;
-    } else if (!gcalEnvOk) {
-      gcalStatus = 'unavailable';
-      gcalDetail = 'Google Calendar OAuth client credentials are not configured.';
-    } else {
-      gcalStatus = 'disconnected';
-      gcalDetail =
-        'Not connected. Connect Google Calendar for two-way booking sync & busy lock.';
-    }
-
-    integrations.push({
-      key: 'google_calendar',
-      name: 'Google Calendar',
-      category: 'calendar',
-      status: gcalStatus,
-      badgeLabel:
-        gcalStatus === 'verified'
-          ? 'Verified'
-          : gcalStatus === 'expired'
-            ? 'Expired'
-            : gcalStatus === 'incomplete'
-              ? 'Incomplete'
-              : gcalStatus === 'unavailable'
-                ? 'Unavailable'
-                : 'Disconnected',
-      summary:
-        gcalRow?.status === 'connected'
-          ? gcalRow.account_identifier || 'Connected'
-          : 'Two-way booking sync & busy lock',
-      detail: gcalDetail,
-      lastCheckedAt: checkedAt,
-      lastActivityAt: gcalRow?.updated_at || null,
-      requiresExternalApproval: false,
-      pendingApprovalNote: null,
-      actionLabel: gcalRow?.status === 'connected' ? 'Manage' : 'Connect',
-      actionTarget: 'settings',
-    });
-
-    // 5. Microsoft Outlook Calendar
-    const outlookEnvOk =
-      isRealEnvValue(process.env.MICROSOFT_CLIENT_ID || process.env.AZURE_CLIENT_ID) &&
-      isRealEnvValue(process.env.MICROSOFT_CLIENT_SECRET || process.env.AZURE_CLIENT_SECRET);
-    const outlookRow = accountsByProvider.get('microsoft_calendar');
-    const outlookVault = canDecryptSecret(outlookRow?.encrypted_credentials);
-    let outlookStatus: IntegrationHealthStatus = 'disconnected';
-    let outlookDetail = 'Not connected. Connect Microsoft Outlook for calendar sync.';
-    if (outlookRow?.status === 'connected') {
-      outlookStatus = !outlookVault
-        ? 'incomplete'
-        : isTokenExpired(outlookRow.token_expires_at)
-          ? 'expired'
-          : 'verified';
-      outlookDetail =
-        outlookStatus === 'verified'
-          ? `Connected as ${outlookRow.account_identifier || 'Microsoft account'}.`
-          : outlookStatus === 'expired'
-            ? 'Microsoft token expired; reconnect Outlook Calendar.'
-            : 'Connected Outlook entry has invalid encrypted credentials.';
-    } else if (!outlookEnvOk) {
-      outlookStatus = 'incomplete';
-      outlookDetail = 'Microsoft OAuth client credentials are not configured in environment.';
-    }
-
-    integrations.push({
-      key: 'microsoft_outlook',
-      name: 'Microsoft Outlook Calendar',
-      category: 'calendar',
-      status: outlookStatus,
-      badgeLabel:
-        outlookStatus === 'verified'
-          ? 'Verified'
-          : outlookStatus === 'expired'
-            ? 'Expired'
-            : outlookStatus === 'incomplete'
-              ? 'Incomplete'
-              : 'Disconnected',
-      summary: outlookRow?.account_identifier || 'Microsoft Graph calendar sync',
-      detail: outlookDetail,
-      lastCheckedAt: checkedAt,
-      lastActivityAt: outlookRow?.updated_at || null,
-      actionLabel: outlookRow?.status === 'connected' ? 'Manage' : 'Connect',
-      actionTarget: 'settings',
-    });
-
-    // 6. Firebase Cloud Messaging (Android Push)
+    // 4. Firebase Cloud Messaging
     let fcmStatus: IntegrationHealthStatus = 'unavailable';
     let fcmDetail = 'FCM_SERVICE_ACCOUNT_JSON is not configured.';
     const rawFcm = process.env.FCM_SERVICE_ACCOUNT_JSON;
@@ -493,10 +1127,7 @@ export class IntegrationHealthService {
         const parsed = JSON.parse(rawFcm || '{}');
         if (parsed.project_id && parsed.client_email && parsed.private_key) {
           fcmStatus = activeMobileDevices > 0 ? 'verified' : 'configured_unverified';
-          fcmDetail =
-            activeMobileDevices > 0
-              ? `FCM configured for project ${parsed.project_id}; ${activeMobileDevices} active Android device(s).`
-              : `FCM configured for project ${parsed.project_id}; no Android devices registered yet.`;
+          fcmDetail = `FCM configured (${parsed.project_id}); ${activeMobileDevices} active Android device(s).`;
         } else {
           fcmStatus = 'incomplete';
           fcmDetail = 'FCM_SERVICE_ACCOUNT_JSON is missing required service account fields.';
@@ -507,8 +1138,9 @@ export class IntegrationHealthService {
       }
     }
 
-    integrations.push({
+    items.push({
       key: 'firebase_fcm',
+      scope: 'platform_infrastructure',
       name: 'Android Push (Firebase FCM)',
       category: 'mobile',
       status: fcmStatus,
@@ -520,16 +1152,22 @@ export class IntegrationHealthService {
             : fcmStatus === 'incomplete'
               ? 'Incomplete'
               : 'Unavailable',
-      summary:
-        activeMobileDevices > 0
-          ? `${activeMobileDevices} active device(s)`
-          : 'Mobile push alerts & handoff notices',
+      summary: `${activeMobileDevices} active mobile push device(s)`,
       detail: fcmDetail,
+      dimensions: {
+        accountConnection: 'platform_managed',
+        providerAuthorization: fcmStatus === 'verified' ? 'authorized' : fcmStatus === 'configured_unverified' ? 'unverified' : 'missing',
+        externalApprovalRequired: false,
+        operationalReadiness: fcmStatus === 'verified' || fcmStatus === 'configured_unverified' ? 'operational' : 'unavailable',
+        workspaceProvisioned: true,
+        subscriptionEligible: true,
+        serviceDegradation: fcmStatus === 'incomplete' || fcmStatus === 'unavailable',
+      },
       lastCheckedAt: checkedAt,
       metadata: { activeDevices: activeMobileDevices },
     });
 
-    // 7. Creem Billing
+    // 5. Creem Billing
     const hasCreemKey = isRealEnvValue(process.env.CREEM_API_KEY);
     const hasCreemWebhook = isRealEnvValue(process.env.CREEM_WEBHOOK_SECRET);
     const creemStatus: IntegrationHealthStatus = !hasCreemKey
@@ -538,9 +1176,10 @@ export class IntegrationHealthService {
         ? 'configured_unverified'
         : 'incomplete';
 
-    integrations.push({
+    items.push({
       key: 'creem_billing',
-      name: 'Creem Billing',
+      scope: 'platform_infrastructure',
+      name: 'Creem Billing Gateway',
       category: 'billing',
       status: creemStatus,
       badgeLabel:
@@ -549,202 +1188,115 @@ export class IntegrationHealthService {
           : creemStatus === 'incomplete'
             ? 'Incomplete'
             : 'Unavailable',
-      summary: 'Subscriptions ($19–$99/mo & annual)',
+      summary: `Mode: ${process.env.CREEM_MODE || 'auto'}`,
       detail: !hasCreemKey
         ? 'CREEM_API_KEY is missing.'
         : hasCreemWebhook
-          ? 'Creem API key and webhook signature verification secret are configured.'
+          ? 'CREEM_API_KEY and CREEM_WEBHOOK_SECRET are configured.'
           : 'CREEM_API_KEY configured; CREEM_WEBHOOK_SECRET is missing.',
+      dimensions: {
+        accountConnection: 'platform_managed',
+        providerAuthorization: !hasCreemKey ? 'missing' : hasCreemWebhook ? 'authorized' : 'unverified',
+        externalApprovalRequired: false,
+        operationalReadiness: creemStatus === 'configured_unverified' ? 'operational' : 'attention_needed',
+        workspaceProvisioned: true,
+        subscriptionEligible: true,
+        serviceDegradation: !hasCreemKey || !hasCreemWebhook,
+      },
       lastCheckedAt: checkedAt,
-      actionLabel: 'Billing',
-      actionTarget: 'settings',
     });
 
-    // 8. WhatsApp Cloud API
-    const waRow = accountsByProvider.get('whatsapp');
-    const waAvailability = SINGLE_PLATFORM_CHANNEL_AVAILABILITY.whatsapp;
-    let waStatus: IntegrationHealthStatus = 'pending_external_approval';
-    let waDetail =
-      waAvailability.detail || 'Awaiting Meta Cloud API approval for public messaging.';
-    let waError: string | null = null;
-
-    if (waRow?.status === 'connected') {
-      const hasVault = canDecryptSecret(waRow.encrypted_credentials);
-      if (!hasVault) {
-        waStatus = 'incomplete';
-        waDetail = 'WhatsApp connection is missing valid encrypted credentials.';
-      } else if (probe) {
-        const waHealth = await WhatsAppCloudProvider.inspectHealth({
-          organizationId: isValidUuid(resolvedOrg) ? resolvedOrg : null,
-          userId: params.userId || null,
-        });
-        waStatus =
-          waHealth.tokenValid === false
-            ? 'expired'
-            : waHealth.graphReachable
-              ? 'verified'
-              : 'incomplete';
-        waError = waHealth.lastApiError;
-        waDetail = waHealth.graphReachable
-          ? `Connected (${waHealth.displayPhoneNumber || waHealth.phoneNumberId || 'Cloud API'}).`
-          : waError || 'WhatsApp Graph API check failed.';
-      } else {
-        waStatus = isTokenExpired(waRow.token_expires_at) ? 'expired' : 'configured_unverified';
-        waDetail =
-          waStatus === 'expired'
-            ? 'WhatsApp token expired; reconnect in WhatsApp setup.'
-            : `Cloud API connected (${waRow.account_name || waRow.account_identifier || 'Verified'}).`;
-      }
-    }
-
-    integrations.push({
-      key: 'whatsapp_cloud',
-      name: 'WhatsApp Business Cloud API',
-      category: 'messaging',
-      status: waStatus,
-      badgeLabel:
-        waStatus === 'verified'
-          ? 'Verified'
-          : waStatus === 'configured_unverified'
-            ? 'Connected'
-            : waStatus === 'expired'
-              ? 'Expired'
-              : waStatus === 'incomplete'
-                ? 'Incomplete'
-                : 'Awaiting Meta approval',
-      summary: waRow?.account_name || waRow?.account_identifier || 'Official Meta Cloud API',
-      detail: waDetail,
-      lastCheckedAt: checkedAt,
-      lastActivityAt: waRow?.updated_at || null,
-      lastError: waError,
-      requiresExternalApproval: waStatus === 'pending_external_approval',
-      pendingApprovalNote:
-        waStatus === 'pending_external_approval' ? 'Awaiting Meta approval' : null,
-      actionLabel: waRow?.status === 'connected' ? 'Manage WhatsApp' : 'Setup WhatsApp',
-      actionTarget: 'whatsapp',
-    });
-
-    // 9 & 10. Instagram & Facebook Messenger
+    // 6. Meta App Review / Secret Readiness
     const hasMetaAppSecret = isRealEnvValue(process.env.META_APP_SECRET);
-    const metaSpecs: Array<{
-      provider: 'instagram' | 'messenger';
-      key: 'instagram_messaging' | 'facebook_messenger';
-      name: string;
-      summaryFallback: string;
-    }> = [
-      {
-        provider: 'instagram',
-        key: 'instagram_messaging',
-        name: 'Instagram Direct Messaging',
-        summaryFallback: 'Instagram DM & 24h messaging window',
+    items.push({
+      key: 'meta_app_review',
+      scope: 'platform_infrastructure',
+      name: 'Meta Platform (WhatsApp / IG / Messenger)',
+      category: 'messaging',
+      status: 'pending_external_approval',
+      badgeLabel: 'Pending App Review',
+      summary: hasMetaAppSecret ? 'META_APP_SECRET configured' : 'META_APP_SECRET missing',
+      detail: 'External Meta App Review required before general public tenant onboarding.',
+      dimensions: {
+        accountConnection: 'platform_managed',
+        providerAuthorization: hasMetaAppSecret ? 'authorized' : 'missing',
+        externalApprovalRequired: true,
+        operationalReadiness: hasMetaAppSecret ? 'limited' : 'attention_needed',
+        workspaceProvisioned: false,
+        subscriptionEligible: true,
+        serviceDegradation: !hasMetaAppSecret,
       },
-      {
-        provider: 'messenger',
-        key: 'facebook_messenger',
-        name: 'Facebook Messenger',
-        summaryFallback: 'Facebook Page messaging & engagement',
+      lastCheckedAt: checkedAt,
+      requiresExternalApproval: true,
+      pendingApprovalNote: 'Meta App Review pending',
+    });
+
+    // 7. Google OAuth App
+    const googleOAuthOk =
+      isRealEnvValue(process.env.GOOGLE_CALENDAR_CLIENT_ID || process.env.GOOGLE_CLIENT_ID) &&
+      isRealEnvValue(process.env.GOOGLE_CALENDAR_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET);
+    items.push({
+      key: 'google_oauth_app',
+      scope: 'platform_infrastructure',
+      name: 'Google OAuth App Config',
+      category: 'calendar',
+      status: googleOAuthOk ? 'configured_unverified' : 'unavailable',
+      badgeLabel: googleOAuthOk ? 'Configured' : 'Unavailable',
+      summary: 'Workspace calendar OAuth client',
+      detail: googleOAuthOk
+        ? 'Google Calendar OAuth client credentials configured.'
+        : 'Google Calendar OAuth client credentials missing.',
+      dimensions: {
+        accountConnection: 'platform_managed',
+        providerAuthorization: googleOAuthOk ? 'authorized' : 'missing',
+        externalApprovalRequired: false,
+        operationalReadiness: googleOAuthOk ? 'operational' : 'unavailable',
+        workspaceProvisioned: true,
+        subscriptionEligible: true,
+        serviceDegradation: !googleOAuthOk,
       },
-    ];
+      lastCheckedAt: checkedAt,
+    });
 
-    for (const spec of metaSpecs) {
-      const row = accountsByProvider.get(spec.provider);
-      let status: IntegrationHealthStatus = 'pending_external_approval';
-      let detail = 'Awaiting Meta app review approval for general customer onboarding.';
-      let errorMsg: string | null = null;
+    // 8. Microsoft OAuth App
+    const msOAuthOk =
+      isRealEnvValue(process.env.MICROSOFT_CLIENT_ID || process.env.AZURE_CLIENT_ID) &&
+      isRealEnvValue(process.env.MICROSOFT_CLIENT_SECRET || process.env.AZURE_CLIENT_SECRET);
+    items.push({
+      key: 'microsoft_oauth_app',
+      scope: 'platform_infrastructure',
+      name: 'Microsoft Azure OAuth App Config',
+      category: 'calendar',
+      status: msOAuthOk ? 'configured_unverified' : 'unavailable',
+      badgeLabel: msOAuthOk ? 'Configured' : 'Unavailable',
+      summary: 'Microsoft Graph OAuth client',
+      detail: msOAuthOk
+        ? 'Microsoft Outlook OAuth client credentials configured.'
+        : 'Microsoft Outlook OAuth client credentials missing.',
+      dimensions: {
+        accountConnection: 'platform_managed',
+        providerAuthorization: msOAuthOk ? 'authorized' : 'missing',
+        externalApprovalRequired: false,
+        operationalReadiness: msOAuthOk ? 'operational' : 'unavailable',
+        workspaceProvisioned: true,
+        subscriptionEligible: true,
+        serviceDegradation: !msOAuthOk,
+      },
+      lastCheckedAt: checkedAt,
+    });
 
-      if (row?.status === 'connected') {
-        const hasVault = canDecryptSecret(row.encrypted_credentials);
-        if (!hasVault || !hasMetaAppSecret) {
-          status = 'incomplete';
-          detail = !hasVault
-            ? 'Encrypted Meta page credentials are missing or invalid.'
-            : 'META_APP_SECRET is required to verify Meta webhook signatures.';
-        } else if (isTokenExpired(row.token_expires_at)) {
-          status = 'expired';
-          detail = 'Meta page token expired; reconnect page to restore delivery.';
-        } else if (probe) {
-          try {
-            const decrypted = CredentialEncryption.decrypt<{
-              pageAccessToken?: string;
-              accessToken?: string;
-            }>(row.encrypted_credentials);
-            const token = decrypted?.pageAccessToken || decrypted?.accessToken || '';
-            if (!token) {
-              status = 'incomplete';
-              detail = 'Page access token missing inside vault payload.';
-            } else {
-              const graphRes = await fetch(
-                `https://graph.facebook.com/${metaVersion}/me?fields=id,name&access_token=${encodeURIComponent(token)}`,
-                { signal: AbortSignal.timeout(4000) }
-              );
-              if (graphRes.ok) {
-                status = 'verified';
-                detail = `Meta Graph token verified for ${row.account_name || row.account_identifier || spec.name}.`;
-              } else {
-                status = graphRes.status === 401 || graphRes.status === 400 ? 'expired' : 'incomplete';
-                errorMsg = `Meta Graph HTTP ${graphRes.status}`;
-                detail = errorMsg;
-              }
-            }
-          } catch (err: any) {
-            status = 'configured_unverified';
-            errorMsg = err?.message || 'Graph API probe timed out';
-            detail = errorMsg || 'Graph probe timed out';
-          }
-        } else {
-          status = 'configured_unverified';
-          detail = `Connected (${row.account_name || row.account_identifier || 'Page configured'}).`;
-        }
-      }
-
-      integrations.push({
-        key: spec.key,
-        name: spec.name,
-        category: 'messaging',
-        status,
-        badgeLabel:
-          status === 'verified'
-            ? 'Verified'
-            : status === 'configured_unverified'
-              ? 'Connected'
-              : status === 'expired'
-                ? 'Expired'
-                : status === 'incomplete'
-                  ? 'Incomplete'
-                  : 'Awaiting Meta approval',
-        summary: row?.account_name || row?.account_identifier || spec.summaryFallback,
-        detail,
-        lastCheckedAt: checkedAt,
-        lastActivityAt: row?.updated_at || null,
-        lastError: errorMsg,
-        requiresExternalApproval: status === 'pending_external_approval',
-        pendingApprovalNote:
-          status === 'pending_external_approval' ? 'Awaiting Meta approval' : null,
-        actionLabel: row?.status === 'connected' ? 'Manage' : 'Configure',
-        actionTarget: 'settings',
-      });
-    }
-
-    const report: WorkspaceIntegrationHealthReport = {
-      organizationId: resolvedOrg,
+    const report: PlatformInfrastructureHealthReport = {
+      scope: 'platform_infrastructure',
       checkedAt,
       fromCache: false,
-      summary: {
-        total: integrations.length,
-        verified: integrations.filter((i) => i.status === 'verified').length,
-        readyOrConfigured: integrations.filter((i) => i.status === 'configured_unverified').length,
-        attentionNeeded: integrations.filter((i) =>
-          ['incomplete', 'expired', 'cooldown', 'unavailable'].includes(i.status)
-        ).length,
-        pendingApproval: integrations.filter((i) => i.status === 'pending_external_approval').length,
-      },
-      integrations,
+      summary: buildSummary(items),
+      infrastructure: items,
     };
 
-    cachedHealthByOrg.set(resolvedOrg, {
+    cachedPlatformHealth = {
       expiresAt: nowMs + CACHE_TTL_MS,
       report,
-    });
+    };
 
     return report;
   }

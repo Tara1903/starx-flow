@@ -4,6 +4,7 @@ import { DocumentParser } from '@/lib/rag/documentParser';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
+import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { BYTES_PER_MB } from '@/lib/addonsCatalog';
 import { z } from 'zod';
 import { parseJsonBody, resolveCorrelationId, sxieError } from '@/lib/sxie/http/apiContract';
@@ -41,7 +42,22 @@ export async function POST(req: NextRequest) {
       organizationId,
       userId,
       category: 'file_uploads_per_min',
+      requiredFeature: 'ai_knowledge_base',
       requireWriteAccess: true,
+      resourceLimit: {
+        resource: 'ai_knowledge_sources',
+        entityLabel: 'knowledge base sources',
+        currentCount: async () => {
+          if (!isValidUuid(organizationId)) return 0;
+          const { supabaseAdmin } = await import('@/lib/supabaseAdmin');
+          const { count } = await supabaseAdmin
+            .from('knowledge_documents')
+            .select('id', { count: 'exact', head: true })
+            .eq('organization_id', organizationId)
+            .is('superseded_by', null);
+          return Number(count || 0);
+        },
+      },
     });
     if (!entCheck.allowed) return entCheck.response;
     if (fileBase64) {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { CrmSequenceService } from '@/lib/crm/sequenceService';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
@@ -73,6 +74,35 @@ export async function POST(req: NextRequest) {
     }
 
     const input = parsed.data;
+    const channelMap: Record<string, 'whatsapp' | 'instagram' | 'email' | undefined> = {
+      whatsapp: 'whatsapp',
+      instagram: 'instagram',
+      email: 'email',
+    };
+    const entCheck = await enforceEntitlement({
+      organizationId: auth.session.organizationId,
+      userId: auth.session.user.id,
+      category: 'db_writes_per_min',
+      channel: channelMap[input.channel],
+      requiredFeature: input.channel === 'multi' ? ['crm_sequences', 'cross_platform_automation'] : 'crm_sequences',
+      requireWriteAccess: true,
+      resourceLimit: input.isActive
+        ? {
+            resource: 'active_crm_sequences',
+            entityLabel: 'active CRM sequences',
+            currentCount: async () => {
+              const { count } = await supabaseAdmin
+                .from('crm_sequences')
+                .select('id', { count: 'exact', head: true })
+                .eq('organization_id', auth.session.organizationId)
+                .eq('is_active', true);
+              return Number(count || 0);
+            },
+          }
+        : undefined,
+    });
+    if (!entCheck.allowed) return entCheck.response;
+
     const sortedSteps = [...input.steps].sort((a, b) => a.dayOffset - b.dayOffset);
 
     const { data: sequence, error } = await supabaseAdmin

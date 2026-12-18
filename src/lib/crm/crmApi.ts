@@ -60,7 +60,11 @@ export interface WorkspaceSelection {
   organizationId: string | null;
   role: 'owner' | 'admin' | 'agent' | null;
   selectionRequired: boolean;
-  workspaces: Array<{ id: string; name: string; role: string }>;
+  multipleWorkspacesEnabled?: boolean;
+  workspacesLimit?: number;
+  workspacesUsed?: number;
+  canCreateWorkspace?: boolean;
+  workspaces: Array<{ id: string; name: string; role: string; plan?: string }>;
 }
 
 export async function resolveClientOrganizationId(userId?: string | null): Promise<string | null> {

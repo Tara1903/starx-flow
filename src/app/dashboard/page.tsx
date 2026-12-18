@@ -23,6 +23,9 @@ export default function Dashboard() {
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [switching, setSwitching] = useState(false);
+  const [creatingWorkspace, setCreatingWorkspace] = useState(false);
+  const [newWorkspaceName, setNewWorkspaceName] = useState('');
+  const [showCreateWorkspace, setShowCreateWorkspace] = useState(false);
   const userId = user?.id;
   const activeScope = scope?.userId === userId ? scope : null;
 
@@ -69,7 +72,7 @@ export default function Dashboard() {
   const switchWorkspace = async (organizationId: string) => {
     setSwitching(true);
     const result = await crmFetch('/api/team/workspaces', {
-      method: 'POST', body: JSON.stringify({ organizationId }),
+      method: 'POST', body: JSON.stringify({ action: 'select', organizationId }),
     });
     if (result.ok) window.location.reload();
     else {
@@ -77,20 +80,75 @@ export default function Dashboard() {
       setSwitching(false);
     }
   };
-  const workspaceSelector = isLoggedIn && activeScope && (activeScope.selectionRequired || activeScope.workspaces.length > 1) ? (
-    <label className="flex items-center justify-end gap-2 bg-canvas-alt border-b border-divider px-4 py-2 text-xs text-ink-secondary">
-      <span>Workspace</span>
-      <select
-        aria-label="Workspace"
-        disabled={switching}
-        value={activeScope.organizationId ?? ''}
-        onChange={event => switchWorkspace(event.target.value)}
-        className={`${CONSOLE_INPUT} px-2.5 py-1 text-xs`}
-      >
-        {activeScope.selectionRequired && <option value="" disabled>Choose a workspace</option>}
-        {activeScope.workspaces.map(item => <option key={item.id} value={item.id} className="bg-canvas-alt text-ink">{item.name}</option>)}
-      </select>
-    </label>
+  const createWorkspace = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const trimmed = newWorkspaceName.trim();
+    if (trimmed.length < 2) return;
+    setCreatingWorkspace(true);
+    const result = await crmFetch('/api/team/workspaces', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'create', name: trimmed }),
+    });
+    if (result.ok) window.location.reload();
+    else {
+      setError(result.error || 'Could not create workspace.');
+      setCreatingWorkspace(false);
+    }
+  };
+  const workspaceSelector = isLoggedIn && activeScope && (activeScope.selectionRequired || activeScope.workspaces.length > 1 || activeScope.canCreateWorkspace) ? (
+    <div className="flex flex-wrap items-center justify-end gap-2 bg-canvas-alt border-b border-divider px-4 py-2 text-xs text-ink-secondary">
+      {(activeScope.selectionRequired || activeScope.workspaces.length > 0) && (
+        <label className="flex items-center gap-2">
+          <span>Workspace</span>
+          <select
+            aria-label="Workspace"
+            disabled={switching}
+            value={activeScope.organizationId ?? ''}
+            onChange={event => switchWorkspace(event.target.value)}
+            className={`${CONSOLE_INPUT} px-2.5 py-1 text-xs`}
+          >
+            {activeScope.selectionRequired && <option value="" disabled>Choose a workspace</option>}
+            {activeScope.workspaces.map(item => <option key={item.id} value={item.id} className="bg-canvas-alt text-ink">{item.name}</option>)}
+          </select>
+        </label>
+      )}
+      {activeScope.canCreateWorkspace && !showCreateWorkspace && (
+        <button
+          type="button"
+          onClick={() => setShowCreateWorkspace(true)}
+          className="rounded-md border border-divider bg-raised px-2.5 py-1 text-[11px] text-ink hover:border-action-hover transition-colors"
+        >
+          + New workspace
+        </button>
+      )}
+      {activeScope.canCreateWorkspace && showCreateWorkspace && (
+        <form onSubmit={createWorkspace} className="flex items-center gap-1.5">
+          <input
+            type="text"
+            value={newWorkspaceName}
+            onChange={(e) => setNewWorkspaceName(e.target.value)}
+            placeholder="Workspace name"
+            minLength={2}
+            maxLength={120}
+            className={`${CONSOLE_INPUT} px-2 py-1 text-xs w-40`}
+          />
+          <button
+            type="submit"
+            disabled={creatingWorkspace || newWorkspaceName.trim().length < 2}
+            className="rounded-md bg-action text-ink px-2.5 py-1 text-[11px] font-medium disabled:opacity-50"
+          >
+            {creatingWorkspace ? 'Creating...' : 'Create'}
+          </button>
+          <button
+            type="button"
+            onClick={() => { setShowCreateWorkspace(false); setNewWorkspaceName(''); }}
+            className="px-1.5 py-1 text-[11px] text-ink-muted hover:text-ink"
+          >
+            Cancel
+          </button>
+        </form>
+      )}
+    </div>
   ) : null;
 
   if (isLoggedIn && error) return <section className="mx-auto max-w-md p-8 space-y-4">

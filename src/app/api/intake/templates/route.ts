@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import { IntakeService } from '@/lib/intake/intakeService';
+import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
+import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
 const FieldSchema = z.object({
@@ -51,6 +54,33 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       return zodValidationError(parsed.error, 'Invalid intake template payload');
     }
+
+    const requiredFeature =
+      parsed.data.category === 'health_intake' || parsed.data.containsHealthData
+        ? 'health_intake_forms'
+        : 'digital_waivers';
+    const limitResource =
+      requiredFeature === 'health_intake_forms' ? 'intake_form_templates' : 'digital_waiver_templates';
+    const entCheck = await enforceEntitlement({
+      organizationId: auth.session.organizationId,
+      userId: auth.session.user.id,
+      category: 'db_writes_per_min',
+      requiredFeature,
+      requireWriteAccess: true,
+      resourceLimit: {
+        resource: limitResource,
+        entityLabel: requiredFeature === 'health_intake_forms' ? 'health intake templates' : 'digital waiver templates',
+        currentCount: async () => {
+          if (!isSupabaseAdminConfigured || !isValidUuid(auth.session.organizationId)) return 0;
+          const { count } = await supabaseAdmin
+            .from('intake_templates')
+            .select('id', { count: 'exact', head: true })
+            .eq('organization_id', auth.session.organizationId);
+          return Number(count || 0);
+        },
+      },
+    });
+    if (!entCheck.allowed) return entCheck.response;
 
     const template = await IntakeService.createTemplateVersion({
       organizationId: auth.session.organizationId,

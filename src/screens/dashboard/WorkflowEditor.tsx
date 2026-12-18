@@ -558,7 +558,7 @@ export function WorkflowEditor() {
                 className={cn(CONSOLE_INPUT, "w-full px-3 py-2 text-xs cursor-pointer")}
               >
                 <option value="Web">Website chat widget</option>
-                <option value="Email">Email (Resend)</option>
+                <option value="Email">Business Email</option>
                 <option value="All">All active channels</option>
                 <option value="WhatsApp">WhatsApp (Meta approval pending)</option>
                 <option value="Instagram">Instagram DM (Meta approval pending)</option>

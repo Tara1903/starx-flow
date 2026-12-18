@@ -204,7 +204,7 @@ export async function POST(req: NextRequest) {
     if (workspaceError || !workspace) {
       return apiErrorResponse(503, 'CRM_UNAVAILABLE', 'Could not verify workspace contact capacity');
     }
-    const contactLimit = getPlanById(workspace.plan).limits.contacts;
+    const contactLimit = entCheck.entitlements.limits.crm_contacts;
 
     const input = parsedSingle.data;
     if (!(await isAssignableCrmOwner(organizationId, user.id, input.ownerId))) {

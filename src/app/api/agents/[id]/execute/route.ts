@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import { ReceptionistJobScheduler } from '@/lib/jobs/receptionistJobScheduler';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
@@ -15,6 +16,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   try {
     const auth = await authenticateStaffRequest(req, { requiredRole: 'admin' });
     if (!auth.authenticated) return apiErrorResponse(auth.status, auth.status === 403 ? 'FORBIDDEN' : 'UNAUTHORIZED', auth.error);
+    const entCheck = await enforceEntitlement({
+      organizationId: auth.session.organizationId,
+      userId: auth.session.user.id,
+      category: 'ai_requests_per_min',
+      requiredFeature: 'ai_workforce',
+      requireWriteAccess: true,
+    });
+    if (!entCheck.allowed) return entCheck.response;
     if (!isSupabaseAdminConfigured) return apiErrorResponse(503, 'FLEET_UNAVAILABLE', 'Durable Fleet execution is unavailable.');
     const { id } = await params;
     if (!z.uuid().safeParse(id).success) return apiErrorResponse(400, 'INVALID_ID', 'Invalid agent identifier.');

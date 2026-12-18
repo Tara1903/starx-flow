@@ -1390,7 +1390,7 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                 )}
               </div>
 
-              {/* Resend Email Channel */}
+              {/* Business Email Channel */}
               <div className={cn(CONSOLE_SUBCARD, "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5")}>
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-8 h-8 rounded-lg bg-raised border border-divider flex items-center justify-center text-action-hover shrink-0">
@@ -1398,21 +1398,21 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h4 className="text-xs font-medium text-ink">Resend Email System</h4>
+                      <h4 className="text-xs font-medium text-ink">Business Email Channel</h4>
                       <IntegrationHealthStatusBadge
-                        status={healthByKey.resend_email?.status || "configured_unverified"}
-                        label={healthByKey.resend_email?.badgeLabel || "Checking"}
-                        title={healthByKey.resend_email?.detail}
+                        status={healthByKey.business_email?.status || "configured_unverified"}
+                        label={healthByKey.business_email?.badgeLabel || "Checking"}
+                        title={healthByKey.business_email?.detail}
                       />
                     </div>
-                    <p className="text-xs text-ink-muted mt-0.5 truncate" title={healthByKey.resend_email?.detail}>
-                      {healthByKey.resend_email?.detail ||
-                        "Sending: notifications@starx-flow.runs-on.dev • Receiving: starx-flow@aisilalune.resend.app"}
+                    <p className="text-xs text-ink-muted mt-0.5 truncate" title={healthByKey.business_email?.detail}>
+                      {healthByKey.business_email?.detail ||
+                        "Managed workspace email channel for inbound and outbound customer threads."}
                     </p>
                   </div>
                 </div>
                 <span className="text-[11px] font-mono text-ink-secondary bg-raised px-2.5 py-1 rounded-md border border-divider shrink-0">
-                  starx-flow@aisilalune.resend.app
+                  {healthByKey.business_email?.summary || "Managed workspace inbox"}
                 </span>
               </div>
 

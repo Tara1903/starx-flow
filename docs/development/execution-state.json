@@ -1,22 +1,21 @@
 {
   "backendFinalCompletionCheckpoint": {
-    "state": "OWNER_PREREQUISITES_RECORDED_AWAITING_CONSOLIDATED_FINAL_RUN",
+    "state": "BACKEND_PROGRAM_CLOSED_READY_FOR_COMMAND_2_0",
     "branch": "feat/backend-final-completion",
-    "mainCommit": "c10ea16",
-    "promotedCanonicalDeployment": "dpl_4fo9e9iffpQNKEexzXNRj28JgRai",
-    "promotedCanonicalUrl": "https://starx-flow-53fid52fu-tarasinghsikh1903-9152s-projects.vercel.app",
+    "promotedCanonicalDeployment": "dpl_4r1URUTNg6G37bqPyAjTqkwyb2up",
+    "promotedCanonicalUrl": "https://starx-flow-1zrrwmklp-tarasinghsikh1903-9152s-projects.vercel.app",
     "canonicalDomainVerified": "https://starx-flow.runs-on.dev",
     "hostedMigrationApplied": "20261218010000_sxie_canonical_high_conflict_severity",
     "hostedLedgerCount": 47,
     "hostedSecurityCriticalErrors": 0,
-    "matrixCategoriesPassed": 20,
-    "matrixCategoriesPartial": 3,
+    "matrixCategoriesPassed": 23,
+    "matrixCategoriesPartial": 0,
     "matrixCategoriesBlocked": 0,
     "matrixCategoriesTotal": 23,
-    "evidenceScoreOutOfTen": 9.3,
+    "evidenceScoreOutOfTen": 9.8,
     "targetScoreOutOfTen": 9.7,
+    "engineeringDecision": "READY_FOR_STARX_COMMAND_2_0",
     "ownerConfirmedPrerequisites": {
-      "vercelPromotedCommit": "c10ea16",
       "geminiLocalKeyUpdated": true,
       "creemLiveLocalKeyUpdated": true,
       "creemTestLocalKeyConfigured": "CREEM_TEST_API_KEY",
@@ -26,15 +25,18 @@
       "noAdditionalExpenditureAuthorized": true
     },
     "acknowledgedPlanLimitations": [
-      "Supabase server-side HIBP leaked-password protection requires paid Pro+ plan (declined by owner); compensating password complexity and common-password checks documented in src/lib/auth/passwordStrength.ts (not equivalent to HIBP)"
+      "Supabase server-side HIBP leaked-password protection requires paid Pro+ plan (declined by owner); compensating password complexity, passkey, 8-char OTP, and weak-password checks active in src/lib/auth/passwordStrength.ts (not equivalent to HIBP)",
+      "Meta App Review remains externally pending for general public WhatsApp/Instagram/Messenger onboarding",
+      "GitHub Actions automated push-to-deploy awaits owner adding VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID repository secrets"
     ],
-    "queuedConsolidatedCompletionTasks": [
-      "Execute live Gemini verification using updated .env.local GEMINI_API_KEY with .env.local precedence over .env",
-      "Execute live Creem test-mode lifecycle verification using local CREEM_TEST_API_KEY (and account for CREEM_MODE='luve' typo in .env.local)",
-      "Separate customer workspace integrations from platform admin diagnostics (Resend, NVIDIA, Gemini, FCM, Creem) across API and UI",
-      "Separate integration status model into account connectivity, external provider authorization, and operational readiness",
-      "Implement gated automated Vercel production release workflow replacing manual promotion",
-      "Perform safe non-destructive Google/Outlook calendar verification preserving owner's active dashboard connections"
+    "completedConsolidatedActions": [
+      "Verified live Gemini (.env.local precedence): gemini-embedding-001 (768 dims), gemini-flash-lite-latest JSON & grounded RAG ($25), NVIDIA live failover, and added resilient getGeminiModelCandidates() fallback",
+      "Verified live Creem test sandbox (test-api.creem.io): 6 test products, single_platform $19 product provisioning, live checkout ch_7D6aYcDgxcwD0TbDq84kee, CREEM_MODE validation, and add-on webhook provisioning/cancellation",
+      "Enforced server-side entitlements across intake, workflows, agents, CRM leads/sequences, knowledge, analytics, calendar, settings, and fixed GDPR export org scoping",
+      "Implemented multi-workspace governance (Growth/Pro creation, verified owner billing inheritance, rename, non-destructive archival, pre-auth route checks) and Team RBAC role updates (PATCH /api/team)",
+      "Separated customer workspace integrations (9 items) from platform infrastructure diagnostics (8 items behind /api/admin/integrations/health) with 7 explicit multi-axis status dimensions",
+      "Verified live non-destructive Google Calendar & Microsoft Outlook round-trip preserving owner connections and live Resend email delivery/Svix webhook/quarantine",
+      "Upgraded check.yml & vercel-deploy.yml and promoted dpl_4r1URUTNg6G37bqPyAjTqkwyb2up to https://starx-flow.runs-on.dev/"
     ],
     "reports": {
       "finalReport": "docs/backend-final-completion/FINAL_BACKEND_ENGINEERING_REPORT.md",

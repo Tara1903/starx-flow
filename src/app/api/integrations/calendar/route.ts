@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { CalendarSyncService } from '@/lib/integrations/calendar/calendarSyncService';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { z } from 'zod';
 import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
@@ -58,8 +59,27 @@ export async function POST(req: NextRequest) {
 
   const { organizationId } = auth.session;
   const body = await req.json().catch(() => ({}));
+  const isMutation =
+    body.action === 'sync_external' ||
+    body.action === 'select_calendar' ||
+    body.action === 'sync_appointment' ||
+    body.action === 'cancel_appointment';
 
-  if (body.action === 'sync_external' || body.action === 'select_calendar' || body.action === 'sync_appointment' || body.action === 'cancel_appointment') {
+  const entCheck = await enforceEntitlement({
+    organizationId,
+    userId: auth.session.user.id,
+    category: 'calendar_ops_per_min',
+    requiredFeature:
+      body.provider === 'microsoft_calendar'
+        ? 'outlook_calendar'
+        : body.provider === 'google_calendar'
+          ? 'google_calendar'
+          : undefined,
+    requireWriteAccess: isMutation,
+  });
+  if (!entCheck.allowed) return entCheck.response;
+
+  if (isMutation) {
     const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'calendar_writes');
     if (restrictedDenial) return restrictedDenial;
   }

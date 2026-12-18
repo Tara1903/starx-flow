@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { CrmSequenceService } from '@/lib/crm/sequenceService';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import { extractIdempotencyKey } from '@/lib/idempotency';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
@@ -18,6 +19,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
     const restrictedDenial = await guardRestrictedSalesAccess(req, auth.session, 'sequence_execution');
     if (restrictedDenial) return restrictedDenial;
+
+    const entCheck = await enforceEntitlement({
+      organizationId: auth.session.organizationId,
+      userId: auth.session.user.id,
+      category: 'db_writes_per_min',
+      requiredFeature: 'crm_sequences',
+      requireWriteAccess: true,
+    });
+    if (!entCheck.allowed) return entCheck.response;
 
     const { id: sequenceId } = await params;
     if (!z.string().uuid().safeParse(sequenceId).success) {

@@ -4,6 +4,7 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { ADDON_PRODUCTS_BY_ID } from '@/lib/addonsCatalog';
 import { quoteAddonCart } from '@/lib/entitlements/upgradeRecommender';
 import { isCreemHostedUrl, resolveCreemConfig } from '@/lib/billing/creemClient';
+import { loadOrganizationEntitlements } from '@/lib/entitlements/enforceEntitlement';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { normalizeBillingCycle } from '@/lib/plans';
 import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
@@ -43,19 +44,33 @@ export async function POST(request: Request) {
       );
     }
 
-    const { data: sub } = await supabaseAdmin
-      .from('subscriptions')
-      .select('plan_id, billing_cycle, selected_platform, status')
-      .eq('organization_id', organizationId)
-      .order('updated_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const [{ data: sub }, entitlements] = await Promise.all([
+      supabaseAdmin
+        .from('subscriptions')
+        .select('plan_id, billing_cycle, selected_platform, status')
+        .eq('organization_id', organizationId)
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      loadOrganizationEntitlements(organizationId, { requireConfirmedRead: true }),
+    ]);
+
+    if (!entitlements.canPurchaseAddons) {
+      return NextResponse.json(
+        {
+          error: 'An active paid subscription is required before purchasing add-ons.',
+          code: 'ADDON_INELIGIBLE',
+          lifecycleState: entitlements.lifecycleState,
+        },
+        { status: 403 },
+      );
+    }
 
     const quote = quoteAddonCart(
       lines,
-      sub?.plan_id ?? 'trial',
-      sub?.selected_platform ?? null,
-      sub?.status === 'read_only' || sub?.status === 'expired',
+      entitlements.planId,
+      entitlements.selectedPlatform,
+      entitlements.isReadOnly,
     );
     if (!quote.valid) {
       return NextResponse.json({ error: quote.errors[0] || 'Add-on checkout validation failed.' }, { status: 400 });

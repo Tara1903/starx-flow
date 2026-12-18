@@ -60,7 +60,9 @@ export async function GET(request: NextRequest) {
         scopeOrg
           ? supabaseAdmin.from('tasks').select('*').eq('organization_id', scopeOrg).limit(1000)
           : supabaseAdmin.from('tasks').select('*').eq('user_id', userId).is('organization_id', null).limit(1000),
-        supabaseAdmin.from('workflows').select('*').eq('user_id', userId).limit(200),
+        scopeOrg
+          ? supabaseAdmin.from('workflows').select('*').eq('organization_id', scopeOrg).limit(200)
+          : supabaseAdmin.from('workflows').select('*').eq('user_id', userId).is('organization_id', null).limit(200),
         scopeOrg
           ? supabaseAdmin.from('orders').select('*').eq('organization_id', scopeOrg).limit(1000)
           : supabaseAdmin.from('orders').select('*').eq('user_id', userId).is('organization_id', null).limit(1000),
@@ -75,7 +77,9 @@ export async function GET(request: NextRequest) {
               .eq('organization_id', scopeOrg)
               .limit(1000)
           : Promise.resolve({ data: [] as any[], error: null }),
-        supabaseAdmin.from('execution_logs').select('*').eq('user_id', userId).limit(500),
+        scopeOrg
+          ? supabaseAdmin.from('execution_logs').select('*').eq('organization_id', scopeOrg).limit(500)
+          : supabaseAdmin.from('execution_logs').select('*').eq('user_id', userId).is('organization_id', null).limit(500),
         scopeOrg
           ? supabaseAdmin.from('sxie_memories').select('id, tier, lead_id, memory_key, content, confidence, source_ref, expires_at, created_at').eq('organization_id', scopeOrg).is('invalidated_at', null).limit(500)
           : Promise.resolve({ data: [] as any[], error: null }),

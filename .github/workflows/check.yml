@@ -25,6 +25,7 @@ jobs:
       - run: npm run lint
       - run: npm run test:seo
       - run: npm run test:integrity
+      - run: npm run test:security
       - run: node --import tsx tests/test-android-download.ts
       - run: node ./node_modules/tsx/dist/cli.mjs tests/test-release-auth-containment.ts
       - run: node ./node_modules/tsx/dist/cli.mjs tests/real-postgres-verification.ts
@@ -41,7 +42,15 @@ jobs:
       - run: node --import tsx tests/test-scoped-usage-totals.ts
       - run: node --import tsx tests/test-durable-usage-events.ts
       - run: node --import tsx tests/test-team-invitation-seats.ts
+      - run: node --import tsx tests/test-backend-commercial-multiworkspace-rbac.ts
+      - run: node --import tsx tests/test-product-intelligence-upgrade.ts
+      - run: node --import tsx tests/test-database-security-remediation.ts
+      - run: node --import tsx tests/test-post-quantum-hybrid-auth.ts
+      - run: node --import tsx tests/commercial-architecture.test.mjs
+      - run: node --import tsx tests/commercial-db-pglite.test.mjs
+      - run: node --import tsx tests/test-sxie-api-contracts.ts
       - run: node tests/test-migration-replay.mjs
       - run: node --import tsx tests/test-workspace-analytics.ts
       - run: node --import tsx tests/test-orchestrator-usage.ts
       - run: npm run build
+      - run: npm run test:seo:build
