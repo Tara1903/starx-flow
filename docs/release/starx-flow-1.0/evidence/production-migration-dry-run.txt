@@ -1,0 +1,19 @@
+Initialising login role...
+DRY RUN: migrations will *not* be pushed to the database.
+Connecting to remote database...
+Would push these migrations:
+ • 20261211010000_sxie_v2_core_foundation.sql
+ • 20261211020000_sxie_v2_grounded_workspace_search.sql
+ • 20261211030000_sxie_v2_outbox_leases.sql
+ • 20261216163020_sxie_workspace_knowledge_publication.sql
+ • 20261216163152_sxie_knowledge_outbox_projection.sql
+ • 20261217010000_sxie_v2_complete_intelligence.sql
+ • 20261217020000_sxie_v2_search_tail_latency_opt.sql
+ • 20261217030000_sxie_v3_search_accuracy_fix.sql
+ • 20261217040000_sxie_v31_durable_action_approvals.sql
+ • 20261217050000_sxie_v31_booking_demand_series.sql
+ • 20261217060000_sxie_v31_message_receipt_link.sql
+ • 20261217125737_sxie_schedule_workflow_outbox.sql
+{"upToDate":false,"dryRun":true,"migrations":["20261211010000_sxie_v2_core_foundation.sql","20261211020000_sxie_v2_grounded_workspace_search.sql","20261211030000_sxie_v2_outbox_leases.sql","20261216163020_sxie_workspace_knowledge_publication.sql","20261216163152_sxie_knowledge_outbox_projection.sql","20261217010000_sxie_v2_complete_intelligence.sql","20261217020000_sxie_v2_search_tail_latency_opt.sql","20261217030000_sxie_v3_search_accuracy_fix.sql","20261217040000_sxie_v31_durable_action_approvals.sql","20261217050000_sxie_v31_booking_demand_series.sql","20261217060000_sxie_v31_message_receipt_link.sql","20261217125737_sxie_schedule_workflow_outbox.sql"],"seeds":[],"roles":[],"message":"Finished supabase db push."}
+A new version of Supabase CLI is available: v3.7.0 (currently installed v3.0.0-beta.12)
+We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli

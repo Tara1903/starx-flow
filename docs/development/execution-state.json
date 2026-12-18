@@ -1,6 +1,6 @@
 {
   "starxFlow10LaunchCheckpoint": {
-    "state": "HOSTED_ACCEPTANCE_IN_PROGRESS_PREVIEW_ISOLATION_BLOCKED",
+    "state": "PRODUCTION_DATABASE_MIGRATED_CANDIDATE_DEPLOYED_CANONICAL_ALIAS_BLOCKED",
     "baseline": "6456105",
     "productionRevision": "cfac205",
     "checkpointRef": "refs/checkpoints/starx-flow-1.0-hosted-phase0",
@@ -34,7 +34,11 @@
     "localMigrations": 86,
     "forwardCandidates": 12,
     "hostedPhasePlan": "docs/release/starx-flow-1.0/HOSTED_ACCEPTANCE_PHASE0.md",
-    "hostedLedgerCount": 34
+    "hostedLedgerCount": 34,
+    "productionCandidateCommit": "8f9e0599e8095be2c04ccb88af5c951ad2b55b4e",
+    "productionCandidateDeployment": "dpl_6YXRnUtp7WPkSpzrZXu4WHFEJkYy",
+    "productionLedgerCount": 46,
+    "productionReceipt": "docs/release/starx-flow-1.0/PRODUCTION_DEPLOYMENT_RECEIPT.md"
   },
   "intelligenceEngineV32Checkpoint": {
     "date": "2026-12-17",
