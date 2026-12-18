@@ -57,6 +57,7 @@ export async function GET(req: NextRequest) {
     })
     .filter(item => includeArchived || !item.archivedAt);
 
+  const activeBilling = activeOrgId ? await resolveBillingOrganizationId(activeOrgId) : null;
   const entCheck = activeOrgId
     ? await enforceEntitlement({
         organizationId: activeOrgId,
@@ -66,7 +67,12 @@ export async function GET(req: NextRequest) {
       })
     : null;
   const ent = entCheck && entCheck.allowed ? entCheck.entitlements : null;
-  const ownedActiveCount = visibleWorkspaces.filter(w => w.role === 'owner' && !w.archivedAt).length;
+  const activeBillingOrgId = activeBilling?.billingOrgId || activeOrgId;
+  const billingGroupCount = activeBillingOrgId
+    ? visibleWorkspaces.filter(
+        w => !w.archivedAt && (w.id === activeBillingOrgId || w.billingOrganizationId === activeBillingOrgId)
+      ).length
+    : 0;
 
   const response = NextResponse.json({
     userId: auth.session.user.id,
@@ -75,13 +81,13 @@ export async function GET(req: NextRequest) {
     selectionRequired: !active.authenticated && Boolean(ids.length),
     multipleWorkspacesEnabled: Boolean(ent?.featureFlags.multiple_workspaces),
     workspacesLimit: ent?.limits.workspaces ?? 1,
-    workspacesUsed: Math.max(1, ownedActiveCount),
+    workspacesUsed: Math.max(1, billingGroupCount),
     canCreateWorkspace: Boolean(
       ent &&
       !ent.isReadOnly &&
       auth.session.role === 'owner' &&
       ent.featureFlags.multiple_workspaces &&
-      ownedActiveCount < ent.limits.workspaces
+      billingGroupCount < ent.limits.workspaces
     ),
     workspaces: visibleWorkspaces,
   }, { headers });
@@ -139,9 +145,6 @@ export async function POST(req: NextRequest) {
   }
 
   const { billingOrgId } = await resolveBillingOrganizationId(auth.session.organizationId);
-  const ownedIds = (auth.session.memberships || [])
-    .filter(m => m.role === 'owner')
-    .map(m => m.organization_id);
 
   const entCheck = await enforceEntitlement({
     organizationId: billingOrgId,
@@ -153,12 +156,11 @@ export async function POST(req: NextRequest) {
       resource: 'workspaces',
       entityLabel: 'workspaces',
       currentCount: async () => {
-        if (!ownedIds.length) return 0;
-        const { data: ownedOrgs } = await supabaseAdmin
+        const { data: groupOrgs } = await supabaseAdmin
           .from('organizations')
           .select('id, settings')
-          .in('id', ownedIds);
-        return (ownedOrgs || []).filter((o: any) => !(o.settings && o.settings.archivedAt)).length;
+          .or(`id.eq.${billingOrgId},settings->>billingOrganizationId.eq.${billingOrgId}`);
+        return (groupOrgs || []).filter((o: any) => !(o.settings && o.settings.archivedAt)).length;
       },
     },
   });

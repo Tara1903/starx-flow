@@ -2,8 +2,8 @@
   "backendFinalCompletionCheckpoint": {
     "state": "BACKEND_PROGRAM_CLOSED_READY_FOR_COMMAND_2_0",
     "branch": "feat/backend-final-completion",
-    "promotedCanonicalDeployment": "dpl_4r1URUTNg6G37bqPyAjTqkwyb2up",
-    "promotedCanonicalUrl": "https://starx-flow-1zrrwmklp-tarasinghsikh1903-9152s-projects.vercel.app",
+    "promotedCanonicalDeployment": "dpl_AsyCFSwYdQQvq3a8p5Np8V9CHn8T",
+    "promotedCanonicalUrl": "https://starx-flow-mrf3nntqw-tarasinghsikh1903-9152s-projects.vercel.app",
     "canonicalDomainVerified": "https://starx-flow.runs-on.dev",
     "hostedMigrationApplied": "20261218010000_sxie_canonical_high_conflict_severity",
     "hostedLedgerCount": 47,

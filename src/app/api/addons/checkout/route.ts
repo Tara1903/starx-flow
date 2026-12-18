@@ -28,21 +28,6 @@ export async function POST(request: Request) {
     if (!user.emailConfirmed) {
       return NextResponse.json({ error: 'Verify your account email before opening checkout.' }, { status: 403 });
     }
-    if (process.env.CREEM_ADDONS_LIVE_ENABLED !== 'true') {
-      return NextResponse.json(
-        { error: 'Add-on checkout is currently gated pending owner activation.' },
-        { status: 503 },
-      );
-    }
-
-    const body = await request.json().catch(() => ({}));
-    const lines = Array.isArray(body?.lines) ? body.lines : [];
-    if (lines.length !== 1) {
-      return NextResponse.json(
-        { error: 'Select one eligible add-on SKU per checkout session (quantity controls supported).' },
-        { status: 400 },
-      );
-    }
 
     const [{ data: sub }, entitlements] = await Promise.all([
       supabaseAdmin
@@ -63,6 +48,22 @@ export async function POST(request: Request) {
           lifecycleState: entitlements.lifecycleState,
         },
         { status: 403 },
+      );
+    }
+
+    if (process.env.CREEM_ADDONS_LIVE_ENABLED !== 'true') {
+      return NextResponse.json(
+        { error: 'Add-on checkout is currently gated pending owner activation.' },
+        { status: 503 },
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const lines = Array.isArray(body?.lines) ? body.lines : [];
+    if (lines.length !== 1) {
+      return NextResponse.json(
+        { error: 'Select one eligible add-on SKU per checkout session (quantity controls supported).' },
+        { status: 400 },
       );
     }
 

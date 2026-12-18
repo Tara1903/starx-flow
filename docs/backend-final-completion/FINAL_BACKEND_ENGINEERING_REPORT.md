@@ -1,6 +1,6 @@
 # Final Backend Engineering Report — StarX Flow
 
-**Final Canonical Deployment:** `dpl_4r1URUTNg6G37bqPyAjTqkwyb2up` (`starx-flow-1zrrwmklp-tarasinghsikh1903-9152s-projects.vercel.app`) promoted on `https://starx-flow.runs-on.dev/` (`Node 24.x`)
+**Final Canonical Deployment:** `dpl_AsyCFSwYdQQvq3a8p5Np8V9CHn8T` (`starx-flow-mrf3nntqw-tarasinghsikh1903-9152s-projects.vercel.app`) promoted on `https://starx-flow.runs-on.dev/` (`Node 24.x`)
 **Production Database:** `iotuxpcqewdzvqzncpad` (`20261218010000_sxie_canonical_high_conflict_severity` applied; `47` migration ledger entries; `0` critical Security Advisor errors)
 **Final Original 23-Category Acceptance Matrix:** **`23 / 23 PASS`, `0 PARTIAL`, `0 BLOCKED`**
 **Final Evidence-Based Acceptance Score:** **`9.8 / 10`** *(honestly withholding `0.2` for external Meta App Review, owner-declined paid Supabase Pro+ HIBP database, interactive Creem test-card browser UI click-through, and owner provisioning of `VERCEL_TOKEN`/`VERCEL_ORG_ID`/`VERCEL_PROJECT_ID` in GitHub Actions secrets).*

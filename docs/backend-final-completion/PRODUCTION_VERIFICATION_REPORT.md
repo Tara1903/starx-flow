@@ -1,7 +1,7 @@
-# Production Verification Report (Final Release `dpl_4r1URUTNg6G37bqPyAjTqkwyb2up`)
+# Production Verification Report (Final Release `dpl_AsyCFSwYdQQvq3a8p5Np8V9CHn8T`)
 
 **Database Target:** Hosted Supabase `iotuxpcqewdzvqzncpad` (`StarX`, `47` migration ledger entries, `0` critical Security Advisor errors)
-**Canonical Production Domain:** `https://starx-flow.runs-on.dev` -> promoted Vercel deployment `dpl_4r1URUTNg6G37bqPyAjTqkwyb2up` (`starx-flow-1zrrwmklp-tarasinghsikh1903-9152s-projects.vercel.app`, `Node 24.x`, `8192 MiB`)
+**Canonical Production Domain:** `https://starx-flow.runs-on.dev` -> promoted Vercel deployment `dpl_AsyCFSwYdQQvq3a8p5Np8V9CHn8T` (`starx-flow-mrf3nntqw-tarasinghsikh1903-9152s-projects.vercel.app`, `Node 24.x`, `8192 MiB`)
 **Preserved Production Assets:** Owner `google_calendar` and `microsoft_calendar` rows (`215ae89e-80bc-40f8-89e4-5dfd1254ddbe`), reviewer exempt workspace (`16d2ff94-4ff4-4909-a93b-25ffcb12df29`), Vercel production `CREEM_API_KEY`.
 
 ## 1. Live Production HTTP Verification on `https://starx-flow.runs-on.dev/`

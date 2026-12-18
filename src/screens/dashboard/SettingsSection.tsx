@@ -21,6 +21,7 @@ import {
   type BillingCycle,
   type PlatformChannel,
 } from "../../lib/plans";
+import { getSettingsPlanActionMeta } from "../../lib/billing/planButtons";
 import { getSupportMailto } from "../../lib/support";
 import { useToastStore } from "../../store/toastStore";
 import { crmFetch } from "../../lib/crm/crmApi";
@@ -67,6 +68,7 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
   const manageSubscription = useBillingStore((s) => s.manageSubscription);
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [selectedSinglePlatform, setSelectedSinglePlatform] = useState<PlatformChannel>("web_chat");
+  const [showSinglePlatformPicker, setShowSinglePlatformPicker] = useState(false);
   const [portalLoading, setPortalLoading] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [subscriptionActionLoading, setSubscriptionActionLoading] = useState<string | null>(null);
@@ -245,13 +247,18 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const urlChannel = new URLSearchParams(window.location.search).get("channel")?.trim().toLowerCase() as PlatformChannel | undefined;
+    const params = new URLSearchParams(window.location.search);
+    const urlPlan = params.get("plan")?.trim().toLowerCase();
+    const urlChannel = params.get("channel")?.trim().toLowerCase() as PlatformChannel | undefined;
     const storedChannel = window.localStorage.getItem("starx_selected_single_platform")?.trim().toLowerCase() as PlatformChannel | undefined;
     const subChannel = subscription?.selectedPlatform || undefined;
     const candidate = [urlChannel, subChannel, storedChannel].find(
       (ch): ch is PlatformChannel => Boolean(ch && PLATFORM_CHANNELS.includes(ch) && isSinglePlatformChannelAvailable(ch)),
     );
     if (candidate) setSelectedSinglePlatform(candidate);
+    if (urlPlan === "single_platform" || urlChannel) {
+      setShowSinglePlatformPicker(true);
+    }
   }, [subscription?.selectedPlatform]);
 
   const getAccessHeaders = async (): Promise<Record<string, string>> => {
@@ -1776,84 +1783,112 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
               reason="Only workspace owners can manage billing"
             >
               <div className={cn("space-y-3 pt-3 border-t", CONSOLE_DIVIDER)}>
-                <div className={cn(CONSOLE_SUBCARD, "p-3.5 space-y-2.5")}>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <span className="text-xs font-semibold text-ink">Single Platform Channel Selection ($19/mo · $190/yr)</span>
-                      <p className="text-[11px] text-ink-muted mt-0.5">
-                        Web Chat and Email are available now. WhatsApp, Instagram, and Messenger await Meta approval and are disabled until approved.
-                      </p>
+                {(activePlan.id === "single_platform" || showSinglePlatformPicker) && (
+                  <div className={cn(CONSOLE_SUBCARD, "p-3.5 space-y-2.5")}>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <span className="text-xs font-semibold text-ink">Single Platform Channel Selection ($19/mo · $190/yr)</span>
+                        <p className="text-[11px] text-ink-muted mt-0.5">
+                          Web Chat and Email are available now. WhatsApp, Instagram, and Messenger await Meta approval and are disabled until approved.
+                        </p>
+                      </div>
+                      {activePlan.id !== "single_platform" && (
+                        <button
+                          type="button"
+                          onClick={() => setShowSinglePlatformPicker(false)}
+                          className="text-[11px] text-ink-muted hover:text-ink underline cursor-pointer"
+                        >
+                          Hide channel selector
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Single Platform channel selection">
+                      {PLATFORM_CHANNELS.map((ch) => {
+                        const info = SINGLE_PLATFORM_CHANNEL_AVAILABILITY[ch];
+                        const active = selectedSinglePlatform === ch;
+                        return (
+                          <button
+                            key={ch}
+                            type="button"
+                            disabled={!isBillingAdmin || !info.available}
+                            title={info.detail}
+                            onClick={() => {
+                              if (!info.available) return;
+                              setSelectedSinglePlatform(ch);
+                              if (typeof window !== "undefined") {
+                                window.localStorage.setItem("starx_selected_single_platform", ch);
+                              }
+                            }}
+                            className={cn(
+                              "px-2.5 py-1.5 rounded-lg text-xs border transition-colors",
+                              !info.available
+                                ? "border-divider/50 bg-surface/50 text-ink-muted opacity-65 cursor-not-allowed"
+                                : active
+                                  ? "border-action-hover bg-raised text-action-hover font-semibold cursor-pointer"
+                                  : "border-divider bg-surface text-ink-secondary hover:text-ink cursor-pointer",
+                            )}
+                          >
+                            <span>{info.label}</span>
+                            <span className="ml-1.5 text-[10px] opacity-80">
+                              {info.available ? "· Available" : "· Awaiting Meta approval"}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Single Platform channel selection">
-                    {PLATFORM_CHANNELS.map((ch) => {
-                      const info = SINGLE_PLATFORM_CHANNEL_AVAILABILITY[ch];
-                      const active = selectedSinglePlatform === ch;
-                      return (
-                        <button
-                          key={ch}
-                          type="button"
-                          disabled={!isBillingAdmin || !info.available}
-                          title={info.detail}
-                          onClick={() => {
-                            if (!info.available) return;
-                            setSelectedSinglePlatform(ch);
-                            if (typeof window !== "undefined") {
-                              window.localStorage.setItem("starx_selected_single_platform", ch);
-                            }
-                          }}
-                          className={cn(
-                            "px-2.5 py-1.5 rounded-lg text-xs border transition-colors",
-                            !info.available
-                              ? "border-divider/50 bg-surface/50 text-ink-muted opacity-65 cursor-not-allowed"
-                              : active
-                                ? "border-action-hover bg-raised text-action-hover font-semibold cursor-pointer"
-                                : "border-divider bg-surface text-ink-secondary hover:text-ink cursor-pointer",
-                          )}
-                        >
-                          <span>{info.label}</span>
-                          <span className="ml-1.5 text-[10px] opacity-80">
-                            {info.available ? "· Available" : "· Awaiting Meta approval"}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                )}
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   {(["single_platform", "starter", "growth", "pro"] as const).map((tierId) => {
-                    const tier = getPlanById(tierId);
-                    const priceLabel = billingCycle === "annual" ? `$${tier.annualPrice}/yr` : `$${tier.price}/mo`;
+                    const meta = getSettingsPlanActionMeta({
+                      activePlanId: activePlan.id,
+                      activeCycle,
+                      activeSelectedPlatform: subscription?.selectedPlatform,
+                      targetTierId: tierId,
+                      targetCycle: billingCycle,
+                      targetSinglePlatform: selectedSinglePlatform,
+                      hasActiveCreemSub,
+                    });
                     const isSingleTier = tierId === "single_platform";
-                    const isSameChannel = !isSingleTier || subscription?.selectedPlatform === selectedSinglePlatform;
-                    const isSamePlanAndCycle = activePlan.id === tierId && activeCycle === billingCycle && isSameChannel;
-                    const action = tier.price < getPlanById(subscription?.planId).price ? "downgrade" : "upgrade";
                     const targetChannel = isSingleTier ? selectedSinglePlatform : undefined;
+                    const needsChannelPrompt =
+                      isSingleTier && activePlan.id !== "single_platform" && !showSinglePlatformPicker;
                     return (
                       <GlassButton
                         key={tierId}
-                        variant={tierId === "growth" ? "primary" : "secondary"}
+                        variant={tierId === "growth" && !meta.isCurrent ? "primary" : "secondary"}
                         size="sm"
-                        onClick={() =>
-                          hasActiveCreemSub
-                            ? handleSubscriptionMutation(action, { planId: tierId, selectedPlatform: targetChannel })
-                            : handleCheckout(tierId, targetChannel)
-                        }
+                        onClick={() => {
+                          if (needsChannelPrompt) {
+                            setShowSinglePlatformPicker(true);
+                            return;
+                          }
+                          if (hasActiveCreemSub) {
+                            void handleSubscriptionMutation(meta.action, {
+                              planId: tierId,
+                              selectedPlatform: targetChannel,
+                            });
+                          } else {
+                            void handleCheckout(tierId, targetChannel);
+                          }
+                        }}
                         isLoading={
-                          checkoutLoading === tierId || subscriptionActionLoading === `${action}:${tierId}`
+                          checkoutLoading === tierId || subscriptionActionLoading === `${meta.action}:${tierId}`
                         }
                         loadingText="Processing..."
-                        disabled={!isBillingAdmin || checkoutLoading !== null || subscriptionActionLoading !== null || isSamePlanAndCycle || (hasActiveCreemSub && !canChangePlan)}
+                        disabled={
+                          !isBillingAdmin ||
+                          checkoutLoading !== null ||
+                          subscriptionActionLoading !== null ||
+                          meta.isCurrent ||
+                          (hasActiveCreemSub && !canChangePlan)
+                        }
                       >
-                        {isSingleTier
-                          ? hasActiveCreemSub
-                            ? `Switch to ${tier.name} · ${PLATFORM_CHANNEL_LABELS[selectedSinglePlatform]} (${priceLabel})`
-                            : `Upgrade to ${tier.name} · ${PLATFORM_CHANNEL_LABELS[selectedSinglePlatform]} (${priceLabel})`
-                          : hasActiveCreemSub
-                            ? `Switch to ${tier.name} (${priceLabel})`
-                            : `Upgrade to ${tier.name} (${priceLabel})`}
+                        {needsChannelPrompt
+                          ? `${meta.action === "downgrade" ? "Downgrade to" : "Choose"} Single Platform ($${billingCycle === "annual" ? "190/yr" : "19/mo"})`
+                          : meta.label}
                       </GlassButton>
                     );
                   })}

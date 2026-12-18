@@ -8,6 +8,7 @@ import {
 import { getRequiredPlanLabelForFeature } from '../src/lib/entitlements/enforceEntitlement';
 import { CANONICAL_PLANS, PLATFORM_CHANNELS } from '../src/lib/plans';
 import { resolveCreemConfig } from '../src/lib/billing/creemClient';
+import { getSettingsPlanActionMeta } from '../src/lib/billing/planButtons';
 import { IntegrationHealthService } from '../src/lib/integrations/healthService';
 import { validateStrongPassword } from '../src/lib/auth/passwordStrength';
 import { leadWorkspaceFilter } from '../src/lib/crm/leadScope';
@@ -242,6 +243,64 @@ async function main() {
     assert.notEqual(validateStrongPassword('Qwerty123!'), null);
     assert.notEqual(validateStrongPassword('OwnerName99!', 'ownername@example.com'), null);
     assert.equal(validateStrongPassword('V9!kP2#mQx7$Rt4L', 'founder@example.com'), null);
+  });
+
+  await check('7. Billing button helper labels Upgrade, Downgrade, Current Plan, Cycle & Single Platform channel accurately', () => {
+    const proCurr = getSettingsPlanActionMeta({
+      activePlanId: 'pro',
+      activeCycle: 'monthly',
+      targetTierId: 'pro',
+      targetCycle: 'monthly',
+      targetSinglePlatform: 'web_chat',
+      hasActiveCreemSub: true,
+    });
+    assert.equal(proCurr.isCurrent, true);
+    assert.equal(proCurr.label, 'Current Plan ($99/mo)');
+
+    const proAnnual = getSettingsPlanActionMeta({
+      activePlanId: 'pro',
+      activeCycle: 'monthly',
+      targetTierId: 'pro',
+      targetCycle: 'annual',
+      targetSinglePlatform: 'web_chat',
+      hasActiveCreemSub: true,
+    });
+    assert.equal(proAnnual.isCurrent, false);
+    assert.equal(proAnnual.label, 'Switch to Annual ($990/yr)');
+
+    const proToStarter = getSettingsPlanActionMeta({
+      activePlanId: 'pro',
+      activeCycle: 'monthly',
+      targetTierId: 'starter',
+      targetCycle: 'monthly',
+      targetSinglePlatform: 'web_chat',
+      hasActiveCreemSub: false,
+    });
+    assert.equal(proToStarter.action, 'downgrade');
+    assert.equal(proToStarter.label, 'Downgrade to Starter ($29/mo)');
+
+    const trialToGrowth = getSettingsPlanActionMeta({
+      activePlanId: 'trial',
+      activeCycle: 'monthly',
+      targetTierId: 'growth',
+      targetCycle: 'monthly',
+      targetSinglePlatform: 'web_chat',
+      hasActiveCreemSub: false,
+    });
+    assert.equal(trialToGrowth.action, 'upgrade');
+    assert.equal(trialToGrowth.label, 'Upgrade to Growth ($59/mo)');
+
+    const singleChannelSwitch = getSettingsPlanActionMeta({
+      activePlanId: 'single_platform',
+      activeCycle: 'monthly',
+      activeSelectedPlatform: 'web_chat',
+      targetTierId: 'single_platform',
+      targetCycle: 'monthly',
+      targetSinglePlatform: 'email',
+      hasActiveCreemSub: true,
+    });
+    assert.equal(singleChannelSwitch.isCurrent, false);
+    assert.equal(singleChannelSwitch.label, 'Switch to Single Platform · Email ($19/mo)');
   });
 
   console.log(`\nSummary: ${passed} passed, ${failed} failed.`);
