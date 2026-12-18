@@ -1,0 +1,7 @@
+# Architecture & Engineering Decision Log
+
+1. **D-001 (Branching & Preservation):** Created `feat/backend-final-completion` cleanly off verified checkpoint `097147a` (`git reset --mixed 097147a`), preserving uncommitted `StarX Flow 1.0` working docs/evidence and untouched `refs/checkpoints/*`.
+2. **D-002 (Forward-Only SQL Fixes):** Because `46` migrations up to `20261217125737` are already applied on hosted Supabase `iotuxpcqewdzvqzncpad`, no applied migration SQL files will be altered. All SQL fixes go into new additive migrations (`> 20261217125737`).
+3. **D-003 (Rust Wave-1 Sync Strategy):** TypeScript remains default runtime selection, and `crates/sxie-wave1` will stay behaviorally synchronized whenever canonical fact extraction changes, rebuilding native `.node` artifacts and re-running the full `316+` parity test suite.
+4. **D-004 (Abstention Architecture):** Enforce open-conflict prompt injection inside `PromptComposer` (`[LAYER 5]`) AND server-side abstention/qualification guard inside `AIProvider.executeAgent` (downstream of `AIContextAssembler`), covering both `/api/ai/sandbox` and `AIOrchestrator` channels uniformly rather than duplicating special-case logic per route.
+5. **D-005 (Separate 23-Category Backend Matrix):** Preserve `docs/release/starx-flow-1.0/ACCEPTANCE_MATRIX.md` (12 launch gates) verbatim and track all 23 backend-specific engineering categories in `docs/backend-final-completion/BACKEND_ACCEPTANCE_MATRIX.md`.
