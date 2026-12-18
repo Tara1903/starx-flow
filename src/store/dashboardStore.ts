@@ -430,24 +430,11 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     set({ isLoading: true });
     
     try {
-      let data: any[] | null = null;
       const apiRes = await crmFetch<{ conversations?: any[] }>('/api/conversations?limit=50');
-      if (apiRes.ok && Array.isArray(apiRes.data?.conversations) && apiRes.data.conversations.length > 0) {
-        data = apiRes.data.conversations;
-      } else {
-        const clientRes = await supabase
-          .from('conversations')
-          .select(`
-            *,
-            leads (*),
-            messages (*)
-          `)
-          .eq('user_id', user.id)
-          .order('updated_at', { ascending: false });
-
-        if (clientRes.error) throw clientRes.error;
-        data = clientRes.data;
+      if (!apiRes.ok || !Array.isArray(apiRes.data?.conversations)) {
+        throw new Error(apiRes.error || 'Could not load workspace conversations');
       }
+      const data = apiRes.data.conversations;
 
       if (data && data.length > 0) {
         const mappedConvos: ConversationThread[] = data.map((dbConv: any) => {

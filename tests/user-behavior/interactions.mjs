@@ -3,6 +3,7 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { randomUUID } from 'node:crypto';
 import { startFixture, email, password, failures, delays, tables, requests, inviteToken, invitedWorkspace, personalWorkspace } from './fixture.mjs';
 
 const base = 'http://127.0.0.1:3243';
@@ -115,15 +116,40 @@ try {
     const text = await page.locator('[aria-label="Dashboard workspace"]').innerText(); return text.slice(0,100);
   });
   await run('inbox unread badge reflects persisted unread conversation count',async()=>{
-    const badge = page.locator('[data-nav-item]').filter({hasText:/^Unified Inbox/});
-    let actual, expected;
-    for (let attempt=0;attempt<100;attempt++) {
-      expected = (tables.get('conversations') ?? []).filter(row => row.organization_id === personalWorkspace.id && Number(row.unread_count) > 0).length;
-      actual = Number((await badge.innerText()).match(/\d+/)?.[0] ?? 0);
-      if (actual === expected) break;
-      await sleep(100);
+    const conversations = tables.get('conversations') ?? [];
+    tables.set('conversations', conversations);
+    const userId = tables.get('profiles')[0].id;
+    const row = (organization_id, customer_name) => ({id:randomUUID(),user_id:userId,organization_id,customer_name,channel:'Web',status:'active',unread_count:1,messages:[],updated_at:new Date().toISOString()});
+    const selected = row(personalWorkspace.id,'Selected workspace fixture');
+    const foreign = row(invitedWorkspace.id,'Other workspace fixture');
+    const legacy = row(null,'Personal legacy fixture');
+    conversations.push(selected,foreign,legacy);
+    try {
+      await visit('/dashboard?section=conversations');
+      const list = await page.request.get(base+'/api/conversations');
+      assert.equal(list.status(),200);
+      const records = (await list.json()).conversations;
+      assert.ok(records.some(item=>item.id===selected.id));
+      assert.ok(records.every(item=>item.organization_id===personalWorkspace.id));
+      for(const id of [foreign.id,legacy.id]) {
+        const denied = await page.request.get(base+'/api/conversations/'+id);
+        assert.equal(denied.status(),403);
+      }
+      await page.getByText(selected.customer_name,{exact:true}).waitFor();
+      assert.equal(await page.getByText(foreign.customer_name,{exact:true}).count(),0);
+      assert.equal(await page.getByText(legacy.customer_name,{exact:true}).count(),0);
+      const badge = page.locator('[data-nav-item]').filter({hasText:/^Unified Inbox/});
+      const expected = records.filter(item=>Number(item.unread_count)>0).length;
+      let actual;
+      for(let attempt=0;attempt<100;attempt++) {
+        actual=Number((await badge.innerText()).match(/\d+/)?.[0]??0);
+        if(actual===expected) break;
+        await sleep(100);
+      }
+      assert.equal(actual,expected);
+    } finally {
+      for(const inserted of [selected,foreign,legacy]) conversations.splice(conversations.indexOf(inserted),1);
     }
-    assert.equal(actual, expected);
   });
   await run('whitespace workflow name cannot advance',async()=>{
     await startWizard();await page.getByPlaceholder('E.g. Weekend Promotion Bot').fill('   ');

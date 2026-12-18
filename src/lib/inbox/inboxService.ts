@@ -10,6 +10,12 @@ import { Conversation, Message, Lead } from '../../types/database';
 import { OutboundDispatcher } from './outboundDispatcher';
 import { isValidUuid, newUuid, resolveValidOrganizationId } from '../crm/organizationHelper';
 import { normalizeMetaRecipientId } from '../meta/windowStatus';
+import { leadWorkspaceFilter } from '../crm/leadScope';
+
+function conversationInWorkspace(conversation: Conversation, userId: string, organizationId = userId): boolean {
+  return conversation.organization_id === organizationId ||
+    (!conversation.organization_id && organizationId === userId && conversation.user_id === userId);
+}
 
 export interface InboxFilterOptions {
   userId: string;
@@ -77,7 +83,7 @@ export class InboxService {
     const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
 
     // Check in-memory cache first
-    const cached = this.inMemoryConversations.get(conversationId);
+    const cached = isSupabaseAdminConfigured ? undefined : this.inMemoryConversations.get(conversationId);
     let convo = cached as any;
 
     if (!convo) {
@@ -100,10 +106,7 @@ export class InboxService {
       return { authorized: false, status: 404, error: 'Conversation not found' };
     }
 
-    const isOwner = convo.user_id === session.user.id;
-    const isOrgMember = Boolean(convo.organization_id && session.organizationId && convo.organization_id === session.organizationId);
-
-    if (!isOwner && !isOrgMember) {
+    if (!conversationInWorkspace(convo, session.user.id, session.organizationId)) {
       return {
         authorized: false,
         status: 403,
@@ -120,6 +123,7 @@ export class InboxService {
   static async fetchConversations(options: InboxFilterOptions): Promise<{ conversations: any[]; totalCount: number }> {
     const { userId, organizationId, channel, status, search, assignedTo, limit = 50, offset = 0 } = options;
     const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
+    const selectedWorkspace = organizationId || userId;
 
     try {
       let query = client
@@ -132,10 +136,10 @@ export class InboxService {
         .order('updated_at', { ascending: false })
         .range(offset, offset + limit - 1);
 
-      if (isValidUuid(organizationId) && organizationId !== userId) {
-        query = query.or(`user_id.eq.${userId},organization_id.eq.${organizationId}`);
+      if (selectedWorkspace !== userId) {
+        query = query.eq('organization_id', selectedWorkspace);
       } else {
-        query = query.eq('user_id', userId);
+        query = query.or(leadWorkspaceFilter(selectedWorkspace, userId));
       }
 
       if (channel && channel !== 'All') {
@@ -152,7 +156,8 @@ export class InboxService {
 
       const { data, count, error } = await query;
 
-      if (!error && data && data.length > 0) {
+      if (error && isSupabaseAdminConfigured) throw error;
+      if (!error && data && (data.length > 0 || isSupabaseAdminConfigured)) {
         let results = data;
         if (search) {
           const s = search.toLowerCase();
@@ -167,12 +172,13 @@ export class InboxService {
 
         return { conversations: results, totalCount: count || results.length };
       }
-    } catch {
-      // Fallback to in-memory
+      if (isSupabaseAdminConfigured) throw new Error('Unable to load workspace conversations');
+    } catch (error) {
+      if (isSupabaseAdminConfigured) throw error;
     }
 
-    // In-memory fallback
-    const all = Array.from(this.inMemoryConversations.values()).filter((c) => c.user_id === userId);
+    // Local, unconfigured fixtures use the same selected-workspace rule.
+    const all = Array.from(this.inMemoryConversations.values()).filter((c) => conversationInWorkspace(c, userId, selectedWorkspace));
     let filtered = all;
 
     if (channel && channel !== 'All') {
