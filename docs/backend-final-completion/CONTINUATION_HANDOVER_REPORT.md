@@ -1,0 +1,31 @@
+# Backend continuation handover
+
+## Scope and source
+
+Canonical checkout `C:/Web Apps/starx-flow` began on `feat/backend-final-completion` at `c1305f5e9ddcbe86b2be6c4810c36476dd63b0f2`, matching GitHub main. Existing unrelated modifications and `docs/audit/` were preserved. Current source commits on main are `4c6b2bc` (staged hosted release), `fa5c8e9` (queued Fleet expiry guard and scoped release), and `f2caabc` (explicit CI project link). [Continuation plan and detailed evidence](CONTINUATION_PLAN.md). No new worktree, provider credential rotation, database migration or payment was performed.
+
+## Release and production
+
+Run [50371804185](https://github.com/Tara1903/starx-flow/actions/runs/50371804185) passed release checks but failed because Vercel supplied `[SENSITIVE]` placeholders to the prebuilt build. The owner approved a Vercel-hosted build with staged promotion. Run [50375648822](https://github.com/Tara1903/starx-flow/actions/runs/50375648822) built candidate `dpl_4tqt3HamhvNW356CjasZ27hE5NSc` and stopped before promotion because CI could not resolve its user for inspection. Explicit local project-scoped candidate inspection and protected health returned READY/ok. Run [50377160965](https://github.com/Tara1903/starx-flow/actions/runs/50377160965) initially failed transient Git checkout; its second attempt passed all Node 24 checks, including the Fleet regression, but its explicit Vercel scope failed with user not found before candidate creation. `f2caabc` creates and verifies an ephemeral project link using existing secret IDs, with no production variable pull. The latest run [50378457237](https://github.com/Tara1903/starx-flow/actions/runs/50378457237) failed before tests or deployment on both attempts: runner connection failure followed by repeated GitHub HTTP 503. The project-link correction has not been verified on CI. Git-triggered automatic main deployments are disabled in the new repository configuration; confirm behavior in Vercel.
+
+Last independently confirmed production mapping was `https://starx-flow.runs-on.dev/` to Ready `dpl_77buiLxYyNZxj9jD62378py3KV9g`, Git commit `c1305f5e9ddcbe86b2be6c4810c36476dd63b0f2`, from Vercel Git integration rather than the failed gated workflow. Reinspect after any successful promotion.
+
+## Engineering and verification
+
+Local fixture tests reproduced an expired workspace reaching a queued Fleet provider. `fa5c8e9` adds an execution-time subscription and workspace-read check. Synthetic cases for expiry, archival, failed workspace read and active eligibility passed; job batch/lease recovery, commercial multi-workspace suite 7/7 and orchestrator usage also passed. Clean `npm ci` reported no vulnerabilities; lint, SEO 28/28, integrity 10/10, production build and build-aware SEO passed under an environment-file guard with loopback fixtures. GitHub Node 24 passed the new Fleet test. No production credential or customer data was used by these local tests.
+
+The fix is incomplete: the worker bypasses existing database Fleet begin/settle guards and does not pass `FleetInferenceControl` to the provider. Atomic quota, current requester role, stop/cancel, tool restrictions, approval and recovery must be integrated and verified through the real application boundary. See [matrix reassessment](BACKEND_ACCEPTANCE_MATRIX.md). Do not accept the earlier 23/23 or 9.8/10 as current.
+
+The GitHub scheduler failed on 409c845 with a 30-second request timeout. A controlled current-main dry run [50373512787](https://github.com/Tara1903/starx-flow/actions/runs/50373512787) returned HTTP 200 and verified both hybrid signatures without claiming jobs; unauthenticated production cron returned 401. The database scheduler is enabled every minute, but pg_net timed out in a recent hour while overlapping Vercel request logs showed 200s. Those observations require correlation; scheduler delivery and retries remain unverified. Vercel Cron configuration exists, but its actual success was not independently established.
+
+A synthetic PGlite probe showed a recovered worker receives `lost` when starting after an already-started attempt. That could prevent duplicate effects; reconciliation and terminal behavior require explicit design and verification.
+
+The existing Creem test checkout `ch_61XRzZEWGFxqHGasnKPhPq` is pending and references an existing test-named workspace. Its API response did not provide an interactive checkout URL, and a safe provider-generated test webhook path has not been established. Do not send test events into live billing or initiate a real charge. Add-on checkout explicitly reports a pending owner-activation gate. HIBP leaked-password protection remains distinct from local password-strength checks. Meta review, physical devices and existing provider constraints remain as documented.
+
+Earlier synthetic hosted compute timing had 837 ms p50, 1,809 ms p95 and 3,157 ms p99 for 59 repeated requests; this measures end-to-end client time, not pure computation. More breakdown and tail-latency work is needed. No additional purchases were made; independent billing reconciliation has not been performed.
+
+## Recovery and decision
+
+Preserve all uncommitted user changes. Read `docs/development/execution-state.json`, this report and `CONTINUATION_PLAN.md` before resuming. Continue the release run to an evidenced result, then repair and retest the Fleet lifecycle and scheduler delivery before accepting backend readiness. Arrange isolated Creem test-mode completion and webhook evidence only after confirming separation. Do not start StarX Command 2.0 without owner authorization. A defensible numerical acceptance score is not available while these critical gates remain open.
+
+**NOT READY — REMEDIATION REQUIRED**

@@ -755,11 +755,12 @@
     "originalLaunchGateDenominator": 12,
     "typescriptDefault": true,
     "automaticPromotionVerified": false,
-    "latestLocalCommit": "fa5c8e9bca211432e98c7ae3d15ca68f4b43ce9e",
-    "latestProductionRun": "50377160965",
-    "latestProductionRunStatus": "rerun queued after transient checkout failure",
-    "fleetGate": "OPEN: lifecycle RPCs not invoked by direct worker",
+    "latestLocalCommit": "f2caabc4743d14d30e1b98181df47c75f93f93d0",
+    "latestProductionRun": "50378457237",
+    "latestProductionRunStatus": "failure: GitHub checkout connection/503 on both attempts",
+    "fleetGate": "OPEN: worker bypasses lifecycle begin/settlement and provider control; started-attempt crash reconciliation unverified",
     "fleetExpiryRepair": "committed, not yet deployed",
-    "releaseGate": "OPEN: scoped hosted-build retry pending"
+    "releaseGate": "OPEN: workflow project-link correction not yet run due GitHub checkout 503",
+    "recoveryReport": "docs/backend-final-completion/CONTINUATION_HANDOVER_REPORT.md"
   }
 }
