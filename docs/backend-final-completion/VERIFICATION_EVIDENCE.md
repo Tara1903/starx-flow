@@ -1,9 +1,21 @@
-# Verification Evidence Ledger
+# Verification Evidence Ledger (Final)
 
-*(Updated progressively as commands, DB replays, live AI calls, and production checks execute. Baseline receipts before implementation edits below.)*
-
-## Baseline Environment Checks (Phase 0)
-- **Git / Production Alignment:** `origin/main` & live Vercel deployment `dpl_6YXRnUtp7WPkSpzrZXu4WHFEJkYy` (`https://starx-flow.runs-on.dev/`) verified serving commit `8f9e0599e8095be2c04ccb88af5c951ad2b55b4e`; `GET /api/health` returned `200 OK` with `{ database: "configured", ai: "ready", email: "configured", cryptography: { nodeMajor: 24, pqcRuntimeSupported: true } }`.
-- **Hosted Supabase Link:** `supabase` CLI (`3.0.0-beta.12`) linked to `iotuxpcqewdzvqzncpad` (`46` hosted migrations tracked; `5` Edge Functions active: `ai-processor` v19, `process-queue` v8, `send-email` v8, `stripe-webhook` v8, `whatsapp-webhook` v11).
-- **Local Standalone PostgreSQL:** Running at `127.0.0.1:55437` (PostgreSQL `17.12-4`, `C:\Users\taras\AppData\Local\StarX-SXIE-v3\pgdata`).
-- **Route & Repo Inventory:** Verified `175` API routes under `src/app/api/**/route.ts`, `86` repo SQL migration files (latest `20261217125737_sxie_schedule_workflow_outbox.sql`), `.sxie-native/starx-sxie-wave1.linux-x64-gnu.node` (`5400944` bytes).
+- **Git Commits Verified:**
+  - `af58173`: Phase 0 backend completion docs
+  - `d92679e`: Backend fixes, `factExtractor.ts` / `knowledge.rs` canonicalization, forward migration `20261218010000`, API fixes, `test-knowledge-conflict-abstention.ts`, `LIVE_AI_EVALUATION_REPORT.md`, `BACKEND_PERFORMANCE_REPORT.md`
+  - `d70f2f6`: Shared cross-lingual query expansion (`expandMultilingualQueryTokens`) across `MultiTenantRAG` and `KnowledgeConflictDetector` (pushed to `origin/feat/backend-final-completion` & `origin/main`)
+- **Final Local Gate Results (Post-`d70f2f6`):**
+  - `npm run lint`: `tsc --noEmit` + `473` UI files, `0` violations
+  - `npm run test:security`: `40 passed, 0 failed`
+  - `npm run test:integrity`: `10 passed, 0 failed`
+  - `npx tsx tests/test-knowledge-conflict-abstention.ts`: PASS (EN & ES conflict guard)
+  - `npx tsx tests/evals/sxie-eval-suite.ts`: `8/8` PASS (`avgSyntheticBudgetedTokens: 269`)
+  - `npm run build` & `npm run test:seo:build`: PASS (`28/28` SEO + `830` source / `408` built artifacts audited, `0` violations)
+- **Full Subsystem Suites (Verified Prior to `d70f2f6` No-Schema Refactor):**
+  - `cargo test` (`2/2` PASS) + WSL `tests/test-sxie-native-parity.ts` (`317/317`, `0` mismatches on Node `v24.14.0`, Linux x64 `.node` `3cd1ed9fa...`)
+  - `tests/test-migration-replay.mjs` (`87` migrations PASS), `tests/test-database-security-remediation.ts` (`10/10`), `tests/test-sxie-postgres-tcp.mjs` (13 forward migrations + concurrency/fencing PASS), `tests/real-postgres-verification.ts` (`63/63`), `tests/test-sxie-concurrency.ts`, `tests/test-sxie-crash-recovery.ts`
+  - `tests/test-post-quantum-hybrid-auth.ts` (`20/20`), `tests/test-billing-entitlements.ts` (`27/27`), `tests/commercial-architecture.test.mjs` (`12/12`), `tests/commercial-db-pglite.test.mjs`, `tests/test-flagship-crm.ts` (`8/8`), `tests/test-whatsapp-webhook-security.ts` (`13/13`), `tests/test-intake-and-gdpr.ts` (`4/4`)
+  - `tests/pg-cron-scheduler-verification.ts` (`28/29`; `vercel.json` retains Hobby fallback schedule while `pg_cron` active in hosted diagnostics)
+- **Production Database & Vercel Candidate (`dpl_B4DoJiPcTQCcsrwJ83ijxeKLSzYo` / `41btg5hcu`):**
+  - Applied `20261218010000` atomically (`47` remote ledger entries); open conflicts upgraded (`3 high / 0 medium`); Advisor `0` critical errors.
+  - Verified synthetic production endpoints cleanly via `vercel curl` (`PRODUCTION_VERIFICATION_REPORT.md`).
