@@ -22,3 +22,7 @@ Rehearse the ordered forward batch against an isolated synthetic pre-SXIE databa
 12. `20261217125737_sxie_schedule_workflow_outbox.sql`
 
 [Version-by-version release manifest](migration-manifest.csv)
+
+The complete allowlist uses SHA-256 over UTF-8 migration text with LF normalization. Synthetic TCP measured each forward script individually and preserved the pre-SXIE knowledge record and legacy search result. It also verified the original workspace separation and authenticated execute restriction. These timings use the local 17.12 server and cannot predict the production lock window. [Forward hashes](evidence/forward-migrations-sha256.txt) · [TCP rehearsal](evidence/repair-retests.txt)
+
+The workflow revision repair uses the existing `workflows.edit_version` bigint and `workflow_edit_version` trigger, confirmed in the hosted catalog through a read-only query. The 20261122214915 historical migration therefore remains outside the proposed forward allowlist. A fresh independent TCP rehearsal proved scoped compare-and-swap and a reviewed retry under concurrent edits. [TCP retest](evidence/final-workflow-tcp.txt)

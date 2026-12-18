@@ -1,13 +1,28 @@
 {
   "starxFlow10LaunchCheckpoint": {
-    "state": "PHASE_0_INVENTORY_COMPLETE_LOCAL_VERIFICATION_IN_PROGRESS",
+    "state": "LOCAL_INTEGRATION_VERIFIED_RELEASE_AND_PERFORMANCE_GATES_OPEN",
     "baseline": "6456105",
     "productionRevision": "cfac205",
-    "checkpointRef": "refs/checkpoints/starx-flow-1.0-phase0",
+    "checkpointRef": "refs/checkpoints/starx-flow-1.0-local-verification",
+    "candidateCommit": "8f9e0599e8095be2c04ccb88af5c951ad2b55b4e",
+    "productionBuildId": "xCbtTOPpFSN0mbNmzgzTf",
+    "browserInteractionsPassed": 49,
+    "scopeBrowserChecksPassed": 8,
+    "formCasesPassedOnPrecedingIntegratedBuild": 105,
+    "verifiedWindowsSoakRequests": 952,
+    "windowsSoakP95Ms": 104.335,
+    "earlierArtifactCurrentHostSoakP95Ms": 121.148,
+    "originalReleaseGatesPassed": 3,
+    "originalReleaseGatesTotal": 12,
+    "overallLaunchReadinessOutOfTen": 2.5,
+    "releaseDefault": "typescript",
+    "productionPromoted": false,
+    "openGates": ["hosted_candidate", "hosted_security", "live_providers", "live_settlement", "hosted_migration_recovery", "android_device", "ios", "performance_capacity", "native_acceleration"],
+    "report": "docs/release/starx-flow-1.0/FINAL_RELEASE_ENGINEERING_REPORT.md",
     "path": "docs/release/starx-flow-1.0/TASK_STATUS.md",
     "hostedMigrations": 34,
-    "localMigrations": 85,
-    "forwardCandidates": 11
+    "localMigrations": 86,
+    "forwardCandidates": 12
   },
   "intelligenceEngineV32Checkpoint": {
     "date": "2026-12-17",

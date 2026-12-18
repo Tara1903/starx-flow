@@ -64,6 +64,12 @@ async function main() {
     delete process.env.NVIDIA_API_KEY;
 
     const convoId = 'convo-p1-inbox-test';
+    const fixtureTime = new Date().toISOString();
+    InboxService.seedConversation({
+      id: convoId, user_id: 'owner-p1', organization_id: 'org-p1', lead_id: null,
+      customer_name: 'Fixture customer', channel: 'Web', status: 'active', unread_count: 0,
+      last_message_at: fixtureTime, created_at: fixtureTime, updated_at: fixtureTime, messages: [],
+    });
     await InboxService.postMessage({
       conversationId: convoId,
       userId: 'owner-p1',
@@ -263,6 +269,9 @@ async function main() {
     ReceptionistJobScheduler.clearInMemory();
 
     const orgBook = 'org-booking-qa';
+    const nextThursday = new Date();
+    nextThursday.setUTCDate(nextThursday.getUTCDate() + ((4 - nextThursday.getUTCDay() + 7) % 7 || 7));
+    const bookingDate = nextThursday.toISOString().slice(0, 10);
     await BusinessProfileService.updateProfile(orgBook, {
       organizationId: orgBook,
       businessName: 'Studio QA Berlin',
@@ -279,7 +288,7 @@ async function main() {
       isActive: true,
     });
 
-    const getRes = await bookingRoute.GET(new NextRequest(`http://localhost/api/booking/${orgBook}?date=2026-12-10`), {
+    const getRes = await bookingRoute.GET(new NextRequest(`http://localhost/api/booking/${orgBook}?date=${bookingDate}`), {
       params: Promise.resolve({ orgId: orgBook }),
     });
     assert.equal(getRes.status, 200);
@@ -295,7 +304,7 @@ async function main() {
           customerName: 'Anna Klein',
           customerEmail: 'anna@klein.de',
           serviceName: 'Facial Session',
-          date: '2026-12-10',
+          date: bookingDate,
           startHour: '10:00',
           createDepositLink: true,
         }),
@@ -317,7 +326,7 @@ async function main() {
           customerName: 'Anna Klein',
           customerEmail: 'anna@klein.de',
           serviceName: 'Facial Session',
-          date: '2026-12-10',
+          date: bookingDate,
           startHour: '10:00',
           createDepositLink: true,
         }),
@@ -338,7 +347,7 @@ async function main() {
           customerName: 'Different Person',
           customerEmail: 'diff@klein.de',
           serviceName: 'Facial Session',
-          date: '2026-12-10',
+          date: bookingDate,
           startHour: '11:00',
           createDepositLink: true,
         }),
@@ -371,7 +380,7 @@ async function main() {
           customerName: 'Max Meyer',
           customerEmail: 'max@meyer.de',
           serviceName: 'Facial Session',
-          date: '2026-12-10',
+          date: bookingDate,
           startHour: '10:00',
         }),
       }),

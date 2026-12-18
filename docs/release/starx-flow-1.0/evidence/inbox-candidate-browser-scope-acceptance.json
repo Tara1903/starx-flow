@@ -1,0 +1,34 @@
+[
+  {
+    "name": "sign into local disposable owner workspace and check password recovery route",
+    "pass": true
+  },
+  {
+    "name": "AI Fleet creates specialist agent and renders History & Analytics tab",
+    "pass": true
+  },
+  {
+    "name": "CRM directory exposes segmentation filter, Lead Finder, and Sequences tabs",
+    "pass": true
+  },
+  {
+    "name": "AI Playground runs in isolated simulation mode without creating real appointments",
+    "pass": true
+  },
+  {
+    "name": "Business OS overview renders live telemetry cockpit without crashes",
+    "pass": true
+  },
+  {
+    "name": "Digital Waivers & Health Intake publishes template, issues link, and enforces consent + signature on /intake/[token]",
+    "pass": true
+  },
+  {
+    "name": "Removed Baileys/calling & deferred SMS/Voice/deposits are absent from UI and blocked by API",
+    "pass": true
+  },
+  {
+    "name": "zero uncaught browser page errors during acceptance run",
+    "pass": true
+  }
+]

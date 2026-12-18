@@ -10,3 +10,6 @@
 | Cold 3D path misses customer-facing responsiveness budget | High | Check actual desktop/mobile compositions and frame evidence independently of SQL and Rust results |
 | Short fixture pass treated as live workflow acceptance | High | Maintain explicit evidence level in each gate. Use the production alias for read-only observation |
 | Historical branch/worktree changes lost | High | Use a temporary Git index from the last verified checkpoint. Preserve live index and unrelated files |
+| Stale workflow draft replaces a concurrent user's changes | High | Restore selected-workspace revision fencing, reject stale edits with HTTP 409, and verify that activation uses the displayed authoritative record |
+| Concurrent host load interrupts dashboard fixture recovery | Medium | Use a deliberate reconnect test with workspace re-verification and capture a failure distinction. Keep stress and hosted reliability acceptance separate |
+| Inbox list or direct access admits same-owner records belonging to another workspace | Critical | Scope the list and record authorization to the selected workspace, retain the personal-only legacy rule, and reject configured read failures. Verify foreign and legacy rows through the API and browser. |

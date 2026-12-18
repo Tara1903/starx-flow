@@ -1,0 +1,76 @@
+================================================================
+ SECURITY, RBAC & SECRET SANITIZATION REGRESSION SUITE
+================================================================
+
+1. Unauthenticated Access Enforcement (401)
+  [PASS] POST /api/billing/checkout rejects anonymous caller (401)
+  [PASS] POST /api/billing/portal rejects anonymous caller (401)
+  [PASS] GET /api/orders rejects anonymous caller (401)
+  [PASS] POST /api/orders rejects anonymous caller (401)
+  [PASS] GET /api/knowledge rejects anonymous caller (401)
+  [PASS] DELETE /api/knowledge rejects anonymous caller (401)
+  [PASS] GET /api/receptionist/settings rejects anonymous caller (401)
+  [PASS] PUT /api/receptionist/settings rejects anonymous caller (401)
+  [PASS] POST /api/crm/customers/merge rejects anonymous caller (401)
+  [PASS] GET /api/admin/demo-requests rejects anonymous caller (401)
+  [PASS] GET /api/admin/support rejects anonymous caller (401)
+  [PASS] POST /api/admin/support rejects anonymous caller (401)
+
+2. Non-Admin (agent role) RBAC Restriction (403)
+  [PASS] POST /api/billing/checkout denies agent role with 403
+  [PASS] POST /api/billing/portal denies agent role with 403
+  [PASS] DELETE /api/knowledge denies agent role with 403
+  [PASS] PUT /api/receptionist/settings denies agent role with 403
+  [PASS] POST /api/crm/customers/merge denies agent role with 403
+
+3. Multi-Tenant Boundary Isolation
+  [PASS] Cross-organization access rejected with 403
+
+4. Secret & Internal Error Scrubbing Verification
+  [PASS] Redacts Bearer tokens & JWTs
+  [PASS] Redacts Stripe/Creem/webhook secret keys
+  [PASS] Redacts Postgres credentials and Supabase project hostnames
+  [PASS] Collapses raw SQL schema errors and stack frames
+
+5. Hardening Regression Checks (Meta OAuth, AI Sandbox, Webhooks, SSRF, AI Tools)
+  [PASS] GET /api/meta/auth rejects anonymous caller (401)
+  [PASS] GET /api/meta/callback rejects unauthenticated/forged state
+  [PASS] POST /api/ai/sandbox rejects anonymous caller (401)
+  [PASS] FacebookMessengerAdapter fails closed when signature is missing
+  [PASS] InstagramAdapter fails closed when META_APP_SECRET is unconfigured
+  [PASS] ResendEmailAdapter fails closed when RESEND_WEBHOOK_SECRET is unconfigured
+  [PASS] ToolExecutor blocks lookupCustomer from end-customer ai_agent sessions
+  [PASS] DocumentParser blocks IPv4-mapped IPv6 loopback SSRF (::ffff:127.0.0.1)
+  [PASS] Every CREATE TABLE in supabase/migrations/ enables RLS ()
+  [PASS] Security remediation migration present: 20261209010000_security_critical_commercial_rls_and_grants.sql
+  [PASS] Security remediation migration present: 20261209020000_security_harden_functions_and_private_helpers.sql
+  [PASS] Security remediation migration present: 20261209030000_security_harden_info_tables_and_grants.sql
+  [PASS] Security remediation migration present: 20261209040000_security_relocate_supported_extensions.sql
+  [PASS] Security remediation migration present: 20261209050000_security_default_privileges_hardening.sql
+  [PASS] Security remediation migration present: 20261209060000_security_leads_rls_strict_workspace_isolation.sql
+  [PASS] Security remediation migration present: 20261210010000_pqc_hybrid_service_auth.sql
+  [PASS] Security remediation migration present: 20261210020000_pqc_service_policies_and_ops.sql
+  [PASS] Security definer helpers live in private schema with empty search_path
+
+Security & RBAC Regression Summary: 40 passed, 0 failed
+[OutboundDispatcher] Delivery failed for Email: Resend API dispatch failed (503): {"message":"Unavailable"}
+[OutboundDispatcher] Delivery failed for Email: Workspace monthly email allowance reached.
+Staff email reply passed: durable write gate, provider failure and retry, verified recipient, provider receipt.
+================================================================
+ FLAGSHIP PRIORITY 1 & 2 UPGRADE VERIFICATION SUITE
+================================================================
+  âœ— Inbox AI Copilot enforces 401/403 & generates grounded reply; postMessage returns delivery: Expected values to be strictly equal:
+
+403 !== 200
+
+  âœ“ Team Invites API enforces RBAC/Zod, prevents duplicates, validates acceptance & revokes cleanly
+  âœ“ Channel Onboarding rejects synthetic WhatsApp ID & verifies webhook health
+  âœ— Public booking reserves slots, rejects conflicts and reports no online checkout: The expression evaluated to a falsy value:
+
+  assert.ok(Array.isArray(getBody.availableSlots) && getBody.availableSlots.length > 0)
+
+  âœ“ Reputation reviews, no-show outreach, SSRF webhook check & usage summary work end-to-end
+  âœ“ PGlite applies 20261129000000 migration & isolates team_invitations & booking_payment_links by org
+----------------------------------------------------------------
+FLAGSHIP PRIORITY 1 & 2 RESULTS: 4/6 PASSED (2 FAILED)
+================================================================

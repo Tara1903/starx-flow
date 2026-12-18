@@ -1,0 +1,12 @@
+================================================================
+ FLAGSHIP PRIORITY 1 & 2 UPGRADE VERIFICATION SUITE
+================================================================
+  âœ“ Inbox AI Copilot enforces 401/403 & generates grounded reply; postMessage returns delivery
+  âœ“ Team Invites API enforces RBAC/Zod, prevents duplicates, validates acceptance & revokes cleanly
+  âœ“ Channel Onboarding rejects synthetic WhatsApp ID & verifies webhook health
+  âœ“ Public booking reserves slots, rejects conflicts and reports no online checkout
+  âœ“ Reputation reviews, no-show outreach, SSRF webhook check & usage summary work end-to-end
+  âœ“ PGlite applies 20261129000000 migration & isolates team_invitations & booking_payment_links by org
+----------------------------------------------------------------
+FLAGSHIP PRIORITY 1 & 2 RESULTS: 6/6 PASSED (0 FAILED)
+================================================================

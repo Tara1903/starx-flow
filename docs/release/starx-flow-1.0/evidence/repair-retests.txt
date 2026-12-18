@@ -1,0 +1,49 @@
+BEGIN node --import tsx tests/test-android-download.ts
+Android distribution checks passed
+BEGIN node --import tsx tests/commercial-architecture.test.mjs
+✔ Canonical pricing & annual 2-months-free savings match v1.0 spec (7.0065ms)
+✔ Single Platform enforces exactly one selected channel (6.4697ms)
+✔ 7-day trial expires to read-only and blocks add-ons (1.831ms)
+✔ Meta Reviewer workspace is explicitly protected from trial/read-only locks (0.7926ms)
+✔ Cost-weighted AI credit accounting & idempotency (2.1973ms)
+✔ Distributed token-bucket rate limiter enforces burst and Retry-After (1.0511ms)
+✔ Global capacity manager protects P0/P1 even at emergency utilization (1.4072ms)
+✔ Add-on eligibility & usage thresholds (3.3333ms)
+✔ Add-ons v1.0 catalog has exact 55 consumption packs and 27 recurring products (1.4065ms)
+✔ Add-ons v1.0 AI credit pack prices match exact spec (2.2243ms)
+✔ Add-ons v1.0 eligibility, split checkout & Section 19 upgrade recommendations (2.7595ms)
+✔ Add-on quotes reject fractional quantities, duplicate SKUs and unselected Single Platform channels (0.895ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 80.071
+BEGIN node tests/test-sxie-postgres-tcp.mjs
+PASS: synthetic pre-SXIE workspace, membership and knowledge retain legacy retrieval after the ordered forward upgrade.
+{"replayedBase":74,"forwardMigrations":[{"file":"20261211010000_sxie_v2_core_foundation.sql","elapsedMs":340.632},{"file":"20261211020000_sxie_v2_grounded_workspace_search.sql","elapsedMs":4.62},{"file":"20261211030000_sxie_v2_outbox_leases.sql","elapsedMs":19.22},{"file":"20261216163020_sxie_workspace_knowledge_publication.sql","elapsedMs":16.806},{"file":"20261216163152_sxie_knowledge_outbox_projection.sql","elapsedMs":49.223},{"file":"20261217010000_sxie_v2_complete_intelligence.sql","elapsedMs":22.625},{"file":"20261217020000_sxie_v2_search_tail_latency_opt.sql","elapsedMs":103.418},{"file":"20261217030000_sxie_v3_search_accuracy_fix.sql","elapsedMs":3.26},{"file":"20261217040000_sxie_v31_durable_action_approvals.sql","elapsedMs":19.27},{"file":"20261217050000_sxie_v31_booking_demand_series.sql","elapsedMs":4.341},{"file":"20261217060000_sxie_v31_message_receipt_link.sql","elapsedMs":2.542},{"file":"20261217125737_sxie_schedule_workflow_outbox.sql","elapsedMs":2.717}]}
+PASS: three distinct TCP backends, concurrent disjoint claims, uncommitted isolation, sibling fencing.
+PASS: child worker exits with open connection after claiming; real lease timeout, recovery and stale token rejection.
+PASS: racing publications yield one successor; cross-workspace denial, transaction rollback, audited dead-letter replay and recovery.
+PASS: native action ledger admits one reservation across three concurrent sessions.
+PASS: durable approval fencing, expiry, uncertain receipt reconciliation and duplicate receipt prevention.
+PASS: linked message receipt resolves only the authorized operation once across independent workers.
+PASS: booking demand source uses persisted appointments and denies foreign workspace members.
+PASS: booking operation receipt reconciles the persisted local appointment once and does not call the calendar provider.
+PASS: outbox follow-up transaction creates one scoped task and commits the receipt together.
+PASS: configured outage and rollback fail closed, fresh producers recover the same committed ID, one worker claims, and workflow audit reflects failure and recovery.
+PASS: a real scheduled workflow remains unclaimable before its due time and a duplicate enqueue does not move the schedule.
+PASS: the scoped workflow worker committed one task and settlement, surfaced a lost acknowledgement, and restarted without redispatching or claiming a sibling event.
+PASS: two independent Node ActionRegistry processes share one database reservation and one synthetic dispatch.
+PASS: encrypted approval survives process exit; parallel fresh reviewers and a lost provider receipt cause one dispatch and durable uncertainty.
+PASS: replayed 86 migrations on PostgreSQL 17.12 through authenticated TCP.
+BEGIN node tests/test-migration-replay.mjs
+Lead Finder admission and workspace- and lease-scoped job completion passed.
+Web chat quota passed: final slot, changed plan, sibling isolation and restricted grants.
+Workspace tasks passed: member read scope, personal isolation and server-only writes.
+Workspace orders passed: member read scope, personal isolation and server-only writes.
+Local PostgreSQL compatibility replay passed: 86 migrations, with btree_gist and Auth/cron shims.
+BEGIN node --import tsx tests/test-sxie-retrieval-correctness.ts --tcp
+PASS: SXIE 3.0 Full-Accuracy & Unicode Retrieval Correctness Verified (9/9 scenarios).

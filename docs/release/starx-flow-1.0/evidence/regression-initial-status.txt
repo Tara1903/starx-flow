@@ -1,0 +1,37 @@
+0 npm run lint
+0 npm run test:seo
+0 npm run test:integrity
+0 npm run test:security
+1 node --import tsx tests/test-android-download.ts
+0 node ./node_modules/tsx/dist/cli.mjs tests/test-release-auth-containment.ts
+0 node ./node_modules/tsx/dist/cli.mjs tests/real-postgres-verification.ts
+0 node --import tsx tests/test-atomic-appointment-reservation.ts
+0 node --import tsx tests/test-booking-deposit-containment.ts
+0 node --import tsx tests/test-public-booking-schedule.ts
+0 node --import tsx tests/test-resend-staff-intake.ts
+0 node --import tsx tests/test-job-batch-recovery.ts
+0 node --import tsx tests/test-job-lease-recovery.ts
+0 node --import tsx tests/test-creem-billing.ts
+0 node --import tsx tests/test-creem-webhooks-and-lifecycle.ts
+0 node --import tsx tests/test-billing-entitlements.ts
+0 node --import tsx tests/test-creem-compliance.ts
+0 node --import tsx tests/test-scoped-usage-totals.ts
+0 node --import tsx tests/test-durable-usage-events.ts
+0 node --import tsx tests/test-team-invitation-seats.ts
+0 node tests/test-migration-replay.mjs
+0 node --import tsx tests/test-workspace-analytics.ts
+1 node --import tsx tests/test-orchestrator-usage.ts
+0 node --import tsx tests/test-post-quantum-hybrid-auth.ts
+1 node tests/commercial-architecture.test.mjs
+0 node tests/commercial-db-pglite.test.mjs
+0 node --import tsx tests/test-ai-intelligence-v2.ts
+0 node --import tsx tests/test-sxie-api-contracts.ts
+0 node --import tsx tests/test-sxie-v2-e2e.ts
+0 node --import tsx tests/test-sxie-context-scheduling.ts
+0 node --import tsx tests/test-sxie-retrieval-correctness.ts --tcp
+0 node tests/test-sxie-postgres-tcp.mjs
+0 node --import tsx tests/test-workspace-privacy-export.mjs
+0 node --import tsx tests/test-intake-and-gdpr.ts
+0 node tests/test-android-release-lifecycle.mjs
+0 node --import tsx tests/test-flagship-experience.ts
+0 node --import tsx tests/test-motion-v2.ts

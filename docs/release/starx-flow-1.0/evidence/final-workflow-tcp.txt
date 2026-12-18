@@ -1,0 +1,18 @@
+PASS: synthetic pre-SXIE workspace, membership and knowledge retain legacy retrieval after the ordered forward upgrade.
+{"replayedBase":74,"forwardMigrations":[{"file":"20261211010000_sxie_v2_core_foundation.sql","elapsedMs":555.571},{"file":"20261211020000_sxie_v2_grounded_workspace_search.sql","elapsedMs":4.499},{"file":"20261211030000_sxie_v2_outbox_leases.sql","elapsedMs":21.549},{"file":"20261216163020_sxie_workspace_knowledge_publication.sql","elapsedMs":34.211},{"file":"20261216163152_sxie_knowledge_outbox_projection.sql","elapsedMs":76.681},{"file":"20261217010000_sxie_v2_complete_intelligence.sql","elapsedMs":47.89},{"file":"20261217020000_sxie_v2_search_tail_latency_opt.sql","elapsedMs":216.514},{"file":"20261217030000_sxie_v3_search_accuracy_fix.sql","elapsedMs":9.393},{"file":"20261217040000_sxie_v31_durable_action_approvals.sql","elapsedMs":46.259},{"file":"20261217050000_sxie_v31_booking_demand_series.sql","elapsedMs":7.307},{"file":"20261217060000_sxie_v31_message_receipt_link.sql","elapsedMs":11.549},{"file":"20261217125737_sxie_schedule_workflow_outbox.sql","elapsedMs":3.505}]}
+PASS: independent TCP workflow editors admit one revision, reject stale and foreign edits, and allow a reviewed retry.
+PASS: three distinct TCP backends, concurrent disjoint claims, uncommitted isolation, sibling fencing.
+PASS: child worker exits with open connection after claiming; real lease timeout, recovery and stale token rejection.
+PASS: racing publications yield one successor; cross-workspace denial, transaction rollback, audited dead-letter replay and recovery.
+PASS: native action ledger admits one reservation across three concurrent sessions.
+PASS: durable approval fencing, expiry, uncertain receipt reconciliation and duplicate receipt prevention.
+PASS: linked message receipt resolves only the authorized operation once across independent workers.
+PASS: booking demand source uses persisted appointments and denies foreign workspace members.
+PASS: booking operation receipt reconciles the persisted local appointment once and does not call the calendar provider.
+PASS: outbox follow-up transaction creates one scoped task and commits the receipt together.
+PASS: configured outage and rollback fail closed, fresh producers recover the same committed ID, one worker claims, and workflow audit reflects failure and recovery.
+PASS: a real scheduled workflow remains unclaimable before its due time and a duplicate enqueue does not move the schedule.
+PASS: the scoped workflow worker committed one task and settlement, surfaced a lost acknowledgement, and restarted without redispatching or claiming a sibling event.
+PASS: two independent Node ActionRegistry processes share one database reservation and one synthetic dispatch.
+PASS: encrypted approval survives process exit; parallel fresh reviewers and a lost provider receipt cause one dispatch and durable uncertainty.
+PASS: replayed 86 migrations on PostgreSQL 17.12 through authenticated TCP.

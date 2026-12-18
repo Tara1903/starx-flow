@@ -1,0 +1,942 @@
+[
+  {
+    "scenario": "slow/no JavaScript prevents native demo submission",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "fullName",
+    "length": 0,
+    "input": "",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "fullName",
+    "length": 3,
+    "input": "   ",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "fullName",
+    "length": 1,
+    "input": "A",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "fullName",
+    "length": 2,
+    "input": "南李",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "fullName",
+    "length": 100,
+    "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "fullName",
+    "length": 101,
+    "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "fullName",
+    "length": 8192,
+    "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "businessName",
+    "length": 2,
+    "input": "  ",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "businessName",
+    "length": 1,
+    "input": "A",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "businessName",
+    "length": 4,
+    "input": "東京 ✨",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "businessName",
+    "length": 100,
+    "input": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "businessName",
+    "length": 101,
+    "input": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "workEmail",
+    "length": 8,
+    "input": "nonsense",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "workEmail",
+    "length": 5,
+    "input": "name@",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "workEmail",
+    "length": 21,
+    "input": "owner+qa@example.test",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "phone",
+    "length": 7,
+    "input": "bananas",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "phone",
+    "length": 2,
+    "input": "☎️",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "phone",
+    "length": 6,
+    "input": "123456",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "phone",
+    "length": 7,
+    "input": "1234567",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "phone",
+    "length": 15,
+    "input": "111111111111111",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "phone",
+    "length": 16,
+    "input": "1111111111111111",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "phone",
+    "length": 18,
+    "input": "+44 (7700) 900-077",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "phone",
+    "length": 0,
+    "input": "",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "phone",
+    "length": 0,
+    "input": "",
+    "contact": "phone",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "phone",
+    "length": 0,
+    "input": "",
+    "contact": "whatsapp",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 390,
+    "field": "phone",
+    "length": 15,
+    "input": "+91 98765 12345",
+    "contact": "whatsapp",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "fullName",
+    "length": 0,
+    "input": "",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "fullName",
+    "length": 3,
+    "input": "   ",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "fullName",
+    "length": 1,
+    "input": "A",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "fullName",
+    "length": 2,
+    "input": "南李",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "fullName",
+    "length": 100,
+    "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "fullName",
+    "length": 101,
+    "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "fullName",
+    "length": 8192,
+    "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "businessName",
+    "length": 2,
+    "input": "  ",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "businessName",
+    "length": 1,
+    "input": "A",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "businessName",
+    "length": 4,
+    "input": "東京 ✨",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "businessName",
+    "length": 100,
+    "input": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "businessName",
+    "length": 101,
+    "input": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "workEmail",
+    "length": 8,
+    "input": "nonsense",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "workEmail",
+    "length": 5,
+    "input": "name@",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "workEmail",
+    "length": 21,
+    "input": "owner+qa@example.test",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "phone",
+    "length": 7,
+    "input": "bananas",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "phone",
+    "length": 2,
+    "input": "☎️",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "phone",
+    "length": 6,
+    "input": "123456",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "phone",
+    "length": 7,
+    "input": "1234567",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "phone",
+    "length": 15,
+    "input": "111111111111111",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "phone",
+    "length": 16,
+    "input": "1111111111111111",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "phone",
+    "length": 18,
+    "input": "+44 (7700) 900-077",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "phone",
+    "length": 0,
+    "input": "",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "phone",
+    "length": 0,
+    "input": "",
+    "contact": "phone",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "phone",
+    "length": 0,
+    "input": "",
+    "contact": "whatsapp",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 1440,
+    "field": "phone",
+    "length": 15,
+    "input": "+91 98765 12345",
+    "contact": "whatsapp",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "fullName",
+    "length": 0,
+    "input": "",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "fullName",
+    "length": 3,
+    "input": "   ",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "fullName",
+    "length": 1,
+    "input": "A",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "fullName",
+    "length": 2,
+    "input": "南李",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "fullName",
+    "length": 100,
+    "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "fullName",
+    "length": 101,
+    "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "fullName",
+    "length": 8192,
+    "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "businessName",
+    "length": 2,
+    "input": "  ",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "businessName",
+    "length": 1,
+    "input": "A",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "businessName",
+    "length": 4,
+    "input": "東京 ✨",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "businessName",
+    "length": 100,
+    "input": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "businessName",
+    "length": 101,
+    "input": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "workEmail",
+    "length": 8,
+    "input": "nonsense",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "workEmail",
+    "length": 5,
+    "input": "name@",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "workEmail",
+    "length": 21,
+    "input": "owner+qa@example.test",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "phone",
+    "length": 7,
+    "input": "bananas",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "phone",
+    "length": 2,
+    "input": "☎️",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "phone",
+    "length": 6,
+    "input": "123456",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "phone",
+    "length": 7,
+    "input": "1234567",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "phone",
+    "length": 15,
+    "input": "111111111111111",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "phone",
+    "length": 16,
+    "input": "1111111111111111",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "phone",
+    "length": 18,
+    "input": "+44 (7700) 900-077",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "phone",
+    "length": 0,
+    "input": "",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "phone",
+    "length": 0,
+    "input": "",
+    "contact": "phone",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "phone",
+    "length": 0,
+    "input": "",
+    "contact": "whatsapp",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 320,
+    "field": "phone",
+    "length": 15,
+    "input": "+91 98765 12345",
+    "contact": "whatsapp",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "fullName",
+    "length": 0,
+    "input": "",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "fullName",
+    "length": 3,
+    "input": "   ",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "fullName",
+    "length": 1,
+    "input": "A",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "fullName",
+    "length": 2,
+    "input": "南李",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "fullName",
+    "length": 100,
+    "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "fullName",
+    "length": 101,
+    "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "fullName",
+    "length": 8192,
+    "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "businessName",
+    "length": 2,
+    "input": "  ",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "businessName",
+    "length": 1,
+    "input": "A",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "businessName",
+    "length": 4,
+    "input": "東京 ✨",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "businessName",
+    "length": 100,
+    "input": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "businessName",
+    "length": 101,
+    "input": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "workEmail",
+    "length": 8,
+    "input": "nonsense",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "workEmail",
+    "length": 5,
+    "input": "name@",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "workEmail",
+    "length": 21,
+    "input": "owner+qa@example.test",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "phone",
+    "length": 7,
+    "input": "bananas",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "phone",
+    "length": 2,
+    "input": "☎️",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "phone",
+    "length": 6,
+    "input": "123456",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "phone",
+    "length": 7,
+    "input": "1234567",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "phone",
+    "length": 15,
+    "input": "111111111111111",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "phone",
+    "length": 16,
+    "input": "1111111111111111",
+    "contact": "email",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "phone",
+    "length": 18,
+    "input": "+44 (7700) 900-077",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "phone",
+    "length": 0,
+    "input": "",
+    "contact": "email",
+    "expected": "request",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "phone",
+    "length": 0,
+    "input": "",
+    "contact": "phone",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "phone",
+    "length": 0,
+    "input": "",
+    "contact": "whatsapp",
+    "expected": "validation",
+    "pass": true
+  },
+  {
+    "width": 768,
+    "field": "phone",
+    "length": 15,
+    "input": "+91 98765 12345",
+    "contact": "whatsapp",
+    "expected": "request",
+    "pass": true
+  }
+]

@@ -1,0 +1,1 @@
+PASS: configured loopback Data API admits selected workspace only, denies same-user foreign and personal records, and preserves an authoritative empty result.

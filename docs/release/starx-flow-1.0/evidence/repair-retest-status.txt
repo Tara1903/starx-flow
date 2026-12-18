@@ -1,0 +1,5 @@
+0 node --import tsx tests/test-android-download.ts
+0 node --import tsx tests/commercial-architecture.test.mjs
+0 node tests/test-sxie-postgres-tcp.mjs
+0 node tests/test-migration-replay.mjs
+0 node --import tsx tests/test-sxie-retrieval-correctness.ts --tcp

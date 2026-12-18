@@ -1,0 +1,21 @@
+================================================================
+ REAL-DATA INTEGRITY, EMPTY STATE & IDEMPOTENCY TEST SUITE
+================================================================
+
+1. Idempotency Key Extraction & Coalescing
+  [PASS] createIdempotencyKey generates unique scoped keys
+  [PASS] extractIdempotencyKey extracts Idempotency-Key header
+  [PASS] extractIdempotencyKey falls back to body.idempotencyKey
+
+2. Sequential & Concurrent Retry Deduplication
+  [PASS] Sequential retry with matching key executes mutation once and returns identical cached payload
+  [PASS] Concurrent double-submit shares in-flight promise and never duplicates mutation
+  [PASS] Failed mutation cleans in-flight lock so subsequent retry can recover
+
+3. Honest API Validation & Store Empty-State Behavior
+  [PASS] POST /api/orders rejects an empty items array before storage
+  [PASS] Order creation binds creator and workspace, calculates totals and rejects conflicting replays
+  [PASS] Fulfillment updates reject unverified settlement changes
+  [PASS] useOrderStore initializes empty without seeded fake orders when signed out
+
+Real-Data Integrity Summary: 10 passed, 0 failed

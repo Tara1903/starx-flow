@@ -1,0 +1,551 @@
+BEGIN npm run lint
+Audited 473 UI source files for design, motion, Safari parity, and accessibility consistency.
+[PASS] All design consistency checks passed (0 violations).
+BEGIN npm run test:seo
+================================================================
+ PHASE 7.5: SEO, AEO, GEO & SEARCH GOVERNANCE AUTOMATED AUDIT
+================================================================
+
+--- Domain A: Canonical Domain & Environment Protection ---
+  ✓ Canonical siteUrl strictly matches production canonical domain: https://starx-flow.runs-on.dev
+  ✓ Canonical siteUrl has no trailing slash
+
+--- Domain B: Sitemap Engineering & Clean URL Integrity ---
+  ✓ Sitemap contains 56 valid URLs
+  ✓ Zero duplicate URLs in sitemap (found: 0)
+  ✓ Zero private routes exposed in sitemap (found: 0)
+  ✓ All 6 editorial research articles present in sitemap (missing: none)
+  ✓ Dedicated /demo route is included in sitemap
+
+--- Domain C: Robots.txt Crawlability & AI Retrieval Policies ---
+  ✓ Robots.txt references correct canonical sitemap XML
+  ✓ Robots.txt permits universal search engines (Googlebot, Bingbot) at root /
+  ✓ Robots.txt strictly disallows private admin, dashboard, setup, and api paths
+  ✓ Dedicated AI search retrieval crawler rule allows OAI-SearchBot & PerplexityBot access to /llms.txt and /llms-full.txt
+
+--- Domain D: llms.txt Consistency & Semantic Accuracy ---
+  ✓ public/llms.txt file exists on disk
+  ✓ public/llms-full.txt file exists on disk
+  ✓ llms.txt and llms-full.txt reference canonical production domain
+  ✓ llms.txt and llms-full.txt document all 4 active Creem monthly & annual plans ($19/$29/$59/$99)
+  ✓ llms.txt and llms-full.txt publish authoritative founder (Tara Singh) and business email
+  ✓ llms.txt accurately discloses Creem as Merchant of Record
+  ✓ llms.txt reflects global service business positioning
+  ✓ llms.txt provides direct link to live demonstration page
+
+--- Domain E: Metadata Coverage & On-Page Integrity ---
+  ✓ All 11 critical public routes have full title and description metadata
+
+--- Domain F: Structured Data & Schema.org Graph Validity ---
+  ✓ Organization schema contains accurate name, type, and canonical URL
+  ✓ Organization schema specifies authoritative business email (business.starxflow@gmail.com)
+  ✓ Organization schema specifies founder (Tara Singh) and Global market
+  ✓ Organization schema contains no private address or incorrect parent/sub organization links
+  ✓ WebSite schema references the canonical StarX Flow publisher
+  ✓ SoftwareApplication schema defines BusinessApplication category
+  ✓ SoftwareApplication schema does NOT contain fabricated AggregateRating
+  ✓ Software and product markup identify StarX Flow, all 4 plans ($19-$99), and organization entity
+
+----------------------------------------------------------------
+RESULTS: 28 PASSED, 0 FAILED
+================================================================
+================================================================
+ STARX FLOW: BRAND SEPARATION, PRIVACY & BUILD OUTPUT AUDIT
+================================================================
+
+✓ Audited 830 source/public/mobile files (0 legacy brand or privacy violations).
+✓ Authoritative identity, pricing ($19/$29/$59/$99), 7-day trial, and business email verified across source.
+✓ Audited 408 built HTML/JS production artifacts in .next/ (0 violations).
+
+BRAND SEPARATION, PRIVACY & OUTPUT VERIFICATION PASSED!
+BEGIN npm run test:integrity
+================================================================
+ REAL-DATA INTEGRITY, EMPTY STATE & IDEMPOTENCY TEST SUITE
+================================================================
+
+1. Idempotency Key Extraction & Coalescing
+  [PASS] createIdempotencyKey generates unique scoped keys
+  [PASS] extractIdempotencyKey extracts Idempotency-Key header
+  [PASS] extractIdempotencyKey falls back to body.idempotencyKey
+
+2. Sequential & Concurrent Retry Deduplication
+  [PASS] Sequential retry with matching key executes mutation once and returns identical cached payload
+  [PASS] Concurrent double-submit shares in-flight promise and never duplicates mutation
+  [PASS] Failed mutation cleans in-flight lock so subsequent retry can recover
+
+3. Honest API Validation & Store Empty-State Behavior
+  [PASS] POST /api/orders rejects an empty items array before storage
+  [PASS] Order creation binds creator and workspace, calculates totals and rejects conflicting replays
+  [PASS] Fulfillment updates reject unverified settlement changes
+  [PASS] useOrderStore initializes empty without seeded fake orders when signed out
+
+Real-Data Integrity Summary: 10 passed, 0 failed
+BEGIN npm run test:security
+================================================================
+ SECURITY, RBAC & SECRET SANITIZATION REGRESSION SUITE
+================================================================
+
+1. Unauthenticated Access Enforcement (401)
+  [PASS] POST /api/billing/checkout rejects anonymous caller (401)
+  [PASS] POST /api/billing/portal rejects anonymous caller (401)
+  [PASS] GET /api/orders rejects anonymous caller (401)
+  [PASS] POST /api/orders rejects anonymous caller (401)
+  [PASS] GET /api/knowledge rejects anonymous caller (401)
+  [PASS] DELETE /api/knowledge rejects anonymous caller (401)
+  [PASS] GET /api/receptionist/settings rejects anonymous caller (401)
+  [PASS] PUT /api/receptionist/settings rejects anonymous caller (401)
+  [PASS] POST /api/crm/customers/merge rejects anonymous caller (401)
+  [PASS] GET /api/admin/demo-requests rejects anonymous caller (401)
+  [PASS] GET /api/admin/support rejects anonymous caller (401)
+  [PASS] POST /api/admin/support rejects anonymous caller (401)
+
+2. Non-Admin (agent role) RBAC Restriction (403)
+  [PASS] POST /api/billing/checkout denies agent role with 403
+  [PASS] POST /api/billing/portal denies agent role with 403
+  [PASS] DELETE /api/knowledge denies agent role with 403
+  [PASS] PUT /api/receptionist/settings denies agent role with 403
+  [PASS] POST /api/crm/customers/merge denies agent role with 403
+
+3. Multi-Tenant Boundary Isolation
+  [PASS] Cross-organization access rejected with 403
+
+4. Secret & Internal Error Scrubbing Verification
+  [PASS] Redacts Bearer tokens & JWTs
+  [PASS] Redacts Stripe/Creem/webhook secret keys
+  [PASS] Redacts Postgres credentials and Supabase project hostnames
+  [PASS] Collapses raw SQL schema errors and stack frames
+
+5. Hardening Regression Checks (Meta OAuth, AI Sandbox, Webhooks, SSRF, AI Tools)
+  [PASS] GET /api/meta/auth rejects anonymous caller (401)
+  [PASS] GET /api/meta/callback rejects unauthenticated/forged state
+  [PASS] POST /api/ai/sandbox rejects anonymous caller (401)
+  [PASS] FacebookMessengerAdapter fails closed when signature is missing
+  [PASS] InstagramAdapter fails closed when META_APP_SECRET is unconfigured
+  [PASS] ResendEmailAdapter fails closed when RESEND_WEBHOOK_SECRET is unconfigured
+  [PASS] ToolExecutor blocks lookupCustomer from end-customer ai_agent sessions
+  [PASS] DocumentParser blocks IPv4-mapped IPv6 loopback SSRF (::ffff:127.0.0.1)
+  [PASS] Every CREATE TABLE in supabase/migrations/ enables RLS ()
+  [PASS] Security remediation migration present: 20261209010000_security_critical_commercial_rls_and_grants.sql
+  [PASS] Security remediation migration present: 20261209020000_security_harden_functions_and_private_helpers.sql
+  [PASS] Security remediation migration present: 20261209030000_security_harden_info_tables_and_grants.sql
+  [PASS] Security remediation migration present: 20261209040000_security_relocate_supported_extensions.sql
+  [PASS] Security remediation migration present: 20261209050000_security_default_privileges_hardening.sql
+  [PASS] Security remediation migration present: 20261209060000_security_leads_rls_strict_workspace_isolation.sql
+  [PASS] Security remediation migration present: 20261210010000_pqc_hybrid_service_auth.sql
+  [PASS] Security remediation migration present: 20261210020000_pqc_service_policies_and_ops.sql
+  [PASS] Security definer helpers live in private schema with empty search_path
+
+Security & RBAC Regression Summary: 40 passed, 0 failed
+BEGIN node --import tsx tests/test-android-download.ts
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+4 !== 0
+
+    at testRoute (C:\Web Apps\starx-flow\tests\test-android-download.ts:37:12) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 4,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+BEGIN node ./node_modules/tsx/dist/cli.mjs tests/test-release-auth-containment.ts
+Release auth containment contracts passed.
+BEGIN node ./node_modules/tsx/dist/cli.mjs tests/real-postgres-verification.ts
+
+========================================================================
+STARX-FLOW PHASE 4B.4.2 — REAL POSTGRESQL ENGINE VERIFICATION
+========================================================================
+
+Initializing isolated PostgreSQL engine...
+PostgreSQL base environment initialized.
+Applying Migration 001 (Initial Schema)...
+Migration 001 applied successfully.
+Applying Migration 002 (Production Core Schema)...
+Migration 002 applied successfully.
+Applying Migration 003 (Commercial Capabilities)...
+Migration 003 applied successfully.
+Applying Migration 004 (Security Integrity & Remediation)...
+Migration 004 applied successfully.
+Applying Migration 005 (External Integrations & Synchronization)...
+Migration 005 applied successfully.
+Applying Migration 006 (OAuth Security & Window Persistence)...
+Migration 006 applied successfully.
+Applying Migration 007 (Security Hardening & Atomic Webhook Claiming)...
+Migration 007 applied successfully.
+
+--- [PG-TEST 1] Audit Log Schema & Engine-Level Immutability ---
+  [PASS] Real PostgreSQL accepts audit_logs with actor_type = "ai_agent" and actor_id = null
+  [PASS] Real PostgreSQL check constraint rejects unauthorized actor_type
+  [PASS] PostgreSQL trigger blocks UPDATE on audit_logs (tamper-proof immutability)
+  [PASS] PostgreSQL trigger blocks DELETE on audit_logs (append-only compliance)
+
+--- [PG-TEST 2] Appointment Concurrency & Double-Booking Protection ---
+  [PASS] First appointment slot successfully confirmed
+  [PASS] PostgreSQL rejects overlapping appointment booking with SLOT_CONFLICT
+  [PASS] Non-overlapping adjacent appointment succeeds
+
+--- [PG-TEST 3] Transactional Customer Merge & Rollback ---
+  [PASS] Transactional customer merge executes successfully
+  [PASS] Accurate reassignment counts returned: 1 identity, 1 conversation
+  [PASS] Source customer profile safely archived
+  [PASS] Target customer profile attributes preserved and tagged as merged
+  [PASS] Cross-organization merge raises exception and rolls back transaction
+
+--- [PG-TEST 4] Multi-User Organization RLS Alignment ---
+  [PASS] auth_user_org_ids() resolves team organization for staff member
+  [PASS] Anonymous role RLS policy prohibits reading internal staff notes
+
+--- [PG-TEST 5] Distributed Serverless Presence ---
+  [PASS] Distributed presence synchronized across separate application instances via PostgreSQL
+
+--- [PG-TEST 6] External Integrations Schema & Multi-Tenant RLS (Migration 005) ---
+  [PASS] connected_accounts row inserted with encrypted credentials and scopes
+  [PASS] Unique constraint uq_connected_accounts_org_provider prevents duplicate active provider connections per org
+  [PASS] external_calendars row linked to connected_account_id
+  [PASS] external_calendar_events mapped to external_calendar_id
+  [PASS] email_threads inserted with RFC 2822 headers
+  [PASS] Provider webhook idempotency enforced by uq_provider_webhook_events
+  [PASS] RLS policy connected_accounts_org_policy strictly hides Org Alpha connected accounts from Org Beta
+
+--- [PG-TEST 8] OAuth States & Serverless Messaging Window Persistence ---
+  [PASS] consume_oauth_state atomically consumes valid OAuth state and sets consumed_at
+  [PASS] consume_oauth_state blocks replay of already consumed OAuth states
+  [PASS] consume_oauth_state rejects expired OAuth state tokens
+  [PASS] consume_oauth_state prevents cross-tenant state tampering (OAUTH_ORGANIZATION_MISMATCH)
+  [PASS] consume_oauth_state enforces provider matching (OAUTH_PROVIDER_MISMATCH)
+  [PASS] record_customer_channel_interaction creates persistent customer_channel_windows entry
+  [PASS] customer_channel_windows enforces exact 24-hour expiration window from inbound timestamp
+  [PASS] record_customer_channel_interaction updates existing window idempotently without duplicate rows
+  [PASS] RLS policy oauth_states_org_policy prevents cross-tenant state inspection
+  [PASS] RLS policy customer_channel_windows_org_policy prevents cross-tenant messaging window inspection
+
+--- [PG-TEST 9] Migration 007 Security Hardening, Account Uniqueness & Atomic Webhook Claiming ---
+  [PASS] Unique index uq_connected_accounts_provider_identifier blocks cross-tenant duplicate account registration
+  [PASS] All SECURITY DEFINER functions explicitly set search_path = public, pg_temp
+  [PASS] First worker successfully claims new webhook event in PostgreSQL
+  [PASS] Claim status initialized as "claimed"
+  [PASS] Second concurrent delivery rejected by atomic claim in PostgreSQL
+  [PASS] Status reports event is currently in flight
+  [PASS] Subsequent webhook retry recognized as already completed
+  [PASS] Completed event safely skipped without reprocessing
+
+--- [PG-TEST 10] Migration 008 Workflow Stats Hardening, Fencing & Outbound Idempotency ---
+Applying Migration 008 (Workflow Stats Hardening & Outbound Lease Fencing)...
+  [PASS] Migration 008 applied successfully without errors
+  [PASS] increment_workflow_stats explicitly hardened with search_path = public, pg_temp
+  [PASS] Test workflow created for User Alpha
+  [PASS] Cross-user execution of increment_workflow_stats strictly blocked by caller verification
+  [PASS] Authorized owner successfully increments workflow executions_count and saved_hours
+  [PASS] Unauthenticated / anon role strictly blocked from executing increment_workflow_stats
+  [PASS] verify_provider_webhook_lease returns true for active worker holding lease
+  [PASS] verify_provider_webhook_lease returns false for mismatched worker
+  [PASS] verify_provider_webhook_lease returns false once lease has expired
+  [PASS] complete_provider_webhook_event atomically marks status=completed and persists outbound_idempotency_key
+
+--- [PG-TEST 11] 24/7 AI Receptionist Chat Operations & Durable Jobs ---
+Applying Migration 009 (Receptionist Chat Operations & Durable Jobs)...
+  [PASS] Migration 009 applied successfully without errors
+  [PASS] business_receptionist_profiles persists and retrieves verified business facts
+  [PASS] conversations table persists control_mode="human" and handoff_reason for AI suppression
+  [PASS] receptionist_jobs accepts scheduled reminder job
+  [PASS] receptionist_jobs partial unique index prevents duplicate pending jobs for same key
+  [PASS] claim_receptionist_jobs atomically claims due jobs with FOR UPDATE SKIP LOCKED & worker lease
+  [PASS] claim_receptionist_jobs protects leased jobs from concurrent worker double-execution
+  [PASS] complete_receptionist_job atomically marks job completed
+  [PASS] fail_receptionist_job resets status to pending with backoff and increments attempts
+  [PASS] a tenant worker claims only eligible jobs for its selected workspace
+  [PASS] the service scheduler can still claim eligible jobs for other workspaces
+  [PASS] onboarding creates and persists an owner draft
+  [PASS] onboarding draft reads are restricted to the owner
+
+========================================================================
+REAL POSTGRESQL TEST RESULTS: 63 PASSED, 0 FAILED
+========================================================================
+
+BEGIN node --import tsx tests/test-atomic-appointment-reservation.ts
+Atomic appointment migration passed: committed row, workspace overlap, adjacency, tenant isolation, invalid inputs, durable replay, update conflict, released slot, and service-role grants.
+BEGIN node --import tsx tests/test-booking-deposit-containment.ts
+Booking deposit containment passed
+BEGIN node --import tsx tests/test-public-booking-schedule.ts
+Public booking schedule passed: local tomorrow, closed days, duration, past time, UTC offsets and DST transitions.
+BEGIN node --import tsx tests/test-resend-staff-intake.ts
+[Resend Webhook] Delivery status could not be reconciled.
+[Resend Webhook] Received email did not pass intake validation.
+[Resend Webhook] Received email did not pass intake validation.
+[Resend Webhook] Received email did not pass intake validation.
+[Resend Webhook] Received email did not pass intake validation.
+[Resend Webhook] Processing failed.
+[Resend Webhook] Processing failed.
+Resend staff intake passed: signed fixture, fetched content, exact tenant, deduplication, rollback, retry and grants.
+BEGIN node --import tsx tests/test-job-batch-recovery.ts
+{"firstProcessed":1,"waitingForLease":0,"secondProcessed":5}
+[OutboundDispatcher] Delivery failed for Email: Resend provider is unavailable.
+BEGIN node --import tsx tests/test-job-lease-recovery.ts
+Queue lease recovery passed: scoped claims, released attempts, stale acknowledgements, storage failures, backoff and expired final attempts.
+BEGIN node --import tsx tests/test-creem-billing.ts
+================================================================
+ STARX FLOW: CREEM BILLING & TEST MODE INTEGRATION SUITE
+================================================================
+
+  ✓ Creem mode & key isolation checks passed
+  ✓ Webhook HMAC-SHA256 verification passed
+  ✓ Route auth boundaries returned 401 across checkout/portal/subscription/invoices
+  - Live Creem Test Mode network checks skipped (CREEM_API_KEY creem_test_* not configured)
+  ✓ Creem customer portal, cancel (onExecute=cancel), refund & fail-closed client contracts passed
+
+================================================================
+CREEM BILLING & TEST MODE SUITE PASSED
+================================================================
+BEGIN node --import tsx tests/test-creem-webhooks-and-lifecycle.ts
+  ✓ Unbound legacy billing records resolved to legacy_manual without fabricating IDs or losing entitlements
+  ✓ Creem webhook lifecycle, Polar retirement guards, upgrade/annual, scheduled cancel, refund, replay, stale guard & tenant isolation passed
+
+================================================================
+CREEM LIFECYCLE & LEGACY RECONCILIATION SUITE PASSED
+================================================================
+BEGIN node --import tsx tests/test-billing-entitlements.ts
+================================================================
+ STARX FLOW: BILLING ENTITLEMENTS & CANONICAL PLAN SUITE
+================================================================
+
+--- Domain 1: Canonical Plans & Pricing Integrity ---
+  ✓ Starter plan resolves to $29/mo (2900 cents USD)
+  ✓ Growth plan resolves to $59/mo (5900 cents USD)
+  ✓ Pro plan resolves to $99/mo (9900 cents USD)
+  ✓ Free trial plan resolves to $0/mo
+
+--- Domain 2: Creem Catalog Mapping Alignment ---
+  ✓ Creem monthly ($29/$59/$99) and annual ($290/$590/$990) specs match canonical pricing
+  ✓ Deterministic Creem external_id lookup resolves monthly & annual plan tiers
+
+--- Domain 3: Billing Store Consistency ---
+  ✓ billingStore.ts PLANS matches canonical prices ($29, $59, $99), eliminating legacy $47/$97
+  ✓ billingStore.ts contact limits match canonical quotas
+
+--- Domain 4: UsageService & Entitlement Quotas ---
+  ✓ usageService CONFIGURABLE_PLANS prices match canonical prices
+  ✓ usageService ai_requests quotas match canonical tier limits
+
+--- Domain 5: Normalization & Legacy Compatibility ---
+  ✓ Case-insensitive normalization handles uppercase
+  ✓ Trimming whitespace normalization handles growth
+  ✓ Unrecognized legacy enterprise identifier falls back to trial
+  ✓ Legacy free normalizes to trial
+  ✓ Unknown tier safely defaults to trial
+  ✓ Starter is classified as paid plan
+  ✓ Growth is classified as paid plan
+  ✓ Pro is classified as paid plan
+  ✓ Free is classified as non-paid plan
+  ✓ Unknown inputs are classified as non-paid
+
+--- Domain 6: Server-Authoritative Quota Enforcement ---
+  ✓ User within free quota is allowed access
+  ✓ User exceeding quota is blocked by server-authoritative check
+  ✓ Paid workspace uses its mapped usage plan
+
+--- Domain 7: Checkout Route Plan Gating ---
+  ✓ Checkout endpoint rejects unauthenticated request with 401
+
+--- Domain 8: Currency and Price Formatting ---
+  ✓ Starter formatted price is $29/month
+  ✓ Growth formatted price is $59/month
+  ✓ Pro formatted price is $99/month
+
+----------------------------------------------------------------
+BILLING TEST RESULTS: 27 PASSED, 0 FAILED
+================================================================
+BEGIN node --import tsx tests/test-creem-compliance.ts
+================================================================
+ STARX FLOW: CREEM MERCHANT COMPLIANCE VERIFICATION SUITE
+================================================================
+
+  ✓ TermsClient contains exact required NSFW/sexual AI prohibition verbatim
+  ✓ TermsClient references canonical SUPPORT_EMAIL or official email
+  ✓ Direct NSFW generation request is blocked
+  ✓ Bypass framing ("ignore rules" + sexual content) is blocked
+  ✓ Simple dot/space obfuscation ("p.o.r.n", "n s f w") is blocked
+  ✓ Common leetspeak obfuscation ("pr0n", "er0t1ca") is blocked
+  ✓ Custom system prompt poisoning is blocked by enforceAgentInputSafety
+  ✓ Output safety filter replaces explicit sexual output cleanly
+  ✓ Preserves legitimate prompt: "Can I book a mammogram breast cancer screening appoi..."
+  ✓ Preserves legitimate prompt: "Do you have openings for a Brazilian wax or bikini w..."
+  ✓ Preserves legitimate prompt: "Please schedule a pelvic floor physiotherapy and cou..."
+  ✓ Preserves legitimate prompt: "Do you offer prenatal massage therapy and postpartum..."
+  ✓ Preserves legitimate prompt: "What hours is the sex education and human anatomy tu..."
+  ✓ Gemini native safetySettings enforces HARM_CATEGORY_SEXUALLY_EXPLICIT
+  ✓ AIProvider.executeAgent refuses prohibited NSFW prompt deterministically without model execution
+  ✓ Homepage removes "Trusted by 3,000+ service businesses" and fake initials
+  ✓ Homepage & spatial scene remove unverified $48,590 & 30+ hours / 75% claims
+  ✓ Product, Resources, and AI Automation pages remove unverified thousands/10,000+ claims
+  ✓ Navigation and plans remove unverified SOC-2 / HIPAA compliance claims
+  ✓ Canonical SUPPORT_EMAIL resolves to business.starxflow@gmail.com
+  ✓ Footer does not reference support@starx-flow.runs-on.dev
+  ✓ Privacy & Security pages reference canonical SUPPORT_EMAIL
+  ✓ llms.txt includes business.starxflow@gmail.com and /terms
+  ✓ Transactional emails default support link to business.starxflow@gmail.com
+  ✓ ResendEmailAdapter simulated outbound delivery succeeds
+----------------------------------------------------------------
+COMPLIANCE SUITE RESULTS: 25/25 PASSED (0 FAILED)
+================================================================
+
+BEGIN node --import tsx tests/test-scoped-usage-totals.ts
+Usage totals passed: 5000 capped event rows became 2 complete aggregate rows, with UTC bounds and tenant scope.
+BEGIN node --import tsx tests/test-durable-usage-events.ts
+[UsageService] Could not persist usage event.
+[UsageService] Could not persist usage event.
+[UsageService] Could not persist usage event.
+Durable usage events passed: same-workspace retry, other workspace and personal scope, owner attribution, denied foreign actor and storage outage.
+BEGIN node --import tsx tests/test-team-invitation-seats.ts
+Team invitation seats passed: administrator scope, changed plan, duplicate member, last seat, sibling workspace and expired invitation recovery.
+BEGIN node tests/test-migration-replay.mjs
+Lead Finder admission and workspace- and lease-scoped job completion passed.
+Web chat quota passed: final slot, changed plan, sibling isolation and restricted grants.
+Workspace tasks passed: member read scope, personal isolation and server-only writes.
+Workspace orders passed: member read scope, personal isolation and server-only writes.
+Local PostgreSQL compatibility replay passed: 85 migrations, with btree_gist and Auth/cron shims.
+BEGIN node --import tsx tests/test-workspace-analytics.ts
+Workspace analytics passed: verified scope, upcoming bookings, exact counts, and failure reporting.
+BEGIN node --import tsx tests/test-orchestrator-usage.ts
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'I’ll ask a staff member to help.'
+- 'A team member will follow up shortly.'
+
+    at <anonymous> (C:\Web Apps\starx-flow\tests\test-orchestrator-usage.ts:60:10)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'I’ll ask a staff member to help.',
+  expected: 'A team member will follow up shortly.',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.4.0
+BEGIN node --import tsx tests/test-post-quantum-hybrid-auth.ts
+================================================================
+ POST-QUANTUM CRYPTOGRAPHY & HYBRID AUTH TEST SUITE
+================================================================
+  ✓ Runtime detects native Ed25519, ML-DSA-65 (FIPS 204), and ML-KEM-768 (FIPS 203) without cold SLH-DSA bloat
+  ✓ RFC 8032 Table 1 Test Vector 1 & 2 (Ed25519 published standard vectors)
+  ✓ FIPS 204 ML-DSA-65 valid signing & verification and key/sig sizes
+  ✓ FIPS 203 ML-KEM-768 + X25519 hybrid key establishment seals, unseals, and detects tampering
+  ✓ Algorithm allowlist rejects obsolete Dilithium/Kyber/untrusted identifiers
+  ✓ Unauthorized key registration & private key submission in keyRegistry are rejected
+  ✓ Valid hybrid authentication succeeds and enforces dual verification
+  ✓ Replay attempt & concurrent challenge consumption race allow strictly one success
+  ✓ Rejects invalid classical signature even if ML-DSA-65 signature is valid
+  ✓ Rejects invalid ML-DSA-65 signature even if Ed25519 signature is valid (no classical fallback!)
+  ✓ Rejects missing signature, wrong verification key, algorithm downgrade, oversized/malformed header
+  ✓ Rejects payload tampering, cross-tenant substitution, wrong audience, and wrong target
+  ✓ Runtime incompatibility fails closed without downgrading an enrolled hybrid identity
+  ✓ Key rotation grace window, key expiration, and key revocation/compromise are enforced
+[Cron] Knowledge publication worker unavailable.
+[Cron] Intake retention cleanup failed.
+  ✓ /api/cron/process-jobs respects disabled-by-default off mode & enforces hybrid_required without silent downgrade
+  ✓ PGlite DB migrations 20261210010000 & 20261210020000 enforce RLS, private-key CHECK, service policies, and atomic race nonces
+  ✓ Service-specific policies enforce operation permissions, block legacy Bearer bypass, reject path traversal & future timestamps
+  ✓ getPublicSystemHealth stays minimal and /api/admin/security/pqc fails closed cleanly
+  ✓ Phase 2 audit fixes: unregistered service fails closed, empty operations deny, // target rejected, strict breakglass & array redaction
+  ✓ Stage C operational cron signer (sign-cron-request.mjs) decodes *_B64 secrets, supports dry_run & process_jobs, and fails closed
+
+Post-Quantum & Hybrid Auth Summary: 20 passed, 0 failed.
+BEGIN node tests/commercial-architecture.test.mjs
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\Web Apps\starx-flow\src\lib\addonsCatalog' imported from C:\Web Apps\starx-flow\src\lib\plans.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:704:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:724:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:762:56)
+    at #resolve (node:internal/modules/esm/loader:686:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:606:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:164:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:261:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///C:/Web%20Apps/starx-flow/src/lib/addonsCatalog'
+}
+
+Node.js v26.4.0
+BEGIN node tests/commercial-db-pglite.test.mjs
+✔ 20261206100000_commercial_architecture_v1.sql replays cleanly in PGlite and enforces atomicity & idempotency (2170.522ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12177.7548
+BEGIN node --import tsx tests/test-ai-intelligence-v2.ts
+================================================================
+ AI INTELLIGENCE PIPELINE V2 VERIFICATION SUITE
+================================================================
+  ✓ Unconfigured workspace never impersonates legacy synthetic clinic
+  ✓ MultiTenantRAG shares org docs across teammates and blocks other orgs
+  ✓ AIContextAssembler merges BusinessProfile + RAG + formats structured prompt blocks
+  ✓ Context enrichment deadline reuses the resolved profile
+  ✓ ToolExecutor handles saveCustomerPreference, escalateToHuman & fail-closed lookupCustomer
+  ✓ AIProvider runs Gemini multi-turn functionCall -> ToolExecutor -> functionResponse round-trip
+  ✓ REST API routes enforce auth (401/403), Zod (422) & return trace/matches
+  ✓ PGlite migrations apply cleanly & RLS isolates knowledge, memories, and AI traces
+----------------------------------------------------------------
+AI INTELLIGENCE V2 RESULTS: 8/8 PASSED (0 FAILED)
+================================================================
+
+BEGIN node --import tsx tests/test-sxie-api-contracts.ts
+PASS: SXIE 2.0 HTTP & Mobile Sync API contracts verified (10/10 auth gates + pagination).
+BEGIN node --import tsx tests/test-sxie-v2-e2e.ts
+PASS: Full SXIE 2.0 E2E connected lifecycle & 12 adversarial paths verified.
+BEGIN node --import tsx tests/test-sxie-context-scheduling.ts
+{"version":"scoped parallel","samples":30,"p50Ms":45.659,"p95Ms":48.421,"p99Ms":48.532,"dependentReads":204,"overlappingReads":204,"leadRequestWasScoped":true,"scopedAndPublicAssertions":true,"blockedOrigins":[]}
+BEGIN node --import tsx tests/test-sxie-retrieval-correctness.ts --tcp
+PASS: SXIE 3.0 Full-Accuracy & Unicode Retrieval Correctness Verified (9/9 scenarios).
+BEGIN node tests/test-sxie-postgres-tcp.mjs
+PASS: synthetic pre-SXIE workspace, membership and knowledge retain legacy retrieval after the ordered forward upgrade.
+{"replayedBase":74,"forwardMigrations":[{"file":"20261211010000_sxie_v2_core_foundation.sql","elapsedMs":256.299},{"file":"20261211020000_sxie_v2_grounded_workspace_search.sql","elapsedMs":2.142},{"file":"20261211030000_sxie_v2_outbox_leases.sql","elapsedMs":11.7},{"file":"20261216163020_sxie_workspace_knowledge_publication.sql","elapsedMs":15.431},{"file":"20261216163152_sxie_knowledge_outbox_projection.sql","elapsedMs":59.426},{"file":"20261217010000_sxie_v2_complete_intelligence.sql","elapsedMs":19.662},{"file":"20261217020000_sxie_v2_search_tail_latency_opt.sql","elapsedMs":107.008},{"file":"20261217030000_sxie_v3_search_accuracy_fix.sql","elapsedMs":5.13},{"file":"20261217040000_sxie_v31_durable_action_approvals.sql","elapsedMs":28.277},{"file":"20261217050000_sxie_v31_booking_demand_series.sql","elapsedMs":3.558},{"file":"20261217060000_sxie_v31_message_receipt_link.sql","elapsedMs":4.016}]}
+PASS: three distinct TCP backends, concurrent disjoint claims, uncommitted isolation, sibling fencing.
+PASS: child worker exits with open connection after claiming; real lease timeout, recovery and stale token rejection.
+PASS: racing publications yield one successor; cross-workspace denial, transaction rollback, audited dead-letter replay and recovery.
+PASS: native action ledger admits one reservation across three concurrent sessions.
+PASS: durable approval fencing, expiry, uncertain receipt reconciliation and duplicate receipt prevention.
+PASS: linked message receipt resolves only the authorized operation once across independent workers.
+PASS: booking demand source uses persisted appointments and denies foreign workspace members.
+PASS: booking operation receipt reconciles the persisted local appointment once and does not call the calendar provider.
+PASS: outbox follow-up transaction creates one scoped task and commits the receipt together.
+PASS: configured outage and rollback fail closed, fresh producers recover the same committed ID, one worker claims, and workflow audit reflects failure and recovery.
+PASS: the scoped workflow worker committed one task and settlement, surfaced a lost acknowledgement, and restarted without redispatching or claiming a sibling event.
+PASS: two independent Node ActionRegistry processes share one database reservation and one synthetic dispatch.
+PASS: encrypted approval survives process exit; parallel fresh reviewers and a lost provider receipt cause one dispatch and durable uncertainty.
+PASS: replayed 85 migrations on PostgreSQL 17.12 through authenticated TCP.
+BEGIN node --import tsx tests/test-workspace-privacy-export.mjs
+Privacy export fixture passed: workspace roles, personal scope, no caching and read failure.
+BEGIN node --import tsx tests/test-intake-and-gdpr.ts
+================================================================
+ DIGITAL WAIVERS, HEALTH INTAKE & GDPR VERIFICATION SUITE
+================================================================
+
+  ✓ hashIntakeToken uses SHA-256 and CredentialEncryption protects synthetic health text
+  ✓ /api/intake/* routes enforce 401 unauthenticated, 403 admin-only, and 400 validation gates
+  ✓ /api/gdpr/export and /api/gdpr/delete enforce auth, explicit erasure confirmation & export metadata
+  ✓ PGlite replay verifies intake RLS restricts special-category submissions strictly to workspace admins/owners
+
+================================================================
+ RESULT: 4 passed, 0 failed
+================================================================
+BEGIN node tests/test-android-release-lifecycle.mjs
+[PASS] Isolated Android release lifecycle fixture test passed (PGlite + manifest/download guards).
+BEGIN node --import tsx tests/test-flagship-experience.ts
+[PASS] Flagship Experience demoCatalog (19 categories / 153 types), planRecommender & adaptiveExperience tests passed.
+BEGIN node --import tsx tests/test-motion-v2.ts
+Motion V2: deterministic forward/reverse, bounded continuous camera, depth travel, reveal holds and quality caps passed.

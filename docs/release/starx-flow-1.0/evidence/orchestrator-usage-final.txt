@@ -1,0 +1,1 @@
+Guest chat and AI usage share a workspace ledger; exhausted AI quota hands off without provider execution.

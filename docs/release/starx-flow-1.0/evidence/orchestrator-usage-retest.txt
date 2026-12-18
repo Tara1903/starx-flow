@@ -1,0 +1,21 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'Our team is reviewing your message and will follow up shortly.'
+- 'A team member will follow up shortly.'
+
+    at <anonymous> (C:\Web Apps\starx-flow\tests\test-orchestrator-usage.ts:65:10)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'Our team is reviewing your message and will follow up shortly.',
+  expected: 'A team member will follow up shortly.',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.4.0

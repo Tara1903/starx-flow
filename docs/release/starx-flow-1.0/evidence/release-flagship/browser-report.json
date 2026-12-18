@@ -1,0 +1,46 @@
+{
+  "origin": "http://127.0.0.1:3243",
+  "buildId": "7Z3Bk-oA57U08PP00Gv_O",
+  "input": "Chromium desktop and touch emulation; synthetic browser profile",
+  "screenshots": [],
+  "viewports": [
+    {
+      "device": "desktop",
+      "width": 1440,
+      "height": 900,
+      "mode": "interactive",
+      "errors": []
+    },
+    {
+      "device": "mobile",
+      "width": 390,
+      "height": 844,
+      "mode": "interactive",
+      "errors": []
+    },
+    {
+      "width": 360,
+      "height": 800,
+      "mode": "reduced motion",
+      "errors": []
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "mode": "reduced motion",
+      "errors": []
+    }
+  ],
+  "routes": [],
+  "interactions": [
+    "desktop: neural details opened and returned (StarX Intelligence Core)",
+    "desktop: fibres inspector and Command Centre calendar",
+    "desktop: shared business, pending channel, knowledge, takeover, automation and task",
+    "desktop: industry playback, Android inspection, provider, security and plan controls",
+    "Touch viewport chapter navigation and Liquid Glass dock open and dismiss",
+    "mobile: neural details opened and returned (StarX Intelligence Core)",
+    "mobile: fibres inspector and Command Centre calendar",
+    "mobile: shared business, pending channel, knowledge, takeover, automation and task",
+    "mobile: industry playback, Android inspection, provider, security and plan controls"
+  ]
+}
