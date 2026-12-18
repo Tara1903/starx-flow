@@ -37,7 +37,6 @@ import {
 import { cn } from "../../lib/utils";
 
 export function WorkflowsSection() {
-  const legacyWorkflows = useAuthStore((s) => s.workflows) || [];
   const logs = useAuthStore((s) => s.logs) || [];
   const clearLogs = useAuthStore((s) => s.clearLogs);
   const setActiveSection = useDashboardStore((s) => s.setActiveSection);
@@ -62,7 +61,7 @@ export function WorkflowsSection() {
     void fetchTemplates();
   }, [fetchWorkflows, fetchTemplates]);
 
-  const workflows = wsWorkflows.length > 0 || !loading ? wsWorkflows : legacyWorkflows;
+  const workflows = wsWorkflows;
 
   const [wizardOpen, setWizardOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -91,9 +90,9 @@ export function WorkflowsSection() {
   const workflowLimit = snapshot?.entitlements?.limits?.active_workflows ?? Number.MAX_SAFE_INTEGER;
   const activeLimitReached = liveCount >= workflowLimit;
 
-  const handleToggleWorkflow = async (id: string, currentlyActive: boolean) => {
+  const handleToggleWorkflow = async (id: string, currentlyActive: boolean, editVersion: number) => {
     setActionBanner(null);
-    const res = await updateWorkflow(id, { isActive: !currentlyActive });
+    const res = await updateWorkflow(id, { isActive: !currentlyActive }, editVersion);
     if (!res.ok) {
       setActionBanner({ err: true, text: res.error || "Could not toggle workflow status." });
     }
@@ -311,7 +310,7 @@ export function WorkflowsSection() {
             <WorkflowCard
               key={wf.id}
               workflow={wf}
-              onToggle={() => void handleToggleWorkflow(wf.id, wf.isActive)}
+              onToggle={() => void handleToggleWorkflow(wf.id, wf.isActive, wf.editVersion)}
               onConfigure={() => {
                 useAuthStore.setState({ selectedWorkflowId: wf.id });
                 setActiveSection("workflow_editor");

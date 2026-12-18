@@ -106,10 +106,16 @@ export async function exerciseModules({run,page,context,base,nav,visit,button}) 
     try {
       await visit('/dashboard?section=workflows');
       const expectedVersion = first.edit_version + 1;
-      await page.getByRole('switch',{name:/^(Activate|Deactivate) workflow$/}).first().click();
+      const card = page.getByRole('heading',{name:first.name,exact:true}).locator('xpath=ancestor::div[.//button[normalize-space(.)="Configure"]][1]');
+      const [updated] = await Promise.all([
+        page.waitForResponse(res => new URL(res.url()).pathname === '/api/workflows/'+first.id && res.request().method() === 'PATCH'),
+        card.getByRole('switch',{name:/^(Activate|Deactivate) workflow$/}).click(),
+      ]);
+      assert.equal(updated.status(),200);
+      assert.equal(updated.request().postDataJSON().expectedVersion,expectedVersion-1);
       for(let i=0;i<60 && first.edit_version<expectedVersion;i++) await new Promise(r=>setTimeout(r,50));
       assert.equal(first.edit_version,expectedVersion);
-      await page.getByRole('button',{name:'Configure',exact:true}).first().click();
+      await card.getByRole('button',{name:'Configure',exact:true}).click();
       const input=page.getByPlaceholder('e.g. Off-Hours SMS Triage');
       await input.waitFor();
       await input.fill('Toggled and Edited');

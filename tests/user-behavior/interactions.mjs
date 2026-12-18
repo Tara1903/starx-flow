@@ -40,6 +40,7 @@ async function run(name, fn) {
   catch(e) { rows.push({name,pass:false,error:String(e.message).slice(0,800)}); }
   console.log(rows.at(-1).pass?'PASS':'FAIL',name,rows.at(-1).error ?? '');
   await writeFile(output+'/interactions.json',JSON.stringify(rows,null,2));
+  return rows.at(-1).pass;
 }
 const fillDemo = async () => {
   await page.locator('[name=fullName]').fill('QA 👩🏽‍💻 Singh');
@@ -114,9 +115,15 @@ try {
     const text = await page.locator('[aria-label="Dashboard workspace"]').innerText(); return text.slice(0,100);
   });
   await run('inbox unread badge reflects persisted unread conversation count',async()=>{
-    const text=await page.locator('[data-nav-item]').filter({hasText:/^Unified Inbox/}).innerText();
-    const expected = (tables.get('conversations') ?? []).filter(row => row.organization_id === personalWorkspace.id && Number(row.unread_count) > 0).length;
-    assert.equal(Number(text.match(/\d+/)?.[0] ?? 0), expected);
+    const badge = page.locator('[data-nav-item]').filter({hasText:/^Unified Inbox/});
+    let actual, expected;
+    for (let attempt=0;attempt<100;attempt++) {
+      expected = (tables.get('conversations') ?? []).filter(row => row.organization_id === personalWorkspace.id && Number(row.unread_count) > 0).length;
+      actual = Number((await badge.innerText()).match(/\d+/)?.[0] ?? 0);
+      if (actual === expected) break;
+      await sleep(100);
+    }
+    assert.equal(actual, expected);
   });
   await run('whitespace workflow name cannot advance',async()=>{
     await startWizard();await page.getByPlaceholder('E.g. Weekend Promotion Bot').fill('   ');
@@ -191,11 +198,23 @@ try {
   await run('dashboard Back returns to previous module',async()=>{
     await nav('Calendar');await nav('Workflows');await page.goBack({waitUntil:'domcontentloaded'});await page.getByRole('heading',{name:'Bookings',exact:true}).waitFor();
   });
-  await run('offline and reconnect indicator',async()=>{
+  const recovered = await run('offline and reconnect indicator',async()=>{
     await visit('/dashboard');await button('Build Flow').waitFor();await context.setOffline(true);
     try {await page.getByRole('alert').filter({hasText:/offline/i}).waitFor();} finally {await context.setOffline(false);}
     await page.getByRole('alert').filter({hasText:/offline/i}).waitFor({state:'hidden'});
+    const workspace = page.getByRole('region', {name:'Dashboard workspace'});
+    const verificationError = page.getByRole('heading', {name:'Workspace check failed'});
+    try {
+      await workspace.or(verificationError).waitFor({timeout:20000});
+      if (await verificationError.isVisible()) await button('Try again').click();
+      await workspace.waitFor({timeout:20000});
+      assert.equal(new URL(page.url()).pathname,'/dashboard');
+    } catch(error) {
+      const state = await page.evaluate(() => {const auth=window.__starx_auth_store?.getState();return {path:location.pathname,loggedIn:auth?.isLoggedIn,loading:auth?.isLoading,onboardingComplete:auth?.user?.onboardingComplete,heading:document.querySelector('h1,h2')?.textContent};});
+      throw Error('Workspace did not resume after reconnect: '+JSON.stringify(state),{cause:error});
+    }
   });
+  if (!recovered) await visit('/dashboard');
   await exerciseModules({run,page,context,base,nav,visit,button});
   await run('independent admin sections on disposable admin session',async()=>{
     await visit('/admin');await page.locator('button[data-nav-item]').first().waitFor();
