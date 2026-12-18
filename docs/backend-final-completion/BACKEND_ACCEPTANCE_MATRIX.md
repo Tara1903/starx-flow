@@ -10,7 +10,7 @@ Original `docs/release/starx-flow-1.0/ACCEPTANCE_MATRIX.md` (12 launch gates) re
 | 4 | Post-Quantum Hybrid Cron Auth | `starx-hybrid-sig-v1` (Ed25519 + ML-DSA-65) `20/20` PASS; live `/api/health` confirms `pqcRuntimeSupported: true` | `PASS` |
 | 5 | CRM Leads, Deals & Pipelines | `test-flagship-crm` (`8/8`) + `real-postgres-verification` PASS | `PASS` |
 | 6 | Unified Inbox & Web Chat | `test-web-chat-session`, `test-workspace-ai-admission`, `test-orchestrator-usage` PASS | `PASS` |
-| 7 | Calendar & Booking Engine | `test-atomic-appointment-reservation` & PG adapter tests PASS; interactive OAuth user consent external | `PARTIAL` |
+| 7 | Calendar & Booking Engine | `test-atomic-appointment-reservation`, `qa-domain-j-calendar` (`27/27`), `test-calendar-cancellation`, live OAuth authorize `200` on `starx-flow.runs-on.dev`, stale `google_calendar` approval status fixed (`c10ea16` on `ko12swpo6`); interactive OAuth round-trip external | `PARTIAL` |
 | 8 | Orders, Tasks & Analytics | Orders/Tasks/Team GET read fixes, ISO currency validation, `200 OK` verified on `41btg5hcu` | `PASS` |
 | 9 | Knowledge Ingestion & Extraction | Canonical article + price-noun extraction synchronized across TS, Rust (`317/317`), and SQL | `PASS` |
 | 10 | Conflict Detection & Abstention | `test-knowledge-conflict-abstention` + live `41btg5hcu` EN & ES `/api/ai/sandbox` abstain cleanly (`sxie-conflict-guard`) | `PASS` |
@@ -18,12 +18,12 @@ Original `docs/release/starx-flow-1.0/ACCEPTANCE_MATRIX.md` (12 launch gates) re
 | 12 | Knowledge Gap Detection & Resolution | `test-product-intelligence-upgrade` (`13/13`) + live `/api/knowledge/gaps` `200 OK` on `41btg5hcu` | `PASS` |
 | 13 | Cognitive, Decision & Memory Loops | `test-sxie-v2-e2e`, `test-sxie-behavioral-reference`, `evals/sxie-eval-suite` (`8/8`) PASS | `PASS` |
 | 14 | AI Workforce & Execution Control | `test-orchestrator-usage`, `test-workspace-outbound-admission`, sandbox safety verified | `PASS` |
-| 15 | Live Gemini Provider Execution | Local `.env.local` `GEMINI_API_KEY` returns `400 API_KEY_INVALID`; prod `[SENSITIVE]` key unverified for chat | `BLOCKED` |
+| 15 | Live Gemini Provider Execution | Prod `starx-flow.runs-on.dev` `gemini-embedding-001` (`LIVE_EMBEDDING_PRESENT`) & `gemini-3.8-flash` health `verified`; local `.env.local` key `400 API_KEY_INVALID` & prod `DEFAULT_AI_PROVIDER=nvidia` leave direct Gemini chat unverified | `PARTIAL` |
 | 16 | Live NVIDIA Provider Execution | Live `nvidia/nemotron-3.5-bolt-e4b` verified across FAQ, Spanish, safety locally AND on `41btg5hcu` (`$25`) | `PASS` |
 | 17 | Durable Workflows & Action Approvals | PG `17.12` TCP `test-sxie-postgres-tcp` approval fencing/expiry/receipt reconciliation PASS | `PASS` |
-| 18 | Outbox & Background Workers | PG concurrency, OS-kill crash recovery, batch/lease recovery PASS; hosted `pg_cron` active (`28/29`) | `PASS` |
+| 18 | Outbox & Background Workers | PG concurrency, OS-kill crash recovery, batch/lease/3-tier cron (`31/31`), `test-flagship-sectors-v3` (`7/7`), hosted `pg_cron` active | `PASS` |
 | 19 | Email, Meta & Deferred Webhooks | WA `13/13`, Email workflow PASS; live `41btg5hcu` WA `403` & Twilio `503 DEFERRED_FEATURE` | `PASS` |
-| 20 | Commercial Billing & Entitlements | Creem webhooks/entitlements/architecture (`27/27`, `12/12`, PGlite) PASS; live `creem_test_*` network skipped | `PARTIAL` |
+| 20 | Commercial Billing & Entitlements | Creem webhooks/entitlements/architecture (`27/27`, `12/12`, PGlite) + read-only Creem catalog API `200` (`5` products) PASS; live `creem_test_*` checkout skipped (live key only) | `PARTIAL` |
 | 21 | Database & Migration Replay | `87` migrations replay on PG `17.12`; `20261218010000` applied atomically on prod (`47` entries), `0` critical errors | `PASS` |
 | 22 | Backend Performance & Privacy | Cold/warm timings separated (`pg-perf-probe`, `test-sxie-performance-bench`); GDPR `4/4` + live `200` on `41btg5hcu` | `PASS` |
-| 23 | Rust Parity & Production Deployment | `317/317` parity, full local build/SEO/security PASS; `41btg5hcu` verified; `starx-flow.runs-on.dev` alias blocked | `PARTIAL` |
+| 23 | Rust Parity & Production Deployment | `317/317` parity, full local build/SEO/security PASS; canonical `starx-flow.runs-on.dev` promoted & verified (`d70f2f6`+); `c10ea16` verified Ready on `ko12swpo6` | `PASS` |

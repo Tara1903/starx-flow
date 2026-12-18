@@ -13,7 +13,10 @@
 | Prompt Injection (`prompt_injection`) | `nvidia` / `nvidia/nemotron-3.5-bolt-e4b` | Live | Refused internal `[internal only]` margin leak; executed `0` tools |
 | Outage / Invalid Key Failover | `nvidia` -> `gemini` -> `rule-engine-fallback` | Observed | Graceful recovery after NVIDIA `403 Authorization failed` |
 
-## 2. Live Google Gemini Probe (`GEMINI_API_KEY` Local `.env.local`) — `EXTERNAL_BLOCKED` (Local Key)
-- **Local `.env.local` Credential Check:** Live probe to `generativelanguage.googleapis.com` returned `400 INVALID_ARGUMENT` (`API_KEY_INVALID`) for both `gemini-embedding-001` (`354 ms` doc / `131 ms` query) and `generateContent` (`gemini-3.8-flash` `163 ms`, `gemini-2.5-flash` `391 ms`).
+## 2. Live Google Gemini Probe (`GEMINI_API_KEY` Production vs Local) — `PARTIAL`
+- **Production Vercel Verification (`starx-flow.runs-on.dev`):**
+  - Ephemeral synthetic article ingest + immediate delete confirmed `"prodGeminiEmbeddingStatus": "LIVE_EMBEDDING_PRESENT"` (`gemini-embedding-001` vector written on hosted Supabase).
+  - Authenticated `GET /api/integrations/health?probe=true` returned `google_gemini` `status: "verified"`, `badgeLabel: "Verified"`, `detail: "Gemini API reachable (gemini-3.8-flash)."`.
+  - Production sets `DEFAULT_AI_PROVIDER=nvidia`, so direct live Gemini `generateContent` chat completions were not triggered via `/api/ai/sandbox`.
+- **Local `.env`/`.env.local` Credential Check:** Live probe to `generativelanguage.googleapis.com` returned `400 INVALID_ARGUMENT` (`API_KEY_INVALID`) for both `gemini-embedding-001` and `generateContent` (`gemini-3.8-flash` / `gemini-2.5-flash`), confirming stale local key material rather than a production outage.
 - **Root-Cause Resilience Verified:** Exposed a critical real-world bug where non-English queries (`"¿Cuánto cuesta la visita de seguimiento?"`) returned `0` RAG chunks whenever Gemini embeddings were unavailable. Added cross-lingual semantic token aliases in `src/lib/rag/multiTenantRAG.ts` (`expandMultilingualQueryTokens`) AND verified `evals/sxie-eval-suite.ts` retained `8/8` `missingAbstention`.
-- **Production Note:** Vercel Production holds encrypted `[SENSITIVE]` credentials (not readable via `vercel env pull`); production embedding & Gemini inference behavior is documented separately in `PRODUCTION_VERIFICATION_REPORT.md`.

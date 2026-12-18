@@ -3,19 +3,27 @@
 - **Git Commits Verified:**
   - `af58173`: Phase 0 backend completion docs
   - `d92679e`: Backend fixes, `factExtractor.ts` / `knowledge.rs` canonicalization, forward migration `20261218010000`, API fixes, `test-knowledge-conflict-abstention.ts`, `LIVE_AI_EVALUATION_REPORT.md`, `BACKEND_PERFORMANCE_REPORT.md`
-  - `d70f2f6`: Shared cross-lingual query expansion (`expandMultilingualQueryTokens`) across `MultiTenantRAG` and `KnowledgeConflictDetector` (pushed to `origin/feat/backend-final-completion` & `origin/main`)
-- **Final Local Gate Results (Post-`d70f2f6`):**
+  - `d70f2f6`: Shared cross-lingual query expansion (`expandMultilingualQueryTokens`) across `MultiTenantRAG` and `KnowledgeConflictDetector` (promoted to `https://starx-flow.runs-on.dev/`)
+  - `624dc8c`: Final verification docs and `execution-state.json` checkpoint
+  - `c10ea16`: Google Calendar `disconnected` health status alignment (`calendar.events` approved), `POST /api/jobs/run` non-UUID synthetic test guard, and 3-tier cron test reconciliation (`dpl_AMarxosz1JjK2Rcj7MXFTLrrsoVS` / `ko12swpo6`)
+- **Final Local Gate & Acceptance Suites Re-Run (Post-`c10ea16`):**
   - `npm run lint`: `tsc --noEmit` + `473` UI files, `0` violations
+  - `npm run scan:secrets`: `2,005` files checked, `0` secrets
   - `npm run test:security`: `40 passed, 0 failed`
   - `npm run test:integrity`: `10 passed, 0 failed`
-  - `npx tsx tests/test-knowledge-conflict-abstention.ts`: PASS (EN & ES conflict guard)
-  - `npx tsx tests/evals/sxie-eval-suite.ts`: `8/8` PASS (`avgSyntheticBudgetedTokens: 269`)
   - `npm run build` & `npm run test:seo:build`: PASS (`28/28` SEO + `830` source / `408` built artifacts audited, `0` violations)
-- **Full Subsystem Suites (Verified Prior to `d70f2f6` No-Schema Refactor):**
-  - `cargo test` (`2/2` PASS) + WSL `tests/test-sxie-native-parity.ts` (`317/317`, `0` mismatches on Node `v24.14.0`, Linux x64 `.node` `3cd1ed9fa...`)
-  - `tests/test-migration-replay.mjs` (`87` migrations PASS), `tests/test-database-security-remediation.ts` (`10/10`), `tests/test-sxie-postgres-tcp.mjs` (13 forward migrations + concurrency/fencing PASS), `tests/real-postgres-verification.ts` (`63/63`), `tests/test-sxie-concurrency.ts`, `tests/test-sxie-crash-recovery.ts`
-  - `tests/test-post-quantum-hybrid-auth.ts` (`20/20`), `tests/test-billing-entitlements.ts` (`27/27`), `tests/commercial-architecture.test.mjs` (`12/12`), `tests/commercial-db-pglite.test.mjs`, `tests/test-flagship-crm.ts` (`8/8`), `tests/test-whatsapp-webhook-security.ts` (`13/13`), `tests/test-intake-and-gdpr.ts` (`4/4`)
-  - `tests/pg-cron-scheduler-verification.ts` (`28/29`; `vercel.json` retains Hobby fallback schedule while `pg_cron` active in hosted diagnostics)
-- **Production Database & Vercel Candidate (`dpl_B4DoJiPcTQCcsrwJ83ijxeKLSzYo` / `41btg5hcu`):**
-  - Applied `20261218010000` atomically (`47` remote ledger entries); open conflicts upgraded (`3 high / 0 medium`); Advisor `0` critical errors.
-  - Verified synthetic production endpoints cleanly via `vercel curl` (`PRODUCTION_VERIFICATION_REPORT.md`).
+  - `npx tsx tests/pg-cron-scheduler-verification.ts`: `31 passed, 0 failed` (hosted `pg_cron`, `pg_net`, `supabase_vault` active)
+  - `npx tsx tests/cron-scheduler-remediation.ts`: `55 passed, 0 failed`
+  - `npx tsx tests/test-flagship-sectors-v3.ts`: `7 passed, 0 failed`
+  - `npx tsx tests/test-product-intelligence-upgrade.ts`: `13 passed, 0 failed`
+  - `npx tsx tests/test-flagship-crm.ts`: `8 passed, 0 failed`
+  - `npx tsx tests/qa-domain-j-calendar.ts`: `27 passed, 0 failed`, plus `tests/test-calendar-cancellation.ts` PASS
+  - `npx tsx tests/test-knowledge-conflict-abstention.ts` PASS, `tests/evals/sxie-eval-suite.ts` `8/8` PASS, `tests/test-sxie-retrieval-correctness.ts` `9/9` PASS, `tests/test-sxie-v2-e2e.ts` PASS, `tests/test-sxie-behavioral-reference.ts` PASS
+  - `tests/test-post-quantum-hybrid-auth.ts`: `20 passed, 0 failed`
+  - `tests/test-creem-billing.ts` *(offline HMAC/lifecycle PASS; live `creem_test_*` skipped)*, `tests/test-billing-entitlements.ts` (`27/27`), `tests/commercial-architecture.test.mjs` (`12/12`), `tests/commercial-db-pglite.test.mjs`, `tests/test-whatsapp-webhook-security.ts` (`13/13`), `tests/test-intake-and-gdpr.ts` (`4/4`), `tests/test-web-chat-session.ts`, `tests/test-atomic-appointment-reservation.ts`, `tests/test-real-data-integrity.ts` (`10/10`)
+- **Prior `d70f2f6`/`d92679e` Subsystem Suites *(unchanged Rust/PG schema surface)*:**
+  - `cargo test` (`2/2` PASS) + WSL `tests/test-sxie-native-parity.ts` (`317/317`, `0` mismatches)
+  - `tests/test-migration-replay.mjs` (`87` migrations PASS), `tests/test-database-security-remediation.ts` (`10/10`), `tests/test-sxie-postgres-tcp.mjs`, `tests/real-postgres-verification.ts` (`63/63`), `tests/test-sxie-concurrency.ts`, `tests/test-sxie-crash-recovery.ts`, `tests/test-sxie-performance-bench.ts`
+- **Production Database, Canonical `starx-flow.runs-on.dev`, & `c10ea16` Candidate (`ko12swpo6`):**
+  - Applied `20261218010000` atomically (`47` remote ledger entries); open conflicts (`3 high / 0 medium`); Advisor `0` critical errors; `connected_accounts` preserves owner's `google_calendar` connection (`1` row, `connected`).
+  - Verified canonical `https://starx-flow.runs-on.dev/` directly (`/api/health` 200, `/api/email/preview` 401, cross-tenant 403, EN & ES `/api/ai/sandbox` `sxie-conflict-guard`, live NVIDIA `$25`, live Gemini embedding + `gemini-3.8-flash` health `verified`, OAuth authorize endpoints `200`), Creem read-only catalog `GET /v1/products/search` (`200`, `5` items), and `ko12swpo6` (`c10ea16`) `google_calendar: "disconnected"` (`pendingApproval: 3`).
