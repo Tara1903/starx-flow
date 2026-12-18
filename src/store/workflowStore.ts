@@ -66,7 +66,8 @@ interface WorkflowStoreState {
       customPrompt: string;
       isActive: boolean;
       config: Record<string, any>;
-    }>
+    }>,
+    expectedVersion?: number
   ) => Promise<{ ok: boolean; workflow?: WorkspaceWorkflowRecord; error?: string }>;
   deleteWorkflow: (id: string) => Promise<{ ok: boolean; error?: string }>;
   dryRunTemplate: (params: {
@@ -142,10 +143,14 @@ export const useWorkflowStore = create<WorkflowStoreState>((set, get) => ({
     return { ok: true, workflow: res.data.workflow };
   },
 
-  updateWorkflow: async (id, updates) => {
+  updateWorkflow: async (id, updates, expectedVersion) => {
+    const revision = expectedVersion ?? get().workflows.find((workflow) => workflow.id === id)?.editVersion;
+    if (revision === undefined) {
+      return { ok: false, error: 'Reopen the workflow before saving to load its current version.' };
+    }
     const res = await crmFetch<{ success: boolean; workflow?: WorkspaceWorkflowRecord }>(
       `/api/workflows/${encodeURIComponent(id)}`,
-      { method: 'PATCH', body: JSON.stringify(updates) }
+      { method: 'PATCH', body: JSON.stringify({ ...updates, expectedVersion: revision }) }
     );
     if (!res.ok || !res.data?.workflow) {
       return { ok: false, error: res.error || 'Failed to update workflow' };

@@ -93,7 +93,12 @@ try {
     await segSelect.selectOption('all');
 
     await page.getByRole('button', { name: /Lead Finder/i }).click();
-    await page.getByPlaceholder('e.g. Dental Clinic, Hair Salon, Digital Agency').waitFor();
+    const niche = page.getByRole('combobox', { name: /Business niche \/ industry/i });
+    await niche.click();
+    await page.getByRole('textbox', { name: 'Search industry or business subtype' }).fill('dentist');
+    const dentalOption = page.getByRole('option', { name: /dental|dentist/i }).first();
+    await dentalOption.click();
+    assert.match(await niche.innerText(), /dental|dentist/i);
     await page.getByPlaceholder('e.g. Berlin').waitFor();
 
     await page.getByRole('button', { name: 'Sequences', exact: true }).click();

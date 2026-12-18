@@ -17,8 +17,8 @@ const env = Object.fromEntries(Object.entries(process.env).filter(([k])=>systemK
 Object.assign(env,{NEXT_TELEMETRY_DISABLED:'1',NEXT_PUBLIC_SUPABASE_URL:'http://127.0.0.1:3242',SUPABASE_URL:'http://127.0.0.1:3242',NEXT_PUBLIC_SUPABASE_ANON_KEY:'local-test-anon',SUPABASE_SERVICE_ROLE_KEY:'local-test-server'});
 if (process.env.DESIGN_EVIDENCE_DIR) env.DESIGN_EVIDENCE_DIR = path.resolve(process.env.DESIGN_EVIDENCE_DIR);
 env.BOOKING_MANAGEMENT_SECRET = 'local-booking-fixture';
-function launch(args,cwd) {
-  const child=spawn(process.execPath,args,{cwd,env,stdio:'inherit',windowsHide:true});
+function launch(args,cwd,overrides={}) {
+  const child=spawn(process.execPath,args,{cwd,env:{...env,...overrides},stdio:'inherit',windowsHide:true});
   const done=new Promise((resolve,reject)=>{child.on('error',reject);child.on('exit',code=>resolve(code));});
   return {child,done};
 }
@@ -49,7 +49,15 @@ try {
     await sleep(200);
   }
   if(!ready || app.child.exitCode!==null)throw Error('Isolated app did not start');
-  const suite = name => launch([path.join(buildDir,'tests/user-behavior',name+'.mjs')],buildDir).done;
+  const suite = name => {
+    if (name === 'flagship') {
+      return launch([path.join(root,'scripts/verify-flagship-experience.mjs'),'--focused','--no-captures'],buildDir,{
+        STARX_FLAGSHIP_PREVIEW: 'http://127.0.0.1:3243',
+        STARX_FLAGSHIP_EVIDENCE: path.join(buildDir,'test-results','user-behavior','flagship'),
+      }).done;
+    }
+    return launch([path.join(buildDir,'tests/user-behavior',name+'.mjs')],buildDir).done;
+  };
   const results=[];
   for (const name of suites) results.push(await suite(name));
   process.exitCode=results.every(code=>code===0)?0:1;

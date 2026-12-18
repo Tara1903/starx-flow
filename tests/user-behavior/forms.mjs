@@ -33,7 +33,8 @@ try {
   for(const width of [390,1440,320,768]) {
     await page.setViewportSize({width,height:900});
     await page.goto(base+'/demo');
-    await page.locator('fieldset:not(:disabled)').waitFor();
+    await page.locator('form:has([name=fullName]) fieldset:not(:disabled)').waitFor();
+    await page.locator('#demo-consent').check();
     for(const [field,input,valid,contact='email'] of values) {
       for(const [key,value] of Object.entries({fullName:'QA Name',businessName:'QA Studio',workEmail:'qa@example.test',phone:''})) {
         await page.locator('[name='+key+']').fill(value);
@@ -47,11 +48,11 @@ try {
       let pass;
       try {
         if(valid) {
-          await page.waitForFunction(()=>document.querySelector('form:has([name=fullName])')?.textContent.includes('Test boundary reached'));
+          await page.waitForFunction(()=>document.querySelector('form:has([name=fullName])')?.textContent.includes('Test boundary reached'), undefined, {timeout:8000});
           assert.equal(submissions.length,count+1);
           assert.equal(submissions.at(-1)[field],input.trim());
         } else {
-          await page.waitForFunction(()=>document.querySelector('form:has([name=fullName]) :invalid, form:has([name=fullName]) p.text-red-400'));
+          await page.waitForFunction(()=>document.querySelector('form:has([name=fullName]) :invalid, form:has([name=fullName]) p.text-red-400'), undefined, {timeout:8000});
           assert.equal(submissions.length,count);
         }
         pass=true;

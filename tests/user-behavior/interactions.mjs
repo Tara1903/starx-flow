@@ -45,6 +45,7 @@ const fillDemo = async () => {
   await page.locator('[name=fullName]').fill('QA 👩🏽‍💻 Singh');
   await page.locator('[name=businessName]').fill('Étoile & मित्र');
   await page.locator('[name=workEmail]').fill(email);
+  await page.locator('#demo-consent').check();
 };
 const submitDemo = () => page.locator('form:has([name=fullName]) button[type=submit]').click();
 const awaitChange = async predicate => {
@@ -56,7 +57,9 @@ const startWizard = async () => {
   await nav('Home'); await button('Build Flow').click();
   await page.getByPlaceholder('E.g. Weekend Promotion Bot').fill(workflowName);
 };
-const next = () => button('Continue').click();
+const wizard = () => page.getByRole('button',{name:'Close workflow wizard'}).locator('xpath=../..');
+const wizardButton = (name) => wizard().getByRole('button',{name,exact:true});
+const next = () => wizardButton('Continue').click();
 const bookForm = async () => {
   await nav('Calendar'); await button('New Appointment').click();
   await page.getByPlaceholder('e.g. Maria Rossi').fill('QA booking 👩🏽‍💻');
@@ -87,7 +90,7 @@ try {
     await visit('/demo'); await fillDemo(); delays.set('POST demo_requests',2000);
     const before = tables.get('demo_requests')?.length ?? 0;
     try {await page.locator('form:has([name=fullName]) button[type=submit]').evaluate(el=>{for(let i=0;i<20;i++)el.click();});
-      await page.getByText('Demonstration Request Confirmed').waitFor({timeout:20000});
+      await page.getByText('Demonstration Request Received').waitFor({timeout:20000});
       assert.equal(tables.get('demo_requests').length-before,1);
     } finally {delays.delete('POST demo_requests');}
   });
@@ -110,26 +113,27 @@ try {
     if(label!=='Home') await page.waitForFunction(prev => {const s=document.querySelector('[aria-label="Dashboard workspace"]')?.innerText.trim();return s && s.length>12 && s!==prev;},before);
     const text = await page.locator('[aria-label="Dashboard workspace"]').innerText(); return text.slice(0,100);
   });
-  await run('empty inbox has no fictitious unread badge',async()=>{
+  await run('inbox unread badge reflects persisted unread conversation count',async()=>{
     const text=await page.locator('[data-nav-item]').filter({hasText:/^Unified Inbox/}).innerText();
-    assert.doesNotMatch(text,/\d/);
+    const expected = (tables.get('conversations') ?? []).filter(row => row.organization_id === personalWorkspace.id && Number(row.unread_count) > 0).length;
+    assert.equal(Number(text.match(/\d+/)?.[0] ?? 0), expected);
   });
   await run('whitespace workflow name cannot advance',async()=>{
     await startWizard();await page.getByPlaceholder('E.g. Weekend Promotion Bot').fill('   ');
-    assert(await button('Continue').isDisabled());
+    assert(await wizardButton('Continue').isDisabled());
   });
   await page.keyboard.press('Escape');
   await run('no trigger selected cannot advance',async()=>{
-    await startWizard();await next(); assert(await button('Continue').isDisabled());
+    await startWizard();await next(); assert(await wizardButton('Continue').isDisabled());
   });
   await page.keyboard.press('Escape');
   await run('failed workflow deploy keeps draft; retry stores one workflow',async()=>{
     await startWizard();await next();await button('Website Chat Initiated').click();await next();
     await button('Generate AI Response').click();await next();
     failures.add('POST workflows');
-    try {await button('Deploy Workflow').click();await page.getByRole('alert').filter({hasText:/workflow/i}).waitFor();}
+    try {await wizardButton('Deploy Workflow').click();await page.getByRole('alert').filter({hasText:/workflow/i}).waitFor();}
     finally {failures.delete('POST workflows');}
-    await button('Deploy Workflow').click();await page.getByText('Workflow Deployed!',{exact:true}).waitFor();
+    await wizardButton('Deploy Workflow').click();await page.getByText('Workflow Deployed!',{exact:true}).waitFor();
     assert.equal(tables.get('workflows').filter(r=>r.name===workflowName).length,1);
   });
   await page.keyboard.press('Escape');
@@ -153,7 +157,7 @@ try {
     delays.set('POST appointments',1400);
     try {await button('Confirm Slot').click(); await awaitChange(()=>requests.filter(r=>r==='POST appointments').length>count);
       await page.reload({waitUntil:'domcontentloaded'}); await nav('Calendar');await awaitChange(()=>tables.get('appointments')?.some(r=>r.customer_name==='QA booking 👩🏽‍💻' && tables.get('appointments').length===2));
-      await page.reload({waitUntil:'domcontentloaded'});await nav('Calendar');await page.getByText('QA booking 👩🏽‍💻',{exact:true}).first().waitFor();assert.equal(await page.getByText('QA booking 👩🏽‍💻',{exact:true}).count(),2);
+      await page.reload({waitUntil:'domcontentloaded'});await nav('Calendar');const visibleBookings = page.getByText('QA booking 👩🏽‍💻',{exact:true}).filter({visible:true});await visibleBookings.first().waitFor();assert.equal(await visibleBookings.count(),2);
     } finally {delays.delete('POST appointments');}
   });
   await run('staff cancellation preserves the appointment after reload and reports failed writes',async()=>{
@@ -174,7 +178,7 @@ try {
     } finally {failures.delete('GET external_calendar_events');}
     await page.reload({waitUntil:'domcontentloaded'});
     await nav('Calendar');
-    const statuses = page.getByLabel('Appointment status for QA booking 👩🏽‍💻',{exact:true});
+    const statuses = page.getByLabel('Appointment status for QA booking 👩🏽‍💻',{exact:true}).filter({visible:true});
     await statuses.first().waitFor();
     assert.equal(await statuses.count(),2);
     assert.ok((await statuses.evaluateAll(elements=>elements.map(element=>element.value))).includes('cancelled'));

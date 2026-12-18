@@ -21,18 +21,18 @@ export async function exerciseModules({run,page,context,base,nav,visit,button}) 
       assert.equal(requests.filter(x=>x.startsWith('POST ')).length,size);
     });
   }
-  await run('four available integration setup dialogs close with Escape and deferred SMS stays contained',async()=>{
+  await run('available integration dialogs close and deferred SMS stays contained',async()=>{
     await nav('Channels');
-    await work.getByText('SMS / Twilio Gateway',{exact:true}).waitFor();
-    await work.getByText('Deferred',{exact:true}).waitFor();
-    const connect = work.getByRole('button',{name:'Connect',exact:true});
-    await connect.first().waitFor();
-    assert.equal(await connect.count(),4);
-    for(let i=0;i<4;i++) {
-      await connect.nth(i).click();
-      await page.locator('form').filter({hasText:/connect|embedded|Meta/i}).first().waitFor();
+    const card = name => work.getByRole('heading',{name,exact:true}).locator('xpath=../../..');
+    const sms = card('SMS / Twilio Gateway');
+    await sms.getByText('Deferred',{exact:true}).waitFor();
+    assert.equal(await sms.getByRole('button',{name:/Manage|Configure/}).count(),0);
+    const close = page.getByRole('button',{name:'Close integration modal'});
+    for(const name of ['Website Chat Widget','WhatsApp Business','Instagram Business']) {
+      await card(name).getByRole('button',{name:/^(Manage|Configure)$/}).click();
+      await close.waitFor();
       await page.keyboard.press('Escape');
-      await page.locator('form').filter({hasText:/connect|embedded|Meta/i}).first().waitFor({state:'hidden'});
+      await close.waitFor({state:'hidden'});
     }
   });
   await run('settings erase confirmation cancels without a request',async()=>{
@@ -58,7 +58,7 @@ export async function exerciseModules({run,page,context,base,nav,visit,button}) 
     } finally {await page.unroute('**/api/billing/{checkout,portal}',deny);}
   });
   await run('dismiss an overview notification',async()=>{
-    await nav('Home');const dismiss=page.getByRole('button',{name:/Dismiss .*notification|Dismiss onboarding alert/}).first();
+    await nav('Home');const dismiss=page.getByRole('button',{name:/Hide setup summary card|Dismiss knowledge foundation card|Dismiss knowledge gap alert/}).first();
     await dismiss.waitFor();const label=await dismiss.getAttribute('aria-label');await dismiss.click();
     await button(label).waitFor({state:'hidden'});
   });

@@ -86,6 +86,19 @@ try {
   assert.equal(await value(a, "SELECT inet_server_addr()::text"), '127.0.0.1/32');
   await Promise.all([a, b, c].map(client => client.query('SET ROLE service_role')));
 
+  const editId = await value(a, "INSERT INTO workflows(user_id,organization_id,name,channel) VALUES ($1,$2,'Original fixture workflow','Web') RETURNING id", [actor, org]);
+  const saveDraft = (client, workspace, user, name, revision) => client.query(
+    'UPDATE workflows SET name=$1 WHERE id=$2 AND edit_version=$3 AND (organization_id=$4 OR (organization_id IS NULL AND user_id=$5)) RETURNING edit_version',
+    [name, editId, revision, workspace, user]);
+  assert.equal((await saveDraft(c, sibling, peer, 'Foreign draft', 0)).rowCount, 0);
+  const editResults = await Promise.all([saveDraft(a, org, actor, 'Draft A', 0), saveDraft(b, org, actor, 'Draft B', 0)]);
+  assert.deepEqual(editResults.map(result => result.rowCount).sort(), [0, 1]);
+  assert.equal(Number(await value(c, 'SELECT edit_version FROM workflows WHERE id=$1', [editId])), 1);
+  assert.equal((await saveDraft(c, org, actor, 'Stale draft', 0)).rowCount, 0);
+  assert.equal((await saveDraft(c, org, actor, 'Reviewed draft', 1)).rowCount, 1);
+  await a.query('DELETE FROM workflows WHERE id=$1', [editId]);
+  console.log('PASS: independent TCP workflow editors admit one revision, reject stale and foreign edits, and allow a reviewed retry.');
+
   const enqueue = (client, workspace, type, key) => value(client,
     "SELECT sxie_enqueue_event($1,$2,$3,'fixture-tcp','{}')", [workspace, type, key]);
   const claim = (client, workspace, type, limit = 1, seconds = 5) => client.query(

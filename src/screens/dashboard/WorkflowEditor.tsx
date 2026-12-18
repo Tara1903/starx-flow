@@ -431,7 +431,8 @@ export function WorkflowEditor() {
     setSaveError("");
     try {
       if (selectedWorkflowId) {
-        const res = await updateWorkspaceWorkflow(selectedWorkflowId, payload);
+        if (draft.current?.id !== selectedWorkflowId) throw new Error("Reopen the workflow before saving to load its current version.");
+        const res = await updateWorkspaceWorkflow(selectedWorkflowId, payload, draft.current.version);
         if (!res.ok) throw new Error(res.error || "Could not update workflow.");
       } else {
         const res = await createWorkspaceWorkflow(payload);

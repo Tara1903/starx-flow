@@ -19,6 +19,7 @@ const UpdateWorkflowSchema = z
     customPrompt: z.string().trim().max(4000).optional(),
     isActive: z.boolean().optional(),
     config: z.record(z.string(), z.unknown()).optional(),
+    expectedVersion: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
   })
   .strict();
 
@@ -75,16 +76,34 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (parsed.data.isActive !== undefined) updates.is_active = parsed.data.isActive;
     if (parsed.data.config !== undefined) updates.config = parsed.data.config;
 
-    let query = supabaseAdmin.from('workflows').update(updates).eq('id', id);
-    if (isValidUuid(orgId)) {
-      query = query.or(buildWorkflowScopeFilter(userId, orgId));
-    } else {
-      query = query.eq('user_id', userId);
+    const readScopedRevision = async () => {
+      let revisionQuery = supabaseAdmin.from('workflows').select('edit_version').eq('id', id);
+      revisionQuery = isValidUuid(orgId)
+        ? revisionQuery.or(buildWorkflowScopeFilter(userId, orgId))
+        : revisionQuery.eq('user_id', userId);
+      const { data: revision, error: revisionError } = await revisionQuery.maybeSingle();
+      if (revisionError) throw revisionError;
+      return revision;
+    };
+
+    let expectedVersion = parsed.data.expectedVersion;
+    if (expectedVersion === undefined) {
+      const current = await readScopedRevision();
+      if (!current) return apiErrorResponse(404, 'NOT_FOUND', 'Workflow not found in selected workspace');
+      expectedVersion = Number(current.edit_version);
     }
+
+    let query = supabaseAdmin.from('workflows').update(updates).eq('id', id).eq('edit_version', expectedVersion);
+    query = isValidUuid(orgId)
+      ? query.or(buildWorkflowScopeFilter(userId, orgId))
+      : query.eq('user_id', userId);
 
     const { data, error } = await query.select('*').maybeSingle();
     if (error) throw error;
     if (!data) {
+      if (await readScopedRevision()) {
+        return apiErrorResponse(409, 'STALE_VERSION', 'This workflow was changed in another tab. Your draft is preserved. Reopen the workflow to review the latest version before saving.');
+      }
       return apiErrorResponse(404, 'NOT_FOUND', 'Workflow not found in selected workspace');
     }
 
