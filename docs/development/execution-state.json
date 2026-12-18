@@ -754,6 +754,12 @@
     "originalBackendCategoryDenominator": 23,
     "originalLaunchGateDenominator": 12,
     "typescriptDefault": true,
-    "automaticPromotionVerified": false
+    "automaticPromotionVerified": false,
+    "latestLocalCommit": "fa5c8e9bca211432e98c7ae3d15ca68f4b43ce9e",
+    "latestProductionRun": "50377160965",
+    "latestProductionRunStatus": "rerun queued after transient checkout failure",
+    "fleetGate": "OPEN: lifecycle RPCs not invoked by direct worker",
+    "fleetExpiryRepair": "committed, not yet deployed",
+    "releaseGate": "OPEN: scoped hosted-build retry pending"
   }
 }

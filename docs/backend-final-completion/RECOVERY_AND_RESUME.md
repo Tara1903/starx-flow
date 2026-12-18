@@ -13,3 +13,5 @@
 ## Active continuation — current recovery
 
 Resume from `CONTINUATION_PLAN.md` at HEAD c1305f5 on `feat/backend-final-completion`. Remote main matches the initial HEAD; local main is behind. Preserve existing uncommitted work and `docs/audit/`. Release workflow 50371804185 failed in Vercel build despite a passed checks job. Scheduled run 50325721391 timed out after dispatch; current scheduler status requires investigation. Prior declarations of automatic release and final acceptance need new evidence.
+
+Latest continuation source commits are `4c6b2bc` and `fa5c8e9` on GitHub main. The currently running release attempt and Fleet lifecycle/cron concerns are recorded in `CONTINUATION_PLAN.md`; verify the actual canonical deployment before assuming either commit was promoted. Preserve the uncommitted continuation matrix and progress changes and all unrelated user files.

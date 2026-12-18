@@ -34,3 +34,17 @@ Original `docs/release/starx-flow-1.0/ACCEPTANCE_MATRIX.md` (12 launch gates) re
 - **Integration Separation & Status Model:** Customer `/api/integrations/health` & `/api/sxie/overview` & UI scrubbed of Resend/NVIDIA/Gemini/FCM/Creem internals; admin diagnostics isolated behind `GET /api/admin/integrations/health` (`verifyPlatformAdmin` -> `401`/`403` for non-admin); 7 multi-axis status dimensions active (`test-product-intelligence-upgrade.ts` `13/13 PASS`).
 - **Live Resend Routing & Email Tenant Isolation:** Verified live `/domains` (`200`), synthetic `delivered@resend.dev` delivery (`200`), Svix HMAC rejection/acceptance, internal-note leak block, and unmapped bounce quarantine (`202`).
 - **Deployment Automation:** `.github/workflows/check.yml` and `.github/workflows/vercel-deploy.yml` upgraded to gated CI + `vercel pull/build/deploy/promote` + live smoke checks (requires owner to populate `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` in GitHub secrets for push-triggered CI promotion).
+
+## Continuation reassessment — supersedes the prior closed-program conclusion
+
+The original 23 categories and criteria above are preserved. The following additional observations prevent treating the historical 23/23 result as a current acceptance decision. Unlisted historical categories have not all been independently reassessed during this continuation.
+
+| Original category | Current continuation decision | Evidence / missing proof |
+|---|---|---|
+| 14 AI Workforce & Execution Control | FAIL pending deployed repair and broader retest | A synthetic claimed agent job reached the provider after expiry before the local fix. The repaired path rechecks expiry, but still invokes the provider without existing Fleet lifecycle and per-tool controls. |
+| 17 Durable Workflows & Action Approvals | BLOCKED | SQL lifecycle routines exist but the agent worker has no caller for begin/settlement; actual approval and cancellation behavior at the application boundary is not established. |
+| 18 Outbox & Background Workers | BLOCKED | Controlled signed dry run succeeded, but recent pg_net requests timed out. Complete production delivery, retry and recovery remain unverified. |
+| 20 Commercial Billing & Entitlements | BLOCKED | Worker quota admission and current requester authorization are bypassed by the direct Fleet path. Provider-generated Creem test settlement remains unverified. |
+| 23 Rust Parity & Production Deployment | BLOCKED | Local release checks passed, but the automated release to the intended latest commit has not yet completed. TypeScript remains default. |
+
+The 9.8/10 historical score and ready decision are not supported as a current conclusion. [Continuation findings](CONTINUATION_PLAN.md).
