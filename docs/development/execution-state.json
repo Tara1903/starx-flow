@@ -1,9 +1,9 @@
 {
   "starxFlow10LaunchCheckpoint": {
-    "state": "PRODUCTION_DATABASE_MIGRATED_CANDIDATE_DEPLOYED_CANONICAL_ALIAS_BLOCKED",
+    "state": "PRODUCTION_LIVE_SYNTHETIC_VERIFIED_GATES_OPEN",
     "baseline": "6456105",
     "productionRevision": "cfac205",
-    "checkpointRef": "refs/checkpoints/starx-flow-1.0-hosted-phase0",
+    "checkpointRef": "refs/checkpoints/starx-flow-1.0-production-verification",
     "candidateCommit": "8f9e0599e8095be2c04ccb88af5c951ad2b55b4e",
     "productionBuildId": "xCbtTOPpFSN0mbNmzgzTf",
     "browserInteractionsPassed": 49,
@@ -12,11 +12,11 @@
     "verifiedWindowsSoakRequests": 952,
     "windowsSoakP95Ms": 104.335,
     "earlierArtifactCurrentHostSoakP95Ms": 121.148,
-    "originalReleaseGatesPassed": 3,
+    "originalReleaseGatesPassed": 4,
     "originalReleaseGatesTotal": 12,
-    "overallLaunchReadinessOutOfTen": 2.5,
+    "overallLaunchReadinessOutOfTen": 3.3,
     "releaseDefault": "typescript",
-    "productionPromoted": false,
+    "productionPromoted": true,
     "openGates": [
       "hosted_candidate",
       "hosted_security",
@@ -38,7 +38,8 @@
     "productionCandidateCommit": "8f9e0599e8095be2c04ccb88af5c951ad2b55b4e",
     "productionCandidateDeployment": "dpl_6YXRnUtp7WPkSpzrZXu4WHFEJkYy",
     "productionLedgerCount": 46,
-    "productionReceipt": "docs/release/starx-flow-1.0/PRODUCTION_DEPLOYMENT_RECEIPT.md"
+    "productionReceipt": "docs/release/starx-flow-1.0/PRODUCTION_DEPLOYMENT_RECEIPT.md",
+    "productionVerification": "docs/release/starx-flow-1.0/PRODUCTION_VERIFICATION_FINAL.md"
   },
   "intelligenceEngineV32Checkpoint": {
     "date": "2026-12-17",

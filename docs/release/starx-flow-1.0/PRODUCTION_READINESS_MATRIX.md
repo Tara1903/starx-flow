@@ -19,3 +19,5 @@ The initial integrated candidate is 87a814d. The latest local candidate is 8f9e0
 ## Hosted follow-up checkpoint
 
 Authenticated local Vercel and Supabase CLIs are available. The linked StarX production ledger contains 34 rows. The linked Vercel project lists no preview environment variables. The exact candidate remains local and hosted acceptance is blocked on an isolated preview/database and approved provider fixtures. The isolated Android offline wrapper rebuild passed. See [hosted evidence](HOSTED_VERIFICATION_EVIDENCE.md), [phase 0](HOSTED_ACCEPTANCE_PHASE0.md) and [Android checklist](ANDROID_DEVICE_VERIFICATION.md).
+
+The canonical domain now resolves to the Ready candidate. Current acceptance decisions are in [production acceptance](PRODUCTION_ACCEPTANCE_FINAL.md); 4/12 pass. The synthetic production account and workspace remain for controlled verification. Its test records include an inactive workflow, an inactive specialist, a task and a knowledge source. No password is recorded.

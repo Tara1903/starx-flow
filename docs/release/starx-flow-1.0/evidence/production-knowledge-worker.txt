@@ -1,0 +1,7 @@
+Published synthetic document visible: True
+Knowledge retrieval HTTP 200
+Synthetic source in retrieval: True
+Foreign workspace inbox HTTP 403
+Approval ledger HTTP 200
+Scoped job processing HTTP 200
+Scoped SXIE events claimed 0, completed 0, failed 0

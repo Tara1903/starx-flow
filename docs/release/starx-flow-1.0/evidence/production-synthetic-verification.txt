@@ -1,0 +1,7 @@
+Synthetic authentication PASS
+Inactive workflow create HTTP 201
+Workflow persisted True
+Workflow update HTTP 200, stale retry HTTP 409
+Pure intelligence HTTP 200; first 797.3 ms; warm median 857.8 ms; max 1,534.4 ms; n=12 including client network
+Browser login path /setup/welcome
+Dashboard workspace visible false

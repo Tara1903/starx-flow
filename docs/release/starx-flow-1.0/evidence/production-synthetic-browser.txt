@@ -1,0 +1,10 @@
+Authenticated login reached onboarding
+Onboarding skip and dashboard visible
+Unified Inbox navigation visible true
+CRM & Leads navigation visible true
+Knowledge navigation visible true
+AI Workforce navigation visible true
+Automation navigation visible true
+Calendar navigation visible true
+Tasks navigation visible true
+Settings navigation visible true

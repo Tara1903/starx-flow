@@ -1,0 +1,4 @@
+Inactive specialist creation HTTP 201
+Agent list HTTP 200; synthetic name present True
+Synthetic task create HTTP 201
+Task list HTTP 200; synthetic title present True
