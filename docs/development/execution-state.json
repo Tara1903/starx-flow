@@ -1,11 +1,10 @@
 {
   "backendFinalCompletionCheckpoint": {
-    "state": "CANONICAL_PRODUCTION_VERIFIED_EXTERNAL_ACTIONS_DOCUMENTED",
+    "state": "OWNER_PREREQUISITES_RECORDED_AWAITING_CONSOLIDATED_FINAL_RUN",
     "branch": "feat/backend-final-completion",
     "mainCommit": "c10ea16",
-    "promotedCanonicalDeployment": "dpl_DwiumHnjTerD9e9WXV1ZxfTZUSaZ",
-    "latestReadyProductionDeployment": "dpl_AMarxosz1JjK2Rcj7MXFTLrrsoVS",
-    "latestReadyProductionUrl": "https://starx-flow-ko12swpo6-tarasinghsikh1903-9152s-projects.vercel.app",
+    "promotedCanonicalDeployment": "dpl_4fo9e9iffpQNKEexzXNRj28JgRai",
+    "promotedCanonicalUrl": "https://starx-flow-53fid52fu-tarasinghsikh1903-9152s-projects.vercel.app",
     "canonicalDomainVerified": "https://starx-flow.runs-on.dev",
     "hostedMigrationApplied": "20261218010000_sxie_canonical_high_conflict_severity",
     "hostedLedgerCount": 47,
@@ -16,18 +15,34 @@
     "matrixCategoriesTotal": 23,
     "evidenceScoreOutOfTen": 9.3,
     "targetScoreOutOfTen": 9.7,
-    "remainingExternalBlockers": [
-      "Promote c10ea16 (ko12swpo6) to starx-flow.runs-on.dev if canonical domain remains manually pinned to prior promoted deployment",
-      "Replace expired local .env/.env.local GEMINI_API_KEY (400 API_KEY_INVALID) and verify live Gemini generateContent chat path",
-      "Supply a Creem test-mode key (creem_test_*) in a non-production test env if live test-mode checkout verification is required",
-      "Complete interactive Google/Outlook user OAuth round-trip and Meta Business App Review approval"
+    "ownerConfirmedPrerequisites": {
+      "vercelPromotedCommit": "c10ea16",
+      "geminiLocalKeyUpdated": true,
+      "creemLiveLocalKeyUpdated": true,
+      "creemTestLocalKeyConfigured": "CREEM_TEST_API_KEY",
+      "googleCalendarDashboardVisual": "Verified",
+      "outlookCalendarDashboardVisual": "Verified",
+      "supabaseHibpPaidUpgradeDeclined": true,
+      "noAdditionalExpenditureAuthorized": true
+    },
+    "acknowledgedPlanLimitations": [
+      "Supabase server-side HIBP leaked-password protection requires paid Pro+ plan (declined by owner); compensating password complexity and common-password checks documented in src/lib/auth/passwordStrength.ts (not equivalent to HIBP)"
+    ],
+    "queuedConsolidatedCompletionTasks": [
+      "Execute live Gemini verification using updated .env.local GEMINI_API_KEY with .env.local precedence over .env",
+      "Execute live Creem test-mode lifecycle verification using local CREEM_TEST_API_KEY (and account for CREEM_MODE='luve' typo in .env.local)",
+      "Separate customer workspace integrations from platform admin diagnostics (Resend, NVIDIA, Gemini, FCM, Creem) across API and UI",
+      "Separate integration status model into account connectivity, external provider authorization, and operational readiness",
+      "Implement gated automated Vercel production release workflow replacing manual promotion",
+      "Perform safe non-destructive Google/Outlook calendar verification preserving owner's active dashboard connections"
     ],
     "reports": {
       "finalReport": "docs/backend-final-completion/FINAL_BACKEND_ENGINEERING_REPORT.md",
       "matrix": "docs/backend-final-completion/BACKEND_ACCEPTANCE_MATRIX.md",
       "production": "docs/backend-final-completion/PRODUCTION_VERIFICATION_REPORT.md",
       "liveAi": "docs/backend-final-completion/LIVE_AI_EVALUATION_REPORT.md",
-      "performance": "docs/backend-final-completion/BACKEND_PERFORMANCE_REPORT.md"
+      "performance": "docs/backend-final-completion/BACKEND_PERFORMANCE_REPORT.md",
+      "recovery": "docs/backend-final-completion/RECOVERY_AND_RESUME.md"
     }
   },
   "starxFlow10LaunchCheckpoint": {

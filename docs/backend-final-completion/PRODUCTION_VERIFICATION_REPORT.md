@@ -1,9 +1,8 @@
 # Production Verification Report
 
 **Database Target:** Hosted Supabase `iotuxpcqewdzvqzncpad` (`StarX`, PostgreSQL 17.6+)
-**Canonical Production Domain Verified:** `https://starx-flow.runs-on.dev` (promoted from `d70f2f6`+ / `dpl_DwiumHnjTerD9e9WXV1ZxfTZUSaZ`)
-**Latest Ready Production Deployment Verified (`c10ea16`):** `https://starx-flow-ko12swpo6-tarasinghsikh1903-9152s-projects.vercel.app` (`dpl_AMarxosz1JjK2Rcj7MXFTLrrsoVS`, Ready Production, Node `24.x`, `8192 MiB`)
-**Synthetic Isolated Workspace:** `d0f2253c-e660-4e6d-84b4-bae7c4f3997a` (`starx-acceptance-d806dd31@example.com`, zero customer data touched; existing owner `google_calendar` row in `connected_accounts` preserved untouched)
+**Canonical Production Domain Verified:** `https://starx-flow.runs-on.dev` -> `dpl_4fo9e9iffpQNKEexzXNRj28JgRai` (`starx-flow-53fid52fu-tarasinghsikh1903-9152s-projects.vercel.app`, manually promoted by owner carrying commit `c10ea16` fixes + `409c845` docs, Node `24.x`, `8192 MiB`)
+**Synthetic Isolated Workspace:** `d0f2253c-e660-4e6d-84b4-bae7c4f3997a` (`starx-acceptance-d806dd31@example.com`, zero customer data touched; existing owner `google_calendar` & Microsoft Outlook dashboard connections preserved untouched)
 
 ## 1. Hosted Database Migration & Advisor Verification (`iotuxpcqewdzvqzncpad`)
 - **Applied Forward Migration:** `20261218010000_sxie_canonical_high_conflict_severity.sql` applied atomically and recorded in `supabase_migrations.schema_migrations`.
@@ -29,6 +28,8 @@
 | `GET /api/integrations/calendar?includeEvents=true` (isolated org) | `200` | Returns `connected: false`, `calendarsCount: 0` (owner's `connected_accounts` row untouched) | `PASS` |
 | Core Authenticated APIs (`orders`, `tasks`, `team`, `analytics/summary`, `gdpr/export`, `knowledge`, `knowledge/gaps`, `email/preview`) | `200` | All endpoints returned `200 OK` on canonical domain with synthetic workspace header | `PASS` |
 
-## 3. Creem Billing API & Updated `c10ea16` Production Deployment (`ko12swpo6`)
-- **Creem Read-Only Catalog Check (₹0):** `GET https://api.creem.io/v1/products/search?page_number=1&page_size=5` returned `200 OK` with the configured `creem_live` key (`5` active StarX Flow products). No `creem_test_*` key is configured locally or in Vercel (`CREEM_MODE=live`), so live test-mode checkout charges remain skipped/blocked by design.
-- **Latest `c10ea16` Production Build (`dpl_AMarxosz1JjK2Rcj7MXFTLrrsoVS` / `ko12swpo6`):** Verified directly via `npx vercel curl /api/integrations/health?probe=true`: `google_calendar` now accurately reports `"status": "disconnected"`, `"badgeLabel": "Disconnected"`, `"requiresExternalApproval": false`, reducing `pendingApproval` from `4` to `3` (Meta messaging channels only). Canonical `https://starx-flow.runs-on.dev/` currently remains pinned to the owner-promoted `e1aqo090d` (`d70f2f6`+) deployment until the owner promotes `ko12swpo6`.
+## 3. Creem Billing API, Promoted `c10ea16` Verification & Deployment Audit
+- **Creem Live & Test Key Status:** Owner updated local `CREEM_API_KEY` (`len: 28`), preserved Vercel's active live key, and added local `CREEM_TEST_API_KEY` (`creem_test_`, `len: 33`, not added to Vercel). Read-only catalog `GET https://api.creem.io/v1/products/search?page_number=1&page_size=5` previously verified `200 OK` (`5` products); local `.env.local` also shows `CREEM_MODE="luve"` typo, and live test-mode lifecycle runs against `CREEM_TEST_API_KEY` remain queued.
+- **Canonical Promoted `53fid52fu` Verified Live (`https://starx-flow.runs-on.dev/api/integrations/health?probe=true`):** Independently confirmed `google_calendar` reports `"status": "disconnected"`, `"badgeLabel": "Disconnected"`, `"requiresExternalApproval": false`, `pendingApproval: 3` (Meta channels only), alongside `resend_email`, `nvidia_ai`, `google_gemini` `verified`.
+- **Owner Visual Confirmation:** Owner visually verified both Google Calendar and Microsoft Outlook Calendar connections as `Verified` inside the dashboard (separate from synthetic org's `disconnected` readback and queued automated external sync test).
+- **Platform vs. Customer Audit & Deploy Automation Finding:** `/api/integrations/health` currently returns platform infrastructure items (`resend_email` including `starx-flow@aisilalune.resend.app`, `nvidia_ai`, `google_gemini`, `firebase_fcm`, `creem_billing`) to customer staff UI and conflates connectivity vs authorization vs readiness. `.github/workflows/vercel-deploy.yml` is only a `workflow_dispatch` stub calling `check.yml` with no automated deploy/promote step.
