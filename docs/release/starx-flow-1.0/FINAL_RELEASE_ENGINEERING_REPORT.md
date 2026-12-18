@@ -91,3 +91,9 @@ Each dimension below uses equal evidence indicators within that dimension. An in
 6. Obtain a separate production promotion decision for the TypeScript candidate. Keep the previous deployment available and follow the documented smoke and rollback sequence.
 
 [Feature matrix](FEATURE_VERIFICATION_MATRIX.md) · [Hosted plan](HOSTED_VERIFICATION_PLAN.md) · [Deployment and rollback](DEPLOYMENT_AND_ROLLBACK_RUNBOOK.md) · [External dependencies](EXTERNAL_DEPENDENCY_STATUS.md) · [Owner actions](OWNER_ACTIONS.md) · [Recovery](RECOVERY_AND_RESUME.md)
+
+## Hosted acceptance follow-up
+
+Read-only authenticated CLI checks reconfirmed GitHub main cfac205, Vercel production deployment dpl_GcBjZoaBv2frUAtXqURZEK5nBQuu, Node 24.x, and 34 hosted database migration versions. The latest CI Check on production main failed its Android download test. Local candidate repair passed the relevant earlier test. No candidate CI or hosted preview is yet verified. Vercel reported no preview variables. An isolated synthetic database and safe provider/job configuration remain unidentified.
+
+The isolated Android fixture completed an offline wrapper rebuild and shared test task, with output artifact and device checklist recorded separately. The original twelve gate results remain 3 PASS and 9 BLOCKED, or 2.5/10. Hosted application, live provider and physical-device scores are unverified. [Phase 0 gates](HOSTED_ACCEPTANCE_PHASE0.md) · [Hosted evidence](HOSTED_VERIFICATION_EVIDENCE.md) · [Android](ANDROID_DEVICE_VERIFICATION.md) · [Owner actions](OWNER_ACTIONS.md)

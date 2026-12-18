@@ -1,8 +1,9 @@
-# Owner actions before production promotion
+# Owner actions before promotion
 
-- Review the exact candidate and authorize the production window separately from ongoing local work.
-- Identify the protected zero-cost preview and isolated synthetic Supabase project or local equivalent. Confirm scoped credentials are entered through the relevant provider configuration interface.
-- Confirm the schema-only preflight, lock estimate, actual backup and restore evidence. Approve only the exact ordered forward migrations after review.
-- Identify approved synthetic accounts and quotas for live Gemini, NVIDIA, inbound messaging, Resend, calendar and Creem. Preserve Meta reviewer constraints.
-- Confirm physical Android sign-in, offline sync and FCM on the approved signed build. Identify macOS/Xcode for the independent iOS gate.
-- Approve promotion only after candidate and migration verification. Keep the current deployment rollback target available.
+1. Identify an existing isolated synthetic Supabase project and a protected Vercel preview configuration, including scheduler and provider isolation and confirmed zero additional cost. The linked production project and current preview have no verified isolated binding.
+2. Identify synthetic accounts, recipients, calendars, provider test credentials and quotas for live verification without customer outreach or charges.
+3. Arrange a physical Android device and approved test notification configuration, plus a macOS/Xcode environment for iOS.
+4. Review the exact ordered database allowlist, actual schema drift, recovery point and lock rehearsal. Explicitly authorize any production migration.
+5. Review hosted candidate, CI, integration, security and capacity results and explicitly authorize the production promotion window.
+
+Authenticated local CLIs work; connector reconnection is unnecessary for the read-only inspection already completed.
