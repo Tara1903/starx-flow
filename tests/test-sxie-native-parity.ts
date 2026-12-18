@@ -58,6 +58,7 @@ for (const [name, line] of [
   ['repeat entries', 'Treatment: Facial\r\nTreatment: Facial\nFacial treatment costs $40'],
   ['bare symbols', 'Amount $\nPricing €\nPolicy only'],
   ['literal minus', 'Summer - Trial Plan - $35'],
+  ['canonical consultation', 'A consultation costs $42\nConsultation fee: $45'],
 ] as const) {
   const input = { text: line, title: 'Edge | ' + name };
   compare('facts', 'v3.2/' + name, input, extractStructuredFacts(input.text, input.title));

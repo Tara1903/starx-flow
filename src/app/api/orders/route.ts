@@ -14,6 +14,7 @@ const CreateOrder = z.object({
   customerName: z.string().trim().min(1).max(180),
   customerPhone: z.string().trim().max(50).optional(),
   customerEmail: z.email().max(180).optional(),
+  currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/).optional(),
   items: z.array(z.object({
     name: z.string().trim().min(1).max(180),
     quantity: z.number().int().min(1).max(999),
@@ -41,8 +42,8 @@ export async function GET(req: NextRequest) {
   const entCheck = await enforceEntitlement({
     organizationId: organizationId ?? userId,
     userId,
-    category: 'db_writes_per_min',
-    requireWriteAccess: true,
+    category: 'api_requests_per_min',
+    requireWriteAccess: false,
   });
   if (!entCheck.allowed) return entCheck.response;
   const page = pageResult.data;
@@ -93,7 +94,7 @@ export async function POST(req: NextRequest) {
         customer_email: parsed.data.customerEmail || null,
         items: parsed.data.items,
         total_amount: totalAmount,
-        currency: 'EUR',
+        currency: parsed.data.currency || 'EUR',
         status: 'pending',
         payment_status: 'unpaid',
         idempotency_key: scopedKey,

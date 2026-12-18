@@ -60,6 +60,24 @@ interface StoredDoc {
   createdAt: string;
 }
 
+const CROSS_LINGUAL_SYNONYMS: Array<[RegExp, string[]]> = [
+  [/(?:precio|precios|cuesta|cuanto|cuánto|tarifa|tarif|preis|preise|kosten|kostet|combien|prezzo|quanto|कितना|कीमत|शुल्क)/iu, ['price', 'pricing', 'cost', 'fee', 'fees']],
+  [/(?:seguimiento|nachsorge|suivi)/iu, ['follow-up', 'follow']],
+  [/(?:consulta|cita|termin|rendez|visita|prenotare)/iu, ['consultation', 'visit', 'appointment']],
+  [/(?:horario|horarios|horaires|öffnungszeiten|abierto|geöffnet|orari|कब)/iu, ['hours', 'open', 'schedule']],
+  [/(?:cancelar|cancelación|reembolso|storno|erstattung|annulation|remboursement)/iu, ['cancel', 'cancellation', 'refund']],
+];
+
+function expandMultilingualQueryTokens(baseTokens: string[], rawQuery: string): string[] {
+  const expanded = new Set(baseTokens);
+  for (const [pattern, aliases] of CROSS_LINGUAL_SYNONYMS) {
+    if (pattern.test(rawQuery)) {
+      for (const alias of aliases) expanded.add(alias);
+    }
+  }
+  return Array.from(expanded);
+}
+
 const MULTILINGUAL_STOPWORDS = new Set([
   'the', 'and', 'for', 'are', 'but', 'not', 'you', 'all', 'can', 'had', 'her', 'was', 'one',
   'our', 'out', 'has', 'his', 'how', 'man', 'new', 'now', 'old', 'see', 'way', 'who', 'did',
@@ -327,9 +345,10 @@ export class MultiTenantRAG {
       .split(/\s+/)
       .filter((w) => w.length > 2 && !MULTILINGUAL_STOPWORDS.has(w));
 
-    const queryTokens = rawTokens.length > 0
+    const baseTokens = rawTokens.length > 0
       ? rawTokens
       : cleanQuery.toLowerCase().split(/\s+/).filter((w) => w.length > 1);
+    const queryTokens = persistedLexicalOnly ? baseTokens : expandMultilingualQueryTokens(baseTokens, cleanQuery);
 
     if (queryTokens.length === 0 && !cleanQuery) {
       return { contextText: '', matches: [], sourcesCited: [], hasSufficientContext: false };

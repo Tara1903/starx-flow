@@ -17,7 +17,12 @@ import { CustomIndustryService } from '../industries/customIndustryService';
 import { resolveEffectiveIndustryIntelligence } from '../industries/templates';
 import type { EffectiveIndustryIntelligence } from '../industries/types';
 import { GovernedMemoryEngine } from '../sxie/memory/memoryEngine';
-import { KnowledgeConflictDetector, type ExtendedConflictRecord } from '../sxie/knowledge/conflictDetector';
+import {
+  KnowledgeConflictDetector,
+  findRelevantKnowledgeConflicts,
+  isHighRiskConflict,
+  type ExtendedConflictRecord,
+} from '../sxie/knowledge/conflictDetector';
 import { KnowledgeGraphService } from '../sxie/graph/knowledgeGraphService';
 import { KnowledgeVersioningService } from '../sxie/knowledge/versioningService';
 import { isSensitiveInternalContent } from '../sxie/knowledge/factExtractor';
@@ -61,6 +66,7 @@ export interface AssembledAIContext {
     graphFacts: string[];
     openConflicts: string[];
     shouldAbstain: boolean;
+    conflictBlocked?: boolean;
     abstentionReason?: string;
     evidenceConfidence: number;
   };
@@ -196,12 +202,14 @@ export class AIContextAssembler {
         return !isSensitiveInternalContent(m.content, m.documentTitle);
       });
 
-      const queryTokens = params.query.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
-      const relevantConflicts = openConflicts.filter((c) =>
-        queryTokens.some((tok) => `${c.factKey} ${c.summary}`.toLowerCase().includes(tok))
+      const relevantConflicts = findRelevantKnowledgeConflicts(
+        openConflicts,
+        params.query,
+        rawRagMatches.map((m) => m.documentId)
       );
+      const conflictBlocked = relevantConflicts.some(isHighRiskConflict);
       const shouldAbstain =
-        relevantConflicts.some((c) => c.severity === 'high') ||
+        conflictBlocked ||
         (rawRagMatches.length === 0 && graphResult.summaryLines.length === 0);
       const hybridGrounded = params.publicContextOnly
         ? null
@@ -209,8 +217,9 @@ export class AIContextAssembler {
             graphFacts: graphResult.summaryLines,
             openConflicts: relevantConflicts,
             shouldAbstain,
-            abstentionReason: relevantConflicts.some((c) => c.severity === 'high')
-              ? `Conflicting knowledge on ${relevantConflicts[0].factKey}`
+            conflictBlocked,
+            abstentionReason: conflictBlocked
+              ? `Conflicting knowledge on ${relevantConflicts.find(isHighRiskConflict)?.factKey || relevantConflicts[0].factKey}`
               : undefined,
             evidenceConfidence: rawRagMatches[0]?.score ?? (graphResult.summaryLines.length > 0 ? 0.48 : 0),
           };
@@ -308,6 +317,7 @@ export class AIContextAssembler {
               graphFacts: hybridGrounded.graphFacts,
               openConflicts: hybridGrounded.openConflicts.map((c) => c.summary),
               shouldAbstain: hybridGrounded.shouldAbstain,
+              conflictBlocked: hybridGrounded.conflictBlocked,
               abstentionReason: hybridGrounded.abstentionReason,
               evidenceConfidence: hybridGrounded.evidenceConfidence,
             }

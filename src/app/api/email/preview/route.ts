@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
+import { apiErrorResponse } from '@/lib/security/apiError';
 import {
   renderOtpVerificationEmail,
   renderWelcomeEmail,
@@ -10,6 +12,12 @@ import {
 } from '@/lib/email/templates';
 
 export async function GET(req: NextRequest) {
+  if (process.env.NODE_ENV === 'production') {
+    const auth = await authenticateStaffRequest(req, { requiredRole: 'admin' });
+    if (!auth.authenticated) {
+      return apiErrorResponse(auth.status, auth.status === 403 ? 'FORBIDDEN' : 'UNAUTHORIZED', auth.error);
+    }
+  }
   const { searchParams } = new URL(req.url);
   const type = searchParams.get('type') || 'otp';
   const format = searchParams.get('format') || 'html';

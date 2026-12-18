@@ -2,6 +2,7 @@ import type { AgentRole } from '@/lib/ai/types';
 import { BusinessProfileService, type BusinessReceptionistProfile } from '@/lib/ai/businessProfileService';
 import type { TaskComplexity } from '@/lib/sxie/types';
 import type { HybridRetrievalResult } from '@/lib/sxie/retrieval/hybridRetrievalEngine';
+import { isHighRiskConflict } from '@/lib/sxie/knowledge/conflictDetector';
 import { detectMaliciousMemoryPayload } from '@/lib/sxie/memory/memoryEngine';
 
 export interface CognitiveAssessment {
@@ -66,10 +67,12 @@ export class CognitiveEngine {
 
     // Conflict guard takes priority over auto-answering factual questions
     const hasHighConflict = Boolean(
-      input.hybridRetrieval?.openConflicts.some((c) => c.severity === 'high')
+      input.hybridRetrieval?.openConflicts.some(isHighRiskConflict)
     );
     if (hasHighConflict) {
-      const conflictSummary = input.hybridRetrieval!.openConflicts[0].factKey;
+      const conflictSummary =
+        input.hybridRetrieval!.openConflicts.find(isHighRiskConflict)?.factKey ||
+        input.hybridRetrieval!.openConflicts[0].factKey;
       return {
         intent: 'conflicting_knowledge',
         complexity: 'simple',

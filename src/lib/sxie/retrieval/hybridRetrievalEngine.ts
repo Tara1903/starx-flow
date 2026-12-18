@@ -1,7 +1,11 @@
 import { MultiTenantRAG, type RetrievalResult } from '@/lib/rag/multiTenantRAG';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import type { KnowledgeConflictRecord } from '@/lib/sxie/types';
-import { KnowledgeConflictDetector } from '@/lib/sxie/knowledge/conflictDetector';
+import {
+  KnowledgeConflictDetector,
+  findRelevantKnowledgeConflicts,
+  isHighRiskConflict,
+} from '@/lib/sxie/knowledge/conflictDetector';
 import { isSensitiveInternalContent } from '@/lib/sxie/knowledge/factExtractor';
 import { KnowledgeVersioningService } from '@/lib/sxie/knowledge/versioningService';
 import { KnowledgeGraphService } from '@/lib/sxie/graph/knowledgeGraphService';
@@ -131,15 +135,11 @@ export class HybridRetrievalEngine {
     const limit = Math.max(1, options.limit ?? 4);
     const finalMatches = filteredMatches.slice(0, limit);
 
-    const queryTokens = options.query
-      .toLowerCase()
-      .split(/[^a-z0-9]+/)
-      .filter((t) => t.length >= 3);
-
-    const relevantConflicts = openConflicts.filter((conflict) => {
-      const hay = `${conflict.factKey} ${conflict.summary}`.toLowerCase();
-      return queryTokens.some((tok) => hay.includes(tok));
-    });
+    const relevantConflicts = findRelevantKnowledgeConflicts(
+      openConflicts,
+      options.query,
+      finalMatches.map((m) => m.documentId)
+    );
 
     const topScore = finalMatches[0]?.score ?? 0;
     const hasGraphEvidence = graphResult.summaryLines.length > 0;
@@ -153,9 +153,10 @@ export class HybridRetrievalEngine {
     let shouldAbstain = false;
     let abstentionReason: string | undefined;
 
-    if (relevantConflicts.some((c) => c.severity === 'high')) {
+    const blockingConflict = relevantConflicts.find(isHighRiskConflict);
+    if (blockingConflict) {
       shouldAbstain = true;
-      abstentionReason = `Conflicting workspace knowledge detected for ${relevantConflicts[0].factKey}; human owner verification required before stating exact policy/price/hours.`;
+      abstentionReason = `Conflicting workspace knowledge detected for ${blockingConflict.factKey}; human owner verification required before stating exact policy/price/hours.`;
     } else if (finalMatches.length === 0 && !hasGraphEvidence) {
       shouldAbstain = true;
       abstentionReason =

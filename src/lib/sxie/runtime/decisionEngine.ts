@@ -1,6 +1,7 @@
 import type { ActionRiskTier, DecisionOutcome } from '@/lib/sxie/types';
 import type { CognitiveAssessment } from '@/lib/sxie/cognitive/cognitiveEngine';
 import type { HybridRetrievalResult } from '@/lib/sxie/retrieval/hybridRetrievalEngine';
+import { isHighRiskConflict } from '@/lib/sxie/knowledge/conflictDetector';
 
 export interface PolicyDecisionInput {
   assessment: CognitiveAssessment;
@@ -88,7 +89,7 @@ export class DecisionEngine {
       };
     }
 
-    if (input.hybridRetrieval?.openConflicts.some((c) => c.severity === 'high')) {
+    if (input.hybridRetrieval?.openConflicts.some(isHighRiskConflict)) {
       return {
         outcome: 'request_clarification',
         riskTier: 'read_only',

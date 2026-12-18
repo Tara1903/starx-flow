@@ -3,6 +3,7 @@ import { HybridRetrievalEngine, type HybridRetrievalResult } from '../sxie/retri
 
 export interface KnowledgeMatch {
   chunkId: string;
+  documentId?: string;
   documentTitle: string;
   content: string;
   score: number;
@@ -58,6 +59,7 @@ export class KnowledgeEngine {
 
       return result.matches.map((m) => ({
         chunkId: m.chunkId,
+        documentId: m.documentId,
         documentTitle: m.documentTitle,
         content: m.content,
         score: m.score,

@@ -35,6 +35,14 @@ pattern!(
     r"(?i)\b(?:promotional|promo|legacy|old|special|discount|seasonal)\s+(?:price|pricing|rate|offer|fee|tariff)\b"
 );
 pattern!(
+    LEADING_ARTICLE,
+    r"(?i)^(?:(?:a|an|the|our)\s+)+"
+);
+pattern!(
+    TRAILING_PRICE_NOUN,
+    r"(?i)(?:\s+(?:fee|fees|price|pricing|rate|rates|cost|costs|charge|charges|tariff))+$"
+);
+pattern!(
     CANCEL,
     r"(?i)(?:cancell?ation|reschedul(?:e|ing))\s+(?:policy|window|notice)?\s*(?:is|requires|:|-)?\s*([0-9]+\s*(?:hours?|hrs?|days?|minutes?|mins?))"
 );
@@ -233,10 +241,15 @@ pub fn extract<'a>(content: &'a str, title: &str) -> Result<Extraction<'a>, &'st
             let label = capture(line, locations, 1);
             let stripped = PROMO.replace_all(label, "");
             let service = collapse_space(&stripped);
-            let name = if trim(&service).is_empty() {
-                trim(label)
-            } else {
+            let article_stripped = LEADING_ARTICLE.replace(&service, "");
+            let suffix_stripped = TRAILING_PRICE_NOUN.replace(trim(&article_stripped), "");
+            let without_affixes = trim(&suffix_stripped);
+            let name = if !without_affixes.is_empty() {
+                without_affixes
+            } else if !trim(&service).is_empty() {
                 trim(&service)
+            } else {
+                trim(label)
             };
             let id = slug(name);
             let raw = capture(line, locations, 2);

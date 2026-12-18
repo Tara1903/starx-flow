@@ -30,8 +30,8 @@ export async function GET(req: NextRequest) {
   const entCheck = await enforceEntitlement({
     organizationId,
     userId: user.id,
-    category: 'db_writes_per_min',
-    requireWriteAccess: true,
+    category: 'api_requests_per_min',
+    requireWriteAccess: false,
   });
   if (!entCheck.allowed) return entCheck.response;
   const isWorkspace = auth.session.memberships?.some(m => m.organization_id === organizationId) ?? false;
@@ -76,8 +76,8 @@ export async function POST(req: NextRequest) {
   const entCheck = await enforceEntitlement({
     organizationId,
     userId: user.id,
-    category: 'db_writes_per_min',
-    requireWriteAccess: true,
+    category: 'api_requests_per_min',
+    requireWriteAccess: false,
   });
   if (!entCheck.allowed) return entCheck.response;
   const isWorkspace = auth.session.memberships?.some(m => m.organization_id === organizationId) ?? false;

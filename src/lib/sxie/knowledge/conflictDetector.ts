@@ -1,7 +1,84 @@
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import type { KnowledgeConflictRecord } from '@/lib/sxie/types';
 import { KnowledgeGraphService } from '@/lib/sxie/graph/knowledgeGraphService';
-import type { ExtractedFact } from './factExtractor';
+import { extractStructuredFacts, type ExtractedFact } from './factExtractor';
+
+const PRICING_STEMS = /(?:price|pricing|cost|costs|fee|fees|rate|rates|charge|much|cuanto|precio|tarif|preis)/i;
+const HOURS_STEMS = /(?:open|hours|opening|close|timing|timings|schedule|weekend)/i;
+const POLICY_STEMS = /(?:cancel|refund|reschedul|deposit|policy|policies)/i;
+
+/**
+ * Normalizes leading articles/possessives inside pricing fact keys so
+ * `pricing.a-consultation` and `pricing.consultation` resolve identically.
+ */
+export function canonicalizeFactKey(factKey: string): string {
+  const key = String(factKey || '').trim().toLowerCase();
+  if (!key.startsWith('pricing.')) return key;
+  const suffix = key
+    .slice('pricing.'.length)
+    .replace(/^(?:(?:a|an|the|our)-+)+/, '')
+    .replace(/(?:-+(?:fee|fees|price|pricing|rate|rates|cost|costs|charge|charges|tariff))+$/, '')
+    .replace(/^-+|-+$/g, '');
+  return suffix ? `pricing.${suffix}` : key;
+}
+
+export function isHighRiskConflict(
+  conflict: Pick<KnowledgeConflictRecord, 'severity' | 'factKey'>
+): boolean {
+  if (conflict.severity === 'high') return true;
+  const canonical = canonicalizeFactKey(conflict.factKey);
+  return (
+    canonical.startsWith('pricing.') ||
+    canonical.startsWith('hours.') ||
+    canonical === 'business.hours' ||
+    canonical.startsWith('policy.')
+  );
+}
+
+/**
+ * Shared conflict-relevance matcher combining token overlap, category stems,
+ * and retrieved document IDs so paraphrased pricing/hours/policy queries cannot bypass guards.
+ */
+const GENERIC_PRICING_TOKENS = new Set([
+  'what', 'are', 'your', 'the', 'price', 'prices', 'pricing', 'cost', 'costs', 'fee', 'fees',
+  'rate', 'rates', 'charge', 'charges', 'much', 'how', 'is', 'for', 'tell', 'about', 'can', 'you',
+  'give', 'does', 'it', 'cuanto', 'precio', 'tarif', 'preis',
+]);
+
+export function findRelevantKnowledgeConflicts<
+  T extends Pick<KnowledgeConflictRecord, 'factKey' | 'summary' | 'docAId' | 'docBId'>
+>(conflicts: T[], query: string, matchedDocIds?: Iterable<string | undefined | null>): T[] {
+  if (conflicts.length === 0) return [];
+  const docSet = new Set<string>();
+  if (matchedDocIds) {
+    for (const id of matchedDocIds) {
+      if (id) docSet.add(id);
+    }
+  }
+  const normalizedQuery = query.toLowerCase();
+  const queryTokens = normalizedQuery.split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
+  const nonGenericTokens = queryTokens.filter((t) => !GENERIC_PRICING_TOKENS.has(t));
+  const asksPricing = PRICING_STEMS.test(normalizedQuery);
+  const asksHours = HOURS_STEMS.test(normalizedQuery);
+  const asksPolicy = POLICY_STEMS.test(normalizedQuery);
+
+  return conflicts.filter((conflict) => {
+    const canonical = canonicalizeFactKey(conflict.factKey);
+    const subjectPart = canonical.replace(/^(pricing|hours|policy|location)\./, '').replace(/^business\./, '');
+    const subjectTokens = subjectPart.split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
+
+    if (subjectTokens.some((tok) => normalizedQuery.includes(tok))) return true;
+    if (asksHours && (canonical.startsWith('hours.') || canonical === 'business.hours')) return true;
+    if (asksPolicy && canonical.startsWith('policy.')) return true;
+    if (asksPricing && canonical.startsWith('pricing.') && nonGenericTokens.length === 0) return true;
+
+    if ((conflict.docAId && docSet.has(conflict.docAId)) || (conflict.docBId && docSet.has(conflict.docBId))) {
+      return nonGenericTokens.length === 0 || subjectTokens.some((tok) => nonGenericTokens.includes(tok));
+    }
+
+    return false;
+  });
+}
 
 interface IndexedDocumentFacts {
   documentId: string;
@@ -71,9 +148,10 @@ export class KnowledgeConflictDetector {
     for (const newFact of facts) {
       for (const [otherDocId, otherDoc] of orgDocs.entries()) {
         if (otherDocId === documentId || otherDoc.sourceStatus !== 'active') continue;
+        const newCanonicalKey = canonicalizeFactKey(newFact.factKey);
         const matchingOther = otherDoc.facts.find(
           (candidate) =>
-            candidate.factKey === newFact.factKey &&
+            canonicalizeFactKey(candidate.factKey) === newCanonicalKey &&
             candidate.normalizedValue !== newFact.normalizedValue
         );
         if (!matchingOther) continue;
@@ -83,7 +161,7 @@ export class KnowledgeConflictDetector {
             ? 'high'
             : 'medium';
 
-        const summary = `Conflicting value for ${newFact.factKey}: "${otherDoc.title}" states "${matchingOther.normalizedValue}" whereas "${title}" states "${newFact.normalizedValue}".`;
+        const summary = `Conflicting value for ${newCanonicalKey}: "${otherDoc.title}" states "${matchingOther.normalizedValue}" whereas "${title}" states "${newFact.normalizedValue}".`;
         const evidenceComparison = {
           docATitle: otherDoc.title,
           docAValue: matchingOther.normalizedValue,
@@ -93,7 +171,7 @@ export class KnowledgeConflictDetector {
 
         const existingOpen = existingList.find(
           (item) =>
-            item.factKey === newFact.factKey &&
+            canonicalizeFactKey(item.factKey) === newCanonicalKey &&
             (item.status === 'open' || (item.status as string) === 'under_review') &&
             ((item.docAId === otherDocId && item.docBId === documentId) ||
               (item.docAId === documentId && item.docBId === otherDocId))
@@ -109,7 +187,7 @@ export class KnowledgeConflictDetector {
         const record: ExtendedConflictRecord = {
           id: globalThis.crypto.randomUUID(),
           organizationId,
-          factKey: newFact.factKey,
+          factKey: newCanonicalKey,
           docAId: otherDocId,
           docBId: documentId,
           summary,
@@ -306,6 +384,129 @@ export class KnowledgeConflictDetector {
     }
 
     return found || null;
+  }
+
+  /**
+   * Synchronously projects canonical conflicts for a newly published customer document
+   * without consuming the outbox event (keeping scheduled outbox workers intact).
+   */
+  static async projectImmediatePublishedConflicts(params: {
+    organizationId: string;
+    documentId: string;
+    title: string;
+    facts?: ExtractedFact[];
+    content?: string;
+  }): Promise<ExtendedConflictRecord[]> {
+    const facts =
+      params.facts && params.facts.length > 0
+        ? params.facts
+        : params.content
+          ? extractStructuredFacts(params.content, params.title).facts
+          : [];
+    if (facts.length === 0) return [];
+
+    if (!isSupabaseAdminConfigured) {
+      return this.indexDocumentFactsAndDetectConflicts(
+        params.organizationId,
+        params.documentId,
+        params.title,
+        facts,
+        'active'
+      );
+    }
+
+    try {
+      const { data: docs, error } = await supabaseAdmin
+        .from('knowledge_documents')
+        .select('id, title, content, metadata')
+        .eq('organization_id', params.organizationId)
+        .eq('status', 'indexed')
+        .eq('source_status', 'active')
+        .eq('publication_audience', 'customer')
+        .is('superseded_by', null)
+        .neq('id', params.documentId)
+        .order('updated_at', { ascending: false })
+        .limit(50);
+
+      if (error || !Array.isArray(docs) || docs.length === 0) return [];
+
+      const created: Array<{
+        organization_id: string;
+        fact_key: string;
+        doc_a_id: string;
+        doc_b_id: string;
+        summary: string;
+        severity: KnowledgeConflictRecord['severity'];
+      }> = [];
+      const seenPairs = new Set<string>();
+
+      for (const peer of docs as Array<{ id: string; title?: string; content?: string; metadata?: any }>) {
+        const storedFacts = Array.isArray(peer.metadata?.sxieFacts)
+          ? (peer.metadata.sxieFacts as ExtractedFact[])
+          : peer.content
+            ? extractStructuredFacts(peer.content, peer.title || 'Knowledge Document').facts
+            : [];
+        if (storedFacts.length === 0) continue;
+
+        for (const newFact of facts) {
+          const canonicalKey = canonicalizeFactKey(newFact.factKey);
+          const conflictMatch = storedFacts.find(
+            (candidate) =>
+              canonicalizeFactKey(candidate.factKey) === canonicalKey &&
+              candidate.normalizedValue !== newFact.normalizedValue
+          );
+          if (!conflictMatch) continue;
+
+          const docAId = params.documentId < peer.id ? params.documentId : peer.id;
+          const docBId = params.documentId < peer.id ? peer.id : params.documentId;
+          const pairKey = `${canonicalKey}:${docAId}:${docBId}`;
+          if (seenPairs.has(pairKey)) continue;
+          seenPairs.add(pairKey);
+
+          const severity: KnowledgeConflictRecord['severity'] = isHighRiskConflict({
+            severity: 'medium',
+            factKey: canonicalKey,
+          })
+            ? 'high'
+            : 'medium';
+
+          created.push({
+            organization_id: params.organizationId,
+            fact_key: canonicalKey,
+            doc_a_id: docAId,
+            doc_b_id: docBId,
+            summary: `Conflicting value for ${canonicalKey}: "${peer.title || 'Published source'}" states "${conflictMatch.normalizedValue}" whereas "${params.title}" states "${newFact.normalizedValue}".`,
+            severity,
+          });
+        }
+      }
+
+      for (const row of created) {
+        const { error: insErr } = await supabaseAdmin
+          .from('workspace_knowledge_conflicts')
+          .insert(row);
+        if (insErr?.code === '23505' && row.severity === 'high') {
+          await supabaseAdmin
+            .from('workspace_knowledge_conflicts')
+            .update({ severity: 'high', summary: row.summary })
+            .eq('organization_id', row.organization_id)
+            .eq('fact_key', row.fact_key)
+            .eq('doc_a_id', row.doc_a_id)
+            .eq('doc_b_id', row.doc_b_id)
+            .in('status', ['open', 'under_review']);
+        }
+      }
+
+      return this.indexDocumentFactsAndDetectConflicts(
+        params.organizationId,
+        params.documentId,
+        params.title,
+        facts,
+        'active'
+      );
+    } catch {
+      return [];
+    }
   }
 
   private static async persistConflictsBestEffort(conflicts: ExtendedConflictRecord[]): Promise<void> {

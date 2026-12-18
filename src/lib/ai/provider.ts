@@ -400,6 +400,24 @@ export class AIProvider {
       return out;
     };
 
+    if (assembled.hybridGrounding?.conflictBlocked) {
+      const reason =
+        assembled.hybridGrounding.abstentionReason ||
+        'Conflicting published workspace knowledge requires staff verification.';
+      const conflictReply =
+        `I want to share accurate verified details on this topic (${reason}), and our records currently require staff confirmation before quoting a single settled value. I have flagged our team to confirm this for you.`;
+      return applyFleetConstraints({
+        replyText: conflictReply,
+        confidence: 0.9,
+        requiresHumanHandoff: true,
+        handoffReason: reason,
+        suggestedAction: { type: 'human_handoff' },
+        sources: ragTitles,
+        model: 'sxie-conflict-guard',
+        provider: 'fallback',
+      });
+    }
+
     const processLiveOutput = (reply: string, provider: LiveProvider, tools?: ToolExecutionRecord[]) => {
       if (fleet) {
         if (enforceAgentOutputSafety(reply).blocked) {

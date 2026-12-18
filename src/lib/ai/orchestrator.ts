@@ -13,7 +13,11 @@ import { detectMessageLanguage, localizeSystemNotice } from './personality';
 import { KnowledgeGapService } from './knowledgeGapService';
 import { BusinessProfileService } from './businessProfileService';
 import { assessWave1Request, decideWave1 } from '../sxie/native/wave1';
-import { KnowledgeConflictDetector } from '../sxie/knowledge/conflictDetector';
+import {
+  KnowledgeConflictDetector,
+  findRelevantKnowledgeConflicts,
+  isHighRiskConflict,
+} from '../sxie/knowledge/conflictDetector';
 import { GovernedMemoryEngine } from '../sxie/memory/memoryEngine';
 import { recordTelemetrySpan } from '../sxie/observability/tracer';
 
@@ -584,12 +588,8 @@ export class AIOrchestrator {
         const openConflicts = effectiveOrgId
           ? await KnowledgeConflictDetector.listOpenConflicts(effectiveOrgId).catch(() => [])
           : [];
-        const queryTokens = messageText.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
-        const blockingConflict = openConflicts.find(
-          (c) =>
-            c.severity === 'high' &&
-            queryTokens.some((tok) => `${c.factKey} ${c.summary}`.toLowerCase().includes(tok))
-        );
+        const relevantConflicts = findRelevantKnowledgeConflicts(openConflicts, messageText);
+        const blockingConflict = relevantConflicts.find(isHighRiskConflict);
 
         const safetyDecision = decideWave1({ assessment: cognitiveCheck, humanTakeoverActive: false });
         if (cognitiveCheck.promptInjectionDetected && safetyDecision.outcome === 'reject_prohibited') {

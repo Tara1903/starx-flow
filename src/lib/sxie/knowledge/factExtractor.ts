@@ -179,11 +179,16 @@ export function extractStructuredFacts(text: string, title = ''): {
       /([A-Za-z][A-Za-z0-9\s/&+-]{2,48}?)\s*(?:costs?|price|pricing|fee|fees|starting\s+at|:|-|is)\s*([$₹€£]\s?[0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)/i
     );
     if (priceMatch?.[1] && priceMatch?.[2]) {
-      const cleanedService = priceMatch[1]
+      const cleanedPromo = priceMatch[1]
         .replace(/\b(?:promotional|promo|legacy|old|special|discount|seasonal)\s+(?:price|pricing|rate|offer|fee|tariff)\b/gi, '')
         .replace(/\s+/g, ' ')
         .trim();
-      const itemSlug = normalizeSlug(cleanedService || priceMatch[1]);
+      const cleanedServiceLabel = cleanedPromo
+        .replace(/^(?:(?:a|an|the|our)\s+)+/i, '')
+        .replace(/(?:\s+(?:fee|fees|price|pricing|rate|rates|cost|costs|charge|charges|tariff))+$/i, '')
+        .trim();
+      const cleanedService = cleanedServiceLabel || cleanedPromo || priceMatch[1];
+      const itemSlug = normalizeSlug(cleanedService);
       const normalizedPrice = priceMatch[2].replace(/\s+/g, '');
       if (itemSlug) {
         pushFact({
@@ -195,7 +200,7 @@ export function extractStructuredFacts(text: string, title = ''): {
         });
         pushEntity({
           entityType: 'service',
-          name: (cleanedService || priceMatch[1]).trim(),
+          name: cleanedService.trim(),
           slug: itemSlug,
           attributes: { price: normalizedPrice },
         });

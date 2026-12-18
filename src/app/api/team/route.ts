@@ -37,8 +37,8 @@ export async function GET(req: NextRequest) {
     const entCheck = await enforceEntitlement({
       organizationId: auth.session.organizationId,
       userId: auth.session.user.id,
-      category: 'db_writes_per_min',
-      requireWriteAccess: true,
+      category: 'api_requests_per_min',
+      requireWriteAccess: false,
     });
     if (!entCheck.allowed) return entCheck.response;
 
@@ -148,8 +148,8 @@ export async function DELETE(req: NextRequest) {
     const entCheck = await enforceEntitlement({
       organizationId: auth.session.organizationId,
       userId: auth.session.user.id,
-      category: 'db_writes_per_min',
-      requireWriteAccess: true,
+      category: 'api_requests_per_min',
+      requireWriteAccess: false,
     });
     if (!entCheck.allowed) return entCheck.response;
 

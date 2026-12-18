@@ -5,6 +5,7 @@ import { MultiTenantRAG, type IngestionOptions } from '@/lib/rag/multiTenantRAG'
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { sxieError } from '@/lib/sxie/http/apiContract';
 import { isSensitiveInternalContent } from './factExtractor';
+import { KnowledgeConflictDetector } from './conflictDetector';
 import { extractWave1Facts } from '@/lib/sxie/native/wave1';
 
 const receiptSchema = z.object({
@@ -51,7 +52,17 @@ export async function storeWorkspaceKnowledge(input: IngestionOptions & Publicat
     p_correlation_id: input.correlationId,
   });
   if (error) throw error;
-  return receiptSchema.parse(data);
+  const receipt = receiptSchema.parse(data);
+  if (input.publish && audience === 'customer' && receipt.sourceStatus === 'active' && facts.length > 0) {
+    await KnowledgeConflictDetector.projectImmediatePublishedConflicts({
+      organizationId: input.organizationId,
+      documentId: receipt.documentId,
+      title: input.title,
+      facts,
+      content: input.content,
+    }).catch(() => {});
+  }
+  return receipt;
 }
 
 export async function publishWorkspaceKnowledge(input: PublicationActor & {
@@ -66,7 +77,25 @@ export async function publishWorkspaceKnowledge(input: PublicationActor & {
     p_correlation_id: input.correlationId,
   });
   if (error) throw error;
-  return receiptSchema.parse(data);
+  const receipt = receiptSchema.parse(data);
+  if (receipt.sourceStatus === 'active') {
+    const { data: doc } = await supabaseAdmin
+      .from('knowledge_documents')
+      .select('title, content, publication_audience, metadata')
+      .eq('id', receipt.documentId)
+      .eq('organization_id', input.organizationId)
+      .maybeSingle();
+    if (doc && doc.publication_audience === 'customer') {
+      await KnowledgeConflictDetector.projectImmediatePublishedConflicts({
+        organizationId: input.organizationId,
+        documentId: receipt.documentId,
+        title: String(doc.title || 'Knowledge Document'),
+        facts: Array.isArray((doc.metadata as any)?.sxieFacts) ? (doc.metadata as any).sxieFacts : undefined,
+        content: String(doc.content || ''),
+      }).catch(() => {});
+    }
+  }
+  return receipt;
 }
 
 export async function replayKnowledgePublication(input: PublicationActor & { eventId: string; requestId: string }) {
