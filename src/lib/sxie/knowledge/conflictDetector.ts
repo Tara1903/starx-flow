@@ -1,7 +1,11 @@
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import type { KnowledgeConflictRecord } from '@/lib/sxie/types';
 import { KnowledgeGraphService } from '@/lib/sxie/graph/knowledgeGraphService';
-import { extractStructuredFacts, type ExtractedFact } from './factExtractor';
+import {
+  expandMultilingualQueryTokens,
+  extractStructuredFacts,
+  type ExtractedFact,
+} from './factExtractor';
 
 const PRICING_STEMS = /(?:price|pricing|cost|costs|fee|fees|rate|rates|charge|much|cuanto|precio|tarif|preis)/i;
 const HOURS_STEMS = /(?:open|hours|opening|close|timing|timings|schedule|weekend)/i;
@@ -56,7 +60,8 @@ export function findRelevantKnowledgeConflicts<
     }
   }
   const normalizedQuery = query.toLowerCase();
-  const queryTokens = normalizedQuery.split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
+  const baseTokens = normalizedQuery.split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
+  const queryTokens = expandMultilingualQueryTokens(baseTokens, query);
   const nonGenericTokens = queryTokens.filter((t) => !GENERIC_PRICING_TOKENS.has(t));
   const asksPricing = PRICING_STEMS.test(normalizedQuery);
   const asksHours = HOURS_STEMS.test(normalizedQuery);
@@ -67,7 +72,7 @@ export function findRelevantKnowledgeConflicts<
     const subjectPart = canonical.replace(/^(pricing|hours|policy|location)\./, '').replace(/^business\./, '');
     const subjectTokens = subjectPart.split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
 
-    if (subjectTokens.some((tok) => normalizedQuery.includes(tok))) return true;
+    if (subjectTokens.some((tok) => normalizedQuery.includes(tok) || queryTokens.includes(tok))) return true;
     if (asksHours && (canonical.startsWith('hours.') || canonical === 'business.hours')) return true;
     if (asksPolicy && canonical.startsWith('policy.')) return true;
     if (asksPricing && canonical.startsWith('pricing.') && nonGenericTokens.length === 0) return true;

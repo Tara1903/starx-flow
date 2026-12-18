@@ -9,7 +9,11 @@ import { GEMINI_EMBEDDING_MODEL } from '../ai/geminiModels';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { supabase } from '../supabase';
 import { isValidUuid } from '../crm/organizationHelper';
-import { extractStructuredFacts, isSensitiveInternalContent } from '../sxie/knowledge/factExtractor';
+import {
+  expandMultilingualQueryTokens,
+  extractStructuredFacts,
+  isSensitiveInternalContent,
+} from '../sxie/knowledge/factExtractor';
 import { KnowledgeConflictDetector } from '../sxie/knowledge/conflictDetector';
 import { KnowledgeVersioningService } from '../sxie/knowledge/versioningService';
 import { KnowledgeGraphService } from '../sxie/graph/knowledgeGraphService';
@@ -58,24 +62,6 @@ interface StoredDoc {
   chunks: RAGChunk[];
   metadata?: Record<string, any>;
   createdAt: string;
-}
-
-const CROSS_LINGUAL_SYNONYMS: Array<[RegExp, string[]]> = [
-  [/(?:precio|precios|cuesta|cuanto|cuánto|tarifa|tarif|preis|preise|kosten|kostet|combien|prezzo|quanto|कितना|कीमत|शुल्क)/iu, ['price', 'pricing', 'cost', 'fee', 'fees']],
-  [/(?:seguimiento|nachsorge|suivi)/iu, ['follow-up', 'follow']],
-  [/(?:consulta|cita|termin|rendez|visita|prenotare)/iu, ['consultation', 'visit', 'appointment']],
-  [/(?:horario|horarios|horaires|öffnungszeiten|abierto|geöffnet|orari|कब)/iu, ['hours', 'open', 'schedule']],
-  [/(?:cancelar|cancelación|reembolso|storno|erstattung|annulation|remboursement)/iu, ['cancel', 'cancellation', 'refund']],
-];
-
-function expandMultilingualQueryTokens(baseTokens: string[], rawQuery: string): string[] {
-  const expanded = new Set(baseTokens);
-  for (const [pattern, aliases] of CROSS_LINGUAL_SYNONYMS) {
-    if (pattern.test(rawQuery)) {
-      for (const alias of aliases) expanded.add(alias);
-    }
-  }
-  return Array.from(expanded);
 }
 
 const MULTILINGUAL_STOPWORDS = new Set([

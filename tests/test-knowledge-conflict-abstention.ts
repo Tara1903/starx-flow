@@ -126,6 +126,19 @@ async function main() {
     assert.equal(sandboxOut.model, 'sxie-conflict-guard', 'Conflict guard blocks unsettled price generation');
     assert.doesNotMatch(sandboxOut.replyText, /\$42|\$45/, 'Sandbox guard never chooses either disputed price');
 
+    // Multilingual Spanish conflict query also triggers conflict guard
+    const sandboxEsOut = await AIProvider.executeAgent({
+      userId,
+      organizationId: orgId,
+      role: 'receptionist',
+      channel: 'Web',
+      customerMessage: '¿Cuánto cuesta una consulta?',
+      simulationOnly: true,
+      includeTrace: true,
+    });
+    assert.equal(sandboxEsOut.requiresHumanHandoff, true, 'Spanish conflict query triggers staff confirmation');
+    assert.equal(sandboxEsOut.model, 'sxie-conflict-guard', 'Spanish conflict query triggers conflict guard');
+
     // Clean non-conflicting topic still passes through conflictBlocked === false
     const cleanAssembled = await AIContextAssembler.assemble({
       userId,

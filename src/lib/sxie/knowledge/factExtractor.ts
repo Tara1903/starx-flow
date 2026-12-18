@@ -33,6 +33,28 @@ const SENSITIVE_CONTENT_MARKERS = [
   /private_waiver_secret/i,
 ];
 
+const CROSS_LINGUAL_SYNONYMS: Array<[RegExp, string[]]> = [
+  [/(?:precio|precios|cuesta|cuanto|cuánto|tarifa|tarif|preis|preise|kosten|kostet|combien|prezzo|quanto|कितना|कीमत|शुल्क)/iu, ['price', 'pricing', 'cost', 'fee', 'fees']],
+  [/(?:seguimiento|nachsorge|suivi)/iu, ['follow-up', 'follow']],
+  [/(?:consulta|cita|termin|rendez|visita|prenotare|beratung|परामर्श)/iu, ['consultation', 'visit', 'appointment']],
+  [/(?:horario|horarios|horaires|öffnungszeiten|abierto|geöffnet|orari|कब)/iu, ['hours', 'open', 'schedule']],
+  [/(?:cancelar|cancelación|reembolso|storno|erstattung|annulation|remboursement)/iu, ['cancel', 'cancellation', 'refund']],
+];
+
+/**
+ * Expands multilingual customer query tokens with canonical English domain equivalents
+ * so both RAG retrieval and knowledge conflict guards handle cross-lingual queries consistently.
+ */
+export function expandMultilingualQueryTokens(baseTokens: string[], rawQuery: string): string[] {
+  const expanded = new Set(baseTokens);
+  for (const [pattern, aliases] of CROSS_LINGUAL_SYNONYMS) {
+    if (pattern.test(rawQuery)) {
+      for (const alias of aliases) expanded.add(alias);
+    }
+  }
+  return Array.from(expanded);
+}
+
 /**
  * Deterministic normalized slug generator for knowledge entities & fact keys.
  */
