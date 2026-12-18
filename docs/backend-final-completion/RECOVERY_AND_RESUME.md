@@ -9,3 +9,7 @@
    - Complete external Meta App Review for WhatsApp / Instagram / Messenger.
    - *(Optional / Owner-Declined)* Supabase Pro+ upgrade if HIBP breached-password screening is desired later.
 6. **Next Program Gate:** Owner approval to commence StarX Command 2.0.
+
+## Active continuation — current recovery
+
+Resume from `CONTINUATION_PLAN.md` at HEAD c1305f5 on `feat/backend-final-completion`. Remote main matches the initial HEAD; local main is behind. Preserve existing uncommitted work and `docs/audit/`. Release workflow 50371804185 failed in Vercel build despite a passed checks job. Scheduled run 50325721391 timed out after dispatch; current scheduler status requires investigation. Prior declarations of automatic release and final acceptance need new evidence.

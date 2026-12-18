@@ -48,16 +48,11 @@ jobs:
 
       - run: npm ci
       - run: npm install --global vercel@65.14.0
-      - run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
-      - run: vercel build --prod --token="$VERCEL_TOKEN"
-
-      - name: Deploy candidate build to Vercel production (staged)
+      - name: Build and deploy candidate on Vercel (staged)
         run: |
-          RAW_OUT=$(vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN" 2>&1)
-          echo "$RAW_OUT"
-          DEPLOY_URL=$(echo "$RAW_OUT" | grep -Eo 'https://[a-zA-Z0-9.-]+\.vercel\.app' | head -n 1)
-          if [ -z "${DEPLOY_URL}" ]; then
-            echo "::error::Could not extract Vercel candidate deployment URL."
+          DEPLOY_URL=$(vercel deploy --prod --skip-domain --yes --token="$VERCEL_TOKEN")
+          if ! [[ "${DEPLOY_URL}" =~ ^https://[a-zA-Z0-9.-]+\.vercel\.app$ ]]; then
+            echo "::error::Vercel did not return a valid candidate deployment URL."
             exit 1
           fi
           echo "Candidate deployment URL: ${DEPLOY_URL}"
@@ -66,17 +61,13 @@ jobs:
       - name: Verify candidate deployment before promotion
         run: |
           echo "Inspecting candidate deployment ${DEPLOY_URL}..."
-          INSPECT_OUT=$(vercel inspect "${DEPLOY_URL}" --token="$VERCEL_TOKEN")
-          echo "$INSPECT_OUT"
-          echo "$INSPECT_OUT" | grep -qi "Ready"
+          set -o pipefail
+          vercel inspect "${DEPLOY_URL}" --format json --token="$VERCEL_TOKEN" | node -e "const d = JSON.parse(require('fs').readFileSync(0, 'utf8')); if (d.readyState !== 'READY') process.exit(1);"
           echo "Running candidate health check via vercel curl..."
-          CANDIDATE_HEALTH=$(vercel curl /api/health --deployment "${DEPLOY_URL}" --token="$VERCEL_TOKEN" 2>/dev/null || true)
-          if [ -n "${CANDIDATE_HEALTH}" ]; then
-            echo "Candidate /api/health response: ${CANDIDATE_HEALTH}"
-            node -e "const h = JSON.parse(process.argv[1]); if (h.status !== 'ok') process.exit(1);" "${CANDIDATE_HEALTH}"
-          else
-            echo "::warning::vercel curl returned empty output; relying on Ready inspection prior to promotion."
-          fi
+          CANDIDATE_HEALTH=$(vercel curl /api/health --deployment "${DEPLOY_URL}" --token="$VERCEL_TOKEN" -- --fail --silent --show-error)
+          test -n "${CANDIDATE_HEALTH}"
+          echo "Candidate /api/health response: ${CANDIDATE_HEALTH}"
+          node -e "const h = JSON.parse(process.argv[1]); if (h.status !== 'ok') process.exit(1);" "${CANDIDATE_HEALTH}"
 
       - name: Automatically promote verified candidate to production
         run: |
