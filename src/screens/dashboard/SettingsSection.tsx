@@ -1272,11 +1272,11 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                         <IntegrationHealthStatusBadge
                           status={
                             healthByKey.google_calendar?.status ||
-                            (hasGoogleCalendar ? "verified" : "pending_external_approval")
+                            (hasGoogleCalendar ? "verified" : "disconnected")
                           }
                           label={
                             healthByKey.google_calendar?.badgeLabel ||
-                            (hasGoogleCalendar ? "Connected" : "OAuth review pending")
+                            (hasGoogleCalendar ? "Connected" : "Disconnected")
                           }
                           title={healthByKey.google_calendar?.detail}
                         />

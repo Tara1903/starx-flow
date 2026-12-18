@@ -93,6 +93,35 @@ export async function POST(req: NextRequest) {
       return zodValidationError(parsed.error, 'Invalid job execution parameters');
     }
 
+    const orgId = auth.session.organizationId || auth.session.user.id;
+    if (!isValidUuid(orgId)) {
+      if (process.env.NODE_ENV === 'production') {
+        return apiErrorResponse(400, 'INVALID_WORKSPACE', 'Workspace identifier must be a valid UUID');
+      }
+      return NextResponse.json(
+        {
+          success: true,
+          workerId: 'synthetic-noop',
+          claimed: 0,
+          released: 0,
+          processed: 0,
+          succeeded: 0,
+          failed: 0,
+          timedOut: false,
+          durationMs: 0,
+          jobs: [],
+          sxieBackground: {
+            organizationsScanned: 0,
+            eventsClaimed: 0,
+            eventsCompleted: 0,
+            eventsFailed: 0,
+            insightsDetected: 0,
+          },
+        },
+        { status: 200 }
+      );
+    }
+
     const [result, sxieBackground] = await Promise.all([
       processDueJobBatch({
         batchSize: parsed.data.batchSize,

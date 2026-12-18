@@ -90,11 +90,34 @@ async function runVerification() {
   assert(routeContent.includes('DEFAULT_BATCH_SIZE'), 'Enforces bounded batch processing');
   assert(routeContent.includes('DEFAULT_MAX_DURATION_MS'), 'Enforces serverless execution budget (25s)');
 
-  // Verify vercel.json crons removed so pg_cron is SOLE trigger
+  // Verify 3-tier production scheduling architecture:
+  //   Tier 1: Supabase pg_cron (* * * * *)
+  //   Tier 2: GitHub Actions hybrid Ed25519+ML-DSA-65 worker (*/5 * * * *)
+  //   Tier 3: Vercel daily Hobby-compatible safety-net cron (0 8 * * *)
   const vercelPath = path.join(process.cwd(), 'vercel.json');
   assert(fs.existsSync(vercelPath), 'vercel.json exists');
   const vercelContent = JSON.parse(fs.readFileSync(vercelPath, 'utf-8'));
-  assert(!vercelContent.crons || vercelContent.crons.length === 0, 'Vercel Cron schedule removed from vercel.json (pg_cron is sole trigger)');
+  const vercelCrons: Array<{ path?: string; schedule?: string }> = Array.isArray(vercelContent.crons)
+    ? vercelContent.crons
+    : [];
+  assert(
+    vercelCrons.length <= 1 &&
+      vercelCrons.every(
+        (c) => c.path === '/api/cron/process-jobs' && c.schedule === '0 8 * * *'
+      ),
+    'vercel.json bounded to at most daily fallback cron (0 8 * * *) on /api/cron/process-jobs'
+  );
+  const ghaCronPath = path.join(process.cwd(), '.github/workflows/cron-process-jobs.yml');
+  assert(fs.existsSync(ghaCronPath), 'GitHub Actions 5-minute cron workflow exists');
+  const ghaCronContent = fs.readFileSync(ghaCronPath, 'utf-8');
+  const signerScriptPath = path.join(process.cwd(), 'scripts/sign-cron-request.mjs');
+  const signerContent = fs.existsSync(signerScriptPath) ? fs.readFileSync(signerScriptPath, 'utf-8') : '';
+  assert(
+    ghaCronContent.includes('*/5 * * * *') &&
+      ghaCronContent.includes('scripts/sign-cron-request.mjs') &&
+      signerContent.includes('/api/cron/process-jobs'),
+    'GitHub Actions workflow schedules 5-minute hybrid trigger to /api/cron/process-jobs'
+  );
 
   // --- SECTION 3: Hosted Supabase RPC & Security Audit ---
   console.log('\n--- [CHECK 3] Hosted Supabase Security & Permissions Audit ---');
@@ -139,6 +162,9 @@ async function runVerification() {
   console.log('\n========================================================================');
   console.log(`VERIFICATION SUMMARY: ${passed} PASSED, ${failed} FAILED`);
   console.log('========================================================================\n');
+  if (failed > 0) {
+    process.exit(1);
+  }
 }
 
 runVerification();

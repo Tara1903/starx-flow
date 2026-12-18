@@ -405,9 +405,9 @@ export class IntegrationHealthService {
       gcalStatus = 'unavailable';
       gcalDetail = 'Google Calendar OAuth client credentials are not configured.';
     } else {
-      gcalStatus = 'pending_external_approval';
+      gcalStatus = 'disconnected';
       gcalDetail =
-        'Public Google OAuth app verification is pending; authorized test users can still connect via OAuth.';
+        'Not connected. Connect Google Calendar for two-way booking sync & busy lock.';
     }
 
     integrations.push({
@@ -422,9 +422,9 @@ export class IntegrationHealthService {
             ? 'Expired'
             : gcalStatus === 'incomplete'
               ? 'Incomplete'
-              : gcalStatus === 'pending_external_approval'
-                ? 'OAuth review pending'
-                : 'Unavailable',
+              : gcalStatus === 'unavailable'
+                ? 'Unavailable'
+                : 'Disconnected',
       summary:
         gcalRow?.status === 'connected'
           ? gcalRow.account_identifier || 'Connected'
@@ -432,11 +432,8 @@ export class IntegrationHealthService {
       detail: gcalDetail,
       lastCheckedAt: checkedAt,
       lastActivityAt: gcalRow?.updated_at || null,
-      requiresExternalApproval: gcalStatus === 'pending_external_approval',
-      pendingApprovalNote:
-        gcalStatus === 'pending_external_approval'
-          ? 'Google OAuth public verification pending'
-          : null,
+      requiresExternalApproval: false,
+      pendingApprovalNote: null,
       actionLabel: gcalRow?.status === 'connected' ? 'Manage' : 'Connect',
       actionTarget: 'settings',
     });
