@@ -1,5 +1,41 @@
 # Final Backend Engineering Report — StarX Flow
 
+## Current continuation decision — 2026-12-19
+
+**NOT READY — REMEDIATION REQUIRED.** The historical closure below is superseded. The canonical repository is `C:/Web Apps/starx-flow` on `feat/backend-final-completion`. The initial recovered commit was `0ae82ce`; shared billing and diagnostic implementation was committed at `316e77d`, with optional industry AI draft correction at `c0201be`. Remote main remained `f2caabc` when checked. Vercel inspection by the canonical domain returned Ready production deployment `dpl_77buiLxYyNZxj9jD62378py3KV9g` and `/api/health` returned HTTP 200. This is the previously identified `c1305f5` deployment; the current CLI JSON did not include Git SHA. Hosted migration history has 47 entries, latest `20261218010000`, with neither local remediation migration applied.
+
+| Requirement | Current decision | Actual evidence |
+|---|---|---|
+| Shared-parent quota | PASS (local) | Original independent TCP baseline admitted both children against one intended credit. Corrected direct/legacy admission race admits one, rejects one. Last purchased pack unit can be consumed once. |
+| Admission security and debit | PASS (local tested cases) | Parent ownership, role, expiry, downgrade, overridden allowance, duplicate key, rollback, separate account isolation, broken inheritance denial and wallet aggregate tests passed. |
+| Provider outcome settlement | FAIL | Existing admitted-turn convention preserved with atomic ledger debit. Reserved/released/uncertain outcome receipts and remaining invocation classification are incomplete. |
+| Fleet and outbox | BLOCKED | Full 89-migration TCP replay and individual crash, lease fencing, approval hold, scoped workflow and duplicate receipt tests passed locally. Current production candidate execution remains unverified. |
+| Scheduler | FAIL | One-hour database observation: 60 timed-out responses; separate Vercel window: 60 HTTP 200 cron POSTs. No updated receptionist jobs were observed. Stage timing added locally, no verified timeout repair. |
+| Creem | BLOCKED | Synthetic signed lifecycle fixture passed. Existing test checkout pending; automated tool review rejected the isolated test receiver and checkout setup before execution. Genuine test events remain unverified. |
+| Release | BLOCKED | No push, forward production migration or gated deployment performed for this candidate. Prior CI run 50378457237 encountered checkout failures; stale attempt was canceled. |
+| Safety, cost, and runtime | PASS (for this continuation) | No actual customer message, payment, database reset or extra infrastructure. Additional expenditure ₹0. TypeScript default and existing Rust retained. |
+
+Verification includes PostgreSQL 17.12 replay (89 migrations), security 40/40, integrity 10/10, billing 27/27, commercial/RBAC 7/7, universal industry 11/11, staff AI and wallet tests, Fleet and orchestrator fixtures, local scheduler suite, and synthetic Creem lifecycle. The final application source at `c0201be` also passed lint, the Next.js production build (227 static pages), and build-aware SEO (28/28, 833 source files and 409 build artifacts with no brand violations). The original 23-category matrix and 12 release gates stay intact; there is insufficient evidence to recompute a defensible aggregate 9.7/10 score. See [current remediation evidence](FINAL_REMEDIATION_PLAN.md) and [recovery](RECOVERY_AND_RESUME.md).
+
+### Original launch gates — current candidate assessment
+
+| Gate | Status | Evidence |
+|---|---|---|
+| Public site and basic liveness | PASS | Canonical `/api/health` returned HTTP 200 from the earlier production deployment. |
+| Clean web build and configured static checks | PASS (local) | Final application source passed lint, production build and build-aware SEO. Current candidate CI remains separately blocked. |
+| Working CI and reproducible SHA-linked deploy | FAIL | Current candidate not promoted, earlier release failed checkout. |
+| Complete signed-in tenant journey | BLOCKED | Current candidate authenticated browser journey not performed. |
+| Tenant, identity and secret isolation | BLOCKED | Local security 40/40 and TCP tenant fencing passed; hosted verification for the new candidate pending. |
+| Durable primary booking and verified settlement | BLOCKED | Scoped TCP receipt recovery passed; actual hosted booking/settlement verification pending. |
+| At least one approved live operational channel | BLOCKED | Previous evidence exists, but new candidate live channel verification pending. Meta restrictions preserved. |
+| Supported AI and job reliability | FAIL | Shared quota local pass; incomplete commercial settlement and observed scheduler timeouts. |
+| Migration reproducibility and recovery | BLOCKED | 89-migration TCP replay passed; hosted migration and recovery gates remain open. |
+| Dependency and security baseline | BLOCKED | Local security evidence passed, final candidate automated CI baseline pending. |
+| Supported mobile releases and secure sessions | BLOCKED | Physical device and iOS requirements remain as previously classified. |
+| Operational response, accessibility and scale | BLOCKED | No new hosted capacity or accessibility validation of the candidate. |
+
+## Historical closure (superseded)
+
 **Final Canonical Deployment:** `dpl_AsyCFSwYdQQvq3a8p5Np8V9CHn8T` (`starx-flow-mrf3nntqw-tarasinghsikh1903-9152s-projects.vercel.app`) promoted on `https://starx-flow.runs-on.dev/` (`Node 24.x`)
 **Production Database:** `iotuxpcqewdzvqzncpad` (`20261218010000_sxie_canonical_high_conflict_severity` applied; `47` migration ledger entries; `0` critical Security Advisor errors)
 **Final Original 23-Category Acceptance Matrix:** **`23 / 23 PASS`, `0 PARTIAL`, `0 BLOCKED`**

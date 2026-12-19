@@ -29,7 +29,10 @@ try {
   await db.exec(await readFile(new URL('../supabase/migrations/20261206100000_commercial_architecture_v1.sql', import.meta.url), 'utf8'));
   await db.exec(await readFile(new URL('../supabase/migrations/20261219020000_shared_ai_admission.sql', import.meta.url), 'utf8'));
   assert.equal(await admit(a, parent, 2), 'limit_reached', 'legacy child turns count against the parent');
-  const corrected = await Promise.all([admit(a, childA, 3), admit(b, childB, 3)]);
+  const corrected = await Promise.all([
+    admit(a, childA, 3),
+    value(b, 'select public.admit_billed_ai_turn($1,$2,$3,3,3,$4,true)', [childB,owner,'growth',randomUUID()]),
+  ]);
   assert.deepEqual(corrected.sort(), ['admitted','limit_reached']);
   assert.equal(await admit(a, independent), 'admitted');
   const operation = randomUUID();
