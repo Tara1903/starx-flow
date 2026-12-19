@@ -5,7 +5,9 @@ import { PGlite } from '@electric-sql/pglite';
 
 const genuineEventFile = process.env.STARX_CREEM_SANDBOX_EVENT_FILE;
 const genuineCheckoutId = process.env.STARX_CREEM_SANDBOX_CHECKOUT_ID;
-const webhookSecret = genuineEventFile ? process.env.STARX_CREEM_SANDBOX_SIGNING_SECRET : 'local-disposable-creem-signing-secret';
+const genuinePaidEventFile = process.env.STARX_CREEM_SANDBOX_PAID_EVENT_FILE;
+const genuineLifecycleFile = process.env.STARX_CREEM_SANDBOX_LIFECYCLE_FILE;
+const webhookSecret = genuineEventFile || genuineLifecycleFile ? process.env.STARX_CREEM_SANDBOX_SIGNING_SECRET : 'local-disposable-creem-signing-secret';
 assert.ok(webhookSecret, 'Sandbox signing secret must be supplied for genuine provider verification');
 process.env.CREEM_WEBHOOK_SECRET = webhookSecret;
 process.env.CREEM_API_KEY = 'creem_test_placeholder_unit_key';
@@ -170,19 +172,33 @@ async function runLifecycleSuite() {
     assert.equal(orgAfterMig.plan, 'pro', 'Legacy active Pro entitlement preserved on workspace after migration');
     console.log('  ✓ Unbound legacy billing records resolved to legacy_manual without fabricating IDs or losing entitlements');
 
-    if (genuineEventFile) {
+    if (genuineEventFile || genuineLifecycleFile) {
       for (const migration of ['20261206100000_commercial_architecture_v1.sql','20261207200000_enable_single_platform_billing.sql']) {
         await db.exec(await readFile(new URL(`../supabase/migrations/${migration}`,import.meta.url),'utf8'));
       }
-      const delivery = JSON.parse(await readFile(genuineEventFile,'utf8'));
-      const checkout = JSON.parse(delivery.body).object;
-      assert.equal(checkout.id,genuineCheckoutId);
-      await db.query("update public.creem_workspace_checkouts set request_id=$1,product_id=$2,selected_platform='web_chat' where organization_id=$3 and mode='test'",[checkout.request_id,'prod_5neN390k7hQkmppeLLAtNd',otherWorkspaceId]);
+      if (genuineEventFile) {
+        const delivery = JSON.parse(await readFile(genuineEventFile,'utf8'));
+        const checkout = JSON.parse(delivery.body).object;
+        assert.equal(checkout.id,genuineCheckoutId);
+        await db.query("update public.creem_workspace_checkouts set request_id=$1,product_id=$2,selected_platform='web_chat' where organization_id=$3 and mode='test'",[checkout.request_id,'prod_5neN390k7hQkmppeLLAtNd',otherWorkspaceId]);
+      }
     }
+
+    const paidDelivery = genuinePaidEventFile ? JSON.parse(await readFile(genuinePaidEventFile,'utf8')) : null;
+    const paidEvent = paidDelivery ? JSON.parse(paidDelivery.body) : null;
+    let genuineTransactionReads = 0;
 
     // 2. Wire PGlite REST/RPC bridge for processCreemWebhook
     globalThis.fetch = async (input, init) => {
       const url = new URL(input instanceof Request ? input.url : String(input));
+      // The provider's second signed envelope supplies the raw transaction shape.
+      // The acceptance runner independently retrieves and compares its immutable
+      // identity, amount, subscription, order and mode through the test CLI.
+      if (paidEvent && url.origin === 'https://test-api.creem.io' && url.pathname === '/v1/transactions' &&
+          url.searchParams.get('transaction_id') === paidEvent.object.last_transaction.id && (!init?.method || init.method === 'GET')) {
+        genuineTransactionReads++;
+        return Response.json(paidEvent.object.last_transaction);
+      }
       if (url.hostname !== '127.0.0.1') {
         throw new Error(`Unexpected external HTTP call in webhook test: ${url.href}`);
       }
@@ -242,12 +258,17 @@ async function runLifecycleSuite() {
 
       if (url.pathname === '/rest/v1/subscriptions') {
         const subIdFilter = url.searchParams.get('provider_subscription_id')?.replace(/^eq\./, '');
-        if (genuineEventFile && init?.method === 'PATCH') {
+        if ((genuineEventFile || genuineLifecycleFile) && init?.method === 'PATCH') {
           const org = url.searchParams.get('organization_id')?.replace(/^eq\./, '');
           assert.equal(org,otherWorkspaceId);
           const update = JSON.parse(String(init.body));
-          assert.equal(update.selected_platform,'web_chat');
-          await db.query("update subscriptions set selected_platform=$1 where organization_id=$2 and provider_subscription_id=$3",[update.selected_platform,org,subIdFilter]);
+          if ('selected_platform' in update) {
+            assert.equal(update.selected_platform,genuineLifecycleFile?null:'web_chat');
+            await db.query("update subscriptions set selected_platform=$1 where organization_id=$2 and provider_subscription_id=$3",[update.selected_platform,org,subIdFilter]);
+          } else {
+            assert.deepEqual(update,{grace_period_ends_at:null,read_only_since:null});
+            await db.query("update subscriptions set grace_period_ends_at=null,read_only_since=null where organization_id=$1 and provider_subscription_id=$2",[org,subIdFilter]);
+          }
           return new Response(null,{status:204});
         }
         const { rows } = await db.query(
@@ -257,6 +278,14 @@ async function runLifecycleSuite() {
         return Response.json(rows[0] ?? null);
       }
 
+      if (genuineLifecycleFile && url.pathname === '/rest/v1/subscription_addons' && init?.method === 'PATCH') {
+        const org=url.searchParams.get('organization_id')?.replace(/^eq\./,'');
+        assert.equal(org,otherWorkspaceId);
+        const update=JSON.parse(String(init.body));
+        assert.equal(update.status,'cancelled');
+        await db.query("update subscription_addons set status='cancelled' where organization_id=$1 and kind='recurring_capacity' and status='active'",[org]);
+        return new Response(null,{status:204});
+      }
       if (genuineEventFile && url.pathname === '/rest/v1/creem_workspace_checkouts') {
         const org = url.searchParams.get('organization_id')?.replace(/^eq\./, '');
         const mode = url.searchParams.get('mode')?.replace(/^eq\./, '');
@@ -276,6 +305,58 @@ async function runLifecycleSuite() {
 
     const { processCreemWebhook } = await import('@/lib/billing/creemWebhookHandler');
 
+    if (genuineLifecycleFile) {
+      const deliveries=JSON.parse(await readFile(genuineLifecycleFile,'utf8')) as Array<{body:string;headers:Record<string,string>}>;
+      assert.equal(deliveries.length,4);
+      const events=deliveries.map(item=>JSON.parse(item.body));
+      const subscriptionId='sub_4CPdHlUIJj4BIAG7tEDr5s';
+      const initialCustomer=events[0].object.customer.id;
+      process.env.CREEM_SINGLE_PLATFORM_MONTHLY_PRODUCT_ID='prod_5neN390k7hQkmppeLLAtNd';
+      process.env.CREEM_GROWTH_MONTHLY_PRODUCT_ID='prod_3sVc8sFcofooAFXo7Cp3VD';
+      process.env.CREEM_STARTER_MONTHLY_PRODUCT_ID='prod_6XwdqvBylKkgBktIH2oS74';
+      delete process.env.RESEND_API_KEY;
+      // Restore the already-verified synthetic subscription state as an isolated
+      // fixture. The following four events are the provider's original envelopes.
+      const initialDate=new Date(Number(events[0].created_at)-1000).toISOString();
+      const baseline=await db.query<{status:string}>('select public.apply_verified_billing_subscription($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) as status',
+        ['creem',subscriptionId,otherWorkspaceId,outsider,initialCustomer,'prod_5neN390k7hQkmppeLLAtNd','single_platform','monthly','active',1900,events[0].object.current_period_start_date,events[0].object.current_period_end_date,null,false,initialDate]);
+      assert.equal(baseline.rows[0].status,'applied');
+      await db.query("update subscriptions set selected_platform='web_chat' where provider_subscription_id=$1",[subscriptionId]);
+      const {resolveEffectiveEntitlements}=await import('../src/lib/entitlements/entitlementEngine');
+      const expected=[
+        {type:'subscription.update',plan:'growth',credits:10000,status:'active',cancel:false},
+        {type:'subscription.update',plan:'starter',credits:4000,status:'active',cancel:false},
+        {type:'subscription.scheduled_cancel',plan:'starter',credits:4000,status:'active',cancel:true},
+        {type:'subscription.canceled',plan:'starter',credits:4000,status:'cancelled',cancel:false},
+      ];
+      for (let i=0;i<events.length;i++) {
+        const event=events[i], expectation=expected[i];
+        assert.equal(event.eventType,expectation.type);
+        assert.equal(event.object.id,subscriptionId);
+        assert.equal(event.object.mode,'test');
+        assert.equal(event.object.metadata.organization_id,otherWorkspaceId);
+        assert.equal(event.object.metadata.user_id,outsider);
+        const item=deliveries[i];
+        const reply=await processCreemWebhook(new Request('http://127.0.0.1/api/billing/webhook',{method:'POST',body:item.body,headers:item.headers}));
+        assert.equal(reply.status,200,`${expectation.type} must be processed`);
+        const {rows:[sub]}=await db.query('select * from subscriptions where provider_subscription_id=$1',[subscriptionId]);
+        assert.equal(sub.plan_id,expectation.plan);
+        assert.equal(sub.status,expectation.status);
+        assert.equal(sub.cancel_at_period_end,expectation.cancel);
+        assert.equal(sub.provider_customer_id,initialCustomer);
+        assert.equal(sub.selected_platform,null);
+        const ent=resolveEffectiveEntitlements({organizationId:otherWorkspaceId,planId:sub.plan_id,status:sub.status});
+        assert.equal(ent.limits.ai_credits_per_month,expectation.credits);
+        assert.equal(ent.isReadOnly,expectation.status==='cancelled','Immediate cancellation must deny continued paid write access');
+        const {rows:[receipt]}=await db.query('select status from billing_webhook_events where event_id=$1',[event.id]);
+        assert.equal(receipt.status,'processed');
+        const replay=await processCreemWebhook(new Request('http://127.0.0.1/api/billing/webhook',{method:'POST',body:item.body,headers:item.headers}));
+        assert.equal((await replay.json()).duplicate,true);
+      }
+      console.log('PASS: genuine signed upgrade, downgrade, scheduled cancellation and immediate cancellation with persisted entitlements, receipts and replay protection.');
+      return;
+    }
+
     if (genuineEventFile) {
       assert.ok(genuineCheckoutId);
       const delivery = JSON.parse(await readFile(genuineEventFile,'utf8')) as { body: string; headers: Record<string,string> };
@@ -287,23 +368,82 @@ async function runLifecycleSuite() {
       assert.equal(event.object.metadata.user_id,outsider);
       process.env.CREEM_SINGLE_PLATFORM_MONTHLY_PRODUCT_ID='prod_5neN390k7hQkmppeLLAtNd';
       delete process.env.RESEND_API_KEY;
-      const response = await processCreemWebhook(new Request('http://127.0.0.1/api/billing/webhook',{method:'POST',body:delivery.body,headers:delivery.headers}));
-      assert.equal(response.status,200,'Provider-generated webhook must be accepted by the real handler');
+      const dispatch = (item: { body: string; headers: Record<string,string> }) => processCreemWebhook(new Request('http://127.0.0.1/api/billing/webhook',{method:'POST',body:item.body,headers:item.headers}));
+      assert.ok(paidDelivery && paidEvent, 'Companion genuine subscription.paid event required');
+      assert.equal(paidEvent.eventType,'subscription.paid');
+      assert.equal(paidEvent.object.mode,'test');
+      assert.equal(paidEvent.object.metadata.organization_id,otherWorkspaceId);
+      assert.equal(paidEvent.object.metadata.user_id,outsider);
       const subscriptionId = typeof event.object.subscription==='string' ? event.object.subscription : event.object.subscription.id;
-      const {rows:[subscription]}=await db.query('select organization_id,user_id,plan_id,status,provider_customer_id,selected_platform from subscriptions where provider_subscription_id=$1',[subscriptionId]);
+      assert.equal(paidEvent.object.id,subscriptionId);
+      assert.equal(paidEvent.object.last_transaction.id,event.object.order.transaction);
+      assert.equal(paidEvent.object.last_transaction.amount_paid,1900);
+      assert.equal(paidEvent.object.last_transaction.currency,'USD');
+      const tampered=await dispatch({...delivery,body:delivery.body+' '});
+      assert.equal(tampered.status,403,'Modified genuine payload must fail signature verification');
+      // The independent queue may deliver payment before checkout completion. Verify
+      // this real order, then replay each unchanged signed message for deduplication.
+      for (const item of [paidDelivery,delivery]) {
+        const response=await dispatch(item);
+        assert.equal(response.status,200,'Provider-generated event must be accepted by the real handler');
+        assert.equal((await response.json()).received,true);
+        const replay=await dispatch(item);
+        assert.equal(replay.status,200);
+        assert.equal((await replay.json()).duplicate,true);
+      }
+      assert.equal(genuineTransactionReads,1,'Checkout fetches the verified transaction once');
+      const {rows:[subscription]}=await db.query('select organization_id,user_id,plan_id,status,provider_customer_id,selected_platform,billing_cycle from subscriptions where provider_subscription_id=$1',[subscriptionId]);
       assert.equal(subscription?.organization_id,otherWorkspaceId);
       assert.equal(subscription?.user_id,outsider);
       assert.equal(subscription?.plan_id,'single_platform');
       assert.equal(subscription?.status,'active');
       assert.equal(subscription?.selected_platform,'web_chat');
-      assert.ok(subscription?.provider_customer_id);
-      const {rows:[receipt]}=await db.query('select status from billing_webhook_events where event_id=$1',[event.id]);
-      assert.equal(receipt?.status,'processed');
+      assert.equal(subscription?.provider_customer_id,event.object.customer.id);
+      assert.equal(subscription?.billing_cycle,'monthly');
+      const {rows:receipts}=await db.query('select event_id,status from billing_webhook_events where event_id in ($1,$2)',[event.id,paidEvent.id]);
+      assert.equal(receipts.length,2);
+      assert.ok(receipts.every(row=>row.status==='processed'));
+      const {rows:invoices}=await db.query('select organization_id,user_id,provider_invoice_id,provider_order_id,amount,currency,status from invoices where provider_subscription_id=$1',[subscriptionId]);
+      assert.equal(invoices.length,1,'The two provider events must create one invoice');
+      assert.equal(invoices[0].organization_id,otherWorkspaceId);
+      assert.equal(invoices[0].user_id,outsider);
+      assert.equal(invoices[0].provider_invoice_id,paidEvent.object.last_transaction.id);
+      assert.equal(invoices[0].provider_order_id,event.object.order.id);
+      assert.equal(Number(invoices[0].amount),19);
+      assert.equal(String(invoices[0].currency).toUpperCase(),'USD');
+      assert.equal(invoices[0].status,'paid');
       const {rows:[workspace]}=await db.query('select plan from organizations where id=$1',[otherWorkspaceId]);
       assert.equal(workspace?.plan,'single_platform');
-      const { getPlanById } = await import('../src/lib/plans');
-      assert.equal(getPlanById(workspace.plan).limits.ai_credits_per_month,2000);
-      console.log('PASS: genuine sandbox checkout event signature, durable receipt, customer/subscription linkage and local entitlement activation.');
+      const { resolveEffectiveEntitlements,isPlatformAllowed } = await import('../src/lib/entitlements/entitlementEngine');
+      const entitlements=resolveEffectiveEntitlements({organizationId:otherWorkspaceId,planId:subscription.plan_id,status:subscription.status,selectedPlatform:subscription.selected_platform});
+      assert.equal(entitlements.limits.ai_credits_per_month,2000);
+      assert.equal(entitlements.isReadOnly,false);
+      assert.ok(isPlatformAllowed(entitlements,'web_chat'));
+      assert.equal(isPlatformAllowed(entitlements,'whatsapp'),false);
+      // Exercise the current real quota functions against the subscription just
+      // activated from the two provider envelopes, including the exact final slot.
+      await db.exec(`alter table organizations add column settings jsonb default '{}';
+        create table usage_records(id uuid primary key default gen_random_uuid(),user_id uuid,organization_id uuid,metric_type text,quantity integer,recorded_at timestamptz default now(),idempotency_key text);`);
+      for (const migration of ['20261219020000_shared_ai_admission.sql','20261219030000_ai_turn_settlement.sql']) {
+        await db.exec(await readFile(new URL(`../supabase/migrations/${migration}`,import.meta.url),'utf8'));
+      }
+      await db.query(`insert into usage_records(user_id,organization_id,metric_type,quantity) values
+        ($1,$2,'ai_requests',1999),($1,$2,'ai_conversations',1999)`,[outsider,otherWorkspaceId]);
+      const admit = async () => (await db.query<{status:string}>(
+        'select public.admit_workspace_ai_turn($1,$2,$3,$4,$5) as status',
+        [otherWorkspaceId,outsider,workspace.plan,entitlements.limits.ai_requests,entitlements.limits.ai_conversations])).rows[0].status;
+      assert.equal(await admit(),'admitted');
+      assert.equal(await admit(),'limit_reached');
+      const duplicatePaid=await dispatch(paidDelivery);
+      assert.equal((await duplicatePaid.json()).duplicate,true);
+      assert.equal(await admit(),'limit_reached','Provider event replay must never reset current-month usage');
+      const {rows:totals}=await db.query<{metric_type:string;total:number}>(
+        `select * from public.get_billed_ai_period_totals($1,date_trunc('month',now()),date_trunc('month',now())+interval '1 month')`,[otherWorkspaceId]);
+      assert.equal(Number(totals.find(row=>row.metric_type==='ai_requests')?.total),2000);
+      assert.equal(Number(totals.find(row=>row.metric_type==='ai_conversations')?.total),2000);
+      const {rows:[legacy]}=await db.query('select plan from organizations where id=$1',[workspaceId]);
+      assert.equal(legacy.plan,'pro');
+      console.log('PASS: two genuine signed sandbox events, tampered payload denial, duplicate replay, durable receipts, exact one $19 invoice, scoped customer/subscription linkage, active Web Chat entitlement, exact 2,000 AI-credit quota, final-slot admission and replay-safe usage.');
       return;
     }
 

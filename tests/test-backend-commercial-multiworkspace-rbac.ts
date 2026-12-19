@@ -104,6 +104,16 @@ async function main() {
     assert.equal(expired.isReadOnly, true);
     assert.equal(expired.canPurchaseAddons, false);
 
+    const paidContext = { organizationId: 'org-paid', planId: 'growth', now: new Date('2026-12-19T00:00:00Z') } as const;
+    for (const status of ['cancelled','canceled','paused','unpaid','revoked','incomplete','past_due','grace_period']) {
+      const locked = resolveEffectiveEntitlements({...paidContext,status});
+      assert.equal(locked.isReadOnly,true,`${status} must fail closed without active grace`);
+      assert.equal(locked.canPurchaseAddons,false);
+    }
+    assert.equal(resolveEffectiveEntitlements({...paidContext,status:'past_due',gracePeriodEndsAt:'2026-12-19T00:00:00Z'}).isReadOnly,true);
+    assert.equal(resolveEffectiveEntitlements({...paidContext,status:'past_due',gracePeriodEndsAt:'2026-12-20T00:00:00Z'}).isReadOnly,false);
+    assert.equal(resolveEffectiveEntitlements({...paidContext,status:'active'}).isReadOnly,false);
+
     const reviewerOrgId = Array.from(PROTECTED_REVIEWER_ORG_IDS)[0];
     const reviewer = resolveEffectiveEntitlements({
       organizationId: reviewerOrgId,

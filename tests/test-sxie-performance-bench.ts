@@ -42,7 +42,8 @@ async function main() {
   const planTrial = process.argv.includes('--plan-trial');
   const rankProjectionTrial = process.argv.includes('--rank-projection-trial');
   const indexPlanTrial = process.argv.includes('--index-plan-trial');
-  assert.ok([planTrial, rankProjectionTrial, indexPlanTrial].filter(Boolean).length <= 1,
+  const joinPlanTrial = process.argv.includes('--join-plan-trial');
+  assert.ok([planTrial, rankProjectionTrial, indexPlanTrial, joinPlanTrial].filter(Boolean).length <= 1,
     'Choose one isolated retrieval experiment.');
   const chunkOption = process.argv.find(argument => argument.startsWith('--chunks='));
   const chunkCount = chunkOption ? Number(chunkOption.slice('--chunks='.length)) : 9600;
@@ -232,7 +233,7 @@ async function main() {
         fullPayloadProjection: summarizeTimings(eager), latePayloadProjection: summarizeTimings(late) }));
     }
 
-    if (planTrial || rankProjectionTrial || indexPlanTrial) {
+    if (planTrial || rankProjectionTrial || indexPlanTrial || joinPlanTrial) {
       assert.ok(tcp, 'Plan experiments require standalone PostgreSQL.');
       const scoped = db as unknown as Awaited<ReturnType<typeof openStandalonePg>>;
       const control = await scoped.connect();
@@ -245,6 +246,7 @@ async function main() {
       try {
         if (planTrial) await candidate.query("SET plan_cache_mode = 'force_custom_plan'");
         if (indexPlanTrial) await candidate.query('SET enable_seqscan = off');
+        if (joinPlanTrial) await candidate.query('SET enable_hashjoin = off');
         for (const entry of paths) {
           const buckets = { automatic: [] as number[], custom: [] as number[] };
           const byQuery = queries.map(query => ({ query, automatic: [] as number[], custom: [] as number[] }));
@@ -269,7 +271,7 @@ async function main() {
             assert.deepEqual(first, second, 'Planner choice must preserve the exact ordered response.');
           }
           console.log(JSON.stringify({ experiment: rankProjectionTrial ? 'rank-before-projection' :
-              indexPlanTrial ? 'discourage-sequential-scan' : 'force_custom_plan',
+              indexPlanTrial ? 'discourage-sequential-scan' : joinPlanTrial ? 'discourage-hash-join' : 'force_custom_plan',
             path: entry.name, chunkCount, baseline: summarizeTimings(buckets.automatic),
             candidate: summarizeTimings(buckets.custom),
             byQuery: byQuery.map(shape => ({ query: shape.query, baseline: summarizeTimings(shape.automatic),

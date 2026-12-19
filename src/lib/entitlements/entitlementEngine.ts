@@ -89,18 +89,18 @@ export function resolveEffectiveEntitlements(input: EntitlementContextInput): Ef
     const rawStatus = (input.status || '').toLowerCase();
     if (rawStatus === 'past_due' || rawStatus === 'grace_period') {
       const graceEnd = input.gracePeriodEndsAt ? new Date(input.gracePeriodEndsAt) : null;
-      if (graceEnd && now > graceEnd) {
+      if (!graceEnd || !Number.isFinite(graceEnd.getTime()) || now >= graceEnd) {
         lifecycleState = 'read_only';
         isReadOnly = true;
       } else {
         lifecycleState = 'grace_period';
       }
-    } else if (rawStatus === 'expired' || rawStatus === 'read_only') {
+    } else if (['expired', 'read_only', 'cancelled', 'canceled', 'paused', 'unpaid', 'revoked', 'incomplete'].includes(rawStatus)) {
       lifecycleState = 'read_only';
       isReadOnly = true;
     } else if (planId === 'trial' && input.trialEndsAt) {
       const trialEnd = new Date(input.trialEndsAt);
-      if (now > trialEnd) {
+      if (now >= trialEnd) {
         lifecycleState = 'read_only';
         isReadOnly = true;
       }

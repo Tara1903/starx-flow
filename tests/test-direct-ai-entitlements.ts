@@ -83,6 +83,13 @@ async function main() {
     await getOrGenerateConversationSummary({ conversationId: '33333333-3333-4333-8333-333333333333', userId: '11111111-1111-4111-8111-111111111111', organizationId: '22222222-2222-4222-8222-222222222222', conversation: {} });
     assert.equal(providerCalls, 0, 'expired workspace must not reach the AI provider');
     assert.equal(cacheWrites, 0, 'read-only summary must not persist');
+    for (const closed of ['cancelled','paused','unpaid','past_due','incomplete']) {
+      status = closed;
+      assert.equal((await voice.POST(voiceRequest())).status,403);
+      assert.equal((await sandbox.POST(sandboxRequest())).status,403);
+      assert.equal((await suggest.POST(suggestRequest(), { params: Promise.resolve({ id: '33333333-3333-4333-8333-333333333333' }) })).status,403);
+    }
+    assert.equal(providerCalls,0,'Closed paid subscriptions must never invoke AI');
     status = 'active';
     workspaceReadFailed = true;
     assert.equal((await voice.POST(voiceRequest())).status, 503);
