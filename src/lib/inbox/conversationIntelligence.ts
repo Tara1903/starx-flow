@@ -11,6 +11,7 @@ import { InboxService } from './inboxService';
 import { AIProvider } from '../ai/provider';
 import { detectMessageLanguage, getLanguageLabel } from '../ai/personality';
 import { loadOrganizationEntitlements } from '../entitlements/enforceEntitlement';
+import { UsageService } from '../usage/usageService';
 
 export interface ConversationSummaryPayload {
   summary: string;
@@ -162,7 +163,8 @@ export async function getOrGenerateConversationSummary(params: {
     }
   }
 
-  if (mayGenerateOrCache && nonEmpty.length >= 2) {
+  if (mayGenerateOrCache && nonEmpty.length >= 2 &&
+      await UsageService.admitStaffAiTurn(organizationId, userId) === 'admitted') {
     try {
       const transcript = nonEmpty
         .slice(-14)

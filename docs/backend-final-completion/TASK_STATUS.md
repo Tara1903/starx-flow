@@ -1,5 +1,7 @@
 # Task Status Tracker (Final Closed Program)
 
+Current continuation supersedes the historical table below. Shared-parent admission and purchased-credit contention are locally corrected and verified through real PostgreSQL TCP; direct staff AI admission and wallet reporting are locally integrated. Provider-outcome settlement, remaining invocation classifications, hosted scheduler execution, genuine Creem test lifecycle and the gated release remain open. See `FINAL_REMEDIATION_PLAN.md` for current evidence and the recovery checkpoint.
+
 | Phase | Description | Status | Notes |
 |---|---|---|---|
 | Phase 0 | Repo alignment, environment inventory, root-cause diagnostics, control documentation | `DONE` | Clean `feat/backend-final-completion` (`097147a` -> `04e4d80`) |

@@ -418,7 +418,7 @@ export class AIOrchestrator {
     // Reserve the workspace's AI turn before running workflows, tools or the provider.
     // Admitted turns count even if a later provider call fails.
     if (isSupabaseAdminConfigured && dbOrgId) {
-      const { plan, expectedPlan } = await UsageService.resolveOrganizationPlanForAdmission(dbOrgId);
+      const { plan, expectedPlan } = await UsageService.resolveOrganizationPlanForAdmission(dbOrgId, true);
       const { data: admission, error: admissionError } = await supabaseAdmin.rpc('admit_workspace_ai_turn', {
         p_organization_id: dbOrgId,
         p_owner_id: userId,

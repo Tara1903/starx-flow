@@ -764,24 +764,24 @@
     "recoveryReport": "docs/backend-final-completion/CONTINUATION_HANDOVER_REPORT.md"
   },
   "backendFinalRemediationCheckpoint": {
-    "state": "IN_PROGRESS_LOCAL_FLEET_CANDIDATE_NOT_DEPLOYED",
+    "state": "IN_PROGRESS_SHARED_BILLING_CANDIDATE_NOT_DEPLOYED",
     "baseCommit": "6cc6192dec272a5acf748c23b7247959436a0f5b",
     "remoteMain": "f2caabc4743d14d30e1b98181df47c75f93f93d0",
     "productionCommit": "c1305f5e9ddcbe86b2be6c4810c36476dd63b0f2",
     "productionDeployment": "dpl_77buiLxYyNZxj9jD62378py3KV9g",
     "plan": "docs/backend-final-completion/FINAL_REMEDIATION_PLAN.md",
-    "fleet": "LOCAL_CANDIDATE: scoped enqueue, raw-plan quota fence, controlled execution, approval hold and uncertain quarantine; hosted and shared billing proof open",
-    "scheduler": "BLOCKED: 403 dry diagnostic; normal timeout root cause unverified",
-    "billing": "BLOCKED: genuine provider webhook unverified",
-    "release": "BLOCKED: quota inheritance, scheduler, billing and hosted candidate proof remain open",
+    "fleet": "LOCAL_CANDIDATE: scoped enqueue, parent plan quota fence, controlled execution, approval hold and uncertain quarantine; provider receipt reconciliation and hosted proof open",
+    "scheduler": "OPEN: local regressions passed; 60 pg_net timeouts and separate 60 Vercel HTTP 200 cron responses in sampled hour; stage timing instrumentation local, actual scheduled execution unverified",
+    "billing": "LOCAL_CANDIDATE: atomic shared-parent debit and pack race verified; provider outcome settlement and genuine Creem callback open",
+    "release": "BLOCKED: full settlement, scheduler, genuine billing lifecycle and hosted candidate proof remain open",
     "typescriptDefault": true,
     "categoryDenominator": 23,
-    "localForwardMigration": "20261219010000_fleet_pending_approval_claim_fence",
-    "localPostgres": "88 migrations replay; independent worker claim, quota race and started-process crash quarantine passed",
-    "localChecks": "latest plan, Fleet, direct AI, approval and lease fixtures, lint, build and build-aware SEO passed; previous security 40/40 and integrity 10/10",
+    "localForwardMigration": "20261219020000_shared_ai_admission",
+    "localPostgres": "89 migrations replay passed; original two-child over-admission reproduced and corrected, purchased pack race, rollback, distinct TCP workers, crash quarantine and approval recovery passed",
+    "localChecks": "staff AI and wallet fixture, Fleet, orchestration, billing 27/27, commercial/RBAC 7/7, synthetic Creem lifecycle, scheduler, lint, source SEO, security 40/40, integrity 10/10 passed",
     "productionMigrationApplied": false,
     "productionDeploymentChanged": false,
-    "directAI": "LOCAL_CANDIDATE: state checks; unified atomic monthly quota and parent billing remain open",
-    "latestLocalSource": "fe24ec9"
+    "directAI": "LOCAL_CANDIDATE: sandbox, suggested replies, voice and summaries share atomic parent quota; full provider outcome settlement and remaining internal provider classification open",
+    "latestLocalSource": "see latest commit with 20261219020000_shared_ai_admission; pre-change checkpoint 0ae82ce"
   }
 }

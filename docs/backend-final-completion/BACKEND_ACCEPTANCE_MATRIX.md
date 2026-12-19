@@ -48,3 +48,15 @@ The original 23 categories and criteria above are preserved. The following addit
 | 23 Rust Parity & Production Deployment | BLOCKED | Local release checks passed, but the automated release to the intended latest commit has not yet completed. TypeScript remains default. |
 
 The 9.8/10 historical score and ready decision are not supported as a current conclusion. [Continuation findings](CONTINUATION_PLAN.md).
+
+## Shared-billing continuation evidence
+
+| Original category | Current decision | Evidence |
+|---|---|---|
+| 14 AI Workforce & Execution Control | FAIL | Local shared parent admission and direct staff provider denial verified. Full execution-path inventory, outcome settlement and deployment remain open. |
+| 17 Durable Workflows & Action Approvals | BLOCKED | Local TCP claim, approval, crash quarantine and scoped receipt regressions passed, hosted execution remains unverified. |
+| 18 Outbox & Background Workers | FAIL | Local scheduler and 89-migration replay passed. Last sampled hour: 60 pg_net timeouts, separate Vercel window of 60 HTTP 200 cron responses, no updated receptionist jobs. Stage instrumentation is local. |
+| 20 Commercial Billing & Entitlements | FAIL | Real TCP shared-parent quota and last-pack races passed, as did wallet and synthetic lifecycle fixtures. Full outcome settlement and genuine Creem provider callback remain open. |
+| 23 Rust Parity & Production Deployment | BLOCKED | TypeScript stays default. Current candidate and migration have not been promoted. |
+
+Original 23-category and 12-gate denominators remain unchanged. No defensible current aggregate acceptance score is available.

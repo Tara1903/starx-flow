@@ -3,7 +3,7 @@
  * Tracks billable usage events, enforces plan quotas, and provides idempotent accounting.
  */
 
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   UsageMetricType,
   UsageEvent,
@@ -15,6 +15,7 @@ import {
 import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { CANONICAL_PLANS, normalizePlanId, type PaidPlanTier } from '../plans';
 import { isValidUuid } from '../crm/organizationHelper';
+import { resolveBillingOrganizationId } from '../entitlements/enforceEntitlement';
 
 export const CONFIGURABLE_PLANS: Record<string, PlanConfig> = {
   free: {
@@ -258,16 +259,36 @@ export class UsageService {
   }
 
   /** Preserve the raw workspace plan for atomic database comparisons. */
-  static async resolveOrganizationPlanForAdmission(organizationId: string): Promise<{ expectedPlan: string; plan: PlanConfig }> {
+  static async resolveOrganizationPlanForAdmission(organizationId: string, sharedBilling = false): Promise<{ expectedPlan: string; plan: PlanConfig }> {
     if (!isSupabaseAdminConfigured || !isValidUuid(organizationId)) {
       throw new UsageReadError('Could not load the current workspace plan.');
     }
+    const billingId = sharedBilling
+      ? (await resolveBillingOrganizationId(organizationId, { requireConfirmedRead: true })).billingOrgId
+      : organizationId;
     const { data, error } = await supabaseAdmin.from('organizations')
-      .select('plan').eq('id', organizationId).maybeSingle();
+      .select('plan').eq('id', billingId).maybeSingle();
     if (error || !data || typeof data.plan !== 'string' || !data.plan.trim()) {
       throw new UsageReadError('Could not load the current workspace plan.');
     }
     return { expectedPlan: data.plan, plan: resolveUsagePlan(data.plan) };
+  }
+
+  /** Reserve one direct staff AI turn before context or model execution. */
+  static async admitStaffAiTurn(organizationId: string, actorId: string): Promise<'admitted' | 'limit_reached' | 'unavailable'> {
+    if (!isSupabaseAdminConfigured) return process.env.NODE_ENV === 'production' ? 'unavailable' : 'admitted';
+    try {
+      const { expectedPlan, plan } = await this.resolveOrganizationPlanForAdmission(organizationId, true);
+      const { data, error } = await supabaseAdmin.rpc('admit_billed_ai_turn', {
+        p_organization_id: organizationId, p_actor_id: actorId, p_expected_plan: expectedPlan,
+        p_requests_limit: plan.limits.ai_requests, p_conversations_limit: plan.limits.ai_conversations ?? plan.limits.ai_requests,
+        p_operation_id: randomUUID(), p_staff: true,
+      });
+      if (error) return 'unavailable';
+      return data === 'admitted' || data === 'limit_reached' ? data : 'unavailable';
+    } catch {
+      return 'unavailable';
+    }
   }
 
   private static async getPersistedPeriodTotals(

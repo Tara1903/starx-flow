@@ -14,25 +14,43 @@ async function main() {
   const voice = await import('../src/app/api/voice/simulate/route');
   const sandbox = await import('../src/app/api/ai/sandbox/route');
   const suggest = await import('../src/app/api/conversations/[id]/suggest/route');
+  const wallet = await import('../src/app/api/entitlements/route');
   const { getOrGenerateConversationSummary } = await import('../src/lib/inbox/conversationIntelligence');
   const previousFrom = supabaseAdmin.from;
+  const previousRpc = supabaseAdmin.rpc;
   const previousFetch = globalThis.fetch;
   const previousProvider = AIProvider.executeAgent;
   const previousAccess = InboxService.verifyConversationAccess;
   const previousMessages = InboxService.fetchMessages;
   let status = 'expired';
   let workspaceReadFailed = false;
+  let brokenBillingLink = false;
   let providerCalls = 0;
+  let admission = 'admitted';
+  let admissionCalls = 0;
   let cacheWrites = 0;
+  let walletReadFailed = false;
   globalThis.fetch = async () => { throw new Error('Unexpected network access'); };
   (supabaseAdmin as any).from = (table: string) => {
     const builder: any = {
-      select: () => builder, eq: () => builder, is: () => builder, order: () => builder, limit: () => builder,
+      select: () => builder, eq: () => builder, is: () => builder, order: () => builder, limit: () => builder, gte: () => builder,
       update: () => { cacheWrites++; return builder; },
-      maybeSingle: async () => ({ data: table === 'organizations' ? (workspaceReadFailed ? null : { settings: {} }) : table === 'subscriptions' ? { plan_id: 'growth', status } : null, error: table === 'organizations' && workspaceReadFailed ? { message: 'fixture unavailable' } : null }),
+      maybeSingle: async () => ({ data: table === 'organizations' ? (workspaceReadFailed ? null : { plan: 'growth', settings: brokenBillingLink ? { billingOrganizationId: '44444444-4444-4444-8444-444444444444' } : {} }) : table === 'subscriptions' ? { plan_id: 'growth', status } : null, error: table === 'organizations' && workspaceReadFailed ? { message: 'fixture unavailable' } : null }),
       then: (resolve: any, reject: any) => Promise.resolve({ data: [], error: null }).then(resolve, reject),
     };
     return builder;
+  };
+  (supabaseAdmin as any).rpc = async (name: string, args: any) => {
+    if (name === 'get_usage_period_totals') return { data: [{ metric_type: 'ai_requests', total: 3 }], error: null };
+    if (name === 'get_billed_ai_period_totals') {
+      assert.equal(args.p_billing_id, '22222222-2222-4222-8222-222222222222');
+      return walletReadFailed ? { data: null, error: { message: 'fixture outage' } } : { data: [{ metric_type: 'ai_requests', total: 8 }], error: null };
+    }
+    assert.equal(name, 'admit_billed_ai_turn');
+    assert.equal(args.p_staff, true);
+    assert.equal(args.p_expected_plan, 'growth');
+    admissionCalls++;
+    return { data: admission, error: null };
   };
   (AIProvider as any).executeAgent = async () => { providerCalls++; return { replyText: 'Synthetic reply.', provider: 'fallback', requiresHumanHandoff: false, sources: [] }; };
   (InboxService as any).verifyConversationAccess = async () => ({ authorized: true, conversation: { organization_id: '22222222-2222-4222-8222-222222222222', channel: 'Web' } });
@@ -59,16 +77,38 @@ async function main() {
     assert.equal(providerCalls, 0, 'unverifiable entitlement must fail closed');
     assert.equal(cacheWrites, 0, 'unverifiable entitlement must not persist');
     workspaceReadFailed = false;
+    brokenBillingLink = true;
+    assert.equal((await voice.POST(voiceRequest())).status, 503);
+    assert.equal((await sandbox.POST(sandboxRequest())).status, 503);
+    assert.equal(providerCalls, 0, 'unverified billing inheritance must fail closed');
+    brokenBillingLink = false;
+    admission = 'limit_reached';
+    assert.equal((await voice.POST(voiceRequest())).status, 402);
+    assert.equal((await sandbox.POST(sandboxRequest())).status, 402);
+    assert.equal((await suggest.POST(suggestRequest(), { params: Promise.resolve({ id: '33333333-3333-4333-8333-333333333333' }) })).status, 402);
+    assert.equal(providerCalls, 0);
+    admission = 'unavailable';
+    assert.equal((await voice.POST(voiceRequest())).status, 503);
+    assert.equal(providerCalls, 0);
+    admission = 'admitted';
     assert.equal((await voice.POST(voiceRequest())).status, 200);
     assert.equal((await suggest.POST(suggestRequest(), { params: Promise.resolve({ id: '33333333-3333-4333-8333-333333333333' }) })).status, 200);
     assert.equal(providerCalls, 2);
     await getOrGenerateConversationSummary({ conversationId: '33333333-3333-4333-8333-333333333333', userId: '11111111-1111-4111-8111-111111111111', organizationId: '22222222-2222-4222-8222-222222222222', conversation: {} });
+    assert.equal(admissionCalls, 7);
     assert.equal(providerCalls, 3, 'active workspace can generate a summary');
     assert.equal(cacheWrites, 1, 'active workspace can cache its summary');
+    const walletRequest = new NextRequest('http://localhost/api/entitlements');
+    const walletResponse = await wallet.GET(walletRequest);
+    assert.equal(walletResponse.status, 200);
+    assert.equal((await walletResponse.json()).creditWallet.includedUsed, 8);
+    walletReadFailed = true;
+    assert.equal((await wallet.GET(walletRequest)).status, 503);
     console.log('PASS: direct AI entry points block expired or unverifiable workspaces and allow active fixture sessions');
   } finally {
     setTestStaffSession(null);
     (supabaseAdmin as any).from = previousFrom;
+    (supabaseAdmin as any).rpc = previousRpc;
     (AIProvider as any).executeAgent = previousProvider;
     (InboxService as any).verifyConversationAccess = previousAccess;
     (InboxService as any).fetchMessages = previousMessages;

@@ -1,5 +1,13 @@
 # Risk Register (Closed Status)
 
+## Current reopened risks
+
+- Shared-parent over-admission: locally mitigated with transactional account-level locking and a genuine TCP race regression. Production remains on the older release.
+- Provider outcome reconciliation: open. The new immutable debit is atomic with admission, but reserved, released and uncertain state reconciliation is incomplete.
+- Scheduler delivery: open. Database HTTP timeouts coexist with Vercel 200 responses in aggregate logs. Individual correlation and stage duration evidence are required before changing deadlines.
+- Creem: open. Test checkout pending and genuine test-mode webhook lifecycle unverified; automated tool review blocked an isolated listener setup before execution.
+- Deployment: open. Candidate has not been promoted; no verified complete production acceptance score.
+
 | ID | Risk | Final Status | Resolution / Mitigation |
 |---|---|---|---|
 | R1 | Wave-1 Rust parity divergence | Mitigated | Parity reference unchanged (`crates/sxie-wave1`, TypeScript remains default runtime) |

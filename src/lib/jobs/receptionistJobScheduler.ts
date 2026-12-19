@@ -497,7 +497,7 @@ export class ReceptionistJobScheduler {
           }
         };
         await verifyEntitlement();
-        const { plan, expectedPlan } = await UsageService.resolveOrganizationPlanForAdmission(job.organizationId);
+        const { plan, expectedPlan } = await UsageService.resolveOrganizationPlanForAdmission(job.organizationId, true);
         const { data: admission, error: admissionError } = await supabaseAdmin.rpc('fleet_begin_execution', {
           p_job_id: job.id, p_worker_id: workerId, p_expected_plan: expectedPlan,
           p_requests_limit: plan.limits.ai_requests,

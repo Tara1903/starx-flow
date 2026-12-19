@@ -21,3 +21,9 @@ Continuation recovery: production still serves `c1305f5` on `dpl_77buiLxYyNZxj9j
 ## Final remediation restart
 
 Read `FINAL_REMEDIATION_PLAN.md` before implementation. Local HEAD 6cc6192; main f2caabc; canonical production c1305f5 at dpl_77buiLxYyNZxj9jD62378py3KV9g. Existing worktree changes and immutable audit baseline are preserved. Fleet application-boundary controls, uncertain crash outcomes, scheduler delivery, Creem test event lifecycle and the gated release remain open.
+
+## Shared quota recovery checkpoint
+
+Continue in the canonical repository on `feat/backend-final-completion`, from the latest local commit containing `20261219020000_shared_ai_admission.sql` and `tests/test-shared-ai-admission-tcp.mjs`. `0ae82ce` is the pre-change checkpoint. Remote main remained `f2caabc` on recheck. The canonical Vercel deployment is still `dpl_77buiLxYyNZxj9jD62378py3KV9g`, as seen in the latest cron request records. The local standalone PostgreSQL server was stopped after the passing 89-migration and targeted TCP tests; use the existing standalone setup for additional tests. No schema change was applied to hosted Supabase. Keep the original 23-category and 12-gate denominators, existing owner changes and TypeScript default.
+
+Resume outstanding provider outcome settlement and internal-provider path coverage, scheduler stage correlation and genuine Creem sandbox callback. Finish current-candidate regressions before the authorized gated release. Do not start Command 2.0. See `FINAL_REMEDIATION_PLAN.md` for exact test and hosted diagnostic evidence.

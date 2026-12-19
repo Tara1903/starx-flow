@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
-import { resolveEffectiveEntitlements } from '@/lib/entitlements/entitlementEngine';
 import {
   ADDON_PRODUCTS,
   ADDON_PRODUCTS_BY_ID,
@@ -10,6 +9,7 @@ import {
   PLATFORM_CHANNELS,
 } from '@/lib/plans';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { loadOrganizationEntitlements, resolveBillingOrganizationId } from '@/lib/entitlements/enforceEntitlement';
 
 export async function GET(request: Request) {
   const auth = await authenticateStaffRequest(request);
@@ -22,13 +22,23 @@ export async function GET(request: Request) {
   monthStart.setUTCDate(1);
   monthStart.setUTCHours(0, 0, 0, 0);
   const monthStartIso = monthStart.toISOString();
+  const monthEndIso = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 1)).toISOString();
+  let billingOrgId: string;
+  let entitlements;
+  try {
+    ({ billingOrgId } = await resolveBillingOrganizationId(organizationId, { requireConfirmedRead: true }));
+    entitlements = await loadOrganizationEntitlements(organizationId, { requireConfirmedRead: true });
+  } catch {
+    return NextResponse.json({ error: 'Workspace entitlement could not be verified.' }, { status: 503 });
+  }
 
   const [
     { data: sub },
     { data: addons },
     { data: reservations },
     { data: ledger },
-    { data: usageRows },
+    usageResult,
+    billedUsage,
     leadsRes,
     tasksRes,
     workflowsRes,
@@ -40,7 +50,7 @@ export async function GET(request: Request) {
     supabaseAdmin
       .from('subscriptions')
       .select('*')
-      .eq('organization_id', organizationId)
+      .eq('organization_id', billingOrgId)
       .order('updated_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
@@ -62,10 +72,8 @@ export async function GET(request: Request) {
       .order('created_at', { ascending: false })
       .limit(25),
     supabaseAdmin
-      .from('usage_events')
-      .select('metric_type, quantity')
-      .eq('organization_id', organizationId)
-      .gte('created_at', monthStartIso),
+      .rpc('get_usage_period_totals', { p_user_id: null, p_organization_id: organizationId, p_start: monthStartIso, p_end: monthEndIso }),
+    supabaseAdmin.rpc('get_billed_ai_period_totals', { p_billing_id: billingOrgId, p_start: monthStartIso, p_end: monthEndIso }),
     supabaseAdmin.from('leads').select('id', { count: 'exact', head: true }).eq('organization_id', organizationId),
     supabaseAdmin.from('tasks').select('id', { count: 'exact', head: true }).eq('organization_id', organizationId),
     supabaseAdmin.from('workflows').select('id', { count: 'exact', head: true }).eq('organization_id', organizationId),
@@ -75,24 +83,9 @@ export async function GET(request: Request) {
     supabaseAdmin.from('orders').select('id', { count: 'exact', head: true }).eq('organization_id', organizationId).gte('created_at', monthStartIso),
   ]);
 
-  const entitlements = resolveEffectiveEntitlements({
-    organizationId,
-    planId: sub?.plan_id ?? 'trial',
-    selectedPlatform: sub?.selected_platform ?? null,
-    status: sub?.status ?? 'trialing',
-    trialEndsAt: sub?.trial_ends_at ?? null,
-    gracePeriodEndsAt: sub?.grace_period_ends_at ?? null,
-    currentPeriodEnd: sub?.current_period_end ?? null,
-    isReviewerExempt: Boolean(sub?.is_reviewer_exempt),
-    addons: (addons || []).map((a: any) => ({
-      addonId: a.addon_id,
-      kind: a.kind,
-      resource: a.resource,
-      remainingQuantity: a.remaining_quantity,
-      expiresAt: a.expires_at,
-      status: a.status,
-    })),
-  });
+  if (usageResult.error || !Array.isArray(usageResult.data) || billedUsage.error || !Array.isArray(billedUsage.data)) {
+    return NextResponse.json({ error: 'Workspace AI usage could not be verified.' }, { status: 503 });
+  }
 
   const plan = CANONICAL_PLANS[entitlements.planId];
   const billingCycle = normalizeBillingCycle(sub?.billing_cycle);
@@ -107,16 +100,16 @@ export async function GET(request: Request) {
     .reduce((sum: number, a: any) => sum + Number(a.unit_price_cents || 0), 0);
 
   const monthlyTotals: Record<string, number> = {};
-  for (const row of usageRows || []) {
+  for (const row of usageResult.data) {
     const k = String(row.metric_type || '');
-    monthlyTotals[k] = (monthlyTotals[k] || 0) + Number(row.quantity || 0);
+    monthlyTotals[k] = (monthlyTotals[k] || 0) + Number(row.total || 0);
   }
 
   const reservedCredits = (reservations || [])
     .filter((r: any) => r.status === 'reserved')
     .reduce((sum: number, r: any) => sum + Number(r.reserved_credits || 0), 0);
 
-  const usedAiCredits = monthlyTotals.ai_requests || 0;
+  const usedAiCredits = Number(billedUsage.data.find((row: { metric_type: string; total: number }) => row.metric_type === 'ai_requests')?.total ?? 0);
   const includedCredits = entitlements.limits.ai_credits_per_month;
   const purchasedCreditsRemaining = entitlements.consumptionPacks.ai_credits || 0;
 
@@ -151,7 +144,7 @@ export async function GET(request: Request) {
       includedRemaining: Math.max(0, includedCredits - usedAiCredits),
       purchasedRemaining: purchasedCreditsRemaining,
       reservedCredits,
-      availableTotal: Math.max(0, includedCredits - usedAiCredits + purchasedCreditsRemaining - reservedCredits),
+      availableTotal: Math.max(0, Math.max(0, includedCredits - usedAiCredits) + purchasedCreditsRemaining - reservedCredits),
       recentTransactions: (reservations || []).map((r: any) => ({
         id: r.id,
         modelId: r.model_id,

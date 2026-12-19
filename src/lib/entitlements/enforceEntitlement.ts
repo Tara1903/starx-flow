@@ -64,6 +64,18 @@ export interface EnforcementFailure {
   response: NextResponse;
 }
 
+export async function enforceStaffAiAdmission(organizationId: string, userId: string): Promise<NextResponse | null> {
+  const { UsageService } = await import('../usage/usageService');
+  const result = await UsageService.admitStaffAiTurn(organizationId, userId);
+  if (result === 'admitted') return null;
+  const exhausted = result === 'limit_reached';
+  return NextResponse.json({
+    success: false,
+    code: exhausted ? 'PLAN_LIMIT_REACHED' : 'AI_ADMISSION_UNAVAILABLE',
+    error: exhausted ? 'Workspace AI allowance reached.' : 'Workspace AI admission could not be verified.',
+  }, { status: exhausted ? 402 : 503 });
+}
+
 export async function resolveBillingOrganizationId(
   organizationId: string,
   options?: { requireConfirmedRead?: boolean },
@@ -88,6 +100,9 @@ export async function resolveBillingOrganizationId(
     typeof settings.billingOrganizationId === 'string' ? settings.billingOrganizationId.trim() : '';
 
   if (!isValidUuid(candidateParent) || candidateParent === organizationId) {
+    if (candidateParent && !isValidUuid(candidateParent) && options?.requireConfirmedRead) {
+      throw new Error('Workspace billing ownership could not be verified.');
+    }
     return { billingOrgId: organizationId, isArchived };
   }
 
@@ -109,6 +124,9 @@ export async function resolveBillingOrganizationId(
 
   const childSet = new Set((childOwners || []).map((r: any) => String(r.user_id)));
   const sharedOwner = (parentOwners || []).some((r: any) => childSet.has(String(r.user_id)));
+  if (!sharedOwner && options?.requireConfirmedRead) {
+    throw new Error('Workspace billing ownership could not be verified.');
+  }
   return {
     billingOrgId: sharedOwner ? candidateParent : organizationId,
     isArchived,

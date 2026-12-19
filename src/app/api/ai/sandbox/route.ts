@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { AIProvider } from '@/lib/ai/provider';
-import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
+import { enforceEntitlement, enforceStaffAiAdmission } from '@/lib/entitlements/enforceEntitlement';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
@@ -112,6 +112,8 @@ export async function POST(req: NextRequest) {
       enableTools,
     } = parsed.data;
 
+    const admissionFailure = await enforceStaffAiAdmission(auth.session.organizationId, auth.session.user.id);
+    if (admissionFailure) return admissionFailure;
     const result = await AIProvider.executeAgent({
       userId: auth.session.user.id,
       organizationId: auth.session.organizationId,

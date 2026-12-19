@@ -4,7 +4,7 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { AIProvider } from '@/lib/ai/provider';
 import { isValidUuid, newUuid } from '@/lib/crm/organizationHelper';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
-import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
+import { enforceEntitlement, enforceStaffAiAdmission } from '@/lib/entitlements/enforceEntitlement';
 
 const VoiceSimulatorSchema = z.object({
   message: z.string().trim().max(4000).optional().default(''),
@@ -123,6 +123,8 @@ export async function POST(req: NextRequest) {
     });
     if (!entitlement.allowed) return entitlement.response;
 
+    const admissionFailure = await enforceStaffAiAdmission(orgId, userId);
+    if (admissionFailure) return admissionFailure;
     const aiResult = await AIProvider.executeAgent({
       userId,
       organizationId: orgId,

@@ -4,7 +4,7 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { InboxService } from '@/lib/inbox/inboxService';
 import { generateSmartReplyOptions } from '@/lib/inbox/conversationIntelligence';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
-import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
+import { enforceEntitlement, enforceStaffAiAdmission } from '@/lib/entitlements/enforceEntitlement';
 
 const SuggestReplySchema = z
   .object({
@@ -45,6 +45,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     });
     if (!entitlement.allowed) return entitlement.response;
 
+    const admissionFailure = await enforceStaffAiAdmission(auth.session.organizationId, auth.session.user.id);
+    if (admissionFailure) return admissionFailure;
     const out = await generateSmartReplyOptions({
       conversationId: id,
       userId: auth.session.user.id,

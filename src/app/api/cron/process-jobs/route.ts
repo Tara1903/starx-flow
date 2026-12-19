@@ -276,8 +276,20 @@ async function authorizeCronRequest(
 
 async function handleCronExecution(request: Request): Promise<NextResponse> {
   const startTime = Date.now();
-
-  const auth = await authorizeCronRequest(request);
+  const invocationId = crypto.randomUUID();
+  async function measure<T>(stage: string, run: () => PromiseLike<T>): Promise<T> {
+    const started = Date.now();
+    console.info('[Cron] stage started', { invocationId, stage });
+    try {
+      const result = await run();
+      console.info('[Cron] stage finished', { invocationId, stage, durationMs: Date.now() - started });
+      return result;
+    } catch (error) {
+      console.error('[Cron] stage failed', { invocationId, stage, durationMs: Date.now() - started });
+      throw error;
+    }
+  }
+  const auth = await measure('authentication', () => authorizeCronRequest(request));
   if (!auth.authorized) {
     return NextResponse.json(
       {
@@ -315,19 +327,19 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
 
   try {
     const [summary, retention, catalogSync, knowledgeProjection, sxieBackground] = await Promise.all([
-      processDueJobBatch({ batchSize, maxDurationMs, workerPrefix: 'cron-worker' }),
-      runIntakeRetentionForCron(),
-      MetaCatalogService.syncDueCatalogs(5).catch((err: any) => ({
+      measure('jobs', () => processDueJobBatch({ batchSize, maxDurationMs, workerPrefix: 'cron-worker' })),
+      measure('intake-retention', runIntakeRetentionForCron),
+      measure('catalog-sync', () => MetaCatalogService.syncDueCatalogs(5)).catch((err: any) => ({
         checked: 0,
         synced: 0,
         failed: 1,
         error: err?.message || 'Catalog scheduled sync failed',
       })),
-      drainKnowledgePublications(batchSize),
-      drainSxieBackgroundWork(batchSize),
+      measure('knowledge-publications', () => drainKnowledgePublications(batchSize)),
+      measure('sxie-background', () => drainSxieBackgroundWork(batchSize)),
     ]);
     if (isSupabaseAdminConfigured) {
-      await runKeyAndLogMaintenance().catch(() => null);
+      await measure('key-maintenance', runKeyAndLogMaintenance).catch(() => null);
     }
     if (retention.error || typeof retention.data !== 'number') {
       console.error('[Cron] Intake retention cleanup failed.', retention.error?.code);
