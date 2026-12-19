@@ -41,3 +41,5 @@ Local fixture-backed regression and the final source build passed. The PostgreSQ
 ## Latest local checkpoints
 
 `76c8510` adds the local started-attempt quarantine and permission/approval checks. `44dd199` gates voice simulation, sandbox and suggested replies on confirmed subscription state and prevents summary inference/cache writes when state is expired or unverifiable. `b4c93ef` routes Fleet scheduling through the existing atomic scoped enqueue RPC. These are local only. Direct AI paths still lack demonstrated unified atomic monthly quota and shared-parent billing semantics; Fleet and its migration still require complete end-to-end hosted verification. The existing production commit and migration ledger were not changed by this remediation. [Detailed plan](FINAL_REMEDIATION_PLAN.md)
+
+Latest local source `fe24ec9` additionally preserves raw workspace plan identity for the atomic admission fence; a trial fixture verifies why normalized `free` cannot be used as the database comparison. Its focused fixtures, lint, build and build-aware SEO passed. Production remains on the earlier commit; see `FINAL_REMEDIATION_PLAN.md` for open gates and recovery.

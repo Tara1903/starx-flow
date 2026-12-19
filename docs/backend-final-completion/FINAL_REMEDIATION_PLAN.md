@@ -56,3 +56,9 @@ Unresolved: atomic shared monthly quota across direct AI paths and parent-billin
 ## Plan identity fence checkpoint
 
 `UsageService.resolveUserPlan` normalizes `trial` to `free`, but the existing atomic admission SQL compares the raw `organizations.plan`. The local Fleet and conversation-orchestrator callers now read the raw plan and its normalized limits from one database response, passing the raw plan as the atomic fence. A PGlite case demonstrates that `free` mismatches a `trial` row and `trial` admits; synthetic Fleet enqueue, worker, orchestrator and lint checks passed. A failed plan read returns a service-unavailable result before Fleet enqueue. The direct staff AI monthly admission and shared billing requirements remain open.
+
+## Recovery point after plan-fence verification
+
+At local source `fe24ec9`, focused Fleet enqueue, direct AI state, Fleet execution, approval recovery, workspace admission and orchestrator usage fixtures passed. Lint, build and build-aware SEO passed on the latest source. Previous fixture-backed security and integrity checks passed 40/40 and 10/10. The isolated PostgreSQL suite replayed 88 migrations and verified independent claim and quota races, approval holds, and a separate admitted worker exit followed by uncertain-outcome quarantine. No production migration or deployment was performed.
+
+Remain NOT READY: unified atomic monthly quotas for direct staff AI and shared-parent workspaces; full provider and tool receipt reconciliation; actual scheduler delivery and recovery; genuine Creem test checkout and provider-generated events; browser and authenticated hosted regressions; and a successful current-SHA gated release all remain open. The local freshness check does not eliminate every race between separate GitHub and Vercel operations. Do not start Command 2.0.
