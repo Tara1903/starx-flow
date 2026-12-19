@@ -80,6 +80,7 @@ export async function POST(req: NextRequest) {
       userId: auth.session.user.id,
       category: 'ai_requests_per_min',
       requireWriteAccess: true,
+      requireConfirmedRead: true,
     });
     if (!entCheck.allowed) return entCheck.response;
 

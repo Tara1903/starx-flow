@@ -4,6 +4,7 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { InboxService } from '@/lib/inbox/inboxService';
 import { generateSmartReplyOptions } from '@/lib/inbox/conversationIntelligence';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 
 const SuggestReplySchema = z
   .object({
@@ -37,6 +38,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (!parsed.success) {
       return zodValidationError(parsed.error, 'Invalid copilot request');
     }
+
+    const entitlement = await enforceEntitlement({
+      organizationId: auth.session.organizationId, userId: auth.session.user.id,
+      category: 'ai_requests_per_min', requireWriteAccess: true, requireConfirmedRead: true,
+    });
+    if (!entitlement.allowed) return entitlement.response;
 
     const out = await generateSmartReplyOptions({
       conversationId: id,

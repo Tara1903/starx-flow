@@ -778,8 +778,9 @@
     "categoryDenominator": 23,
     "localForwardMigration": "20261219010000_fleet_pending_approval_claim_fence",
     "localPostgres": "88 migrations replay; independent worker claim, quota race and started-process crash quarantine passed",
-    "localChecks": "fixture Fleet/queue/commercial tests, lint, SEO, integrity 10/10, security 40/40 and final build passed",
+    "localChecks": "Fleet/queue/commercial direct-AI fixtures, security 40/40, integrity 10/10, SEO/build and lint passed at respective checkpoints",
     "productionMigrationApplied": false,
-    "productionDeploymentChanged": false
+    "productionDeploymentChanged": false,
+    "directAI": "LOCAL_CANDIDATE: voice, suggestion, sandbox and summary fail closed for expired/unverified state; monthly atomic quota/shared billing remains open"
   }
 }

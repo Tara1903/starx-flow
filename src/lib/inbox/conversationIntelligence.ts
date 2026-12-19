@@ -10,6 +10,7 @@ import { isValidUuid } from '../crm/organizationHelper';
 import { InboxService } from './inboxService';
 import { AIProvider } from '../ai/provider';
 import { detectMessageLanguage, getLanguageLabel } from '../ai/personality';
+import { loadOrganizationEntitlements } from '../entitlements/enforceEntitlement';
 
 export interface ConversationSummaryPayload {
   summary: string;
@@ -151,7 +152,17 @@ export async function getOrGenerateConversationSummary(params: {
     messages: nonEmpty,
   });
 
-  if (nonEmpty.length >= 2) {
+  let mayGenerateOrCache = true;
+  if (isSupabaseAdminConfigured || process.env.NODE_ENV === 'production') {
+    try {
+      const entitlements = await loadOrganizationEntitlements(organizationId, { requireConfirmedRead: true });
+      mayGenerateOrCache = !entitlements.isReadOnly;
+    } catch {
+      mayGenerateOrCache = false;
+    }
+  }
+
+  if (mayGenerateOrCache && nonEmpty.length >= 2) {
     try {
       const transcript = nonEmpty
         .slice(-14)
@@ -205,7 +216,7 @@ export async function getOrGenerateConversationSummary(params: {
     }
   }
 
-  if (isSupabaseAdminConfigured && isValidUuid(conversationId)) {
+  if (mayGenerateOrCache && isSupabaseAdminConfigured && isValidUuid(conversationId)) {
     try {
       await supabaseAdmin
         .from('conversations')

@@ -4,6 +4,7 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { AIProvider } from '@/lib/ai/provider';
 import { isValidUuid, newUuid } from '@/lib/crm/organizationHelper';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 
 const VoiceSimulatorSchema = z.object({
   message: z.string().trim().max(4000).optional().default(''),
@@ -116,6 +117,11 @@ export async function POST(req: NextRequest) {
       role: (h.role === 'ai' || h.role === 'agent' ? 'ai' : 'user') as 'user' | 'ai',
       text: h.text,
     }));
+
+    const entitlement = await enforceEntitlement({
+      organizationId: orgId, userId, category: 'ai_requests_per_min', requireWriteAccess: true, requireConfirmedRead: true,
+    });
+    if (!entitlement.allowed) return entitlement.response;
 
     const aiResult = await AIProvider.executeAgent({
       userId,

@@ -33,6 +33,7 @@ export interface EnforcementOptions {
   requiredFeature?: keyof PlanFeatureFlags | Array<keyof PlanFeatureFlags>;
   resourceLimit?: ResourceLimitCheck;
   requireWriteAccess?: boolean;
+  requireConfirmedRead?: boolean;
   priority?: WorkloadPriority;
   globalUtilizationPct?: number;
 }
@@ -194,7 +195,18 @@ export async function loadOrganizationEntitlements(
 export async function enforceEntitlement(
   opts: EnforcementOptions,
 ): Promise<EnforcementSuccess | EnforcementFailure> {
-  const entitlements = await loadOrganizationEntitlements(opts.organizationId);
+  let entitlements: EffectiveEntitlements;
+  try {
+    entitlements = await loadOrganizationEntitlements(opts.organizationId, {
+      requireConfirmedRead: Boolean(opts.requireConfirmedRead && (isSupabaseAdminConfigured || process.env.NODE_ENV === 'production')),
+    });
+  } catch (error) {
+    if (!opts.requireConfirmedRead) throw error;
+    return { allowed: false, response: NextResponse.json(
+      { code: 'ENTITLEMENT_UNAVAILABLE', error: 'Workspace entitlement could not be verified.' },
+      { status: 503 },
+    ) };
+  }
 
   if (opts.requireWriteAccess && entitlements.isReadOnly) {
     return {
