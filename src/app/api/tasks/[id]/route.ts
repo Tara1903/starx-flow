@@ -5,6 +5,7 @@ import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/l
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { queueAndroidAlert } from '@/lib/mobile/androidPushDelivery';
 import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 
 const PatchTask = z.object({
   status: z.enum(['todo', 'in_progress', 'completed']).optional(),
@@ -36,6 +37,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!parsed.success) return zodValidationError(parsed.error, 'Invalid task update');
   const { auth, task, isWorkspace } = scoped;
   if (!auth || !task) return apiErrorResponse(503, 'TASKS_UNAVAILABLE', 'Task storage is unavailable.');
+  const entitlement = await enforceEntitlement({ organizationId: auth.organizationId, userId: auth.user.id,
+    category: 'api_requests_per_min', requireWriteAccess: true, requireConfirmedRead: isWorkspace });
+  if (!entitlement.allowed) return entitlement.response;
   const canManage = auth.role !== 'agent' || task.user_id === auth.user.id || task.assignee_id === auth.user.id;
   if (!canManage) return apiErrorResponse(403, 'TASK_ACCESS_DENIED', 'This task is assigned to another staff member.');
   if (parsed.data.assigneeId !== undefined) {
@@ -79,6 +83,9 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   if (restrictedDenial) return restrictedDenial;
   const { auth, task, isWorkspace } = scoped;
   if (!auth || !task) return apiErrorResponse(503, 'TASKS_UNAVAILABLE', 'Task storage is unavailable.');
+  const entitlement = await enforceEntitlement({ organizationId: auth.organizationId, userId: auth.user.id,
+    category: 'api_requests_per_min', requireWriteAccess: true, requireConfirmedRead: isWorkspace });
+  if (!entitlement.allowed) return entitlement.response;
   if (auth.role === 'agent' && task.user_id !== auth.user.id) {
     return apiErrorResponse(403, 'TASK_ACCESS_DENIED', 'Only the creator or a workspace manager can delete this task.');
   }

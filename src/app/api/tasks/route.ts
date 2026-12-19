@@ -73,14 +73,15 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return zodValidationError(parsed.error, 'Invalid task');
 
   const { organizationId, user } = auth.session;
+  const isWorkspace = auth.session.memberships?.some(m => m.organization_id === organizationId) ?? false;
   const entCheck = await enforceEntitlement({
     organizationId,
     userId: user.id,
     category: 'api_requests_per_min',
-    requireWriteAccess: false,
+    requireWriteAccess: true,
+    requireConfirmedRead: isWorkspace,
   });
   if (!entCheck.allowed) return entCheck.response;
-  const isWorkspace = auth.session.memberships?.some(m => m.organization_id === organizationId) ?? false;
   const { assigneeId, leadId, dealId, dueDate, ...fields } = parsed.data;
   if (!isWorkspace && (assigneeId || leadId || dealId)) {
     return apiErrorResponse(422, 'TASK_SCOPE_INVALID', 'A workspace is required for assigned or linked tasks.');

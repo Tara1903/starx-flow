@@ -15,6 +15,8 @@ async function main() {
   const sandbox = await import('../src/app/api/ai/sandbox/route');
   const suggest = await import('../src/app/api/conversations/[id]/suggest/route');
   const wallet = await import('../src/app/api/entitlements/route');
+  const tasks = await import('../src/app/api/tasks/route');
+  const task = await import('../src/app/api/tasks/[id]/route');
   const { getOrGenerateConversationSummary } = await import('../src/lib/inbox/conversationIntelligence');
   const previousFrom = supabaseAdmin.from;
   const previousRpc = supabaseAdmin.rpc;
@@ -37,7 +39,8 @@ async function main() {
     const builder: any = {
       select: () => builder, eq: () => builder, is: () => builder, order: () => builder, limit: () => builder, gte: () => builder, or: () => builder,
       update: () => { cacheWrites++; return builder; },
-      maybeSingle: async () => ({ data: table === 'organizations' ? (workspaceReadFailed ? null : { plan: 'growth', settings: brokenBillingLink ? { billingOrganizationId: '44444444-4444-4444-8444-444444444444' } : {} }) : table === 'subscriptions' ? { plan_id: 'growth', status } : null, error: table === 'organizations' && workspaceReadFailed ? { message: 'fixture unavailable' } : null }),
+      insert: () => { throw new Error('Read-only task mutation reached storage'); },
+      maybeSingle: async () => ({ data: table === 'organizations' ? (workspaceReadFailed ? null : { plan: 'growth', settings: brokenBillingLink ? { billingOrganizationId: '44444444-4444-4444-8444-444444444444' } : {} }) : table === 'subscriptions' ? { plan_id: 'growth', status } : table === 'tasks' ? { id:'33333333-3333-4333-8333-333333333333',user_id:'11111111-1111-4111-8111-111111111111',organization_id:'22222222-2222-4222-8222-222222222222' } : null, error: table === 'organizations' && workspaceReadFailed ? { message: 'fixture unavailable' } : null }),
       then: (resolve: any, reject: any) => Promise.resolve({ data: [], error: null }).then(resolve, reject),
     };
     return builder;
@@ -83,8 +86,13 @@ async function main() {
     await getOrGenerateConversationSummary({ conversationId: '33333333-3333-4333-8333-333333333333', userId: '11111111-1111-4111-8111-111111111111', organizationId: '22222222-2222-4222-8222-222222222222', conversation: {} });
     assert.equal(providerCalls, 0, 'expired workspace must not reach the AI provider');
     assert.equal(cacheWrites, 0, 'read-only summary must not persist');
+    const taskCreate=()=>new NextRequest('http://localhost/api/tasks',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({title:'Synthetic read-only test'})});
+    const taskUpdate=()=>new NextRequest('http://localhost/api/tasks/33333333-3333-4333-8333-333333333333',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({status:'completed'})});
     for (const closed of ['cancelled','paused','unpaid','past_due','incomplete']) {
       status = closed;
+      assert.equal((await tasks.POST(taskCreate())).status,403);
+      assert.equal((await task.PATCH(taskUpdate(),{params:Promise.resolve({id:'33333333-3333-4333-8333-333333333333'})})).status,403);
+      assert.equal((await task.DELETE(new NextRequest('http://localhost/api/tasks/33333333-3333-4333-8333-333333333333',{method:'DELETE'}),{params:Promise.resolve({id:'33333333-3333-4333-8333-333333333333'})})).status,403);
       assert.equal((await voice.POST(voiceRequest())).status,403);
       assert.equal((await sandbox.POST(sandboxRequest())).status,403);
       assert.equal((await suggest.POST(suggestRequest(), { params: Promise.resolve({ id: '33333333-3333-4333-8333-333333333333' }) })).status,403);

@@ -301,6 +301,10 @@ try {
       const expired=await request('/api/ai/sandbox',{message:'Synthetic test'},parent);
       assert.equal(expired.status,403);
       assert.equal(expired.body.code,'READ_ONLY_MODE');
+      setPlan('starter','cancelled');
+      const blockedTask=await request('/api/tasks',{title:'Synthetic read-only task'},parent);
+      assert.equal(blockedTask.status,403);
+      assert.equal(blockedTask.body.code,'READ_ONLY_MODE');
       const anonymous=await browser.newContext();
       try { assert.equal((await anonymous.request.get(base+'/api/entitlements')).status(),401); } finally { await anonymous.close(); }
     } finally {
