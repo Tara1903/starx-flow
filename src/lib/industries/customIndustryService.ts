@@ -112,6 +112,11 @@ async function generateOptionalAiDraftProfile(params: {
   if (!hasGemini && !hasNvidia) {
     return { profile: params.fallback, aiUsed: false };
   }
+  // Optional AI drafts use the shared AI allowance before any provider request.
+  // A deterministic draft remains available when allowance cannot be verified.
+  if (await UsageService.admitStaffAiTurn(params.organizationId, params.userId) !== 'admitted') {
+    return { profile: params.fallback, aiUsed: false };
+  }
 
   const cat = INDUSTRY_CATEGORIES_BY_ID[params.parentCategoryId] || INDUSTRY_CATEGORIES_BY_ID['other'];
   const instructionPrompt = `You are designing a safe, general industry intelligence template (JSON only) for a business type that is NOT yet in StarX Flow's preset registry.
@@ -185,14 +190,6 @@ Typical Customer Requirements: ${params.typicalCustomerRequirements || 'Not prov
 
     const cleaned = rawJsonText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
     const parsed = JSON.parse(cleaned);
-
-    await UsageService.recordUsage({
-      userId: params.userId,
-      organizationId: params.organizationId,
-      metricType: 'ai_requests',
-      quantity: 1,
-      idempotencyKey: `custom-ind-draft:${params.organizationId}:${slugifyName(params.name)}:${Math.floor(Date.now() / 60000)}`,
-    }).catch(() => {});
 
     if (tokensUsed > 0) {
       await UsageService.recordUsage({

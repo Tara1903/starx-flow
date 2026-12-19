@@ -68,6 +68,7 @@ async function main() {
     searchIndustries,
   } = await import('../src/lib/industries');
   const { CustomIndustryService } = await import('../src/lib/industries/customIndustryService');
+  const { UsageService } = await import('../src/lib/usage/usageService');
   const { syncWorkspaceIndustryIntelligence } = await import('../src/lib/industries/autoConfigService');
   const { BusinessProfileService } = await import('../src/lib/ai/businessProfileService');
   const { AIContextAssembler } = await import('../src/lib/ai/contextAssembler');
@@ -190,6 +191,29 @@ async function main() {
   const userB = 'bbbb2222-2222-4222-8222-222222222222';
 
   let createdCustomId = '';
+
+  await check('Optional custom industry drafts respect atomic AI admission before any provider call', async () => {
+    const priorAdmission = UsageService.admitStaffAiTurn;
+    const priorFetch = globalThis.fetch;
+    const priorKey = process.env.GEMINI_API_KEY;
+    let calls = 0;
+    let admissions = 0;
+    process.env.GEMINI_API_KEY = 'fixture-gemini';
+    UsageService.admitStaffAiTurn = async () => { admissions++; return 'limit_reached'; };
+    globalThis.fetch = async () => { calls++; throw new Error('Unexpected provider request'); };
+    try {
+      const denied = await CustomIndustryService.createCustomIndustry({ organizationId: orgA, userId: userA, name: 'Synthetic Quota Draft', generateAiDraft: true });
+      assert.equal(denied.aiDraftGenerated, false);
+      assert.equal(admissions, 1);
+      assert.equal(calls, 0);
+    } finally {
+      UsageService.admitStaffAiTurn = priorAdmission;
+      globalThis.fetch = priorFetch;
+      if (priorKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = priorKey;
+      CustomIndustryService.clearInMemory();
+    }
+  });
 
   await check('Custom business type creation detects preset suggestions, blocks duplicates, & isolates workspaces (provider offline fallback)', async () => {
     CustomIndustryService.clearInMemory();
@@ -363,7 +387,7 @@ async function main() {
       '[LAYER 3 — INDUSTRY INTELLIGENCE',
       '[LAYER 4 — BUSINESS PROFILE',
       '[LAYER 5 — CUSTOMER KNOWLEDGE BASE',
-      '[LAYER 6 — CUSTOM BUSINESS INSTRUCTIONS',
+      '[LAYER 6 — PERSONALITY, LANGUAGE & CUSTOM BUSINESS INSTRUCTIONS',
       '[LAYER 7 — RUNTIME CONTEXT',
     ]) {
       assert.ok(composed.fullSystemPrompt.includes(marker), `Missing ${marker}`);

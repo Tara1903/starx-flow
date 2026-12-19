@@ -781,7 +781,7 @@
     "localChecks": "staff AI and wallet fixture, Fleet, orchestration, billing 27/27, commercial/RBAC 7/7, synthetic Creem lifecycle, scheduler, lint, source SEO, security 40/40, integrity 10/10 passed",
     "productionMigrationApplied": false,
     "productionDeploymentChanged": false,
-    "directAI": "LOCAL_CANDIDATE: sandbox, suggested replies, voice and summaries share atomic parent quota; full provider outcome settlement and remaining internal provider classification open",
-    "latestLocalSource": "see latest commit with 20261219020000_shared_ai_admission; pre-change checkpoint 0ae82ce"
+    "directAI": "LOCAL_CANDIDATE: sandbox, suggested replies, voice, summaries and optional custom-industry AI drafts share atomic parent quota; full provider outcome settlement and remaining internal provider classification open",
+    "latestLocalSource": "316e77d shared admission checkpoint; continue from latest local commit for custom industry draft repair"
   }
 }
