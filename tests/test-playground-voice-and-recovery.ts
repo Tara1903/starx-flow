@@ -3,8 +3,8 @@
  * Verifies:
  * 1. ToolExecutor simulationOnly=true validates inputs and returns previewOnly without mutating records
  * 2. /api/ai/sandbox enforces simulationMode=true and distinguishes rule_fallback vs live_model
- * 3. WhatsApp voice-note webhook validates audio MIME, transcribes audio via Gemini inlineData,
- *    and falls back safely without firing outbound fetch when transcription fails
+ * 3. WhatsApp voice-note webhook denies media and provider dispatch without a durable workspace.
+ *    The authenticated storage and transcription boundary is covered by test-whatsapp-voice-persistence.mjs.
  */
 
 import assert from 'node:assert/strict';
@@ -97,7 +97,7 @@ async function main() {
     }
   });
 
-  await check('WhatsApp webhook downloads, validates MIME, and transcribes inbound voice note', async () => {
+  await check('WhatsApp webhook refuses media and inference without a durable workspace', async () => {
     const prevSecret = process.env.WHATSAPP_APP_SECRET;
     const prevMetaSecret = process.env.META_APP_SECRET;
     const prevToken = process.env.WHATSAPP_ACCESS_TOKEN;
@@ -189,9 +189,9 @@ async function main() {
         })
       );
 
-      assert.equal(res.status, 200);
-      assert.equal(downloadedMedia, true, 'Media downloaded from trusted Meta CDN');
-      assert.equal(calledGeminiTranscribe, true, 'Audio sent for transcription');
+      assert.equal(res.status, 500);
+      assert.equal(downloadedMedia, false, 'Media must not download without a verified workspace');
+      assert.equal(calledGeminiTranscribe, false, 'Inference must not run without durable admission');
     } finally {
       globalThis.fetch = origFetch;
       if (prevSecret === undefined) delete process.env.WHATSAPP_APP_SECRET; else process.env.WHATSAPP_APP_SECRET = prevSecret;

@@ -9,7 +9,7 @@ import {
 import type { WhatsAppWebhookStatusEvent } from '@/lib/integrations/whatsapp/types';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { AIProvider } from '@/lib/ai/provider';
-import { UsageService } from '@/lib/usage';
+import { executeBundledAiOperation } from '@/lib/usage/aiTurnLifecycle';
 import { loadOrganizationEntitlements } from '@/lib/entitlements/enforceEntitlement';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 
@@ -83,7 +83,7 @@ async function claimDurableWebhookEvent(params: {
 async function claimVoiceNote(organizationId: string, eventId: string, payload: unknown) {
   const claimedAt = new Date().toISOString();
   const payloadHash = hashPayload(payload);
-  const { error } = await supabaseAdmin.from('provider_webhook_events').insert({
+  const { data: inserted, error } = await supabaseAdmin.from('provider_webhook_events').insert({
     provider: 'whatsapp',
     event_id: eventId,
     event_type: 'voice_note',
@@ -91,8 +91,9 @@ async function claimVoiceNote(organizationId: string, eventId: string, payload: 
     payload_hash: payloadHash,
     status: 'received',
     processed_at: claimedAt,
-  });
-  if (!error) return claimedAt;
+  }).select('id').single();
+  if (!error && inserted) return { claimedAt, operationId: inserted.id as string };
+  if (!error) throw new Error('Could not verify voice note claim.');
   if (error.code !== '23505') throw error;
 
   const staleBefore = new Date(Date.now() - 5 * 60_000).toISOString();
@@ -103,7 +104,7 @@ async function claimVoiceNote(organizationId: string, eventId: string, payload: 
     .or(`status.eq.failed,and(status.eq.received,processed_at.lt.${staleBefore})`)
     .select('id').maybeSingle();
   if (retryError) throw retryError;
-  if (data) return claimedAt;
+  if (data) return { claimedAt, operationId: data.id as string };
   const { data: existing, error: lookupError } = await supabaseAdmin.from('provider_webhook_events')
     .select('status').eq('provider', 'whatsapp').eq('event_id', eventId).eq('organization_id', organizationId)
     .eq('event_type', 'voice_note').eq('payload_hash', payloadHash).maybeSingle();
@@ -319,15 +320,15 @@ export async function POST(request: Request) {
         (att) => att.type === 'audio' && String(att.url || '').startsWith('meta-media://')
       );
       const eventId = canonicalEvent.message.messageId;
-      let voiceClaim: string | null = null;
-      if (audioAttachment && isSupabaseAdminConfigured) {
-        if (!isValidUuid(ws.organizationId) || !isValidUuid(ws.userId)) {
+      let voiceClaim: Awaited<ReturnType<typeof claimVoiceNote>> = null;
+      if (audioAttachment) {
+        if (!isSupabaseAdminConfigured || !isValidUuid(ws.organizationId) || !isValidUuid(ws.userId)) {
           throw new Error('Voice note could not be routed to a connected workspace.');
         }
         voiceClaim = await claimVoiceNote(ws.organizationId, eventId, canonicalEvent.message.rawPayload);
         if (!voiceClaim) continue;
         if (await readPersistedVoiceNote(ws.organizationId, eventId)) {
-          await finishVoiceNote(ws.organizationId, eventId, voiceClaim, true);
+          await finishVoiceNote(ws.organizationId, eventId, voiceClaim.claimedAt, true);
           continue;
         }
       } else {
@@ -378,10 +379,11 @@ export async function POST(request: Request) {
               canonicalEvent.message.text =
                 '[Voice Note received — unsupported audio format; staff review required]';
             } else if (buffer.length > 0) {
-              const transcript = await AIProvider.transcribeAudio(
-                buffer.toString('base64'),
-                normalizedMime
-              );
+              if (!voiceClaim || !isValidUuid(ws.userId)) throw new Error('Voice note requires a durable execution claim.');
+              const transcript = await executeBundledAiOperation({
+                operationId: voiceClaim.operationId, organizationId: ws.organizationId, actorId: ws.userId,
+              }, 'whatsapp_voice_notes', () => AIProvider.transcribeAudio(buffer.toString('base64'), normalizedMime),
+              result => result ? 'completed' : 'fallback');
               if (transcript) {
                 voiceNoteTranscriptionFailed = false;
                 audioAttachment.transcriptionStatus = 'transcribed';
@@ -395,16 +397,7 @@ export async function POST(request: Request) {
                   audioBytes: buffer.length,
                   audioRetention: 'transient_memory_only',
                 };
-                if (ws.userId) {
-                  await UsageService.recordUsage({
-                    userId: ws.userId,
-                    organizationId: ws.organizationId,
-                    metricType: 'voice_minutes',
-                    quantity: 1,
-                    idempotencyKey: `wa-voice:${canonicalEvent.message.messageId}`,
-                    metadata: { mediaId, mimeType: normalizedMime, bytes: buffer.length },
-                  }).catch(() => {});
-                }
+
               } else {
                 audioAttachment.transcriptionStatus = 'provider_unavailable';
                 canonicalEvent.metadata = {
@@ -452,7 +445,7 @@ export async function POST(request: Request) {
       if (voiceClaim && ws.organizationId) {
         const persisted = result.organizationId === ws.organizationId && result.success &&
           await readPersistedVoiceNote(ws.organizationId, eventId);
-        await finishVoiceNote(ws.organizationId, eventId, voiceClaim, persisted);
+        await finishVoiceNote(ws.organizationId, eventId, voiceClaim.claimedAt, persisted);
         if (!persisted) throw new Error('Voice note could not be persisted.');
       }
       if (!result.success && result.status !== 'duplicate') {

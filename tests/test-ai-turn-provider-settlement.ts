@@ -6,13 +6,14 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = 'fixture-service';
 process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'fixture-anon';
 
 const { supabaseAdmin } = await import('../src/lib/supabaseAdmin');
-const { aiTurnReceipt, executeBilledAiTurn, executeKnowledgeEmbedding, recordedAiRequest, providerOutcome } = await import('../src/lib/usage/aiTurnLifecycle');
+const { aiTurnReceipt, executeBilledAiTurn, executeKnowledgeEmbedding, executeBundledAiOperation, recordedAiRequest, providerOutcome } = await import('../src/lib/usage/aiTurnLifecycle');
 const org = '22222222-2222-4222-8222-222222222222';
 const actor = '11111111-1111-4111-8111-111111111111';
 const original = supabaseAdmin.rpc;
 const originalFetch = globalThis.fetch;
 let allowStart = true;
 let allowKnowledge = true;
+let bundledAdmission = 'admitted';
 let allowDispatch = true;
 let loseSettlement = false;
 let providerCalls = 0;
@@ -20,6 +21,7 @@ const calls: Array<{ name: string; args: any }> = [];
 globalThis.fetch = async () => { throw new Error('Unexpected network in provider fixture'); };
 (supabaseAdmin as any).rpc = async (name: string, args: any) => {
   calls.push({ name, args });
+  if (name === 'admit_bundled_ai_operation') return { data: bundledAdmission, error: null };
   if (name === 'admit_knowledge_embedding') return { data: allowKnowledge ? 'admitted' : 'denied', error: null };
   if (name === 'begin_billed_ai_execution') return { data: allowStart ? 'started' : 'denied', error: null };
   if (name === 'begin_billed_ai_attempt') return { data: allowDispatch, error: null };
@@ -82,7 +84,19 @@ try {
   assert.equal(providerCalls,beforeKnowledge+1);
   const settlement=calls.filter(c=>c.name==='settle_billed_ai_turn').at(-1)!;
   assert.equal(settlement.args.p_operation_id,calls.filter(c=>c.name==='admit_knowledge_embedding').at(-1)!.args.p_operation_id);
-  console.log('PASS: admission and dispatch denial, fallback, timeout, lost settlement acknowledgement, and scoped bundled knowledge provider receipt.');
+  const bundledReceipt=aiTurnReceipt(org,actor);
+  const bundle=()=>executeBundledAiOperation(bundledReceipt,'crm_enrichment',async()=>{
+    await recordedAiRequest('nvidia','crm-fixture',request(200)); return {provider:'nvidia'};
+  },providerOutcome);
+  const beforeBundle=providerCalls;
+  bundledAdmission='denied';
+  await assert.rejects(bundle());
+  bundledAdmission='admitted';
+  assert.equal((await bundle()).provider,'nvidia');
+  bundledAdmission='duplicate';
+  await assert.rejects(bundle());
+  assert.equal(providerCalls,beforeBundle+1);
+  console.log('PASS: admission and dispatch denial, fallback, partial response, lost acknowledgement, bundled knowledge and CRM provider receipts.');
 } finally {
   (supabaseAdmin as any).rpc = original;
   globalThis.fetch = originalFetch;

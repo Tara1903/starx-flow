@@ -10,6 +10,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
 import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
+import { aiTurnReceipt, executeBundledAiOperation } from '@/lib/usage/aiTurnLifecycle';
 
 const LeadActionSchema = z.discriminatedUnion('action', [
   z.object({
@@ -245,7 +246,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         return apiErrorResponse(422, 'MISSING_WEBSITE', 'Website URL is required for enrichment');
       }
 
-      const enriched = await LeadFinderService.enrichCandidate(
+      const receipt = aiTurnReceipt(organizationId, user.id);
+      const enriched = await executeBundledAiOperation(receipt, 'crm_enrichment', () => LeadFinderService.enrichCandidate(
         {
           externalId: `lead:${lead.id}`,
           name: lead.company_name || lead.name,
@@ -266,7 +268,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           alreadyInCrm: true,
         },
         lead.industry || 'Service Business'
-      );
+      ), result => result.enrichmentStatus === 'failed' ? 'failed' :
+        result.enrichmentProvider === 'website' ? 'fallback' : 'completed');
 
       if (enriched.enrichmentStatus === 'failed') {
         return apiErrorResponse(422, 'ENRICHMENT_FAILED', 'Unable to safely crawl or extract details from that website URL');

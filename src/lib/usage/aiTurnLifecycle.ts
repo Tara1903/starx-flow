@@ -73,6 +73,18 @@ export async function executeKnowledgeEmbedding<T>(organizationId: string | null
   return executeBilledAiTurn(receipt, execute, classify, true);
 }
 
+/** Existing bundled operations use the same durable execution and settlement lifecycle. */
+export async function executeBundledAiOperation<T>(receipt: AiTurnReceipt,
+  resource: 'crm_enrichment' | 'whatsapp_voice_notes', execute: () => Promise<T>,
+  classify: (result: NoInfer<T>) => AiTurnOutcome): Promise<T> {
+  if (!isSupabaseAdminConfigured) throw new Error('Bundled provider admission unavailable.');
+  const { data, error } = await supabaseAdmin.rpc('admit_bundled_ai_operation', {
+    ...receiptArgs(receipt), p_resource: resource,
+  });
+  if (error || data !== 'admitted') throw new Error('Bundled provider admission unavailable or already started.');
+  return executeBilledAiTurn(receipt, execute, classify, true);
+}
+
 export function providerOutcome(result: { provider: string }): AiTurnOutcome {
   return result.provider === 'gemini' || result.provider === 'nvidia' ? 'completed' : 'fallback';
 }

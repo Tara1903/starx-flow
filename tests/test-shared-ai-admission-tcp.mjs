@@ -152,4 +152,23 @@ try {
   assert.equal(await value(a,"select has_function_privilege('authenticated','public.admit_knowledge_embedding(uuid,uuid,uuid,text)','EXECUTE')"),false);
   console.log('PASS: bundled knowledge embedding uses shared billing, scoped provider receipt, and no additional AI debit.');
 
+  await db.exec(`create table provider_webhook_events(id uuid primary key,organization_id uuid,provider text,event_type text,event_id text,status text);`);
+  await db.exec(await readFile(new URL('../supabase/migrations/20261219090000_bundled_provider_receipts.sql', import.meta.url), 'utf8'));
+  const crmReceipt=randomUUID(),voiceReceipt=randomUUID();
+  const bundle=(client,id,org,actor,resource)=>value(client,'select admit_bundled_ai_operation($1,$2,$3,$4)',[id,org,actor,resource]);
+  assert.equal(await bundle(a,crmReceipt,childA,owner,'crm_enrichment'),'admitted');
+  assert.equal(await settleTurn(a,crmReceipt,'completed'),'settled');
+  await a.query("insert into provider_webhook_events values($1,$2,'whatsapp','voice_note','wamid.synthetic','received')",[voiceReceipt,childA]);
+  assert.equal(await bundle(a,voiceReceipt,childB,owner,'whatsapp_voice_notes'),'denied');
+  assert.deepEqual((await Promise.all([bundle(a,voiceReceipt,childA,owner,'whatsapp_voice_notes'),bundle(b,voiceReceipt,childA,owner,'whatsapp_voice_notes')])).sort(),['admitted','duplicate']);
+  const voiceAttempt=randomUUID();
+  assert.equal(await value(a,"select begin_billed_ai_attempt($1,$2,$3,$4,'gemini','fixture')",[voiceReceipt,childA,owner,voiceAttempt]),true);
+  assert.equal(await value(a,"select finish_billed_ai_attempt($1,$2,$3,$4,'response_received',200)",[voiceReceipt,childA,owner,voiceAttempt]),true);
+  assert.deepEqual((await Promise.all([settleTurn(b,voiceReceipt,'completed'),settleTurn(a,voiceReceipt,'completed')])).sort(),['duplicate','settled']);
+  assert.equal(await value(a,"select sum(quantity)::int from usage_records where billing_organization_id=$1 and metric_type='voice_minutes'",[parent]),1);
+  assert.equal(await value(a,'select count(*)::int from usage_ledger where organization_id=$1',[parent]),ledgerBefore);
+  assert.equal(await value(a,"select has_function_privilege('authenticated','public.admit_bundled_ai_operation(uuid,uuid,uuid,text)','EXECUTE')"),false);
+  console.log('PASS: bundled CRM/voice receipts, no duplicate transcription, scoped claim and one atomic voice usage entry without double debit.');
+
+
 } finally { clients.forEach(client => client.release()); await db.close(); }

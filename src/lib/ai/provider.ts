@@ -1218,7 +1218,7 @@ export class AIProvider {
 
     try {
       const model = getGeminiModel();
-      const res = await fetch(
+      const res = await recordedAiRequest('gemini', model, () => fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
         {
           method: 'POST',
@@ -1245,7 +1245,7 @@ export class AIProvider {
             generationConfig: { temperature: 0.1, maxOutputTokens: 300 },
           }),
         }
-      );
+      ));
 
       if (!res.ok) return null;
       const data = await res.json();

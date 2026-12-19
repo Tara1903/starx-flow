@@ -105,8 +105,29 @@ export async function startFixture(port = 3242) {
       tables.set('usage_records', rows);
       return send(200, 'admitted');
     }
+    if (table === 'rpc/admit_bundled_ai_operation' && req.method === 'POST') {
+      const rows = tables.get('ai_credit_reservations') || [];
+      if (rows.some(row => row.id===body.p_operation_id)) return send(200,'duplicate');
+      rows.push({id:body.p_operation_id,organization_id:body.p_organization_id,actor_user_id:body.p_actor_id,
+        meter_resource:body.p_resource,status:'reserved'});
+      tables.set('ai_credit_reservations',rows);
+      return send(200,'admitted');
+    }
+    if (['rpc/begin_billed_ai_attempt','rpc/finish_billed_ai_attempt'].includes(table) && req.method === 'POST') return send(200,true);
     if (table === 'rpc/begin_billed_ai_execution' && req.method === 'POST') return send(200, 'started');
-    if (table === 'rpc/settle_billed_ai_turn' && req.method === 'POST') return send(200, 'settled');
+    if (table === 'rpc/settle_billed_ai_turn' && req.method === 'POST') {
+      const receipt=(tables.get('ai_credit_reservations') || []).find(row=>row.id===body.p_operation_id);
+      if (receipt?.status==='settled') return send(200,'duplicate');
+      if (receipt) {
+        Object.assign(receipt,{status:'settled',execution_outcome:body.p_outcome});
+        if (receipt.meter_resource==='whatsapp_voice_notes' && body.p_outcome==='completed') {
+          const records=tables.get('usage_records') || [];
+          records.push({organization_id:receipt.organization_id,user_id:receipt.actor_user_id,metric_type:'voice_minutes',quantity:1,recorded_at:new Date().toISOString()});
+          tables.set('usage_records',records);
+        }
+      }
+      return send(200, 'settled');
+    }
     if (table === 'rpc/get_billed_ai_reservation_totals' && req.method === 'POST') {
       return send(200, [{ reserved_total: 0, reserved_included: 0, legacy_unmetered: 0 }]);
     }
