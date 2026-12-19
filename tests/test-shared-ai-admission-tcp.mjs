@@ -68,4 +68,52 @@ try {
   assert.equal(await admit(a, childB, 10), 'workspace_changed', 'a broken inheritance link cannot create an independent allowance');
   console.log('PASS: real TCP shared quota and pack races, legacy accounting, independent billing, atomic ledger, overrides, staff authorization, duplicate denial, and downgrade/expiry fences.');
 
+  await db.exec(await readFile(new URL('../supabase/migrations/20261219030000_ai_turn_settlement.sql', import.meta.url), 'utf8'));
+  await db.query("update organizations set plan='growth' where id=$1", [parent]);
+  await db.query("update organizations set settings=jsonb_build_object('billingOrganizationId',$2::uuid) where id=$1", [childB,parent]);
+  const reserveTurn = (client, id, org=childA, limit=100) => value(client,'select public.admit_billed_ai_turn($1,$2,$3,$4,$4,$5,true)',[org,owner,'growth',limit,id]);
+  const beginTurn = (client,id,org=childA) => value(client,'select public.begin_billed_ai_execution($1,$2,$3)',[id,org,owner]);
+  const settleTurn = (client,id,outcome,org=childA) => value(client,'select public.settle_billed_ai_turn($1,$2,$3,$4)',[id,org,owner,outcome]);
+  const releaseTurn = (client,id,org=childA) => value(client,'select public.release_unstarted_ai_turn($1,$2,$3)',[id,org,owner]);
+  const receipt = randomUUID(), attempt = randomUUID(), fallback = randomUUID();
+  assert.equal(await reserveTurn(a,receipt),'admitted');
+  assert.equal(await value(a,'select organization_id from ai_credit_reservations where id=$1',[receipt]),parent);
+  assert.equal(await reserveTurn(b,receipt,independent),'duplicate');
+  assert.equal(await settleTurn(b,receipt,'completed',independent),'denied');
+  assert.equal(await settleTurn(a,receipt,'completed'),'denied');
+  assert.deepEqual((await Promise.all([beginTurn(a,receipt),beginTurn(b,receipt)])).sort(),['denied','started']);
+  assert.equal(await releaseTurn(a,receipt),'denied');
+  assert.equal(await value(a,"select begin_billed_ai_attempt($1,$2,$3,$4,'gemini','fixture')",[receipt,childA,owner,attempt]),true);
+  assert.equal(await value(b,"select begin_billed_ai_attempt($1,$2,$3,$4,'gemini','fixture')",[receipt,childA,owner,attempt]),false);
+  assert.equal(await value(a,"select finish_billed_ai_attempt($1,$2,$3,$4,'rejected',429)",[receipt,childA,owner,attempt]),true);
+  assert.equal(await value(b,"select begin_billed_ai_attempt($1,$2,$3,$4,'nvidia','fixture')",[receipt,childA,owner,fallback]),true);
+  assert.equal(await value(a,"select finish_billed_ai_attempt($1,$2,$3,$4,'response_received',200)",[receipt,childA,owner,fallback]),true);
+  assert.deepEqual((await Promise.all([settleTurn(a,receipt,'completed'),settleTurn(b,receipt,'completed')])).sort(),['duplicate','settled']);
+  assert.equal(await value(a,'select settled_credits from ai_credit_reservations where id=$1',[receipt]),1);
+  assert.equal(await value(a,'select execution_outcome from ai_credit_reservations where id=$1',[receipt]),'completed');
+
+  const pending=randomUUID(), started=randomUUID();
+  assert.equal(await reserveTurn(a,pending),'admitted');
+  assert.equal(await reserveTurn(b,started),'admitted');
+  assert.equal(await beginTurn(b,started),'started');
+  assert.equal(await value(b,"select begin_billed_ai_attempt($1,$2,$3,$4,'gemini','fixture')",[started,childA,owner,randomUUID()]),true);
+  await db.query("update ai_credit_reservations set created_at=now()-interval '16 minutes' where id in ($1,$2)",[pending,started]);
+  await Promise.all([value(a,'select reconcile_stale_ai_turns(10)'),value(b,'select reconcile_stale_ai_turns(10)')]);
+  assert.equal(await value(a,'select status from ai_credit_reservations where id=$1',[pending]),'released');
+  assert.equal(await value(a,'select execution_outcome from ai_credit_reservations where id=$1',[started]),'uncertain');
+  assert.equal(await value(a,'select settled_credits from ai_credit_reservations where id=$1',[started]),1);
+  assert.equal(await beginTurn(b,pending),'denied');
+  assert.equal(await releaseTurn(b,pending),'duplicate');
+  assert.equal(await releaseTurn(b,started),'denied');
+
+  const pack2=await value(a,"insert into subscription_addons(organization_id,addon_id,kind,resource,initial_quantity,remaining_quantity,unit_price_cents) values ($1,'fixture2','consumption_pack','ai_credits',1,1,0) returning id",[parent]);
+  const unstartedPack=randomUUID();
+  assert.equal(await reserveTurn(a,unstartedPack,childA,0),'admitted');
+  assert.equal(await value(a,'select remaining_quantity from subscription_addons where id=$1',[pack2]),0);
+  assert.deepEqual((await Promise.all([releaseTurn(a,unstartedPack),releaseTurn(b,unstartedPack)])).sort(),['duplicate','released']);
+  assert.equal(await value(a,'select remaining_quantity from subscription_addons where id=$1',[pack2]),1);
+  assert.equal(await value(a,"select sum(delta)::int from usage_ledger where reference_id=$1",[pack2]),0);
+  assert.equal(await value(a,"select has_function_privilege('authenticated','public.settle_billed_ai_turn(uuid,uuid,uuid,text)','EXECUTE')"),false);
+  console.log('PASS: durable reservation, execution fence, provider fallback attempts, concurrent settlement, crash reconciliation, and one-time pack release.');
+
 } finally { clients.forEach(client => client.release()); await db.close(); }

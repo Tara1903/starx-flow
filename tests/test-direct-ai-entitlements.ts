@@ -28,12 +28,14 @@ async function main() {
   let providerCalls = 0;
   let admission = 'admitted';
   let admissionCalls = 0;
+  const admittedOperations = new Set<string>();
+  const settledOperations = new Set<string>();
   let cacheWrites = 0;
   let walletReadFailed = false;
   globalThis.fetch = async () => { throw new Error('Unexpected network access'); };
   (supabaseAdmin as any).from = (table: string) => {
     const builder: any = {
-      select: () => builder, eq: () => builder, is: () => builder, order: () => builder, limit: () => builder, gte: () => builder,
+      select: () => builder, eq: () => builder, is: () => builder, order: () => builder, limit: () => builder, gte: () => builder, or: () => builder,
       update: () => { cacheWrites++; return builder; },
       maybeSingle: async () => ({ data: table === 'organizations' ? (workspaceReadFailed ? null : { plan: 'growth', settings: brokenBillingLink ? { billingOrganizationId: '44444444-4444-4444-8444-444444444444' } : {} }) : table === 'subscriptions' ? { plan_id: 'growth', status } : null, error: table === 'organizations' && workspaceReadFailed ? { message: 'fixture unavailable' } : null }),
       then: (resolve: any, reject: any) => Promise.resolve({ data: [], error: null }).then(resolve, reject),
@@ -42,6 +44,18 @@ async function main() {
   };
   (supabaseAdmin as any).rpc = async (name: string, args: any) => {
     if (name === 'get_usage_period_totals') return { data: [{ metric_type: 'ai_requests', total: 3 }], error: null };
+    if (name === 'get_billed_ai_reservation_totals') return { data: [{ reserved_total: 2, reserved_included: 2, legacy_unmetered: 0 }], error: null };
+    if (name === 'begin_billed_ai_execution') {
+      assert.ok(admittedOperations.has(args.p_operation_id));
+      return { data: 'started', error: null };
+    }
+    if (name === 'settle_billed_ai_turn') {
+      assert.ok(admittedOperations.has(args.p_operation_id));
+      assert.equal(args.p_outcome, 'fallback');
+      assert.ok(!settledOperations.has(args.p_operation_id));
+      settledOperations.add(args.p_operation_id);
+      return { data: 'settled', error: null };
+    }
     if (name === 'get_billed_ai_period_totals') {
       assert.equal(args.p_billing_id, '22222222-2222-4222-8222-222222222222');
       return walletReadFailed ? { data: null, error: { message: 'fixture outage' } } : { data: [{ metric_type: 'ai_requests', total: 8 }], error: null };
@@ -50,6 +64,7 @@ async function main() {
     assert.equal(args.p_staff, true);
     assert.equal(args.p_expected_plan, 'growth');
     admissionCalls++;
+    if (admission === 'admitted') admittedOperations.add(args.p_operation_id);
     return { data: admission, error: null };
   };
   (AIProvider as any).executeAgent = async () => { providerCalls++; return { replyText: 'Synthetic reply.', provider: 'fallback', requiresHumanHandoff: false, sources: [] }; };
@@ -101,7 +116,11 @@ async function main() {
     const walletRequest = new NextRequest('http://localhost/api/entitlements');
     const walletResponse = await wallet.GET(walletRequest);
     assert.equal(walletResponse.status, 200);
-    assert.equal((await walletResponse.json()).creditWallet.includedUsed, 8);
+    const creditWallet = (await walletResponse.json()).creditWallet;
+    assert.equal(creditWallet.includedUsed, 6);
+    assert.equal(creditWallet.reservedCredits, 2);
+    assert.equal(creditWallet.availableTotal, 9992);
+    assert.equal(settledOperations.size, 3);
     walletReadFailed = true;
     assert.equal((await wallet.GET(walletRequest)).status, 503);
     console.log('PASS: direct AI entry points block expired or unverifiable workspaces and allow active fixture sessions');

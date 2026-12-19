@@ -12,6 +12,7 @@ import { AIProvider } from '../ai/provider';
 import { detectMessageLanguage, getLanguageLabel } from '../ai/personality';
 import { loadOrganizationEntitlements } from '../entitlements/enforceEntitlement';
 import { UsageService } from '../usage/usageService';
+import { aiTurnReceipt, executeBilledAiTurn, providerOutcome } from '../usage/aiTurnLifecycle';
 
 export interface ConversationSummaryPayload {
   summary: string;
@@ -163,15 +164,16 @@ export async function getOrGenerateConversationSummary(params: {
     }
   }
 
+  const receipt = aiTurnReceipt(organizationId, userId);
   if (mayGenerateOrCache && nonEmpty.length >= 2 &&
-      await UsageService.admitStaffAiTurn(organizationId, userId) === 'admitted') {
+      await UsageService.admitStaffAiTurn(organizationId, userId, receipt.operationId) === 'admitted') {
     try {
       const transcript = nonEmpty
         .slice(-14)
         .map((m: any) => `${m.role === 'user' ? 'Customer' : 'Team/AI'}: ${String(m.content).slice(0, 300)}`)
         .join('\n');
 
-      const aiOut = await AIProvider.executeAgent({
+      const aiOut = await executeBilledAiTurn(receipt, () => AIProvider.executeAgent({
         userId,
         organizationId: conversation.organization_id || organizationId,
         conversationId,
@@ -186,7 +188,7 @@ export async function getOrGenerateConversationSummary(params: {
         enableTools: false,
         actorType: 'staff',
         includeTrace: false,
-      });
+      }), providerOutcome);
 
       if (aiOut.provider !== 'fallback' && aiOut.replyText) {
         const jsonMatch = aiOut.replyText.match(/\{[\s\S]*\}/);

@@ -21,7 +21,7 @@ export interface SxieBackgroundBatchResult {
  * Drains durable `workspace_event_outbox` workflow/learning/cleanup events and evaluates
  * proactive operational insights even when no client dashboard session is open.
  */
-export async function drainSxieBackgroundWork(limit = 10, selectedOrganizationId?: string): Promise<SxieBackgroundBatchResult> {
+export async function drainSxieBackgroundWork(limit = 10, selectedOrganizationId?: string, deadlineMs?: number): Promise<SxieBackgroundBatchResult> {
   const result: SxieBackgroundBatchResult = {
     organizationsScanned: 0,
     eventsClaimed: 0,
@@ -41,7 +41,9 @@ export async function drainSxieBackgroundWork(limit = 10, selectedOrganizationId
       .select('id')
       .limit(Math.min(25, Math.max(1, limit)));
     if (selectedOrganizationId !== undefined) organizations = organizations.eq('id', selectedOrganizationId);
-    const { data: orgs, error: organizationError } = await organizations;
+    const { data: orgs, error: organizationError } = deadlineMs !== undefined && selectedOrganizationId === undefined
+      ? await supabaseAdmin.rpc('select_sxie_background_workspaces', { p_limit: limit, p_slot: Math.floor(started / 60_000) })
+      : await organizations;
     if (organizationError) throw new OutboxStorageError();
 
     const orgIds = Array.isArray(orgs) ? orgs.map((o) => String(o.id)) : [];
@@ -49,10 +51,17 @@ export async function drainSxieBackgroundWork(limit = 10, selectedOrganizationId
     const dayAgo = new Date(Date.now() - 86_400_000).toISOString();
 
     for (const orgId of orgIds) {
+      if (deadlineMs !== undefined && Date.now() >= deadlineMs) break;
       result.organizationsScanned += 1;
-      await supabaseAdmin.rpc('sxie_sweep_action_receipts', { p_org: orgId, p_limit: 50 });
-      await supabaseAdmin.rpc('sxie_reconcile_governed_message_receipts', { p_org: orgId, p_limit: 50 });
-      await supabaseAdmin.rpc('sxie_reconcile_governed_booking_receipts', { p_org: orgId, p_limit: 50 });
+      const sweep = await supabaseAdmin.rpc('sxie_sweep_action_receipts', { p_org: orgId, p_limit: 50 });
+      if (sweep.error) throw new OutboxStorageError();
+      const reconciliations = await Promise.all([
+        supabaseAdmin.rpc('sxie_reconcile_governed_message_receipts', { p_org: orgId, p_limit: 50 }),
+        supabaseAdmin.rpc('sxie_reconcile_governed_booking_receipts', { p_org: orgId, p_limit: 50 }),
+      ]);
+      if (reconciliations.some(result => result.error)) throw new OutboxStorageError();
+      // Do not claim durable work if this invocation has already used its budget.
+      if (deadlineMs !== undefined && Date.now() >= deadlineMs) break;
 
       // 1. Claim & settle generalized SXIE outbox events
       const claimed = await EventOutboxService.claimDueEvents({

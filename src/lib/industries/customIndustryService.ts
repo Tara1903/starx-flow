@@ -2,6 +2,7 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { isValidUuid, newUuid, resolveValidOrganizationId } from '../crm/organizationHelper';
 import { getGeminiModel } from '../ai/geminiModels';
 import { UsageService } from '../usage/usageService';
+import { aiTurnReceipt, executeBilledAiTurn, recordedAiRequest } from '../usage/aiTurnLifecycle';
 import { INDUSTRY_CATEGORIES_BY_ID, INDUSTRY_TEMPLATE_VERSION } from './registry';
 import { findPotentialIndustryMatches, inferParentCategoryId } from './search';
 import { INDUSTRY_INTELLIGENCE_TEMPLATES } from './templates';
@@ -114,9 +115,12 @@ async function generateOptionalAiDraftProfile(params: {
   }
   // Optional AI drafts use the shared AI allowance before any provider request.
   // A deterministic draft remains available when allowance cannot be verified.
-  if (await UsageService.admitStaffAiTurn(params.organizationId, params.userId) !== 'admitted') {
+  const receipt = aiTurnReceipt(params.organizationId, params.userId);
+  if (await UsageService.admitStaffAiTurn(params.organizationId, params.userId, receipt.operationId) !== 'admitted') {
     return { profile: params.fallback, aiUsed: false };
   }
+
+  return executeBilledAiTurn<{ profile: CustomIndustryIntelligenceProfile; aiUsed: boolean }>(receipt, async () => {
 
   const cat = INDUSTRY_CATEGORIES_BY_ID[params.parentCategoryId] || INDUSTRY_CATEGORIES_BY_ID['other'];
   const instructionPrompt = `You are designing a safe, general industry intelligence template (JSON only) for a business type that is NOT yet in StarX Flow's preset registry.
@@ -141,7 +145,7 @@ Typical Customer Requirements: ${params.typicalCustomerRequirements || 'Not prov
   try {
     if (hasGemini) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${getGeminiModel()}:generateContent?key=${geminiKey}`;
-      const res = await fetch(url, {
+      const res = await recordedAiRequest('gemini', getGeminiModel(), () => fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -153,7 +157,7 @@ Typical Customer Requirements: ${params.typicalCustomerRequirements || 'Not prov
           },
         }),
         signal: AbortSignal.timeout(8000),
-      });
+      }));
       if (res.ok) {
         const data = await res.json();
         rawJsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
@@ -163,7 +167,7 @@ Typical Customer Requirements: ${params.typicalCustomerRequirements || 'Not prov
 
     if (!rawJsonText && hasNvidia) {
       const model = process.env.NVIDIA_MODEL || 'nvidia/nemotron-3.5-bolt-e4b';
-      const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
+      const res = await recordedAiRequest('nvidia', model, () => fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -176,7 +180,7 @@ Typical Customer Requirements: ${params.typicalCustomerRequirements || 'Not prov
           max_tokens: 600,
         }),
         signal: AbortSignal.timeout(8000),
-      });
+      }));
       if (res.ok) {
         const data = await res.json();
         rawJsonText = data?.choices?.[0]?.message?.content || '';
@@ -231,6 +235,7 @@ Typical Customer Requirements: ${params.typicalCustomerRequirements || 'Not prov
   } catch {
     return { profile: params.fallback, aiUsed: false };
   }
+  }, result => result.aiUsed ? 'completed' : 'fallback').catch(() => ({ profile: params.fallback, aiUsed: false }));
 }
 
 export class CustomIndustryService {

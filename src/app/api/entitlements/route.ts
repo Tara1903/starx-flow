@@ -39,6 +39,7 @@ export async function GET(request: Request) {
     { data: ledger },
     usageResult,
     billedUsage,
+    reservationTotals,
     leadsRes,
     tasksRes,
     workflowsRes,
@@ -62,18 +63,19 @@ export async function GET(request: Request) {
     supabaseAdmin
       .from('ai_credit_reservations')
       .select('*')
-      .eq('organization_id', organizationId)
+      .or(`origin_workspace_id.eq.${organizationId},and(origin_workspace_id.is.null,organization_id.eq.${organizationId})`)
       .order('created_at', { ascending: false })
       .limit(25),
     supabaseAdmin
       .from('usage_ledger')
       .select('*')
-      .eq('organization_id', organizationId)
+      .or(`workspace_id.eq.${organizationId},and(workspace_id.is.null,organization_id.eq.${organizationId})`)
       .order('created_at', { ascending: false })
       .limit(25),
     supabaseAdmin
       .rpc('get_usage_period_totals', { p_user_id: null, p_organization_id: organizationId, p_start: monthStartIso, p_end: monthEndIso }),
     supabaseAdmin.rpc('get_billed_ai_period_totals', { p_billing_id: billingOrgId, p_start: monthStartIso, p_end: monthEndIso }),
+    supabaseAdmin.rpc('get_billed_ai_reservation_totals', { p_billing_id: billingOrgId, p_start: monthStartIso, p_end: monthEndIso }),
     supabaseAdmin.from('leads').select('id', { count: 'exact', head: true }).eq('organization_id', organizationId),
     supabaseAdmin.from('tasks').select('id', { count: 'exact', head: true }).eq('organization_id', organizationId),
     supabaseAdmin.from('workflows').select('id', { count: 'exact', head: true }).eq('organization_id', organizationId),
@@ -83,7 +85,7 @@ export async function GET(request: Request) {
     supabaseAdmin.from('orders').select('id', { count: 'exact', head: true }).eq('organization_id', organizationId).gte('created_at', monthStartIso),
   ]);
 
-  if (usageResult.error || !Array.isArray(usageResult.data) || billedUsage.error || !Array.isArray(billedUsage.data)) {
+  if (usageResult.error || !Array.isArray(usageResult.data) || billedUsage.error || !Array.isArray(billedUsage.data) || reservationTotals.error || !reservationTotals.data?.[0]) {
     return NextResponse.json({ error: 'Workspace AI usage could not be verified.' }, { status: 503 });
   }
 
@@ -105,9 +107,9 @@ export async function GET(request: Request) {
     monthlyTotals[k] = (monthlyTotals[k] || 0) + Number(row.total || 0);
   }
 
-  const reservedCredits = (reservations || [])
-    .filter((r: any) => r.status === 'reserved')
-    .reduce((sum: number, r: any) => sum + Number(r.reserved_credits || 0), 0);
+  const reservedCredits = Number(reservationTotals.data[0].reserved_total);
+  const reservedIncluded = Number(reservationTotals.data[0].reserved_included);
+  const legacyUnmetered = Number(reservationTotals.data[0].legacy_unmetered);
 
   const usedAiCredits = Number(billedUsage.data.find((row: { metric_type: string; total: number }) => row.metric_type === 'ai_requests')?.total ?? 0);
   const includedCredits = entitlements.limits.ai_credits_per_month;
@@ -140,17 +142,18 @@ export async function GET(request: Request) {
     },
     creditWallet: {
       includedTotal: includedCredits,
-      includedUsed: Math.min(includedCredits, usedAiCredits),
+      includedUsed: Math.min(includedCredits, Math.max(0, usedAiCredits - reservedIncluded)),
       includedRemaining: Math.max(0, includedCredits - usedAiCredits),
       purchasedRemaining: purchasedCreditsRemaining,
       reservedCredits,
-      availableTotal: Math.max(0, Math.max(0, includedCredits - usedAiCredits) + purchasedCreditsRemaining - reservedCredits),
+      availableTotal: Math.max(0, Math.max(0, includedCredits - usedAiCredits) + purchasedCreditsRemaining - legacyUnmetered),
       recentTransactions: (reservations || []).map((r: any) => ({
         id: r.id,
         modelId: r.model_id,
         reservedCredits: r.reserved_credits,
         settledCredits: r.settled_credits,
         status: r.status,
+        executionOutcome: r.execution_outcome ?? null,
         createdAt: r.created_at,
         settledAt: r.settled_at,
       })),

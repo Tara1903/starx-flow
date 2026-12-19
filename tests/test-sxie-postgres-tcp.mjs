@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { readdir, readFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -601,6 +602,28 @@ try {
   await db.query("INSERT INTO organizations(id,name,slug,plan) VALUES ($1,'Synthetic Fleet TCP','fleet-tcp-fixture','starter')", [fleetOrg]);
   await db.query("INSERT INTO organization_members(organization_id,user_id,role) VALUES ($1,$2,'owner')", [fleetOrg, fleetOwner]);
   await db.query("INSERT INTO agents(id,organization_id,user_id,name,role,permissions) VALUES ($1,$2,$3,'Fixture','Receptionist',ARRAY[]::text[])", [fleetAgent, fleetOrg, fleetOwner]);
+  // Standalone PostgreSQL has no pg_net or Vault extensions. Substitute a
+  // local SQL transport queue; the deployed trigger and receipt functions run
+  // unchanged, with separate backend connections and no network side effects.
+  await db.exec(`create table vault.decrypted_secrets(name text,decrypted_secret text,created_at timestamptz default now());
+    insert into vault.decrypted_secrets(name,decrypted_secret) values('starx_cron_url','http://127.0.0.1:9'),('starx_cron_secret','synthetic-only');
+    create table net.fixture_requests(id bigint generated always as identity,body jsonb,timeout_milliseconds integer);
+    grant select on net.fixture_requests to service_role;
+    create function net.http_post(url text,headers jsonb,body jsonb,timeout_milliseconds integer) returns bigint language sql as $$
+      insert into net.fixture_requests(body,timeout_milliseconds) values(body,timeout_milliseconds) returning id $$;`);
+  const transportId = await value(a,'select public.invoke_starx_receptionist_worker()');
+  const dispatchId = await value(a,'select id from public.scheduler_dispatch_receipts where pg_net_request_id=$1',[transportId]);
+  assert.equal(await value(b,"select body->>'dispatchId' from net.fixture_requests where id=$1",[transportId]),dispatchId);
+  const invocationA = randomUUID(), invocationB = randomUUID();
+  const accepted = await Promise.all([value(a,"select accept_scheduler_dispatch($1,$2,'supabase-pg-cron')",[dispatchId,invocationA]),value(b,"select accept_scheduler_dispatch($1,$2,'supabase-pg-cron')",[dispatchId,invocationB])]);
+  assert.equal(accepted.filter(Boolean).length,1);
+  const acceptedInvocation = accepted[0] ? invocationA : invocationB;
+  const rejectedInvocation = accepted[0] ? invocationB : invocationA;
+  assert.equal(await value(b,"select complete_scheduler_dispatch($1,$2,true,'fixture',1,0)",[dispatchId,rejectedInvocation]),false);
+  assert.equal(await value(a,"select complete_scheduler_dispatch($1,$2,true,'fixture',1,0)",[dispatchId,acceptedInvocation]),true);
+  assert.equal(await value(c,'select outcome from scheduler_dispatch_receipts where id=$1',[dispatchId]),'completed');
+  assert.equal(await value(c,"select has_function_privilege('authenticated','public.accept_scheduler_dispatch(uuid,uuid,text)','EXECUTE')"),false);
+  console.log('PASS: scheduler trigger correlation, independent dispatch acceptance, fenced completion, and server-only privileges (local pg_net transport fixture).');
   const fleetEnqueued = await value(c, "SELECT public.enqueue_fleet_execution($1,$2,$3,'Synthetic task',now()-interval '1 second','tcp-approval-key','starter',100)", [fleetOrg, fleetAgent, fleetOwner]);
   assert.equal(fleetEnqueued.code, 'queued');
   const fleetClaims = await Promise.all([
@@ -611,6 +634,7 @@ try {
   const fleetWorker = fleetClaims[0].rows.length ? 'tcp-fleet-a' : 'tcp-fleet-b';
   assert.equal(await value(c, "SELECT public.fleet_begin_execution($1,$2,'starter',100,100)", [fleetEnqueued.id, fleetWorker]), 'allowed');
   assert.equal(await value(c, "SELECT public.settle_fleet_execution($1,$2,'awaiting_approval',NULL,$3::jsonb)", [fleetEnqueued.id, fleetWorker, JSON.stringify({ provider: 'nvidia' })]), 'waiting_for_approval');
+  assert.equal(await value(c, 'select r.execution_outcome from ai_credit_reservations r join receptionist_jobs j on j.fleet_ai_operation_id=r.id where j.id=$1', [fleetEnqueued.id]), 'awaiting_approval');
   const pendingClaims = await Promise.all([
     a.query('SELECT id FROM public.claim_receptionist_jobs($1,1,60,$2)', ['tcp-review-a', fleetOrg]),
     b.query('SELECT id FROM public.claim_receptionist_jobs($1,1,60,$2)', ['tcp-review-b', fleetOrg]),
@@ -669,6 +693,7 @@ try {
   const afterCrash = await a.query('SELECT id FROM public.claim_receptionist_jobs($1,1,60,$2)', ['fleet-crash-recovery', fleetOrg]);
   assert.ok(!afterCrash.rows.some(row => row.id === crashFleetJob.id));
   assert.equal(await value(c, 'SELECT fleet_outcome FROM public.receptionist_jobs WHERE id=$1', [crashFleetJob.id]), 'uncertain');
+  assert.equal(await value(c, 'select r.execution_outcome from ai_credit_reservations r join receptionist_jobs j on j.fleet_ai_operation_id=r.id where j.id=$1', [crashFleetJob.id]), 'uncertain');
   console.log('PASS: independent PostgreSQL workers claim once and cannot reclaim a pending Fleet approval.');
   console.log('PASS: concurrent Fleet admissions respect the remaining synthetic quota.');
   console.log('PASS: an expired started Fleet attempt is quarantined once rather than replayed.');

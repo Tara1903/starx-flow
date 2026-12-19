@@ -5,6 +5,7 @@ import { AIProvider } from '@/lib/ai/provider';
 import { isValidUuid, newUuid } from '@/lib/crm/organizationHelper';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { enforceEntitlement, enforceStaffAiAdmission } from '@/lib/entitlements/enforceEntitlement';
+import { aiTurnReceipt, executeBilledAiTurn, providerOutcome } from '@/lib/usage/aiTurnLifecycle';
 
 const VoiceSimulatorSchema = z.object({
   message: z.string().trim().max(4000).optional().default(''),
@@ -123,9 +124,10 @@ export async function POST(req: NextRequest) {
     });
     if (!entitlement.allowed) return entitlement.response;
 
-    const admissionFailure = await enforceStaffAiAdmission(orgId, userId);
+    const receipt = aiTurnReceipt(orgId, userId);
+    const admissionFailure = await enforceStaffAiAdmission(orgId, userId, receipt.operationId);
     if (admissionFailure) return admissionFailure;
-    const aiResult = await AIProvider.executeAgent({
+    const aiResult = await executeBilledAiTurn(receipt, () => AIProvider.executeAgent({
       userId,
       organizationId: orgId,
       role: data.role,
@@ -140,7 +142,7 @@ export async function POST(req: NextRequest) {
       simulationOnly: true,
       includeTrace: true,
       actorType: 'staff',
-    });
+    }), providerOutcome);
 
     return NextResponse.json({
       success: true,

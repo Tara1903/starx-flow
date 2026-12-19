@@ -3,7 +3,10 @@ import crypto from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 
-const webhookSecret = 'local-disposable-creem-signing-secret';
+const genuineEventFile = process.env.STARX_CREEM_SANDBOX_EVENT_FILE;
+const genuineCheckoutId = process.env.STARX_CREEM_SANDBOX_CHECKOUT_ID;
+const webhookSecret = genuineEventFile ? process.env.STARX_CREEM_SANDBOX_SIGNING_SECRET : 'local-disposable-creem-signing-secret';
+assert.ok(webhookSecret, 'Sandbox signing secret must be supplied for genuine provider verification');
 process.env.CREEM_WEBHOOK_SECRET = webhookSecret;
 process.env.CREEM_API_KEY = 'creem_test_placeholder_unit_key';
 process.env.CREEM_MODE = 'test';
@@ -236,10 +239,49 @@ async function runLifecycleSuite() {
         return Response.json(rows[0] ?? null);
       }
 
+      if (genuineEventFile && url.pathname === '/rest/v1/creem_workspace_checkouts') {
+        const org = url.searchParams.get('organization_id')?.replace(/^eq\./, '');
+        const mode = url.searchParams.get('mode')?.replace(/^eq\./, '');
+        const requestId = url.searchParams.get('request_id')?.replace(/^eq\./, '');
+        assert.equal(org, otherWorkspaceId);
+        assert.equal(mode, 'test');
+        if (init?.method === 'DELETE') {
+          await db.query('delete from creem_workspace_checkouts where organization_id=$1 and mode=$2 and request_id=$3',[org,mode,requestId]);
+          return new Response(null,{status:204});
+        }
+        return Response.json({selected_platform:'web_chat'});
+      }
+
       throw new Error(`Unhandled fixture path: ${url.pathname}`);
     };
 
     const { processCreemWebhook } = await import('@/lib/billing/creemWebhookHandler');
+
+    if (genuineEventFile) {
+      assert.ok(genuineCheckoutId);
+      const delivery = JSON.parse(await readFile(genuineEventFile,'utf8')) as { body: string; headers: Record<string,string> };
+      const event = JSON.parse(delivery.body);
+      assert.equal(event.eventType,'checkout.completed');
+      assert.equal(event.object.id,genuineCheckoutId);
+      assert.equal(event.object.mode,'test');
+      assert.equal(event.object.metadata.organization_id,otherWorkspaceId);
+      assert.equal(event.object.metadata.user_id,outsider);
+      process.env.CREEM_SINGLE_PLATFORM_MONTHLY_PRODUCT_ID='prod_5neN390k7hQkmppeLLAtNd';
+      delete process.env.RESEND_API_KEY;
+      const response = await processCreemWebhook(new Request('http://127.0.0.1/api/billing/webhook',{method:'POST',body:delivery.body,headers:delivery.headers}));
+      assert.equal(response.status,200,'Provider-generated webhook must be accepted by the real handler');
+      const subscriptionId = typeof event.object.subscription==='string' ? event.object.subscription : event.object.subscription.id;
+      const {rows:[subscription]}=await db.query('select organization_id,user_id,plan_id,status,provider_customer_id from subscriptions where provider_subscription_id=$1',[subscriptionId]);
+      assert.equal(subscription?.organization_id,otherWorkspaceId);
+      assert.equal(subscription?.user_id,outsider);
+      assert.equal(subscription?.plan_id,'single_platform');
+      assert.equal(subscription?.status,'active');
+      assert.ok(subscription?.provider_customer_id);
+      const {rows:[receipt]}=await db.query('select status from billing_webhook_events where event_id=$1',[event.id]);
+      assert.equal(receipt?.status,'processed');
+      console.log('PASS: genuine sandbox checkout event signature, durable receipt, customer/subscription linkage and local entitlement activation.');
+      return;
+    }
 
     const sendSignedWebhook = async (envelope: Record<string, unknown>, sigOverride?: string) => {
       const body = JSON.stringify(envelope);

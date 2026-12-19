@@ -27,6 +27,7 @@ import { runKeyAndLogMaintenance } from '@/lib/crypto/keyRegistry';
 import { SECURITY_RATE_LIMITS, sharedRateLimiter } from '@/lib/entitlements/rateLimiter';
 import { drainKnowledgePublications } from '@/lib/sxie/knowledge/publicationWorker';
 import { drainSxieBackgroundWork } from '@/lib/sxie/events/sxieWorker';
+import { isValidUuid } from '@/lib/crm/organizationHelper';
 
 function verifyCronSecret(request: Request): { authorized: boolean; reason?: string } {
   const cronSecret = process.env.CRON_SECRET;
@@ -318,38 +319,97 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
     );
   }
 
+  const bodyRead = await readBoundedBody(request, MAX_CRON_BODY_BYTES);
+  if (!bodyRead.ok) return NextResponse.json({ success: false, error: 'Invalid scheduler request body' }, { status: 400 });
+  let body: { dispatchId?: unknown; source?: unknown } = {};
+  try {
+    if (bodyRead.text.trim()) body = JSON.parse(bodyRead.text) ?? {};
+  } catch {
+    return NextResponse.json({ success: false, error: 'Invalid scheduler request body' }, { status: 400 });
+  }
+  if (body.dispatchId !== undefined && (typeof body.dispatchId !== 'string' || !isValidUuid(body.dispatchId))) {
+    return NextResponse.json({ success: false, error: 'Invalid scheduler dispatch identifier' }, { status: 400 });
+  }
+  const dispatchId = typeof body.dispatchId === 'string' ? body.dispatchId : crypto.randomUUID();
+  const source = auth.serviceId || (body.source === 'supabase_pg_cron' ? 'supabase-pg-cron' : 'legacy-cron');
+  console.info('[Cron] authenticated dispatch', { invocationId, dispatchId, source });
+  if (isSupabaseAdminConfigured) {
+    const accepted = await measure('dispatch-acceptance', () => supabaseAdmin.rpc('accept_scheduler_dispatch', {
+      p_dispatch_id: dispatchId, p_invocation_id: invocationId, p_source: source,
+    }));
+    if (accepted.error || accepted.data !== true) {
+      return NextResponse.json({ success: false, dispatchId, error: 'Scheduler dispatch could not be accepted' }, { status: accepted.error ? 503 : 409 });
+    }
+  }
+  async function acknowledge(success: boolean, summary?: { workerId: string; processed: number; failed: number }) {
+    if (!isSupabaseAdminConfigured) return true;
+    try {
+      const { data, error } = await measure('dispatch-completion', () => supabaseAdmin.rpc('complete_scheduler_dispatch', {
+        p_dispatch_id: dispatchId, p_invocation_id: invocationId, p_success: success,
+        p_worker_id: summary?.workerId ?? null, p_processed: summary?.processed ?? null, p_failed: summary?.failed ?? null,
+      }));
+      return !error && data === true;
+    } catch {
+      return false;
+    }
+  }
+
   const requestedBatchSize = parseInt(url.searchParams.get('batch_size') || '0', 10);
   const batchSize = requestedBatchSize > 0 ? Math.min(requestedBatchSize, MAX_BATCH_SIZE) : DEFAULT_BATCH_SIZE;
 
   const requestedMaxDuration = parseInt(url.searchParams.get('max_duration_ms') || '0', 10);
   const maxDurationMs =
     requestedMaxDuration > 0 ? Math.min(requestedMaxDuration, DEFAULT_MAX_DURATION_MS) : DEFAULT_MAX_DURATION_MS;
+  const deadlineMs = startTime + maxDurationMs;
 
   try {
-    const [summary, retention, catalogSync, knowledgeProjection, sxieBackground] = await Promise.all([
-      measure('jobs', () => processDueJobBatch({ batchSize, maxDurationMs, workerPrefix: 'cron-worker' })),
+    const results = await Promise.allSettled([
+      measure('jobs', () => processDueJobBatch({ batchSize, maxDurationMs: Math.max(1, deadlineMs - Date.now()), workerPrefix: `cron-${dispatchId}` })),
       measure('intake-retention', runIntakeRetentionForCron),
-      measure('catalog-sync', () => MetaCatalogService.syncDueCatalogs(5)).catch((err: any) => ({
+      measure('catalog-sync', () => MetaCatalogService.syncDueCatalogs(5, deadlineMs)).catch((err: any) => ({
         checked: 0,
         synced: 0,
         failed: 1,
         error: err?.message || 'Catalog scheduled sync failed',
       })),
       measure('knowledge-publications', () => drainKnowledgePublications(batchSize)),
-      measure('sxie-background', () => drainSxieBackgroundWork(batchSize)),
-    ]);
-    if (isSupabaseAdminConfigured) {
-      await measure('key-maintenance', runKeyAndLogMaintenance).catch(() => null);
+      measure('sxie-background', () => drainSxieBackgroundWork(batchSize, undefined, deadlineMs)),
+      measure('ai-credit-reconciliation', async () => {
+        if (!isSupabaseAdminConfigured) return 0;
+        const { data, error } = await supabaseAdmin.rpc('reconcile_stale_ai_turns', { p_limit: batchSize });
+        if (error || !Number.isInteger(data)) throw new Error('AI credit reconciliation could not be verified');
+        return data as number;
+      }),
+      isSupabaseAdminConfigured ? measure('key-maintenance', runKeyAndLogMaintenance).catch(() => null) : Promise.resolve(null),
+    ] as const);
+    // Await all launched workers even if one fails. Returning immediately from
+    // Promise.all would leave other claimed work running after acknowledgement.
+    function value<T>(result: PromiseSettledResult<T>): T {
+      if (result.status === 'rejected') throw result.reason;
+      return result.value;
     }
+    const summary = value(results[0]);
+    const retention = value(results[1]);
+    const catalogSync = value(results[2]);
+    const knowledgeProjection = value(results[3]);
+    const sxieBackground = value(results[4]);
+    const aiReconciliation = value(results[5]);
     if (retention.error || typeof retention.data !== 'number') {
       console.error('[Cron] Intake retention cleanup failed.', retention.error?.code);
+      await acknowledge(false, summary);
       return NextResponse.json({ ...summary, catalogSync, knowledgeProjection, sxieBackground, success: false, intakeRetention: 'failed' }, { status: 503 });
     }
-    return NextResponse.json({ ...summary, catalogSync, knowledgeProjection, sxieBackground, intakeSubmissionsPurged: retention.data }, { status: 200 });
+    const success = summary.success && (!isSupabaseAdminConfigured || knowledgeProjection.available) && catalogSync.failed === 0 && sxieBackground.eventsFailed === 0;
+    if (!await acknowledge(success, summary)) {
+      return NextResponse.json({ ...summary, dispatchId, success: false, error: 'Scheduler completion acknowledgement unavailable' }, { status: 503 });
+    }
+    return NextResponse.json({ ...summary, success, dispatchId, catalogSync, knowledgeProjection, sxieBackground, aiReconciliation, intakeSubmissionsPurged: retention.data }, { status: success ? 200 : 503 });
   } catch {
+    await acknowledge(false);
     return NextResponse.json(
       {
         success: false,
+        dispatchId,
         workerId: `cron-worker-${Date.now()}`,
         error: 'Fatal scheduler processing error',
         durationMs: Date.now() - startTime,

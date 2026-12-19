@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { DEFAULT_GEMINI_MODEL, getGeminiModel } from '@/lib/ai/geminiModels';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { recordTelemetrySpan } from '@/lib/sxie/observability/tracer';
+import { recordedAiRequest } from '@/lib/usage/aiTurnLifecycle';
 
 export type ModelProviderId = 'gemini' | 'nvidia';
 export type ModelTaskCapability =
@@ -299,7 +300,7 @@ export class ModelGateway {
       if (!apiKey || apiKey.includes('your-')) {
         throw Object.assign(new Error('Gemini provider not configured'), { status: 503 });
       }
-      const res = await fetch(
+      const res = await recordedAiRequest('gemini', model, () => fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
           method: 'POST',
@@ -315,7 +316,7 @@ export class ModelGateway {
             },
           }),
         }
-      );
+      ));
       if (!res.ok) {
         throw Object.assign(new Error(`Gemini HTTP ${res.status}`), { status: res.status });
       }
@@ -333,7 +334,7 @@ export class ModelGateway {
       throw Object.assign(new Error('NVIDIA provider not configured'), { status: 503 });
     }
     const baseUrl = process.env.NVIDIA_API_BASE_URL || 'https://integrate.api.nvidia.com/v1';
-    const res = await fetch(`${baseUrl}/chat/completions`, {
+    const res = await recordedAiRequest('nvidia', model, () => fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -349,7 +350,7 @@ export class ModelGateway {
         max_tokens: req.maxOutputTokens ?? 600,
         temperature: req.temperature ?? 0.2,
       }),
-    });
+    }));
     if (!res.ok) {
       throw Object.assign(new Error(`NVIDIA HTTP ${res.status}`), { status: res.status });
     }

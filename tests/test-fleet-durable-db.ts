@@ -244,7 +244,8 @@ try {
     [['claim_receptionist_jobs', 'configure_fleet_agent', 'control_fleet_execution',
       'enqueue_fleet_execution', 'fleet_begin_execution', 'fleet_execution_guard', 'settle_fleet_execution']],
   );
-  assert.equal(grants.length, 8);
+  assert.equal(grants.length, 9);
+  assert.equal(grants.filter(row => row.name === 'fleet_begin_execution').length, 2, 'both execution signatures must be restricted');
   assert.ok(grants.every(row => !row.anon && !row.authenticated && row.worker), JSON.stringify(grants));
   await db.exec('grant usage on schema public to authenticated; grant select on public.organization_members to authenticated; grant select, update on public.agents to authenticated');
   await db.exec(`set role authenticated; set request.jwt.claim.sub = '${owner}';`);

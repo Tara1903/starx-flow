@@ -1,4 +1,5 @@
 import { GEMINI_EMBEDDING_MODEL } from '../ai/geminiModels';
+import { recordedAiRequest } from '../usage/aiTurnLifecycle';
 /**
  * StarX-Flow Hybrid Semantic Multi-Tenant RAG Pipeline
  * Tenant-isolated (organization_id + user_id) document ingestion, semantic chunking,
@@ -118,7 +119,7 @@ export class MultiTenantRAG {
     }
 
     try {
-      const res = await fetch(
+      const res = await recordedAiRequest('gemini', GEMINI_EMBEDDING_MODEL, () => fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_EMBEDDING_MODEL}:embedContent`,
         {
           method: 'POST',
@@ -129,7 +130,7 @@ export class MultiTenantRAG {
             outputDimensionality: 768,
           }),
         }
-      );
+      ));
       if (!res.ok) return null;
       const data = await res.json();
       const values = data?.embedding?.values;

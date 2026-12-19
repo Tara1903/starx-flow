@@ -81,10 +81,11 @@ export async function startFixture(port = 3242) {
       tables.set('usage_records', rows);
       return send(200, 'admitted');
     }
-    if (table === 'rpc/admit_workspace_ai_turn' && req.method === 'POST') {
+    if (['rpc/admit_workspace_ai_turn','rpc/admit_billed_ai_turn'].includes(table) && req.method === 'POST') {
+      const actorId = body.p_actor_id ?? body.p_owner_id;
       const workspace = (tables.get('organizations') || []).find(row => row.id === body.p_organization_id);
       const ownerMember = (tables.get('organization_members') || []).some(row =>
-        row.organization_id === body.p_organization_id && row.user_id === body.p_owner_id && row.role === 'owner');
+        row.organization_id === body.p_organization_id && row.user_id === actorId && (row.role === 'owner' || body.p_staff && ['member','admin'].includes(row.role)));
       if (!workspace || !ownerMember || workspace.plan !== body.p_expected_plan) return send(200, 'workspace_changed');
       const rows = tables.get('usage_records') || [];
       const used = metric => rows.filter(row => row.organization_id === body.p_organization_id && row.metric_type === metric)
@@ -92,12 +93,14 @@ export async function startFixture(port = 3242) {
       if ((body.p_requests_limit >= 0 && used('ai_requests') >= body.p_requests_limit) ||
           (body.p_conversations_limit >= 0 && used('ai_conversations') >= body.p_conversations_limit)) return send(200, 'limit_reached');
       for (const metric_type of ['ai_requests', 'ai_conversations']) rows.push({
-        user_id: body.p_owner_id, organization_id: body.p_organization_id,
+        user_id: actorId, organization_id: body.p_organization_id,
         metric_type, quantity: 1, recorded_at: new Date().toISOString(),
       });
       tables.set('usage_records', rows);
       return send(200, 'admitted');
     }
+    if (table === 'rpc/begin_billed_ai_execution' && req.method === 'POST') return send(200, 'started');
+    if (table === 'rpc/settle_billed_ai_turn' && req.method === 'POST') return send(200, 'settled');
     if (table === 'rpc/get_usage_period_totals' && req.method === 'POST') {
       const totals = new Map();
       for (const row of tables.get('usage_records') || []) {

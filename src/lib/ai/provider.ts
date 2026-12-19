@@ -29,6 +29,7 @@ import type { EffectiveIndustryIntelligence } from '../industries/types';
 import { ModelGateway } from '../sxie/gateway/modelGateway';
 import { ActionRegistry, type SupportedActionName } from '../sxie/runtime/actionRegistry';
 import { computeContentHash } from '../sxie/knowledge/factExtractor';
+import { recordedAiRequest } from '../usage/aiTurnLifecycle';
 
 const DEFAULT_NVIDIA_MODEL = 'nvidia/nemotron-3.5-bolt-e4b';
 const NVIDIA_TIMEOUT_MS = 3500;
@@ -624,7 +625,7 @@ export class AIProvider {
     let activeGeminiModel = geminiCandidates[0];
     for (let round = 0; round < maxRounds; round++) {
       const geminiKey = getGeminiApiKey();
-      const callModel = (modelName: string) => fetch(
+      const callModel = (modelName: string) => recordedAiRequest('gemini', modelName, () => fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`,
         {
           method: 'POST',
@@ -645,7 +646,7 @@ export class AIProvider {
             },
           }),
         }
-      );
+      ));
 
       let data;
       if (fleet) {
@@ -783,7 +784,7 @@ export class AIProvider {
     try {
       for (let round = 0; round < maxRounds; round++) {
         const model = getNvidiaModel();
-        const request = () => fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
+        const request = () => recordedAiRequest('nvidia', model, () => fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -801,7 +802,7 @@ export class AIProvider {
               : generation?.maxTokens ?? 800,
             temperature: generation?.temperature ?? 0.4,
           }),
-        });
+        }));
 
         let data;
         if (fleet) {

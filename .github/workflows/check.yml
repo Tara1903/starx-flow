@@ -39,6 +39,7 @@ jobs:
       - run: node --import tsx tests/test-fleet-enqueue-boundary.ts
       - run: node --import tsx tests/test-fleet-durable-db.ts
       - run: node --import tsx tests/test-direct-ai-entitlements.ts
+      - run: node --import tsx tests/test-ai-turn-provider-settlement.ts
       - run: node --import tsx tests/test-creem-billing.ts
       - run: node --import tsx tests/test-creem-webhooks-and-lifecycle.ts
       - run: node --import tsx tests/test-billing-entitlements.ts

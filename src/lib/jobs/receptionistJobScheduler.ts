@@ -11,6 +11,7 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { supabase } from '../supabase';
 import { UsageService } from '../usage/usageService';
 import { loadOrganizationEntitlements } from '../entitlements/enforceEntitlement';
+import { aiTurnReceipt, withStartedAiTurn } from '../usage/aiTurnLifecycle';
 
 export type ReceptionistJobType = 
   | 'appointment_reminder' 
@@ -498,10 +499,12 @@ export class ReceptionistJobScheduler {
         };
         await verifyEntitlement();
         const { plan, expectedPlan } = await UsageService.resolveOrganizationPlanForAdmission(job.organizationId, true);
+        const receipt = aiTurnReceipt(job.organizationId, job.recipient);
         const { data: admission, error: admissionError } = await supabaseAdmin.rpc('fleet_begin_execution', {
           p_job_id: job.id, p_worker_id: workerId, p_expected_plan: expectedPlan,
           p_requests_limit: plan.limits.ai_requests,
           p_conversations_limit: plan.limits.ai_conversations ?? plan.limits.ai_requests,
+          p_operation_id: receipt.operationId,
         });
         // An unknown admission outcome must never be followed by inference or a
         // second admission; the durable started marker fences lease recovery.
@@ -536,7 +539,7 @@ export class ReceptionistJobScheduler {
           }
           signal.throwIfAborted();
         };
-        const result = await AIProvider.executeAgent({
+        const result = await withStartedAiTurn(receipt, () => AIProvider.executeAgent({
           userId: agent.user_id, organizationId: job.organizationId, role: agent.role,
           channel: 'Sandbox', customerMessage: String(job.payload.message || ''),
           customSystemPrompt: agent.system_prompt, allowedTools: mapPermissionsToAllowedTools(agent.permissions),
@@ -549,7 +552,7 @@ export class ReceptionistJobScheduler {
           beforeTool: verifyFence,
           reportUsage: value => { if (typeof value === 'number' && Number.isFinite(value) && value > 0) tokens += value; },
           reportTool: outcome => { outcomes.push(outcome); },
-        });
+        }));
         await verifyFence();
         if (result.provider !== 'gemini' && result.provider !== 'nvidia') {
           throw new Error('Fleet execution did not complete with a live provider.');

@@ -5,6 +5,7 @@ import { InboxService } from '@/lib/inbox/inboxService';
 import { generateSmartReplyOptions } from '@/lib/inbox/conversationIntelligence';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { enforceEntitlement, enforceStaffAiAdmission } from '@/lib/entitlements/enforceEntitlement';
+import { aiTurnReceipt, executeBilledAiTurn, providerOutcome } from '@/lib/usage/aiTurnLifecycle';
 
 const SuggestReplySchema = z
   .object({
@@ -45,16 +46,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     });
     if (!entitlement.allowed) return entitlement.response;
 
-    const admissionFailure = await enforceStaffAiAdmission(auth.session.organizationId, auth.session.user.id);
+    const receipt = aiTurnReceipt(auth.session.organizationId, auth.session.user.id);
+    const admissionFailure = await enforceStaffAiAdmission(receipt.organizationId, receipt.actorId, receipt.operationId);
     if (admissionFailure) return admissionFailure;
-    const out = await generateSmartReplyOptions({
+    const out = await executeBilledAiTurn(receipt, () => generateSmartReplyOptions({
       conversationId: id,
       userId: auth.session.user.id,
       organizationId: auth.session.organizationId,
       conversation: access.conversation,
       role: parsed.data.role,
       hint: parsed.data.hint,
-    });
+    }), providerOutcome);
 
     return NextResponse.json({
       success: true,

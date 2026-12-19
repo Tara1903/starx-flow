@@ -64,9 +64,9 @@ export interface EnforcementFailure {
   response: NextResponse;
 }
 
-export async function enforceStaffAiAdmission(organizationId: string, userId: string): Promise<NextResponse | null> {
+export async function enforceStaffAiAdmission(organizationId: string, userId: string, operationId: string): Promise<NextResponse | null> {
   const { UsageService } = await import('../usage/usageService');
-  const result = await UsageService.admitStaffAiTurn(organizationId, userId);
+  const result = await UsageService.admitStaffAiTurn(organizationId, userId, operationId);
   if (result === 'admitted') return null;
   const exhausted = result === 'limit_reached';
   return NextResponse.json({

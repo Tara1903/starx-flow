@@ -20,6 +20,7 @@ import {
 } from '../sxie/knowledge/conflictDetector';
 import { GovernedMemoryEngine } from '../sxie/memory/memoryEngine';
 import { recordTelemetrySpan } from '../sxie/observability/tracer';
+import { aiTurnReceipt, executeBilledAiTurn, providerOutcome } from '../usage/aiTurnLifecycle';
 
 export interface InboundMessageEvent {
   userId: string;
@@ -417,11 +418,14 @@ export class AIOrchestrator {
 
     // Reserve the workspace's AI turn before running workflows, tools or the provider.
     // Admitted turns count even if a later provider call fails.
-    if (isSupabaseAdminConfigured && dbOrgId) {
+    const receipt = isSupabaseAdminConfigured && dbOrgId ? aiTurnReceipt(dbOrgId, userId) : null;
+    if (receipt && dbOrgId) {
       const { plan, expectedPlan } = await UsageService.resolveOrganizationPlanForAdmission(dbOrgId, true);
-      const { data: admission, error: admissionError } = await supabaseAdmin.rpc('admit_workspace_ai_turn', {
+      const { data: admission, error: admissionError } = await supabaseAdmin.rpc('admit_billed_ai_turn', {
         p_organization_id: dbOrgId,
-        p_owner_id: userId,
+        p_actor_id: userId,
+        p_operation_id: receipt.operationId,
+        p_staff: false,
         p_expected_plan: expectedPlan,
         p_requests_limit: plan.limits.ai_requests,
         p_conversations_limit: plan.limits.ai_conversations ?? plan.limits.ai_requests,
@@ -456,6 +460,7 @@ export class AIOrchestrator {
       }
     }
 
+    return executeBilledAiTurn(receipt, async () => {
     // 5b. Resolve Autonomous AI Agent Fleet runtime activation, permissions & coordination
     const suppressPrivateTools = anonymousWeb || unauthenticatedWebSurface;
     const fleetPlan = suppressPrivateTools
@@ -923,6 +928,7 @@ export class AIOrchestrator {
       leadId: leadId || '',
       aiResponse: aiResult,
     };
+    }, result => providerOutcome(result.aiResponse));
   }
 
   /**

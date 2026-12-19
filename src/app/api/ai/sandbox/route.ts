@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { AIProvider } from '@/lib/ai/provider';
 import { enforceEntitlement, enforceStaffAiAdmission } from '@/lib/entitlements/enforceEntitlement';
+import { aiTurnReceipt, executeBilledAiTurn, providerOutcome } from '@/lib/usage/aiTurnLifecycle';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
@@ -112,9 +113,10 @@ export async function POST(req: NextRequest) {
       enableTools,
     } = parsed.data;
 
-    const admissionFailure = await enforceStaffAiAdmission(auth.session.organizationId, auth.session.user.id);
+    const receipt = aiTurnReceipt(auth.session.organizationId, auth.session.user.id);
+    const admissionFailure = await enforceStaffAiAdmission(receipt.organizationId, receipt.actorId, receipt.operationId);
     if (admissionFailure) return admissionFailure;
-    const result = await AIProvider.executeAgent({
+    const result = await executeBilledAiTurn(receipt, () => AIProvider.executeAgent({
       userId: auth.session.user.id,
       organizationId: auth.session.organizationId,
       role,
@@ -133,7 +135,7 @@ export async function POST(req: NextRequest) {
       includeTrace: true,
       actorType: 'staff',
       simulationOnly: true,
-    });
+    }), providerOutcome);
 
     const configured =
       Boolean(process.env.GEMINI_API_KEY && !process.env.GEMINI_API_KEY.includes('your-')) ||

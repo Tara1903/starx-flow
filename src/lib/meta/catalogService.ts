@@ -1270,7 +1270,7 @@ export class MetaCatalogService {
   /**
    * Periodic synchronization invoked by Vercel Cron (`/api/cron/process-jobs`).
    */
-  static async syncDueCatalogs(limit = 5): Promise<{ checked: number; synced: number; failed: number }> {
+  static async syncDueCatalogs(limit = 5, deadlineMs?: number): Promise<{ checked: number; synced: number; failed: number }> {
     const nowIso = new Date().toISOString();
 
     if (!isSupabaseAdminConfigured) {
@@ -1280,6 +1280,7 @@ export class MetaCatalogService {
       let synced = 0;
       let failed = 0;
       for (const cat of due) {
+        if (deadlineMs !== undefined && Date.now() >= deadlineMs) break;
         try {
           await this.syncCatalogProducts({
             organizationId: cat.organizationId,
@@ -1293,10 +1294,10 @@ export class MetaCatalogService {
           failed++;
         }
       }
-      return { checked: due.length, synced, failed };
+      return { checked: synced + failed, synced, failed };
     }
 
-    const { data: dueRows } = await supabaseAdmin
+    const { data: dueRows, error: dueError } = await supabaseAdmin
       .from('meta_catalogs')
       .select('*')
       .eq('is_selected', true)
@@ -1304,10 +1305,12 @@ export class MetaCatalogService {
       .or(`next_sync_at.is.null,next_sync_at.lte.${nowIso}`)
       .order('last_synced_at', { ascending: true, nullsFirst: true })
       .limit(limit);
+    if (dueError) throw new Error('Could not load scheduled catalog synchronizations');
 
     let synced = 0;
     let failed = 0;
     for (const row of dueRows || []) {
+      if (deadlineMs !== undefined && Date.now() >= deadlineMs) break;
       try {
         await this.syncCatalogProducts({
           organizationId: String(row.organization_id),
@@ -1322,7 +1325,7 @@ export class MetaCatalogService {
       }
     }
 
-    return { checked: (dueRows || []).length, synced, failed };
+    return { checked: synced + failed, synced, failed };
   }
 
   /**

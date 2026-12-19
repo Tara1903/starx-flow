@@ -3,7 +3,7 @@
  * Tracks billable usage events, enforces plan quotas, and provides idempotent accounting.
  */
 
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import {
   UsageMetricType,
   UsageEvent,
@@ -275,14 +275,14 @@ export class UsageService {
   }
 
   /** Reserve one direct staff AI turn before context or model execution. */
-  static async admitStaffAiTurn(organizationId: string, actorId: string): Promise<'admitted' | 'limit_reached' | 'unavailable'> {
+  static async admitStaffAiTurn(organizationId: string, actorId: string, operationId: string): Promise<'admitted' | 'limit_reached' | 'unavailable'> {
     if (!isSupabaseAdminConfigured) return process.env.NODE_ENV === 'production' ? 'unavailable' : 'admitted';
     try {
       const { expectedPlan, plan } = await this.resolveOrganizationPlanForAdmission(organizationId, true);
       const { data, error } = await supabaseAdmin.rpc('admit_billed_ai_turn', {
         p_organization_id: organizationId, p_actor_id: actorId, p_expected_plan: expectedPlan,
         p_requests_limit: plan.limits.ai_requests, p_conversations_limit: plan.limits.ai_conversations ?? plan.limits.ai_requests,
-        p_operation_id: randomUUID(), p_staff: true,
+        p_operation_id: operationId, p_staff: true,
       });
       if (error) return 'unavailable';
       return data === 'admitted' || data === 'limit_reached' ? data : 'unavailable';

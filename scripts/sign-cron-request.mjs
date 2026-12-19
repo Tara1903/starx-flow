@@ -81,6 +81,7 @@ export function buildSignedCronRequest(env = process.env) {
 
   const rawBody = JSON.stringify({
     source: serviceId,
+    dispatchId: crypto.randomUUID(),
     dryRun: isDryRun,
     triggeredAt: new Date().toISOString(),
   });
@@ -128,7 +129,7 @@ export function buildSignedCronRequest(env = process.env) {
 async function main() {
   const signed = buildSignedCronRequest(process.env);
   console.log(
-    `[CronSigner] Dispatching hybrid-signed request (serviceId=${signed.serviceId}, keyId=${signed.keyId}, op=${signed.operation}, dryRun=${signed.isDryRun})`
+    `[CronSigner] Dispatching hybrid-signed request (dispatchId=${JSON.parse(signed.rawBody).dispatchId}, serviceId=${signed.serviceId}, op=${signed.operation}, dryRun=${signed.isDryRun})`
   );
 
   const res = await fetch(signed.targetUrl, {
