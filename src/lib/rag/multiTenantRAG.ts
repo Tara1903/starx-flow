@@ -1,5 +1,5 @@
 import { GEMINI_EMBEDDING_MODEL } from '../ai/geminiModels';
-import { recordedAiRequest } from '../usage/aiTurnLifecycle';
+import { recordedAiRequest, executeKnowledgeEmbedding } from '../usage/aiTurnLifecycle';
 /**
  * StarX-Flow Hybrid Semantic Multi-Tenant RAG Pipeline
  * Tenant-isolated (organization_id + user_id) document ingestion, semantic chunking,
@@ -187,11 +187,14 @@ export class MultiTenantRAG {
   /**
    * Ingests, chunks, embeds, and persists a document with strict organization & tenant isolation.
    */
-  static async prepareDocumentChunks(title: string, content: string) {
-    return Promise.all(this.splitText(content).map(async (chunk, index) => ({
+  static async prepareDocumentChunks(title: string, content: string, userId: string, organizationId?: string | null) {
+    const chunks = this.splitText(content);
+    const lexicalOnly = async () => chunks.map(chunk => ({ ...chunk, embedding: null as number[] | null }));
+    if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY.includes('your-') || chunks.length === 0) return lexicalOnly();
+    return executeKnowledgeEmbedding(organizationId, userId, 'index', () => Promise.all(chunks.map(async (chunk, index) => ({
       ...chunk,
       embedding: index < 12 ? await this.generateEmbedding(title + '\n' + chunk.content) : null,
-    })));
+    }))), lexicalOnly, result => result.some(chunk => chunk.embedding) ? 'completed' : 'fallback');
   }
 
   static async ingestDocument(options: IngestionOptions): Promise<{ documentId: string; chunkCount: number }> {
@@ -207,7 +210,7 @@ export class MultiTenantRAG {
         ? crypto.randomUUID()
         : `doc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
-    const embeddedChunks = await this.prepareDocumentChunks(title, content);
+    const embeddedChunks = await this.prepareDocumentChunks(title, content, userId, organizationId);
 
     this.inMemoryDocs.set(documentId, {
       id: documentId,
@@ -479,7 +482,9 @@ export class MultiTenantRAG {
 
     // Compute query embedding only if at least one candidate chunk carries a dense vector
     const anyVectorChunk = chunksToSearch.some((c) => Array.isArray(c.embedding) && c.embedding.length > 0);
-    const queryEmbedding = !persistedLexicalOnly && anyVectorChunk ? await this.generateEmbedding(cleanQuery) : null;
+    const queryEmbedding = !persistedLexicalOnly && anyVectorChunk && process.env.GEMINI_API_KEY
+      ? await executeKnowledgeEmbedding(organizationId, userId, 'query', () => this.generateEmbedding(cleanQuery), async () => null, result => result ? 'completed' : 'fallback')
+      : null;
 
     const queryLower = cleanQuery.toLowerCase();
     const scoredMatches: RAGMatch[] = [];

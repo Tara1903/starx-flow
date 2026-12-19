@@ -137,4 +137,19 @@ try {
   assert.equal(await value(a,"select sum(quantity)::int from usage_records where billing_organization_id=$1 and metric_type='lead_finder_searches'",[parent]),2);
   console.log('PASS: separate Lead Finder quota, shared-parent competition, independent account isolation, and durable provider settlement without AI wallet debit.');
 
+  await db.exec(await readFile(new URL('../supabase/migrations/20261219080000_knowledge_embedding_receipts.sql', import.meta.url), 'utf8'));
+  const embeddingReceipt=randomUUID(), embeddingAttempt=randomUUID();
+  const ledgerBefore=await value(a,'select count(*)::int from usage_ledger where organization_id=$1',[parent]);
+  const embed=(client,id,org,actor,purpose)=>value(client,'select admit_knowledge_embedding($1,$2,$3,$4)',[id,org,actor,purpose]);
+  assert.equal(await embed(a,embeddingReceipt,childA,owner,'index'),'admitted');
+  assert.equal(await embed(b,embeddingReceipt,childB,owner,'query'),'duplicate');
+  assert.equal(await embed(a,randomUUID(),childA,randomUUID(),'query'),'denied');
+  assert.equal(await value(a,'select organization_id from ai_credit_reservations where id=$1',[embeddingReceipt]),parent);
+  assert.equal(await value(a,"select begin_billed_ai_attempt($1,$2,$3,$4,'gemini','embedding-fixture')",[embeddingReceipt,childA,owner,embeddingAttempt]),true);
+  assert.equal(await value(a,"select finish_billed_ai_attempt($1,$2,$3,$4,'response_received',200)",[embeddingReceipt,childA,owner,embeddingAttempt]),true);
+  assert.equal(await settleTurn(a,embeddingReceipt,'completed'),'settled');
+  assert.equal(await value(a,'select count(*)::int from usage_ledger where organization_id=$1',[parent]),ledgerBefore);
+  assert.equal(await value(a,"select has_function_privilege('authenticated','public.admit_knowledge_embedding(uuid,uuid,uuid,text)','EXECUTE')"),false);
+  console.log('PASS: bundled knowledge embedding uses shared billing, scoped provider receipt, and no additional AI debit.');
+
 } finally { clients.forEach(client => client.release()); await db.close(); }

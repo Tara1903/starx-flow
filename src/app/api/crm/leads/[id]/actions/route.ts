@@ -9,6 +9,7 @@ import { leadWorkspaceFilter } from '@/lib/crm/leadScope';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { guardRestrictedSalesAccess } from '@/lib/sales/capabilityProfile';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 
 const LeadActionSchema = z.discriminatedUnion('action', [
   z.object({
@@ -236,6 +237,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
 
     if (payload.action === 'enrich_website') {
+      const entitlement = await enforceEntitlement({ organizationId, userId: user.id, category: 'db_writes_per_min',
+        requireWriteAccess: true, requireConfirmedRead: true });
+      if (!entitlement.allowed) return entitlement.response;
       const targetWebsite = payload.website || lead.website;
       if (!targetWebsite) {
         return apiErrorResponse(422, 'MISSING_WEBSITE', 'Website URL is required for enrichment');

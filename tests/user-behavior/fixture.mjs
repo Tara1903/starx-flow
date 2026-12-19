@@ -107,10 +107,14 @@ export async function startFixture(port = 3242) {
     }
     if (table === 'rpc/begin_billed_ai_execution' && req.method === 'POST') return send(200, 'started');
     if (table === 'rpc/settle_billed_ai_turn' && req.method === 'POST') return send(200, 'settled');
-    if (table === 'rpc/get_usage_period_totals' && req.method === 'POST') {
+    if (table === 'rpc/get_billed_ai_reservation_totals' && req.method === 'POST') {
+      return send(200, [{ reserved_total: 0, reserved_included: 0, legacy_unmetered: 0 }]);
+    }
+    if (['rpc/get_usage_period_totals','rpc/get_billed_ai_period_totals'].includes(table) && req.method === 'POST') {
       const totals = new Map();
       for (const row of tables.get('usage_records') || []) {
-        const scoped = body.p_organization_id ? row.organization_id === body.p_organization_id
+        const scoped = body.p_billing_id ? (row.billing_organization_id ?? row.organization_id) === body.p_billing_id
+          : body.p_organization_id ? row.organization_id === body.p_organization_id
           : row.organization_id == null && row.user_id === body.p_user_id;
         if (scoped && Date.parse(row.recorded_at) >= Date.parse(body.p_start) && Date.parse(row.recorded_at) < Date.parse(body.p_end)) {
           totals.set(row.metric_type, (totals.get(row.metric_type) ?? 0) + Number(row.quantity));

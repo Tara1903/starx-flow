@@ -10,6 +10,7 @@ import type { WhatsAppWebhookStatusEvent } from '@/lib/integrations/whatsapp/typ
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { AIProvider } from '@/lib/ai/provider';
 import { UsageService } from '@/lib/usage';
+import { loadOrganizationEntitlements } from '@/lib/entitlements/enforceEntitlement';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 
 const ALLOWED_VOICE_NOTE_MIMES = new Set([
@@ -356,6 +357,9 @@ export async function POST(request: Request) {
         const mediaId = String(audioAttachment.url).replace('meta-media://', '').trim();
         if (mediaId) {
           try {
+            if (!isValidUuid(ws.organizationId)) throw new Error('Voice note requires a verified workspace.');
+            const entitlements = await loadOrganizationEntitlements(ws.organizationId, { requireConfirmedRead: true });
+            if (entitlements.isReadOnly) throw new Error('Voice note requires an active workspace subscription.');
             const { buffer, metadata } = await WhatsAppCloudProvider.downloadMedia({
               mediaId,
               organizationId: ws.organizationId,

@@ -72,7 +72,14 @@ try {
   assert.equal(receipt.status, 'processed');
   assert.equal(receipt.raw_payload, undefined);
   assert.equal(downloads, 2);
-  console.log('WhatsApp voice fixture verified workspace routing, persistent transcript, retry and deduplication.');
+  const subscription = tables.get('subscriptions').find(row => row.organization_id === personalWorkspace.id);
+  personalWorkspace.plan = 'trial';
+  Object.assign(subscription, { plan_id: 'trial', status: 'trialing', trial_ends_at: new Date(Date.now()-86400000).toISOString() });
+  assert.equal((await send('19055550123', 'wamid.voice.expired')).status, 200);
+  assert.equal(downloads, 2, 'Expired subscriptions must never download or invoke voice transcription');
+  const expiredMessage = tables.get('messages').find(row => row.external_message_id === 'wamid.voice.expired');
+  assert.match(expiredMessage.content, /staff review required/i);
+  console.log('WhatsApp voice fixture verified scope, persistent transcript, retry, deduplication and expired subscription denial.');
 } finally {
   fixture.closeAllConnections();
   await new Promise(resolve => fixture.close(resolve));

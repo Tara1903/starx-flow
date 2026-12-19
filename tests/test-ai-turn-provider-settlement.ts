@@ -6,12 +6,13 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = 'fixture-service';
 process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'fixture-anon';
 
 const { supabaseAdmin } = await import('../src/lib/supabaseAdmin');
-const { aiTurnReceipt, executeBilledAiTurn, recordedAiRequest, providerOutcome } = await import('../src/lib/usage/aiTurnLifecycle');
+const { aiTurnReceipt, executeBilledAiTurn, executeKnowledgeEmbedding, recordedAiRequest, providerOutcome } = await import('../src/lib/usage/aiTurnLifecycle');
 const org = '22222222-2222-4222-8222-222222222222';
 const actor = '11111111-1111-4111-8111-111111111111';
 const original = supabaseAdmin.rpc;
 const originalFetch = globalThis.fetch;
 let allowStart = true;
+let allowKnowledge = true;
 let allowDispatch = true;
 let loseSettlement = false;
 let providerCalls = 0;
@@ -19,6 +20,7 @@ const calls: Array<{ name: string; args: any }> = [];
 globalThis.fetch = async () => { throw new Error('Unexpected network in provider fixture'); };
 (supabaseAdmin as any).rpc = async (name: string, args: any) => {
   calls.push({ name, args });
+  if (name === 'admit_knowledge_embedding') return { data: allowKnowledge ? 'admitted' : 'denied', error: null };
   if (name === 'begin_billed_ai_execution') return { data: allowStart ? 'started' : 'denied', error: null };
   if (name === 'begin_billed_ai_attempt') return { data: allowDispatch, error: null };
   if (name === 'finish_billed_ai_attempt') return { data: true, error: null };
@@ -66,7 +68,21 @@ try {
   const before = providerCalls;
   assert.deepEqual(await execute(async () => { await recordedAiRequest('gemini','fixture',request(200)); return { provider: 'gemini' }; }),{provider:'gemini'});
   assert.equal(providerCalls,before+1,'Lost settlement acknowledgement must not replay inference');
-  console.log('PASS: admission and dispatch denial, fallback, timeout, and lost settlement acknowledgement preserve one provider execution per attempt.');
+  loseSettlement = false;
+  const knowledge = (workspace: string | null) => executeKnowledgeEmbedding(workspace,actor,'query',async () => {
+    await recordedAiRequest('gemini','embedding-fixture',request(200)); return true;
+  }, async () => false, result=>result?'completed':'fallback');
+  const beforeKnowledge=providerCalls;
+  allowKnowledge=false;
+  assert.equal(await knowledge(org),false);
+  assert.equal(await knowledge(null),false);
+  assert.equal(providerCalls,beforeKnowledge);
+  allowKnowledge=true;
+  assert.equal(await knowledge(org),true);
+  assert.equal(providerCalls,beforeKnowledge+1);
+  const settlement=calls.filter(c=>c.name==='settle_billed_ai_turn').at(-1)!;
+  assert.equal(settlement.args.p_operation_id,calls.filter(c=>c.name==='admit_knowledge_embedding').at(-1)!.args.p_operation_id);
+  console.log('PASS: admission and dispatch denial, fallback, timeout, lost settlement acknowledgement, and scoped bundled knowledge provider receipt.');
 } finally {
   (supabaseAdmin as any).rpc = original;
   globalThis.fetch = originalFetch;

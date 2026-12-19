@@ -56,6 +56,23 @@ export async function executeBilledAiTurn<T>(
   }
 }
 
+/** Knowledge storage and lookup already include optional embeddings without an extra wallet debit. */
+export async function executeKnowledgeEmbedding<T>(organizationId: string | null | undefined, userId: string,
+  purpose: 'index' | 'query', execute: () => Promise<T>, lexicalOnly: () => Promise<T>,
+  classify: (result: NoInfer<T>) => AiTurnOutcome): Promise<T> {
+  const current = activeTurn.getStore();
+  if (current) return !organizationId || current.organizationId === organizationId ? execute() : lexicalOnly();
+  if (!isSupabaseAdminConfigured || !organizationId) return lexicalOnly();
+  const receipt = aiTurnReceipt(organizationId, userId);
+  try {
+    const { data, error } = await supabaseAdmin.rpc('admit_knowledge_embedding', { ...receiptArgs(receipt), p_purpose: purpose });
+    if (error || data !== 'admitted') return lexicalOnly();
+  } catch {
+    return lexicalOnly();
+  }
+  return executeBilledAiTurn(receipt, execute, classify, true);
+}
+
 export function providerOutcome(result: { provider: string }): AiTurnOutcome {
   return result.provider === 'gemini' || result.provider === 'nvidia' ? 'completed' : 'fallback';
 }

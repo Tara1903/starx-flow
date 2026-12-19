@@ -27,7 +27,7 @@ export async function storeWorkspaceKnowledge(input: IngestionOptions & Publicat
   publish: boolean;
   audience?: 'customer' | 'staff';
 }) {
-  const chunks = await MultiTenantRAG.prepareDocumentChunks(input.title, input.content);
+  const chunks = await MultiTenantRAG.prepareDocumentChunks(input.title, input.content, input.userId, input.organizationId);
   if (chunks.length === 0 && input.content.trim()) {
     const content = input.content.trim();
     chunks.push({ content, chunkIndex: 0, tokenCount: Math.ceil(content.length / 4), embedding: null });
