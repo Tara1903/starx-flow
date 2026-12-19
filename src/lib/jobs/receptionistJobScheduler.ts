@@ -445,6 +445,8 @@ export class ReceptionistJobScheduler {
     }
 
     let suppressed = false;
+    let fleetStarted = false;
+    let fleetSettlementAttempted = false;
     try {
       if (job.jobType === 'lead_discovery') {
         const { executeFinderSearch, FinderSearchSchema } = await import('../crm/finderSearch');
@@ -457,17 +459,47 @@ export class ReceptionistJobScheduler {
         return { success: true, completed: true };
       }
       if (job.jobType === 'agent_execution') {
-        const entitlements = await loadOrganizationEntitlements(job.organizationId, { requireConfirmedRead: true });
-        if (entitlements.isReadOnly || !entitlements.featureFlags.ai_workforce) {
-          throw new Error('Fleet execution is unavailable for this workspace subscription.');
-        }
+        const verifyEntitlement = async () => {
+          const current = await loadOrganizationEntitlements(job.organizationId, { requireConfirmedRead: true });
+          if (current.isReadOnly || !current.featureFlags.ai_workforce) {
+            throw new Error('Fleet execution is unavailable for this workspace subscription.');
+          }
+        };
+        await verifyEntitlement();
+        const plan = await UsageService.resolveUserPlan(job.recipient, job.organizationId);
+        const { data: admission, error: admissionError } = await supabaseAdmin.rpc('fleet_begin_execution', {
+          p_job_id: job.id, p_worker_id: workerId, p_expected_plan: plan.id,
+          p_requests_limit: plan.limits.ai_requests,
+          p_conversations_limit: plan.limits.ai_conversations ?? plan.limits.ai_requests,
+        });
+        // An unknown admission outcome must never be followed by inference or a
+        // second admission; the durable started marker fences lease recovery.
+        if (admissionError) return { success: false, completed: false, error: 'Fleet admission outcome is uncertain.' };
+        if (admission !== 'allowed') throw new Error('Fleet execution was not admitted.');
+        fleetStarted = true;
         const { data: agent, error: agentError } = await supabaseAdmin.from('agents')
-          .select('id,user_id,organization_id,role,name,is_active,system_prompt,permissions,knowledge_categories,max_execution_steps,require_human_approval')
+          .select('id,user_id,organization_id,role,name,is_active,fleet_paused,system_prompt,permissions,knowledge_categories,max_execution_steps,require_human_approval')
           .eq('id', job.targetId).eq('organization_id', job.organizationId).maybeSingle();
-        if (agentError || !agent || !agent.is_active) throw new Error('Fleet agent unavailable or inactive in this workspace.');
-        if (Date.parse(job.claimExpiresAt) <= Date.now()) throw new Error('Fleet execution lease expired before inference.');
+        if (agentError || !agent || !agent.is_active || agent.fleet_paused) throw new Error('Fleet agent unavailable or inactive in this workspace.');
         const { AIProvider } = await import('../ai/provider');
-        const { mapPermissionsToAllowedTools, estimateTurnCostUsd } = await import('../ai/agentFleetService');
+        const { mapPermissionsToAllowedTools } = await import('../ai/agentFleetService');
+        const remainingMs = Date.parse(job.claimExpiresAt) - Date.now() - 2000;
+        if (remainingMs <= 0) throw new Error('Fleet execution lease expired before inference.');
+        const signal = AbortSignal.timeout(Math.min(remainingMs, 25000));
+        const outcomes: Array<{ tool: string; outcome: string }> = [];
+        let tokens = 0;
+        const verifyFence = async () => {
+          signal.throwIfAborted();
+          await verifyEntitlement();
+          const { data, error } = await supabaseAdmin.rpc('fleet_execution_guard', { p_job_id: job.id, p_worker_id: workerId });
+          if (error || data !== 'allowed') throw new Error('Fleet execution authorization or lease is no longer valid.');
+          const { data: currentAgent, error: currentAgentError } = await supabaseAdmin.from('agents')
+            .select('is_active,fleet_paused').eq('id', job.targetId).eq('organization_id', job.organizationId).maybeSingle();
+          if (currentAgentError || !currentAgent || !currentAgent.is_active || currentAgent.fleet_paused) {
+            throw new Error('Fleet agent is no longer active.');
+          }
+          signal.throwIfAborted();
+        };
         const result = await AIProvider.executeAgent({
           userId: agent.user_id, organizationId: job.organizationId, role: agent.role,
           channel: 'Sandbox', customerMessage: String(job.payload.message || ''),
@@ -475,30 +507,33 @@ export class ReceptionistJobScheduler {
           knowledgeCategories: agent.knowledge_categories || [], maxExecutionSteps: agent.max_execution_steps,
           requireHumanApproval: agent.require_human_approval, enableTools: true, includeTrace: true,
           actorType: 'ai_agent',
+        }, {
+          signal,
+          beforeInference: verifyFence,
+          beforeTool: verifyFence,
+          reportUsage: value => { if (typeof value === 'number' && Number.isFinite(value) && value > 0) tokens += value; },
+          reportTool: outcome => { outcomes.push(outcome); },
         });
-        if (Date.parse(job.claimExpiresAt) <= Date.now()) throw new Error('Fleet execution lease expired during inference.');
-        const estimatedCostUsd = estimateTurnCostUsd({
-          provider: result.provider,
-          inputChars: String(job.payload.message || '').length,
-          outputChars: result.replyText.length,
+        await verifyFence();
+        if (result.provider !== 'gemini' && result.provider !== 'nvidia') {
+          throw new Error('Fleet execution did not complete with a live provider.');
+        }
+        fleetSettlementAttempted = true;
+        const { data: settled, error: settleError } = await supabaseAdmin.rpc('settle_fleet_execution', {
+          p_job_id: job.id, p_worker_id: workerId,
+          p_outcome: result.requiresHumanHandoff || agent.require_human_approval ? 'awaiting_approval' : 'completed',
+          p_error: null,
+          p_details: { provider: result.provider, model: result.model, replyText: result.replyText.slice(0, 2000), toolOutcomes: outcomes,
+            ragChunksCount: result.trace?.ragChunksCount || 0, memoriesCount: result.trace?.memoriesCount || 0,
+            latencyMs: result.trace?.latencyMs || 0, usage: { totalTokens: tokens } },
         });
-        const executionMode = result.requiresHumanHandoff || agent.require_human_approval ? 'proposed' : 'live';
-        const { error: traceError } = await supabaseAdmin.from('ai_intelligence_traces').insert({
-          organization_id: job.organizationId, agent_id: agent.id, agent_name: agent.name,
-          intent: agent.role, channel: 'fleet', provider: result.provider, model: result.model,
-          tool_names_used: (result.toolExecutions || []).map((tool) => tool.tool),
-          rag_chunks_count: result.trace?.ragChunksCount || 0, memories_count: result.trace?.memoriesCount || 0,
-          requires_handoff: result.requiresHumanHandoff, latency_ms: result.trace?.latencyMs || 0,
-          estimated_cost_usd: estimatedCostUsd,
-          execution_mode: executionMode,
-          status: result.requiresHumanHandoff ? 'handoff' : 'completed',
-          metadata: { durableJobId: job.id, replyText: result.replyText.slice(0, 2000), toolExecutions: result.toolExecutions || [] },
-        });
-        if (traceError) throw new Error('Fleet execution result could not be persisted.');
-        suppressed = true;
+        if (settleError || !['completed', 'waiting_for_approval'].includes(settled)) {
+          return { success: false, completed: false, error: 'Fleet settlement outcome is uncertain or no longer authorized.' };
+        }
+        return { success: true, completed: settled === 'completed', suppressed: true };
       }
       // 2. Execute side effect
-      if (job.jobType !== 'agent_execution' && dispatcher && isSupabaseAdminConfigured && job.jobType === 'appointment_reminder') {
+      if (dispatcher && isSupabaseAdminConfigured && job.jobType === 'appointment_reminder') {
         const { data: appointment, error } = await supabaseAdmin.from('appointments')
           .select('status,start_time').eq('id', job.targetId).eq('organization_id', job.organizationId).maybeSingle();
         if (error) throw new Error('Could not verify the appointment before sending its reminder');
@@ -511,7 +546,7 @@ export class ReceptionistJobScheduler {
           return { success: false, completed: false, error: 'Job lease expired while verifying the appointment' };
         }
       }
-      if (job.jobType !== 'agent_execution' && dispatcher && !suppressed) {
+      if (dispatcher && !suppressed) {
         const dispatchRes = await dispatcher(job.channel, job.recipient, job.payload);
         if (!dispatchRes.success) {
           throw new Error(dispatchRes.error || 'Outbound dispatch failed');
@@ -521,6 +556,16 @@ export class ReceptionistJobScheduler {
 
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : 'Job execution failed';
+      if (fleetStarted) {
+        if (fleetSettlementAttempted) return { success: false, completed: false, error: 'Fleet settlement outcome is uncertain.' };
+        // Do not blindly retry after inference may have begun. Settle the attempt
+        // as failed under its current lease; unknown acknowledgements remain fenced.
+        const { data, error: settleError } = await supabaseAdmin.rpc('settle_fleet_execution', {
+          p_job_id: job.id, p_worker_id: workerId, p_outcome: 'failed', p_error: errorMsg.slice(0, 300), p_details: {},
+        });
+        return { success: false, completed: false, terminalFailure: data === 'failed',
+          error: settleError || !['failed', 'cancelled'].includes(data) ? 'Fleet failure outcome is uncertain.' : errorMsg };
+      }
       const terminalFailure = job.attempts >= job.maxAttempts;
       const delaySeconds = Math.min(3600, 30 * 2 ** Math.max(0, job.attempts - 1));
       if (isSupabaseAdminConfigured) {

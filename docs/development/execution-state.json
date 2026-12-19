@@ -762,5 +762,19 @@
     "fleetExpiryRepair": "committed, not yet deployed",
     "releaseGate": "OPEN: workflow project-link correction not yet run due GitHub checkout 503",
     "recoveryReport": "docs/backend-final-completion/CONTINUATION_HANDOVER_REPORT.md"
+  },
+  "backendFinalRemediationCheckpoint": {
+    "state": "IN_PROGRESS_LOCAL_FLEET_CANDIDATE_NOT_DEPLOYED",
+    "baseCommit": "6cc6192dec272a5acf748c23b7247959436a0f5b",
+    "remoteMain": "f2caabc4743d14d30e1b98181df47c75f93f93d0",
+    "productionCommit": "c1305f5e9ddcbe86b2be6c4810c36476dd63b0f2",
+    "productionDeployment": "dpl_77buiLxYyNZxj9jD62378py3KV9g",
+    "plan": "docs/backend-final-completion/FINAL_REMEDIATION_PLAN.md",
+    "fleet": "LOCAL_CANDIDATE; independent worker and crash reconciliation unverified",
+    "scheduler": "BLOCKED: normal delivery timeout root cause unverified",
+    "billing": "BLOCKED: provider-generated test webhook unverified",
+    "release": "BLOCKED: completed candidate and gated hosted proof required",
+    "typescriptDefault": true,
+    "categoryDenominator": 23
   }
 }

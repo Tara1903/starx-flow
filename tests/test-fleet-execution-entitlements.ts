@@ -18,6 +18,13 @@ async function main() {
   let archived = false;
   let workspaceReadFailed = false;
   let calls = 0;
+  let admission = 'allowed';
+  let guard = 'allowed';
+  let admissionUnknown = false;
+  let settlementUnknown = false;
+  let handoff = false;
+  let settledOutcome = '';
+  const operations: string[] = [];
   globalThis.fetch = async () => { throw new Error('Unexpected network access in fixture'); };
   (supabaseAdmin as any).from = (table: string) => {
     const builder: any = {
@@ -25,15 +32,26 @@ async function main() {
       insert: async () => ({ error: null }),
       maybeSingle: async () => ({ data: table === 'agents'
         ? { id: '33333333-3333-4333-8333-333333333333', user_id: '11111111-1111-4111-8111-111111111111', role: 'support', name: 'Fixture', is_active: true, permissions: [], knowledge_categories: [] }
-        : table === 'organizations' ? (workspaceReadFailed ? null : { settings: archived ? { archivedAt: '2026-01-01T00:00:00Z' } : {} })
+        : table === 'organizations' ? (workspaceReadFailed ? null : { plan: 'growth', settings: archived ? { archivedAt: '2026-01-01T00:00:00Z' } : {} })
         : table === 'subscriptions' ? { plan_id: 'growth', status }
         : null, error: table === 'organizations' && workspaceReadFailed ? { message: 'fixture unavailable' } : null }),
       then: (resolve: any, reject: any) => Promise.resolve({ data: [], error: null }).then(resolve, reject),
     };
     return builder;
   };
-  (supabaseAdmin as any).rpc = async () => ({ data: true, error: null });
-  (AIProvider as any).executeAgent = async () => { calls++; return { provider: 'fallback', model: 'fixture', replyText: 'fixture', toolExecutions: [], requiresHumanHandoff: false, trace: {} }; };
+  (supabaseAdmin as any).rpc = async (name: string, args: any) => {
+    operations.push(name);
+    if (name === 'settle_fleet_execution') settledOutcome = args.p_outcome;
+    if ((name === 'fleet_begin_execution' && admissionUnknown) || (name === 'settle_fleet_execution' && settlementUnknown)) return { data: null, error: { message: 'fixture acknowledgement lost' } };
+    return { data: name === 'fleet_begin_execution' ? admission : name === 'fleet_execution_guard' ? guard : name === 'settle_fleet_execution' ? (args.p_outcome === 'awaiting_approval' ? 'waiting_for_approval' : 'completed') : true, error: null };
+  };
+  (AIProvider as any).executeAgent = async (_input: unknown, control: any) => {
+    assert.ok(control, 'Fleet inference must use the controlled provider boundary');
+    await control.beforeInference('nvidia', 'fixture');
+    await control.beforeTool();
+    calls++;
+    return { provider: 'nvidia', model: 'fixture', replyText: 'fixture', toolExecutions: [], requiresHumanHandoff: handoff, trace: {} };
+  };
   const job: any = {
     id: '44444444-4444-4444-8444-444444444444', organizationId: '22222222-2222-4222-8222-222222222222',
     jobType: 'agent_execution', targetId: '33333333-3333-4333-8333-333333333333', channel: 'web', recipient: 'fixture',
@@ -52,9 +70,37 @@ async function main() {
     await ReceptionistJobScheduler.processJob(job, 'fixture-worker');
     assert.equal(calls, 0, 'archived workspace must not reach the provider');
     archived = false;
+    admission = 'limit_reached';
+    await ReceptionistJobScheduler.processJob(job, 'fixture-worker');
+    assert.equal(calls, 0, 'quota denial must not reach the provider');
+    admission = 'allowed';
+    admissionUnknown = true;
+    const beforeUnknown = operations.length;
+    await ReceptionistJobScheduler.processJob(job, 'fixture-worker');
+    assert.equal(calls, 0, 'unknown admission must not reach provider');
+    assert.ok(!operations.slice(beforeUnknown).includes('fail_receptionist_job'), 'unknown admission must not be reset for blind retry');
+    admissionUnknown = false;
+    guard = 'cancelled';
+    await ReceptionistJobScheduler.processJob(job, 'fixture-worker');
+    assert.equal(calls, 0, 'cancelled jobs must not reach the provider');
+    guard = 'allowed';
     const active = await ReceptionistJobScheduler.processJob(job, 'fixture-worker');
     assert.equal(active.success, true, 'active eligible workspace should execute');
     assert.equal(calls, 1);
+    assert.ok(operations.includes('fleet_begin_execution'), 'must reserve an AI turn atomically');
+    assert.ok(operations.includes('fleet_execution_guard'), 'must revalidate the current execution fence');
+    assert.ok(operations.includes('settle_fleet_execution'), 'must settle through Fleet lifecycle');
+    handoff = true;
+    const approval = await ReceptionistJobScheduler.processJob(job, 'fixture-worker');
+    assert.equal(approval.success, true);
+    assert.equal(approval.completed, false, 'handoff must remain pending approval');
+    assert.equal(settledOutcome, 'awaiting_approval');
+    handoff = false;
+    settlementUnknown = true;
+    const beforeSettlement = operations.length;
+    const uncertain = await ReceptionistJobScheduler.processJob(job, 'fixture-worker');
+    assert.equal(uncertain.success, false, 'lost settlement acknowledgement must not report success');
+    assert.ok(!operations.slice(beforeSettlement).includes('fail_receptionist_job'), 'uncertain settlement must not be reset for blind retry');
     console.log('PASS: queued Fleet execution rechecks current workspace lifecycle');
   } finally {
     (supabaseAdmin as any).from = originalFrom;

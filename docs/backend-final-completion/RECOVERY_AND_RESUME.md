@@ -17,3 +17,7 @@ Resume from `CONTINUATION_PLAN.md` at HEAD c1305f5 on `feat/backend-final-comple
 Latest continuation source commits are `4c6b2bc` and `fa5c8e9` on GitHub main. The currently running release attempt and Fleet lifecycle/cron concerns are recorded in `CONTINUATION_PLAN.md`; verify the actual canonical deployment before assuming either commit was promoted. Preserve the uncommitted continuation matrix and progress changes and all unrelated user files.
 
 Continuation recovery: production still serves `c1305f5` on `dpl_77buiLxYyNZxj9jD62378py3KV9g`; GitHub main is `f2caabc`. The gated release run 50378457237 failed twice during GitHub checkout (connection failures and HTTP 503), before deployment. The Fleet lifecycle and started-attempt recovery gaps remain open. See `CONTINUATION_HANDOVER_REPORT.md` and `CONTINUATION_PLAN.md`.
+
+## Final remediation restart
+
+Read `FINAL_REMEDIATION_PLAN.md` before implementation. Local HEAD 6cc6192; main f2caabc; canonical production c1305f5 at dpl_77buiLxYyNZxj9jD62378py3KV9g. Existing worktree changes and immutable audit baseline are preserved. Fleet application-boundary controls, uncertain crash outcomes, scheduler delivery, Creem test event lifecycle and the gated release remain open.
