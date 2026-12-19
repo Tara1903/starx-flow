@@ -120,3 +120,11 @@ Current 23-category supporting evidence uses the original rubric above; a local 
 
 No aggregate acceptance score is assigned.
 
+
+## Owner exception and genuine billing evidence — 2026-12-19
+
+Gate D checkout/provider-generated event, persistence, activation, quota and lifecycle operations verified against the real handler with an isolated SQL database. Renewal/payment failure/expiry/add-on purchase synthetic coverage retained; no genuine time-dependent or unavailable catalog evidence claimed.
+
+Owner explicitly approved temporary maximum **10 ms p95** for both staff/customer exact retrieval under existing benchmark conditions and retained 5 ms as a future optimization target. Latest paired experiment discouraging hash joins preserved exact response for 500 samples per path but p95 staff 9.611→14.318 ms, customer 9.903→15.360, legacy 9.850→15.242, so no planner change was adopted. Subsequent original-plan run staff p95 8.558 ms, customer 9.102 ms, legacy 9.819 ms with zero errors; staff p99 10.657, customer 10.957. Earlier exact correctness 9/9 preserved, SQL unchanged. Gate passes against the owner-approved temporary 10 ms limit. No further retrieval optimization in Phase 1.
+
+Gate C repeated genuine hosted scheduler, F release, G hosted acceptance remain pending authorized execution. Category 20 local genuine sandbox checkout and available lifecycle pass; category 22 exact retrieval meets authorized temporary target. Category denominators stay 23 and 12. No score until final hosted proof.

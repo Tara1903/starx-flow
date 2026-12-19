@@ -47,3 +47,7 @@ Latest local source `fe24ec9` additionally preserves raw workspace plan identity
 ## Latest Phase 1 recovery handover — 2026-12-19
 
 Verified local source 75a5fdc and CI f403834. All current internal provider paths covered by atomic shared or separately metered/bundled receipts, TCP 96 migrations and independent execution/settlement tests, browser primary and scope 9/9, required build/security/integrity/SEO and 32 local node checks pass. Mandatory exact retrieval p95 FAIL, actual Creem sandbox event BLOCKED, scheduler hosted repeated execution BLOCKED. Current main f2caabc and official production deployment dpl_77buiLxYyNZxj9jD62378py3KV9g / c1305f5 unchanged; nine local forward migrations pending hosted. See FINAL_BACKEND_ENGINEERING_REPORT.md and BACKEND_ACCEPTANCE_MATRIX.md for full status. Owner decisions and interactive checkout remain necessary for release. No spending or production write.
+
+## Authorized release continuation
+
+Source 19f88b9 and gate 3dfe4c5. Genuine Creem checkout and signed subscription lifecycle passed, terminal entitlement bug fixed. Owner explicitly accepts 10 ms p95 temporary gate (8.558 staff, 9.102 customer). Full local regression is running. Hosted PostgreSQL 17.6 and 47 existing ledger entries verified, current prod ID and main SHA verified. Pending nine forward migrations, gated automatic main deployment and real scheduler/hosted candidate verification. No real expenditure.

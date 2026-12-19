@@ -33,3 +33,7 @@ Current continuation supersedes the historical table below. Shared-parent admiss
 - C genuine sandbox checkout and webhook verification remain externally blocked. Rechecked pending with zero events.
 - D full local checks passed: 32 node commands including added voice fixture, 96 PostgreSQL migrations, final build, security, integrity, exact retrieval accuracy and browser 9/9. Mandatory performance target failed; awaiting owner decision. Main release and hosted checks remain blocked.
 
+
+## Owner-approved release transition
+
+Workstream C genuine available sandbox lifecycle and quotas passed. Provider-signature, tamper denial, local persistence and replay checks passed. Immediate cancellation defect fixed. Owner temporary 10 ms retrieval threshold met, future 5 ms target retained. Final integrated checks running and released candidate still local. Preflight confirms required hosted migration prerequisites. Complete migrations, gated automatic release and hosted scheduler/functional acceptance next.

@@ -42,3 +42,7 @@
 
 Final cold starts staff 18.629 ms, customer 12.920 ms; 0 query errors, context 2610→145 tokens and 0.092 ms assembly. A paired 250-sample `enable_seqscan=off` experiment preserved every field but worsened p95 staff 5.304→7.627 ms, customer 5.949→8.047, legacy 6.266→8.564. The forced-index choice was rejected. Exact final correctness 9/9 passed and candidate retrieval search SQL remains the verified rank-before-projection version. 5 ms is a failed mandatory performance gate. Explicit owner exception required before a release that misses this target. Hosted performance of candidate remains unavailable until gated deployment.
 
+
+## Owner-approved temporary Phase 1 retrieval exception
+
+Owner explicitly approved temporary maximum **10 ms p95** for both staff/customer exact retrieval under existing benchmark conditions and retained 5 ms as a future optimization target. Latest paired experiment discouraging hash joins preserved exact response for 500 samples per path but p95 staff 9.611→14.318 ms, customer 9.903→15.360, legacy 9.850→15.242, so no planner change was adopted. Subsequent original-plan run staff p95 8.558 ms, customer 9.102 ms, legacy 9.819 ms with zero errors; staff p99 10.657, customer 10.957. Earlier exact correctness 9/9 preserved, SQL unchanged. Gate passes against the owner-approved temporary 10 ms limit. No further retrieval optimization in Phase 1.

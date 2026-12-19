@@ -38,3 +38,7 @@
 - Scheduler: new local correlated receipt and bounded processing passed; latest production scheduler invocation 50498270001 still timed out, actual cause needs candidate hosted correlation.
 - Deployment: no release while mandatory gates open; historical hosted identity preserved and nine forward migrations not yet applied.
 
+
+## Updated risk decisions
+
+Genuine sandbox checkout and verified lifecycle receipts resolved, canceled subscription access defect repaired and tested. Remaining sandbox lifecycle operations requiring elapsed time or unavailable catalog are explicitly separate from synthetic tests. Owner approved temporary 10 ms p95 staff/customer, met in latest exact run. The 5 ms target stays future optimization; no further Phase 1 retrieval experiments. Hosted scheduler and release execution still outstanding; verified read-only preflight complete.
