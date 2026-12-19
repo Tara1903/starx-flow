@@ -89,9 +89,16 @@ jobs:
           vercel promote "${DEPLOY_URL}" --yes --token="$VERCEL_TOKEN"
 
       - name: Post-deploy canonical domain smoke verification
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -o pipefail
           vercel inspect https://starx-flow.runs-on.dev --format json --token="$VERCEL_TOKEN" | node -e "const d = JSON.parse(require('fs').readFileSync(0, 'utf8')); if (d.id !== process.env.DEPLOY_ID) process.exit(1);"
+          CURRENT_MAIN_SHA=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+          if [ "${CURRENT_MAIN_SHA}" != "${GITHUB_SHA}" ]; then
+            echo "::error::Main advanced during promotion; the release requires reconciliation."
+            exit 1
+          fi
           for attempt in 1 2 3 4 5; do
             HEALTH_CODE=$(curl -s -o health.json -w "%{http_code}" https://starx-flow.runs-on.dev/api/health)
             if [ "$HEALTH_CODE" = "200" ]; then
