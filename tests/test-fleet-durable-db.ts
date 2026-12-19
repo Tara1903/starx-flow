@@ -196,6 +196,13 @@ try {
   const isolated = await enqueue('sibling-execution', { org: sibling, actor: outsider, target: siblingAgent });
   assert.ok(isolated.id, JSON.stringify(isolated));
   assert.deepEqual(await claim('sibling-worker', sibling), [{ id: isolated.id, attempts: 1, job_type: 'agent_execution' }]);
+  assert.equal(await begin(isolated.id, 'sibling-worker'), 'allowed');
+  assert.equal(await settle(isolated.id, 'sibling-worker', 'awaiting_approval', { provider: 'nvidia' }), 'waiting_for_approval');
+  assert.deepEqual(await claim('sibling-followup', sibling), [], 'approval-pending work must not be claimed again');
+  assert.equal(await control('approve', { org: sibling, actor: owner, job: isolated.id }), 'forbidden');
+  assert.equal(await control('approve', { org: sibling, actor: outsider, job: isolated.id }), 'ok');
+  assert.equal(await scalar<string>('select status as result from public.receptionist_jobs where id = $1', [isolated.id]), 'completed');
+  assert.deepEqual(await claim('sibling-after-approval', sibling), []);
   console.log('Fleet controls passed: tenant-scoped cancellation, emergency stop, role checks and terminal-job preservation.');
 
   const { rows: grants } = await db.query<{ name: string; anon: boolean; authenticated: boolean; worker: boolean }>(`

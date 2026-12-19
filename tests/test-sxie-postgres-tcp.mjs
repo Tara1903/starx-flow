@@ -594,6 +594,47 @@ try {
   } finally {
     await new Promise(resolve => api.close(resolve));
   }
+  const fleetOrg = 'd1d1d1d1-d1d1-41d1-81d1-d1d1d1d1d1d1';
+  const fleetOwner = 'e1e1e1e1-e1e1-41e1-81e1-e1e1e1e1e1e1';
+  const fleetAgent = 'f1f1f1f1-f1f1-41f1-81f1-f1f1f1f1f1f1';
+  await db.query('INSERT INTO auth.users(id) VALUES ($1)', [fleetOwner]);
+  await db.query("INSERT INTO organizations(id,name,slug,plan) VALUES ($1,'Synthetic Fleet TCP','fleet-tcp-fixture','starter')", [fleetOrg]);
+  await db.query("INSERT INTO organization_members(organization_id,user_id,role) VALUES ($1,$2,'owner')", [fleetOrg, fleetOwner]);
+  await db.query("INSERT INTO agents(id,organization_id,user_id,name,role,permissions) VALUES ($1,$2,$3,'Fixture','Receptionist',ARRAY[]::text[])", [fleetAgent, fleetOrg, fleetOwner]);
+  const fleetEnqueued = await value(c, "SELECT public.enqueue_fleet_execution($1,$2,$3,'Synthetic task',now()-interval '1 second','tcp-approval-key','starter',100)", [fleetOrg, fleetAgent, fleetOwner]);
+  assert.equal(fleetEnqueued.code, 'queued');
+  const fleetClaims = await Promise.all([
+    a.query('SELECT id FROM public.claim_receptionist_jobs($1,1,60,$2)', ['tcp-fleet-a', fleetOrg]),
+    b.query('SELECT id FROM public.claim_receptionist_jobs($1,1,60,$2)', ['tcp-fleet-b', fleetOrg]),
+  ]);
+  assert.equal(fleetClaims[0].rows.length + fleetClaims[1].rows.length, 1);
+  const fleetWorker = fleetClaims[0].rows.length ? 'tcp-fleet-a' : 'tcp-fleet-b';
+  assert.equal(await value(c, "SELECT public.fleet_begin_execution($1,$2,'starter',100,100)", [fleetEnqueued.id, fleetWorker]), 'allowed');
+  assert.equal(await value(c, "SELECT public.settle_fleet_execution($1,$2,'awaiting_approval',NULL,$3::jsonb)", [fleetEnqueued.id, fleetWorker, JSON.stringify({ provider: 'nvidia' })]), 'waiting_for_approval');
+  const pendingClaims = await Promise.all([
+    a.query('SELECT id FROM public.claim_receptionist_jobs($1,1,60,$2)', ['tcp-review-a', fleetOrg]),
+    b.query('SELECT id FROM public.claim_receptionist_jobs($1,1,60,$2)', ['tcp-review-b', fleetOrg]),
+  ]);
+  assert.equal(pendingClaims[0].rows.length + pendingClaims[1].rows.length, 0, 'pending approval must not be reclaimed');
+  assert.equal(await value(c, "SELECT public.control_fleet_execution($1,$2,'approve',NULL,$3)", [fleetOrg, fleetOwner, fleetEnqueued.id]), 'ok');
+  assert.equal(await value(c, 'SELECT status FROM public.receptionist_jobs WHERE id=$1', [fleetEnqueued.id]), 'completed');
+  for (const key of ['tcp-quota-key-a', 'tcp-quota-key-b']) {
+    const queued = await value(c, "SELECT public.enqueue_fleet_execution($1,$2,$3,'Synthetic quota task',now()-interval '1 second',$4,'starter',100)", [fleetOrg, fleetAgent, fleetOwner, key]);
+    assert.equal(queued.code, 'queued');
+  }
+  const quotaClaims = await Promise.all([
+    a.query('SELECT id FROM public.claim_receptionist_jobs($1,1,60,$2)', ['tcp-quota-a', fleetOrg]),
+    b.query('SELECT id FROM public.claim_receptionist_jobs($1,1,60,$2)', ['tcp-quota-b', fleetOrg]),
+  ]);
+  assert.equal(quotaClaims[0].rows.length, 1);
+  assert.equal(quotaClaims[1].rows.length, 1);
+  const admissions = await Promise.all([
+    value(a, "SELECT public.fleet_begin_execution($1,$2,'starter',2,2)", [quotaClaims[0].rows[0].id, 'tcp-quota-a']),
+    value(b, "SELECT public.fleet_begin_execution($1,$2,'starter',2,2)", [quotaClaims[1].rows[0].id, 'tcp-quota-b']),
+  ]);
+  assert.deepEqual(admissions.sort(), ['allowed', 'limit_reached'], 'concurrent Fleet turns must not exceed quota');
+  console.log('PASS: independent PostgreSQL workers claim once and cannot reclaim a pending Fleet approval.');
+  console.log('PASS: concurrent Fleet admissions respect the remaining synthetic quota.');
   console.log('PASS: two independent Node ActionRegistry processes share one database reservation and one synthetic dispatch.');
   console.log('PASS: encrypted approval survives process exit; parallel fresh reviewers and a lost provider receipt cause one dispatch and durable uncertainty.');
   console.log('PASS: replayed ' + files.length + ' migrations on PostgreSQL ' + (await value(c, 'SHOW server_version')) + ' through authenticated TCP.');
