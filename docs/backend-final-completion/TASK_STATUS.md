@@ -25,3 +25,11 @@ Current continuation supersedes the historical table below. Shared-parent admiss
 - C: isolated Creem CLI test checkout and endpoint created, awaiting interactive payment-form completion and provider event verification; synthetic lifecycle passes.
 - D: current 94 migrations replayed, local mandatory regression checks pass except mandatory retrieval target. Browser primary journey passes; CRM and authenticated plan-matrix retest in progress. Production release and verification remain blocked. No unrelated worktree changes were staged.
 
+
+## Latest Phase 1 completion checkpoint — f403834
+
+- A local implementation and verification complete. Shared debit plus bundled provider outcomes use one authoritative tenant and billing account, no new customer fee. Voice retry after lost message write is manual review to prevent duplicate transcription.
+- B local scheduler remediation passes; repeated hosted scheduler execution remains blocked by release gates.
+- C genuine sandbox checkout and webhook verification remain externally blocked. Rechecked pending with zero events.
+- D full local checks passed: 32 node commands including added voice fixture, 96 PostgreSQL migrations, final build, security, integrity, exact retrieval accuracy and browser 9/9. Mandatory performance target failed; awaiting owner decision. Main release and hosted checks remain blocked.
+

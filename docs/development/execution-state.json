@@ -764,25 +764,26 @@
     "recoveryReport": "docs/backend-final-completion/CONTINUATION_HANDOVER_REPORT.md"
   },
   "backendFinalRemediationCheckpoint": {
-    "state": "IN_PROGRESS_CURRENT_CANDIDATE_EXTERNAL_AND_PERFORMANCE_GATES_OPEN",
+    "state": "BLOCKED_EXTERNAL_CREEM_AND_MANDATORY_RETRIEVAL_GATE",
     "baseCommit": "6cc6192dec272a5acf748c23b7247959436a0f5b",
     "remoteMain": "f2caabc4743d14d30e1b98181df47c75f93f93d0",
     "productionCommit": "c1305f5e9ddcbe86b2be6c4810c36476dd63b0f2",
     "productionDeployment": "dpl_77buiLxYyNZxj9jD62378py3KV9g",
     "plan": "docs/backend-final-completion/FINAL_REMEDIATION_PLAN.md",
     "fleet": "LOCAL_CANDIDATE: shared admission receipt linked to job attempt and settled transactionally on completion/approval/crash quarantine; real TCP replay passed; hosted proof open",
-    "scheduler": "LOCAL_CANDIDATE: correlated dispatch/pg_net/invocation receipt, shared budget, rotating workspace scan, awaited branches and fenced acknowledgement; local 55/55 route and TCP transport fixture passed; latest GitHub scheduler run 50464286215 timed out; hosted verification open",
-    "billing": "LOCAL_CANDIDATE: shared AI and separate search quota settlement PASS; two standalone provider metering policy decisions and linked Creem checkout pending",
-    "release": "BLOCKED: mandatory commercial, genuine billing, retrieval and hosted scheduler candidate proof remain open",
+    "scheduler": "LOCAL_CANDIDATE: correlated dispatch/ack and durable worker tests PASS; production run 50498270001 failed at 30s; hosted candidate proof pending",
+    "billing": "LOCAL_CANDIDATE: shared AI, separate searches, knowledge and bundled CRM/voice provider receipts passed; historical charging retained, genuine test checkout pending and event count zero",
+    "release": "BLOCKED: mandatory genuine Creem, retrieval, hosted scheduler/candidate verification. No current candidate release or migration.",
     "typescriptDefault": true,
     "categoryDenominator": 23,
-    "localForwardMigration": "20261219070000_grounded_rank_before_projection",
-    "localPostgres": "94 migrations replay PASS standalone PostgreSQL 17.12 and PGlite; independent shared-parent search and provider settlement PASS",
-    "localChecks": "lint, source SEO 28/28, integrity 10/10, security 40/40, scheduler 55/55, provider fixture, synthetic Creem lifecycle, isolated build 227 pages, primary browser journey PASS; scope retest pending; Windows/Linux native parity 317/317 each",
+    "localForwardMigration": "20261219090000_bundled_provider_receipts",
+    "localPostgres": "96 migrations replay PASS standalone PostgreSQL 17.12 and PGlite; full independent claims, worker crash, provider receipts, shared parents, voice usage and no double debit PASS",
+    "localChecks": "32 local CI node commands (31 prior plus added voice fixture), lint, secret scan 2035 tracked files, source/build SEO 28/28, integrity 10/10, security 40/40, scheduler 55/55, build 227 static pages, primary and scope browser 9/9 PASS; Windows/Linux native parity 317/317 each",
     "productionMigrationApplied": false,
     "productionDeploymentChanged": false,
-    "directAI": "LOCAL_CANDIDATE: sandbox, suggested replies, voice, summaries and optional custom-industry AI drafts share atomic parent quota; full provider outcome settlement and remaining internal provider classification open",
-    "latestLocalSource": "c0b3a88",
-    "retrieval": "FAIL: 9,600 chunks 500-sample p95 staff 10.984, customer 11.365 ms; exact correctness preserved, mandatory 5 ms open"
+    "directAI": "LOCAL_CANDIDATE: direct staff AI, search, embeddings, CRM, Fleet, customer and restricted voice flows governed; no new charging policy",
+    "latestLocalSource": "75a5fdc",
+    "retrieval": "FAIL: final 9,600 chunks, 1000 samples, p95 staff 8.868 ms/customer 9.744 ms; exact 9/9 correctness PASS; 5 ms mandatory gate and requested owner exception pending",
+    "latestLocalCi": "f403834"
   }
 }

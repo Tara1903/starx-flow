@@ -77,3 +77,46 @@ The 23 original categories remain the denominator; the following current gates s
 
 Current categories 14, 17, 18, 20, 21, 22, 23 cannot be treated as fully accepted since the current candidate and production proof differ; category 22 mandatory 5 ms target remains FAIL. No defensible aggregate score. Original 12 launch gates remain separate and unchanged.
 
+
+## Latest Phase 1 gate decision — f403834, 2026-12-19
+
+| Gate | Status | Current evidence |
+|---|---|---|
+| A Commercial integrity | PASS (local) | Atomic quota and packs, scoped provider attempts, fallback, lost acknowledgement, bundled search, knowledge, CRM and voice receipts; TCP tests and candidate browser plan checks pass. Existing charging policy preserved. |
+| B Durable execution | PASS (local) | 96 migrations in TCP replay, independent worker claims, OS process exit, approval persistence, uncertain quarantine, transactional settlement; voice event duplicate fencing. |
+| C Scheduler reliability | BLOCKED | 55/55 local route and TCP transport correlation fixture pass; latest real scheduled Actions run 50498270001 failed 30s timeout on previous deployed version. No genuine repeated candidate execution. |
+| D Billing | BLOCKED | Synthetic Creem lifecycle and entitlements pass; linked test checkout pending, no provider-generated signed event or verified reconciliation. |
+| E Integrated engineering | FAIL | 32 local CI checks, browser 9/9 and primary journey, 96 migrations, 227 pages, security 40/40, integrity 10/10, Rust parity 317/317 each, exact retrieval accuracy 9/9; 5 ms p95 mandatory target still failed. |
+| F Production release | BLOCKED | Candidate source f403834 remains local; hosted migrations and automatic promotion await mandatory gates. |
+| G Hosted verification | BLOCKED | Canonical production still serves previous READY deployment; candidate hosted functionality has not been exercised. |
+
+Current 23-category supporting evidence uses the original rubric above; a local pass does not imply candidate hosted acceptance. Categories requiring a fresh hosted proof are left blocked. The original launch 12-gate denominator remains unchanged.
+
+| # | Current status | Evidence |
+|---|---|---|
+| 1 | BLOCKED | Local API contract, integrity and build passed; final hosted candidate pending. |
+| 2 | BLOCKED | RBAC 40/40, ordinary authenticated browser and revoked membership pass; candidate hosted auth pending. |
+| 3 | PASS (local) | Real TCP scopes, isolation, RLS fixtures. |
+| 4 | BLOCKED | PQC CI fixture passed; canonical old health OK; candidate signed hosted routes pending. |
+| 5 | PASS (local) | CRM 8/8 and browser Finder/segments/sequences. |
+| 6 | PASS (local) | Web chat and orchestrator fixtures, primary journey. |
+| 7 | BLOCKED | Booking fixture and primary journey pass; previous external OAuth/calendar evidence historical. |
+| 8 | BLOCKED | Integrity and analytics checks pass; candidate hosted reads pending. |
+| 9 | PASS (local) | Knowledge receipt, migration, native parity and publication tests passed. |
+| 10 | BLOCKED | Conflict guard passed; candidate hosted conflict/abstention verification pending. |
+| 11 | BLOCKED | Exact retrieval 9/9; candidate hosted retrieval pending. |
+| 12 | BLOCKED | Product intelligence CI passed; hosted candidate knowledge gaps pending. |
+| 13 | PASS (local) | SXIE adversarial and behavioral reference checks, native parity. |
+| 14 | PASS (local) | Fleet, direct staff and bundled AI admission/settlement tests; hosted proof in G. |
+| 15 | BLOCKED | Prior live Gemini evidence retained; latest provider execution fixture passes, hosted live candidate pending. |
+| 16 | BLOCKED | Prior live NVIDIA evidence retained; latest provider execution fixture passes, hosted live candidate pending. |
+| 17 | PASS (local) | TCP approvals, process exit, settlement and fencing. |
+| 18 | BLOCKED | TCP outbox and local cron pass; real candidate scheduler runs pending. |
+| 19 | BLOCKED | Restricted WhatsApp fixture and withheld unsafe dispatch pass; hosted candidate integration checks pending. |
+| 20 | BLOCKED | Atomic accounting and synthetic lifecycle pass; genuine Creem sandbox event missing. |
+| 21 | BLOCKED | 96 local migrations pass; actual hosted ledger still through 20261218010000. |
+| 22 | FAIL | 5 ms mandatory exact retrieval p95 unmet; GDPR 4/4 historical continuation evidence preserved. |
+| 23 | BLOCKED | Local build, SEO, secret scan and parity pass; candidate release/automatic promotion pending. |
+
+No aggregate acceptance score is assigned.
+

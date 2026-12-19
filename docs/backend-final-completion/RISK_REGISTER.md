@@ -29,3 +29,12 @@
 - High: exact 9,600-chunk retrieval 5 ms p95 mandatory target remains failed under repeated TCP measurements. No correctness tradeoff or release exception was made.
 - Release: all forward migrations and candidate changes remain local until mandatory release conditions are met. No product launch acceptance or score is asserted.
 
+
+## Final candidate risk update — f403834
+
+- Commercial: previous two standalone path accounting gaps now governed using bundled receipts and existing charging treatment; voice usage is recorded once transactionally on a successful transcript. A new AI-credit charging rule would require owner authorization. Crash after successful inference but before storing the message can leave a staff-review attachment instead of a transcript; duplicate provider execution is fenced. No duplicate transcript data is retained in accounting storage.
+- Retrieval: final candidate 8.868/9.744 ms p95 staff/customer at 9,600 chunks versus 5 ms mandatory threshold. Bounded exact optimization and index experiment completed, owner exception pending.
+- Billing: genuine Creem test checkout pending with no webhook events. Add-on live activation remains restricted.
+- Scheduler: new local correlated receipt and bounded processing passed; latest production scheduler invocation 50498270001 still timed out, actual cause needs candidate hosted correlation.
+- Deployment: no release while mandatory gates open; historical hosted identity preserved and nine forward migrations not yet applied.
+

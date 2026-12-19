@@ -16,3 +16,8 @@
 
 Creem official authenticated CLI test profile verified isolated test checkout ch_3xXuh8WJWwk0fK9iBe0gBO and CLI webhook endpoint wh_test_4aUwDSsNOqWy6bKwVu59vV. Checkout status is pending. Owner interactive test step: https://creem.io/test/checkout/prod_5neN390k7hQkmppeLLAtNd/ch_3xXuh8WJWwk0fK9iBe0gBO (use test card only). Once paid in sandbox, retrieve the exact matching raw test event via the CLI and verify its real signature and app handler using the isolated optional fixture in tests/test-creem-webhooks-and-lifecycle.ts. Keep private signing material outside the repository and acknowledge the specific event only after successful verification. Synthetic lifecycle passes, genuine event pending. No live customer or charge. Historical Gemini/NVIDIA verification is preserved; candidate settlement is tested via isolated provider fixtures. Meta restrictions and TypeScript production default remain unchanged.
 
+
+## 2026-12-19 current candidate provider checkpoint
+
+Creem linked isolated checkout ch_3xXuh8WJWwk0fK9iBe0gBO remains pending, mode test; CLI endpoint wh_test_4aUwDSsNOqWy6bKwVu59vV pending events count 0. Interactive checkout remains the only available route to genuine source events in this session. Exact test-only link is in the earlier checkpoint. No genuine payment, provider event, or entitlement activation is claimed. Synthetic lifecycle/25 Creem compliance and 27 entitlement tests passed. Existing provider charging retained for CRM, knowledge embeddings and restricted WhatsApp transcription; new local receipts and synthetic provider response tests passed. Live Gemini/NVIDIA historical checks remain distinct from candidate proof. No real customers or charges.
+

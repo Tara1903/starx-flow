@@ -28,3 +28,17 @@
 
 9,600 synthetic chunks; identical ordered-result comparisons and authenticated independent PostgreSQL 17.12 TCP measurements. Earlier baseline 250 samples p95 staff 6.925 ms, customer 7.886 ms, legacy 6.420 ms. Broad plan scanned 9,599 candidates, hash joined documents (5.821 ms execution). Rank-before-projection paired 250 samples p95 staff 5.914→4.869 ms, customer 6.884→5.358, legacy 5.399→4.620. Paired 500 samples staff 6.168→5.280, customer 7.953→6.120, legacy 6.288→5.555; legacy p99 worsened 7.478→8.265, so legacy SQL was retained. Exact migration candidate 500 samples p95 staff 10.984, customer 11.365, legacy 11.973; p99 15.661/16.490/15.585 ms, reflecting variable host conditions. 218 ordered-result comparisons and 9/9 retrieval scenarios preserved. Mandatory 5 ms p95 gate FAIL; no stretch target or hosted latency claim, no correctness weakened. Controlled repeat planned after other local tests finish.
 
+
+## Controlled repeat and exact final candidate — 2026-12-19
+
+| TCP exact retrieval, 9,600 chunks, 1,000 samples per path | p50 ms | p95 ms | p99 ms | max ms |
+|---|---:|---:|---:|---:|
+| Earlier quiet staff | 3.142 | 6.432 | 10.034 | 16.361 |
+| Earlier quiet customer | 3.029 | 7.150 | 10.563 | 18.571 |
+| Earlier quiet legacy | 3.039 | 7.356 | 10.871 | 17.834 |
+| Final source staff | 4.400 | 8.868 | 11.164 | 15.041 |
+| Final source customer | 4.260 | 9.744 | 12.716 | 16.590 |
+| Final source legacy | 4.277 | 10.423 | 12.856 | 16.876 |
+
+Final cold starts staff 18.629 ms, customer 12.920 ms; 0 query errors, context 2610→145 tokens and 0.092 ms assembly. A paired 250-sample `enable_seqscan=off` experiment preserved every field but worsened p95 staff 5.304→7.627 ms, customer 5.949→8.047, legacy 6.266→8.564. The forced-index choice was rejected. Exact final correctness 9/9 passed and candidate retrieval search SQL remains the verified rank-before-projection version. 5 ms is a failed mandatory performance gate. Explicit owner exception required before a release that misses this target. Hosted performance of candidate remains unavailable until gated deployment.
+
