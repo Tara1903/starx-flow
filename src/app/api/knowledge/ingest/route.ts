@@ -44,17 +44,19 @@ export async function POST(req: NextRequest) {
       category: 'file_uploads_per_min',
       requiredFeature: 'ai_knowledge_base',
       requireWriteAccess: true,
+      requireConfirmedRead: Boolean(hasWorkspace),
       resourceLimit: {
         resource: 'ai_knowledge_sources',
         entityLabel: 'knowledge base sources',
         currentCount: async () => {
           if (!isValidUuid(organizationId)) return 0;
           const { supabaseAdmin } = await import('@/lib/supabaseAdmin');
-          const { count } = await supabaseAdmin
+          const { count, error } = await supabaseAdmin
             .from('knowledge_documents')
             .select('id', { count: 'exact', head: true })
             .eq('organization_id', organizationId)
             .is('superseded_by', null);
+          if (error) throw new Error('Knowledge source allowance could not be verified.');
           return Number(count || 0);
         },
       },

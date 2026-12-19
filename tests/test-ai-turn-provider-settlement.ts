@@ -54,6 +54,14 @@ try {
   }));
   assert.equal(calls.filter(c=>c.name==='finish_billed_ai_attempt').at(-1)?.args.p_state,'uncertain');
   assert.equal(calls.filter(c=>c.name==='settle_billed_ai_turn').at(-1)?.args.p_outcome,'failed');
+  await assert.rejects(execute(async () => {
+    await recordedAiRequest('nvidia','fixture',async () => new Response(new ReadableStream({
+      start(controller) { controller.enqueue(new TextEncoder().encode('{"partial":')); controller.error(new Error('Connection interrupted before full body')); },
+    }),{status:200}));
+    return { provider:'nvidia' };
+  }));
+  assert.equal(calls.filter(c=>c.name==='finish_billed_ai_attempt').at(-1)?.args.p_state,'uncertain');
+  assert.equal(calls.filter(c=>c.name==='finish_billed_ai_attempt').at(-1)?.args.p_http_status,200);
   loseSettlement = true;
   const before = providerCalls;
   assert.deepEqual(await execute(async () => { await recordedAiRequest('gemini','fixture',request(200)); return { provider: 'gemini' }; }),{provider:'gemini'});

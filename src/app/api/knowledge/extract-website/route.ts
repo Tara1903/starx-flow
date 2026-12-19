@@ -66,11 +66,13 @@ export async function POST(req: NextRequest) {
 
     const userId = auth.session.user.id;
     const organizationId = auth.session.organizationId || userId;
+    const hasWorkspace = auth.session.memberships?.some((membership) => membership.organization_id === organizationId);
     const entCheck = await enforceEntitlement({
       organizationId,
       userId,
       category: 'file_uploads_per_min',
       requireWriteAccess: true,
+      requireConfirmedRead: Boolean(hasWorkspace),
     });
     if (!entCheck.allowed) return entCheck.response;
 
@@ -117,7 +119,6 @@ export async function POST(req: NextRequest) {
     }
 
     const createdDocuments: Array<{ documentId: string; title: string; chunkCount: number }> = [];
-    const hasWorkspace = auth.session.memberships?.some((membership) => membership.organization_id === organizationId);
     const correlationId = resolveCorrelationId(req);
     for (const draft of drafts) {
       const document = {

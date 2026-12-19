@@ -63,6 +63,7 @@ export async function GET(request: Request) {
     supabaseAdmin
       .from('ai_credit_reservations')
       .select('*')
+      .eq('meter_resource', 'ai_credits')
       .or(`origin_workspace_id.eq.${organizationId},and(origin_workspace_id.is.null,organization_id.eq.${organizationId})`)
       .order('created_at', { ascending: false })
       .limit(25),

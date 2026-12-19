@@ -124,6 +124,8 @@ async function main() {
       await db.exec('CREATE SCHEMA sxie_baseline;');
       await db.exec(baseline.replaceAll('CREATE OR REPLACE FUNCTION public.', 'CREATE OR REPLACE FUNCTION sxie_baseline.'));
       await db.exec(await fs.readFile(path.join(process.cwd(), 'tests/fixtures/sxie-v32-rank-before-projection.sql'), 'utf8'));
+    } else {
+      await db.exec(await fs.readFile(path.join(process.cwd(), 'supabase/migrations/20261219070000_grounded_rank_before_projection.sql'), 'utf8'));
     }
 
     await db.query(`INSERT INTO auth.users VALUES ($1)`, [userId]);

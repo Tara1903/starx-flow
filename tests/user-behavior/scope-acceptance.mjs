@@ -76,7 +76,9 @@ try {
     await nav('AI Workforce');
     await page.getByRole('button', { name: 'Create specialist' }).click();
     await page.getByPlaceholder('e.g. Retention Concierge').fill('Retention QA Specialist');
+    const createResponse = page.waitForResponse(response => response.url().endsWith('/api/agents') && response.request().method()==='POST');
     await page.getByRole('button', { name: 'Create agent' }).click();
+    assert.equal((await createResponse).status(),201,'Specialist creation must persist with the selected plan');
     await page.getByText('Retention QA Specialist').first().waitFor();
 
     await page.getByRole('button', { name: /History & Analytics/i }).click();
@@ -95,8 +97,16 @@ try {
     await page.getByRole('button', { name: /Lead Finder/i }).click();
     const niche = page.getByRole('combobox', { name: /Business niche \/ industry/i });
     await niche.click();
-    await page.getByRole('textbox', { name: 'Search industry or business subtype' }).fill('dentist');
-    const dentalOption = page.getByRole('option', { name: /dental|dentist/i }).first();
+    const search = page.getByRole('textbox', { name: 'Search industry or business subtype' });
+    await search.focus();
+    await search.pressSequentially('dentist');
+    assert.equal(await search.inputValue(), 'dentist');
+    const dentalOption = page.getByRole('option', { name: /dental clinic/i }).first();
+    try { await dentalOption.waitFor({state:'visible'}); } catch (error) {
+      console.error('Industry selector diagnostics:', await page.getByRole('listbox').allTextContents());
+      await page.screenshot({path: output + '/industry-selector-failure.png'});
+      throw error;
+    }
     await dentalOption.click();
     assert.match(await niche.innerText(), /dental|dentist/i);
     await page.getByPlaceholder('e.g. Berlin').waitFor();

@@ -29,11 +29,14 @@ export async function executeBilledAiTurn<T>(
   receipt: AiTurnReceipt | null,
   execute: () => Promise<T>,
   classify: (result: NoInfer<T>) => AiTurnOutcome,
+  alreadyStarted = false,
 ): Promise<T> {
   if (!receipt || !isSupabaseAdminConfigured) return execute();
   const args = receiptArgs(receipt);
-  const { data, error } = await supabaseAdmin.rpc('begin_billed_ai_execution', args);
-  if (error || data !== 'started') throw new Error('AI execution admission could not be verified.');
+  if (!alreadyStarted) {
+    const { data, error } = await supabaseAdmin.rpc('begin_billed_ai_execution', args);
+    if (error || data !== 'started') throw new Error('AI execution admission could not be verified.');
+  }
   let outcome: AiTurnOutcome = 'failed';
   try {
     const result = await activeTurn.run(receipt, execute);

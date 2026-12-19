@@ -12,7 +12,13 @@ export const invitedWorkspace = { id: '309784cf-f262-4ada-8927-c133ce62289c', na
 export const personalWorkspace = { id: '6f776991-d656-4627-9b11-c4f17e14eba5', name: 'Original QA Workspace', plan: 'starter' };
 export const inviteToken = 'a'.repeat(48);
 const profile = { id: owner.id, email, owner_name: 'QA Owner', business_name: 'QA Studio', business_type: 'Beauty & Wellness', role: 'admin', onboarding_complete: true };
-export const tables = new Map([['profiles', [profile]], ['organizations', [personalWorkspace]], ['organization_members', [{organization_id: personalWorkspace.id, user_id: owner.id, role:'owner'}]]]);
+export const tables = new Map([
+  ['profiles', [profile]],
+  ['organizations', [personalWorkspace]],
+  ['organization_members', [{organization_id: personalWorkspace.id, user_id: owner.id, role:'owner'}]],
+  ['subscriptions', [{id:'93e39ef7-a667-4d0f-a99b-4af706e26f61',organization_id:personalWorkspace.id,user_id:owner.id,
+    plan_id:'starter',status:'active',billing_cycle:'monthly',updated_at:'2026-01-01T00:00:00Z'}]],
+]);
 export const requests = [];
 export const failures = new Set();
 export const delays = new Map();
@@ -61,7 +67,7 @@ export async function startFixture(port = 3242) {
       const rows = tables.get('usage_records') || [];
       const used = rows.filter(row => row.organization_id === body.p_organization_id && row.metric_type === 'lead_finder_searches')
         .reduce((sum, row) => sum + row.quantity, 0);
-      if (body.p_limit >= 0 && used >= body.p_limit) return send(200, 'limit_reached');
+      if (body.p_monthly_limit >= 0 && used >= body.p_monthly_limit) return send(200, 'limit_reached');
       rows.push({
         user_id: body.p_owner_id,
         organization_id: body.p_organization_id,

@@ -1,8 +1,10 @@
 import { z } from 'zod';
-import { getPlanById } from '@/lib/plans';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
+import { UsageService } from '../usage/usageService';
+import { loadOrganizationEntitlements } from '../entitlements/enforceEntitlement';
 import { isValidUuid } from './organizationHelper';
 import { LeadFinderService } from './leadFinder';
+import { aiTurnReceipt, executeBilledAiTurn } from '../usage/aiTurnLifecycle';
 
 export const FinderSearchSchema = z.object({
   niche: z.string().trim().min(2).max(120),
@@ -28,24 +30,34 @@ export async function executeFinderSearch(
   if (!isSupabaseAdminConfigured || !isValidUuid(organizationId) || !isValidUuid(userId)) {
     throw new FinderSearchError('Lead Finder quota verification is unavailable.', 503, 'QUOTA_UNAVAILABLE');
   }
-  const workspace = await supabaseAdmin.from('organizations').select('plan').eq('id', organizationId).maybeSingle();
-  if (workspace.error || !workspace.data) {
+  let expectedPlan: string;
+  let monthlyLimit: number;
+  try {
+    const effective = await loadOrganizationEntitlements(organizationId, { requireConfirmedRead: true });
+    if (effective.isReadOnly) throw new FinderSearchError('Workspace subscription is read-only.', 403, 'READ_ONLY_MODE');
+    const { plan, expectedPlan: rawPlan } = await UsageService.resolveOrganizationPlanForAdmission(organizationId, true);
+    expectedPlan = rawPlan;
+    monthlyLimit = plan.limits.lead_finder_searches ?? 10;
+  } catch (error) {
+    if (error instanceof FinderSearchError) throw error;
     throw new FinderSearchError('The selected workspace could not be verified.', 503, 'QUOTA_UNAVAILABLE');
   }
-  const plan = getPlanById(workspace.data.plan);
+  const receipt = aiTurnReceipt(organizationId, userId);
   const { data, error } = await supabaseAdmin.rpc('admit_lead_finder_search', {
     p_organization_id: organizationId,
     p_owner_id: userId,
-    p_expected_plan: workspace.data.plan ?? null,
-    p_monthly_limit: plan.limits.lead_finder_searches ?? 10,
+    p_expected_plan: expectedPlan,
+    p_monthly_limit: monthlyLimit,
     p_idempotency_key: key || null,
+    p_operation_id: receipt.operationId,
   });
   if (data === 'limit_reached') throw new FinderSearchError('Monthly Lead Finder search allowance reached for this workspace.', 402, 'PLAN_LIMIT_REACHED');
   if (data === 'plan_changed') throw new FinderSearchError('Workspace plan changed. Retry the search.', 409, 'PLAN_CHANGED');
   if (data === 'forbidden') throw new FinderSearchError('You no longer belong to this workspace.', 403, 'WORKSPACE_REQUIRED');
-  if (data === 'duplicate' && !allowJobRetry) throw new FinderSearchError('This discovery request has already been submitted.', 409, 'DUPLICATE_REQUEST');
-  if (error || (data !== 'admitted' && !(data === 'duplicate' && allowJobRetry))) {
+  if (data === 'duplicate') throw new FinderSearchError(allowJobRetry ? 'The previous discovery attempt requires reconciliation before retry.' : 'This discovery request has already been submitted.', 409, 'DUPLICATE_REQUEST');
+  if (error || data !== 'admitted') {
     throw new FinderSearchError('Lead Finder quota verification is unavailable.', 503, 'QUOTA_UNAVAILABLE');
   }
-  return LeadFinderService.searchProspects({ ...input, organizationId });
+  return executeBilledAiTurn(receipt, () => LeadFinderService.searchProspects({ ...input, organizationId }),
+    () => 'completed', true);
 }

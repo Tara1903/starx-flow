@@ -170,6 +170,16 @@ async function runLifecycleSuite() {
     assert.equal(orgAfterMig.plan, 'pro', 'Legacy active Pro entitlement preserved on workspace after migration');
     console.log('  ✓ Unbound legacy billing records resolved to legacy_manual without fabricating IDs or losing entitlements');
 
+    if (genuineEventFile) {
+      for (const migration of ['20261206100000_commercial_architecture_v1.sql','20261207200000_enable_single_platform_billing.sql']) {
+        await db.exec(await readFile(new URL(`../supabase/migrations/${migration}`,import.meta.url),'utf8'));
+      }
+      const delivery = JSON.parse(await readFile(genuineEventFile,'utf8'));
+      const checkout = JSON.parse(delivery.body).object;
+      assert.equal(checkout.id,genuineCheckoutId);
+      await db.query("update public.creem_workspace_checkouts set request_id=$1,product_id=$2,selected_platform='web_chat' where organization_id=$3 and mode='test'",[checkout.request_id,'prod_5neN390k7hQkmppeLLAtNd',otherWorkspaceId]);
+    }
+
     // 2. Wire PGlite REST/RPC bridge for processCreemWebhook
     globalThis.fetch = async (input, init) => {
       const url = new URL(input instanceof Request ? input.url : String(input));
@@ -232,6 +242,14 @@ async function runLifecycleSuite() {
 
       if (url.pathname === '/rest/v1/subscriptions') {
         const subIdFilter = url.searchParams.get('provider_subscription_id')?.replace(/^eq\./, '');
+        if (genuineEventFile && init?.method === 'PATCH') {
+          const org = url.searchParams.get('organization_id')?.replace(/^eq\./, '');
+          assert.equal(org,otherWorkspaceId);
+          const update = JSON.parse(String(init.body));
+          assert.equal(update.selected_platform,'web_chat');
+          await db.query("update subscriptions set selected_platform=$1 where organization_id=$2 and provider_subscription_id=$3",[update.selected_platform,org,subIdFilter]);
+          return new Response(null,{status:204});
+        }
         const { rows } = await db.query(
           'select organization_id, user_id from public.subscriptions where provider_subscription_id = $1 limit 1',
           [subIdFilter],
@@ -249,7 +267,8 @@ async function runLifecycleSuite() {
           await db.query('delete from creem_workspace_checkouts where organization_id=$1 and mode=$2 and request_id=$3',[org,mode,requestId]);
           return new Response(null,{status:204});
         }
-        return Response.json({selected_platform:'web_chat'});
+        const {rows} = await db.query('select selected_platform from creem_workspace_checkouts where organization_id=$1 and mode=$2 and request_id=$3',[org,mode,requestId]);
+        return Response.json(rows[0] ?? null);
       }
 
       throw new Error(`Unhandled fixture path: ${url.pathname}`);
@@ -271,14 +290,19 @@ async function runLifecycleSuite() {
       const response = await processCreemWebhook(new Request('http://127.0.0.1/api/billing/webhook',{method:'POST',body:delivery.body,headers:delivery.headers}));
       assert.equal(response.status,200,'Provider-generated webhook must be accepted by the real handler');
       const subscriptionId = typeof event.object.subscription==='string' ? event.object.subscription : event.object.subscription.id;
-      const {rows:[subscription]}=await db.query('select organization_id,user_id,plan_id,status,provider_customer_id from subscriptions where provider_subscription_id=$1',[subscriptionId]);
+      const {rows:[subscription]}=await db.query('select organization_id,user_id,plan_id,status,provider_customer_id,selected_platform from subscriptions where provider_subscription_id=$1',[subscriptionId]);
       assert.equal(subscription?.organization_id,otherWorkspaceId);
       assert.equal(subscription?.user_id,outsider);
       assert.equal(subscription?.plan_id,'single_platform');
       assert.equal(subscription?.status,'active');
+      assert.equal(subscription?.selected_platform,'web_chat');
       assert.ok(subscription?.provider_customer_id);
       const {rows:[receipt]}=await db.query('select status from billing_webhook_events where event_id=$1',[event.id]);
       assert.equal(receipt?.status,'processed');
+      const {rows:[workspace]}=await db.query('select plan from organizations where id=$1',[otherWorkspaceId]);
+      assert.equal(workspace?.plan,'single_platform');
+      const { getPlanById } = await import('../src/lib/plans');
+      assert.equal(getPlanById(workspace.plan).limits.ai_credits_per_month,2000);
       console.log('PASS: genuine sandbox checkout event signature, durable receipt, customer/subscription linkage and local entitlement activation.');
       return;
     }

@@ -116,4 +116,25 @@ try {
   assert.equal(await value(a,"select has_function_privilege('authenticated','public.settle_billed_ai_turn(uuid,uuid,uuid,text)','EXECUTE')"),false);
   console.log('PASS: durable reservation, execution fence, provider fallback attempts, concurrent settlement, crash reconciliation, and one-time pack release.');
 
+  await db.exec(await readFile(new URL('../supabase/migrations/20261219060000_shared_finder_admission.sql', import.meta.url), 'utf8'));
+  const finder = (client,org,key) => value(client,'select admit_lead_finder_search($1,$2,$3,1,$4)',[org,owner,'growth',key]);
+  assert.deepEqual((await Promise.all([finder(a,childA,'finder-a'),finder(b,childB,'finder-b')])).sort(),['admitted','limit_reached']);
+  assert.equal(await finder(a,independent,'finder-c'),'admitted');
+  assert.equal(await finder(a,independent,'finder-c'),'duplicate');
+  assert.equal(await value(a,"select sum(quantity)::int from usage_records where billing_organization_id=$1 and metric_type='lead_finder_searches'",[parent]),1);
+  const finderReceipt=randomUUID(), finderAttempt=randomUUID();
+  const finderAdmission=(client,org,key,id)=>value(client,'select admit_lead_finder_search($1,$2,$3,2,$4,$5)',[org,owner,'growth',key,id]);
+  assert.equal(await finderAdmission(a,childA,'finder-settlement',finderReceipt),'admitted');
+  assert.equal(await finderAdmission(b,childA,'finder-settlement',finderReceipt),'duplicate');
+  assert.equal(await finderAdmission(b,childB,'finder-over-limit',randomUUID()),'limit_reached');
+  assert.equal(await value(a,'select meter_resource from ai_credit_reservations where id=$1',[finderReceipt]),'lead_finder_searches');
+  assert.equal(await beginTurn(a,finderReceipt),'denied');
+  assert.equal(await value(a,"select begin_billed_ai_attempt($1,$2,$3,$4,'gemini','fixture')",[finderReceipt,childA,owner,finderAttempt]),true);
+  assert.equal(await value(a,"select finish_billed_ai_attempt($1,$2,$3,$4,'response_received',200)",[finderReceipt,childA,owner,finderAttempt]),true);
+  assert.equal(Number(await value(a,"select reserved_total from get_billed_ai_reservation_totals($1,now()-interval '1 day',now()+interval '1 day')",[parent])),0);
+  assert.deepEqual((await Promise.all([settleTurn(a,finderReceipt,'completed'),settleTurn(b,finderReceipt,'completed')])).sort(),['duplicate','settled']);
+  assert.equal(await value(a,'select execution_outcome from ai_credit_reservations where id=$1',[finderReceipt]),'completed');
+  assert.equal(await value(a,"select sum(quantity)::int from usage_records where billing_organization_id=$1 and metric_type='lead_finder_searches'",[parent]),2);
+  console.log('PASS: separate Lead Finder quota, shared-parent competition, independent account isolation, and durable provider settlement without AI wallet debit.');
+
 } finally { clients.forEach(client => client.release()); await db.close(); }
