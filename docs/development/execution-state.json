@@ -770,17 +770,18 @@
     "productionCommit": "c1305f5e9ddcbe86b2be6c4810c36476dd63b0f2",
     "productionDeployment": "dpl_77buiLxYyNZxj9jD62378py3KV9g",
     "plan": "docs/backend-final-completion/FINAL_REMEDIATION_PLAN.md",
-    "fleet": "LOCAL_CANDIDATE: controlled worker, permission rechecks, approval hold/expiry and uncertain-attempt quarantine; direct paths and hosted proof open",
+    "fleet": "LOCAL_CANDIDATE: atomic scoped enqueue, worker admission, guarded provider, approval holds and uncertain quarantine; hosted proof and shared billing remain open",
     "scheduler": "BLOCKED: 403 dry diagnostic; normal timeout root cause unverified",
     "billing": "BLOCKED: genuine provider webhook unverified",
-    "release": "BLOCKED: other AI paths, scheduler and billing remain open",
+    "release": "BLOCKED: direct-path quota, scheduler, billing, staged hosted proof remain open",
     "typescriptDefault": true,
     "categoryDenominator": 23,
     "localForwardMigration": "20261219010000_fleet_pending_approval_claim_fence",
     "localPostgres": "88 migrations replay; independent worker claim, quota race and started-process crash quarantine passed",
-    "localChecks": "Fleet/queue/commercial direct-AI fixtures, security 40/40, integrity 10/10, SEO/build and lint passed at respective checkpoints",
+    "localChecks": "latest Fleet enqueue/direct AI/worker/approval/admission/lease fixtures, lint, build and build-aware SEO passed; prior full suite security 40/40 and integrity 10/10",
     "productionMigrationApplied": false,
     "productionDeploymentChanged": false,
-    "directAI": "LOCAL_CANDIDATE: voice, suggestion, sandbox and summary fail closed for expired/unverified state; monthly atomic quota/shared billing remains open"
+    "directAI": "LOCAL_CANDIDATE: state checks for voice, sandbox, suggestion and summary; atomic monthly quota across these paths remains open",
+    "latestLocalSource": "b4c93ef"
   }
 }

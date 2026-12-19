@@ -46,3 +46,9 @@ Confirmed entitlement reads now fail closed for voice simulation, suggested repl
 ## Scoped Fleet enqueue checkpoint
 
 The local Fleet API now uses the existing `enqueue_fleet_execution` RPC instead of the generic queue insert. This preserves the selected workspace and requester in an atomic database operation with current membership, stop/paused state, quota and idempotency checks. The route requires a confirmed entitlement read. A synthetic route fixture checks queued, duplicate, forbidden, quota-exhausted, expired and database-unavailable outcomes and verifies scoped RPC arguments; lint passes. Shared parent-billing quota behavior and hosted execution still need independent verification.
+
+## Latest verification and remaining gates
+
+At local source checkpoint `b4c93ef`, the Fleet enqueue, direct AI entitlement, worker, approval, workspace admission and lease fixtures passed, as did lint, build and build-aware SEO. The earlier fixture-backed release sweep passed security 40/40, integrity 10/10, source SEO and build. An actual separate PostgreSQL worker crash, concurrent Fleet quota race and approval hold passed against the local 88-migration replay. These are not production acceptance.
+
+Unresolved: atomic shared monthly quota across direct AI paths and parent-billing workspaces; complete application/provider receipt reconciliation for uncertain Fleet outcomes; safe normal scheduler delivery and all scheduler layers; real Creem test checkout and provider-generated webhook; browser and authenticated hosted workflows; fully verified gated deployment and production migration. GitHub run 50378457237 attempt 3 was deliberately canceled before deployment because it did not include this remediation. No production migration or deployment was made during this phase.
