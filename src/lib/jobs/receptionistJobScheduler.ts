@@ -494,9 +494,14 @@ export class ReceptionistJobScheduler {
           const { data, error } = await supabaseAdmin.rpc('fleet_execution_guard', { p_job_id: job.id, p_worker_id: workerId });
           if (error || data !== 'allowed') throw new Error('Fleet execution authorization or lease is no longer valid.');
           const { data: currentAgent, error: currentAgentError } = await supabaseAdmin.from('agents')
-            .select('is_active,fleet_paused').eq('id', job.targetId).eq('organization_id', job.organizationId).maybeSingle();
+            .select('is_active,fleet_paused,permissions,require_human_approval')
+            .eq('id', job.targetId).eq('organization_id', job.organizationId).maybeSingle();
           if (currentAgentError || !currentAgent || !currentAgent.is_active || currentAgent.fleet_paused) {
             throw new Error('Fleet agent is no longer active.');
+          }
+          if (JSON.stringify(currentAgent.permissions ?? []) !== JSON.stringify(agent.permissions ?? []) ||
+              Boolean(currentAgent.require_human_approval) !== Boolean(agent.require_human_approval)) {
+            throw new Error('Fleet agent permissions or approval policy changed.');
           }
           signal.throwIfAborted();
         };

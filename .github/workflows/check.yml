@@ -36,6 +36,7 @@ jobs:
       - run: node --import tsx tests/test-job-batch-recovery.ts
       - run: node --import tsx tests/test-job-lease-recovery.ts
       - run: node --import tsx tests/test-fleet-execution-entitlements.ts
+      - run: node --import tsx tests/test-fleet-durable-db.ts
       - run: node --import tsx tests/test-creem-billing.ts
       - run: node --import tsx tests/test-creem-webhooks-and-lifecycle.ts
       - run: node --import tsx tests/test-billing-entitlements.ts

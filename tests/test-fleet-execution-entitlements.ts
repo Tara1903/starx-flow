@@ -23,6 +23,8 @@ async function main() {
   let admissionUnknown = false;
   let settlementUnknown = false;
   let handoff = false;
+  let permissions = ['read_knowledge'];
+  let revokeDuringInference = false;
   let settledOutcome = '';
   const operations: string[] = [];
   globalThis.fetch = async () => { throw new Error('Unexpected network access in fixture'); };
@@ -31,7 +33,7 @@ async function main() {
       select: () => builder, eq: () => builder, is: () => builder, order: () => builder, limit: () => builder,
       insert: async () => ({ error: null }),
       maybeSingle: async () => ({ data: table === 'agents'
-        ? { id: '33333333-3333-4333-8333-333333333333', user_id: '11111111-1111-4111-8111-111111111111', role: 'support', name: 'Fixture', is_active: true, permissions: [], knowledge_categories: [] }
+        ? { id: '33333333-3333-4333-8333-333333333333', user_id: '11111111-1111-4111-8111-111111111111', role: 'support', name: 'Fixture', is_active: true, permissions, knowledge_categories: [] }
         : table === 'organizations' ? (workspaceReadFailed ? null : { plan: 'growth', settings: archived ? { archivedAt: '2026-01-01T00:00:00Z' } : {} })
         : table === 'subscriptions' ? { plan_id: 'growth', status }
         : null, error: table === 'organizations' && workspaceReadFailed ? { message: 'fixture unavailable' } : null }),
@@ -48,6 +50,7 @@ async function main() {
   (AIProvider as any).executeAgent = async (_input: unknown, control: any) => {
     assert.ok(control, 'Fleet inference must use the controlled provider boundary');
     await control.beforeInference('nvidia', 'fixture');
+    if (revokeDuringInference) permissions = [];
     await control.beforeTool();
     calls++;
     return { provider: 'nvidia', model: 'fixture', replyText: 'fixture', toolExecutions: [], requiresHumanHandoff: handoff, trace: {} };
@@ -84,6 +87,11 @@ async function main() {
     await ReceptionistJobScheduler.processJob(job, 'fixture-worker');
     assert.equal(calls, 0, 'cancelled jobs must not reach the provider');
     guard = 'allowed';
+    revokeDuringInference = true;
+    await ReceptionistJobScheduler.processJob(job, 'fixture-worker');
+    assert.equal(calls, 0, 'permission revocation before a tool must stop execution');
+    revokeDuringInference = false;
+    permissions = ['read_knowledge'];
     const active = await ReceptionistJobScheduler.processJob(job, 'fixture-worker');
     assert.equal(active.success, true, 'active eligible workspace should execute');
     assert.equal(calls, 1);

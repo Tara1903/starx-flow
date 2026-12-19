@@ -633,8 +633,46 @@ try {
     value(b, "SELECT public.fleet_begin_execution($1,$2,'starter',2,2)", [quotaClaims[1].rows[0].id, 'tcp-quota-b']),
   ]);
   assert.deepEqual(admissions.sort(), ['allowed', 'limit_reached'], 'concurrent Fleet turns must not exceed quota');
+  const startedFleetJob = await value(c, "SELECT id FROM public.receptionist_jobs WHERE organization_id=$1 AND fleet_attempt_started_at IS NOT NULL", [fleetOrg]);
+  assert.ok(startedFleetJob);
+  await c.query("UPDATE public.receptionist_jobs SET claim_expires_at=clock_timestamp()-interval '1 second' WHERE id=$1", [startedFleetJob]);
+  const recoveryClaims = await Promise.all([
+    a.query('SELECT id FROM public.claim_receptionist_jobs($1,1,60,$2)', ['tcp-crash-a', fleetOrg]),
+    b.query('SELECT id FROM public.claim_receptionist_jobs($1,1,60,$2)', ['tcp-crash-b', fleetOrg]),
+  ]);
+  assert.ok(recoveryClaims.every(result => !result.rows.some(row => row.id === startedFleetJob)));
+  assert.equal(await value(c, 'SELECT fleet_outcome FROM public.receptionist_jobs WHERE id=$1', [startedFleetJob]), 'uncertain');
+  assert.equal(await value(c, 'SELECT jsonb_array_length(fleet_attempt_history) FROM public.receptionist_jobs WHERE id=$1', [startedFleetJob]), 1);
+  const crashFleetJob = await value(c, "SELECT public.enqueue_fleet_execution($1,$2,$3,'Synthetic crash task',now()-interval '1 second','tcp-crash-job','starter',100)", [fleetOrg, fleetAgent, fleetOwner]);
+  assert.equal(crashFleetJob.code, 'queued');
+  const crashFleetSource = [
+    'const { Client } = require(process.env.SXIE_LOCAL_PG_MODULE);',
+    '(async () => { const client = new Client(JSON.parse(process.env.SXIE_LOCAL_PG_OPTIONS));',
+    "await client.connect(); await client.query('SET ROLE service_role');",
+    "const claimed = await client.query('SELECT id FROM public.claim_receptionist_jobs($1,1,60,$2)', ['fleet-crash-child', process.env.SXIE_LOCAL_ORG]);",
+    "const begun = await client.query(\"SELECT public.fleet_begin_execution($1,$2,'starter',-1,-1) AS outcome\", [claimed.rows[0].id, 'fleet-crash-child']);",
+    "if (begun.rows[0].outcome !== 'allowed') process.exit(1);",
+    'process.stdout.write(JSON.stringify(claimed.rows[0]) + "\\n", () => process.exit(42)); })().catch(() => process.exit(1));',
+  ].join('\n');
+  const crashFleetChild = spawn(process.execPath, ['--input-type=commonjs', '-e', crashFleetSource], {
+    windowsHide: true, env: { ...process.env,
+      SXIE_LOCAL_PG_MODULE: process.env.LOCALAPPDATA + '/StarX-SXIE-v3/pg-client/node_modules/pg',
+      SXIE_LOCAL_PG_OPTIONS: JSON.stringify(db.options), SXIE_LOCAL_ORG: fleetOrg,
+    },
+  });
+  let crashFleetOutput = '';
+  crashFleetChild.stdout.on('data', chunk => { crashFleetOutput += chunk; });
+  const [crashFleetExit] = await once(crashFleetChild, 'exit');
+  assert.equal(crashFleetExit, 42);
+  assert.equal(JSON.parse(crashFleetOutput).id, crashFleetJob.id);
+  await c.query("UPDATE public.receptionist_jobs SET claim_expires_at=clock_timestamp()-interval '1 second' WHERE id=$1", [crashFleetJob.id]);
+  const afterCrash = await a.query('SELECT id FROM public.claim_receptionist_jobs($1,1,60,$2)', ['fleet-crash-recovery', fleetOrg]);
+  assert.ok(!afterCrash.rows.some(row => row.id === crashFleetJob.id));
+  assert.equal(await value(c, 'SELECT fleet_outcome FROM public.receptionist_jobs WHERE id=$1', [crashFleetJob.id]), 'uncertain');
   console.log('PASS: independent PostgreSQL workers claim once and cannot reclaim a pending Fleet approval.');
   console.log('PASS: concurrent Fleet admissions respect the remaining synthetic quota.');
+  console.log('PASS: an expired started Fleet attempt is quarantined once rather than replayed.');
+  console.log('PASS: an independent Fleet worker crash leaves an uncertain outcome for reconciliation.');
   console.log('PASS: two independent Node ActionRegistry processes share one database reservation and one synthetic dispatch.');
   console.log('PASS: encrypted approval survives process exit; parallel fresh reviewers and a lost provider receipt cause one dispatch and durable uncertainty.');
   console.log('PASS: replayed ' + files.length + ' migrations on PostgreSQL ' + (await value(c, 'SHOW server_version')) + ' through authenticated TCP.');

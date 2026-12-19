@@ -770,11 +770,16 @@
     "productionCommit": "c1305f5e9ddcbe86b2be6c4810c36476dd63b0f2",
     "productionDeployment": "dpl_77buiLxYyNZxj9jD62378py3KV9g",
     "plan": "docs/backend-final-completion/FINAL_REMEDIATION_PLAN.md",
-    "fleet": "LOCAL_CANDIDATE; independent worker and crash reconciliation unverified",
-    "scheduler": "BLOCKED: normal delivery timeout root cause unverified",
-    "billing": "BLOCKED: provider-generated test webhook unverified",
-    "release": "BLOCKED: completed candidate and gated hosted proof required",
+    "fleet": "LOCAL_CANDIDATE: controlled worker, permission rechecks, approval hold/expiry and uncertain-attempt quarantine; direct paths and hosted proof open",
+    "scheduler": "BLOCKED: 403 dry diagnostic; normal timeout root cause unverified",
+    "billing": "BLOCKED: genuine provider webhook unverified",
+    "release": "BLOCKED: other AI paths, scheduler and billing remain open",
     "typescriptDefault": true,
-    "categoryDenominator": 23
+    "categoryDenominator": 23,
+    "localForwardMigration": "20261219010000_fleet_pending_approval_claim_fence",
+    "localPostgres": "88 migrations replay; independent worker claim, quota race and started-process crash quarantine passed",
+    "localChecks": "fixture Fleet/queue/commercial tests, lint, SEO, integrity 10/10, security 40/40 and final build passed",
+    "productionMigrationApplied": false,
+    "productionDeploymentChanged": false
   }
 }

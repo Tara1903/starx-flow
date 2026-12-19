@@ -172,22 +172,32 @@ try {
   await db.query("update public.receptionist_jobs set claim_expires_at = clock_timestamp() - interval '1 second' where id = $1", [immediate.id]);
   assert.equal(await guard(immediate.id, 'first-worker'), 'lost');
   const recovered = await claim('recovery-worker');
-  assert.ok(recovered.some(row => row.id === immediate.id && row.attempts === 2), JSON.stringify(recovered));
+  assert.ok(!recovered.some(row => row.id === immediate.id), JSON.stringify(recovered));
   assert.equal(await settle(immediate.id, 'first-worker', 'completed'), 'lost');
-  assert.equal(await guard(immediate.id, 'recovery-worker'), 'allowed');
-  console.log('Fleet claims passed: pause/resume, live lease fencing, expired-worker recovery and receptionist coexistence.');
+  assert.equal(await scalar<string>('select fleet_outcome as result from public.receptionist_jobs where id = $1', [immediate.id]), 'uncertain');
+  assert.equal(await scalar<string>('select status as result from public.receptionist_jobs where id = $1', [immediate.id]), 'failed');
+  const unsafeRetry = await scalar<EnqueueResult>(
+    "select public.enqueue_fleet_execution($1,$2,$3,'ignored',now(),'retry-uncertain','starter',100,NULL,$4) as result",
+    [workspace, agent, owner, immediate.id],
+  );
+  assert.equal(unsafeRetry.code, 'invalid_state', 'uncertain outcomes must not be retried without reconciliation');
+  console.log('Fleet claims passed: started unknown outcomes are quarantined and stale workers are fenced.');
 
   await control('cancel', { actor: outsider, org: sibling, job: scheduled.id });
   assert.equal(await scalar<string>('select status as result from public.receptionist_jobs where id = $1', [scheduled.id]), 'pending');
   await control('cancel', { job: scheduled.id });
   assert.equal(await scalar<string>('select status as result from public.receptionist_jobs where id = $1', [scheduled.id]), 'cancelled');
 
+  const guardJob = await enqueue('guard-test');
+  assert.ok(guardJob.id);
+  const guarded = await claim('guard-worker');
+  assert.ok(guarded.some(row => row.id === guardJob.id));
   await control('stop', { actor: member });
-  assert.equal(await guard(immediate.id, 'recovery-worker'), 'allowed');
+  assert.equal(await guard(guardJob.id, 'guard-worker'), 'allowed');
   await control('stop');
   assert.equal((await enqueue('while-stopped')).id, undefined);
   assert.deepEqual(await claim('stopped-worker'), []);
-  assert.equal(await guard(immediate.id, 'recovery-worker'), 'cancelled');
+  assert.equal(await guard(guardJob.id, 'guard-worker'), 'cancelled');
   await control('clear_stop');
   assert.equal(await scalar<string>('select status as result from public.receptionist_jobs where id = $1', [scheduled.id]), 'cancelled');
   const started = await enqueue('after-release');
@@ -203,6 +213,25 @@ try {
   assert.equal(await control('approve', { org: sibling, actor: outsider, job: isolated.id }), 'ok');
   assert.equal(await scalar<string>('select status as result from public.receptionist_jobs where id = $1', [isolated.id]), 'completed');
   assert.deepEqual(await claim('sibling-after-approval', sibling), []);
+  const unstarted = await enqueue('unstarted-recovery', { org: sibling, actor: outsider, target: siblingAgent });
+  assert.ok(unstarted.id);
+  assert.deepEqual(await claim('unstarted-worker', sibling), [{ id: unstarted.id, attempts: 1, job_type: 'agent_execution' }]);
+  await db.query("update public.receptionist_jobs set claim_expires_at = clock_timestamp() - interval '1 second' where id = $1", [unstarted.id]);
+  assert.deepEqual(await claim('unstarted-recovery-worker', sibling), [{ id: unstarted.id, attempts: 2, job_type: 'agent_execution' }]);
+  await db.query("update public.organization_members set role='member' where organization_id=$1 and user_id=$2", [sibling, outsider]);
+  assert.equal(await guard(unstarted.id, 'unstarted-recovery-worker'), 'invalid', 'revoked requester must fail the live guard');
+  await db.query("update public.organization_members set role='owner' where organization_id=$1 and user_id=$2", [sibling, outsider]);
+  assert.equal(await begin(unstarted.id, 'unstarted-recovery-worker'), 'allowed');
+  assert.equal(await settle(unstarted.id, 'unstarted-recovery-worker', 'failed'), 'failed');
+  const expiredApproval = await enqueue('expired-approval', { org: sibling, actor: outsider, target: siblingAgent });
+  assert.ok(expiredApproval.id);
+  assert.deepEqual(await claim('expiry-worker', sibling), [{ id: expiredApproval.id, attempts: 1, job_type: 'agent_execution' }]);
+  assert.equal(await begin(expiredApproval.id, 'expiry-worker'), 'allowed');
+  assert.equal(await settle(expiredApproval.id, 'expiry-worker', 'awaiting_approval', { provider: 'nvidia' }), 'waiting_for_approval');
+  await db.query("update public.receptionist_jobs set fleet_approval_expires_at=clock_timestamp()-interval '1 second' where id=$1", [expiredApproval.id]);
+  assert.deepEqual(await claim('expiry-recovery-worker', sibling), []);
+  assert.equal(await scalar<string>('select fleet_approval_status as result from public.receptionist_jobs where id=$1', [expiredApproval.id]), 'expired');
+  assert.equal(await control('approve', { org: sibling, actor: outsider, job: expiredApproval.id }), 'invalid_state');
   console.log('Fleet controls passed: tenant-scoped cancellation, emergency stop, role checks and terminal-job preservation.');
 
   const { rows: grants } = await db.query<{ name: string; anon: boolean; authenticated: boolean; worker: boolean }>(`
