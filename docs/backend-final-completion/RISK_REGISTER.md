@@ -20,3 +20,12 @@
 | R8 | `.env` vs `.env.local` & `CREEM_MODE="luve"` silent misconfig | **Resolved** | Fixed `.env.local` typo; `resolveCreemConfig()` fails closed with `500 CREEM_INVALID_MODE` (`test-backend-commercial-multiworkspace-rbac.ts`) |
 | R9 | Repeated manual Vercel promotions | **Mitigated (Awaiting GH Secrets)** | Diagnosed manual promotion requirement & added `vercel deploy --prebuilt --prod` + `vercel promote` in `.github/workflows/vercel-deploy.yml`; awaits owner populating GitHub `VERCEL_*` secrets |
 | R10 | Supabase Hobby tier lacks HIBP leaked-password checks | Accepted Limitation | Owner declined paid Pro+ upgrade; compensating complexity + passkeys + 8-char OTP + `validateStrongPassword` active and verified (explicitly distinct from HIBP) |
+
+## Current Phase 1 open risks (c0b3a88)
+
+- Critical: standalone CRM AI enrichment and restricted voice-note transcription have unresolved credit-treatment policy; no new fees or policy imposed.
+- High: hosted scheduler 30s timeout remains unresolved at hosted proof level; dispatch correlation and constrained work were implemented and validated locally, but repeated real hosted execution is outstanding.
+- High: genuine linked Creem checkout pending; signed synthetic lifecycle coverage does not establish provider delivery.
+- High: exact 9,600-chunk retrieval 5 ms p95 mandatory target remains failed under repeated TCP measurements. No correctness tradeoff or release exception was made.
+- Release: all forward migrations and candidate changes remain local until mandatory release conditions are met. No product launch acceptance or score is asserted.
+

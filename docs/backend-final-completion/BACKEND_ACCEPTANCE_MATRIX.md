@@ -60,3 +60,20 @@ The 9.8/10 historical score and ready decision are not supported as a current co
 | 23 Rust Parity & Production Deployment | BLOCKED | TypeScript stays default. Current candidate and migration have not been promoted. |
 
 Original 23-category and 12-gate denominators remain unchanged. No defensible current aggregate acceptance score is available.
+
+## 2026-12-19 Phase 1 candidate gate decisions — checkpoint c0b3a88
+
+The 23 original categories remain the denominator; the following current gates supersede historical closure claims.
+
+| Gate | Decision | Evidence |
+|---|---|---|
+| A Commercial integrity | BLOCKED | Local shared AI and independent search quota, transaction, pack and provider receipt tests pass; two standalone provider metering policies await owner decision. |
+| B Durable execution | PASS (local) | TCP worker OS-crash, lease, approval, idempotency and settlement tests; production verification belongs to G. |
+| C Scheduler reliability | BLOCKED | Local 55/55 route tests and TCP dispatch correlation fixture pass; hosted repeated scheduler jobs are unverified. Latest observed scheduled workflow 50464286215 timed out. |
+| D Billing | BLOCKED | Synthetic Creem lifecycle passes; real test checkout pending; provider-generated callback not verified. |
+| E Integrated engineering | FAIL | 94 migrations replay, security 40/40, integrity 10/10, Rust 317/317 on Windows/Linux, build 227 pages and primary browser journey pass; mandatory 5 ms retrieval threshold not met and full browser scope retest outstanding. |
+| F Production release | BLOCKED | No current candidate hosted migrations, main push, gated deployment or promotion. |
+| G Hosted verification | BLOCKED | Canonical domain serves previous commit c1305f5. Candidate production functional verification depends on F. |
+
+Current categories 14, 17, 18, 20, 21, 22, 23 cannot be treated as fully accepted since the current candidate and production proof differ; category 22 mandatory 5 ms target remains FAIL. No defensible aggregate score. Original 12 launch gates remain separate and unchanged.
+

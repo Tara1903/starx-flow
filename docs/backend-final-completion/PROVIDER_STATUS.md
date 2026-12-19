@@ -11,3 +11,8 @@
 | **Vercel** (`tarasinghsikh1903-9152s-projects/starx-flow`) | Production Hosting | **PASS** — Deployed & promoted `dpl_4r1URUTNg6G37bqPyAjTqkwyb2up` to `https://starx-flow.runs-on.dev/`; `.github/workflows/vercel-deploy.yml` upgraded | Unattended GitHub push-to-deploy awaits owner setting `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` secrets |
 | **Meta WhatsApp / IG / Messenger** | Customer Workspace (`externalApprovalRequired: true`) | **PASS (Fail-Closed)** — HMAC `13/13`, live `403`, multi-axis `dimensions` accuracy verified | Meta App Review remains externally pending for general customer onboarding |
 | **Twilio Voice / SMS** | Deferred (`1.0`) | **PASS** — Deferred (`503 DEFERRED_FEATURE`) | Do NOT enable telephony |
+
+## Current genuine sandbox checkpoint
+
+Creem official authenticated CLI test profile verified isolated test checkout ch_3xXuh8WJWwk0fK9iBe0gBO and CLI webhook endpoint wh_test_4aUwDSsNOqWy6bKwVu59vV. Checkout status is pending. Owner interactive test step: https://creem.io/test/checkout/prod_5neN390k7hQkmppeLLAtNd/ch_3xXuh8WJWwk0fK9iBe0gBO (use test card only). Once paid in sandbox, retrieve the exact matching raw test event via the CLI and verify its real signature and app handler using the isolated optional fixture in tests/test-creem-webhooks-and-lifecycle.ts. Keep private signing material outside the repository and acknowledge the specific event only after successful verification. Synthetic lifecycle passes, genuine event pending. No live customer or charge. Historical Gemini/NVIDIA verification is preserved; candidate settlement is tested via isolated provider fixtures. Meta restrictions and TypeScript production default remain unchanged.
+

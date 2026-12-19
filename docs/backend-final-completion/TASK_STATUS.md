@@ -17,3 +17,11 @@ Current continuation supersedes the historical table below. Shared-parent admiss
 | Phase 10–13 | DB optimization, perf benchmarks, security/GDPR privacy | `DONE` | `87` migrations replay, `test-database-security-remediation` `10/10`, GDPR `4/4`, 9,600-chunk PGlite RAG (`p95: 21.086ms` / `23.548ms`) PASS |
 | Phase 14 | Full backend regression gate | `DONE` | `scan:secrets` (`2,005`), `lint` (`474` UI), `test:integrity` (`10/10`), `test:security` (`40/40`), `build` (`227` static pages), `test:seo:build` (`28/28`, `832`/`409`) PASS |
 | Phase 15 | Automated deployment pipeline, canonical production promotion & closeout | `DONE` | Promoted `dpl_4r1URUTNg6G37bqPyAjTqkwyb2up` to `https://starx-flow.runs-on.dev/` (`/`, `/pricing`, `/login`, `/api/health` `200`, `9/9` fail-closed `401` checks); `check.yml` + `vercel-deploy.yml` upgraded; **`23/23 PASS` (`9.8/10`) — READY FOR STARX COMMAND 2.0** |
+
+## 2026-12-19 active Phase 1 checkpoint
+
+- A: local shared-parent and search settlement implementation committed c0b3a88, two ambiguous standalone provider charging classifications pending owner decision.
+- B: local scheduler correction and route/TCP verification complete; real hosted cycle correlation blocked by gated candidate release.
+- C: isolated Creem CLI test checkout and endpoint created, awaiting interactive payment-form completion and provider event verification; synthetic lifecycle passes.
+- D: current 94 migrations replayed, local mandatory regression checks pass except mandatory retrieval target. Browser primary journey passes; CRM and authenticated plan-matrix retest in progress. Production release and verification remain blocked. No unrelated worktree changes were staged.
+

@@ -23,3 +23,8 @@
 
 ## 2. Production Cold-Path Notes
 - Vercel Function cold/warm synthetic API timings on `https://starx-flow.runs-on.dev/` are recorded in `PRODUCTION_VERIFICATION_REPORT.md` after Phase 15 rollout.
+
+## Final Phase 1 exact TCP retrieval experiment — checkpoint c0b3a88
+
+9,600 synthetic chunks; identical ordered-result comparisons and authenticated independent PostgreSQL 17.12 TCP measurements. Earlier baseline 250 samples p95 staff 6.925 ms, customer 7.886 ms, legacy 6.420 ms. Broad plan scanned 9,599 candidates, hash joined documents (5.821 ms execution). Rank-before-projection paired 250 samples p95 staff 5.914→4.869 ms, customer 6.884→5.358, legacy 5.399→4.620. Paired 500 samples staff 6.168→5.280, customer 7.953→6.120, legacy 6.288→5.555; legacy p99 worsened 7.478→8.265, so legacy SQL was retained. Exact migration candidate 500 samples p95 staff 10.984, customer 11.365, legacy 11.973; p99 15.661/16.490/15.585 ms, reflecting variable host conditions. 218 ordered-result comparisons and 9/9 retrieval scenarios preserved. Mandatory 5 ms p95 gate FAIL; no stretch target or hosted latency claim, no correctness weakened. Controlled repeat planned after other local tests finish.
+

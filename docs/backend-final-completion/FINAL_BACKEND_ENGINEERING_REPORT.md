@@ -69,3 +69,10 @@ Verification includes PostgreSQL 17.12 replay (89 migrations), security 40/40, i
 - Canonical Production (`https://starx-flow.runs-on.dev/` -> `dpl_4r1URUTNg6G37bqPyAjTqkwyb2up`): `/`, `/pricing`, `/login`, `/api/health` (`200 ok`, `pqcRuntimeSupported: true`), and `9/9` unauthenticated private/admin/workspace endpoints (`401`).
 
 **Final Engineering Decision:** **READY FOR STARX COMMAND 2.0**
+
+## Current Phase 1 engineering checkpoint — supersedes prior completion claims
+
+Source checkpoint c0b3a88 on feat/backend-final-completion (canonical C:/Web Apps/starx-flow). Recovered from 0706e1a; provider lifecycle and scheduler source checkpoint 7755dc9. Added durable provider intent and full-response receipt, outcome settlement, safe uncertain reconciliation, Fleet transactional settlement, scheduler dispatch/ack correlation, shared-parent search quota and separately metered search execution receipt. All 94 migrations replayed on standalone PostgreSQL 17.12 and PGlite; TCP tests confirm contention, one-time pack release, independent accounts, crash quarantine, lost ack, approval persistence, scoped outbox and Lead Finder settlement. Current local lint, SEO (28/28), integrity (10/10), security (40/40), scheduler (55/55), provider-fixture and synthetic Creem regression passed. Windows MSVC release addon rebuilt from current Rust source and Linux existing release artifact each passed 317/317 deterministic parity; TypeScript default preserved. Browser primary journey passed, scope checks await final retry. No deployed verification of this candidate.
+
+The previous production identity is still c1305f5e9ddcbe86b2be6c4810c36476dd63b0f2, Vercel dpl_77buiLxYyNZxj9jD62378py3KV9g, main f2caabc4743d14d30e1b98181df47c75f93f93d0. Hosted migration ledger 47 entries through 20261218010000. Genuine provider-generated Creem webhook remains pending test checkout; current source settlement is proven with isolated fixtures. The 5 ms exact retrieval budget and correlated hosted scheduler cycles remain open. No current aggregate score is defensible, and Phase 1 is not accepted. Additional expenditure ₹0.
+

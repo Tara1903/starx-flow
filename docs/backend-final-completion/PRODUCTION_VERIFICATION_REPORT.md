@@ -30,3 +30,8 @@ Vercel CLI inspection of the canonical production URL resolved `dpl_77buiLxYyNZx
 - **Google Gemini (`.env.local` `GEMINI_API_KEY`):** `models.list` (`200`), `gemini-embedding-001` (`768` dims, `433 ms`), `gemini-flash-lite-latest` JSON (`200`), grounded `AIProvider` RAG (`$25`), `ModelGateway` JSON, plus live NVIDIA failover (`3985 ms`).
 - **Creem Test Sandbox (`CREEM_TEST_API_KEY` -> `test-api.creem.io`):** Listed `6` products, provisioned `$19` `single_platform` (`prod_5neN390k7hQkmppeLLAtNd`), created checkout (`ch_7D6aYcDgxcwD0TbDq84kee`), retrieved via `getCreemCheckout`.
 - **Resend Email (`RESEND_API_KEY`):** `/domains` `200` (`starx-flow.runs-on.dev`, `starxalphalabs.online` verified), live `delivered@resend.dev` send (`200`), Svix HMAC valid/tampered/expired checks, internal note block, bounce quarantine (`202`).
+
+## Production identity and current release gate — 2026-12-19
+
+Canonical https://starx-flow.runs-on.dev/ mapped to READY dpl_77buiLxYyNZxj9jD62378py3KV9g (commit c1305f5e9ddcbe86b2be6c4810c36476dd63b0f2). Remote main f2caabc4743d14d30e1b98181df47c75f93f93d0. Hosted Supabase has 47 applied ledger entries through 20261218010000; read-only inspection found zero active inherited billing links, zero AI reservation rows, and no plan mismatches. Required candidate migrations 20261219010000–20261219070000 remain unapplied. No current production deployment, promotion, or migration was attempted. Scheduler historical observations were 60 pg_net timeouts and 60 separate Vercel 200s; latest Actions run 50464286215 failed at the 30s deadline. Current correlation/settlement changes are local. Gated release requires all mandatory gates or an explicit authorized exception; critical billing/security issues cannot be waived.
+
