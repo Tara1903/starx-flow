@@ -15,6 +15,8 @@ async function main() {
   const originalExecute = AIProvider.executeAgent;
   const originalFetch = globalThis.fetch;
   let status = 'expired';
+  let organizationPlan = 'growth';
+  let admissionPlan = '';
   let archived = false;
   let workspaceReadFailed = false;
   let calls = 0;
@@ -34,7 +36,7 @@ async function main() {
       insert: async () => ({ error: null }),
       maybeSingle: async () => ({ data: table === 'agents'
         ? { id: '33333333-3333-4333-8333-333333333333', user_id: '11111111-1111-4111-8111-111111111111', role: 'support', name: 'Fixture', is_active: true, permissions, knowledge_categories: [] }
-        : table === 'organizations' ? (workspaceReadFailed ? null : { plan: 'growth', settings: archived ? { archivedAt: '2026-01-01T00:00:00Z' } : {} })
+        : table === 'organizations' ? (workspaceReadFailed ? null : { plan: organizationPlan, settings: archived ? { archivedAt: '2026-01-01T00:00:00Z' } : {} })
         : table === 'subscriptions' ? { plan_id: 'growth', status }
         : null, error: table === 'organizations' && workspaceReadFailed ? { message: 'fixture unavailable' } : null }),
       then: (resolve: any, reject: any) => Promise.resolve({ data: [], error: null }).then(resolve, reject),
@@ -43,6 +45,7 @@ async function main() {
   };
   (supabaseAdmin as any).rpc = async (name: string, args: any) => {
     operations.push(name);
+    if (name === 'fleet_begin_execution') admissionPlan = args.p_expected_plan;
     if (name === 'settle_fleet_execution') settledOutcome = args.p_outcome;
     if ((name === 'fleet_begin_execution' && admissionUnknown) || (name === 'settle_fleet_execution' && settlementUnknown)) return { data: null, error: { message: 'fixture acknowledgement lost' } };
     return { data: name === 'fleet_begin_execution' ? admission : name === 'fleet_execution_guard' ? guard : name === 'settle_fleet_execution' ? (args.p_outcome === 'awaiting_approval' ? 'waiting_for_approval' : 'completed') : true, error: null };
@@ -73,9 +76,12 @@ async function main() {
     await ReceptionistJobScheduler.processJob(job, 'fixture-worker');
     assert.equal(calls, 0, 'archived workspace must not reach the provider');
     archived = false;
+    organizationPlan = 'trial';
     admission = 'limit_reached';
     await ReceptionistJobScheduler.processJob(job, 'fixture-worker');
     assert.equal(calls, 0, 'quota denial must not reach the provider');
+    assert.equal(admissionPlan, 'trial', 'atomic admission must compare the raw trial plan');
+    organizationPlan = 'growth';
     admission = 'allowed';
     admissionUnknown = true;
     const beforeUnknown = operations.length;

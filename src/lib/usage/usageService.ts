@@ -257,6 +257,19 @@ export class UsageService {
     return resolveUsagePlan(data?.plan);
   }
 
+  /** Preserve the raw workspace plan for atomic database comparisons. */
+  static async resolveOrganizationPlanForAdmission(organizationId: string): Promise<{ expectedPlan: string; plan: PlanConfig }> {
+    if (!isSupabaseAdminConfigured || !isValidUuid(organizationId)) {
+      throw new UsageReadError('Could not load the current workspace plan.');
+    }
+    const { data, error } = await supabaseAdmin.from('organizations')
+      .select('plan').eq('id', organizationId).maybeSingle();
+    if (error || !data || typeof data.plan !== 'string' || !data.plan.trim()) {
+      throw new UsageReadError('Could not load the current workspace plan.');
+    }
+    return { expectedPlan: data.plan, plan: resolveUsagePlan(data.plan) };
+  }
+
   private static async getPersistedPeriodTotals(
     userId: string,
     organizationId: string | null | undefined,

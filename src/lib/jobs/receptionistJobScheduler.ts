@@ -114,11 +114,17 @@ export class ReceptionistJobScheduler {
     }
     if (!params.message.trim() || params.message.length > 4000) throw new Error('Fleet task must be 1–4000 characters.');
     if (isSupabaseAdminConfigured) {
-      const plan = await UsageService.resolveUserPlan(params.requestedBy, params.organizationId);
+      let resolved: Awaited<ReturnType<typeof UsageService.resolveOrganizationPlanForAdmission>>;
+      try {
+        resolved = await UsageService.resolveOrganizationPlanForAdmission(params.organizationId);
+      } catch {
+        throw new FleetEnqueueError('FLEET_UNAVAILABLE', 503);
+      }
+      const { plan, expectedPlan } = resolved;
       const { data, error } = await supabaseAdmin.rpc('enqueue_fleet_execution', {
         p_organization_id: params.organizationId, p_agent_id: params.agentId, p_actor_id: params.requestedBy,
         p_message: params.message.trim(), p_scheduled_for: new Date(params.scheduledFor || Date.now()).toISOString(),
-        p_idempotency_key: params.idempotencyKey, p_expected_plan: plan.id,
+        p_idempotency_key: params.idempotencyKey, p_expected_plan: expectedPlan,
         p_workflow_limit: plan.limits.workflow_executions,
       });
       if (error || !data || typeof data !== 'object') throw new FleetEnqueueError('FLEET_UNAVAILABLE', 503);
@@ -491,9 +497,9 @@ export class ReceptionistJobScheduler {
           }
         };
         await verifyEntitlement();
-        const plan = await UsageService.resolveUserPlan(job.recipient, job.organizationId);
+        const { plan, expectedPlan } = await UsageService.resolveOrganizationPlanForAdmission(job.organizationId);
         const { data: admission, error: admissionError } = await supabaseAdmin.rpc('fleet_begin_execution', {
-          p_job_id: job.id, p_worker_id: workerId, p_expected_plan: plan.id,
+          p_job_id: job.id, p_worker_id: workerId, p_expected_plan: expectedPlan,
           p_requests_limit: plan.limits.ai_requests,
           p_conversations_limit: plan.limits.ai_conversations ?? plan.limits.ai_requests,
         });

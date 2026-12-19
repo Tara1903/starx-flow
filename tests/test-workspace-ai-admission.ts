@@ -34,6 +34,11 @@ try {
   assert.deepEqual(rows, [
     { metric_type: 'ai_conversations', total: 2 }, { metric_type: 'ai_requests', total: 2 },
   ]);
+  const trial = randomUUID();
+  await db.query("insert into organizations values ($1,'trial')", [trial]);
+  await db.query("insert into organization_members values ($1,$2,'owner')", [trial, owner]);
+  assert.equal(await admit(trial, 'free'), 'workspace_changed', 'normalized plan must not be used as the raw plan fence');
+  assert.equal(await admit(trial, 'trial'), 'admitted', 'trial admission must use the raw workspace plan');
   await db.exec('set role authenticated');
   assert.equal((await db.query("select has_function_privilege('authenticated', 'public.admit_workspace_ai_turn(uuid,uuid,text,integer,integer)', 'EXECUTE') as permitted")).rows[0].permitted, false);
   console.log('AI admission passed: atomic dual metric cap, sibling isolation, plan change and restricted grant.');
