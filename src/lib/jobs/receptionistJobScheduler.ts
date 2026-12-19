@@ -69,6 +69,12 @@ export interface ScheduleJobOptions {
   maxAttempts?: number;
 }
 
+export class FleetEnqueueError extends Error {
+  constructor(readonly code: string, readonly status: number) {
+    super('Fleet execution could not be scheduled.');
+  }
+}
+
 export class ReceptionistJobScheduler {
   // In-memory job registry for sandbox & offline test execution
   private static inMemoryJobs = new Map<string, ReceptionistJob>();
@@ -102,11 +108,30 @@ export class ReceptionistJobScheduler {
     message: string;
     scheduledFor?: Date | string;
     idempotencyKey: string;
-  }): Promise<{ success: boolean; job: ReceptionistJob; duplicate?: boolean }> {
+  }): Promise<{ success: boolean; job: Pick<ReceptionistJob, 'id' | 'status' | 'scheduledFor'>; duplicate?: boolean }> {
     if (!/^[0-9a-f-]{36}$/i.test(params.organizationId) || !/^[0-9a-f-]{36}$/i.test(params.agentId)) {
       throw new Error('A valid workspace and agent are required for Fleet execution.');
     }
     if (!params.message.trim() || params.message.length > 4000) throw new Error('Fleet task must be 1–4000 characters.');
+    if (isSupabaseAdminConfigured) {
+      const plan = await UsageService.resolveUserPlan(params.requestedBy, params.organizationId);
+      const { data, error } = await supabaseAdmin.rpc('enqueue_fleet_execution', {
+        p_organization_id: params.organizationId, p_agent_id: params.agentId, p_actor_id: params.requestedBy,
+        p_message: params.message.trim(), p_scheduled_for: new Date(params.scheduledFor || Date.now()).toISOString(),
+        p_idempotency_key: params.idempotencyKey, p_expected_plan: plan.id,
+        p_workflow_limit: plan.limits.workflow_executions,
+      });
+      if (error || !data || typeof data !== 'object') throw new FleetEnqueueError('FLEET_UNAVAILABLE', 503);
+      if ((data.code === 'queued' || data.code === 'duplicate') && typeof data.id === 'string' &&
+          typeof data.status === 'string' && typeof data.scheduled_for === 'string') {
+        return { success: true, duplicate: data.code === 'duplicate',
+          job: { id: data.id, status: data.status as ReceptionistJobStatus, scheduledFor: data.scheduled_for } };
+      }
+      const conflicts = ['conflict', 'stopped', 'inactive', 'workspace_changed', 'overlap', 'queue_full', 'invalid_state'];
+      const status = data.code === 'forbidden' ? 403 : data.code === 'not_found' ? 404 :
+        data.code === 'limit_reached' ? 402 : data.code === 'invalid' ? 422 : conflicts.includes(data.code) ? 409 : 503;
+      throw new FleetEnqueueError(status === 503 ? 'FLEET_UNAVAILABLE' : data.code, status);
+    }
     return this.scheduleJob({
       organizationId: params.organizationId, jobType: 'agent_execution', targetId: params.agentId,
       channel: 'web', recipient: params.requestedBy,

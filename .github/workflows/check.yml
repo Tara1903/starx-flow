@@ -36,6 +36,7 @@ jobs:
       - run: node --import tsx tests/test-job-batch-recovery.ts
       - run: node --import tsx tests/test-job-lease-recovery.ts
       - run: node --import tsx tests/test-fleet-execution-entitlements.ts
+      - run: node --import tsx tests/test-fleet-enqueue-boundary.ts
       - run: node --import tsx tests/test-fleet-durable-db.ts
       - run: node --import tsx tests/test-direct-ai-entitlements.ts
       - run: node --import tsx tests/test-creem-billing.ts

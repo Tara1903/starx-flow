@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
-import { ReceptionistJobScheduler } from '@/lib/jobs/receptionistJobScheduler';
+import { FleetEnqueueError, ReceptionistJobScheduler } from '@/lib/jobs/receptionistJobScheduler';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
@@ -22,6 +22,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       category: 'ai_requests_per_min',
       requiredFeature: 'ai_workforce',
       requireWriteAccess: true,
+      requireConfirmedRead: true,
     });
     if (!entCheck.allowed) return entCheck.response;
     if (!isSupabaseAdminConfigured) return apiErrorResponse(503, 'FLEET_UNAVAILABLE', 'Durable Fleet execution is unavailable.');
@@ -42,6 +43,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     });
     return NextResponse.json({ success: true, job: { id: job.id, status: job.status, scheduledFor: job.scheduledFor }, duplicate: Boolean(duplicate) }, { status: duplicate ? 200 : 202 });
   } catch (error) {
+    if (error instanceof FleetEnqueueError) return apiErrorResponse(error.status, error.code.toUpperCase(), error.message);
     return internalErrorResponse(error, 'Could not schedule Fleet execution');
   }
 }
