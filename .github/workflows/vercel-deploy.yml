@@ -68,7 +68,9 @@ jobs:
         run: |
           echo "Inspecting candidate deployment ${DEPLOY_URL}..."
           set -o pipefail
-          vercel inspect "${DEPLOY_URL}" --format json --token="$VERCEL_TOKEN" | node -e "const d = JSON.parse(require('fs').readFileSync(0, 'utf8')); if (d.readyState !== 'READY') process.exit(1);"
+          DEPLOY_ID=$(vercel inspect "${DEPLOY_URL}" --format json --token="$VERCEL_TOKEN" | node -e "const d = JSON.parse(require('fs').readFileSync(0, 'utf8')); if (d.readyState !== 'READY' || !/^dpl_[a-zA-Z0-9]+$/.test(d.id)) process.exit(1); process.stdout.write(d.id);")
+          echo "DEPLOY_ID=${DEPLOY_ID}" >> "$GITHUB_ENV"
+          vercel api "/v13/deployments/${DEPLOY_ID}" --token="$VERCEL_TOKEN" | node -e "const d = JSON.parse(require('fs').readFileSync(0, 'utf8')); if (d.meta?.githubCommitSha !== process.env.GITHUB_SHA) process.exit(1);"
           echo "Running candidate health check via vercel curl..."
           CANDIDATE_HEALTH=$(vercel curl /api/health --deployment "${DEPLOY_URL}" --token="$VERCEL_TOKEN" -- --fail --silent --show-error)
           test -n "${CANDIDATE_HEALTH}"
@@ -76,11 +78,20 @@ jobs:
           node -e "const h = JSON.parse(process.argv[1]); if (h.status !== 'ok') process.exit(1);" "${CANDIDATE_HEALTH}"
 
       - name: Automatically promote verified candidate to production
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          CURRENT_MAIN_SHA=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+          if [ "${CURRENT_MAIN_SHA}" != "${GITHUB_SHA}" ]; then
+            echo "::error::Main has advanced; refusing to promote this stale candidate."
+            exit 1
+          fi
           vercel promote "${DEPLOY_URL}" --yes --token="$VERCEL_TOKEN"
 
       - name: Post-deploy canonical domain smoke verification
         run: |
+          set -o pipefail
+          vercel inspect https://starx-flow.runs-on.dev --format json --token="$VERCEL_TOKEN" | node -e "const d = JSON.parse(require('fs').readFileSync(0, 'utf8')); if (d.id !== process.env.DEPLOY_ID) process.exit(1);"
           for attempt in 1 2 3 4 5; do
             HEALTH_CODE=$(curl -s -o health.json -w "%{http_code}" https://starx-flow.runs-on.dev/api/health)
             if [ "$HEALTH_CODE" = "200" ]; then

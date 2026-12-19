@@ -24,3 +24,7 @@ Additional audit: direct provider invocations in conversation summary, reply sug
 ## Approval-claim correction checkpoint
 
 A new PGlite regression reproduced a pending Fleet approval being reclaimed by the generic queue. Local additive migration `20261219010000_fleet_pending_approval_claim_fence.sql` excludes approval-pending Fleet records from both available claims and expired-lease cleanup while preserving the existing claim contract and grants. The Fleet fixture now verifies the approval hold, wrong-workspace denial and owner approval. A real PostgreSQL 17.12 replay of 88 migrations passed independent TCP claim races, pending-approval exclusion, and two concurrent Fleet admissions competing for one remaining synthetic quota slot. The migration is local only and has not been applied to production. Uncertain started attempts and application-level integration are still open.
+
+## Release provenance checkpoint
+
+The local workflow candidate validates the Vercel candidate ID and recorded Git SHA before promotion, checks current GitHub main immediately before promotion, and verifies that the canonical alias resolves to the same deployment ID afterward. Local shell fixtures accepted an up-to-date candidate and rejected a stale SHA. This narrows stale-release risk, but the GitHub check and Vercel promotion are separate operations, so a race remains if main advances between them; it is not yet proof of an absolute cross-system ordering guarantee. The workflow is not deployed or verified in CI.
