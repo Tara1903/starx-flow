@@ -47,7 +47,8 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
     const statusFilter = searchParams.get('status');
-    const limit = Math.min(parseInt(searchParams.get('limit') || '100', 10), 200);
+    const parsedLimit = Number.parseInt(searchParams.get('limit') || '100', 10);
+    const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 200) : 100;
 
     let query = supabaseAdmin
       .from('demo_requests')
@@ -67,9 +68,9 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({ leads: data || [] }, { status: 200 });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('[Admin Demo Requests] Exception:', err);
-    return NextResponse.json({ error: err.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
@@ -87,7 +88,7 @@ export async function PATCH(request: Request) {
     const body = await request.json();
     const { id, status, notes } = body;
 
-    if (!id || typeof id !== 'string') {
+    if (!id || typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
       return NextResponse.json({ error: 'Invalid lead ID' }, { status: 400 });
     }
 
@@ -104,6 +105,9 @@ export async function PATCH(request: Request) {
     };
 
     if (notes !== undefined) {
+      if (typeof notes !== 'string' || notes.length > 2000) {
+        return NextResponse.json({ error: 'Notes must be a string up to 2000 characters' }, { status: 400 });
+      }
       updatePayload.notes = notes;
     }
 
@@ -124,8 +128,8 @@ export async function PATCH(request: Request) {
     }
 
     return NextResponse.json({ success: true, lead: data }, { status: 200 });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('[Admin Demo Requests] Update exception:', err);
-    return NextResponse.json({ error: err.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

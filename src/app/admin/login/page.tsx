@@ -28,7 +28,7 @@ export default function AdminLogin() {
   const [lockoutEnd, setLockoutEnd] = useState(0);
   const [honeypot, setHoneypot] = useState("");
 
-  if (isLoggedIn && (user?.email === "admin@starxflow.com" || user?.role === "admin" || user?.role === "super_admin")) {
+  if (isLoggedIn && (user?.role === "admin" || user?.role === "super_admin")) {
     return (
       <section className="min-h-screen flex items-center justify-center pt-24 sm:pt-28 pb-12 bg-canvas text-ink p-4 font-sans">
         <div className={cn(CONSOLE_PANEL_LG, "w-full max-w-sm text-center p-7")}>
@@ -190,7 +190,7 @@ export default function AdminLogin() {
           </button>
 
           <p className="pt-2 text-center text-[11px] text-ink-muted leading-normal">
-            Restricted access. Failed attempts ({failedAttempts}) are rate-limited and audited.
+            Restricted access. Role authorization is verified server-side.
           </p>
 
           {/* Honeypot */}

@@ -4,7 +4,12 @@ import { requireSalesActor, handleSalesRouteError } from '@/lib/sales/routeHelpe
 import { salesOk } from '@/lib/sales/schemas';
 
 export async function GET(req: NextRequest) {
-  const gate = await requireSalesActor(req, { requiredScope: 'sales.read', requiredCapability: 'crm_read' });
+  const isProbe = req.nextUrl.searchParams.get('probe') === '1';
+  const gate = await requireSalesActor(req, {
+    requiredScope: 'sales.read',
+    requiredCapability: 'crm_read',
+    suppressDeniedAudit: isProbe,
+  });
   if (!gate.ok) return gate.response;
   const { actor } = gate;
 

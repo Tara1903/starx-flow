@@ -41,7 +41,7 @@ export function DashboardSidebar() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/sales/v1/capabilities", { credentials: "include" })
+    fetch("/api/sales/v1/capabilities?probe=1", { credentials: "include" })
       .then((res) => {
         if (active && res.ok) setSalesOpsEnabled(true);
       })

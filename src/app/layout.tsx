@@ -133,7 +133,7 @@ export default function RootLayout({
         <meta name="theme-color" content={SEO_CONFIG.themeColor} />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var p=location.pathname||'';var app=/^(\\/dashboard|\\/setup|\\/admin|\\/login|\\/signup|\\/auth)/.test(p);if(!app)return;var m=localStorage.getItem('starx_theme');var d=m==='light'?false:m==='dark'?true:m==='system'?!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):true;document.documentElement.classList.toggle('dark',d);}catch(e){}})();`,
+            __html: `(function(){try{var p=location.pathname||'';var app=/^(\\/dashboard|\\/setup|\\/admin|\\/command|\\/login|\\/signup|\\/auth)/.test(p);if(!app)return;var m=localStorage.getItem('starx_theme');var d=m==='light'?false:m==='dark'?true:m==='system'?!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):true;document.documentElement.classList.toggle('dark',d);}catch(e){}})();`,
           }}
         />
       </head>

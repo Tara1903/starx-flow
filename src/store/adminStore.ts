@@ -746,6 +746,6 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   },
 }));
 
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'production') {
   (window as any).__starx_admin_store = useAdminStore;
 }

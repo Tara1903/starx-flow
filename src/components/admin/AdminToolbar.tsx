@@ -59,7 +59,7 @@ export function AdminToolbar({
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "/") {
         e.preventDefault();
         searchInputRef.current?.focus();
       }

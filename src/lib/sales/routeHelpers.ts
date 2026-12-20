@@ -20,11 +20,13 @@ export async function requireSalesActor(
     requiredCapability?: RestrictedCapabilityKey;
     isMutation?: boolean;
     checkQuota?: boolean;
+    suppressDeniedAudit?: boolean;
   }
 ): Promise<{ ok: true; actor: ResolvedSalesActor } | { ok: false; response: ReturnType<typeof salesError> }> {
   const auth = await authenticateSalesRequest(req, {
     requiredScope: options?.requiredScope,
     requiredCapability: options?.requiredCapability,
+    suppressDeniedAudit: options?.suppressDeniedAudit,
   });
 
   if (!auth.ok) {

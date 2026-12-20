@@ -94,7 +94,7 @@ export function CommandCenter() {
   const [searching, setSearching] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const isAdmin = !user?.role || user.role.toLowerCase() === "owner" || user.role.toLowerCase() === "admin";
+  const isAdmin = Boolean(user?.role && ["owner", "admin", "super_admin"].includes(user.role.toLowerCase()));
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

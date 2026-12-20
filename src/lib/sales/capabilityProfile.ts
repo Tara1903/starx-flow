@@ -621,7 +621,7 @@ export function verifyBrowserSameOrigin(req: Request | NextRequest): boolean {
   if (!cookieHeader) return true; // Unit tests calling without cookies/origin headers
 
   const origin = req.headers.get('origin') || req.headers.get('referer');
-  if (!origin) return true;
+  if (!origin) return false;
   try {
     const originHost = new URL(origin).host.toLowerCase();
     const host = (req.headers.get('host') || '').toLowerCase();
@@ -639,6 +639,7 @@ export async function authenticateSalesRequest(
     requiredScope?: SalesScope;
     requiredCapability?: RestrictedCapabilityKey;
     expectedResourceUri?: string;
+    suppressDeniedAudit?: boolean;
   }
 ): Promise<
   | { ok: true; actor: ResolvedSalesActor }
@@ -821,17 +822,19 @@ export async function authenticateSalesRequest(
     allowEnvIds.includes(organizationId);
 
   if (!internalWorkspaceAuthorized) {
-    await recordSalesAudit({
-      organizationId,
-      actorId: user.id,
-      actorProfile: restrictedProfile?.profileRole || role,
-      action: 'sales.workspace.denied',
-      resourceType: 'sales_api',
-      requestId,
-      permissionChecked: 'internal_sales_workspace',
-      outcome: 'denied',
-      details: { reason: 'NOT_INTERNAL_SALES_WORKSPACE' },
-    });
+    if (!options?.suppressDeniedAudit) {
+      await recordSalesAudit({
+        organizationId,
+        actorId: user.id,
+        actorProfile: restrictedProfile?.profileRole || role,
+        action: 'sales.workspace.denied',
+        resourceType: 'sales_api',
+        requestId,
+        permissionChecked: 'internal_sales_workspace',
+        outcome: 'denied',
+        details: { reason: 'NOT_INTERNAL_SALES_WORKSPACE' },
+      });
+    }
     return {
       ok: false,
       status: 403,

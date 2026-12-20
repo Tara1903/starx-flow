@@ -1,7 +1,7 @@
 import { MetadataRoute } from 'next';
 import { SEO_CONFIG } from '@/lib/seoConfig';
 
-const privateRoutes = ['/dashboard', '/admin', '/setup', '/api', '/cursor-playground', '/optical-studio', '/pay', '/signup/invite'];
+const privateRoutes = ['/dashboard', '/admin', '/command', '/setup', '/api', '/cursor-playground', '/optical-studio', '/pay', '/signup/invite'];
 const privatePaths = privateRoutes.flatMap(route => [route + '$', route + '/', route + '?']);
 
 export default function robots(): MetadataRoute.Robots {

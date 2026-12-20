@@ -40,7 +40,8 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   const isInternalRoute =
     pathname.startsWith('/setup') ||
     pathname.startsWith('/dashboard') ||
-    pathname.startsWith('/admin');
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/command');
   const isAuthRoute =
     pathname === '/login' ||
     pathname === '/signup' ||
@@ -61,7 +62,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   const DemoScope = isPublicMarketing ? DemoBusinessProvider : React.Fragment;
   const showInternalAmbient = !isOpticalStudio && !isPublicMarketing && !isInternalRoute;
   const showInternalMobileNav =
-    isInternalRoute && !isAuthRoute && !isOpticalStudio;
+    isInternalRoute && !isAuthRoute && !isOpticalStudio && !pathname.startsWith('/command');
 
   const isSignupOpen = useUIStore((state) => state.isSignupOpen);
   const closeSignup = useUIStore((state) => state.closeSignup);

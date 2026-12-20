@@ -212,7 +212,12 @@ export function setInMemoryLeadConversionEvidence(leadId: string, verified: bool
 // Helpers: Cursors, Domains, Projections, Durable Idempotency
 // -----------------------------------------------------------------------------
 function cursorSecret(): string {
-  return process.env.SALES_CURSOR_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || 'starx-staging-sales-cursor-secret';
+  const secret = process.env.SALES_CURSOR_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === 'production') {
+    throw new SalesApiError(503, 'CURSOR_SECRET_MISSING', 'Sales pagination secret is not configured.');
+  }
+  return 'starx-dev-only-sales-cursor-secret';
 }
 
 export function encodeSalesCursor(offset: number): string {
@@ -1735,7 +1740,7 @@ export async function mutateSalesGovernance(actor: ResolvedSalesActor, rawBody: 
   if (input.action === 'toggle_kill_switch') {
     const cur = await loadWorkspaceSalesPolicy(actor.organizationId);
     if (isSupabaseAdminConfigured) {
-      await supabaseAdmin.from('sales_workspace_policies').upsert({
+      const { error: policyErr } = await supabaseAdmin.from('sales_workspace_policies').upsert({
         organization_id: actor.organizationId,
         environment: cur.environment,
         allow_external_actions: cur.allowExternalActions,
@@ -1749,6 +1754,7 @@ export async function mutateSalesGovernance(actor: ResolvedSalesActor, rawBody: 
         updated_by: actor.userId,
         updated_at: now,
       });
+      if (policyErr) throw new SalesApiError(500, 'POLICY_UPDATE_FAILED', 'Could not update sales kill switch.');
     } else {
       setInMemoryWorkspacePolicy({ ...cur, emergencyKillSwitch: input.engaged });
     }
@@ -1776,7 +1782,7 @@ export async function mutateSalesGovernance(actor: ResolvedSalesActor, rawBody: 
       defaultDailyActionLimit: input.default_daily_action_limit ?? cur.defaultDailyActionLimit,
     };
     if (isSupabaseAdminConfigured) {
-      await supabaseAdmin.from('sales_workspace_policies').upsert({
+      const { error: policyErr } = await supabaseAdmin.from('sales_workspace_policies').upsert({
         organization_id: actor.organizationId,
         environment: cur.environment,
         allow_external_actions: cur.allowExternalActions,
@@ -1790,6 +1796,7 @@ export async function mutateSalesGovernance(actor: ResolvedSalesActor, rawBody: 
         updated_by: actor.userId,
         updated_at: now,
       });
+      if (policyErr) throw new SalesApiError(500, 'POLICY_UPDATE_FAILED', 'Could not update sales policy.');
     } else {
       setInMemoryWorkspacePolicy(next);
     }
@@ -1812,6 +1819,31 @@ export async function mutateSalesGovernance(actor: ResolvedSalesActor, rawBody: 
     const isProposer = input.profile_role === 'sales_proposer';
     const isEditor = input.profile_role === 'sales_editor';
     const isFounder = input.profile_role === 'founder_approver';
+
+    // Prevent self-promotion and unauthorized founder_approver grants
+    if (input.user_id === actor.userId && (isFounder || isEditor || isProposer)) {
+      if (actor.staffRole !== 'owner') {
+        throw new SalesApiError(403, 'SELF_PROMOTION_FORBIDDEN', 'Operators cannot modify or elevate their own sales profile.');
+      }
+    }
+    if (isFounder && actor.staffRole !== 'owner') {
+      throw new SalesApiError(403, 'OWNER_REQUIRED', 'Only a workspace owner can assign founder_approver privileges.');
+    }
+
+    if (isSupabaseAdminConfigured) {
+      const { data: membership, error: memberErr } = await supabaseAdmin
+        .from('organization_members')
+        .select('user_id')
+        .eq('organization_id', actor.organizationId)
+        .eq('user_id', input.user_id)
+        .maybeSingle();
+      if (memberErr) {
+        throw new SalesApiError(500, 'MEMBERSHIP_CHECK_FAILED', 'Could not verify target workspace membership.');
+      }
+      if (!membership) {
+        throw new SalesApiError(404, 'MEMBER_NOT_FOUND', 'Target user is not a member of this workspace.');
+      }
+    }
     const nextDailyMode: 'limited' | 'unlimited' =
       input.daily_action_mode === 'unlimited' || input.daily_action_limit === null ? 'unlimited' : 'limited';
     const nextDailyLimit = nextDailyMode === 'unlimited' ? null : (input.daily_action_limit ?? 100);
@@ -1840,7 +1872,7 @@ export async function mutateSalesGovernance(actor: ResolvedSalesActor, rawBody: 
     };
 
     if (isSupabaseAdminConfigured) {
-      await supabaseAdmin.from('sales_agent_profiles').upsert(
+      const { error: upsertErr } = await supabaseAdmin.from('sales_agent_profiles').upsert(
         {
           organization_id: profilePayload.organizationId,
           user_id: profilePayload.userId,
@@ -1867,6 +1899,7 @@ export async function mutateSalesGovernance(actor: ResolvedSalesActor, rawBody: 
         },
         { onConflict: 'organization_id,user_id' }
       );
+      if (upsertErr) throw new SalesApiError(500, 'PROFILE_UPDATE_FAILED', 'Could not save sales actor profile.');
     } else {
       setInMemorySalesProfile(profilePayload);
     }

@@ -29,8 +29,22 @@ const RegisterClientSchema = z.object({
   grant_types: z.array(z.string()).optional(),
 }).strict();
 
+const consumedOAuthJtis = new Map<string, number>();
+
 function authCodeSecret(): string {
-  return process.env.SALES_OAUTH_CODE_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || 'starx-staging-oauth-code-secret';
+  const secret = process.env.SALES_OAUTH_CODE_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === 'production') {
+    throw new SalesApiError(503, 'OAUTH_NOT_CONFIGURED', 'OAuth signing secret is not configured.');
+  }
+  return 'starx-dev-only-oauth-code-secret';
+}
+
+function pruneConsumedJtis(now: number) {
+  if (consumedOAuthJtis.size < 500) return;
+  for (const [k, exp] of consumedOAuthJtis.entries()) {
+    if (exp <= now) consumedOAuthJtis.delete(k);
+  }
 }
 
 export function expectedMcpResourceUri(origin: string): string {
@@ -199,14 +213,41 @@ export async function exchangeOAuthAuthorizationCode(
     codeChallenge: string;
     codeChallengeMethod: string;
     exp: number;
+    jti?: string;
   };
 
-  if (Date.now() > parsed.exp) {
+  const nowMs = Date.now();
+  if (nowMs > parsed.exp) {
     throw new SalesApiError(400, 'invalid_grant', 'Authorization code has expired.');
+  }
+  if (!parsed.jti || parsed.jti.length < 16 || parsed.jti.length > 128) {
+    throw new SalesApiError(400, 'invalid_grant', 'Authorization code missing replay identifier.');
   }
   if (params.client_id !== parsed.clientId || params.redirect_uri !== parsed.redirectUri) {
     throw new SalesApiError(400, 'invalid_grant', 'client_id or redirect_uri mismatch.');
   }
+
+  // Single-use JTI replay protection (in-memory + DB service_auth_nonces when configured)
+  pruneConsumedJtis(nowMs);
+  if (consumedOAuthJtis.has(parsed.jti)) {
+    throw new SalesApiError(400, 'invalid_grant', 'Authorization code has already been redeemed.');
+  }
+  if (isSupabaseAdminConfigured) {
+    const digest = crypto.createHash('sha256').update(encoded).digest('hex');
+    const { data: consumed, error: nonceErr } = await supabaseAdmin.rpc('consume_service_auth_nonce', {
+      p_service_id: 'sales-oauth',
+      p_key_id: 'pkce-s256',
+      p_nonce: parsed.jti,
+      p_audience: 'sales-mcp',
+      p_operation: 'code_exchange',
+      p_request_digest: digest,
+      p_expires_at: new Date(parsed.exp).toISOString(),
+    });
+    if (nonceErr || consumed !== true) {
+      throw new SalesApiError(400, 'invalid_grant', 'Authorization code has already been redeemed.');
+    }
+  }
+  consumedOAuthJtis.set(parsed.jti, parsed.exp);
 
   const client = await loadOAuthClient(parsed.clientId);
   if (!client || !client.isActive || !client.redirectUris.includes(parsed.redirectUri)) {

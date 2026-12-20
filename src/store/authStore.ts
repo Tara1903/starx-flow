@@ -1459,6 +1459,6 @@ export function setupAuthListener() {
   return () => subscription.unsubscribe();
 }
 
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'production') {
   (window as any).__starx_auth_store = useAuthStore;
 }
