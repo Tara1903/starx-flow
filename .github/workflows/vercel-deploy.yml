@@ -75,14 +75,14 @@ jobs:
           echo "DEPLOY_ID=${DEPLOY_ID}" >> "$GITHUB_ENV"
           vercel api "/v13/deployments/${DEPLOY_ID}?teamId=${VERCEL_ORG_ID}" --token="$VERCEL_TOKEN" | node -e "const d = JSON.parse(require('fs').readFileSync(0, 'utf8')); if (d.meta?.githubCommitSha !== process.env.GITHUB_SHA) process.exit(1);"
           echo "Running candidate health check via vercel curl..."
-          CANDIDATE_HEALTH=$(vercel curl /api/health --deployment "${DEPLOY_URL}" --scope tarasinghsikh1903-9152s-projects --token="$VERCEL_TOKEN" -- --fail --silent --show-error)
+          CANDIDATE_HEALTH=$(vercel --token "$VERCEL_TOKEN" --scope tarasinghsikh1903-9152s-projects curl /api/health --deployment "${DEPLOY_URL}" -- --fail --silent --show-error)
           test -n "${CANDIDATE_HEALTH}"
           echo "Candidate /api/health response: ${CANDIDATE_HEALTH}"
           node -e "const h = JSON.parse(process.argv[1]); if (h.status !== 'ok') process.exit(1);" "${CANDIDATE_HEALTH}"
           candidate_status() {
             local path="$1"
             shift
-            vercel curl "$path" --deployment "${DEPLOY_URL}" --scope tarasinghsikh1903-9152s-projects --token="$VERCEL_TOKEN" -- --silent --show-error --output /dev/null --write-out '%{http_code}' "$@"
+            vercel --token "$VERCEL_TOKEN" --scope tarasinghsikh1903-9152s-projects curl "$path" --deployment "${DEPLOY_URL}" -- --silent --show-error --output /dev/null --write-out '%{http_code}' "$@"
           }
           test "$(candidate_status /)" = "200"
           test "$(candidate_status /pricing)" = "200"
