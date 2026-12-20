@@ -765,16 +765,16 @@
     "recoveryReport": "docs/backend-final-completion/CONTINUATION_HANDOVER_REPORT.md"
   },
   "backendFinalRemediationCheckpoint": {
-    "state": "PHASE_1_BLOCKED_EXTERNAL_NVIDIA_INFERENCE_CURRENTLY_UNAVAILABLE",
+    "state": "LIGHTNING_OWNER_APPROVED_NEW_KEY_VERIFIED_GATED_RELEASE_RUNNING",
     "baseCommit": "6cc6192dec272a5acf748c23b7247959436a0f5b",
-    "remoteMain": "0f083603137aced66bf0b91960ec54d353c3c557",
+    "remoteMain": "f7a52a1ac5782ab4154f3b3424ea4cedf8baf822",
     "productionCommit": "0f083603137aced66bf0b91960ec54d353c3c557",
     "productionDeployment": "dpl_DiJ96N3f9eUJN92oVaczot4jrg8d",
     "plan": "docs/backend-final-completion/FINAL_REMEDIATION_PLAN.md",
     "fleet": "PASS: initial job failed safely and settled uncertain after provider timeouts. Fresh jobs 3320fe17-2954-4094-bdaa-b734ada6f4a6 and 762eb868-8153-4533-a8c7-b1533c5a716d completed via Gemini, single claim, zero tools, durable settled receipts. $25 grounding verified on second.",
     "scheduler": "PASS: 26 completed pg_cron HTTP 200 receipts with zero observed timeout before final candidate, final deployment successful cycles; signed GitHub run 50598394995 HTTP 200; due-work priority fixed, synthetic outbox one task.",
     "billing": "PASS: six genuine sandbox receipts verified and acknowledged; one invoice, activation, exact quota, upgrade, downgrade, cancellation and paid inactive entitlement fix; other unavailable time/catalog lifecycle synthetic",
-    "release": "PASS: final gated 50599445650 succeeded, exact candidate READY, automatically promoted and canonical identity confirmed",
+    "release": "Gated owner-approved Lightning release 50602666837 running. Production prior 0f08360 until promoted.",
     "typescriptDefault": true,
     "categoryDenominator": 23,
     "localForwardMigration": "20261219100000_scheduler_due_workspace_priority",
@@ -783,9 +783,9 @@
     "productionMigrationApplied": true,
     "productionDeploymentChanged": true,
     "directAI": "PASS Gemini actual final live grounded $25, 1 RAG source, no tools, 1 debit, settled receipt 9f5418b5-153a-42a3-b60b-7343be6a1a07 with retained uncertain NVIDIA attempt.",
-    "latestLocalSource": "0f08360",
+    "latestLocalSource": "f7a52a1",
     "retrieval": "OWNER APPROVED TEMPORARY 10 ms p95 staff/customer; exact 500-sample 8.558/9.102 ms pass, future 5 ms target",
-    "latestLocalCi": "0f08360",
+    "latestLocalCi": "f7a52a1",
     "hostedMigrationCount": 57,
     "hostedLatestMigration": "20261219100000",
     "hostedDeterministicComputeMs": {
@@ -827,7 +827,7 @@
       },
       "qualityScore": null
     },
-    "externalBlocker": "Configured NVIDIA Bolt model route fails: two fresh direct 45-second no-header timeouts despite DNS/TCP/TLS completion. Fresh hosted NVIDIA HTTP 502 upstream request failed at 257 ms receipt interval. Same local API key returns model catalog 200 and Nemotron Lightning correct generation HTTP 200 in 733 ms. Gemma catalog model returns account-specific 404, Bolt documented staging alias 404. No rate-limit indication. Current configured Bolt gate remains open pending owner choice or provider recovery.",
+    "externalBlocker": "Prior Bolt upstream failure is isolated. Lightning approved by owner and verified using replacement local key, targeted release pending.",
     "finalReport": "docs/backend-final-completion/FINAL_BACKEND_ENGINEERING_REPORT.md",
     "matrix": "docs/backend-final-completion/BACKEND_ACCEPTANCE_MATRIX.md",
     "recovery": "docs/backend-final-completion/RECOVERY_AND_RESUME.md",
@@ -857,6 +857,17 @@
       },
       "report": "docs/backend-final-completion/LIVE_AI_EVALUATION_REPORT.md",
       "productionConfigurationChanged": false
+    },
+    "lightningMigration": {
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "inactiveOption": "nvidia/nemotron-3.5-bolt-e4b",
+      "replacementKeyLocalVerified": true,
+      "vercelModelUpdated": true,
+      "source": "f7a52a1ac5782ab4154f3b3424ea4cedf8baf822",
+      "releaseRun": "50602666837",
+      "directCapabilityChecks": "Grounding, JSON schema, tool invocation + result continuation, actual SSE and token usage PASS. Live isolated application Gateway structured + bounded reasoning PASS.",
+      "localRegression": "New targeted routing test, settlement, Fleet entitlement, product intelligence 13/13, lint PASS.",
+      "hostedVerification": "Pending promotion. New replacement production credential and final hosted Lightning, Fleet and Gemini verification must be confirmed."
     }
   }
 }

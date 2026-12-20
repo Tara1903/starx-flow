@@ -47,3 +47,21 @@ No HTTP 401, 402 or 429 or rate-limit/retry-after headers were observed on these
 Conclusion: evidence isolates a failure at the configured Bolt model's upstream inference route. Local DNS, TCP and TLS succeeded, the provider catalog and Lightning execution are healthy under the same local key, and fresh hosted NVIDIA returned an explicit upstream 502. A provider-wide outage or broad invalid API key is contradicted by direct Lightning success. A model-specific upstream routing/access condition is demonstrated, but NVIDIA's internal incident cause and whether every account is affected cannot be established. The Gemma alternative was listed but inaccessible to the local account. Lightning is a directly verified candidate for a future controlled model-specific application test, including tool/capability regressions. It has not been exercised as a production model because the hosted API binds model choice to protected configuration. Gemini fallback remains verified. No acceptance exception, provider model switch or deployment was performed.
 
 Official references: [Bolt chat completion](https://docs.api.nvidia.com/nim/reference/nvidia-nemotron-3_5-bolt-e4b-infer), [Lightning completion and reasoning budget](https://docs.api.nvidia.com/nim/reference/nvidia-nemotron-3-5-lightning-30b-a3b-infer), [NVIDIA HTTP authentication and quota codes](https://docs.api.nvidia.com/nim/reference/stepfun-ai-step-5-preview-infer).
+
+## Owner-approved Lightning migration checkpoint — 2026-12-20
+
+Owner approved nvidia/nemotron-3.5-lightning-30b-a3b and replaced the deleted NVIDIA credential locally and in Vercel. Local replacement key was verified using bounded genuine provider requests without displaying it. New source f7a52a1ac5782ab4154f3b3424ea4cedf8baf822: shared default model routing, Bolt explicit inactive selection, explicit JSON buffering, Lightning thinking disabled for conversational/tool/JSON paths and 32-token reasoning ceiling, general reasoning bounded at 64 proportional to max output, existing fleet 500-token and standard 800-token caps retained, actual provider usage in ModelGateway, capability metadata admin-only. Existing endpoint, Gemini fallback, durable receipt and quota guards preserved. Vercel existing NVIDIA_MODEL production secret updated to the approved model only and local model setting changed. User-supplied replacement credential untouched. Deprecated Edge processor source model aligned; no legacy Edge activation or deployment in this release, since the authoritative existing Next.js execution boundary governs commercial and tenant effects.
+ 
+Replacement-key direct provider probes:
+ 
+| Capability | Result | Client ms | Token evidence |
+|---|---|---:|---|
+| Grounded conversation | HTTP 200, $25 USD | 822 | 50 prompt, 5 completion, total 55 |
+| Native JSON schema | HTTP 200, valid price 25 USD | 444 | 46 + 18 = 64 |
+| Native tool request | HTTP 200, parsed get_follow_up_price with specified service | 920 | 339 + 29 = 368 |
+| Tool continuation | HTTP 200, correct $25 USD from synthetic tool result | 509 | 394 + 18 = 412 |
+| Real provider SSE streaming | HTTP 200, four frames, DONE, VERIFIED | 346 | 26 + 4 = 30 |
+| Live application ModelGateway structured | Lightning, verified numeric $25, Zod parsed | 602 | actual 48 + 18 = 66 |
+| Live application ModelGateway bounded reasoning | Lightning, correct $50 total | 813 | actual 59 + 35 = 94 |
+
+The existing gateway stream adapter yields buffered chunks, while the separate direct SSE test measures NVIDIA's actual incremental protocol. All network calls in the live Gateway harness restricted to provider endpoints and isolated from production DB. Local classification/structured fallback, inactive override, buffered stream, token accounting regression passed; targeted Fleet entitlement and provider settlement checks passed, product intelligence 13/13, TypeScript lint + 474 design checks passed. No new charge. Main fast-forwarded to f7a52a1 and gated deployment https://github.com/Tara1903/starx-flow/actions/runs/50602666837 running. Verify new canonical SHA, actual Lightning grounded and sandbox tool execution, real scheduled Fleet receipt and token use, genuine Gemini through existing governed draft pathway after promotion.
