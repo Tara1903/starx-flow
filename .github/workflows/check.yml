@@ -57,6 +57,8 @@ jobs:
       - run: node --import tsx tests/test-sxie-api-contracts.ts
       - run: node tests/test-migration-replay.mjs
       - run: node --import tsx tests/test-workspace-analytics.ts
+      - run: node --import tsx tests/test-gdpr-export-scope.ts
+      - run: node tests/test-scheduler-due-workspace-priority.mjs
       - run: node --import tsx tests/test-orchestrator-usage.ts
       - run: npm run build
       - run: npm run test:seo:build

@@ -77,15 +77,16 @@ export async function GET(request: NextRequest) {
               .eq('organization_id', scopeOrg)
               .limit(1000)
           : Promise.resolve({ data: [] as any[], error: null }),
+        // Legacy execution logs have no workspace column. Export only workflow-attributed logs.
         scopeOrg
-          ? supabaseAdmin.from('execution_logs').select('*').eq('organization_id', scopeOrg).limit(500)
-          : supabaseAdmin.from('execution_logs').select('*').eq('user_id', userId).is('organization_id', null).limit(500),
+          ? supabaseAdmin.from('execution_logs').select('*, workflows!inner(organization_id)').eq('workflows.organization_id', scopeOrg).limit(500)
+          : supabaseAdmin.from('execution_logs').select('*, workflows!inner(organization_id)').eq('user_id', userId).eq('workflows.user_id', userId).is('workflows.organization_id', null).limit(500),
         scopeOrg
           ? supabaseAdmin.from('sxie_memories').select('id, tier, lead_id, memory_key, content, confidence, source_ref, expires_at, created_at').eq('organization_id', scopeOrg).is('invalidated_at', null).limit(500)
           : Promise.resolve({ data: [] as any[], error: null }),
       ]);
 
-    if ([profile, leads, convos, appointments, tasks, workflows, orders, consentLogs, intakeRequests, logs].some(result => result.error)) {
+    if ([profile, leads, convos, appointments, tasks, workflows, orders, consentLogs, intakeRequests, logs, sxieMemories].some(result => result.error)) {
       return NextResponse.json({ error: 'The export could not read all required records. Try again.' }, { status: 503 });
     }
 
@@ -111,7 +112,7 @@ export async function GET(request: NextRequest) {
       orders: orders.data || [],
       consent_logs: (consentLogs.data || []).map(({ leads: _scope, ...consent }) => consent),
       intake_requests: intakeRequests.data || [],
-      execution_logs: logs.data || [],
+      execution_logs: (logs.data || []).map(({ workflows: _scope, ...log }) => log),
       sxie_memories: sxieMemories.data || [],
     };
 
