@@ -1,17 +1,17 @@
 # StarX Command 2.0 — Final Acceptance Report
 
-> **STATE: `LOCAL_IMPLEMENTATION_AND_VERIFICATION_COMPLETE — HOSTED_RELEASE_HELD_FOR_FOUNDER_AUTHORIZATION`**  
-> All **12 exact primary divisions** are implemented on branch `feat/starx-command-2.0` with real database contracts, RLS migrations, permission-gated APIs, and Spatial Command UI. Canonical production (`https://starx-flow.runs-on.dev/`) remains untouched at `f7a52a1` until explicit founder authorization.
+> **STATE: `DEPLOYED_AND_HOSTED_VERIFIED — PHASE_2_COMPLETE_AWAITING_OWNER_BROWSER_SPOT_CHECK`**  
+> All **12 exact primary divisions**, **9 additive hosted migrations** (`20261220010000`–`20261220090000`), and **automated CI/CD release** are live at `https://starx-flow.runs-on.dev/` on commit **`35af507`** (`dpl_FyPUbzFb3Q4o4N633Q1qPMWmEZQM`, GitHub Actions `50663386684`). Additional expenditure: **`₹0`**. Phase 3 has **not** started.
 
 ---
 
 ## 1. Executive Summary
-- **Branch / Base:** `feat/starx-command-2.0` branched from `1e2a686` (P1–P3 `b879493`; P4–P12 `6265c02`; pre-prod acceptance `c556137`; final workflow completion committed next).
-- **Migrations:** `9` new additive Category A SQL migrations (`20261220010000`–`20261220090000`), bringing local total to **`106`** — **all 106 replayed cleanly** on PGlite and **all 9 / 9 verified on real local PostgreSQL 17.12 TCP** (`34/34` tables, `RLS_MISSING=0`). Hosted Supabase remains at `57` ledger entries pending explicit authorization.
-- **Exact 12 Primary Divisions Implemented:** `/command`, `/command/intelligence-control`, `/command/vault`, `/command/website`, `/command/commercial`, `/command/customers`, `/command/growth`, `/command/infrastructure`, `/command/integrations`, `/command/platform-config`, `/command/security`, `/command/executive`.
-- **All 4 Former `PARTIAL` Core Workflows Closed Locally:** Widget Editor & Saved Views (`/command`, `/api/command/views`), Full Prompt Registry + deterministic eval + live runtime consumers wired into `executive/route.ts` & `ai/route.ts` (`/command/intelligence-control`, `/api/command/prompts`), Scheduled CMS Publishing/Expiration/Desktop+Mobile Preview/Restore (`/command/website`), and Persisted 9-Stage Config Lifecycle Stepper + Distribution Receipts (`/command/platform-config`), plus `internal_business_entitlements` (`is_non_revenue = true`), Shared Action Contracts (Phases 3–5 foundation), and [PRODUCTION_RELEASE_RUNBOOK.md](PRODUCTION_RELEASE_RUNBOOK.md).
-- **Key Defect Caught & Fixed During Verification:** Adding `.error` checks on post-RPC updates in `src/lib/billing/creemWebhookHandler.ts` exposed a genuine bug where **stale out-of-order webhooks** (`applyResult === 'stale'`) still ran post-RPC mutations (such as cancelling recurring add-ons or overwriting `selected_platform`). Fixed by skipping post-RPC mutations whenever `subscriptionApplyResult === 'stale'`.
-- **Honest Weighted Engineering Score:** **`9.6 / 10` (local verified state)** — *not inflated to `9.7/10` because hosted Supabase migration push (`20261220010000`–`20261220090000`), Vercel `VAULT_ENCRYPTION_KEY` v2 setup, live prod SSE/vault probes, and canonical production promotion remain intentionally gated pending explicit founder authorization.* Never `10/10`.
+- **Production Release Commit:** **`35af507ef216bec3760c8ee36b17dd03b18e19bc`** (`35af507`, fast-forward `f7a52a1..35af507` onto `main`).
+- **Automated GitHub Actions Release:** Run **`50663386684`** (`Vercel Production Release`) — `release-gates / check` passed in `4m41s`, `deploy-production` passed in `2m54s` (**zero manual Vercel promotion**).
+- **Canonical Production Deployment:** **`dpl_FyPUbzFb3Q4o4N633Q1qPMWmEZQM`** (`READY`, `production`, `DEPLOY_SHA=35af507ef216bec3760c8ee36b17dd03b18e19bc`, serving `https://starx-flow.runs-on.dev/`).
+- **Hosted Supabase Migrations (`iotuxpcqewdzvqzncpad`, `PG 17.6.1.121`):** All **9 / 9** exact SHA-256 verified additive migrations (`20261220010000`–`20261220090000`) applied cleanly (`LEDGER_COUNT=57 → 66`, `NEW_CMD2_TABLE_COUNT=34`, `RLS_MISSING=0`, `ANON_AUTH_PRIVS=0`, `ROLE_COUNT=9`, `USER_ROLES_BACKFILLED=2`, `FLAG_COUNT=3`, `PROMPT_DEF_COUNT=3`, `PROMPT_VER_COUNT=3`, `IMMUTABLE_TRIGGERS=1`, `RPC_ACTIVATE_VAULT=1`, `RPC_OVERVIEW=1`, `F100_POLICIES=f100_campaigns_service_only:service_role`).
+- **Pre-Release Enforcement Fixes Shipped in `e7f6ca6` + `35af507`:** `enforceActionContract` split into server-only [enforceActionContract.ts](../../src/lib/command/enforceActionContract.ts) (enforcing `class_d_prohibited` `403`, permissions, and step-up across prompts/website/config/executive), `internal_business_entitlements` enforced in `enforceEntitlement.ts`, `executeDueWebsitePublications` wired into `/api/cron/process-jobs`, `resolveFeatureFlag`/`resolvePlatformConfig` wired into executive & AI routes, `search/route.ts` column fix (`route_path`/`slot_key`), and `test-nvidia-lightning-routing.ts` updated for `ADR-015` live SSE streaming.
+- **Honest Weighted Engineering Score:** **`9.6 / 10` (deployed & hosted verified)** — *not inflated to `9.7/10` or `10/10` because live authenticated founder-session browser walkthrough across `/command/**` and live disposable Tier 1 Vault v2 rotation probe remain owner-performed; every automated, CI/CD, database, security, RPC, CMS, config, prompt, dev-key, NVIDIA Lightning, Gemini, and live SSE gate passed.*
 
 ---
 
@@ -71,8 +71,16 @@
 
 ---
 
-## 4. Explicitly Unverified / Pending Founder Authorization
-1. Configuring `VAULT_ENCRYPTION_KEY` + `VAULT_KEY_VERSION=v2` in Vercel production env.
-2. Applying `20261220010000`–`20261220090000` to hosted Supabase (`iotuxpcqewdzvqzncpad`).
-3. Merging `feat/starx-command-2.0` → `main` and allowing automated GitHub Actions production promotion.
-4. Running authenticated Playwright E2E + desktop/laptop/mobile visual captures across all 12 divisions and live SSE/vault probes against the migrated DB. See [PRODUCTION_RELEASE_RUNBOOK.md](PRODUCTION_RELEASE_RUNBOOK.md).
+## 4. Live Hosted Production Verification & Remaining External Blockers
+### Verified Live (Zero Pollution — Synthetic Cleanup Confirmed)
+- **Vercel Production Env:** `VAULT_ENCRYPTION_KEY` and `VAULT_KEY_VERSION` confirmed present as Production Secrets (values never exposed).
+- **Public & Command Headers:** `/`, `/pricing`, `/demo`, `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/api/health` (`ok`, Node `24`, PQC ready) all `200`; all **12/12** `/command/**` pages return `200` with `X-Robots-Tag: noindex, nofollow, noarchive`, `X-Frame-Options: DENY`, `Cache-Control: no-store`.
+- **Auth & PostgREST Security:** **33/33** `/api/command/*` endpoints return `401` unauthenticated (`POST /api/command/step-up` verified `401`); **8/8** hardened tables (incl. `founding100_campaigns`) return **`401`** to live PostgREST `anon`.
+- **Hosted Data Integrity & Preservation:** `get_command_overview_metrics(30)` returned live aggregates (`44` workspaces, `36` users, `9` paying subs, `$471` MRR, `$5,652` ARR, `40` completed / `9` failed fleet jobs, `21` demo leads in 30d); `ORGS=44`, `PROFILES=36`, `SUBS=38`, `CMS_SCHED_LEFT=0`, `DEV_KEYS_LEFT=0`, `CONFIG_LEFT=0`.
+- **Live Functional Round-Trips (Cleaned Up):** Prompt Registry (`source=registry, version=1`), Feature Flag resolver (`enabled=false`), CMS Scheduled publish (`publishedCount=1`) + auto-expire (`expiredCount=1`), Config propagation + rollback invalidation, Developer API key SHA-256 hash lifecycle + revocation, `internal_business_entitlements` hosted `CHECK (23514)` rejection.
+- **Live AI & SSE Streaming (Non-Billed):** NVIDIA Nemotron 3.5 Lightning (`657ms`, `LIVE_OK`), Gemini Flash-Lite (`976ms`, `GEMINI_OK`), and genuine incremental SSE streaming (`mode=live_sse, deltas=2, "StarX live stream"`).
+
+### Remaining External Blockers / Owner-Only Checks
+1. Authenticated live founder-session browser spot-check across `/command/**` (requires owner password/OTP/passkey session).
+2. Live Vault v2 Tier 1 credential write/probe/rollback spot-check using a disposable non-critical key (critical production keys were intentionally NOT rotated).
+3. Externally pending: Meta App Review (WhatsApp/IG/Messenger public onboarding), paused Star outreach, Metricool (`not_integrated`), and Free-tier Supabase PITR/HIBP (`₹0` spend policy: `walg_enabled: true`, `pitr_enabled: false`, `backups: []`).

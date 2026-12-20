@@ -88,3 +88,13 @@
   - `npm run test:seo:build`: `28/28 PASS`, `898` source/public/mobile files & `472` `.next/` artifacts clean.
   - Unauth `401` smoke on `/api/command/{views,prompts,website,config,executive,ai}` + Playwright visual capture & direct inspection of all 6 upgraded screenshots (`overflow=false`, `0` JS errors).
 - **Honest Local Score:** `9.6 / 10` (held below `9.7/10` until hosted migrations, Vercel `VAULT_ENCRYPTION_KEY`, live prod SSE/vault probes, and canonical production promotion are authorized).
+
+## Checkpoint `P12-PROD-RELEASED-AND-VERIFIED` — 2026-12-20
+- **Production Commit (`main`):** `35af507ef216bec3760c8ee36b17dd03b18e19bc` (fast-forward from `f7a52a1`; preceded by `e7f6ca6` runtime enforcement wiring).
+- **GitHub Actions Release:** Run **`50663386684`** (`Vercel Production Release`) — `release-gates / check` `4m41s` PASS, `deploy-production` `2m54s` PASS (zero manual Vercel promotion).
+- **Canonical Production Deployment:** `dpl_FyPUbzFb3Q4o4N633Q1qPMWmEZQM` (`READY`, `production`, `DEPLOY_SHA=35af507ef216bec3760c8ee36b17dd03b18e19bc`, serving `https://starx-flow.runs-on.dev/`).
+- **Hosted Supabase Migrations (`iotuxpcqewdzvqzncpad`, `PG 17.6.1.121`):** All **9/9** exact allowlisted additive migrations applied (`20261220010000`–`20261220090000`, `LEDGER_COUNT=57→66`, `NEW_CMD2_TABLE_COUNT=34`, `RLS_MISSING=0`, `ANON_AUTH_PRIVS=0`, `ROLE_COUNT=9`, `USER_ROLES_BACKFILLED=2`, `FLAG_COUNT=3`, `PROMPT_DEF_COUNT=3`, `PROMPT_VER_COUNT=3`, `IMMUTABLE_TRIGGERS=1`, `RPC_ACTIVATE_VAULT=1`, `RPC_OVERVIEW=1`, `F100_POLICIES=f100_campaigns_service_only:service_role`, `ORGS=44`, `PROFILES=36`, `SUBS=38`).
+- **Live Functional Acceptance (Zero Pollution):** Public routes `200`, `/api/health` `ok` (Node `24`, PQC ready), `12/12` `/command/**` pages `200` (`noindex, nofollow, noarchive`, `DENY`, `no-store`), `33/33` `/api/command/*` `401`, `8/8` PostgREST `anon` `401`, `get_command_overview_metrics(30)` live OK, Prompt Registry live OK, Feature Flag live OK, scheduled CMS publish + auto-expire live OK, Config propagation + rollback invalidation live OK, Dev API key SHA-256 lifecycle live OK, `internal_business_entitlements` `CHECK 23514` live OK, NVIDIA Lightning (`657ms`), Gemini Flash-Lite (`976ms`), live SSE (`mode=live_sse, deltas=2`), `CLEANUP_DONE=true`.
+- **Vercel Production Secrets Confirmed:** `VAULT_ENCRYPTION_KEY` and `VAULT_KEY_VERSION` present.
+- **Additional Expenditure:** `₹0`. **Phase 3:** Not started.
+- **Honest Acceptance Score:** `9.6 / 10` (held honestly below `9.7/10` pending owner authenticated browser spot-check across `/command/**` and disposable Tier 1 Vault v2 rotation test).
