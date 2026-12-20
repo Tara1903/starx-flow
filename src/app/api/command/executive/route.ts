@@ -13,7 +13,7 @@ import { ModelGateway } from '@/lib/sxie/gateway/modelGateway';
 import { getLightweightPqcReadiness } from '@/lib/crypto/pqcAgility';
 import { resolveActivePrompt } from '@/lib/command/promptRegistry';
 import { resolveFeatureFlag } from '@/lib/command/configResolver';
-import { enforceActionContract } from '@/lib/command/actionContracts';
+import { enforceActionContract } from '@/lib/command/enforceActionContract';
 
 async function buildLiveEpistemicSnapshot(): Promise<EpistemicBrief> {
   const [orgsRes, subsRes, incidentsRes, auditRes, leadsRes] = await Promise.all([

@@ -9,7 +9,7 @@ import {
   invalidateFlagCache,
   type ConfigLifecycleStage,
 } from '@/lib/command/configResolver';
-import { enforceActionContract } from '@/lib/command/actionContracts';
+import { enforceActionContract } from '@/lib/command/enforceActionContract';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VALID_SCOPES = new Set(['global', 'environment', 'region', 'plan', 'workspace']);

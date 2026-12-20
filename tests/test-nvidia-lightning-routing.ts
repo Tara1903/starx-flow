@@ -32,11 +32,21 @@ try {
     if (url.hostname === 'integrate.api.nvidia.com') {
       assert.equal(url.pathname, '/v1/chat/completions');
       assert.equal(body.model, DEFAULT_NVIDIA_MODEL);
-      assert.equal(body.stream, false);
       assert.equal(body.chat_template_kwargs.enable_thinking, false);
       assert.ok(body.reasoning_budget <= 32);
       requests.push({ provider: 'nvidia', body });
       if (failNvidia) return Response.json({ error: 'fixture upstream failure' }, { status: 502 });
+      if (body.stream === true) {
+        const sse =
+          `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n` +
+          `data: ${JSON.stringify({ usage: { prompt_tokens: 46, completion_tokens: 18, total_tokens: 64 } })}\n\n` +
+          `data: [DONE]\n\n`;
+        return new Response(sse, {
+          status: 200,
+          headers: { 'Content-Type': 'text/event-stream; charset=utf-8' },
+        });
+      }
+      assert.equal(body.stream, false);
       return Response.json({
         choices: [{ message: { content }, finish_reason: 'stop' }],
         usage: { prompt_tokens: 46, completion_tokens: 18, total_tokens: 64 },
@@ -70,7 +80,7 @@ try {
   assert.equal(fallback.fallbackUsed, true);
   assert.deepEqual(fallback.usage, { promptTokens: 19, completionTokens: 7, totalTokens: 26 });
   assert.deepEqual(requests.map(r => r.provider), ['nvidia', 'nvidia', 'nvidia', 'gemini']);
-  console.log('PASS: Lightning default and inactive Bolt option, bounded reasoning, JSON validation, reported usage, buffered streaming adapter, and Gemini fallback.');
+  console.log('PASS: Lightning default and inactive Bolt option, bounded reasoning, JSON validation, reported usage, live SSE streaming adapter, and Gemini fallback.');
 } finally {
   globalThis.fetch = originalFetch;
   ModelGateway.clearHealthStateForTests();
