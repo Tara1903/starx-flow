@@ -1,3 +1,4 @@
+import { getNvidiaModel, nvidiaChatOptions } from '@/lib/ai/nvidiaModels';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { isValidUuid, newUuid, resolveValidOrganizationId } from '../crm/organizationHelper';
 import { getGeminiModel } from '../ai/geminiModels';
@@ -166,7 +167,7 @@ Typical Customer Requirements: ${params.typicalCustomerRequirements || 'Not prov
     }
 
     if (!rawJsonText && hasNvidia) {
-      const model = process.env.NVIDIA_MODEL || 'nvidia/nemotron-3.5-bolt-e4b';
+      const model = getNvidiaModel();
       const res = await recordedAiRequest('nvidia', model, () => fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -177,7 +178,7 @@ Typical Customer Requirements: ${params.typicalCustomerRequirements || 'Not prov
           model,
           messages: [{ role: 'user', content: instructionPrompt }],
           temperature: 0.3,
-          max_tokens: 600,
+          ...nvidiaChatOptions(model, 600),
         }),
         signal: AbortSignal.timeout(8000),
       }));

@@ -57,7 +57,7 @@ If the user speaks in an Indian language (Hindi, Tamil, Telugu, etc.) or uses "H
 
     const nvidiaApiKey = Deno.env.get('NVIDIA_API_KEY');
     const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
-    const nvidiaModel = Deno.env.get('NVIDIA_MODEL') || 'nvidia/nemotron-3.5-bolt-e4b';
+    const nvidiaModel = Deno.env.get('NVIDIA_MODEL') || 'nvidia/nemotron-3.5-lightning-30b-a3b';
     const geminiModel = Deno.env.get('GEMINI_MODEL') || 'gemini-3.8-flash';
     
     let aiResponseText = '';
@@ -97,6 +97,7 @@ If the user speaks in an Indian language (Hindi, Tamil, Telugu, etc.) or uses "H
               { role: "user", content: messageText }
             ],
             max_tokens: 1024,
+            ...(nvidiaModel === 'nvidia/nemotron-3.5-lightning-30b-a3b' ? { reasoning_budget: 32, chat_template_kwargs: { enable_thinking: false } } : {}),
             temperature: 0.7,
             stream: false
           })

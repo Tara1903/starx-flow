@@ -9,6 +9,7 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { isValidUuid, lookupExistingOrganizationId } from '@/lib/crm/organizationHelper';
 import { CredentialEncryption } from '@/lib/security/encryption';
 import { AIProvider } from '@/lib/ai/provider';
+import { DEFAULT_NVIDIA_MODEL, NVIDIA_LIGHTNING_CAPABILITIES } from '@/lib/ai/nvidiaModels';
 import { loadOrganizationEntitlements } from '@/lib/entitlements/enforceEntitlement';
 import { isPlatformAllowed, type EffectiveEntitlements } from '@/lib/entitlements/entitlementEngine';
 import { SINGLE_PLATFORM_CHANNEL_AVAILABILITY } from '@/lib/plans';
@@ -1046,6 +1047,7 @@ export class IntegrationHealthService {
       metadata: {
         inCooldown: aiStatus.nvidiaInCooldown,
         cooldownUntil: aiStatus.nvidiaCooldownUntil,
+        ...(aiStatus.nvidiaModel === DEFAULT_NVIDIA_MODEL ? NVIDIA_LIGHTNING_CAPABILITIES : {}),
       },
     });
 

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { DEFAULT_GEMINI_MODEL, getGeminiModel } from '@/lib/ai/geminiModels';
+import { getGeminiModel } from '@/lib/ai/geminiModels';
+import { getNvidiaModel, nvidiaChatOptions } from '@/lib/ai/nvidiaModels';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { recordTelemetrySpan } from '@/lib/sxie/observability/tracer';
 import { recordedAiRequest } from '@/lib/usage/aiTurnLifecycle';
@@ -12,8 +13,8 @@ export type ModelTaskCapability =
   | 'streaming';
 
 export const CONFIGURED_PROVIDER_MODELS: Record<ModelProviderId, string> = {
-  gemini: DEFAULT_GEMINI_MODEL,
-  nvidia: process.env.NVIDIA_MODEL || 'nvidia/nemotron-3.5-bolt-e4b',
+  gemini: getGeminiModel(),
+  nvidia: getNvidiaModel(),
 };
 
 export interface ModelGatewayRequest<T = string> {
@@ -50,6 +51,13 @@ export interface ModelGatewayResponse<T = string> {
   fallbackUsed: boolean;
   unavailableReason?: string;
   error?: string;
+}
+
+function providerUsage(prompt: unknown, completion: unknown, total: unknown): ModelGatewayResponse["usage"] | undefined {
+  if (typeof prompt !== 'number' || typeof completion !== 'number' || typeof total !== 'number'
+    || ![prompt, completion, total].every(value => Number.isSafeInteger(value) && value >= 0)
+    || total < prompt + completion) return undefined;
+  return { promptTokens: prompt, completionTokens: completion, totalTokens: total };
 }
 
 interface CircuitState {
@@ -106,12 +114,12 @@ export class ModelGateway {
   static getProviderHealth(provider: ModelProviderId, nowMs = Date.now()) {
     const state = this.circuits.get(provider);
     if (!state) {
-      return { provider, model: CONFIGURED_PROVIDER_MODELS[provider], healthy: true, consecutiveFailures: 0 };
+      return { provider, model: provider === 'gemini' ? getGeminiModel() : getNvidiaModel(), healthy: true, consecutiveFailures: 0 };
     }
     const open = state.openUntilMs > nowMs;
     return {
       provider,
-      model: CONFIGURED_PROVIDER_MODELS[provider],
+      model: provider === 'gemini' ? getGeminiModel() : getNvidiaModel(),
       healthy: !open,
       consecutiveFailures: state.consecutiveFailures,
       retryAfterMs: open ? state.openUntilMs - nowMs : 0,
@@ -167,21 +175,18 @@ export class ModelGateway {
         continue;
       }
 
-      const model = provider === 'gemini'
-        ? getGeminiModel()
-        : process.env.NVIDIA_MODEL && process.env.NVIDIA_MODEL !== 'deepseek-ai/deepseek-v4.1-flash'
-          ? process.env.NVIDIA_MODEL
-          : CONFIGURED_PROVIDER_MODELS[provider];
+      const model = provider === 'gemini' ? getGeminiModel() : getNvidiaModel();
 
       try {
-        const rawText = req.fixtureResponder
-          ? await req.fixtureResponder({
+        const completion: { text: string; usage?: ModelGatewayResponse["usage"] } = req.fixtureResponder
+          ? { text: await req.fixtureResponder({
               provider,
               model,
               systemPrompt: req.systemPrompt,
               userPrompt: req.userPrompt,
-            })
+            }) }
           : await this.callLiveProvider(provider, model, req);
+        const rawText = completion.text;
 
         this.recordSuccess(provider);
 
@@ -191,8 +196,9 @@ export class ModelGateway {
           structured = req.outputSchema.parse(parsedJson);
         }
 
-        const completionTokens = Math.ceil(rawText.length / 4);
-        const totalTokens = estimatedPromptTokens + completionTokens;
+        const completionTokens = completion.usage?.completionTokens ?? Math.ceil(rawText.length / 4);
+        const promptTokens = completion.usage?.promptTokens ?? estimatedPromptTokens;
+        const totalTokens = completion.usage?.totalTokens ?? promptTokens + completionTokens;
         const latencyMs = Date.now() - started;
 
         recordTelemetrySpan({
@@ -212,7 +218,7 @@ export class ModelGateway {
           text: rawText,
           structured,
           usage: {
-            promptTokens: estimatedPromptTokens,
+            promptTokens,
             completionTokens,
             totalTokens,
           },
@@ -294,7 +300,7 @@ export class ModelGateway {
     provider: ModelProviderId,
     model: string,
     req: ModelGatewayRequest<T>
-  ): Promise<string> {
+  ): Promise<{ text: string; usage?: ModelGatewayResponse["usage"] }> {
     if (provider === 'gemini') {
       const apiKey = process.env.GEMINI_API_KEY;
       if (!apiKey || apiKey.includes('your-')) {
@@ -326,7 +332,8 @@ export class ModelGateway {
         .join('')
         .trim();
       if (!text) throw new Error('Gemini returned empty completion');
-      return text;
+      const usage = data?.usageMetadata;
+      return { text, usage: providerUsage(usage?.promptTokenCount, usage?.candidatesTokenCount, usage?.totalTokenCount) };
     }
 
     const nvidiaKey = process.env.NVIDIA_API_KEY;
@@ -347,7 +354,7 @@ export class ModelGateway {
           { role: 'system', content: req.systemPrompt },
           { role: 'user', content: req.userPrompt },
         ],
-        max_tokens: req.maxOutputTokens ?? 600,
+        ...nvidiaChatOptions(model, req.maxOutputTokens ?? 600, req.capability === 'general_reasoning' && !req.outputSchema),
         temperature: req.temperature ?? 0.2,
       }),
     }));
@@ -357,6 +364,7 @@ export class ModelGateway {
     const data = await res.json();
     const text = String(data?.choices?.[0]?.message?.content || '').trim();
     if (!text) throw new Error('NVIDIA returned empty completion');
-    return text;
+    const usage = data?.usage;
+    return { text, usage: providerUsage(usage?.prompt_tokens, usage?.completion_tokens, usage?.total_tokens) };
   }
 }

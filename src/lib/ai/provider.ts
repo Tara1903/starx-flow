@@ -1,4 +1,5 @@
 import { getGeminiModel, getGeminiModelCandidates } from './geminiModels';
+import { getNvidiaModel, nvidiaChatOptions } from './nvidiaModels';
 import {
   AI_ACCEPTABLE_USE_SYSTEM_RULE,
   AI_NSFW_POLICY_REFUSAL,
@@ -31,7 +32,6 @@ import { ActionRegistry, type SupportedActionName } from '../sxie/runtime/action
 import { computeContentHash } from '../sxie/knowledge/factExtractor';
 import { recordedAiRequest } from '../usage/aiTurnLifecycle';
 
-const DEFAULT_NVIDIA_MODEL = 'nvidia/nemotron-3.5-bolt-e4b';
 const NVIDIA_TIMEOUT_MS = 3500;
 const NVIDIA_COOLDOWN_MS = 5 * 60 * 1000;
 
@@ -118,12 +118,6 @@ function getGeminiApiKey(): string {
 
 function getNvidiaApiKey(): string {
   return process.env.NVIDIA_API_KEY || '';
-}
-
-function getNvidiaModel(): string {
-  return process.env.NVIDIA_MODEL && process.env.NVIDIA_MODEL !== 'deepseek-ai/deepseek-v4.1-flash'
-    ? process.env.NVIDIA_MODEL
-    : DEFAULT_NVIDIA_MODEL;
 }
 
 function hydrateToolArgs(
@@ -797,9 +791,9 @@ export class AIProvider {
             ...(enableTools && !input.imageUrl && filteredOpenAiDecls.length > 0
               ? { tools: filteredOpenAiDecls }
               : {}),
-            max_tokens: fleet
+            ...nvidiaChatOptions(model, fleet
               ? Math.min(500, generation?.maxTokens ?? 500)
-              : generation?.maxTokens ?? 800,
+              : generation?.maxTokens ?? 800),
             temperature: generation?.temperature ?? 0.4,
           }),
         }));

@@ -1,3 +1,4 @@
+import { getNvidiaModel, nvidiaChatOptions } from '@/lib/ai/nvidiaModels';
 import { getGeminiModel } from '../ai/geminiModels';
 import { GEMINI_SAFETY_SETTINGS, evaluateProhibitedSexualContent } from '../ai/contentSafety';
 import { z } from 'zod';
@@ -148,7 +149,7 @@ async function generateAiProspectBrief(params: {
   const nvidiaKey = process.env.NVIDIA_API_KEY;
   if (nvidiaKey && !nvidiaKey.includes('your-')) {
     try {
-      const model = process.env.NVIDIA_MODEL || 'nvidia/nemotron-3.5-bolt-e4b';
+      const model = getNvidiaModel();
       const response = await recordedAiRequest('nvidia', model, () => fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
         method: 'POST',
         headers: { Authorization: `Bearer ${nvidiaKey}`, 'Content-Type': 'application/json' },
@@ -170,7 +171,7 @@ async function generateAiProspectBrief(params: {
             },
           } },
           chat_template_kwargs: { enable_thinking: false },
-          max_tokens: 320, temperature: 0.2, stream: false,
+          ...nvidiaChatOptions(model, 320), temperature: 0.2,
         }),
       }));
       if (response.ok) {
