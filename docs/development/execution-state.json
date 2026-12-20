@@ -827,10 +827,36 @@
       },
       "qualityScore": null
     },
-    "externalBlocker": "NVIDIA model catalog 200 and selected model listed; generation timed out on final hosted receipts and two direct synthetic probes at 25.008 and 20.015 seconds. Current live generation remains externally unavailable. Owner gate disposition or provider recovery required.",
+    "externalBlocker": "Configured NVIDIA Bolt model route fails: two fresh direct 45-second no-header timeouts despite DNS/TCP/TLS completion. Fresh hosted NVIDIA HTTP 502 upstream request failed at 257 ms receipt interval. Same local API key returns model catalog 200 and Nemotron Lightning correct generation HTTP 200 in 733 ms. Gemma catalog model returns account-specific 404, Bolt documented staging alias 404. No rate-limit indication. Current configured Bolt gate remains open pending owner choice or provider recovery.",
     "finalReport": "docs/backend-final-completion/FINAL_BACKEND_ENGINEERING_REPORT.md",
     "matrix": "docs/backend-final-completion/BACKEND_ACCEPTANCE_MATRIX.md",
     "recovery": "docs/backend-final-completion/RECOVERY_AND_RESUME.md",
-    "additionalExpenditureINR": 0
+    "additionalExpenditureINR": 0,
+    "nvidiaTargetedDiagnostic": {
+      "date": "2026-12-20",
+      "configured": "nvidia/nemotron-3.5-bolt-e4b",
+      "hostedHttpStatus": 502,
+      "hostedElapsedReceiptMs": 257,
+      "directDeadlineMs": 45000,
+      "directElapsedMs": [
+        45091,
+        45072
+      ],
+      "alternativeLightning": {
+        "status": 200,
+        "elapsedMs": 733,
+        "returnedVerified": true
+      },
+      "alternativeGemma": {
+        "status": 404,
+        "elapsedMs": 122
+      },
+      "stagingAlias": {
+        "status": 404,
+        "elapsedMs": 147
+      },
+      "report": "docs/backend-final-completion/LIVE_AI_EVALUATION_REPORT.md",
+      "productionConfigurationChanged": false
+    }
   }
 }

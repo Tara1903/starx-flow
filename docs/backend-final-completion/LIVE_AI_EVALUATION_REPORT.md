@@ -19,3 +19,31 @@ Verified locally & via cross-provider failover (`3985 ms` failover; `1383 ms` FA
 ## Current Phase 1 evaluation
 
 Initial hosted simulation returned grounded deterministic fallback after both generation providers timed out. Direct Gemini default 503 and existing Flash-Lite 200 led to the preference correction at 23c4381. Final canonical candidate 0f08360 returns Gemini live_model, gemini-flash-lite-latest, correct $25, RAG one, tools zero, one credit debit. The total route latency was 10083 ms including unavailable NVIDIA attempt and database work. English and Spanish conflicted pricing returned sxie-conflict-guard with handoff, three retrieved chunks and zero tools, deliberately deterministic. Two actual scheduled Fleet jobs completed on live Gemini with one claim each; one matched the expected grounded $25. NVIDIA models listing proves catalog/auth availability only. Two bounded direct generation requests timed out, as did hosted NVIDIA attempts. NVIDIA live inference current status BLOCKED. No additional charges and the configured production environment uses TypeScript default.
+
+## Targeted NVIDIA inference diagnosis — 2026-12-20 08:20–08:24 UTC
+
+Production commit 0f083603137aced66bf0b91960ec54d353c3c557, READY dpl_DiJ96N3f9eUJN92oVaczot4jrg8d. No production configuration or application source changes. All provider generation probes used the existing authorized free-quota credentials, one synthetic prompt and at most 32 generated tokens per direct generation request.
+
+- Configured production model confirmed by actual provider attempt receipts: nvidia/nemotron-3.5-bolt-e4b. Local configuration resolves to the same model. POST https://integrate.api.nvidia.com/v1/chat/completions. Staff/customer AIProvider timeout 3500 ms, Fleet timeout 7000 ms, generic ModelGateway timeout 12000 ms. Five-minute AIProvider cooldown on certain network/timeout exceptions.
+- Authenticated GET https://integrate.api.nvidia.com/v1/models returned HTTP 200 in 295 ms, 33 listed models, configured Bolt, both tested alternatives present. Local credential valid for actual generation because Lightning returned a successful completion. Production credential remains protected and equality with local credential was not independently established.
+- Direct local requests used independent HTTPS connections, the same key, prompt "Reply with the word VERIFIED only.", max_tokens 32, temperature 0.1. Initial three probes explicitly requested nonstreaming JSON. A final configured-model probe omitted stream to match the application's request shape.
+
+| Model / probe | HTTP | Elapsed ms | Evidence |
+|---|---:|---:|---|
+| nvidia/nemotron-3.5-bolt-e4b | none | 45091 | DNS 91, TCP 144, TLS 185, sent 187 ms. No response headers or bytes by 45s deadline. |
+| google/gemma-3-4b-it | 404 | 122 | Sanitize provider error: Function '[REDACTED]' not found for account '[REDACTED]'. Catalog listing does not establish account execution access. |
+| nvidia/nemotron-3.5-lightning-30b-a3b | 200 | 603 | 32 generated tokens, finish length, no final content. |
+| stg/nvidia/nemotron-3.5-bolt-e4b | 404 | 147 | Provider text: 404 page not found. This alias is documented for standalone gateway calls but unavailable with the tested access. |
+| nvidia/nemotron-3.5-lightning-30b-a3b, reasoning_budget 4 | 200 | 733 | VERIFIED, finish stop, 26 prompt + 8 completion tokens. |
+| nvidia/nemotron-3.5-bolt-e4b, implicit stream | none | 45072 | DNS 195, TCP 274, TLS 328, sent 329 ms. No response headers/bytes. |
+
+The fresh normal hosted synthetic sandbox request returned HTTP 200 in 5729 ms using Gemini Flash-Lite fallback and grounded $25, no tools. Receipt 2b4d10b1-9aa9-4669-af2b-88037cc3d497 settled, overall uncertain, NVIDIA attempt 502 in 257 ms including receipt bookkeeping. The exact sanitized Vercel runtime warning at 08:22:59.070 UTC (request hr7qz-1797754974969-c8d11d4e1a71) was:
+    {"type":"about:blank","title":"Bad Gateway","status":502,"detail":"Upstream request failed."}
+
+Earlier same deployed source NVIDIA staff receipt 9f5418b5-153a-42a3-b60b-7343be6a1a07 had no HTTP status, 3779 ms receipt interval; Fleet receipt 61057637-d6a4-4e99-8837-90c7f01025a2 no HTTP status, 7232 ms interval. Earlier 25s/20s local deadlines also expired. The hosted 3500/7000 ms application limits alone do not explain the reproduced 45s direct failures.
+
+No HTTP 401, 402 or 429 or rate-limit/retry-after headers were observed on these probes. Exact remaining account credits and quota limits were not exposed by response headers. NVIDIA's own documentation lists 401 invalid key, 402 insufficient credits and 429 rate limiting. Existing authorized free use only.
+
+Conclusion: evidence isolates a failure at the configured Bolt model's upstream inference route. Local DNS, TCP and TLS succeeded, the provider catalog and Lightning execution are healthy under the same local key, and fresh hosted NVIDIA returned an explicit upstream 502. A provider-wide outage or broad invalid API key is contradicted by direct Lightning success. A model-specific upstream routing/access condition is demonstrated, but NVIDIA's internal incident cause and whether every account is affected cannot be established. The Gemma alternative was listed but inaccessible to the local account. Lightning is a directly verified candidate for a future controlled model-specific application test, including tool/capability regressions. It has not been exercised as a production model because the hosted API binds model choice to protected configuration. Gemini fallback remains verified. No acceptance exception, provider model switch or deployment was performed.
+
+Official references: [Bolt chat completion](https://docs.api.nvidia.com/nim/reference/nvidia-nemotron-3_5-bolt-e4b-infer), [Lightning completion and reasoning budget](https://docs.api.nvidia.com/nim/reference/nvidia-nemotron-3-5-lightning-30b-a3b-infer), [NVIDIA HTTP authentication and quota codes](https://docs.api.nvidia.com/nim/reference/stepfun-ai-step-5-preview-infer).
