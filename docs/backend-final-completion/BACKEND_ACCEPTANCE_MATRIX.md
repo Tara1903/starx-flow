@@ -128,3 +128,64 @@ Gate D checkout/provider-generated event, persistence, activation, quota and lif
 Owner explicitly approved temporary maximum **10 ms p95** for both staff/customer exact retrieval under existing benchmark conditions and retained 5 ms as a future optimization target. Latest paired experiment discouraging hash joins preserved exact response for 500 samples per path but p95 staff 9.611→14.318 ms, customer 9.903→15.360, legacy 9.850→15.242, so no planner change was adopted. Subsequent original-plan run staff p95 8.558 ms, customer 9.102 ms, legacy 9.819 ms with zero errors; staff p99 10.657, customer 10.957. Earlier exact correctness 9/9 preserved, SQL unchanged. Gate passes against the owner-approved temporary 10 ms limit. No further retrieval optimization in Phase 1.
 
 Gate C repeated genuine hosted scheduler, F release, G hosted acceptance remain pending authorized execution. Category 20 local genuine sandbox checkout and available lifecycle pass; category 22 exact retrieval meets authorized temporary target. Category denominators stay 23 and 12. No score until final hosted proof.
+
+## Final Phase 1 production decision — 2026-12-20, deployed 0f08360
+
+Current source and the canonical domain match 0f083603137aced66bf0b91960ec54d353c3c557. The following evidence-tier decisions supersede older closure claims.
+
+| Gate | Decision | Verified evidence |
+|---|---|---|
+| A Commercial integrity | PASS | Independent TCP shared-parent quota/pack/settlement and denial races, scoped provider attempts and conservative unknown outcome policy. Hosted paid-turn simulation debited one credit exactly, retained the originating workspace and settled its receipt. |
+| B Durable execution | PASS | TCP process-exit, lease fencing, approval recovery, rollback and duplicate prevention. Real outbox task completed once, and Fleet completed twice after Gemini recovery. |
+| C Scheduler reliability | PASS | Prior authenticated transport timeout repaired, real pg_cron completed 26 HTTP 200 requests with zero observed timeouts by 08:08:25 UTC, signed non-dry-run GitHub workflow 50598394995 returned HTTP 200. Due-work priority migration repaired the delayed outbox, and actual scheduled synthetic Fleet inference completed and settled. Later final-deployment cycles succeeded. |
+| D Billing | PASS | Six original signed Creem sandbox events verified using the actual handler with isolated SQL, exact invoice/account/subscription/entitlement/quota checks, lifecycle transitions and replay. Time-dependent and unavailable catalog cases remain synthetic. |
+| E Integrated engineering | PASS | Final automated CI all 34 node commands plus lockfile install, secrets, lint, security, integrity, build, both SEO tests. 97 migration compatibility replay; preceding 96 real TCP migration replay and current priority regression. Prior actual local browser primary/scope and final hosted browser six modules. Exact 9/9 retrieval and owner-approved temporary 10 ms p95 verified. |
+| F Production release | PASS | 10 additive forward migrations, 57 ledger entries, no historical replay. Final run 50599445650 passed staged hosted candidate, automatic promotion, canonical smoke and exact SHA identity verification. |
+| G Hosted verification | BLOCKED | Current live Gemini grounding, synthetic task/CRM/export, scheduler, scoped retrieval, billing receipts and tenant restrictions passed. NVIDIA catalog works but actual generation timed out in hosted execution and two bounded direct probes. Provider recovery requires external evidence. |
+
+| Original # | Current status | Evidence tier and result |
+|---|---|---|
+| 1 | PASS | Final integrated CI source/build integrity 10/10 and hosted relevant API contracts. |
+| 2 | PASS | Real synthetic authenticated hosted browser/API, anonymous/admin/foreign workspace denial, security 40/40. |
+| 3 | PASS | Independent TCP shared-parent and tenant isolation, actual foreign workspace denial and service-only hosted grants. |
+| 4 | PASS | Production Node 24 PQC runtime and signed GitHub execution, durable dispatch and completion. |
+| 5 | PASS | Local CRM regressions and actual hosted synthetic creation/qualification/opt-out. |
+| 6 | PASS | Current customer-path and orchestrator CI fixtures, authenticated hosted Inbox and scoped read. |
+| 7 | PARTIAL | Local atomic booking/cancellation passed, prior real Google and Microsoft calendar round trips retained. Fresh external provider booking round trip on final commit was not executed. |
+| 8 | PASS | Current workspace analytics CI, actual hosted task create/complete and order/analytics reads. |
+| 9 | PASS | Current bundled receipt and knowledge publication/ingestion regressions; earlier synthetic dashboard upload and hosted retrieval/embedding on this continuation. |
+| 10 | PASS | Actual hosted EN and ES conflict guard with handoff, no quoted $42/$45 or tools. |
+| 11 | PASS | Exact TCP retrieval correctness 9/9 and hosted grounded retrieval. |
+| 12 | PASS | Product intelligence fixture and hosted knowledge-gaps/overview HTTP 200. |
+| 13 | PASS | Preserved deterministic cognition, decision and memory tests, all five deterministic engine outputs delivered in actual hosted compute. |
+| 14 | PASS | Fleet local fences and admission plus real successful scheduled synthetic Gemini execution twice, one durable attempt per job, zero tool actions. |
+| 15 | PASS | Current production Gemini Flash-Lite returned actual model response, grounded $25, one RAG source, one credit debit. Embeddings response received. |
+| 16 | BLOCKED | NVIDIA catalog HTTP 200 and configured model listed. Hosted generation attempts uncertain after timeout. Direct configured generation probes timed out at 25 and 20 seconds. Prior successful NVIDIA tests are historical. |
+| 17 | PASS | TCP approvals, recovery and fencing with durable outbox task completed once in production. Hosted review ledger readable. |
+| 18 | PASS | Actual pg_cron and GitHub dispatch completion, duplicate enqueue, one task, two successful Fleet jobs and bounded repeated cycles. |
+| 19 | PARTIAL | Current customer integration health and admin denial verified, existing Meta restrictions unchanged. Prior Resend live delivery evidence retained; a new external send/receive cycle was outside the targeted continuation. |
+| 20 | PASS | Genuine Creem sandbox six-event lifecycle and exact SQL reconciliation. Actual hosted trial credit receipt/settlement passed. Real-money settlement remains separate. |
+| 21 | PASS | 96 real TCP and final 97 compatibility migrations passed; 10 reviewed additive hosted versions applied with independent ledger/grant checks. |
+| 22 | PASS | Temporary 10 ms p95 accepted, staff 8.558/customer 9.102, exact correctness retained; export regression and actual hosted privacy export passed. Earlier erasure evidence retained. |
+| 23 | PASS | Native Windows/Linux 317/317 earlier this continuation, no native source changes. TypeScript default. Final CI build and automatic canonical promotion verified. |
+
+Current 23-category count: 20 PASS, 2 PARTIAL, 1 BLOCKED. This count is evidence coverage, not a quality score. The seven mandatory Phase 1 gates are six PASS and G BLOCKED because current NVIDIA inference remains externally unavailable. No defensible 9.7/10 acceptance score is asserted.
+
+### Original twelve public-launch gates
+
+| Original gate | Current decision | Basis |
+|---|---|---|
+| Public site and basic liveness | PASS | Exact final canonical identity, HTTP 200 public/health checks. |
+| Clean web build and configured static checks | PASS | Final GitHub workflow and Vercel build both succeeded. |
+| Working CI and reproducible SHA-linked deploy | PASS | Main/deployment SHA match and automatic promotion confirmed. |
+| Complete signed-in tenant journey | PARTIAL | Actual authenticated browser/API, CRM/tasks, retrieval, Fleet, export. Full new provider-dependent end-to-end journey and actual current approval review outcomes not fully exercised in hosted browser. |
+| Tenant, identity and secret isolation | PARTIAL | Current local/TCP and hosted cross-tenant/private endpoint verification. Complete hosted active-session revocation and historical-key checks remain separate. |
+| Durable primary booking and verified settlement | BLOCKED | Booking fixtures and genuine SaaS sandbox lifecycle verified. Real merchant deposits/settlement require external authorization. |
+| At least one approved live operational channel | PARTIAL | Earlier provider delivery and signed fixtures retained; no fresh complete external send/receive cycle in final candidate. |
+| Supported AI and job reliability | BLOCKED | Real scheduler and Gemini recovered, NVIDIA generation currently unavailable. |
+| Migration reproducibility and recovery | PARTIAL | 97 compatibility/96 TCP and ten actual forward migrations succeeded. Owner waived additional backup/staging and latest full restoration was not performed. |
+| Dependency and security baseline | PASS | Final clean CI locked dependencies, secrets, lint and security 40/40, actual authorization checks. |
+| Supported mobile releases and secure sessions | BLOCKED | Physical Android and iOS verification remain external to the current web backend phase. |
+| Operational response, accessibility and scale | PARTIAL | 474 UI audit, browser checks and bounded hosted timings, limited live reliability sample. Full capacity and incident-response signoff remain open. |
+
+Four of twelve pass at the original evidence tier. Partial and blocked gates receive zero credit toward full launch acceptance. Public launch is a separate owner decision.

@@ -42,3 +42,11 @@
 ## Updated risk decisions
 
 Genuine sandbox checkout and verified lifecycle receipts resolved, canceled subscription access defect repaired and tested. Remaining sandbox lifecycle operations requiring elapsed time or unavailable catalog are explicitly separate from synthetic tests. Owner approved temporary 10 ms p95 staff/customer, met in latest exact run. The 5 ms target stays future optimization; no further Phase 1 retrieval experiments. Hosted scheduler and release execution still outstanding; verified read-only preflight complete.
+
+## Final active risks — 2026-12-20
+
+- NVIDIA external inference unavailable. Catalog responds, but repeated hosted and direct generation times exceeded bounded deadlines. Gemini fallback is confirmed live. Uncertain NVIDIA attempts retain durable receipts and settle conservatively. No blind replay.
+- Hosted scheduler tail reached about 25s server work and signed client ~26s. All sampled correlated requests completed, but continued production observation matters as tenant/work volume changes.
+- Current hosted deterministic compute p50 801 ms/p95 1069 ms on 25 requests, slower than preceding candidate's 701/759. Bounded observations; provider path significantly slower if NVIDIA times out.
+- Unattributed legacy execution logs lack durable workspace IDs and cannot be exported safely through a workspace. Scoped workflow-linked exports now pass. Existing source data preserved.
+- Historical Google/Outlook/Resend provider round trips retained, separate ongoing Meta approval, physical mobile/iOS and real settlement gates. Additional backup/staging waived by owner. No aggregate 9.7 rating while provider acceptance remains blocked.

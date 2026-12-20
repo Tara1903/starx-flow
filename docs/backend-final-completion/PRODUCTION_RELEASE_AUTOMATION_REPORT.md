@@ -17,3 +17,7 @@ Provision these three GitHub Actions secrets in `Tara1903/starx-flow`:
 - `VERCEL_TOKEN`: Vercel Personal Access Token with deploy access to `tarasinghsikh1903-9152s-projects/starx-flow`
 - `VERCEL_ORG_ID`: `team_fHvXnsz2z7mxWNY8RqCIGf1u`
 - `VERCEL_PROJECT_ID`: `prj_NmWOgLefyhigRXGQfGR2wO3fJwS1`
+
+## Current automated release closure
+
+The owner replaced the inaccessible Vercel team token privately. The approved release architecture uses a Vercel-hosted production build with skip-domain and protected variables, after full GitHub CI. Explicit project/team lookup, environment-token authentication, READY candidate and exact Git SHA validation, public/private candidate smoke, current-main guard, automatic promote and canonical smoke are verified. Runs 50597084616, 50598561755 and final 50599445650 succeeded after the CLI authentication and curl argument corrections. Final production SHA 0f083603137aced66bf0b91960ec54d353c3c557, Vercel dpl_DiJ96N3f9eUJN92oVaczot4jrg8d. The token-related owner action is complete. No manual promotion was required.

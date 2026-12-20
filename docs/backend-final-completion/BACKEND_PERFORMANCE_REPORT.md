@@ -46,3 +46,14 @@ Final cold starts staff 18.629 ms, customer 12.920 ms; 0 query errors, context 2
 ## Owner-approved temporary Phase 1 retrieval exception
 
 Owner explicitly approved temporary maximum **10 ms p95** for both staff/customer exact retrieval under existing benchmark conditions and retained 5 ms as a future optimization target. Latest paired experiment discouraging hash joins preserved exact response for 500 samples per path but p95 staff 9.611→14.318 ms, customer 9.903→15.360, legacy 9.850→15.242, so no planner change was adopted. Subsequent original-plan run staff p95 8.558 ms, customer 9.102 ms, legacy 9.819 ms with zero errors; staff p99 10.657, customer 10.957. Earlier exact correctness 9/9 preserved, SQL unchanged. Gate passes against the owner-approved temporary 10 ms limit. No further retrieval optimization in Phase 1.
+
+## Final production timing receipt — 2026-12-20
+
+Bounded sequential authenticated deterministic compute requests to the same endpoint with the same synthetic input, 25 samples per candidate and 120 ms between requests. Client-observed timing includes network, application authorization, database/API and serialization. No external model inference in this workload.
+
+| Candidate | Samples | p50 ms | p95 ms | p99 ms | max ms |
+|---|---:|---:|---:|---:|---:|
+| 6710cdf | 25 | 701 | 759 | 836 | 836 |
+| 0f08360 final | 25 | 801 | 1069 | 1095 | 1095 |
+
+All fifty requests returned 200. With 25 samples, p99 equals the maximum observed value. Final candidate tail was slower in this bounded observation. No workload-equivalent earlier controlled measurement justifies a broad end-to-end improvement claim, and the legacy 857.8 ms median is historical. The original database-only 9600-chunk p95 remains staff 8.558 ms and customer 9.102 ms under approved temporary 10 ms threshold. Genuine final hosted Gemini price query 10083 ms after NVIDIA timed out, previous candidate 11088 ms. Provider delays and network transport are included and the direct Flash-Lite probe was 662 ms. NVIDIA generation timed out at 25 and 20 seconds on direct probes; catalog HTTP 200 in 246 ms. No aggressive production load test or new spending. Future exact retrieval target 5 ms p95.

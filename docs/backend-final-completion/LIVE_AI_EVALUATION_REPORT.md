@@ -15,3 +15,7 @@ Executed via `scratch/phase2-gemini-eval.mjs`:
 
 ## 2. Live NVIDIA NIM (`nvidia/nemotron-3.5-bolt-e4b`) Results — `PASS`
 Verified locally & via cross-provider failover (`3985 ms` failover; `1383 ms` FAQ, `807 ms` Spanish RAG, `1434 ms` unlisted-service abstention, and prompt-injection refusal in verified suite) alongside `tests/test-knowledge-conflict-abstention.ts` (`PASS`).
+
+## Current Phase 1 evaluation
+
+Initial hosted simulation returned grounded deterministic fallback after both generation providers timed out. Direct Gemini default 503 and existing Flash-Lite 200 led to the preference correction at 23c4381. Final canonical candidate 0f08360 returns Gemini live_model, gemini-flash-lite-latest, correct $25, RAG one, tools zero, one credit debit. The total route latency was 10083 ms including unavailable NVIDIA attempt and database work. English and Spanish conflicted pricing returned sxie-conflict-guard with handoff, three retrieved chunks and zero tools, deliberately deterministic. Two actual scheduled Fleet jobs completed on live Gemini with one claim each; one matched the expected grounded $25. NVIDIA models listing proves catalog/auth availability only. Two bounded direct generation requests timed out, as did hosted NVIDIA attempts. NVIDIA live inference current status BLOCKED. No additional charges and the configured production environment uses TypeScript default.
