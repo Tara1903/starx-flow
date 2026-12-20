@@ -1,5 +1,5 @@
-export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
-export const RESILIENT_GEMINI_FALLBACK_MODEL = 'gemini-flash-lite-latest';
+export const DEFAULT_GEMINI_MODEL = 'gemini-flash-lite-latest';
+export const RESILIENT_GEMINI_FALLBACK_MODEL = 'gemini-3.8-flash';
 export const GEMINI_EMBEDDING_MODEL = 'gemini-embedding-001';
 
 export function getGeminiModel(): string {
