@@ -26,11 +26,8 @@ import {
   invalidateConfigCache,
   invalidateFlagCache,
 } from '../src/lib/command/configResolver';
-import {
-  COMMAND_ACTION_CONTRACTS,
-  enforceActionContract,
-  getActionContract,
-} from '../src/lib/command/actionContracts';
+import { COMMAND_ACTION_CONTRACTS, getActionContract } from '../src/lib/command/actionContracts';
+import { enforceActionContract } from '../src/lib/command/enforceActionContract';
 
 let passed = 0;
 
