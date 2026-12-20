@@ -764,7 +764,7 @@
     "recoveryReport": "docs/backend-final-completion/CONTINUATION_HANDOVER_REPORT.md"
   },
   "backendFinalRemediationCheckpoint": {
-    "state": "HOSTED_MIGRATIONS_APPLIED_CI_PASS_VERCEL_TOKEN_BLOCKED",
+    "state": "HOSTED_MIGRATIONS_APPLIED_TOKEN_RECOVERED_STAGED_CANDIDATE_RETRY",
     "baseCommit": "6cc6192dec272a5acf748c23b7247959436a0f5b",
     "remoteMain": "f1a1fe2b71bc81616198fe9218e71d0a5710ba22",
     "productionCommit": "c1305f5e9ddcbe86b2be6c4810c36476dd63b0f2",
@@ -773,7 +773,7 @@
     "fleet": "LOCAL_CANDIDATE: shared admission receipt linked to job attempt and settled transactionally on completion/approval/crash quarantine; real TCP replay passed; hosted proof open",
     "scheduler": "Hosted migration installed; zero acceptance from old deployment; new deployed route required for repeated hosted synthetic job and dispatch receipts",
     "billing": "PASS: six genuine sandbox receipts verified and acknowledged; one invoice, activation, exact quota, upgrade, downgrade, cancellation and paid inactive entitlement fix; other unavailable time/catalog lifecycle synthetic",
-    "release": "BLOCKED: workflow 50594146873 mandatory checks passed; Vercel stored GitHub token returns User not found (404); existing project/team ID verified; owner token replacement or alternate release authorization requested",
+    "release": "Vercel token owner replacement verified. Attempt 2 built READY dpl_9LSGJXo4oodwjtEC3eDN1YTYgyfu at f1a1fe2; prepromotion curl option forwarding failure corrected in ade3e49. Corrected workflow must promote exact verified candidate; hosted checks pending.",
     "typescriptDefault": true,
     "categoryDenominator": 23,
     "localForwardMigration": "20261219090000_bundled_provider_receipts",
@@ -784,7 +784,7 @@
     "directAI": "LOCAL_CANDIDATE: direct staff AI, search, embeddings, CRM, Fleet, customer and restricted voice flows governed; no new charging policy",
     "latestLocalSource": "96221bf",
     "retrieval": "OWNER APPROVED TEMPORARY 10 ms p95 staff/customer; exact 500-sample 8.558/9.102 ms pass, future 5 ms target",
-    "latestLocalCi": "f1a1fe2",
+    "latestLocalCi": "ade3e49",
     "hostedMigrationCount": 56,
     "hostedLatestMigration": "20261219090000"
   }
