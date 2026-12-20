@@ -114,15 +114,15 @@ export async function GET(req: NextRequest) {
         (async () => {
           const { data, error } = await supabaseAdmin
             .from('website_content_entries')
-            .select('id, page_key, schema_key, status')
-            .or(`page_key.ilike.%${safeQ}%,schema_key.ilike.%${safeQ}%`)
+            .select('id, route_path, slot_key, status')
+            .or(`route_path.ilike.%${safeQ}%,slot_key.ilike.%${safeQ}%`)
             .limit(5);
           if (!error) {
             for (const row of data || []) {
               results.push({
                 type: 'website',
                 id: row.id,
-                title: `${row.page_key} (${row.schema_key})`,
+                title: `${row.route_path} (${row.slot_key})`,
                 subtitle: row.status,
                 href: `/command/website?entry=${row.id}`,
               });

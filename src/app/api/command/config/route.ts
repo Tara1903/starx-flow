@@ -9,6 +9,7 @@ import {
   invalidateFlagCache,
   type ConfigLifecycleStage,
 } from '@/lib/command/configResolver';
+import { enforceActionContract } from '@/lib/command/actionContracts';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VALID_SCOPES = new Set(['global', 'environment', 'region', 'plan', 'workspace']);
@@ -187,7 +188,10 @@ export async function POST(req: NextRequest) {
   if (action === 'transition_stage') {
     const targetStage = typeof body?.targetStage === 'string' ? (body.targetStage.trim() as ConfigLifecycleStage) : null;
     const needsStepUp = targetStage === 'active' || targetStage === 'rolled_back' || targetStage === 'approved';
-    const auth = await verifyCommandPermission(req, 'config.configure', needsStepUp ? { stepUpScope: 'config.configure' } : undefined);
+    const auth = await enforceActionContract(req, 'config.entry.transition', {
+      requireStepUp: needsStepUp,
+      stepUpScopeOverride: 'config.configure',
+    });
     if (!auth.ok) return auth.res;
     const { actor } = auth;
 

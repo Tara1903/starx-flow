@@ -144,7 +144,12 @@ export async function loadOrganizationEntitlements(
 
   const { billingOrgId, isArchived } = await resolveBillingOrganizationId(organizationId, options);
 
-  const [{ data: sub, error: subError }, { data: addons, error: addonError }, { data: overrides, error: overrideError }] = await Promise.all([
+  const [
+    { data: sub, error: subError },
+    { data: addons, error: addonError },
+    { data: overrides, error: overrideError },
+    internalEntRes,
+  ] = await Promise.all([
     supabaseAdmin
       .from('subscriptions')
       .select('plan_id, selected_platform, status, trial_ends_at, grace_period_ends_at, current_period_end, is_reviewer_exempt')
@@ -162,10 +167,26 @@ export async function loadOrganizationEntitlements(
       .select('resource, override_value, expires_at, revoked_at')
       .eq('organization_id', billingOrgId)
       .is('revoked_at', null),
+    supabaseAdmin
+      .from('internal_business_entitlements')
+      .select('plan_equivalent, is_non_revenue, status, track_internal_usage')
+      .eq('organization_id', billingOrgId)
+      .eq('status', 'active')
+      .eq('is_non_revenue', true)
+      .maybeSingle(),
   ]);
   if (options?.requireConfirmedRead && (subError || addonError || overrideError)) {
     throw new Error('Workspace entitlement could not be verified.');
   }
+
+  // Missing table (42P01 / PGRST205) during pre-migration rolling deploy safely falls through to standard subscription.
+  const activeInternalPolicy =
+    !internalEntRes.error &&
+    internalEntRes.data &&
+    internalEntRes.data.is_non_revenue === true &&
+    internalEntRes.data.status === 'active'
+      ? internalEntRes.data
+      : null;
 
   const overrideMap: Record<string, number> = {};
   const now = new Date();
@@ -178,12 +199,12 @@ export async function loadOrganizationEntitlements(
 
   const effective = resolveEffectiveEntitlements({
     organizationId,
-    planId: sub?.plan_id ?? 'trial',
-    selectedPlatform: sub?.selected_platform ?? null,
-    status: isArchived ? 'read_only' : (sub?.status ?? 'trialing'),
-    trialEndsAt: sub?.trial_ends_at ?? null,
-    gracePeriodEndsAt: sub?.grace_period_ends_at ?? null,
-    currentPeriodEnd: sub?.current_period_end ?? null,
+    planId: activeInternalPolicy ? activeInternalPolicy.plan_equivalent : (sub?.plan_id ?? 'trial'),
+    selectedPlatform: activeInternalPolicy ? null : (sub?.selected_platform ?? null),
+    status: isArchived ? 'read_only' : (activeInternalPolicy ? 'active' : (sub?.status ?? 'trialing')),
+    trialEndsAt: activeInternalPolicy ? null : (sub?.trial_ends_at ?? null),
+    gracePeriodEndsAt: activeInternalPolicy ? null : (sub?.grace_period_ends_at ?? null),
+    currentPeriodEnd: activeInternalPolicy ? null : (sub?.current_period_end ?? null),
     isReviewerExempt: Boolean(sub?.is_reviewer_exempt),
     addons: (addons || []).map((a: any) => ({
       addonId: a.addon_id,

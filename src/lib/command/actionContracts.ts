@@ -8,8 +8,10 @@
  * across all callers without prematurely implementing future phases.
  */
 
+import type { NextRequest, NextResponse } from 'next/server';
 import type { CommandPermissionKey } from './permissions';
 import type { ExecutiveActionClass } from './executive';
+import { commandError, verifyCommandPermission, type CommandActor } from './auth';
 
 export interface PlatformActionContract {
   id: string;
@@ -160,4 +162,56 @@ export const COMMAND_ACTION_CONTRACTS: readonly PlatformActionContract[] = [
 
 export function getActionContract(id: string): PlatformActionContract | undefined {
   return COMMAND_ACTION_CONTRACTS.find((c) => c.id === id);
+}
+
+/**
+ * Runtime authorization gate backed by the shared Action Contract Registry.
+ * Unconditionally blocks Class D prohibited actions, derives requiredPermission,
+ * and enforces step-up verification whenever approvalPolicy === 'step_up'.
+ */
+export async function enforceActionContract(
+  req: NextRequest,
+  contractId: string,
+  options?: { auditDenied?: boolean; requireStepUp?: boolean; stepUpScopeOverride?: string }
+): Promise<
+  | { ok: true; actor: CommandActor; contract: PlatformActionContract }
+  | { ok: false; res: NextResponse }
+> {
+  const contract = getActionContract(contractId);
+  if (!contract) {
+    return {
+      ok: false,
+      res: commandError(
+        403,
+        'UNKNOWN_ACTION_CONTRACT',
+        `Action contract "${contractId}" is not registered.`,
+        req.headers.get('x-correlation-id') || 'unknown'
+      ),
+    };
+  }
+
+  if (contract.riskClass === 'class_d_prohibited' || contract.approvalPolicy === 'prohibited') {
+    return {
+      ok: false,
+      res: commandError(
+        403,
+        'PROHIBITED_ACTION_CONTRACT',
+        `Action "${contract.id}" is strictly prohibited by platform safety policy.`,
+        req.headers.get('x-correlation-id') || 'unknown'
+      ),
+    };
+  }
+
+  const requireStepUp = options?.requireStepUp ?? contract.approvalPolicy === 'step_up';
+  const auth = await verifyCommandPermission(
+    req,
+    contract.requiredPermission,
+    {
+      auditDenied: options?.auditDenied,
+      requireStepUp,
+      stepUpScope: requireStepUp ? options?.stepUpScopeOverride ?? contract.id : undefined,
+    }
+  );
+  if (!auth.ok) return auth;
+  return { ok: true, actor: auth.actor, contract };
 }

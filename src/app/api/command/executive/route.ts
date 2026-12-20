@@ -12,6 +12,8 @@ import {
 import { ModelGateway } from '@/lib/sxie/gateway/modelGateway';
 import { getLightweightPqcReadiness } from '@/lib/crypto/pqcAgility';
 import { resolveActivePrompt } from '@/lib/command/promptRegistry';
+import { resolveFeatureFlag } from '@/lib/command/configResolver';
+import { enforceActionContract } from '@/lib/command/actionContracts';
 
 async function buildLiveEpistemicSnapshot(): Promise<EpistemicBrief> {
   const [orgsRes, subsRes, incidentsRes, auditRes, leadsRes] = await Promise.all([
@@ -91,12 +93,8 @@ export async function GET(req: NextRequest) {
   if (!auth.ok) return auth.res;
   const { actor } = auth;
 
-  const [pauseRes, reportsRes, brief] = await Promise.all([
-    supabaseAdmin
-      .from('feature_flags')
-      .select('enabled')
-      .eq('flag_key', 'executive.autonomy_paused')
-      .maybeSingle(),
+  const [autonomyPausedFlag, reportsRes, brief] = await Promise.all([
+    resolveFeatureFlag('executive.autonomy_paused', false),
     supabaseAdmin
       .from('executive_reports')
       .select('id, report_type, title, epistemic_json, generation_mode, created_at')
@@ -107,7 +105,8 @@ export async function GET(req: NextRequest) {
 
   return commandOk(
     {
-      autonomyPaused: Boolean(pauseRes.data?.enabled),
+      autonomyPaused: autonomyPausedFlag.enabled,
+      autonomyPausedSource: autonomyPausedFlag.source,
       reportTypes: EXECUTIVE_REPORT_TYPES,
       reports: reportsRes.error ? [] : reportsRes.data || [],
       reportsUnavailable: Boolean(reportsRes.error),
@@ -123,7 +122,10 @@ export async function POST(req: NextRequest) {
   const action = typeof body?.action === 'string' ? body.action.trim() : 'ask';
 
   if (action === 'approve_proposal') {
-    const auth = await verifyCommandPermission(req, 'executive.approve', { stepUpScope: 'executive.approve' });
+    const auth = await enforceActionContract(req, 'executive.proposal.approve', {
+      requireStepUp: true,
+      stepUpScopeOverride: 'executive.approve',
+    });
     if (!auth.ok) return auth.res;
     const { actor } = auth;
 
@@ -279,11 +281,7 @@ export async function POST(req: NextRequest) {
     return commandError(400, 'PROMPT_REQUIRED', 'Enter a question for StarX Executive Intelligence.', actor.correlationId);
   }
 
-  const pauseCheck = await supabaseAdmin
-    .from('feature_flags')
-    .select('enabled')
-    .eq('flag_key', 'executive.autonomy_paused')
-    .maybeSingle();
+  const pauseCheck = await resolveFeatureFlag('executive.autonomy_paused', false);
 
   const intentClass = classifyExecutiveIntent(prompt);
   if (intentClass === 'class_d_prohibited') {
@@ -305,7 +303,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  if (pauseCheck.data?.enabled && intentClass !== 'class_a_read') {
+  if (pauseCheck.enabled && intentClass !== 'class_a_read') {
     return commandError(423, 'EXECUTIVE_AUTONOMY_PAUSED', 'Global emergency pause is active. Only read-only Class A briefings are allowed.', actor.correlationId);
   }
 

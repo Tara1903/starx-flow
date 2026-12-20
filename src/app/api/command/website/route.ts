@@ -5,6 +5,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { commandError, commandOk, verifyCommandPermission } from '@/lib/command/auth';
 import { recordCommandAudit } from '@/lib/command/audit';
 import { executeDueWebsitePublications, isCmsPayloadSafe } from '@/lib/command/cmsResolver';
+import { enforceActionContract } from '@/lib/command/actionContracts';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VALID_SLOT_TYPES = new Set(['text', 'cta', 'seo_meta', 'faq_item', 'announcement', 'legal_notice']);
@@ -132,7 +133,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (action === 'publish' || action === 'restore_version') {
-    const auth = await verifyCommandPermission(req, 'website.publish', { stepUpScope: 'website.publish' });
+    const auth = await enforceActionContract(req, 'website.slot.publish', { stepUpScopeOverride: 'website.publish' });
     if (!auth.ok) return auth.res;
     const { actor } = auth;
 
@@ -210,7 +211,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (action === 'schedule_publish') {
-    const auth = await verifyCommandPermission(req, 'website.publish', { stepUpScope: 'website.publish' });
+    const auth = await enforceActionContract(req, 'website.slot.publish', { stepUpScopeOverride: 'website.publish' });
     if (!auth.ok) return auth.res;
     const { actor } = auth;
 

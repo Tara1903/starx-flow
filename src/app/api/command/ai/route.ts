@@ -6,6 +6,7 @@ import { CONFIGURED_PROVIDER_MODELS, ModelGateway, type ModelProviderId } from '
 import { DEFAULT_NVIDIA_MODEL, INACTIVE_NVIDIA_MODEL, NVIDIA_LIGHTNING_CAPABILITIES } from '@/lib/ai/nvidiaModels';
 import { getGeminiModel } from '@/lib/ai/geminiModels';
 import { resolveActivePrompt } from '@/lib/command/promptRegistry';
+import { resolvePlatformConfig } from '@/lib/command/configResolver';
 
 export async function GET(req: NextRequest) {
   const auth = await verifyCommandPermission(req, 'ai.read', { auditDenied: false });
@@ -69,9 +70,13 @@ export async function POST(req: NextRequest) {
     correlationId: actor.correlationId,
   });
 
-  const resolvedDiagPrompt = await resolveActivePrompt('ai.diagnostics.eval', {
-    environment: process.env.VERCEL_ENV || process.env.NODE_ENV || 'local',
-  });
+  const [resolvedDiagPrompt, resolvedMaxTokens] = await Promise.all([
+    resolveActivePrompt('ai.diagnostics.eval', {
+      environment: process.env.VERCEL_ENV || process.env.NODE_ENV || 'local',
+    }),
+    resolvePlatformConfig<number>('ai.diagnostics.max_output_tokens', 256),
+  ]);
+  const maxOutputTokens = Math.min(512, Math.max(64, Number(resolvedMaxTokens.value) || 256));
 
   if (streamMode) {
     const encoder = new TextEncoder();
@@ -84,7 +89,7 @@ export async function POST(req: NextRequest) {
             capability: 'streaming',
             systemPrompt: resolvedDiagPrompt.text,
             userPrompt: prompt,
-            maxOutputTokens: 256,
+            maxOutputTokens,
             temperature: 0.2,
             preferredProvider,
             signal: req.signal,

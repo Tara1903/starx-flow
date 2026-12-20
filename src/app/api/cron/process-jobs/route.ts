@@ -28,6 +28,7 @@ import { SECURITY_RATE_LIMITS, sharedRateLimiter } from '@/lib/entitlements/rate
 import { drainKnowledgePublications } from '@/lib/sxie/knowledge/publicationWorker';
 import { drainSxieBackgroundWork } from '@/lib/sxie/events/sxieWorker';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
+import { executeDueWebsitePublications } from '@/lib/command/cmsResolver';
 
 function verifyCronSecret(request: Request): { authorized: boolean; reason?: string } {
   const cronSecret = process.env.CRON_SECRET;
@@ -381,6 +382,9 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
         return data as number;
       }),
       isSupabaseAdminConfigured ? measure('key-maintenance', runKeyAndLogMaintenance).catch(() => null) : Promise.resolve(null),
+      isSupabaseAdminConfigured
+        ? measure('cms-publications', executeDueWebsitePublications).catch(() => ({ publishedCount: 0, expiredCount: 0, failedCount: 0, skipped: true }))
+        : Promise.resolve({ publishedCount: 0, expiredCount: 0, failedCount: 0, skipped: true }),
     ] as const);
     // Await all launched workers even if one fails. Returning immediately from
     // Promise.all would leave other claimed work running after acknowledgement.
@@ -394,16 +398,17 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
     const knowledgeProjection = value(results[3]);
     const sxieBackground = value(results[4]);
     const aiReconciliation = value(results[5]);
+    const cmsPublications = results[7]?.status === 'fulfilled' ? results[7].value : { publishedCount: 0, expiredCount: 0, failedCount: 0, skipped: true };
     if (retention.error || typeof retention.data !== 'number') {
       console.error('[Cron] Intake retention cleanup failed.', retention.error?.code);
       await acknowledge(false, summary);
-      return NextResponse.json({ ...summary, catalogSync, knowledgeProjection, sxieBackground, success: false, intakeRetention: 'failed' }, { status: 503 });
+      return NextResponse.json({ ...summary, catalogSync, knowledgeProjection, sxieBackground, cmsPublications, success: false, intakeRetention: 'failed' }, { status: 503 });
     }
     const success = summary.success && (!isSupabaseAdminConfigured || knowledgeProjection.available) && catalogSync.failed === 0 && sxieBackground.eventsFailed === 0;
     if (!await acknowledge(success, summary)) {
       return NextResponse.json({ ...summary, dispatchId, success: false, error: 'Scheduler completion acknowledgement unavailable' }, { status: 503 });
     }
-    return NextResponse.json({ ...summary, success, dispatchId, catalogSync, knowledgeProjection, sxieBackground, aiReconciliation, intakeSubmissionsPurged: retention.data }, { status: success ? 200 : 503 });
+    return NextResponse.json({ ...summary, success, dispatchId, catalogSync, knowledgeProjection, sxieBackground, aiReconciliation, cmsPublications, intakeSubmissionsPurged: retention.data }, { status: success ? 200 : 503 });
   } catch {
     await acknowledge(false);
     return NextResponse.json(
