@@ -50,3 +50,7 @@ Genuine sandbox checkout and verified lifecycle receipts resolved, canceled subs
 - Current hosted deterministic compute p50 801 ms/p95 1069 ms on 25 requests, slower than preceding candidate's 701/759. Bounded observations; provider path significantly slower if NVIDIA times out.
 - Unattributed legacy execution logs lack durable workspace IDs and cannot be exported safely through a workspace. Scoped workflow-linked exports now pass. Existing source data preserved.
 - Historical Google/Outlook/Resend provider round trips retained, separate ongoing Meta approval, physical mobile/iOS and real settlement gates. Additional backup/staging waived by owner. No aggregate 9.7 rating while provider acceptance remains blocked.
+
+## Targeted NVIDIA model risk resolved
+
+Bolt remains inactive due to the demonstrated upstream failure. Lightning now verified in hosted application, direct SSE and structured capability, native tool lookup and actual scheduled Fleet with provider-reported usage. Existing fallback and commercial constraints retained. Replacement production key valid as shown by actual HTTP 200. Previous current NVIDIA availability risk is resolved for the selected model. Historical public launch dependencies, retrieval future 5 ms budget and bounded scheduler/capacity limitations remain accurately classified.

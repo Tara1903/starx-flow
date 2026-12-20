@@ -51,9 +51,9 @@ Official references: [Bolt chat completion](https://docs.api.nvidia.com/nim/refe
 ## Owner-approved Lightning migration checkpoint — 2026-12-20
 
 Owner approved nvidia/nemotron-3.5-lightning-30b-a3b and replaced the deleted NVIDIA credential locally and in Vercel. Local replacement key was verified using bounded genuine provider requests without displaying it. New source f7a52a1ac5782ab4154f3b3424ea4cedf8baf822: shared default model routing, Bolt explicit inactive selection, explicit JSON buffering, Lightning thinking disabled for conversational/tool/JSON paths and 32-token reasoning ceiling, general reasoning bounded at 64 proportional to max output, existing fleet 500-token and standard 800-token caps retained, actual provider usage in ModelGateway, capability metadata admin-only. Existing endpoint, Gemini fallback, durable receipt and quota guards preserved. Vercel existing NVIDIA_MODEL production secret updated to the approved model only and local model setting changed. User-supplied replacement credential untouched. Deprecated Edge processor source model aligned; no legacy Edge activation or deployment in this release, since the authoritative existing Next.js execution boundary governs commercial and tenant effects.
- 
+
 Replacement-key direct provider probes:
- 
+
 | Capability | Result | Client ms | Token evidence |
 |---|---|---:|---|
 | Grounded conversation | HTTP 200, $25 USD | 822 | 50 prompt, 5 completion, total 55 |
@@ -65,3 +65,18 @@ Replacement-key direct provider probes:
 | Live application ModelGateway bounded reasoning | Lightning, correct $50 total | 813 | actual 59 + 35 = 94 |
 
 The existing gateway stream adapter yields buffered chunks, while the separate direct SSE test measures NVIDIA's actual incremental protocol. All network calls in the live Gateway harness restricted to provider endpoints and isolated from production DB. Local classification/structured fallback, inactive override, buffered stream, token accounting regression passed; targeted Fleet entitlement and provider settlement checks passed, product intelligence 13/13, TypeScript lint + 474 design checks passed. No new charge. Main fast-forwarded to f7a52a1 and gated deployment https://github.com/Tara1903/starx-flow/actions/runs/50602666837 running. Verify new canonical SHA, actual Lightning grounded and sandbox tool execution, real scheduled Fleet receipt and token use, genuine Gemini through existing governed draft pathway after promotion.
+
+## Final hosted Lightning acceptance — 2026-12-20
+
+Final main and Vercel source f7a52a1ac5782ab4154f3b3424ea4cedf8baf822, READY dpl_nytxTj4nU6ZkxdVUknscojmNM9MV. Gated run 50602666837 passed final CI (35 node checks) and Vercel hosted build, staged verification, automatic promotion and canonical smoke at 08:42:59 UTC. Exact deployment identity independently verified. Actual production NVIDIA HTTP 200 responses prove the replacement Vercel key works. No key value accessed in output or changed by Codex.
+
+| Actual production operation | Result | Evidence |
+|---|---|---|
+| Grounded AI sandbox | HTTP 200, 5610 ms, Lightning, correct $25, one RAG source, zero tools | Receipt 36103cfa-01ff-40d7-b721-a3818d16b893 completed/settled, one credit debit, NVIDIA 200 in 523 ms, Gemini embedding 200 in 422 ms. |
+| Governed sandbox CRM lookup | HTTP 200, 7005 ms, exact synthetic lead found (one match), no write or contact | Receipt 2791b228-2ceb-46dd-bb65-c3b32e333569 settled completed, one credit debit, two native Lightning inference attempts 200 with one lookupCustomer success. |
+| Gemini generation | HTTP 201, 5682 ms, actual custom synthetic industry draft created; unapproved and not applied to workspace | Receipt 5dba94c4-2341-4cb2-99e8-542b96eba4ee completed/settled, Gemini Flash-Lite 200 in 1269 ms, one credit debit. Draft 9c997142-085e-4428-9d75-38fe75551b97. |
+| Actual naturally scheduled Fleet | 202 enqueue, duplicate 200 same job, actual scheduled execution completed once | Job 7a65c712-12a8-4d94-b9c5-f5ab84989464 due 08:45:55.355, claimed 08:46:04.194, completed 08:46:08.590 UTC; correct $25 via Lightning; zero tool outcomes; 2634 provider-reported tokens; receipt daffe758-b8fd-4a02-8ecc-4b6434d3feb9 settled completed and sole NVIDIA attempt HTTP 200. |
+
+Two earlier tool queries with punctuation-heavy full synthetic name returned zero matches, but actual traces recorded lookupCustomer and two successful Lightning inference responses per turn (receipts 6e2fabc9-48ba-4236-846d-cac1739dc418 and 96d220cd-dcfb-4c06-ab00-0761d34a5b98). Initial test harness queried receipts by client clock and then used an undefined timestamp after an attempted repair. Corrected the verification to compare pre/post receipt ID sets and use the unique numeric name substring. Final positive CRM lookup returned one exact synthetic record. No application defect inferred from harness assertions. Fleet execution and provider receipt accounting verified directly in scoped DB rows. Four real pg_cron cycles since final canonical promotion recorded HTTP 200, zero timed_out, last completed 08:46:26 UTC.
+
+Lightning default and actual hosted capabilities PASS. Gemini continued live generation and embedding PASS, fixture-controlled fallback PASS. Bolt inactive explicit model option; legacy Edge source aligned without reactivating deprecated ungoverned runtime. No other provider comparison, schema migration, redesign or further retrieval optimization. Additional expenditure INR 0.

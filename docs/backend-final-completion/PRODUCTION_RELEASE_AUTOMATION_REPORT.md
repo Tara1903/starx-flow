@@ -21,3 +21,7 @@ Provision these three GitHub Actions secrets in `Tara1903/starx-flow`:
 ## Current automated release closure
 
 The owner replaced the inaccessible Vercel team token privately. The approved release architecture uses a Vercel-hosted production build with skip-domain and protected variables, after full GitHub CI. Explicit project/team lookup, environment-token authentication, READY candidate and exact Git SHA validation, public/private candidate smoke, current-main guard, automatic promote and canonical smoke are verified. Runs 50597084616, 50598561755 and final 50599445650 succeeded after the CLI authentication and curl argument corrections. Final production SHA 0f083603137aced66bf0b91960ec54d353c3c557, Vercel dpl_DiJ96N3f9eUJN92oVaczot4jrg8d. The token-related owner action is complete. No manual promotion was required.
+
+## Final model release
+
+Final release 50602666837 passed 35 node checks and full configured web release gates, protected-variable hosted build, exact SHA candidate verification, automatic promotion and canonical smoke. Deployment dpl_nytxTj4nU6ZkxdVUknscojmNM9MV, source f7a52a1ac5782ab4154f3b3424ea4cedf8baf822. Owner-managed new NVIDIA key accepted by actual hosted Lightning. Updated only the approved model environment setting, no paid deployment infrastructure or manual promotion.

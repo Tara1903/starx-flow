@@ -189,3 +189,21 @@ Current 23-category count: 20 PASS, 2 PARTIAL, 1 BLOCKED. This count is evidence
 | Operational response, accessibility and scale | PARTIAL | 474 UI audit, browser checks and bounded hosted timings, limited live reliability sample. Full capacity and incident-response signoff remain open. |
 
 Four of twelve pass at the original evidence tier. Partial and blocked gates receive zero credit toward full launch acceptance. Public launch is a separate owner decision.
+
+## Phase 1 closure — owner-approved Lightning, 2026-12-20
+
+The final NVIDIA model gate reopened by Bolt's upstream failure is resolved. Owner approved Lightning and replaced the deleted key. Final gated source f7a52a1ac5782ab4154f3b3424ea4cedf8baf822, deployment dpl_nytxTj4nU6ZkxdVUknscojmNM9MV, workflow 50602666837 success. Genuine hosted Lightning grounded reply and tool continuation, successful scheduled Fleet and exact receipt, and genuine hosted Gemini draft verified. See LIVE_AI_EVALUATION_REPORT.md.
+
+| Mandatory Phase 1 gate | Final decision |
+|---|---|
+| A Commercial integrity | PASS — prior TCP and actual hosted Lightning/Gemini one-credit settlement. |
+| B Durable execution | PASS — original approval and fencing proof plus actual hosted Lightning Fleet completion/receipt. |
+| C Scheduler reliability | PASS — prior correlated repeated cycles and final four actual HTTP 200 minute cycles, zero timeouts sampled; new schedule claimed once, completed with Lightning. |
+| D Billing | PASS — six original signed Creem sandbox lifecycle events, isolated persistence, entitlement/quota/replay verified. |
+| E Integrated engineering | PASS — final 35 gated node checks and lint, security, integrity, SEO, 97 compatibility migrations and 227-page build; earlier full TCP and actual browser evidence retained. Temporary 10 ms exact retrieval budget accepted. |
+| F Production release | PASS — final exact source checks, staged Vercel build, automatic promotion and canonical smoke, no new SQL migration required. |
+| G Hosted verification | PASS — live Lightning grounded generation, native tool continuation and positive CRM lookup, Gemini live generation and embedding, actual Fleet and provider settlements. Prior current-candidate scoped CRM, tasks, privacy and tenant evidence retained. |
+
+The 23 original backend categories remain fixed. Previous category 16 is now PASS on evidence of the approved substitute NVIDIA model (no exception needed). Other 20 passing categories and two partial historical-provider cases (7 Calendar, 19 Email/Meta) retain their previous documented evidence tiers. Count is 21 PASS, 2 PARTIAL, 0 BLOCKED. This is category coverage, not a numerical engineering quality score. The partial categories concern external-channel evidence beyond this targeted backend remediation. Category 8 of the twelve public-launch gates (Supported AI and job reliability) now PASS; other gate decisions remain as previously recorded (5/12 PASS total, seven partial/blocked). Public-launch external channel, physical mobile/iOS, real merchant settlement, restore/scale signoff and historical identity requirements remain separate and are documented. All seven applicable mandatory frozen Phase 1 remediation gates PASS. No overall 9.7/10 score is asserted without remaining public-launch evidence.
+
+**PHASE 1 COMPLETE — READY FOR STARX COMMAND 2.0.** Command 2.0 initiation requires the owner's separate instruction.

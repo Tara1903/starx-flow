@@ -765,24 +765,24 @@
     "recoveryReport": "docs/backend-final-completion/CONTINUATION_HANDOVER_REPORT.md"
   },
   "backendFinalRemediationCheckpoint": {
-    "state": "LIGHTNING_OWNER_APPROVED_NEW_KEY_VERIFIED_GATED_RELEASE_RUNNING",
+    "state": "PHASE_1_COMPLETE_READY_FOR_STARX_COMMAND_2_0_OWNER_INITIATION_PENDING",
     "baseCommit": "6cc6192dec272a5acf748c23b7247959436a0f5b",
     "remoteMain": "f7a52a1ac5782ab4154f3b3424ea4cedf8baf822",
-    "productionCommit": "0f083603137aced66bf0b91960ec54d353c3c557",
-    "productionDeployment": "dpl_DiJ96N3f9eUJN92oVaczot4jrg8d",
+    "productionCommit": "f7a52a1ac5782ab4154f3b3424ea4cedf8baf822",
+    "productionDeployment": "dpl_nytxTj4nU6ZkxdVUknscojmNM9MV",
     "plan": "docs/backend-final-completion/FINAL_REMEDIATION_PLAN.md",
-    "fleet": "PASS: initial job failed safely and settled uncertain after provider timeouts. Fresh jobs 3320fe17-2954-4094-bdaa-b734ada6f4a6 and 762eb868-8153-4533-a8c7-b1533c5a716d completed via Gemini, single claim, zero tools, durable settled receipts. $25 grounding verified on second.",
-    "scheduler": "PASS: 26 completed pg_cron HTTP 200 receipts with zero observed timeout before final candidate, final deployment successful cycles; signed GitHub run 50598394995 HTTP 200; due-work priority fixed, synthetic outbox one task.",
+    "fleet": "PASS actual final Lightning Fleet job 7a65c712-12a8-4d94-b9c5-f5ab84989464, single claim, duplicate enqueue same ID, correct grounded price, 2634 metered tokens, zero tools, receipt daffe758-b8fd-4a02-8ecc-4b6434d3feb9 completed/settled, NVIDIA HTTP 200.",
+    "scheduler": "PASS prior correlation and completed jobs retained. Four final pg_cron correlated HTTP 200 completions, zero timed out, actual Lightning Fleet job completed 08:46:08 UTC.",
     "billing": "PASS: six genuine sandbox receipts verified and acknowledged; one invoice, activation, exact quota, upgrade, downgrade, cancellation and paid inactive entitlement fix; other unavailable time/catalog lifecycle synthetic",
-    "release": "Gated owner-approved Lightning release 50602666837 running. Production prior 0f08360 until promoted.",
+    "release": "PASS final gated 50602666837, exact READY candidate, automatic promotion, canonical SHA and smoke verified",
     "typescriptDefault": true,
     "categoryDenominator": 23,
     "localForwardMigration": "20261219100000_scheduler_due_workspace_priority",
     "localPostgres": "96 migrations real PostgreSQL 17.12 TCP replay passed on application changes; final 97 compatibility replay with priority SQL regression passed; independent claims, process exit, accounting and isolation verified.",
-    "localChecks": "Final gated CI 34 node regression commands, npm ci, secrets, lint 474 files, integrity 10/10, security 40/40, SEO source/build and 227-page web build all passed. Earlier primary and scope browser 9/9. Final actual hosted browser six modules without page errors.",
+    "localChecks": "PASS final gated npm ci, secrets, lint, integrity, security, 35 node checks, 97 compatibility migrations, SEO source/build and 227 webpage build. Targeted model routing, usage, bounded reasoning, fallback, Fleet settlement and product intelligence 13/13 passed.",
     "productionMigrationApplied": true,
     "productionDeploymentChanged": true,
-    "directAI": "PASS Gemini actual final live grounded $25, 1 RAG source, no tools, 1 debit, settled receipt 9f5418b5-153a-42a3-b60b-7343be6a1a07 with retained uncertain NVIDIA attempt.",
+    "directAI": "PASS actual hosted Lightning grounded $25, precise synthetic CRM tool lookup, Gemini Flash-Lite actual draft and embedding; one credit per operation, completed settled receipts. Replacement hosted NVIDIA key verified.",
     "latestLocalSource": "f7a52a1",
     "retrieval": "OWNER APPROVED TEMPORARY 10 ms p95 staff/customer; exact 500-sample 8.558/9.102 ms pass, future 5 ms target",
     "latestLocalCi": "f7a52a1",
@@ -806,28 +806,28 @@
       }
     },
     "privacy": "PASS: final actual hosted privacy export 200 in 1287ms. Workflow-attributed synthetic log and scoped qualified lead included, internal notes and joined metadata excluded, foreign workspace denied.",
-    "releaseRun": "50599445650",
-    "releaseRunUrl": "https://github.com/Tara1903/starx-flow/actions/runs/50599445650",
+    "releaseRun": "50602666837",
+    "releaseRunUrl": "https://github.com/Tara1903/starx-flow/actions/runs/50602666837",
     "canonicalDomain": "https://starx-flow.runs-on.dev/",
     "acceptance": {
       "phase1": {
-        "passed": 6,
-        "blocked": 1,
+        "passed": 7,
+        "blocked": 0,
         "total": 7
       },
       "backend": {
-        "passed": 20,
+        "passed": 21,
         "partial": 2,
-        "blocked": 1,
+        "blocked": 0,
         "total": 23
       },
       "publicLaunch": {
-        "passed": 4,
+        "passed": 5,
         "total": 12
       },
       "qualityScore": null
     },
-    "externalBlocker": "Prior Bolt upstream failure is isolated. Lightning approved by owner and verified using replacement local key, targeted release pending.",
+    "externalBlocker": null,
     "finalReport": "docs/backend-final-completion/FINAL_BACKEND_ENGINEERING_REPORT.md",
     "matrix": "docs/backend-final-completion/BACKEND_ACCEPTANCE_MATRIX.md",
     "recovery": "docs/backend-final-completion/RECOVERY_AND_RESUME.md",
@@ -867,7 +867,15 @@
       "releaseRun": "50602666837",
       "directCapabilityChecks": "Grounding, JSON schema, tool invocation + result continuation, actual SSE and token usage PASS. Live isolated application Gateway structured + bounded reasoning PASS.",
       "localRegression": "New targeted routing test, settlement, Fleet entitlement, product intelligence 13/13, lint PASS.",
-      "hostedVerification": "Pending promotion. New replacement production credential and final hosted Lightning, Fleet and Gemini verification must be confirmed."
+      "hostedVerification": "PASS: actual replacement Vercel key, Lightning grounding, two-round positive CRM lookup, Gemini genuine draft, final Fleet model+2634 token and settled receipt, repeated scheduler HTTP 200, no external contact.",
+      "productionDeployment": "dpl_nytxTj4nU6ZkxdVUknscojmNM9MV",
+      "liveGroundingReceipt": "36103cfa-01ff-40d7-b721-a3818d16b893",
+      "liveToolReceipt": "2791b228-2ceb-46dd-bb65-c3b32e333569",
+      "liveGeminiReceipt": "5dba94c4-2341-4cb2-99e8-542b96eba4ee",
+      "fleetJob": "7a65c712-12a8-4d94-b9c5-f5ab84989464",
+      "fleetReceipt": "daffe758-b8fd-4a02-8ecc-4b6434d3feb9",
+      "fleetTotalTokens": 2634,
+      "productionKeyVerified": true
     }
   }
 }

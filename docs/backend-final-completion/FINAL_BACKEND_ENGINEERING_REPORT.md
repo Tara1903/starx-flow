@@ -134,3 +134,29 @@ Final authenticated deterministic compute 25 sequential requests, p50 801 ms, p9
 The final matrix preserves 23 backend categories and 12 original public-launch gates. 20 backend categories pass, two partial and one blocked. Six of seven Phase 1 workstream gates pass and hosted provider preservation remains blocked. Four of twelve full launch gates pass at the original strict evidence tier. Existing historical live Calendar/Outlook/Resend verification was preserved, fresh end-to-end external and physical/mobile/provider-specific checks remain separately classified. Meta approval, physical Android, iOS, real merchant settlement, and owner-waived staging/additional backup remain separate public-launch dependencies. No live payment or real customer contact. TypeScript remains production default. No additional expenditure, ₹0.
 
 See [acceptance matrix](BACKEND_ACCEPTANCE_MATRIX.md), [production verification](PRODUCTION_VERIFICATION_REPORT.md), [performance](BACKEND_PERFORMANCE_REPORT.md), [provider evidence](PROVIDER_STATUS.md), [recovery](RECOVERY_AND_RESUME.md) and the persistent execution state.
+
+## Final owner-approved Phase 1 closure — December 20, 2026
+
+**PHASE 1 COMPLETE — READY FOR STARX COMMAND 2.0.** This supersedes the previous externally blocked Bolt-model verdict. The owner authorized NVIDIA Nemotron 3.5 Lightning and privately replaced the deleted key. New source f7a52a1ac5782ab4154f3b3424ea4cedf8baf822 changed the default across governed inference paths, uses explicit buffered JSON request mode and bounded reasoning, retains Bolt explicit inactive option, preserves Gemini fallback and credit/receipt guards, and consumes provider-reported Gateway token usage. The existing Vercel NVIDIA_MODEL was updated, protected replacement NVIDIA_API_KEY remained under owner control, exact API endpoint retained.
+
+### Final model-specific verification
+
+All direct provider capability probes succeeded on Lightning using the replacement key: grounded $25 conversation, strict JSON schema, native tool invocation and result continuation, actual four-frame SSE including DONE and token count. Live isolated Gateway structured and bounded reasoning checks passed (602 and 813 ms, 66 and 94 actual tokens). Final hosted exact tool lookup found one synthetic CRM record. Earlier punctuation-heavy lookups returned zero and a test-harness receipt comparison failed because client timestamps did not reliably identify the DB rows. Corrected the harness to compare pre-/post-ID sets and use the unique numeric query substring. The two earlier tool-turn operation receipts were independently verified as completed and settled. Final positive lookup included actual successful result object, identity match and one debit. No real customer was contacted.
+
+| Proof | Actual result |
+|---|---|
+| Lightning hosted grounding | HTTP 200, 5.610s route, NVIDIA 523ms provider interval, grounded $25, RAG=1, no tools, one credit settled. |
+| Hosted native tool invocation | HTTP 200, 7.005s route, lookupCustomer success exact synthetic match 1, two NVIDIA responses 200, one credit settled. |
+| Genuine hosted Gemini | HTTP 201, synthetic unapproved draft not applied, Gemini Flash-Lite 200 in 1269ms, one credit settled and actual embedding also 200. |
+| Scheduled Fleet and token accounting | Real pg_cron execution, one claim, duplicate enqueue same job, correct $25, 2634 provider tokens, no tools, sole NVIDIA 200 attempt, settled completion. |
+| Scheduler on final release | Four genuine pg_cron completions HTTP 200 with zero sampled timeouts. |
+| Targeted integrated engineering | Routing test, provider settlement, Fleet entitlement, product intelligence 13/13, lint; final 35 gated node checks and lockfile, secrets, lint, integration, build, security and SEO all passed. |
+| Deployment | GitHub release 50602666837 success, exact SHA and READY dpl_nytxTj4nU6ZkxdVUknscojmNM9MV, automatic promotion and canonical smoke passed 08:42:59 UTC. |
+
+Earlier remediation evidence remains valid: ten forward hosted migrations, ledger 57, exact retrieval staff p95 8.558ms and customer 9.102ms (owner-approved temporary 10ms), genuine six-event Creem sandbox, independent TCP durability/authorization/settlement, TypeScript default, native Windows/Linux reference parity, earlier actual browser and privacy checks. No additional SQL migrations or comprehensive audit during the model selection. The deprecated Edge processor's source default is aligned, but the legacy Supabase runtime was not redeployed or activated under this Vercel release. Its old execution boundary remains outside the governed active Next.js path.
+
+### Phase 1 decision
+
+All seven mandatory frozen Phase 1 gates PASS, 21 of 23 backend categories PASS and two PARTIAL (historical external Calendar and Email/Meta evidence tiers). Original public-launch gate denominator 12, 5 PASS. The external provider recovery no longer requires an exception. Full public-launch gates remain separately classified, including physical Android/iOS, real payments, external approvals, newest restore and full operational scale signoff. No unsupported quality score or public launch declaration. No new real charges, ₹0 additional expenditure. Production domain https://starx-flow.runs-on.dev/. Recovery checkpoint is the local documentation commit following f7a52a1. StarX Command 2.0 remains unstarted pending a new owner instruction.
+
+Detailed records: LIVE_AI_EVALUATION_REPORT.md, PRODUCTION_VERIFICATION_REPORT.md, BACKEND_ACCEPTANCE_MATRIX.md, BACKEND_PERFORMANCE_REPORT.md, RECOVERY_AND_RESUME.md.
