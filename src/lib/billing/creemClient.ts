@@ -326,7 +326,7 @@ export async function ensureCreemProduct(
 
 export async function ensureAllCreemCatalogProducts(): Promise<Record<string, CreemProduct>> {
   const results: Record<string, CreemProduct> = {};
-  for (const tier of ['starter', 'growth', 'pro'] as const) {
+  for (const tier of ['single_platform', 'starter', 'growth', 'pro'] as const) {
     for (const cycle of ['monthly', 'annual'] as const) {
       const externalId = CREEM_EXTERNAL_PRODUCT_IDS[tier][cycle];
       results[externalId] = await ensureCreemProduct(tier, cycle);

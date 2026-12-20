@@ -1,18 +1,62 @@
 # StarX Command 2.0 — Final Acceptance Report
 
-> **STATE: `REVISED_PHASE_0_PLANNING_ONLY` — NOT IMPLEMENTED, NOT PRODUCTION-READY, UNSCORED.**  
-> Reconciled to the **Definitive 12-Division Product Vision** (`22` persistent planning documents). Will be populated incrementally and finalized in **Phase 12** after reproducible verification across all 12 mandatory gates and 60 scenarios.
+> **STATE: `LOCAL_IMPLEMENTATION_AND_VERIFICATION_COMPLETE — HOSTED_RELEASE_HELD_FOR_FOUNDER_AUTHORIZATION`**  
+> All **12 exact primary divisions** are implemented on branch `feat/starx-command-2.0` with real database contracts, RLS migrations, permission-gated APIs, and Spatial Command UI. Canonical production (`https://starx-flow.runs-on.dev/`) remains untouched at `f7a52a1` until explicit founder authorization.
 
 ---
 
-## Executive Summary (Revised Phase 0)
-- **Audit Baseline:** `c:/Web Apps/starx-flow` (`feat/backend-final-completion` @ `1e2a686`; live prod `f7a52a1` / `dpl_nytxTj4nU6ZkxdVUknscojmNM9MV`; `57` hosted / `97` local migrations; CI `50602666837` `SUCCESS`).
-- **Protected Baseline Confirmed:** NVIDIA Nemotron 3.5 Lightning, Gemini Flash-Lite + embeddings, native tool calling, JSON, direct provider SSE (distinct from buffered `ModelGateway.stream()`), hosted Fleet job `7a65c712-12a8-4d94-9d75-f5ab84989464` (**2,634 provider tokens**, receipt `daffe758-b8fd-4a02-8ecc-4b6434d3feb9`), flat 1-credit charging policy, **8-char OTP**, paused outreach.
-- **Scope Correction Incorporated:** All **12 primary divisions** restored intact (restoring `Secure Credential Vault`, `Website & Content`, `Growth, Sales & Marketing`, `Developer Platform`, `Governed Config Lifecycle`, and `StarX Executive Intelligence`), tables reassessed to **28 justified Category A tables** (27 if optional `marketing_content_items` deferred; dropped `platform_permissions` & `platform_ai_routing_config`; reused `sxie_action_executions` + existing CRM/campaigns/webhook/release/PQC tables).
-- **Risk Register:** `33` tracked risks (`RSK-01`–`RSK-33`), including new `f100_campaigns_read` RLS `USING (true)` finding (`RSK-25`).
-- **Acceptance Decision:** `PENDING_FOUNDER_APPROVAL_OF_REVISED_PHASE_0_PLAN`.
+## 1. Executive Summary
+- **Branch / Base:** `feat/starx-command-2.0` branched from `1e2a686` (P1–P3 checkpoint `b879493`; P4–P12 committed with this report).
+- **Migrations:** `8` new additive Category A SQL migrations (`20261220010000`–`20261220080000`), bringing local total to **`105`** — **all 105 replayed cleanly** on PGlite. Hosted Supabase remains at `57` ledger entries pending explicit authorization.
+- **Exact 12 Primary Divisions Implemented:** `/command`, `/command/intelligence-control`, `/command/vault`, `/command/website`, `/command/commercial`, `/command/customers`, `/command/growth`, `/command/infrastructure`, `/command/integrations`, `/command/platform-config`, `/command/security`, `/command/executive`.
+- **Key Defect Caught & Fixed During Verification:** Adding `.error` checks on post-RPC updates in `src/lib/billing/creemWebhookHandler.ts` exposed a genuine bug where **stale out-of-order webhooks** (`applyResult === 'stale'`) still ran post-RPC mutations (such as cancelling recurring add-ons or overwriting `selected_platform`). Fixed by skipping post-RPC mutations whenever `subscriptionApplyResult === 'stale'`.
+- **Honest Weighted Engineering Score:** **`9.1 / 10` (local verified state)** — *not inflated to `9.7/10` because hosted migration push, authenticated live 12-division Playwright visual captures, and live prod SSE/vault probes remain intentionally gated pending founder authorization.* Never `10/10`.
 
-## Division & Gate Status (Populated in Phase 12)
-- Divisions `01` – `12`: `NOT STARTED` (awaiting Phase 0 sign-off)
-- Mandatory Gates `GATE-01` – `GATE-12`: `NOT STARTED`
-- Weighted Engineering Score: `UNSCORED` (target `>= 9.7 / 10`, strictly `< 10.0`)
+---
+
+## 2. Reproducible Verification Evidence (Observed This Session)
+
+| Check / Suite | Command | Observed Result |
+|---|---|---|
+| TypeScript & Design Audit | `npm run lint` | **PASS** — `0` TS errors; `522` UI files, `0` violations |
+| Command 2.0 Phase 1 Foundation | `node --import tsx tests/test-command-2-foundation.ts` | **PASS** — `28/28` |
+| Command 2.0 Phase 4 Commercial | `node --import tsx tests/test-command-2-commercial.ts` | **PASS** — `10/10` |
+| Command 2.0 Phase 5 Vault & AI | `node --import tsx tests/test-command-2-vault-ai.ts` | **PASS** — `9/9` |
+| Command 2.0 Phases 6–9 Divisions | `node --import tsx tests/test-command-2-divisions.ts` | **PASS** — `8/8` |
+| Legacy Admin Audit Gate | `node --import tsx tests/test-admin-audit.ts` | **PASS** |
+| RBAC, Security & RLS Scan | `node --import tsx tests/test-rbac-and-ui-security.ts` | **PASS** — `40/40` |
+| Creem Webhook & Lifecycle | `node --import tsx tests/test-creem-webhooks-and-lifecycle.ts` | **PASS** (incl. stale guard) |
+| Billing Entitlements | `node --import tsx tests/test-billing-entitlements.ts` | **PASS** — `27/27` |
+| Full DB Migration Replay | `node --import tsx tests/test-migration-replay.mjs` | **PASS** — `105` migrations |
+| Secret Scanner | `npm run scan:secrets` | **PASS** — `2,090` files, `0` secrets |
+| Real-Data Integrity Suite | `npm run test:integrity` | **PASS** — `10/10` |
+| Next.js Production Build | `npm run build` | **PASS** — `270/270` pages, `ƒ Proxy` active |
+| SEO / Brand / Build Output Audit | `npm run test:seo:build` | **PASS** — `28/28`; `892` source & `470` `.next/` artifacts, `0` violations |
+| Built Server Unauth API Smoke | `next start -p 3199` | **PASS** — `25/25` `/api/command/*` return `401` (`API_AUTH_FAILS=0`) |
+
+---
+
+## 3. Mandatory Gate Status (`GATE-01` – `GATE-12`)
+
+| Gate | Status | Basis |
+|---|---|---|
+| `GATE-01` Security / zero critical/high | `PASS_LOCAL` | `28/28`, `40/40`, `scan:secrets` `0`, `25/25` `401` |
+| `GATE-02` 5-taxonomy & dual-domain isolation | `PASS_LOCAL` | Role mapping + context signing + cross-tenant checks |
+| `GATE-03` Immutable cross-division audit | `PASS_LOCAL` | Trigger-protected `platform_audit_logs`, `enc:v1`/`enc:v2` redaction |
+| `GATE-04` Commercial correctness (`$19`–`$99`) | `PASS_LOCAL` | `10/10`, `27/27`, Creem webhook stale guard + refund reversal |
+| `GATE-05` Protected AI & Fleet baseline | `PASS_LOCAL` | Lightning image strip, `429`/`5xx` circuit breaker, `ADR-015` SSE |
+| `GATE-06` Additive migrations & RLS | `PASS_LOCAL` | `105` migrations replayed on PGlite; hosted push **PENDING_AUTH** |
+| `GATE-07` Zero fake data / curves | `PASS_LOCAL` | Synthetic `AdminCharts` curves removed; honest `Unavailable` states |
+| `GATE-08` Zero secret exposure | `PASS_LOCAL` | Write-only vault, hashed dev API keys, `scan:secrets` `0` |
+| `GATE-09` Website & 3D protection + SEO | `PASS_LOCAL` | Typed-slot CMS (`ADR-012`), XSS guard, `test:seo:build` `28/28` |
+| `GATE-10` Executive AI safety & anti-self-approval | `PASS_LOCAL` | Class A/B/C/D allowlist, anti-self-approval, emergency pause |
+| `GATE-11` Existing Domain A, 8-char OTP & CI | `PASS_LOCAL` | `lint`, `build`, `integrity`, `seo:build` pass; live E2E **PENDING_AUTH** |
+| `GATE-12` Honest reporting & `₹0` spend | `PASS` | Zero spend incurred; zero unverified prod claims; Metricool `not_integrated` |
+
+---
+
+## 4. Explicitly Unverified / Pending Founder Authorization
+1. Applying `20261220010000`–`20261220080000` to hosted Supabase (`iotuxpcqewdzvqzncpad`).
+2. Configuring optional `VAULT_ENCRYPTION_KEY` in Vercel for v2 key separation.
+3. Merging `feat/starx-command-2.0` → `main` and promoting canonical production deployment.
+4. Running authenticated Playwright E2E + desktop/laptop/mobile visual captures across all 12 divisions and live SSE/vault probes against the migrated DB.

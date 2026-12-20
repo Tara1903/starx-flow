@@ -27,3 +27,36 @@
 - **Branch Created:** `feat/starx-command-2.0` from verified HEAD `1e2a6868965034ff81dde2c0f1fc7ad6ba1b9d39` (`origin/main` = `f7a52a1`, live `dpl_nytxTj4nU6ZkxdVUknscojmNM9MV`, CI `50602666837` `success`, `/api/health` `200 ok` Node 24 / PQC ready).
 - **Decisions Recorded:** `ADR-003` (Geist + Geist Mono scoped to Command), `ADR-006` (Dual-tier Vault), `ADR-012` (Typed-slot CMS), `ADR-014` (Reuse `sxie_action_executions`), `ADR-015` (Genuine `ModelGateway.stream()`), `ADR-016` (Metricool integration-ready / `not_integrated`).
 - **Active Scope:** Phase 1 — Security Foundation, RBAC Migration, `src/proxy.ts`, Context Switching, Step-Up, Rate Limiting & Baseline Security Repairs.
+
+## Checkpoint `P1-P3-COMMIT` — 2026-12-20
+- **Commit:** `b879493` on `feat/starx-command-2.0`
+- **Scope:** Phase 1 security foundation (`platformAdmin.ts`, `salesApiService`, `oauthServer`, `verifyBrowserSameOrigin`, `DashboardSidebar`, `f100_campaigns_read`, `window` store leaks, `demo-requests`, `20261220010000` Category A migration, `src/proxy.ts`, `/api/command/{context,step-up,roles,audit}`), Phase 2 Spatial Command shell (`Geist` scoped to `/command/**`, `20261220020000`, `⌘K` palette), Phase 3 Div 01 Global Command Center & Div 06 Customer & Workspace.
+- **Verification:** `test-command-2-foundation.ts` `28/28 PASS`, `test-admin-audit.ts` `PASS`, `test-rbac-and-ui-security.ts` `40/40 PASS`, `tsc --noEmit` `0` errors.
+
+## Checkpoint `P4-P12-LOCAL-VERIFIED` — 2026-12-20
+- **Branch:** `feat/starx-command-2.0` (canonical prod promotion **HELD** pending explicit founder authorization)
+- **Scope Completed Locally:** All **12 exact primary divisions** implemented with real backend routes, Category A RLS migrations (`20261220010000`–`20261220080000`, total `105` local migrations), `ADR-003`/`ADR-006`/`ADR-012`/`ADR-014`/`ADR-015`/`ADR-016`:
+  - Div 05 Commercial & Financial: `single_platform` everywhere, synthetic `AdminCharts` curves removed, `$0.00` invoice fix, `10→5 workspaces`, `14→7d`, stale-webhook post-RPC guard & refund add-on reversal in `creemWebhookHandler.ts`, 7 `/api/command/commercial/*` routes + `/command/commercial`.
+  - Div 03 Secure Credential Vault: `20261220040000` + `src/lib/command/vault.ts` (AES-256-GCM, v2 key separation, CSPRNG nonces, bounded probe, atomic swap, 7d grace rollback, Tier 2 root secrets read-only), `/api/command/vault` + `/command/vault`.
+  - Div 02 Intelligence Control: `AIProvider` Lightning `image_url` strip + `429`/`5xx` circuit-breaker observation, genuine provider-backed incremental SSE streaming in `ModelGateway.stream()` (`ADR-015`), non-billed eval + Fleet ops + SXIE metadata, `/command/intelligence-control`.
+  - Div 08 Infrastructure & Reliability + Div 09 Integration & Developer Platform: `20261220050000`, `/api/command/{infrastructure,incidents,integrations,developer}`, hashed-only developer API keys, `/command/{infrastructure,integrations}`.
+  - Div 04 Website & Content + Div 07 Growth, Sales & Marketing: `20261220060000`, typed-slot overlay CMS (`ADR-012`, XSS guard + media ref-count), Metricool honestly `not_integrated` (`ADR-016`), outreach pause preserved, `/api/command/{website,growth}`, `/command/{website,growth}`.
+  - Div 10 Platform Config & Automation + Div 11 Security, Governance & Compliance: `20261220070000` (optimistic-concurrency flags + 9-stage config), `/api/command/{config,security}`, `/command/{platform-config,security}`.
+  - Div 12 StarX Executive Intelligence: `20261220080000` (extends `sxie_action_executions` per `ADR-014`), epistemic formatter, Class A/B/C/D allowlist, anti-self-approval, emergency pause, 8 report types, non-billed lane, `/api/command/executive` + `/command/executive`.
+- **Reproducible Local Evidence:**
+  - `test-command-2-foundation.ts`: `28/28 PASS`
+  - `test-command-2-commercial.ts`: `10/10 PASS`
+  - `test-command-2-vault-ai.ts`: `9/9 PASS`
+  - `test-command-2-divisions.ts`: `8/8 PASS`
+  - `test-admin-audit.ts`: `PASS`
+  - `test-rbac-and-ui-security.ts`: `40/40 PASS`
+  - `test-creem-webhooks-and-lifecycle.ts`: `PASS`
+  - `test-billing-entitlements.ts`: `27/27 PASS`
+  - `test-migration-replay.mjs`: `105` migrations replayed cleanly (PGlite)
+  - `npm run lint`: `0` TS errors, `522` UI files `0` violations
+  - `npm run scan:secrets`: `2,090` files, `0` unredacted secrets
+  - `npm run test:integrity`: `10/10 PASS`
+  - `npm run build`: `exit 0` (`270/270` pages generated, `ƒ Proxy (Middleware)` active)
+  - `npm run test:seo:build`: `28/28 PASS`, `892` source/public/mobile files `0` violations, `470` `.next/` artifacts `0` violations
+  - Runtime auth smoke (`next start -p 3199`): `25/25` `/api/command/*` endpoints return `401` unauthenticated (`API_AUTH_FAILS=0`)
+- **Explicitly Held / Pending Release Auth:** Hosted Supabase push of `20261220010000`–`20261220080000`, authenticated Playwright visual captures across all 12 divisions against live migrated DB, live prod SSE/vault probe, and canonical production promotion to `https://starx-flow.runs-on.dev/`.

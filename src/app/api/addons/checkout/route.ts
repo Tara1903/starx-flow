@@ -94,6 +94,12 @@ export async function POST(request: Request) {
     }
 
     const config = resolveCreemConfig();
+    if (config.mode === 'test') {
+      return NextResponse.json(
+        { error: 'Live add-on product IDs cannot be sent to Creem test mode. Configure dedicated test add-on products first.' },
+        { status: 400 },
+      );
+    }
     const appUrl = (process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://starx-flow.runs-on.dev').replace(/\/+$/, '');
     const res = await fetch(`${config.baseUrl}/v1/checkouts`, {
       method: 'POST',

@@ -58,7 +58,7 @@ export async function GET(request: Request) {
     supabaseAdmin
       .from('subscription_addons')
       .select('*')
-      .eq('organization_id', organizationId)
+      .eq('organization_id', billingOrgId)
       .order('created_at', { ascending: false }),
     supabaseAdmin
       .from('ai_credit_reservations')

@@ -31,8 +31,11 @@ interface AdminReleaseStatePayload {
 }
 
 function getAdminBearerToken(): string {
-  const token = typeof window !== "undefined" ? localStorage.getItem("sb-iotuxpcqewdzvqzncpad-auth-token") : null;
+  if (typeof window === "undefined") return "";
   try {
+    const authKey = Object.keys(localStorage).find((k) => /^sb-[a-z0-9]+-auth-token$/i.test(k));
+    if (!authKey) return "";
+    const token = localStorage.getItem(authKey);
     return token ? JSON.parse(token)?.access_token || "" : "";
   } catch {
     return "";

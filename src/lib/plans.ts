@@ -1040,6 +1040,33 @@ export interface ModelReferenceCost {
 }
 
 export const AI_REFERENCE_COSTS: Record<string, ModelReferenceCost> = {
+  // Active production models — internal estimated infra cost telemetry ONLY (never alters live flat 1-credit charging policy)
+  'nvidia/nemotron-3.5-lightning-30b-a3b': {
+    provider: 'nvidia',
+    model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+    inputPer1MTokensUsd: 0.15,
+    outputPer1MTokensUsd: 0.60,
+  },
+  'nvidia/nemotron-3.5-bolt-e4b': {
+    provider: 'nvidia',
+    model: 'nvidia/nemotron-3.5-bolt-e4b',
+    inputPer1MTokensUsd: 0.08,
+    outputPer1MTokensUsd: 0.24,
+  },
+  'gemini-flash-lite-latest': {
+    provider: 'gemini',
+    model: 'gemini-flash-lite-latest',
+    inputPer1MTokensUsd: 0.10,
+    outputPer1MTokensUsd: 0.40,
+    audioPerMinuteUsd: 0.002,
+  },
+  'gemini-3.8-flash': {
+    provider: 'gemini',
+    model: 'gemini-3.8-flash',
+    inputPer1MTokensUsd: 0.15,
+    outputPer1MTokensUsd: 0.60,
+    audioPerMinuteUsd: 0.002,
+  },
   'gemini-2.5-flash': {
     provider: 'gemini',
     model: 'gemini-2.5-flash',

@@ -33,6 +33,7 @@ import {
 } from "../../lib/consoleSurface";
 import { cn } from "../../lib/utils";
 import { formatIndustryDisplayLabel } from "../../lib/industries/search";
+import { escapeCsvCell } from "@/lib/command/csv";
 import type { Client } from "../../store/adminStore";
 
 const STATUS_BADGE: Record<string, string> = {
@@ -165,9 +166,20 @@ export function AdminClientsView({
 
   const exportCSV = () => {
     const headers = ["Business Name,Owner,Email,Type,Status,Plan,Workflows,Executions,Signup Date"];
-    const rows = filteredClients.map(
-      (c) =>
-        `"${c.businessName}","${c.ownerName}","${c.email}","${c.businessType}","${c.status}","${c.plan}",${c.totalWorkflows},${c.totalExecutions},"${c.signupDate}"`
+    const rows = filteredClients.map((c) =>
+      [
+        c.businessName,
+        c.ownerName,
+        c.email,
+        c.businessType,
+        c.status,
+        c.plan,
+        c.totalWorkflows,
+        c.totalExecutions,
+        c.signupDate,
+      ]
+        .map((v) => escapeCsvCell(v))
+        .join(",")
     );
     const blob = new Blob([[...headers, ...rows].join("\n")], { type: "text/csv" });
     const url = URL.createObjectURL(blob);

@@ -15,6 +15,7 @@ import {
 import { cn } from "../../lib/utils";
 import type { Client, DemoLead } from "../../store/adminStore";
 import { CANONICAL_PLANS, normalizePlanId } from "@/lib/plans";
+import { escapeCsvCell } from "@/lib/command/csv";
 
 interface AdminAnalyticsViewProps {
   totalClients: number;
@@ -34,10 +35,10 @@ export function AdminAnalyticsView({
   const realMRR = clients.reduce((acc, c) => {
     if (c.status?.toLowerCase() === "churned" || c.status?.toLowerCase() === "inactive") return acc;
     const norm = normalizePlanId(c.plan);
+    if (norm === "single_platform") return acc + CANONICAL_PLANS.single_platform.price;
     if (norm === "starter") return acc + CANONICAL_PLANS.starter.price;
     if (norm === "growth") return acc + CANONICAL_PLANS.growth.price;
     if (norm === "pro") return acc + CANONICAL_PLANS.pro.price;
-    if (c.plan?.toLowerCase() === "enterprise") return acc + 299;
     return acc;
   }, 0);
 
@@ -60,14 +61,14 @@ export function AdminAnalyticsView({
 
   const exportAnalyticsCSV = () => {
     const rows = [
-      "Metric,Value",
-      `Total Clients,${totalClients}`,
-      `Active Clients,${activeClients}`,
-      `Monthly MRR,$${realMRR}`,
-      `Total Executions,${totalExecutions}`,
-      `Active Workflows,${realWorkflows}`,
-      `Lead Conversion,${conversionRate}%`,
-    ];
+      ["Metric", "Value"],
+      ["Total Clients", totalClients],
+      ["Active Clients", activeClients],
+      ["Monthly MRR", `$${realMRR}`],
+      ["Total Executions", totalExecutions],
+      ["Active Workflows", realWorkflows],
+      ["Lead Conversion", `${conversionRate}%`],
+    ].map((row) => row.map((v) => escapeCsvCell(v)).join(","));
     const blob = new Blob([rows.join("\n")], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

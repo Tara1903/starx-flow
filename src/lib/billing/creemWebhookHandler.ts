@@ -304,6 +304,18 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
       }
       if (result.error || result.data !== 'applied') throw new Error('Creem adjustment is waiting for its invoice');
 
+      // Reverse add-on entitlement tied to a fully refunded or disputed order (safe no-op if none)
+      if ((targetStatus === 'refunded' || targetStatus === 'disputed') && orderId) {
+        const addonRevRes = await supabaseAdmin
+          .from('subscription_addons')
+          .update({ status: 'revoked', remaining_quantity: 0, updated_at: new Date().toISOString() })
+          .eq('creem_order_id', orderId)
+          .eq('status', 'active');
+        if (addonRevRes?.error) {
+          console.warn('[Creem Webhook] Add-on refund reversal warning:', addonRevRes.error.message);
+        }
+      }
+
       await markEventProcessed();
       return NextResponse.json({ received: true, eventType, status: targetStatus });
     }
@@ -327,7 +339,7 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
       asString(object.subscription_id);
 
     const addonIdMeta = asString(metadata?.addon_id);
-    if (addonIdMeta && isCheckoutCompleted && !providerSubscriptionId) {
+    if (addonIdMeta && isCheckoutCompleted) {
       const addonDef = ADDON_PRODUCTS_BY_ID[addonIdMeta];
       const orgId = asString(metadata?.organization_id) || asString(metadata?.referenceId) || asString(metadata?.tenant_id);
       const userIdMeta = asString(metadata?.user_id);
@@ -347,6 +359,21 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
         return NextResponse.json({ received: false, error: reason }, { status: 422 });
       }
 
+      const billingInterval = addonDef.kind === 'consumption_pack'
+        ? 'one_time'
+        : normalizeBillingCycle(asString(metadata?.billing_cycle));
+      const expectedMinor =
+        (addonDef.kind === 'recurring_capacity' && billingInterval === 'annual'
+          ? addonDef.annualPriceUsd ?? addonDef.priceUsd * 12
+          : addonDef.priceUsd) *
+        100 *
+        quantity;
+      if (expectedMinor > 0 && paidMinorAddon === 0) {
+        const reason = 'Unexpected zero payment on paid Creem add-on checkout.';
+        await markEventFailed(reason);
+        return NextResponse.json({ received: false, error: reason }, { status: 422 });
+      }
+
       const { data: existingAddon } = await supabaseAdmin
         .from('subscription_addons')
         .select('id')
@@ -356,12 +383,17 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
 
       if (!existingAddon) {
         const grantedUnits = quantity * addonDef.quantity;
-        const billingInterval = addonDef.kind === 'consumption_pack'
-          ? 'one_time'
-          : normalizeBillingCycle(asString(metadata?.billing_cycle));
-        const expiresAt = addonDef.kind === 'recurring_capacity'
-          ? new Date(Date.now() + (billingInterval === 'annual' ? 365 : 30) * 86_400_000).toISOString()
-          : null;
+        const expiryDays =
+          addonDef.kind === 'recurring_capacity'
+            ? billingInterval === 'annual'
+              ? 365
+              : 30
+            : (addonDef.expiryMonths ?? 12) * 30;
+        const expiresAt = new Date(Date.now() + expiryDays * 86_400_000).toISOString();
+        const unitPriceCents =
+          addonDef.kind === 'recurring_capacity' && billingInterval === 'annual'
+            ? Math.round((addonDef.annualPriceUsd ?? addonDef.priceUsd * 12) * 100)
+            : addonDef.priceUsd * 100;
 
         const { error: addonInsertErr } = await supabaseAdmin.from('subscription_addons').insert({
           organization_id: orgId,
@@ -370,13 +402,15 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
           resource: addonDef.resource,
           initial_quantity: grantedUnits,
           remaining_quantity: grantedUnits,
-          unit_price_cents: addonDef.priceUsd * 100,
+          unit_price_cents: unitPriceCents,
           billing_interval: billingInterval,
           status: 'active',
           creem_order_id: orderIdAddon,
+          provider_subscription_id: providerSubscriptionId || null,
           expires_at: expiresAt,
         });
-        if (addonInsertErr) throw addonInsertErr;
+        // Ignore duplicate-key conflict (idempotent concurrent replay)
+        if (addonInsertErr && addonInsertErr.code !== '23505') throw addonInsertErr;
       }
 
       const { error: orderErr } = await supabaseAdmin.rpc('record_verified_billing_order', {
@@ -385,7 +419,7 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
         p_invoice_id: txIdAddon || orderIdAddon,
         p_user_id: userIdMeta,
         p_organization_id: orgId,
-        p_provider_subscription_id: null,
+        p_provider_subscription_id: providerSubscriptionId || null,
         p_total_minor: Math.round(paidMinorAddon),
         p_currency: txCurrencyAddon,
         p_paid_at: eventAt,
@@ -467,6 +501,7 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
       return NextResponse.json({ received: false, error: 'Invalid paid order evidence' }, { status: 422 });
     }
 
+    let subscriptionApplyResult: string | null = null;
     if (providerSubscriptionId) {
       const { data: applyResult, error: subError } = await supabaseAdmin.rpc(
         'apply_verified_billing_subscription',
@@ -488,6 +523,7 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
           p_event_at: eventAt,
         },
       );
+      subscriptionApplyResult = typeof applyResult === 'string' ? applyResult : null;
 
       if (subError) {
         await markEventFailed(subError.message || 'apply_verified_billing_subscription failed');
@@ -580,29 +616,31 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
       if (error) throw error;
     }
 
-    if (organizationId) {
+    if (organizationId && subscriptionApplyResult !== 'stale') {
       const eventStatus = mapCreemStatus(eventType, asString(object.status)).status;
       if (eventStatus === 'past_due') {
         const graceEnd = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();
-        await supabaseAdmin
+        const graceRes = await supabaseAdmin
           .from('subscriptions')
           .update({ grace_period_ends_at: graceEnd })
           .eq('organization_id', organizationId)
           .eq('billing_provider', 'creem')
           .eq('provider_subscription_id', providerSubscriptionId)
           .is('grace_period_ends_at', null);
+        if (graceRes?.error) throw graceRes.error;
       } else if (eventStatus === 'expired' || eventStatus === 'cancelled') {
         if (eventStatus === 'expired') {
           const nowIso = new Date().toISOString();
           const recoveryIso = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-          await supabaseAdmin
+          const expRes = await supabaseAdmin
             .from('subscriptions')
             .update({ read_only_since: nowIso, data_recovery_until: recoveryIso })
             .eq('organization_id', organizationId)
             .eq('billing_provider', 'creem')
             .eq('provider_subscription_id', providerSubscriptionId);
+          if (expRes?.error) throw expRes.error;
         }
-        await supabaseAdmin
+        const addonCancelRes = await supabaseAdmin
           .from('subscription_addons')
           .update({
             status: eventStatus === 'cancelled' ? 'cancelled' : 'expired',
@@ -611,13 +649,15 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
           .eq('organization_id', organizationId)
           .eq('kind', 'recurring_capacity')
           .eq('status', 'active');
+        if (addonCancelRes?.error) throw addonCancelRes.error;
       } else if (eventStatus === 'active') {
-        await supabaseAdmin
+        const actRes = await supabaseAdmin
           .from('subscriptions')
           .update({ grace_period_ends_at: null, read_only_since: null })
           .eq('organization_id', organizationId)
           .eq('billing_provider', 'creem')
           .eq('provider_subscription_id', providerSubscriptionId);
+        if (actRes?.error) throw actRes.error;
       }
 
       const metaRec = asRecord(object.metadata);
@@ -628,19 +668,21 @@ export async function processCreemWebhook(request: Request): Promise<Response> {
           : checkoutReservedPlatform;
 
       if (planDetails?.planId === 'single_platform' && verifiedSelectedPlatform) {
-        await supabaseAdmin
+        const platRes = await supabaseAdmin
           .from('subscriptions')
           .update({ selected_platform: verifiedSelectedPlatform })
           .eq('organization_id', organizationId)
           .eq('billing_provider', 'creem')
           .eq('provider_subscription_id', providerSubscriptionId);
+        if (platRes?.error) throw platRes.error;
       } else if (planDetails?.planId && planDetails.planId !== 'single_platform') {
-        await supabaseAdmin
+        const clearPlatRes = await supabaseAdmin
           .from('subscriptions')
           .update({ selected_platform: null })
           .eq('organization_id', organizationId)
           .eq('billing_provider', 'creem')
           .eq('provider_subscription_id', providerSubscriptionId);
+        if (clearPlatRes?.error) throw clearPlatRes.error;
       }
     }
 

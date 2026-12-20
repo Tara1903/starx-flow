@@ -27,6 +27,7 @@ export interface ModelGatewayRequest<T = string> {
   maxTotalTokensBudget?: number;
   temperature?: number;
   preferredProvider?: ModelProviderId;
+  signal?: AbortSignal;
   outputSchema?: z.ZodType<T>;
   fixtureResponder?: (input: {
     provider: ModelProviderId;
@@ -253,26 +254,205 @@ export class ModelGateway {
   }
 
   /**
-   * Async generator streaming chunks cleanly across either fixture or live provider fallback.
+   * Genuine provider-backed incremental SSE streaming (ADR-015).
+   * Streams real token deltas from NVIDIA OpenAI-compatible SSE or Gemini streamGenerateContent?alt=sse,
+   * supporting abort/disconnect propagation, backpressure via ReadableStream reader, timeout,
+   * error handling, token accounting, and single completion settlement (never double-charges).
+   * Explicitly labels non-streaming fixture/fallback paths via `streamingMode`.
    */
   static async *stream(
     req: ModelGatewayRequest<string>
-  ): AsyncGenerator<{ delta: string; done: boolean; provider?: ModelProviderId; model?: string }> {
-    const res = await this.execute(req);
-    if (!res.ok) {
-      yield { delta: '', done: true, provider: res.provider, model: res.model };
+  ): AsyncGenerator<{
+    delta: string;
+    done: boolean;
+    provider?: ModelProviderId;
+    model?: string;
+    streamingMode?: 'live_sse' | 'simulated' | 'fallback_buffered';
+    usage?: ModelGatewayResponse['usage'];
+    error?: string;
+  }> {
+    if (req.fixtureResponder) {
+      const res = await this.execute(req);
+      if (!res.ok) {
+        yield { delta: '', done: true, provider: res.provider, model: res.model, streamingMode: 'simulated', error: res.error };
+        return;
+      }
+      const chunkSize = 48;
+      for (let i = 0; i < res.text.length; i += chunkSize) {
+        if (req.signal?.aborted) {
+          yield { delta: '', done: true, provider: res.provider, model: res.model, streamingMode: 'simulated', error: 'aborted' };
+          return;
+        }
+        yield {
+          delta: res.text.slice(i, i + chunkSize),
+          done: false,
+          provider: res.provider,
+          model: res.model,
+          streamingMode: 'simulated',
+        };
+      }
+      yield { delta: '', done: true, provider: res.provider, model: res.model, streamingMode: 'simulated', usage: res.usage };
       return;
     }
-    const chunkSize = 48;
-    for (let i = 0; i < res.text.length; i += chunkSize) {
-      yield {
-        delta: res.text.slice(i, i + chunkSize),
-        done: false,
-        provider: res.provider,
-        model: res.model,
-      };
+
+    const providers: ModelProviderId[] = req.preferredProvider
+      ? [req.preferredProvider, req.preferredProvider === 'nvidia' ? 'gemini' : 'nvidia']
+      : ['nvidia', 'gemini'];
+
+    const started = Date.now();
+    const estimatedPromptTokens = Math.max(1, Math.ceil((req.systemPrompt.length + req.userPrompt.length) / 4));
+    let lastError = 'No streaming provider available';
+
+    for (const provider of providers) {
+      const model = CONFIGURED_PROVIDER_MODELS[provider];
+      const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+      const signal = req.signal ? AbortSignal.any([req.signal, timeoutSignal]) : timeoutSignal;
+
+      try {
+        let res: Response;
+        if (provider === 'nvidia') {
+          const apiKey = process.env.NVIDIA_API_KEY?.trim();
+          if (!apiKey || apiKey.includes('your-')) {
+            lastError = 'NVIDIA provider not configured';
+            continue;
+          }
+          res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'text/event-stream',
+              Authorization: `Bearer ${apiKey}`,
+            },
+            signal,
+            body: JSON.stringify({
+              model,
+              messages: [
+                { role: 'system', content: req.systemPrompt },
+                { role: 'user', content: req.userPrompt },
+              ],
+              ...nvidiaChatOptions(model, req.maxOutputTokens ?? 600),
+              stream: true,
+              stream_options: { include_usage: true },
+              temperature: req.temperature ?? 0.2,
+            }),
+          });
+        } else {
+          const apiKey = process.env.GEMINI_API_KEY?.trim();
+          if (!apiKey || apiKey.includes('your-')) {
+            lastError = 'Gemini provider not configured';
+            continue;
+          }
+          res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+              signal,
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: req.systemPrompt }] },
+                contents: [{ role: 'user', parts: [{ text: req.userPrompt }] }],
+                generationConfig: {
+                  maxOutputTokens: req.maxOutputTokens ?? 600,
+                  temperature: req.temperature ?? 0.2,
+                },
+              }),
+            }
+          );
+        }
+
+        if (!res.ok || !res.body) {
+          this.recordFailure(provider, Object.assign(new Error(`${provider} stream HTTP ${res.status}`), { status: res.status }));
+          lastError = `${provider} HTTP ${res.status}`;
+          continue;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+        let emittedChars = 0;
+        let finalUsage: ModelGatewayResponse['usage'] | undefined;
+
+        try {
+          while (true) {
+            if (signal.aborted) {
+              await reader.cancel().catch(() => {});
+              yield { delta: '', done: true, provider, model, streamingMode: 'live_sse', error: 'aborted' };
+              return;
+            }
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+
+            const lines = buffer.split(/\r?\n/);
+            buffer = lines.pop() ?? '';
+
+            for (const rawLine of lines) {
+              const line = rawLine.trim();
+              if (!line.startsWith('data:')) continue;
+              const payload = line.slice(5).trim();
+              if (!payload || payload === '[DONE]') continue;
+
+              try {
+                const parsed = JSON.parse(payload) as Record<string, unknown>;
+                let deltaText = '';
+                if (provider === 'nvidia') {
+                  const choices = parsed.choices as Array<{ delta?: { content?: string } }> | undefined;
+                  deltaText = choices?.[0]?.delta?.content || '';
+                  const u = parsed.usage as { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } | undefined;
+                  if (u) {
+                    finalUsage = providerUsage(u.prompt_tokens, u.completion_tokens, u.total_tokens);
+                  }
+                } else {
+                  const candidates = parsed.candidates as Array<{ content?: { parts?: Array<{ text?: string }> } }> | undefined;
+                  deltaText = candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+                  const u = parsed.usageMetadata as { promptTokenCount?: number; candidatesTokenCount?: number; totalTokenCount?: number } | undefined;
+                  if (u) {
+                    finalUsage = providerUsage(u.promptTokenCount, u.candidatesTokenCount, u.totalTokenCount);
+                  }
+                }
+                if (deltaText) {
+                  emittedChars += deltaText.length;
+                  yield { delta: deltaText, done: false, provider, model, streamingMode: 'live_sse' };
+                }
+              } catch {
+                // Skip malformed partial SSE frame
+              }
+            }
+          }
+        } finally {
+          reader.releaseLock();
+        }
+
+        const usage = finalUsage ?? {
+          promptTokens: estimatedPromptTokens,
+          completionTokens: Math.max(1, Math.ceil(emittedChars / 4)),
+          totalTokens: estimatedPromptTokens + Math.max(1, Math.ceil(emittedChars / 4)),
+        };
+
+        this.recordSuccess(provider);
+        recordTelemetrySpan({
+          correlationId: req.correlationId,
+          organizationId: req.organizationId,
+          stage: `modelGateway:stream:${req.capability}`,
+          provider,
+          status: 'ok',
+          durationMs: Date.now() - started,
+          detail: { model, streamingMode: 'live_sse', totalTokens: usage.totalTokens },
+        });
+        // Single terminal settlement event — no duplicate charging
+        yield { delta: '', done: true, provider, model, streamingMode: 'live_sse', usage };
+        return;
+      } catch (err) {
+        if (req.signal?.aborted) {
+          yield { delta: '', done: true, provider, model, streamingMode: 'live_sse', error: 'aborted' };
+          return;
+        }
+        this.recordFailure(provider, err);
+        lastError = sanitizeClientError(err, `${provider} streaming failed`);
+      }
     }
-    yield { delta: '', done: true, provider: res.provider, model: res.model };
+
+    yield { delta: '', done: true, streamingMode: 'live_sse', error: lastError };
   }
 
   private static recordSuccess(provider: ModelProviderId): void {

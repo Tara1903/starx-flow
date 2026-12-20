@@ -10,42 +10,47 @@ import {
 } from "../../lib/consoleSurface";
 import { cn } from "../../lib/utils";
 
+interface VelocityPoint {
+  label: string;
+  revenue: number;
+  executions: number;
+}
+
 interface RevenueVelocityChartProps {
   totalRevenue?: number;
   totalExecutions?: number;
   activeWorkflows?: number;
+  series?: VelocityPoint[] | null;
 }
 
 export function RevenueVelocityChart({
   totalRevenue = 0,
   totalExecutions = 0,
   activeWorkflows = 0,
+  series = null,
 }: RevenueVelocityChartProps) {
   const [activeTab, setActiveTab] = useState<"overview" | "revenue" | "executions">("overview");
   const prefersReduced = useReducedMotion();
 
-  const { strokeD, areaD, points } = useMemo(() => {
-    const revBase = Math.max(totalRevenue, 100);
-    const execBase = Math.max(totalExecutions, 10);
-    const scales =
-      activeTab === "revenue"
-        ? [0.42, 0.5, 0.58, 0.64, 0.78, 0.88, 1]
-        : activeTab === "executions"
-          ? [0.35, 0.48, 0.44, 0.68, 0.74, 0.91, 1]
-          : [0.38, 0.46, 0.55, 0.62, 0.74, 0.85, 1];
+  const { strokeD, areaD, points, hasRealSeries } = useMemo(() => {
+    if (!series || series.length < 2) {
+      return { strokeD: "", areaD: "", points: [] as Array<{ x: number; y: number }>, hasRealSeries: false };
+    }
 
-    const hasData =
+    const values = series.map((pt) =>
       activeTab === "revenue"
-        ? totalRevenue > 0
+        ? pt.revenue
         : activeTab === "executions"
-          ? totalExecutions > 0
-          : revBase > 0 || execBase > 0;
+          ? pt.executions
+          : pt.revenue + pt.executions
+    );
+    const maxVal = Math.max(...values, 1);
+    const stepX = 516 / Math.max(1, series.length - 1);
 
-    const coords = scales.map((s, idx) => {
-      const x = 20 + idx * 86;
-      const y = hasData ? Math.round(150 - s * 105) : 150;
-      return { x, y };
-    });
+    const coords = values.map((val, idx) => ({
+      x: Math.round(20 + idx * stepX),
+      y: Math.round(150 - (val / maxVal) * 105),
+    }));
 
     const stroke = coords
       .map((p, idx) => {
@@ -57,8 +62,8 @@ export function RevenueVelocityChart({
       .join(" ");
 
     const area = `${stroke} L ${coords[coords.length - 1].x} 170 L ${coords[0].x} 170 Z`;
-    return { strokeD: stroke, areaD: area, points: coords };
-  }, [activeTab, totalRevenue, totalExecutions]);
+    return { strokeD: stroke, areaD: area, points: coords, hasRealSeries: true };
+  }, [activeTab, series]);
 
   const avgPlanMrr =
     totalRevenue > 0
@@ -107,6 +112,16 @@ export function RevenueVelocityChart({
 
       {/* Primary Chart Canvas */}
       <div className="relative w-full h-48 sm:h-56 my-4">
+        {!hasRealSeries ? (
+          <div className="w-full h-full rounded-xl border border-dashed border-divider bg-surface/50 flex flex-col items-center justify-center px-6 text-center">
+            <p className="text-xs font-medium text-ink-secondary">
+              Historical time-series unavailable
+            </p>
+            <p className="text-[11px] text-ink-muted mt-1 max-w-sm">
+              Synthetic trend curves have been removed. Only verified live ledger totals are displayed below until historical snapshots are backfilled.
+            </p>
+          </div>
+        ) : (
         <svg
           viewBox="0 0 560 180"
           className="w-full h-full overflow-visible"
@@ -150,6 +165,7 @@ export function RevenueVelocityChart({
             />
           ))}
         </svg>
+        )}
       </div>
 
       {/* Bottom Metric Strip */}

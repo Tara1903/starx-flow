@@ -54,10 +54,10 @@ export function AdminOverviewView({
   const realMRR = clients.reduce((acc, c) => {
     if (c.status?.toLowerCase() === "churned" || c.status?.toLowerCase() === "inactive") return acc;
     const norm = normalizePlanId(c.plan);
+    if (norm === "single_platform") return acc + CANONICAL_PLANS.single_platform.price;
     if (norm === "starter") return acc + CANONICAL_PLANS.starter.price;
     if (norm === "growth") return acc + CANONICAL_PLANS.growth.price;
     if (norm === "pro") return acc + CANONICAL_PLANS.pro.price;
-    if (c.plan?.toLowerCase() === "enterprise") return acc + 299;
     return acc;
   }, 0);
 

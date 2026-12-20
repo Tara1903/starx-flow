@@ -1,8 +1,16 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
+import { verifyPlatformAdmin } from '@/lib/auth/platformAdmin';
+import { recordCommandAudit } from '@/lib/command/audit';
 
-const PLANS: Record<string, string> = { free: 'Free Trial', starter: 'Starter', growth: 'Growth', pro: 'Pro' };
+const PLANS: Record<string, string> = {
+  free: 'Free Trial',
+  single_platform: 'Single Platform',
+  starter: 'Starter',
+  growth: 'Growth',
+  pro: 'Pro',
+};
 const MANUAL_STATUSES: Record<string, string> = { Active: 'active', Trial: 'trial', Inactive: 'paused', Churned: 'cancelled' };
 const MANAGED = new Set(['active', 'trialing', 'past_due', 'paused', 'unpaid', 'incomplete']);
 
@@ -18,30 +26,11 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * Helper to authenticate caller and verify 'admin' or 'super_admin' role.
  */
 async function authenticateAdmin(request: Request) {
-  const authHeader = request.headers.get('authorization');
-  if (!authHeader) {
-    return { error: 'Unauthorized: missing authorization header', status: 401, user: null };
+  const result = await verifyPlatformAdmin(request as NextRequest);
+  if (!result.ok) {
+    return { error: 'Forbidden: platform administrator privileges required', status: result.res.status, userId: null as string | null, role: null as string | null };
   }
-
-  const token = authHeader.replace(/^Bearer\s+/i, '');
-  const { data: { user }, error: authErr } = await supabaseAdmin.auth.getUser(token);
-
-  if (authErr || !user) {
-    return { error: 'Unauthorized: invalid or expired session', status: 401, user: null };
-  }
-
-  // Verify role in profiles table
-  const { data: profile, error: profileErr } = await supabaseAdmin
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .maybeSingle();
-
-  if (profileErr || !profile || (profile.role !== 'admin' && profile.role !== 'super_admin')) {
-    return { error: 'Forbidden: platform administrator privileges required', status: 403, user: null };
-  }
-
-  return { error: null, status: 200, user };
+  return { error: null, status: 200, userId: result.userId, role: result.role };
 }
 
 /**
@@ -55,12 +44,18 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
-    // 1. Fetch all profiles
+    const { searchParams } = new URL(request.url);
+    const limitRaw = Number.parseInt(searchParams.get('limit') || '200', 10);
+    const offsetRaw = Number.parseInt(searchParams.get('offset') || '0', 10);
+    const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(limitRaw, 1), 500) : 200;
+    const offset = Number.isFinite(offsetRaw) ? Math.max(offsetRaw, 0) : 0;
+
+    // 1. Fetch paginated profiles
     const { data: profiles, error: pErr } = await supabaseAdmin
       .from('profiles')
       .select('*')
       .order('created_at', { ascending: false })
-      .limit(200);
+      .range(offset, offset + limit - 1);
 
     if (pErr) {
       console.error('[Admin Clients API] Error fetching profiles:', pErr);
@@ -112,9 +107,10 @@ export async function GET(request: Request) {
     }
 
     // 3. Fetch real workflows per user
-    const { data: workflows } = await supabaseAdmin
+    const { data: workflows, error: wfErr } = await supabaseAdmin
       .from('workflows')
       .select('user_id, is_active');
+    if (wfErr) throw wfErr;
 
     const workflowCountMap = new Map<string, number>();
     if (workflows) {
@@ -126,9 +122,10 @@ export async function GET(request: Request) {
     }
 
     // 4. Fetch real conversations & executions per user
-    const { data: conversations } = await supabaseAdmin
+    const { data: conversations, error: convErr } = await supabaseAdmin
       .from('conversations')
       .select('user_id, last_message_at, status');
+    if (convErr) throw convErr;
 
     const executionMap = new Map<string, { count: number; lastActive: string | null }>();
     if (conversations) {
@@ -223,6 +220,18 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: message }, { status: data === 'not_found' ? 404 : 409 });
     }
 
+    await recordCommandAudit({
+      actorUserId: auth.userId,
+      actorType: 'human',
+      actorRoles: auth.role ? [auth.role] : [],
+      action: 'admin.clients.manual_billing_updated',
+      targetType: 'organization',
+      targetId: organizationId,
+      targetOrganizationId: organizationId,
+      outcome: 'succeeded',
+      after: { ownerId: id, planId: planId || null, status: nextStatus || null },
+    });
+
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (err: unknown) {
     console.error('[Admin Clients API Update Exception]:', err);
@@ -248,7 +257,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Valid client ID is required' }, { status: 400 });
     }
 
-    if (auth.user && id === auth.user.id) {
+    if (auth.userId && id === auth.userId) {
       return NextResponse.json({ error: 'Cannot delete currently authenticated admin account' }, { status: 400 });
     }
 

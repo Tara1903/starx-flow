@@ -7,7 +7,7 @@ export function redactAuditValue(value: unknown, depth = 0): unknown {
   if (depth > 5 || value === null || value === undefined) return value;
   if (typeof value === 'string') {
     if (value.length > 500) return `${value.slice(0, 500)}…[truncated]`;
-    if (/^(enc:v1:|sxf_mcp_|sk-|AIza|nvapi-|re_|creem_)/i.test(value)) return '[REDACTED_SECRET]';
+    if (/^(enc:v1:|enc:v2:|sxf_mcp_|sk-|AIza|nvapi-|re_|creem_)/i.test(value)) return '[REDACTED_SECRET]';
     return value;
   }
   if (typeof value === 'number' || typeof value === 'boolean') return value;

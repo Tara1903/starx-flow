@@ -1,5 +1,5 @@
 import { getGeminiModel, getGeminiModelCandidates } from './geminiModels';
-import { getNvidiaModel, nvidiaChatOptions } from './nvidiaModels';
+import { getNvidiaModel, NVIDIA_LIGHTNING_CAPABILITIES, nvidiaChatOptions } from './nvidiaModels';
 import {
   AI_ACCEPTABLE_USE_SYSTEM_RULE,
   AI_NSFW_POLICY_REFUSAL,
@@ -744,7 +744,9 @@ export class AIProvider {
     generation?: ResolvedAIPersonality,
   ): Promise<{ replyText: string; toolExecutions?: ToolExecutionRecord[] } | null> {
     const wrappedUserMessage = `<customer_message>${sanitizedMsg}</customer_message>`;
-    const userContent: any = input.imageUrl
+    const modelForCaps = getNvidiaModel();
+    const supportsImage = modelForCaps !== 'nvidia/nemotron-3.5-lightning-30b-a3b' || NVIDIA_LIGHTNING_CAPABILITIES.imageInput;
+    const userContent: any = input.imageUrl && supportsImage
       ? [
           { type: 'text', text: wrappedUserMessage },
           { type: 'image_url', image_url: { url: input.imageUrl } },
@@ -807,6 +809,17 @@ export class AIProvider {
           if (!res.ok) {
             const errorText = await res.text().catch(() => '');
             console.warn(`[AIProvider] Nvidia API error ${res.status}:`, errorText);
+            if (res.status === 429 || res.status >= 500) {
+              ModelGateway.recordProviderObservation({
+                provider: 'nvidia',
+                model,
+                ok: false,
+                error: Object.assign(new Error(`NVIDIA HTTP ${res.status}`), { status: res.status }),
+                durationMs: 0,
+                organizationId: input.organizationId || 'platform',
+                correlationId: input.conversationId || 'ai-provider',
+              });
+            }
             if (fallbackSummaryParts.length > 0) {
               return { replyText: fallbackSummaryParts.join('\n'), toolExecutions };
             }

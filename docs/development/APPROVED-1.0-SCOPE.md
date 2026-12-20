@@ -99,7 +99,7 @@ Every original audited workflow ID from [feature-inventory.json](../audit/featur
 | 56 | `post-visit` | Mandatory 1.0 | Appointment reminders, no-show recovery and neutral reputation recovery |
 | 57 | `public-intake` | Conditional production activation | Digital waivers & health intake implemented & tested with synthetic data; real health-data collection restricted until special-category safeguards are established |
 | 58 | `business-os` | Mandatory 1.0 | Business OS overview connected to real persisted data and consent-aware actions |
-| 59 | `trial` | Mandatory 1.0 | Existing plan pricing and 14-day trial terms |
+| 59 | `trial` | Mandatory 1.0 | Existing plan pricing and 7-day trial terms |
 | 60 | `admin-audit` | Mandatory 1.0 | Role-gated immutable database audit trail |
 
 ---

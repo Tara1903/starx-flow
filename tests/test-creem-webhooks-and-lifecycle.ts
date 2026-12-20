@@ -278,13 +278,24 @@ async function runLifecycleSuite() {
         return Response.json(rows[0] ?? null);
       }
 
-      if (genuineLifecycleFile && url.pathname === '/rest/v1/subscription_addons' && init?.method === 'PATCH') {
-        const org=url.searchParams.get('organization_id')?.replace(/^eq\./,'');
-        assert.equal(org,otherWorkspaceId);
-        const update=JSON.parse(String(init.body));
-        assert.equal(update.status,'cancelled');
-        await db.query("update subscription_addons set status='cancelled' where organization_id=$1 and kind='recurring_capacity' and status='active'",[org]);
-        return new Response(null,{status:204});
+      if (url.pathname === '/rest/v1/subscription_addons' && init?.method === 'PATCH') {
+        const org = url.searchParams.get('organization_id')?.replace(/^eq\./, '');
+        const orderId = url.searchParams.get('creem_order_id')?.replace(/^eq\./, '');
+        const update = JSON.parse(String(init.body));
+        const hasTable = (await db.query<{ oid: string | null }>("select to_regclass('public.subscription_addons') as oid")).rows[0]?.oid;
+        if (orderId) {
+          assert.ok(update.status === 'revoked');
+          if (hasTable) {
+            await db.query("update subscription_addons set status='revoked', remaining_quantity=0 where creem_order_id=$1 and status='active'", [orderId]);
+          }
+          return new Response(null, { status: 204 });
+        }
+        assert.equal(org, otherWorkspaceId);
+        assert.ok(update.status === 'cancelled' || update.status === 'expired');
+        if (hasTable) {
+          await db.query("update subscription_addons set status=$2 where organization_id=$1 and kind='recurring_capacity' and status='active'", [org, update.status]);
+        }
+        return new Response(null, { status: 204 });
       }
       if (genuineEventFile && url.pathname === '/rest/v1/creem_workspace_checkouts') {
         const org = url.searchParams.get('organization_id')?.replace(/^eq\./, '');

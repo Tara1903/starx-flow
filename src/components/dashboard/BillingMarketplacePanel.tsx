@@ -548,7 +548,9 @@ export function BillingMarketplacePanel() {
             invoices.map((inv: any) => (
               <div key={inv.id} className="flex justify-between items-center rounded-lg border border-divider bg-canvas-alt p-3 text-ink">
                 <span className="font-mono">{inv.id}</span>
-                <span className="font-mono text-selected">${((inv.total_minor || 0) / 100).toFixed(2)} USD</span>
+                <span className="font-mono text-selected tabular-nums">
+                  ${typeof inv.amount === "number" ? inv.amount.toFixed(2) : ((inv.total_minor || 0) / 100).toFixed(2)} {String(inv.currency || "USD").toUpperCase()}
+                </span>
               </div>
             ))
           ) : (
