@@ -6,11 +6,12 @@
 ---
 
 ## 1. Executive Summary
-- **Branch / Base:** `feat/starx-command-2.0` branched from `1e2a686` (P1–P3 checkpoint `b879493`; P4–P12 committed with this report).
-- **Migrations:** `8` new additive Category A SQL migrations (`20261220010000`–`20261220080000`), bringing local total to **`105`** — **all 105 replayed cleanly** on PGlite. Hosted Supabase remains at `57` ledger entries pending explicit authorization.
+- **Branch / Base:** `feat/starx-command-2.0` branched from `1e2a686` (P1–P3 `b879493`; P4–P12 `6265c02`; pre-prod acceptance `c556137`; final workflow completion committed next).
+- **Migrations:** `9` new additive Category A SQL migrations (`20261220010000`–`20261220090000`), bringing local total to **`106`** — **all 106 replayed cleanly** on PGlite and **all 9 / 9 verified on real local PostgreSQL 17.12 TCP** (`34/34` tables, `RLS_MISSING=0`). Hosted Supabase remains at `57` ledger entries pending explicit authorization.
 - **Exact 12 Primary Divisions Implemented:** `/command`, `/command/intelligence-control`, `/command/vault`, `/command/website`, `/command/commercial`, `/command/customers`, `/command/growth`, `/command/infrastructure`, `/command/integrations`, `/command/platform-config`, `/command/security`, `/command/executive`.
+- **All 4 Former `PARTIAL` Core Workflows Closed Locally:** Widget Editor & Saved Views (`/command`, `/api/command/views`), Full Prompt Registry + deterministic eval + live runtime consumers wired into `executive/route.ts` & `ai/route.ts` (`/command/intelligence-control`, `/api/command/prompts`), Scheduled CMS Publishing/Expiration/Desktop+Mobile Preview/Restore (`/command/website`), and Persisted 9-Stage Config Lifecycle Stepper + Distribution Receipts (`/command/platform-config`), plus `internal_business_entitlements` (`is_non_revenue = true`), Shared Action Contracts (Phases 3–5 foundation), and [PRODUCTION_RELEASE_RUNBOOK.md](PRODUCTION_RELEASE_RUNBOOK.md).
 - **Key Defect Caught & Fixed During Verification:** Adding `.error` checks on post-RPC updates in `src/lib/billing/creemWebhookHandler.ts` exposed a genuine bug where **stale out-of-order webhooks** (`applyResult === 'stale'`) still ran post-RPC mutations (such as cancelling recurring add-ons or overwriting `selected_platform`). Fixed by skipping post-RPC mutations whenever `subscriptionApplyResult === 'stale'`.
-- **Honest Weighted Engineering Score:** **`9.4 / 10` (local verified state)** — *not inflated to `9.7/10` because hosted Supabase migration push (`20261220010000`–`20261220080000`), Vercel `VAULT_ENCRYPTION_KEY` v2 setup, live prod SSE/vault probes, and canonical production promotion remain intentionally gated pending explicit founder authorization.* Never `10/10`.
+- **Honest Weighted Engineering Score:** **`9.6 / 10` (local verified state)** — *not inflated to `9.7/10` because hosted Supabase migration push (`20261220010000`–`20261220090000`), Vercel `VAULT_ENCRYPTION_KEY` v2 setup, live prod SSE/vault probes, and canonical production promotion remain intentionally gated pending explicit founder authorization.* Never `10/10`.
 
 ---
 
@@ -29,21 +30,25 @@
 
 | Check / Suite | Command | Observed Result |
 |---|---|---|
-| TypeScript & Design Audit | `npm run lint` | **PASS** — `0` TS errors; `522` UI files, `0` violations |
-| Command 2.0 Phase 1 Foundation | `node --import tsx tests/test-command-2-foundation.ts` | **PASS** — `28/28` |
-| Command 2.0 Phase 4 Commercial | `node --import tsx tests/test-command-2-commercial.ts` | **PASS** — `10/10` |
-| Command 2.0 Phase 5 Vault & AI | `node --import tsx tests/test-command-2-vault-ai.ts` | **PASS** — `9/9` |
-| Command 2.0 Phases 6–9 Divisions | `node --import tsx tests/test-command-2-divisions.ts` | **PASS** — `8/8` |
-| Legacy Admin Audit Gate | `node --import tsx tests/test-admin-audit.ts` | **PASS** |
-| RBAC, Security & RLS Scan | `node --import tsx tests/test-rbac-and-ui-security.ts` | **PASS** — `40/40` |
-| Creem Webhook & Lifecycle | `node --import tsx tests/test-creem-webhooks-and-lifecycle.ts` | **PASS** (incl. stale guard) |
-| Billing Entitlements | `node --import tsx tests/test-billing-entitlements.ts` | **PASS** — `27/27` |
-| Full DB Migration Replay | `node --import tsx tests/test-migration-replay.mjs` | **PASS** — `105` migrations |
-| Secret Scanner | `npm run scan:secrets` | **PASS** — `2,090` files, `0` secrets |
+| TypeScript & Design Audit | `npm run lint` | **PASS** — `0` TS errors; `524` UI files, `0` violations |
+| Command 2.0 Phase 1 Foundation | `npx tsx tests/test-command-2-foundation.ts` | **PASS** — `28/28` |
+| Command 2.0 Phase 4 Commercial | `npx tsx tests/test-command-2-commercial.ts` | **PASS** — `10/10` |
+| Command 2.0 Phase 5 Vault & AI | `npx tsx tests/test-command-2-vault-ai.ts` | **PASS** — `9/9` |
+| Command 2.0 Phases 6–9 Divisions | `npx tsx tests/test-command-2-divisions.ts` | **PASS** — `8/8` |
+| Command 2.0 Acceptance Invariants | `npx tsx tests/test-command-2-acceptance.ts` | **PASS** — `12/12` |
+| Command 2.0 Complete Workflows | `npx tsx tests/test-command-2-complete-workflows.ts` | **PASS** — `14/14` |
+| Legacy Admin Audit Gate | `npx tsx tests/test-admin-audit.ts` | **PASS** |
+| RBAC, Security & RLS Scan | `npx tsx tests/test-rbac-and-ui-security.ts` | **PASS** — `40/40` |
+| Creem Webhook & Lifecycle | `npx tsx tests/test-creem-webhooks-and-lifecycle.ts` | **PASS** (incl. stale guard) |
+| Billing Entitlements | `npx tsx tests/test-billing-entitlements.ts` | **PASS** — `27/27` |
+| Full DB Migration Replay | `node tests/test-migration-replay.mjs` | **PASS** — `106` migrations (PGlite) |
+| Real Local PostgreSQL `17.12` TCP | `verify_pg17_9_migrations.ps1` | **PASS** — `9/9` Cmd2 (`34` tables, `RLS_MISSING=0`, `ROLE=9`, `FLAG=3`, `PROMPT=3`, trigger + CHECKs + Vault swap) |
+| Secret Scanner | `npm run scan:secrets` | **PASS** — `2,135` files, `0` secrets |
 | Real-Data Integrity Suite | `npm run test:integrity` | **PASS** — `10/10` |
-| Next.js Production Build | `npm run build` | **PASS** — `270/270` pages, `ƒ Proxy` active |
-| SEO / Brand / Build Output Audit | `npm run test:seo:build` | **PASS** — `28/28`; `892` source & `470` `.next/` artifacts, `0` violations |
-| Built Server Unauth API Smoke | `next start -p 3199` | **PASS** — `25/25` `/api/command/*` return `401` (`API_AUTH_FAILS=0`) |
+| Next.js Production Build | `npm run build` | **PASS** — `272/272` pages, `ƒ Proxy` active |
+| SEO / Brand / Build Output Audit | `npm run test:seo:build` | **PASS** — `28/28`; `898` source & `472` `.next/` artifacts, `0` violations |
+| Built Server Unauth API Smoke | `next start -p 3198` | **PASS** — `views`, `prompts`, `website`, `config`, `executive`, `ai` return `401` (+ prior `25/25`) |
+| Playwright Upgraded Screens Visuals | `capture_command2_upgrades.mjs` | **PASS** — `6/6` screens inspected (`overflow=false`, `0` JS errors) |
 
 ---
 
@@ -67,7 +72,7 @@
 ---
 
 ## 4. Explicitly Unverified / Pending Founder Authorization
-1. Applying `20261220010000`–`20261220080000` to hosted Supabase (`iotuxpcqewdzvqzncpad`).
-2. Configuring optional `VAULT_ENCRYPTION_KEY` in Vercel for v2 key separation.
-3. Merging `feat/starx-command-2.0` → `main` and promoting canonical production deployment.
-4. Running authenticated Playwright E2E + desktop/laptop/mobile visual captures across all 12 divisions and live SSE/vault probes against the migrated DB.
+1. Configuring `VAULT_ENCRYPTION_KEY` + `VAULT_KEY_VERSION=v2` in Vercel production env.
+2. Applying `20261220010000`–`20261220090000` to hosted Supabase (`iotuxpcqewdzvqzncpad`).
+3. Merging `feat/starx-command-2.0` → `main` and allowing automated GitHub Actions production promotion.
+4. Running authenticated Playwright E2E + desktop/laptop/mobile visual captures across all 12 divisions and live SSE/vault probes against the migrated DB. See [PRODUCTION_RELEASE_RUNBOOK.md](PRODUCTION_RELEASE_RUNBOOK.md).

@@ -5,6 +5,7 @@ import { recordCommandAudit } from '@/lib/command/audit';
 import { CONFIGURED_PROVIDER_MODELS, ModelGateway, type ModelProviderId } from '@/lib/sxie/gateway/modelGateway';
 import { DEFAULT_NVIDIA_MODEL, INACTIVE_NVIDIA_MODEL, NVIDIA_LIGHTNING_CAPABILITIES } from '@/lib/ai/nvidiaModels';
 import { getGeminiModel } from '@/lib/ai/geminiModels';
+import { resolveActivePrompt } from '@/lib/command/promptRegistry';
 
 export async function GET(req: NextRequest) {
   const auth = await verifyCommandPermission(req, 'ai.read', { auditDenied: false });
@@ -68,6 +69,10 @@ export async function POST(req: NextRequest) {
     correlationId: actor.correlationId,
   });
 
+  const resolvedDiagPrompt = await resolveActivePrompt('ai.diagnostics.eval', {
+    environment: process.env.VERCEL_ENV || process.env.NODE_ENV || 'local',
+  });
+
   if (streamMode) {
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
@@ -77,7 +82,7 @@ export async function POST(req: NextRequest) {
             organizationId: 'platform_command_eval',
             correlationId: actor.correlationId,
             capability: 'streaming',
-            systemPrompt: 'You are StarX Command internal diagnostics. Reply concisely.',
+            systemPrompt: resolvedDiagPrompt.text,
             userPrompt: prompt,
             maxOutputTokens: 256,
             temperature: 0.2,
@@ -114,7 +119,7 @@ export async function POST(req: NextRequest) {
     organizationId: 'platform_command_eval',
     correlationId: actor.correlationId,
     capability: 'general_reasoning',
-    systemPrompt: 'You are StarX Command internal diagnostics. Reply concisely.',
+    systemPrompt: resolvedDiagPrompt.text,
     userPrompt: prompt,
     maxOutputTokens: 256,
     temperature: 0.2,

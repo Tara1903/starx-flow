@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Cpu, Activity, RefreshCw, Play, Zap, Layers } from "lucide-react";
+import { Cpu, Activity, RefreshCw, Play, Zap, Layers, FileCode2, RotateCcw, Rocket, CheckCircle2 } from "lucide-react";
 import {
   CONSOLE_BADGE_DANGER,
   CONSOLE_BADGE_LIVE,
@@ -45,12 +45,47 @@ interface SxieInfo {
   recentExecutions: Array<{ id: string; action_name: string; status: string; risk_level: string; created_at: string }>;
 }
 
+interface PromptDef {
+  id: string;
+  prompt_key: string;
+  title: string;
+  category: string;
+  runtime_consumer: string;
+  active_version_number: number | null;
+}
+
+interface PromptVer {
+  id: string;
+  definition_id: string;
+  version_number: number;
+  template_text: string;
+  variables_schema: string[];
+  change_note: string | null;
+  status: string;
+}
+
+interface PromptEval {
+  id: string;
+  definition_id: string;
+  version_number: number;
+  eval_mode: string;
+  cases_total: number;
+  cases_passed: number;
+  created_at: string;
+}
+
 export default function IntelligenceControlPage() {
   const session = useCommandSession();
-  const [tab, setTab] = useState<"models" | "fleet" | "sxie">("models");
+  const [tab, setTab] = useState<"models" | "prompts" | "fleet" | "sxie">("models");
   const [ai, setAi] = useState<AiInfo | null>(null);
   const [fleet, setFleet] = useState<{ jobs: FleetJob[]; statusCounts: Record<string, number>; unavailable: boolean } | null>(null);
   const [sxie, setSxie] = useState<SxieInfo | null>(null);
+  const [prompts, setPrompts] = useState<{ definitions: PromptDef[]; versions: PromptVer[]; evaluations: PromptEval[]; unavailable: boolean } | null>(null);
+  const [selectedDefId, setSelectedDefId] = useState("");
+  const [draftText, setDraftText] = useState("");
+  const [draftVars, setDraftVars] = useState("");
+  const [draftNote, setDraftNote] = useState("");
+  const [promptMsg, setPromptMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
@@ -67,6 +102,21 @@ export default function IntelligenceControlPage() {
       const r = await commandFetch<AiInfo>("/api/command/ai");
       if (!r.ok) setErr(r.error?.message || "Failed to load AI telemetry.");
       else setAi(r.data || null);
+    } else if (tab === "prompts") {
+      const r = await commandFetch<{ definitions: PromptDef[]; versions: PromptVer[]; evaluations: PromptEval[]; unavailable: boolean }>("/api/command/prompts");
+      if (!r.ok) setErr(r.error?.message || "Failed to load prompt registry.");
+      else if (r.data) {
+        setPrompts(r.data);
+        if (!selectedDefId && r.data.definitions?.[0]) {
+          const d = r.data.definitions[0];
+          setSelectedDefId(d.id);
+          const activeVer = r.data.versions.find((v) => v.definition_id === d.id && v.version_number === d.active_version_number);
+          if (activeVer) {
+            setDraftText(activeVer.template_text);
+            setDraftVars((activeVer.variables_schema || []).join(", "));
+          }
+        }
+      }
     } else if (tab === "fleet") {
       const r = await commandFetch<{ jobs: FleetJob[]; statusCounts: Record<string, number>; unavailable: boolean }>("/api/command/fleet");
       if (!r.ok) setErr(r.error?.message || "Failed to load Fleet jobs.");
@@ -77,11 +127,58 @@ export default function IntelligenceControlPage() {
       else setSxie(r.data || null);
     }
     setLoading(false);
-  }, [tab]);
+  }, [tab, selectedDefId]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  const handleCreatePromptDraft = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPromptMsg(null);
+    setErr(null);
+    const variablesSchema = draftVars.split(",").map((v) => v.trim()).filter(Boolean);
+    const r = await commandFetch<{ version: { version_number: number } }>("/api/command/prompts", {
+      method: "POST",
+      body: JSON.stringify({ action: "create_draft", definitionId: selectedDefId, templateText: draftText, variablesSchema, changeNote: draftNote }),
+    });
+    if (!r.ok) setErr(r.error?.message || "Draft validation failed.");
+    else {
+      setDraftNote("");
+      setPromptMsg(`Validated draft v${r.data?.version.version_number} saved cleanly.`);
+      void load();
+    }
+  };
+
+  const handleEvalPrompt = async (definitionId: string, versionNumber: number) => {
+    setPromptMsg(null);
+    const r = await commandFetch<{ evaluation: { cases_passed: number; cases_total: number } }>("/api/command/prompts", {
+      method: "POST",
+      body: JSON.stringify({ action: "evaluate", definitionId, versionNumber }),
+    });
+    if (!r.ok) setErr(r.error?.message || "Evaluation failed.");
+    else {
+      setPromptMsg(`Deterministic safety eval v${versionNumber}: ${r.data?.evaluation.cases_passed}/${r.data?.evaluation.cases_total} passed.`);
+      void load();
+    }
+  };
+
+  const handlePublishPrompt = async (definitionId: string, versionNumber: number, mode: "publish" | "restore") => {
+    setPromptMsg(null);
+    const r = await commandFetch<{ promptKey: string; activeVersionNumber: number }>("/api/command/prompts", {
+      method: "POST",
+      body: JSON.stringify({ action: mode, definitionId, versionNumber }),
+    });
+    if (r.status === 428) {
+      session.openStepUp(r.error?.requiredScope || "intelligence.prompt.publish", () => void handlePublishPrompt(definitionId, versionNumber, mode));
+      return;
+    }
+    if (!r.ok) setErr(r.error?.message || `Prompt ${mode} failed.`);
+    else {
+      setPromptMsg(`Prompt ${r.data?.promptKey} active version set to v${r.data?.activeVersionNumber} (runtime cache invalidated).`);
+      void load();
+    }
+  };
 
   const runStreamEval = async () => {
     setEvalRunning(true);
@@ -147,12 +244,15 @@ export default function IntelligenceControlPage() {
     else void load();
   };
 
+  const activeDefVersions = prompts?.versions.filter((v) => v.definition_id === selectedDefId) || [];
+  const activeDef = prompts?.definitions.find((d) => d.id === selectedDefId);
+
   return (
     <div className="space-y-5">
       <CommandPageHeader
         division="Division 02 · Intelligence Control"
-        title="AI Gateway, SSE Streaming & Fleet Operations"
-        description="Live NVIDIA & Gemini routing metadata, genuine provider-backed SSE evaluation lane (non-billed), durable AI Fleet job controls, and SXIE runtime visibility."
+        title="AI Gateway, Prompt Registry, SSE Streaming & Fleet Ops"
+        description="Live NVIDIA & Gemini routing metadata, full versioned Prompt Registry with deterministic evaluation, genuine provider-backed SSE evaluation lane (non-billed), durable AI Fleet controls, and SXIE runtime visibility."
         freshness="realtime"
         actions={
           <button type="button" onClick={() => void load()} className={CONSOLE_BTN_SECONDARY}>
@@ -164,6 +264,7 @@ export default function IntelligenceControlPage() {
       <div className="flex flex-wrap gap-1.5 border-b border-divider pb-3">
         {[
           { id: "models" as const, label: "Models & SSE Eval", icon: Cpu },
+          { id: "prompts" as const, label: "Prompt Registry", icon: FileCode2 },
           { id: "fleet" as const, label: "AI Fleet Queue", icon: Activity },
           { id: "sxie" as const, label: "SXIE Runtime", icon: Layers },
         ].map((t) => {
@@ -185,6 +286,11 @@ export default function IntelligenceControlPage() {
       </div>
 
       {err && <CommandError message={err} />}
+      {promptMsg && (
+        <div className="rounded-xl border border-action-hover/35 bg-surface px-4 py-2 text-xs text-selected flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" /> {promptMsg}
+        </div>
+      )}
 
       {tab === "models" && ai && (
         <div className="space-y-4">
@@ -240,6 +346,89 @@ export default function IntelligenceControlPage() {
             )}
           </div>
         </div>
+      )}
+
+      {tab === "prompts" && prompts && (
+        prompts.unavailable ? (
+          <CommandUnavailable title="Prompt Registry pending migration" reason="Apply migration 20261220090000_starx_command_v2_prompts_and_scheduling.sql to activate versioned prompts & evaluations." />
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+            <div className={cn(CONSOLE_PANEL, "space-y-2")}>
+              <h2 className="text-sm font-semibold text-ink mb-2">Prompt Catalog</h2>
+              {prompts.definitions.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedDefId(d.id);
+                    const ver = prompts.versions.find((v) => v.definition_id === d.id && v.version_number === d.active_version_number);
+                    if (ver) {
+                      setDraftText(ver.template_text);
+                      setDraftVars((ver.variables_schema || []).join(", "));
+                    }
+                  }}
+                  className={cn(
+                    "w-full text-left rounded-lg border p-2.5 transition-colors cursor-pointer",
+                    selectedDefId === d.id ? "bg-selected-surface border-selected/35" : "bg-surface border-divider hover:bg-raised"
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-semibold text-ink truncate">{d.prompt_key}</span>
+                    <span className={CONSOLE_BADGE_LIVE}>v{d.active_version_number ?? 0}</span>
+                  </div>
+                  <p className="text-[11px] text-ink-secondary mt-0.5">{d.title}</p>
+                  <p className="text-[10px] font-mono text-ink-muted mt-0.5 truncate">{d.runtime_consumer}</p>
+                </button>
+              ))}
+            </div>
+
+            <div className={cn(CONSOLE_PANEL, "lg:col-span-2 space-y-4")}>
+              <h2 className="text-sm font-semibold text-ink">Draft &amp; Validate · {activeDef?.prompt_key || "Select a prompt"}</h2>
+              <form onSubmit={handleCreatePromptDraft} className="space-y-2.5">
+                <textarea
+                  rows={4}
+                  value={draftText}
+                  onChange={(e) => setDraftText(e.target.value)}
+                  className={cn(CONSOLE_INPUT, "w-full p-2.5 text-xs font-mono")}
+                  placeholder="Instruction template using {{variables}}..."
+                  required
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input value={draftVars} onChange={(e) => setDraftVars(e.target.value)} placeholder="Allowed variables (comma-separated)" className={cn(CONSOLE_INPUT, "px-3 py-1.5 text-xs font-mono")} />
+                  <input value={draftNote} onChange={(e) => setDraftNote(e.target.value)} placeholder="Change description..." className={cn(CONSOLE_INPUT, "px-3 py-1.5 text-xs")} />
+                </div>
+                <button type="submit" disabled={!selectedDefId} className={CONSOLE_BTN_PRIMARY}>Save validated draft</button>
+              </form>
+
+              <div className="space-y-2 pt-3 border-t border-divider">
+                <h3 className="text-xs font-semibold text-ink">Version History</h3>
+                {activeDefVersions.map((v) => {
+                  const isActive = activeDef?.active_version_number === v.version_number;
+                  return (
+                    <div key={v.id} className="rounded-lg border border-divider bg-surface p-2.5 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="font-mono font-semibold text-ink">v{v.version_number}</span>
+                        <span className="ml-2 text-ink-muted">{v.change_note || "—"}</span>
+                        <span className={cn("ml-2", isActive ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED)}>{isActive ? "active" : v.status}</span>
+                      </div>
+                      <div className="flex gap-1.5">
+                        <button type="button" onClick={() => void handleEvalPrompt(v.definition_id, v.version_number)} className={CONSOLE_BTN_SECONDARY}>
+                          <Play className="w-3 h-3" /> Eval
+                        </button>
+                        {!isActive && (
+                          <button type="button" onClick={() => void handlePublishPrompt(v.definition_id, v.version_number, v.status === "archived" ? "restore" : "publish")} className={CONSOLE_BTN_PRIMARY}>
+                            {v.status === "archived" ? <RotateCcw className="w-3 h-3" /> : <Rocket className="w-3 h-3" />}
+                            {v.status === "archived" ? "Restore" : "Publish"}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )
       )}
 
       {tab === "fleet" && fleet && (

@@ -11,6 +11,7 @@ import {
 } from '@/lib/command/executive';
 import { ModelGateway } from '@/lib/sxie/gateway/modelGateway';
 import { getLightweightPqcReadiness } from '@/lib/crypto/pqcAgility';
+import { resolveActivePrompt } from '@/lib/command/promptRegistry';
 
 async function buildLiveEpistemicSnapshot(): Promise<EpistemicBrief> {
   const [orgsRes, subsRes, incidentsRes, auditRes, leadsRes] = await Promise.all([
@@ -311,12 +312,15 @@ export async function POST(req: NextRequest) {
   const brief = await buildLiveEpistemicSnapshot();
   const contextText = `Facts:\n- ${brief.facts.join('\n- ')}\nEstimates:\n- ${brief.estimates.join('\n- ')}\nMissing:\n- ${brief.missing.join('\n- ')}`;
 
+  const resolvedPrompt = await resolveActivePrompt('executive.briefing.system', {
+    company_name: 'StarX Flow',
+  });
+
   const aiRes = await ModelGateway.execute({
     organizationId: 'platform_executive_internal',
     correlationId: actor.correlationId,
     capability: 'general_reasoning',
-    systemPrompt:
-      'You are StarX Executive Intelligence. Never invent numbers. Separate verified facts, estimates, inferences, and missing data clearly. You cannot execute mutations or approve your own actions.',
+    systemPrompt: resolvedPrompt.text,
     userPrompt: `Live Redacted Platform Snapshot:\n${contextText}\n\nFounder Question: ${prompt}`,
     maxOutputTokens: 320,
     temperature: 0.1,

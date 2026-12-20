@@ -11,6 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 import { commandFetch } from "@/components/command/CommandContext";
 import { CommandError, CommandPageHeader, CommandUnavailable } from "@/components/command/CommandStates";
+import { COMMAND_ACTION_CONTRACTS } from "@/lib/command/actionContracts";
 
 interface SecurityPayload {
   pqcPosture: {
@@ -125,6 +126,33 @@ export default function SecurityGovernanceDivisionPage() {
               </table>
             </div>
           )}
+
+          <div className={cn(CONSOLE_PANEL, "overflow-x-auto")}>
+            <h2 className="text-sm font-medium text-ink mb-1">Shared Action Contracts (Phases 3–5 Ready)</h2>
+            <p className="text-[11px] text-ink-muted mb-3">Reusable governance matrix for Autopilot, Agentic Workforce, and StarX Connect. Zero compliance certifications claimed beyond demonstrated evidence; Supabase HIBP remains declined under ₹0 policy.</p>
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-divider text-ink-muted">
+                <tr>
+                  <th className="py-2 pr-3">Action ID</th>
+                  <th className="py-2 pr-3">Div</th>
+                  <th className="py-2 pr-3">Risk Class</th>
+                  <th className="py-2 pr-3">Approval</th>
+                  <th className="py-2">Permission</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-divider">
+                {COMMAND_ACTION_CONTRACTS.map((c) => (
+                  <tr key={c.id}>
+                    <td className="py-2 pr-3 font-mono text-ink">{c.id}</td>
+                    <td className="py-2 pr-3 font-mono">{c.division}</td>
+                    <td className="py-2 pr-3"><span className={CONSOLE_BADGE_MUTED}>{c.riskClass}</span></td>
+                    <td className="py-2 pr-3">{c.approvalPolicy.replace(/_/g, " ")}</td>
+                    <td className="py-2 font-mono text-ink-secondary">{c.requiredPermission}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </div>

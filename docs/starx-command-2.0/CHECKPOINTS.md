@@ -71,3 +71,20 @@
   - `npm run test:seo:build`: `28/28 PASS`, `892` source & `470` `.next/` artifacts clean.
   - Playwright visual capture & inspection across all 12 divisions (`1920×1080`, `1440×900` dark/light, `1280×800`, `768×1024`, `390×844`, `Ctrl+K` palette, ordinary-user `403`): `overflow=false` everywhere, `PAGE_ERRORS=0`.
 - **Honest Local Score:** `9.4 / 10` (held below `9.7/10` until hosted migration, Vercel `VAULT_ENCRYPTION_KEY`, live prod SSE/vault probe, and canonical prod promotion are authorized).
+
+## Checkpoint `P12-COMPLETE-WORKFLOWS` — 2026-12-20
+- **Branch:** `feat/starx-command-2.0` (canonical prod promotion **HELD** pending explicit founder authorization)
+- **Scope Completed Locally:**
+  - Migration `20261220090000_starx_command_v2_prompts_and_scheduling.sql` (`SHA-256: 53744a51193c9f7428f5a8293f4339a27beafecaf35c7123c1598dd7195327c3`, 6 Category A tables, 3 seeded baseline prompts).
+  - Closed all 4 former `PARTIAL` workflows: Div 01 Widget Editor & Saved Views (`/api/command/views`), Div 02 Full Prompt Registry + deterministic eval + live runtime consumers (`executive/route.ts`, `ai/route.ts`), Div 04 Scheduled CMS Publishing/Expiration/Desktop+Mobile Preview/Restore (`cmsResolver.ts`), Div 10 9-Stage Config Lifecycle Stepper + Distribution Receipts (`configResolver.ts`).
+  - Added `internal_business_entitlements` (`CHECK (is_non_revenue = true)`), Shared Action Contracts (`actionContracts.ts` on `/command/security`), and `PRODUCTION_RELEASE_RUNBOOK.md`.
+- **Reproducible Evidence:**
+  - `npx tsc --noEmit`: `0` errors; `npm run lint`: `524` UI files `0` violations.
+  - `tests/test-command-2-complete-workflows.ts`: `14/14 PASS` (plus `foundation` `28/28`, `commercial` `10/10`, `vault-ai` `9/9`, `divisions` `8/8`, `acceptance` `12/12`, `admin-audit` `PASS`, `rbac-and-ui-security` `40/40`, `creem-webhooks` `PASS`, `billing-entitlements` `27/27`, `test:integrity` `10/10`).
+  - `node tests/test-migration-replay.mjs`: `106` migrations replayed cleanly on PGlite.
+  - Real local **PostgreSQL 17.12 TCP**: `9/9` Command 2.0 migrations (`70ms–135ms` each), `NEW_CMD2_TABLE_COUNT=34`, `RLS_MISSING=0`, `ROLE_COUNT=9`, `FLAG_COUNT=3`, `PROMPT_DEF_COUNT=3`, `PROMPT_VER_COUNT=3`, `AUDIT_DELETE_BLOCKED_OK`, `AUDIT_UPDATE_BLOCKED_OK`, `VAULT_SWAP=activated`, `CMS_EXPIRE_CHECK_BLOCKED_OK`, `INTERNAL_ENT_NON_REV_CHECK_BLOCKED_OK`, `NEW_TABLES_INSERT_OK=1,DIST=1,INT_ENT=1`.
+  - `npm run scan:secrets`: `2,135` files, `0` secrets.
+  - `npm run build`: `exit 0` (`272/272` pages, `ƒ Proxy` active).
+  - `npm run test:seo:build`: `28/28 PASS`, `898` source/public/mobile files & `472` `.next/` artifacts clean.
+  - Unauth `401` smoke on `/api/command/{views,prompts,website,config,executive,ai}` + Playwright visual capture & direct inspection of all 6 upgraded screenshots (`overflow=false`, `0` JS errors).
+- **Honest Local Score:** `9.6 / 10` (held below `9.7/10` until hosted migrations, Vercel `VAULT_ENCRYPTION_KEY`, live prod SSE/vault probes, and canonical production promotion are authorized).
