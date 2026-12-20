@@ -26,7 +26,7 @@ async function main() {
 
   await check('Vault AES-256-GCM v1 encrypt/decrypt round-trip with unique IVs', () => {
     delete process.env.VAULT_ENCRYPTION_KEY;
-    const secret = 'nvapi-test-rotation-secret-123456';
+    const secret = 'test-rotation-secret-123456';
     const a = encryptVaultSecret(secret);
     const b = encryptVaultSecret(secret);
     assert.ok(a.ciphertext.startsWith('enc:v1:'));
@@ -37,7 +37,7 @@ async function main() {
   await check('Vault v2 key separation encrypt/decrypt round-trip', () => {
     process.env.VAULT_ENCRYPTION_KEY = 'unit-test-separate-vault-master-key-xyz';
     try {
-      const secret = 're_test_separated_key_987654';
+      const secret = 'test_separated_key_987654';
       const enc = encryptVaultSecret(secret);
       assert.ok(enc.ciphertext.startsWith('enc:v2:'));
       assert.equal(enc.keyVersion, 'v2');

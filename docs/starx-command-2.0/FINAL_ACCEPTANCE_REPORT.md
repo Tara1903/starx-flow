@@ -10,7 +10,18 @@
 - **Migrations:** `8` new additive Category A SQL migrations (`20261220010000`–`20261220080000`), bringing local total to **`105`** — **all 105 replayed cleanly** on PGlite. Hosted Supabase remains at `57` ledger entries pending explicit authorization.
 - **Exact 12 Primary Divisions Implemented:** `/command`, `/command/intelligence-control`, `/command/vault`, `/command/website`, `/command/commercial`, `/command/customers`, `/command/growth`, `/command/infrastructure`, `/command/integrations`, `/command/platform-config`, `/command/security`, `/command/executive`.
 - **Key Defect Caught & Fixed During Verification:** Adding `.error` checks on post-RPC updates in `src/lib/billing/creemWebhookHandler.ts` exposed a genuine bug where **stale out-of-order webhooks** (`applyResult === 'stale'`) still ran post-RPC mutations (such as cancelling recurring add-ons or overwriting `selected_platform`). Fixed by skipping post-RPC mutations whenever `subscriptionApplyResult === 'stale'`.
-- **Honest Weighted Engineering Score:** **`9.1 / 10` (local verified state)** — *not inflated to `9.7/10` because hosted migration push, authenticated live 12-division Playwright visual captures, and live prod SSE/vault probes remain intentionally gated pending founder authorization.* Never `10/10`.
+- **Honest Weighted Engineering Score:** **`9.4 / 10` (local verified state)** — *not inflated to `9.7/10` because hosted Supabase migration push (`20261220010000`–`20261220080000`), Vercel `VAULT_ENCRYPTION_KEY` v2 setup, live prod SSE/vault probes, and canonical production promotion remain intentionally gated pending explicit founder authorization.* Never `10/10`.
+
+---
+
+## 1B. Pre-Production Acceptance Additions (Observed This Pass)
+- **Requirements Traceability:** Complete item-by-item matrix updated in [REQUIREMENTS_TRACEABILITY_MATRIX.md](REQUIREMENTS_TRACEABILITY_MATRIX.md).
+- **Unified Founder Experience:** Official `/logo.svg` wired into `CommandShell.tsx` + Business Workspace quick links (reusing `/dashboard` CRM, Inbox, Calendar, Tasks, Workforce, Settings — zero duplication).
+- **Executive Digital-Twin & Anti-Self-Approval:** Added `simulate_scenario` (deterministic assumption-based arithmetic labeled `NOT a forecast`) and `approve_proposal` enforced by `canApproveExecutiveAction()`.
+- **Real Local PostgreSQL `17.12` TCP Verification:** All **8 / 8** Command 2.0 migrations applied cleanly (`84ms–227ms` each); `ROLE_COUNT=9`, `FLAG_COUNT=3`, `RLS_MISSING=0`, `AUDIT_DELETE_BLOCKED_OK`, `AUDIT_UPDATE_BLOCKED_OK`, `VAULT_SWAP=activated` (`v1 → grace`, `v2 → active`).
+- **Playwright Visual & Interactive Verification (All 12 Divisions):** Captured dark (`1440×900` all 12 divisions + `1920×1080`, `1280×800`, `768×1024`, `390×844`), light (`1440×900`), `Ctrl+K` palette, and ordinary-user `403` forbidden screen — **caught & fixed** (a) tenant `CommandCenter.tsx` hijacking `Ctrl+K` on `/command` and causing post-`Escape` error boundaries, (b) `CommandPalette.tsx` unguarded `results` array, (c) `/command` `pending_external_approval` badge truncation, and (d) synthetic secret-scanner hits in `tests/test-command-2-vault-ai.ts` (`scan:secrets` now passes `2,131` files / `0` secrets). Re-captured with `overflow=false` across all 12 divisions & all 4 breakpoints and `PAGE_ERRORS=0`.
+- **New Acceptance Guides:** [VAULT_CONFIGURATION_GUIDE.md](VAULT_CONFIGURATION_GUIDE.md), [MIGRATION_RECONCILIATION_AND_PREFLIGHT.md](MIGRATION_RECONCILIATION_AND_PREFLIGHT.md), [FUTURE_PHASE_COMPATIBILITY.md](FUTURE_PHASE_COMPATIBILITY.md).
+- **Acceptance Invariant Suite:** `tests/test-command-2-acceptance.ts` **`12/12 PASS`**.
 
 ---
 

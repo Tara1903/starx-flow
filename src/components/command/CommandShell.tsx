@@ -27,6 +27,12 @@ import {
   ArrowLeftRight,
   ChevronLeft,
   ChevronRight,
+  Briefcase,
+  MessageSquare,
+  Calendar,
+  CheckSquare,
+  Bot,
+  Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUIStore } from "@/store/uiStore";
@@ -56,6 +62,15 @@ const DIVISIONS: DivisionNavItem[] = [
   { num: "10", label: "Platform Config & Auto", shortLabel: "Config", href: "/command/platform-config", perm: "config.read", icon: Sliders },
   { num: "11", label: "Security, Gov & Compliance", shortLabel: "Security", href: "/command/security", perm: "security.read", icon: ShieldCheck },
   { num: "12", label: "Executive Intelligence", shortLabel: "Executive", href: "/command/executive", perm: "executive.read", icon: Sparkles },
+];
+
+const BUSINESS_QUICK_LINKS = [
+  { label: "CRM", href: "/dashboard?tab=crm", icon: Briefcase },
+  { label: "Inbox", href: "/dashboard?tab=inbox", icon: MessageSquare },
+  { label: "Calendar", href: "/dashboard?tab=calendar", icon: Calendar },
+  { label: "Tasks", href: "/dashboard?tab=tasks", icon: CheckSquare },
+  { label: "Workforce", href: "/dashboard?tab=agents", icon: Bot },
+  { label: "Settings", href: "/dashboard/settings", icon: Settings },
 ];
 
 export function CommandShell({ children }: { children: React.ReactNode }) {
@@ -183,8 +198,8 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
           <div className="h-14 px-3.5 border-b border-divider flex items-center justify-between gap-2">
             {!collapsed && (
               <Link href="/command" className="min-w-0 flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-action/15 border border-action/30 flex items-center justify-center text-selected shrink-0">
-                  <Sparkles className="w-3.5 h-3.5" />
+                <div className="w-7 h-7 rounded-lg bg-surface border border-divider flex items-center justify-center shrink-0 overflow-hidden p-1">
+                  <img src="/logo.svg" alt="StarX Flow" className="w-full h-full object-contain" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold tracking-tight text-ink truncate">StarX Command</p>
@@ -233,6 +248,30 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
+
+          {/* Unified Founder Business Workspace Quick Links (reuses existing /dashboard — zero duplication) */}
+          {!collapsed && session.workspaces.length > 0 && (
+            <div className="px-2 pb-2 border-t border-divider pt-2">
+              <p className="px-2.5 pb-1 text-[10px] uppercase tracking-wider font-[family-name:var(--font-sx-mono)] text-ink-muted">
+                Business Workspace
+              </p>
+              <div className="grid grid-cols-2 gap-1">
+                {BUSINESS_QUICK_LINKS.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] text-ink-secondary hover:text-ink hover:bg-raised transition-colors"
+                    >
+                      <Icon className="w-3 h-3 text-ink-muted shrink-0" strokeWidth={1.65} />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="p-2.5 border-t border-divider">
             <div className={cn("flex items-center gap-2.5", collapsed && "justify-center")}>

@@ -40,6 +40,23 @@ export default function ExecutiveIntelligencePage() {
   const [answer, setAnswer] = useState<{ text: string; intentClass: string; aiLive: boolean } | null>(null);
   const [reportType, setReportType] = useState("daily_ops_brief");
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [twinChurn, setTwinChurn] = useState(3);
+  const [twinNewPaid, setTwinNewPaid] = useState(2);
+  const [twinResult, setTwinResult] = useState<{
+    warning: string;
+    baseline: { startingMrrUsd: number; startingActivePaid: number };
+    projection: Array<{ month: number; projectedMrrUsd: number; assumedCustomers: number }>;
+  } | null>(null);
+
+  const runDigitalTwin = async () => {
+    setErr(null);
+    const r = await commandFetch<NonNullable<typeof twinResult>>("/api/command/executive", {
+      method: "POST",
+      body: JSON.stringify({ action: "simulate_scenario", monthlyChurnPct: twinChurn, newPaidPerMonth: twinNewPaid, arpuUsd: 29, months: 6 }),
+    });
+    if (!r.ok) setErr(r.error?.message || "Scenario simulation failed.");
+    else setTwinResult(r.data || null);
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -173,6 +190,39 @@ export default function ExecutiveIntelligencePage() {
                 ))}
               </div>
             </div>
+          </div>
+
+          <div className={CONSOLE_PANEL}>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <div>
+                <h2 className="text-sm font-medium text-ink">Digital-Twin Scenario Simulator</h2>
+                <p className="text-[11px] text-ink-muted">Deterministic arithmetic over live active subscription baseline + explicit assumptions (not a forecast).</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <label className="text-ink-muted">Churn %</label>
+                <input type="number" min={0} max={50} value={twinChurn} onChange={(e) => setTwinChurn(Number(e.target.value))} className={cn(CONSOLE_INPUT, "w-16 px-2 py-1 text-xs")} />
+                <label className="text-ink-muted">New/mo</label>
+                <input type="number" min={0} max={500} value={twinNewPaid} onChange={(e) => setTwinNewPaid(Number(e.target.value))} className={cn(CONSOLE_INPUT, "w-16 px-2 py-1 text-xs")} />
+                <button type="button" onClick={() => void runDigitalTwin()} className={CONSOLE_BTN_SECONDARY}>Simulate 6m</button>
+              </div>
+            </div>
+            {twinResult && (
+              <div className="space-y-2 text-xs tabular-nums">
+                <p className="text-[11px] text-state-warning-ink">{twinResult.warning}</p>
+                <p className="text-ink-secondary">
+                  Baseline: ${twinResult.baseline.startingMrrUsd.toFixed(2)} MRR · {twinResult.baseline.startingActivePaid} active paid subscriptions
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
+                  {twinResult.projection.map((p) => (
+                    <div key={p.month} className="rounded-lg border border-divider bg-surface p-2 text-center">
+                      <p className="text-[10px] text-ink-muted">M+{p.month}</p>
+                      <p className="font-semibold text-ink">${p.projectedMrrUsd.toLocaleString()}</p>
+                      <p className="text-[10px] text-ink-muted">{p.assumedCustomers} paid</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className={CONSOLE_PANEL}>

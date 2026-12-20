@@ -60,3 +60,14 @@
   - `npm run test:seo:build`: `28/28 PASS`, `892` source/public/mobile files `0` violations, `470` `.next/` artifacts `0` violations
   - Runtime auth smoke (`next start -p 3199`): `25/25` `/api/command/*` endpoints return `401` unauthenticated (`API_AUTH_FAILS=0`)
 - **Explicitly Held / Pending Release Auth:** Hosted Supabase push of `20261220010000`–`20261220080000`, authenticated Playwright visual captures across all 12 divisions against live migrated DB, live prod SSE/vault probe, and canonical production promotion to `https://starx-flow.runs-on.dev/`.
+
+## Checkpoint `P12-PREPROD-ACCEPTANCE` — 2026-12-20
+- **Branch:** `feat/starx-command-2.0` (canonical prod promotion **HELD** pending explicit founder authorization)
+- **Additional Verified Evidence:**
+  - Real local **PostgreSQL 17.12 TCP** replay of all 8 Command 2.0 migrations (`84ms–227ms` each; `ROLE_COUNT=9`, `FLAG_COUNT=3`, `RLS_MISSING=0`, `AUDIT_DELETE_BLOCKED_OK`, `AUDIT_UPDATE_BLOCKED_OK`, `VAULT_SWAP=activated`, `v1→grace`, `v2→active`).
+  - `tests/test-command-2-acceptance.ts`: `12/12 PASS`.
+  - `npm run scan:secrets`: `2,131` files, `0` secrets (sanitized synthetic `nvapi-`/`re_` test strings).
+  - `npm run build`: `exit 0` (`17.2s` compile, `270/270` pages).
+  - `npm run test:seo:build`: `28/28 PASS`, `892` source & `470` `.next/` artifacts clean.
+  - Playwright visual capture & inspection across all 12 divisions (`1920×1080`, `1440×900` dark/light, `1280×800`, `768×1024`, `390×844`, `Ctrl+K` palette, ordinary-user `403`): `overflow=false` everywhere, `PAGE_ERRORS=0`.
+- **Honest Local Score:** `9.4 / 10` (held below `9.7/10` until hosted migration, Vercel `VAULT_ENCRYPTION_KEY`, live prod SSE/vault probe, and canonical prod promotion are authorized).

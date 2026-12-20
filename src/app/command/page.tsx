@@ -245,19 +245,22 @@ export default function GlobalCommandCenterPage() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {data.infrastructure.items.map((item) => (
-                <div key={item.key} className="rounded-lg border border-divider bg-canvas-alt p-2.5">
+                <div key={item.key} className="rounded-lg border border-divider bg-canvas-alt p-2.5 flex flex-col gap-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-ink truncate">{item.label}</span>
+                    <span className="text-xs font-medium text-ink min-w-0 truncate" title={item.label}>
+                      {item.label}
+                    </span>
                     <span
-                      className={
+                      className={cn(
+                        "shrink-0",
                         item.status === "connected" || item.status === "verified" || item.status === "configured"
                           ? CONSOLE_BADGE_LIVE
-                          : item.status === "awaiting_approval" || item.status === "degraded"
+                          : item.status === "awaiting_approval" || item.status === "pending_external_approval" || item.status === "degraded"
                           ? CONSOLE_BADGE_WARN
                           : CONSOLE_BADGE_MUTED
-                      }
+                      )}
                     >
-                      {item.status}
+                      {item.status === "pending_external_approval" ? "Pending" : item.status.replace(/_/g, " ")}
                     </span>
                   </div>
                   <p className="text-[10px] text-ink-muted mt-1 line-clamp-1">{item.detail}</p>

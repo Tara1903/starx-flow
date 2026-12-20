@@ -45,9 +45,11 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         `/api/command/search?q=${encodeURIComponent(query)}`
       );
       setLoading(false);
-      if (res.ok && res.data) {
+      if (res.ok && Array.isArray(res.data?.results)) {
         setItems(res.data.results);
         setActiveIdx(0);
+      } else {
+        setItems([]);
       }
     }, 120);
     return () => clearTimeout(t);

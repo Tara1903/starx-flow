@@ -96,7 +96,10 @@ export function CommandCenter() {
 
   const isAdmin = Boolean(user?.role && ["owner", "admin", "super_admin"].includes(user.role.toLowerCase()));
 
+  const isCommandRoute = Boolean(pathname?.startsWith("/command"));
+
   useEffect(() => {
+    if (isCommandRoute) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -107,7 +110,7 @@ export function CommandCenter() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, closeCommandCenter, toggleCommandCenter]);
+  }, [isOpen, closeCommandCenter, toggleCommandCenter, isCommandRoute]);
 
   useEffect(() => {
     if (isOpen && inputRef.current) {
@@ -244,6 +247,8 @@ export function CommandCenter() {
       if (chosen) handleAction(chosen.path);
     }
   };
+
+  if (isCommandRoute) return null;
 
   return (
     <AnimatePresence>

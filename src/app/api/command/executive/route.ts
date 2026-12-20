@@ -4,6 +4,7 @@ import { commandError, commandOk, verifyCommandPermission } from '@/lib/command/
 import { recordCommandAudit } from '@/lib/command/audit';
 import {
   EXECUTIVE_REPORT_TYPES,
+  canApproveExecutiveAction,
   classifyExecutiveIntent,
   type EpistemicBrief,
   type ExecutiveReportType,
@@ -119,6 +120,111 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const action = typeof body?.action === 'string' ? body.action.trim() : 'ask';
+
+  if (action === 'approve_proposal') {
+    const auth = await verifyCommandPermission(req, 'executive.approve', { stepUpScope: 'executive.approve' });
+    if (!auth.ok) return auth.res;
+    const { actor } = auth;
+
+    const requestedByActorType = typeof body?.requestedByActorType === 'string' ? body.requestedByActorType : 'ai_executive';
+    const requestedByUserId = typeof body?.requestedByUserId === 'string' ? body.requestedByUserId : null;
+    const approverActorType = body?.approverActorType === 'ai_executive' ? 'ai_executive' : 'human';
+    const proposalId = typeof body?.proposalId === 'string' ? body.proposalId.trim() : '';
+
+    const decision = canApproveExecutiveAction({
+      requestedByActorType,
+      requestedByUserId,
+      approverActorType,
+      approverUserId: actor.userId,
+    });
+
+    if (!decision.allowed) {
+      await recordCommandAudit({
+        actorUserId: actor.userId,
+        actorType: approverActorType,
+        actorRoles: actor.roles,
+        action: 'executive.proposal.approval_denied',
+        targetType: 'sxie_action_execution',
+        targetId: proposalId || null,
+        outcome: 'denied',
+        reason: decision.reason || 'Denied by anti-self-approval gate',
+        correlationId: actor.correlationId,
+      });
+      return commandError(403, 'APPROVAL_DENIED', decision.reason || 'Approval denied.', actor.correlationId);
+    }
+
+    await recordCommandAudit({
+      actorUserId: actor.userId,
+      actorType: 'human',
+      actorRoles: actor.roles,
+      action: 'executive.proposal.approved',
+      targetType: 'sxie_action_execution',
+      targetId: proposalId || null,
+      outcome: 'succeeded',
+      correlationId: actor.correlationId,
+    });
+    return commandOk({ approved: true, proposalId, approvedBy: actor.userId }, { correlationId: actor.correlationId });
+  }
+
+  if (action === 'simulate_scenario') {
+    const auth = await verifyCommandPermission(req, 'executive.read', { auditDenied: false });
+    if (!auth.ok) return auth.res;
+    const { actor } = auth;
+
+    const monthlyChurnPct = Math.min(50, Math.max(0, Number(body?.monthlyChurnPct ?? 3)));
+    const newPaidPerMonth = Math.min(500, Math.max(0, Math.floor(Number(body?.newPaidPerMonth ?? 2))));
+    const arpuUsd = Math.min(500, Math.max(19, Number(body?.arpuUsd ?? 29)));
+    const months = Math.min(12, Math.max(1, Math.floor(Number(body?.months ?? 6))));
+
+    const subsRes = await supabaseAdmin
+      .from('subscriptions')
+      .select('plan_id, status, billing_cycle')
+      .eq('status', 'active');
+
+    const PRICES: Record<string, { m: number; a: number }> = {
+      single_platform: { m: 19, a: 190 },
+      starter: { m: 29, a: 290 },
+      growth: { m: 59, a: 590 },
+      pro: { m: 99, a: 990 },
+    };
+    let startingMrr = 0;
+    let startingPaid = 0;
+    for (const s of subsRes.data || []) {
+      const pl = String(s.plan_id || '').toLowerCase();
+      if (pl in PRICES) {
+        startingPaid += 1;
+        startingMrr += String(s.billing_cycle || '') === 'annual' ? PRICES[pl].a / 12 : PRICES[pl].m;
+      }
+    }
+
+    const projection: Array<{ month: number; projectedMrrUsd: number; assumedCustomers: number }> = [];
+    let mrr = startingMrr;
+    let cust = startingPaid;
+    for (let m = 1; m <= months; m++) {
+      cust = Math.max(0, cust * (1 - monthlyChurnPct / 100) + newPaidPerMonth);
+      mrr = Math.max(0, mrr * (1 - monthlyChurnPct / 100) + newPaidPerMonth * arpuUsd);
+      projection.push({
+        month: m,
+        projectedMrrUsd: Number(mrr.toFixed(2)),
+        assumedCustomers: Math.round(cust),
+      });
+    }
+
+    return commandOk(
+      {
+        mode: 'assumption_based_digital_twin',
+        warning: 'Deterministic scenario simulation using explicit operator assumptions — NOT a forecast.',
+        baseline: {
+          startingMrrUsd: Number(startingMrr.toFixed(2)),
+          startingActivePaid: startingPaid,
+          baselineAvailable: !subsRes.error,
+        },
+        assumptions: { monthlyChurnPct, newPaidPerMonth, arpuUsd, months },
+        projection,
+      },
+      { correlationId: actor.correlationId }
+    );
+  }
 
   if (action === 'generate_report') {
     const auth = await verifyCommandPermission(req, 'executive.reports');
