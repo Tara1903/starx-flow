@@ -764,28 +764,34 @@
     "recoveryReport": "docs/backend-final-completion/CONTINUATION_HANDOVER_REPORT.md"
   },
   "backendFinalRemediationCheckpoint": {
-    "state": "HOSTED_MIGRATIONS_APPLIED_TOKEN_RECOVERED_STAGED_CANDIDATE_RETRY",
+    "state": "PRODUCTION_RELEASE_VERIFIED_GEMINI_PROVIDER_REPAIR_IN_GATED_RELEASE",
     "baseCommit": "6cc6192dec272a5acf748c23b7247959436a0f5b",
-    "remoteMain": "f1a1fe2b71bc81616198fe9218e71d0a5710ba22",
-    "productionCommit": "c1305f5e9ddcbe86b2be6c4810c36476dd63b0f2",
-    "productionDeployment": "dpl_77buiLxYyNZxj9jD62378py3KV9g",
+    "remoteMain": "23c43815952abccfff382e87399088f9a0c90de4",
+    "productionCommit": "6710cdfc3fca5d75990910721ee389ca4e15c6fb",
+    "productionDeployment": "dpl_7HFviuuqvU67YAY2Lmwh8EF72hPe",
     "plan": "docs/backend-final-completion/FINAL_REMEDIATION_PLAN.md",
-    "fleet": "LOCAL_CANDIDATE: shared admission receipt linked to job attempt and settled transactionally on completion/approval/crash quarantine; real TCP replay passed; hosted proof open",
-    "scheduler": "Hosted migration installed; zero acceptance from old deployment; new deployed route required for repeated hosted synthetic job and dispatch receipts",
+    "fleet": "Hosted synthetic job claimed once, settled uncertain and failed safely after both provider timeouts; repeat distinct job after repair",
+    "scheduler": "Five real pg_cron HTTP 200 completed receipts, no sampled timeout. Signed GitHub run 50598394995 HTTP 200. Await due synthetic outbox completion",
     "billing": "PASS: six genuine sandbox receipts verified and acknowledged; one invoice, activation, exact quota, upgrade, downgrade, cancellation and paid inactive entitlement fix; other unavailable time/catalog lifecycle synthetic",
-    "release": "Vercel token owner replacement verified. Attempt 2 built READY dpl_9LSGJXo4oodwjtEC3eDN1YTYgyfu at f1a1fe2; prepromotion curl option forwarding failure corrected in ade3e49. Corrected workflow must promote exact verified candidate; hosted checks pending.",
+    "release": "PASS initial gated release and automatic promotion 50597084616; Gemini default preference correction 23c4381 pending gated release 50598561755",
     "typescriptDefault": true,
     "categoryDenominator": 23,
     "localForwardMigration": "20261219090000_bundled_provider_receipts",
     "localPostgres": "96 migrations replay PASS standalone PostgreSQL 17.12 and PGlite; full independent claims, worker crash, provider receipts, shared parents, voice usage and no double debit PASS",
     "localChecks": "32 CI node checks, final lint/TypeScript, security 40/40, integrity 10/10, source and built SEO 28/28, 227-page build, primary + scope 9/9, secrets 2035 PASS",
     "productionMigrationApplied": true,
-    "productionDeploymentChanged": false,
-    "directAI": "LOCAL_CANDIDATE: direct staff AI, search, embeddings, CRM, Fleet, customer and restricted voice flows governed; no new charging policy",
-    "latestLocalSource": "96221bf",
+    "productionDeploymentChanged": true,
+    "directAI": "Actual hosted staff AI one-credit settled receipt, correct deterministic fallback with tools disabled; generation providers timed out. Direct Gemini Flash-Lite 200; NVIDIA external direct timeout",
+    "latestLocalSource": "23c4381",
     "retrieval": "OWNER APPROVED TEMPORARY 10 ms p95 staff/customer; exact 500-sample 8.558/9.102 ms pass, future 5 ms target",
-    "latestLocalCi": "ade3e49",
+    "latestLocalCi": "6710cdf",
     "hostedMigrationCount": 56,
-    "hostedLatestMigration": "20261219090000"
+    "hostedLatestMigration": "20261219090000",
+    "hostedDeterministicComputeMs": {
+      "samples": 25,
+      "p50": 701,
+      "p95": 759,
+      "p99": 836
+    }
   }
 }
