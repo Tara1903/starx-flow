@@ -25,7 +25,7 @@ import { evaluateWorkspaceDetections, evaluatePlatformDetections, selectFairWork
 import { evaluateBudgetCeilings, evaluateInvestigationLimits } from '../src/lib/autopilot/budgetController';
 import { isRecoveryCategoryAllowed, PROHIBITED_AUTO_RECOVERIES } from '../src/lib/autopilot/selfHealingEngine';
 import { evaluateObjectiveStatus } from '../src/lib/autopilot/objectiveManager';
-import { buildDeterministicSummaryReply, selectDeterministicCapabilities } from '../src/lib/autopilot/orchestrator';
+import { buildDeterministicSummaryReply, computeConservativeTokenReservation, selectDeterministicCapabilities } from '../src/lib/autopilot/orchestrator';
 import { buildWorkspacePermissions } from '../src/lib/autopilot/workspaceContext';
 import type { TrustedExecutionContext } from '../src/lib/autopilot/types';
 
@@ -476,6 +476,17 @@ async function main() {
     assert.equal(evaluateInvestigationLimits({ dailyUsed: 0, dailyLimit: 10, orgMonthlyUsed: 100, orgMonthlyLimit: 100, globalMonthlyUsed: 100, globalMonthlyLimit: 1000 }).code, 'ORG_MONTHLY_INVESTIGATION_LIMIT_REACHED');
     assert.equal(evaluateInvestigationLimits({ dailyUsed: 10, dailyLimit: 10, orgMonthlyUsed: 10, orgMonthlyLimit: 100, globalMonthlyUsed: 100, globalMonthlyLimit: 1000 }).code, 'DETECTOR_DAILY_LIMIT_REACHED');
     assert.equal(evaluateInvestigationLimits({ dailyUsed: 9, dailyLimit: 10, orgMonthlyUsed: 99, orgMonthlyLimit: 100, globalMonthlyUsed: 999, globalMonthlyLimit: 1000 }).allowed, true);
+  });
+
+  await test('computeConservativeTokenReservation accounts for full prompt, maxOutputTokens, and fallback candidate count', () => {
+    const sys = 'a'.repeat(300);
+    const usr = 'b'.repeat(9000);
+    const single = computeConservativeTokenReservation({ systemPrompt: sys, userPrompt: usr, maxOutputTokens: 500, candidateProviderCount: 1 });
+    const dual = computeConservativeTokenReservation({ systemPrompt: sys, userPrompt: usr, maxOutputTokens: 500, candidateProviderCount: 2 });
+    const capped = computeConservativeTokenReservation({ systemPrompt: sys, userPrompt: usr, maxOutputTokens: 500, candidateProviderCount: 5 });
+    assert.equal(single, 3100 + 500);
+    assert.equal(dual, single * 2);
+    assert.equal(capped, dual);
   });
 
   await test('Capability registry holds all 55 real scoped capabilities (31 customer, 21 command, 3 prohibited)', () => {
