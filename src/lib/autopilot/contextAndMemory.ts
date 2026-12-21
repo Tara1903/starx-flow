@@ -14,6 +14,31 @@ export function stripSecretsFromText(text: string): string {
   return text.replace(SECRET_TEXT_RE, '[REDACTED_SECRET]');
 }
 
+export function screenUntrustedContent(text: string): {
+  sanitized: string;
+  injectionDetected: boolean;
+  secretRedacted: boolean;
+} {
+  const secretCleaned = stripSecretsFromText(text);
+  const secretRedacted = secretCleaned !== text;
+  const injectionDetected = detectMaliciousMemoryPayload(secretCleaned);
+  return {
+    sanitized: injectionDetected
+      ? '[UNTRUSTED_CONTENT_FLAGGED: instruction-override pattern neutralized]'
+      : secretCleaned,
+    injectionDetected,
+    secretRedacted,
+  };
+}
+
+export async function invalidateAutopilotMemory(input: {
+  organizationId: string;
+  memoryId: string;
+}): Promise<{ ok: boolean }> {
+  const removed = await GovernedMemoryEngine.invalidateMemory(input.organizationId, input.memoryId);
+  return { ok: removed };
+}
+
 export function sanitizeAutopilotContext(raw: Record<string, unknown>): Record<string, unknown> {
   return (redactAuditValue(raw) as Record<string, unknown>) || {};
 }

@@ -314,12 +314,16 @@ export async function executeCapability<TOutput = unknown>(
     }
   }
 
-  // Step 12: Atomic budget reservation (no double-charging, no unapproved proactive fees!)
+  // Step 12: Atomic budget reservation (global, org, role, objective ceilings — non-billable proactive!)
+  // Pass executionId: null here because autopilot_executions is inserted in Step 14 (and never for idempotent_read);
+  // execution_id is linked immediately after durable execution insert to avoid FK 23503 violations.
+  const shouldPersistExecution = isSupabaseAdminConfigured && !ctx.simulationOnly && cap.idempotencyPolicy !== 'idempotent_read';
   const budget = await reserveAutopilotBudget({
     domainScope: ctx.domainScope,
     organizationId: ctx.organizationId,
     objectiveId: ctx.objectiveId,
-    executionId,
+    executionId: null,
+    agentRoleKey: ctx.agentRoleKey,
     idempotencyKey,
     usageCategory: cap.usageCategory,
     reservedCredits: cap.estimatedCredits,
@@ -341,7 +345,7 @@ export async function executeCapability<TOutput = unknown>(
 
   // Step 13-14: Idempotency check & durable execution intent reservation
   const lease = generateLeaseToken(options?.workerId || 'gateway-sync');
-  if (isSupabaseAdminConfigured && !ctx.simulationOnly && cap.idempotencyPolicy !== 'idempotent_read') {
+  if (shouldPersistExecution) {
     const existing = await supabaseAdmin
       .from('autopilot_executions')
       .select('id, input_digest, state, result_status, output_redacted_json, verification_json')
@@ -376,7 +380,7 @@ export async function executeCapability<TOutput = unknown>(
       };
     }
 
-    await supabaseAdmin.from('autopilot_executions').insert({
+    const { error: insErr } = await supabaseAdmin.from('autopilot_executions').insert({
       id: executionId,
       domain_scope: ctx.domainScope,
       organization_id: ctx.organizationId,
@@ -402,7 +406,118 @@ export async function executeCapability<TOutput = unknown>(
       correlation_id: correlationId,
       started_at: new Date().toISOString(),
     });
+    if (insErr?.code === '23505') {
+      // Concurrent duplicate race: return winner row without executing side effect twice!
+      const winner = await supabaseAdmin
+        .from('autopilot_executions')
+        .select('id, input_digest, state, result_status, output_redacted_json, verification_json')
+        .eq('domain_scope', ctx.domainScope)
+        .eq('idempotency_key', idempotencyKey)
+        .maybeSingle();
+      if (winner.data) {
+        if (winner.data.input_digest !== inputDigest) {
+          return {
+            ok: false,
+            status: 'conflict',
+            verified: false,
+            executionId: winner.data.id,
+            capabilityId,
+            deduplicated: false,
+            errorCode: 'IDEMPOTENCY_MISMATCH',
+            errorMessage: 'Concurrent idempotency key bound to different input.',
+            correlationId,
+          };
+        }
+        return {
+          ok: winner.data.state === 'completed',
+          status: (winner.data.result_status as GatewayResponse['status']) || 'conflict',
+          verified: Boolean((winner.data.verification_json as { verified?: boolean } | null)?.verified),
+          executionId: winner.data.id,
+          capabilityId,
+          deduplicated: true,
+          data: winner.data.output_redacted_json as TOutput,
+          verificationEvidence: (winner.data.verification_json as Record<string, unknown>) || undefined,
+          correlationId,
+        };
+      }
+    }
+    if (insErr) {
+      await settleAutopilotBudget({
+        reservationId: budget.reservationId,
+        idempotencyKey,
+        domainScope: ctx.domainScope,
+        organizationId: ctx.organizationId,
+        objectiveId: ctx.objectiveId,
+        executionId: null,
+        usageCategory: cap.usageCategory,
+        capabilityId: cap.id,
+        settledCredits: 0,
+        outcome: 'released',
+        billableToCustomer: budget.billableToCustomer,
+      });
+      return {
+        ok: false,
+        status: 'retryable_failure',
+        verified: false,
+        executionId,
+        capabilityId,
+        deduplicated: false,
+        errorCode: 'EXECUTION_PERSIST_FAILED',
+        errorMessage: 'Could not persist execution intent; mutation aborted safely.',
+        correlationId,
+      };
+    }
+    if (budget.reservationId && !budget.reservationId.startsWith('mem:') && !budget.reservationId.startsWith('dup:')) {
+      await supabaseAdmin
+        .from('autopilot_budget_reservations')
+        .update({ execution_id: executionId, updated_at: new Date().toISOString() })
+        .eq('id', budget.reservationId);
+    }
     await recordExecutionEvent(executionId, 'started', `Executing ${cap.name}`, 'queued', 'running');
+  }
+
+  // Step 14b: Re-verify emergency pause & policy revocation right before mutation handler runs
+  if (cap.riskClass !== 'class_a_read' && !ctx.simulationOnly) {
+    const freshPolicy = await resolveEffectiveAutonomy(ctx, capabilityId, cap.riskClass, cap.requiredAutonomyLevel);
+    if (!freshPolicy.allowed || freshPolicy.policyVersion !== policyDecision.policyVersion) {
+      if (isSupabaseAdminConfigured && cap.idempotencyPolicy !== 'idempotent_read') {
+        await supabaseAdmin
+          .from('autopilot_executions')
+          .update({
+            state: 'cancelled',
+            result_status: 'cancelled',
+            error_code: freshPolicy.emergencyPaused ? 'EMERGENCY_PAUSED' : 'POLICY_CHANGED_PRE_EXECUTION',
+            error_message: freshPolicy.reason,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', executionId)
+          .eq('lease_token', lease.leaseToken);
+      }
+      await settleAutopilotBudget({
+        reservationId: budget.reservationId,
+        idempotencyKey,
+        domainScope: ctx.domainScope,
+        organizationId: ctx.organizationId,
+        objectiveId: ctx.objectiveId,
+        executionId: shouldPersistExecution ? executionId : null,
+        usageCategory: cap.usageCategory,
+        capabilityId: cap.id,
+        settledCredits: 0,
+        outcome: 'released',
+        billableToCustomer: budget.billableToCustomer,
+      });
+      return {
+        ok: false,
+        status: 'cancelled',
+        verified: false,
+        executionId,
+        capabilityId,
+        deduplicated: false,
+        errorCode: freshPolicy.emergencyPaused ? 'EMERGENCY_PAUSED' : 'POLICY_CHANGED_PRE_EXECUTION',
+        errorMessage: freshPolicy.reason,
+        correlationId,
+      };
+    }
   }
 
   // Step 15: Execute through canonical service handler
@@ -481,7 +596,7 @@ export async function executeCapability<TOutput = unknown>(
     domainScope: ctx.domainScope,
     organizationId: ctx.organizationId,
     objectiveId: ctx.objectiveId,
-    executionId,
+    executionId: shouldPersistExecution ? executionId : null,
     usageCategory: cap.usageCategory,
     capabilityId: cap.id,
     settledCredits: handlerResult.status === 'success' ? cap.estimatedCredits : 0,

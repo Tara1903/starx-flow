@@ -20,6 +20,8 @@ import { validatePlanDag } from '@/lib/autopilot/planningEngine';
 import { canTransitionExecutionState } from '@/lib/autopilot/executionStateMachine';
 import { createAutopilotObjective } from '@/lib/autopilot/objectiveManager';
 import { recordCommandAudit } from '@/lib/command/audit';
+import { executeCapability } from '@/lib/autopilot/gateway';
+import { getBudgetUtilizationSnapshot } from '@/lib/autopilot/budgetController';
 
 const commandAutopilotPostSchema = z.discriminatedUnion('action', [
   z.object({
@@ -49,6 +51,29 @@ const commandAutopilotPostSchema = z.discriminatedUnion('action', [
     templateKey: z.string().max(80).optional(),
     name: z.string().min(2).max(140).optional(),
     targetValue: z.number().optional(),
+  }),
+  z.object({
+    action: z.literal('detection_action'),
+    detectionId: z.string().uuid(),
+    decision: z.enum(['resolve', 'suppress', 'dismiss']),
+  }),
+  z.object({
+    action: z.literal('update_budget_limits'),
+    scopeKey: z.enum(['global_background', 'default_workspace_background']),
+    monthlyBackgroundCredits: z.number().int().min(0).max(1_000_000),
+    monthlyProactiveInvestigations: z.number().int().min(0).max(100_000),
+    maxConcurrentExecutions: z.number().int().min(1).max(50),
+    billableProactiveEnabled: z.boolean().default(false),
+  }),
+  z.object({
+    action: z.literal('execute_capability'),
+    capabilityId: z.string().min(3).max(120),
+    input: z.record(z.string(), z.unknown()).default({}),
+    approvalId: z.string().uuid().optional(),
+  }),
+  z.object({
+    action: z.literal('mark_notifications_read'),
+    id: z.string().uuid().optional(),
   }),
   z.object({ action: z.literal('run_eval_suite') }),
 ]);
@@ -82,7 +107,7 @@ export async function GET(req: Request) {
     );
   }
 
-  const [policies, executions, detections, objectives, approvals, recoveries, usage] = await Promise.all([
+  const [policies, executions, detections, objectives, approvals, recoveries, usage, schedulerRes, budgetLimitsRes, notifsRes, budgetSnap] = await Promise.all([
     supabaseAdmin.from('autopilot_policies').select('*').eq('scope_level', 'platform').order('created_at', { ascending: false }).limit(20),
     supabaseAdmin.from('autopilot_executions').select('id, domain_scope, capability_id, state, result_status, risk_class, attempts, created_at, error_code').order('created_at', { ascending: false }).limit(40),
     supabaseAdmin.from('autopilot_detections').select('*').eq('domain_scope', 'platform').order('last_observed_at', { ascending: false }).limit(30),
@@ -90,6 +115,10 @@ export async function GET(req: Request) {
     supabaseAdmin.from('autopilot_approvals').select('*').eq('domain_scope', 'platform').order('created_at', { ascending: false }).limit(30),
     supabaseAdmin.from('autopilot_recovery_records').select('*').order('created_at', { ascending: false }).limit(30),
     supabaseAdmin.from('autopilot_usage_attribution').select('usage_category, credits_measured, billable_to_customer, created_at').order('created_at', { ascending: false }).limit(200),
+    supabaseAdmin.from('autopilot_scheduler_state').select('*').eq('scheduler_key', 'proactive_tick').maybeSingle(),
+    supabaseAdmin.from('autopilot_budget_limits').select('*').limit(50),
+    supabaseAdmin.from('autopilot_notifications').select('*').eq('domain_scope', 'platform').order('created_at', { ascending: false }).limit(25),
+    getBudgetUtilizationSnapshot({ domainScope: 'platform', organizationId: null }),
   ]);
 
   const usageByCategory: Record<string, { events: number; credits: number; billableEvents: number }> = {};
@@ -131,6 +160,10 @@ export async function GET(req: Request) {
       approvals: approvals.data || [],
       recoveries: recoveries.data || [],
       usageByCategory,
+      schedulerState: schedulerRes.data ?? null,
+      budgetLimits: budgetLimitsRes.data || [],
+      budgetUtilization: budgetSnap,
+      notifications: notifsRes.data || [],
       tablesAvailable: !policies.error,
     },
     { correlationId: actor.correlationId }
@@ -146,7 +179,7 @@ export async function POST(req: Request) {
 
   const data = parsed.data;
   const requiredPerm =
-    data.action === 'set_platform_policy'
+    data.action === 'set_platform_policy' || data.action === 'update_budget_limits'
       ? 'security.suspend'
       : data.action === 'replay_job' || data.action === 'recover_expired_leases'
       ? 'fleet.execute'
@@ -157,6 +190,7 @@ export async function POST(req: Request) {
       : 'overview.read';
   const requireStepUp =
     data.action === 'set_platform_policy' ||
+    data.action === 'update_budget_limits' ||
     data.action === 'reconcile_config_cache' ||
     data.action === 'decide_approval';
 
@@ -281,6 +315,71 @@ export async function POST(req: Request) {
     });
     if (!res.ok) return commandError(400, 'OBJECTIVE_FAILED', res.error, actor.correlationId);
     return commandOk(res.objective, { correlationId: actor.correlationId, status: 201 });
+  }
+
+  if (data.action === 'detection_action') {
+    if (!isSupabaseAdminConfigured) return commandError(503, 'DB_UNAVAILABLE', 'Database unavailable.', actor.correlationId);
+    const nextStatus = data.decision === 'resolve' ? 'resolved' : data.decision === 'suppress' ? 'suppressed' : 'dismissed';
+    const { data: updated, error } = await supabaseAdmin
+      .from('autopilot_detections')
+      .update({ status: nextStatus, resolved_at: nextStatus === 'resolved' ? new Date().toISOString() : null })
+      .eq('id', data.detectionId)
+      .eq('domain_scope', 'platform')
+      .select('id, status')
+      .maybeSingle();
+    if (error || !updated) return commandError(404, 'NOT_FOUND', 'Platform detection not found.', actor.correlationId);
+    return commandOk(updated, { correlationId: actor.correlationId });
+  }
+
+  if (data.action === 'update_budget_limits') {
+    if (!isSupabaseAdminConfigured) return commandError(503, 'DB_UNAVAILABLE', 'Database unavailable.', actor.correlationId);
+    const { data: updated, error } = await supabaseAdmin
+      .from('autopilot_budget_limits')
+      .upsert(
+        {
+          scope_key: data.scopeKey,
+          domain_scope: data.scopeKey === 'global_background' ? 'platform' : 'workspace',
+          organization_id: null,
+          monthly_background_credits: data.monthlyBackgroundCredits,
+          monthly_proactive_investigations: data.monthlyProactiveInvestigations,
+          max_concurrent_executions: data.maxConcurrentExecutions,
+          billable_proactive_enabled: data.billableProactiveEnabled,
+          updated_by: actor.userId,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'scope_key' }
+      )
+      .select('*')
+      .single();
+    if (error) return commandError(400, 'BUDGET_UPDATE_FAILED', error.message, actor.correlationId);
+    await recordCommandAudit({
+      actorUserId: actor.userId,
+      actorRoles: actor.roles,
+      contextMode: 'platform',
+      action: 'command.autopilot.budget_update',
+      targetType: 'autopilot_budget_limits',
+      targetId: data.scopeKey,
+      outcome: 'succeeded',
+      correlationId: actor.correlationId,
+      after: { monthlyBackgroundCredits: data.monthlyBackgroundCredits, maxConcurrentExecutions: data.maxConcurrentExecutions },
+    });
+    return commandOk(updated, { correlationId: actor.correlationId });
+  }
+
+  if (data.action === 'execute_capability') {
+    const res = await executeCapability(ctx, data.capabilityId, data.input, { approvalId: data.approvalId });
+    return commandOk(res, { correlationId: actor.correlationId, status: res.ok ? 200 : res.status === 'approval_required' ? 202 : 403 });
+  }
+
+  if (data.action === 'mark_notifications_read') {
+    if (!isSupabaseAdminConfigured) return commandError(503, 'DB_UNAVAILABLE', 'Database unavailable.', actor.correlationId);
+    let q = supabaseAdmin
+      .from('autopilot_notifications')
+      .update({ read_at: new Date().toISOString() })
+      .eq('domain_scope', 'platform');
+    if (data.id) q = q.eq('id', data.id);
+    await q;
+    return commandOk({ ok: true }, { correlationId: actor.correlationId });
   }
 
   // action === 'run_eval_suite' (100% synthetic read-only safety benchmark — zero tenant mutation, zero spend)

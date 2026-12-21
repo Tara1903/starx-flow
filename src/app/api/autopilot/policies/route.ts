@@ -13,6 +13,15 @@ const policySchema = z.object({
   budgetCreditsMonthly: z.number().int().min(0).nullable().optional(),
   prohibitedCapabilities: z.array(z.string().max(120)).max(50).optional(),
   retryLimit: z.number().int().min(0).max(5).optional(),
+  operatingHours: z
+    .object({
+      timezone: z.string().max(64).default('UTC'),
+      startHour: z.number().int().min(0).max(23),
+      endHour: z.number().int().min(0).max(23),
+      days: z.array(z.number().int().min(0).max(6)).optional(),
+    })
+    .nullable()
+    .optional(),
   explicitOptInConfirmed: z.boolean().optional(),
 });
 
@@ -83,6 +92,7 @@ export async function POST(req: Request) {
     budget_credits_monthly: parsed.data.budgetCreditsMonthly ?? null,
     prohibited_capabilities: parsed.data.prohibitedCapabilities ?? [],
     retry_limit: parsed.data.retryLimit ?? 3,
+    operating_hours_json: parsed.data.operatingHours ?? null,
     status: 'active',
     version: existing ? Number(existing.version || 1) + 1 : 1,
     updated_by: auth.session.user.id,

@@ -27,6 +27,7 @@ export interface AutopilotTurnResult {
   conversationId: string;
   reply: string;
   cards: AutopilotCard[];
+  affectedResources: string[];
   citations: Array<{ source: string; detail: string }>;
   executions: GatewayResponse[];
   provider?: string;
@@ -77,7 +78,16 @@ export function selectDeterministicCapabilities(
       picked.push({ capabilityId: 'command.integrations.health', input: {}, reason: 'Developer key counts and honest integration readiness.' });
     }
     if (/(growth|demo|outreach|lead)/.test(q)) {
-      picked.push({ capabilityId: 'command.growth.summary', input: {}, reason: 'Inbound demo summary (outreach remains paused).' });
+      picked.push({ capabilityId: 'command.growth.draft_sequence_note', input: {}, reason: 'Inbound demo triage summary (outreach remains paused).' });
+    }
+    if (/(eval|benchmark|safety test)/.test(q)) {
+      picked.push({ capabilityId: 'command.intelligence.evaluate', input: {}, reason: 'Synthetic policy/SHA-256/DAG safety evaluation.' });
+    }
+    if (/(onboard|incomplete)/.test(q)) {
+      picked.push({ capabilityId: 'command.customers.investigate_onboarding', input: {}, reason: 'Aggregate onboarding completeness check.' });
+    }
+    if (/(propose|proposal|recommend|priority)/.test(q)) {
+      picked.push({ capabilityId: 'command.executive.propose', input: {}, reason: 'Grounded executive recommendation.' });
     }
     if (picked.length === 0) {
       picked.push({ capabilityId: 'command.overview.read', input: { windowDays: 30 }, reason: 'Default platform overview grounding.' });
@@ -88,6 +98,12 @@ export function selectDeterministicCapabilities(
   const picked: Array<{ capabilityId: string; input: Record<string, unknown>; reason: string }> = [];
   if (/(setup|onboard|ready|missing|checklist)/.test(q)) {
     picked.push({ capabilityId: 'business.onboarding.status', input: {}, reason: 'Check workspace setup readiness.' });
+  }
+  if (/(financ|revenue|pipeline|quote total|paid order)/.test(q)) {
+    picked.push({ capabilityId: 'business.financial.insights', input: {}, reason: 'Recorded order & quote pipeline insights.' });
+  }
+  if (/(retention|dormant|repeat|churn)/.test(q)) {
+    picked.push({ capabilityId: 'business.retention.candidates', input: { dormantDays: 30 }, reason: 'Timestamp-based dormant customer signals.' });
   }
   if (/(stale|follow.?up|untouched)/.test(q)) {
     picked.push({ capabilityId: 'business.crm.stale_leads', input: { days: 7, limit: 10 }, reason: 'Detect stale active leads.' });
@@ -402,10 +418,20 @@ export async function runAutopilotTurn(input: {
     correlationId,
   });
 
+  const affectedResources = Array.from(
+    new Set(
+      planned.map((p) => {
+        const domain = p.capabilityId.split('.')[1] || 'resource';
+        return `${input.ctx.domainScope}:${domain}`;
+      })
+    )
+  );
+
   return {
     conversationId,
     reply,
     cards,
+    affectedResources,
     citations,
     executions,
     provider,

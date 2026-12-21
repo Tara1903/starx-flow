@@ -387,8 +387,16 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
         ? measure('cms-publications', executeDueWebsitePublications).catch(() => ({ publishedCount: 0, expiredCount: 0, failedCount: 0, skipped: true }))
         : Promise.resolve({ publishedCount: 0, expiredCount: 0, failedCount: 0, skipped: true }),
       isSupabaseAdminConfigured
-        ? measure('autopilot-proactive', () => runAutopilotProactiveTick({ maxWorkspaces: 10 })).catch(() => ({ skipped: true, reason: 'error', workspacesScanned: 0, platformDetections: 0 }))
-        : Promise.resolve({ skipped: true, reason: 'unconfigured', workspacesScanned: 0, platformDetections: 0 }),
+        ? measure('autopilot-proactive', () => runAutopilotProactiveTick({ maxWorkspaces: 10 })).catch((err: unknown) => ({
+            skipped: true,
+            degraded: true,
+            reason: err instanceof Error ? err.message : 'proactive_tick_error',
+            workspacesScanned: 0,
+            workspaceDetections: 0,
+            platformDetections: 0,
+            errors: [err instanceof Error ? err.message : 'proactive_tick_error'],
+          }))
+        : Promise.resolve({ skipped: true, degraded: false, reason: 'unconfigured', workspacesScanned: 0, workspaceDetections: 0, platformDetections: 0, errors: [] }),
     ] as const);
     // Await all launched workers even if one fails. Returning immediately from
     // Promise.all would leave other claimed work running after acknowledgement.

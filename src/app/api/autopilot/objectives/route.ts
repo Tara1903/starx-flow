@@ -32,7 +32,28 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status, headers: { 'Cache-Control': 'no-store' } });
   }
   if (!isSupabaseAdminConfigured) {
-    return NextResponse.json({ ok: true, data: { objectives: [], templates: CUSTOMER_OBJECTIVE_TEMPLATES, unavailable: true } }, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ ok: true, data: { objectives: [], observations: [], templates: CUSTOMER_OBJECTIVE_TEMPLATES, unavailable: true } }, { headers: { 'Cache-Control': 'no-store' } });
+  }
+  const url = new URL(req.url);
+  const objId = url.searchParams.get('id');
+  if (objId) {
+    const { data: obj } = await supabaseAdmin
+      .from('autopilot_objectives')
+      .select('*')
+      .eq('id', objId)
+      .eq('domain_scope', 'workspace')
+      .eq('organization_id', auth.session.organizationId)
+      .maybeSingle();
+    if (!obj) {
+      return NextResponse.json({ ok: false, error: 'Objective not found.' }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+    }
+    const { data: obs } = await supabaseAdmin
+      .from('autopilot_objective_observations')
+      .select('*')
+      .eq('objective_id', obj.id)
+      .order('observed_at', { ascending: false })
+      .limit(30);
+    return NextResponse.json({ ok: true, data: { objective: obj, observations: obs || [] } }, { headers: { 'Cache-Control': 'no-store' } });
   }
   const { data, error } = await supabaseAdmin
     .from('autopilot_objectives')

@@ -1,13 +1,21 @@
 /**
  * StarX Autopilot — Level 5 Proactive Intelligence Engine
- * Deterministic detectors with deduplication, cooldowns, suppression, daily investigation caps,
- * and bounded non-fatal cron execution.
- * ZERO continuous LLM spinning on unchanged state.
+ * Features:
+ *   1. Deterministic workspace (8) & platform (5) anomaly detectors (ZERO LLM spinning on unchanged state).
+ *   2. Fair resumable round-robin cursor scanning (autopilot_scheduler_state) — prevents workspace starvation!
+ *   3. Overlap lease fencing (prevents concurrent cron ticks from duplicating work!).
+ *   4. Bounded execution duration (deadlineMs) & per-tick workspace limit.
+ *   5. Observable failure tracking (consecutive_failures, degraded status, critical notification at >=3).
+ *   6. Due objective monitoring & bounded policy-gated notifications/escalations.
+ *   7. Event-driven observation hook (handleAutopilotOperationalEvent).
  */
 
+import crypto from 'node:crypto';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { ProactiveInsightsEngine } from '@/lib/sxie/intelligence/proactiveInsightsEngine';
 import { listVaultCredentialsMetadata } from '@/lib/command/vault';
+import { resolveFeatureFlag } from '@/lib/command/configResolver';
+import { recordObjectiveObservation } from './objectiveManager';
 import type { AutopilotScope } from './types';
 
 export interface DetectionCandidate {
@@ -43,6 +51,35 @@ export interface PlatformDetectionMetrics {
   degradedVaultCredentials: number;
   degradedConfigs: number;
   stuckExecutions: number;
+}
+
+/**
+ * Pure deterministic fair round-robin selector (unit-testable, zero DB).
+ * Selects up to `maxBatch` orgs strictly after `cursorOrgId` in ascending UUID order, wrapping around.
+ */
+export function selectFairWorkspaceBatch(
+  allOrgIds: string[],
+  cursorOrgId: string | null,
+  maxBatch: number
+): { selected: string[]; nextCursor: string | null; wrapped: boolean } {
+  const uniqueSorted = Array.from(new Set(allOrgIds.filter(Boolean))).sort();
+  if (uniqueSorted.length === 0 || maxBatch <= 0) {
+    return { selected: [], nextCursor: cursorOrgId, wrapped: false };
+  }
+  const startIdx = cursorOrgId ? uniqueSorted.findIndex((id) => id > cursorOrgId) : 0;
+  const effectiveStart = startIdx === -1 ? 0 : startIdx;
+  const wrapped = Boolean(cursorOrgId && startIdx === -1);
+
+  const selected: string[] = [];
+  for (let i = 0; i < Math.min(maxBatch, uniqueSorted.length); i++) {
+    selected.push(uniqueSorted[(effectiveStart + i) % uniqueSorted.length]);
+  }
+  const lastPicked = selected[selected.length - 1] ?? null;
+  return {
+    selected,
+    nextCursor: lastPicked === uniqueSorted[uniqueSorted.length - 1] ? null : lastPicked,
+    wrapped,
+  };
 }
 
 /**
@@ -108,7 +145,7 @@ export function evaluateWorkspaceDetections(m: WorkspaceDetectionMetrics): Detec
       urgency: 'normal',
       title: `${m.openKnowledgeGaps} recurring knowledge gap(s) unanswered`,
       evidence: { openKnowledgeGaps: m.openKnowledgeGaps },
-      recommendedCapabilityId: 'business.knowledge.gaps',
+      recommendedCapabilityId: 'business.knowledge.resolve_gap',
       recommendedActionSummary: 'Draft verified FAQ entries for recurring unanswered customer questions.',
     });
   }
@@ -192,7 +229,7 @@ export function evaluatePlatformDetections(m: PlatformDetectionMetrics): Detecti
       urgency: 'immediate',
       title: `${m.openIncidents} open platform incident(s)`,
       evidence: { openIncidents: m.openIncidents },
-      recommendedCapabilityId: 'command.infra.health',
+      recommendedCapabilityId: 'command.security.analyze_incidents',
       recommendedActionSummary: 'Review incident severity, impact scope, and remediation owner in Infrastructure.',
     });
   }
@@ -259,6 +296,35 @@ export function evaluatePlatformDetections(m: PlatformDetectionMetrics): Detecti
   return out;
 }
 
+async function emitProactiveNotification(input: {
+  domainScope: AutopilotScope;
+  organizationId: string | null;
+  severity: 'info' | 'warning' | 'high' | 'critical';
+  category: 'proactive' | 'escalation' | 'scheduler';
+  title: string;
+  body: string;
+  dedupeKey: string;
+}) {
+  if (!isSupabaseAdminConfigured) return;
+  try {
+    await supabaseAdmin.from('autopilot_notifications').upsert(
+      {
+        domain_scope: input.domainScope,
+        organization_id: input.organizationId,
+        severity: input.severity,
+        category: input.category,
+        title: input.title.slice(0, 180),
+        body: input.body.slice(0, 2000),
+        deep_link: input.domainScope === 'platform' ? '/command/autopilot' : '/dashboard/autopilot',
+        dedupe_key: input.dedupeKey,
+      },
+      { onConflict: 'domain_scope,dedupe_key', ignoreDuplicates: true }
+    );
+  } catch {
+    // Non-fatal notification write
+  }
+}
+
 async function persistDetections(
   domainScope: AutopilotScope,
   organizationId: string | null,
@@ -281,6 +347,7 @@ async function persistDetections(
     ? polQuery.eq('organization_id', organizationId)
     : polQuery.is('organization_id', null);
   const { data: policies } = await polQuery;
+
   const policyMap = new Map<string, { enabled: boolean; cooldownMinutes: number }>();
   for (const p of policies || []) {
     policyMap.set(p.detector_key, { enabled: Boolean(p.enabled), cooldownMinutes: Number(p.cooldown_minutes || 60) });
@@ -348,16 +415,77 @@ async function persistDetections(
         first_observed_at: nowIso,
         last_observed_at: nowIso,
       });
-      if (!error) createdOrUpdated += 1;
+      if (!error) {
+        createdOrUpdated += 1;
+        if (c.severity === 'high' || c.severity === 'critical') {
+          await emitProactiveNotification({
+            domainScope,
+            organizationId,
+            severity: c.severity,
+            category: c.severity === 'critical' ? 'escalation' : 'proactive',
+            title: c.title,
+            body: c.recommendedActionSummary,
+            dedupeKey: `det:${c.dedupeKey}`,
+          });
+        }
+      }
     }
   }
 
   return { createdOrUpdated, skippedCooldownOrSuppressed };
 }
 
+/**
+ * Event-driven observation hook (e.g., appointment cancelled -> waitlist recovery detection,
+ * failed job -> bounded recovery alert) without waiting for a user chat turn or cron poll.
+ */
+export async function handleAutopilotOperationalEvent(input: {
+  domainScope: AutopilotScope;
+  organizationId: string | null;
+  eventType: 'appointment_cancelled' | 'job_failed' | 'inquiry_unanswered' | 'lead_stale' | 'config_degraded' | 'incident_opened';
+  resourceType: string;
+  resourceId: string;
+  title: string;
+  recommendedActionSummary: string;
+  recommendedCapabilityId?: string;
+  severity?: 'low' | 'medium' | 'high' | 'critical';
+  evidence?: Record<string, unknown>;
+}) {
+  const dedupeKey = `${input.domainScope}:${input.organizationId ?? 'global'}:event:${input.eventType}:${input.resourceId}`;
+  const candidate: DetectionCandidate = {
+    detectorKey: `event_${input.eventType}`,
+    dedupeKey,
+    sourceEvent: input.eventType,
+    resourceType: input.resourceType,
+    resourceId: input.resourceId,
+    severity: input.severity ?? (input.eventType === 'incident_opened' ? 'critical' : 'medium'),
+    confidence: 0.99,
+    urgency: input.eventType === 'incident_opened' ? 'immediate' : 'normal',
+    title: input.title,
+    evidence: input.evidence ?? { resourceId: input.resourceId },
+    recommendedCapabilityId: input.recommendedCapabilityId ?? null,
+    recommendedActionSummary: input.recommendedActionSummary,
+  };
+  return persistDetections(input.domainScope, input.organizationId, [candidate]);
+}
+
+function metricValueForKey(metricKey: string, m: WorkspaceDetectionMetrics): number | null {
+  switch (metricKey) {
+    case 'unanswered_inquiries': return m.unansweredInquiries;
+    case 'stale_leads': return m.staleLeads;
+    case 'open_knowledge_gaps': return m.openKnowledgeGaps;
+    case 'open_knowledge_conflicts': return m.openKnowledgeConflicts;
+    case 'failed_jobs': return m.failedJobs;
+    case 'overdue_tasks': return m.overdueTasks;
+    case 'recent_cancellations': return m.recentCancellations;
+    case 'degraded_channels': return m.degradedChannels;
+    default: return null;
+  }
+}
+
 export async function runWorkspaceProactiveScan(organizationId: string) {
   if (!isSupabaseAdminConfigured) {
-    return { organizationId, candidates: [] as DetectionCandidate[], createdOrUpdated: 0, skipped: 0, unavailable: true };
+    return { organizationId, candidates: [] as DetectionCandidate[], createdOrUpdated: 0, skipped: 0, objectivesEvaluated: 0, unavailable: true };
   }
 
   const nowIso = new Date().toISOString();
@@ -423,7 +551,33 @@ export async function runWorkspaceProactiveScan(organizationId: string) {
   const candidates = evaluateWorkspaceDetections(metrics);
   const persisted = await persistDetections('workspace', organizationId, candidates);
 
-  // Also synchronize with canonical SXIE workspace_insights (zero duplicate UX)
+  // Evaluate due active/monitoring/at_risk workspace objectives (paused/cancelled/failed NEVER restart!)
+  let objectivesEvaluated = 0;
+  const { data: objectives } = await supabaseAdmin
+    .from('autopilot_objectives')
+    .select('id, metric_key, monitoring_interval_minutes, last_evaluated_at, status')
+    .eq('domain_scope', 'workspace')
+    .eq('organization_id', organizationId)
+    .in('status', ['active', 'monitoring', 'at_risk'])
+    .limit(15);
+
+  const nowMs = Date.now();
+  for (const obj of objectives || []) {
+    const intervalMs = Math.max(15, Number(obj.monitoring_interval_minutes || 60)) * 60_000;
+    if (obj.last_evaluated_at && nowMs - Date.parse(obj.last_evaluated_at) < intervalMs) continue;
+    const observed = metricValueForKey(String(obj.metric_key), metrics);
+    if (observed === null) continue;
+    await recordObjectiveObservation({
+      objectiveId: obj.id,
+      observedValue: observed,
+      dataCompleteness: 1,
+      evidence: { metrics },
+      sourceRef: 'proactive_scan',
+    });
+    objectivesEvaluated += 1;
+  }
+
+  // Synchronize with canonical SXIE workspace_insights (zero duplicate UX)
   await ProactiveInsightsEngine.evaluateSnapshot({
     organizationId,
     unansweredInquiryCount: metrics.unansweredInquiries,
@@ -445,6 +599,7 @@ export async function runWorkspaceProactiveScan(organizationId: string) {
     candidates,
     createdOrUpdated: persisted.createdOrUpdated,
     skipped: persisted.skippedCooldownOrSuppressed,
+    objectivesEvaluated,
     unavailable: false,
   };
 }
@@ -491,40 +646,256 @@ export async function runPlatformProactiveScan() {
 }
 
 /**
- * Bounded non-fatal cron worker entrypoint hooked into /api/cron/process-jobs.
- * Zero LLM invocations on unchanged state.
+ * Bounded, fair round-robin, overlap-fenced cron worker hooked into /api/cron/process-jobs.
+ * Zero LLM invocations on unchanged state. Never silently conceals persistent failures.
  */
-export async function runAutopilotProactiveTick(options?: { maxWorkspaces?: number }) {
+export async function runAutopilotProactiveTick(options?: {
+  maxWorkspaces?: number;
+  maxDurationMs?: number;
+  workerId?: string;
+}) {
   if (!isSupabaseAdminConfigured) {
-    return { skipped: true, reason: 'supabase_unconfigured', workspacesScanned: 0, platformDetections: 0 };
+    return {
+      skipped: true,
+      degraded: false,
+      reason: 'supabase_unconfigured',
+      workspacesScanned: 0,
+      workspaceDetections: 0,
+      platformDetections: 0,
+      errors: [] as string[],
+    };
   }
-  const limit = Math.min(20, Math.max(1, options?.maxWorkspaces ?? 10));
+
+  const limit = Math.min(25, Math.max(1, options?.maxWorkspaces ?? 10));
+  const deadlineMs = Date.now() + Math.min(30_000, Math.max(2_000, options?.maxDurationMs ?? 12_000));
+  const workerId = (options?.workerId || `cron-${process.pid}`).slice(0, 64);
+  const leaseToken = crypto.randomBytes(12).toString('hex');
+  const nowIso = new Date().toISOString();
+  const leaseExpiresIso = new Date(Date.now() + 90_000).toISOString();
+
+  // Check global pause flag before doing work
+  const globalPauseFlag = await resolveFeatureFlag('executive.autonomy_paused', false).catch(() => ({ enabled: false }));
+  if (globalPauseFlag.enabled) {
+    return {
+      skipped: true,
+      degraded: false,
+      reason: 'global_emergency_pause_active',
+      workspacesScanned: 0,
+      workspaceDetections: 0,
+      platformDetections: 0,
+      errors: [] as string[],
+    };
+  }
+
+  // Acquire overlap-prevention lease on autopilot_scheduler_state
+  let prevCursor: string | null = null;
+  let prevFailures = 0;
+  let leaseAcquired = false;
+
+  const { data: stateRow, error: stateErr } = await supabaseAdmin
+    .from('autopilot_scheduler_state')
+    .select('*')
+    .eq('scheduler_key', 'proactive_tick')
+    .maybeSingle();
+
+  if (stateErr) {
+    // Table not migrated yet (fail visibly without breaking existing cron!)
+    return {
+      skipped: true,
+      degraded: true,
+      reason: `scheduler_state_unavailable:${stateErr.message}`,
+      workspacesScanned: 0,
+      workspaceDetections: 0,
+      platformDetections: 0,
+      errors: [stateErr.message],
+    };
+  }
+
+  if (stateRow) {
+    prevCursor = stateRow.last_organization_id ?? null;
+    prevFailures = Number(stateRow.consecutive_failures || 0);
+    if (stateRow.lease_expires_at && Date.parse(stateRow.lease_expires_at) > Date.now()) {
+      return {
+        skipped: true,
+        degraded: false,
+        reason: 'overlap_lease_active',
+        workspacesScanned: 0,
+        workspaceDetections: 0,
+        platformDetections: 0,
+        errors: [] as string[],
+      };
+    }
+    const { data: claimed } = await supabaseAdmin
+      .from('autopilot_scheduler_state')
+      .update({
+        lease_owner: workerId,
+        lease_token: leaseToken,
+        lease_expires_at: leaseExpiresIso,
+        updated_at: nowIso,
+      })
+      .eq('scheduler_key', 'proactive_tick')
+      .eq('consecutive_failures', prevFailures)
+      .select('scheduler_key')
+      .maybeSingle();
+    leaseAcquired = Boolean(claimed?.scheduler_key);
+  } else {
+    const { error: insErr } = await supabaseAdmin.from('autopilot_scheduler_state').insert({
+      scheduler_key: 'proactive_tick',
+      lease_owner: workerId,
+      lease_token: leaseToken,
+      lease_expires_at: leaseExpiresIso,
+      updated_at: nowIso,
+    });
+    leaseAcquired = !insErr;
+  }
+
+  if (!leaseAcquired) {
+    return {
+      skipped: true,
+      degraded: false,
+      reason: 'lease_lost_concurrently',
+      workspacesScanned: 0,
+      workspaceDetections: 0,
+      platformDetections: 0,
+      errors: [] as string[],
+    };
+  }
+
+  const errors: string[] = [];
+  let wsDetections = 0;
+  let objectivesEvaluated = 0;
+  let platformDetections = 0;
+  let scannedIds: string[] = [];
+  let nextCursor: string | null = prevCursor;
+
   try {
     const platform = await runPlatformProactiveScan();
-    const { data: orgs } = await supabaseAdmin
+    platformDetections = platform.createdOrUpdated;
+
+    // Select ALL active Level-5 non-paused org IDs deterministically, then apply persisted cursor!
+    const { data: orgPolicies, error: orgErr } = await supabaseAdmin
       .from('autopilot_policies')
-      .select('organization_id')
+      .select('organization_id, emergency_paused')
       .in('scope_level', ['organization', 'workspace'])
       .eq('status', 'active')
       .gte('max_autonomy_level', 5)
       .not('organization_id', 'is', null)
-      .limit(limit);
+      .order('organization_id', { ascending: true })
+      .limit(500);
 
-    const uniqueOrgIds = Array.from(
-      new Set((orgs || []).map((r) => String(r.organization_id)).filter(Boolean))
-    );
-    let wsDetections = 0;
-    for (const orgId of uniqueOrgIds) {
-      const scan = await runWorkspaceProactiveScan(orgId).catch(() => null);
-      if (scan) wsDetections += scan.createdOrUpdated;
+    if (orgErr) throw new Error(orgErr.message);
+
+    const eligibleOrgIds = (orgPolicies || [])
+      .filter((r) => !r.emergency_paused && r.organization_id)
+      .map((r) => String(r.organization_id));
+
+    const batch = selectFairWorkspaceBatch(eligibleOrgIds, prevCursor, limit);
+    nextCursor = batch.nextCursor;
+
+    for (const orgId of batch.selected) {
+      if (Date.now() >= deadlineMs) break;
+      try {
+        const scan = await runWorkspaceProactiveScan(orgId);
+        wsDetections += scan.createdOrUpdated;
+        objectivesEvaluated += scan.objectivesEvaluated;
+        scannedIds.push(orgId);
+        nextCursor = orgId;
+      } catch (err) {
+        errors.push(`org:${orgId}:${err instanceof Error ? err.message : 'scan_error'}`);
+      }
     }
+
+    // Wrap cursor to NULL when reaching end of sorted list
+    const maxSorted = Array.from(new Set(eligibleOrgIds)).sort().slice(-1)[0];
+    if (maxSorted && nextCursor === maxSorted) nextCursor = null;
+
+    const newFailures = errors.length > 0 ? prevFailures + 1 : 0;
+    const summary = {
+      workspacesScanned: scannedIds.length,
+      workspaceDetections: wsDetections,
+      objectivesEvaluated,
+      platformDetections,
+      nextCursor,
+      errors: errors.slice(0, 10),
+    };
+
+    await supabaseAdmin
+      .from('autopilot_scheduler_state')
+      .update({
+        last_organization_id: nextCursor,
+        last_completed_at: new Date().toISOString(),
+        lease_owner: null,
+        lease_token: null,
+        lease_expires_at: null,
+        total_runs: Number(stateRow?.total_runs || 0) + 1,
+        total_workspaces_scanned: Number(stateRow?.total_workspaces_scanned || 0) + scannedIds.length,
+        consecutive_failures: newFailures,
+        last_error: errors[0] ?? null,
+        last_run_summary_json: summary,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('scheduler_key', 'proactive_tick')
+      .eq('lease_token', leaseToken);
+
+    if (newFailures >= 3) {
+      await emitProactiveNotification({
+        domainScope: 'platform',
+        organizationId: null,
+        severity: 'critical',
+        category: 'scheduler',
+        title: `Autopilot proactive scheduler degraded (${newFailures} consecutive failures)`,
+        body: errors[0] || 'Check autopilot_scheduler_state and cron logs.',
+        dedupeKey: `scheduler:degraded:${new Date().toISOString().slice(0, 10)}`,
+      });
+    }
+
     return {
       skipped: false,
-      workspacesScanned: uniqueOrgIds.length,
+      degraded: errors.length > 0,
+      workspacesScanned: scannedIds.length,
       workspaceDetections: wsDetections,
-      platformDetections: platform.createdOrUpdated,
+      objectivesEvaluated,
+      platformDetections,
+      nextCursor,
+      consecutiveFailures: newFailures,
+      errors,
     };
-  } catch {
-    return { skipped: true, reason: 'tables_pending_or_error', workspacesScanned: 0, platformDetections: 0 };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Fatal proactive tick error';
+    const nextFailures = prevFailures + 1;
+    await supabaseAdmin
+      .from('autopilot_scheduler_state')
+      .update({
+        lease_owner: null,
+        lease_token: null,
+        lease_expires_at: null,
+        consecutive_failures: nextFailures,
+        last_error: msg.slice(0, 400),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('scheduler_key', 'proactive_tick')
+      .eq('lease_token', leaseToken);
+
+    if (nextFailures >= 3) {
+      await emitProactiveNotification({
+        domainScope: 'platform',
+        organizationId: null,
+        severity: 'critical',
+        category: 'scheduler',
+        title: `Autopilot proactive scheduler failed ${nextFailures}x consecutively`,
+        body: msg,
+        dedupeKey: `scheduler:fatal:${new Date().toISOString().slice(0, 10)}`,
+      });
+    }
+
+    return {
+      skipped: false,
+      degraded: true,
+      workspacesScanned: scannedIds.length,
+      workspaceDetections: wsDetections,
+      platformDetections,
+      consecutiveFailures: nextFailures,
+      errors: [msg, ...errors],
+    };
   }
 }
