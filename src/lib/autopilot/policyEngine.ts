@@ -324,14 +324,35 @@ export async function resolveEffectiveAutonomy(
       if (p.scope_level === 'organization' || p.scope_level === 'workspace') {
         return p.organization_id === ctx.organizationId;
       }
+      if (p.scope_level === 'department') {
+        return (
+          Boolean(ctx.departmentId && p.scope_ref === ctx.departmentId) &&
+          (ctx.domainScope === 'platform' || p.organization_id === ctx.organizationId)
+        );
+      }
       if (p.scope_level === 'role') {
-        return Boolean(ctx.agentRoleKey && p.scope_ref === ctx.agentRoleKey);
+        return (
+          Boolean(ctx.agentRoleKey && p.scope_ref === ctx.agentRoleKey) &&
+          (ctx.domainScope === 'platform' || !p.organization_id || p.organization_id === ctx.organizationId)
+        );
+      }
+      if (p.scope_level === 'agent') {
+        return (
+          Boolean(ctx.agentId && p.scope_ref === ctx.agentId) &&
+          (ctx.domainScope === 'platform' || p.organization_id === ctx.organizationId)
+        );
       }
       if (p.scope_level === 'objective') {
-        return Boolean(ctx.objectiveId && p.scope_ref === ctx.objectiveId);
+        return (
+          Boolean(ctx.objectiveId && p.scope_ref === ctx.objectiveId) &&
+          (ctx.domainScope === 'platform' || !p.organization_id || p.organization_id === ctx.organizationId)
+        );
       }
       if (p.scope_level === 'capability' || p.scope_level === 'action') {
-        return p.scope_ref === capabilityId;
+        return (
+          p.scope_ref === capabilityId &&
+          (ctx.domainScope === 'platform' || !p.organization_id || p.organization_id === ctx.organizationId)
+        );
       }
       return p.organization_id === ctx.organizationId;
     });

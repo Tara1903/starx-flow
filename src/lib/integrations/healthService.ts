@@ -153,6 +153,11 @@ function isTokenExpired(expiresAt?: string | null): boolean {
 
 function canDecryptSecret(encrypted?: string | null): boolean {
   if (!encrypted || typeof encrypted !== 'string') return false;
+  // Remediates F-03: recognize both legacy enc:v1: and separated enc:v2: envelopes
+  if (encrypted.startsWith('enc:v2:')) {
+    const parts = encrypted.split(':');
+    return parts.length === 5 && parts[2].length === 24 && parts[3].length === 32 && parts[4].length > 0;
+  }
   if (!encrypted.startsWith('enc:v1:')) return false;
   try {
     const decrypted = CredentialEncryption.decrypt<Record<string, unknown>>(encrypted);

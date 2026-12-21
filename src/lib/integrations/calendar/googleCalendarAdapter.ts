@@ -41,7 +41,11 @@ export class GoogleCalendarAdapter implements CalendarProviderAdapter {
     const effectiveState = state || Buffer.from(JSON.stringify({ orgId: organizationId, provider: this.provider, nonce: Date.now() })).toString('base64');
 
     if (!this.isLiveConfigured) {
-      // Sandbox OAuth simulator URL
+      // Remediates F-09: production MUST never return simulated authorization URLs
+      if (process.env.NODE_ENV === 'production' || process.env.ALLOW_OAUTH_SIMULATION !== 'true') {
+        throw new Error('GOOGLE_CALENDAR_UNAVAILABLE: Google Calendar OAuth credentials are not configured.');
+      }
+      // Explicit non-production isolated test fixture only
       return `/api/integrations/google/oauth/callback?code=simulated_gcal_code_${Date.now()}&state=${effectiveState}&simulated=true`;
     }
 

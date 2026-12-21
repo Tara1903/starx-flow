@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Bot,
   Shield,
@@ -602,7 +603,16 @@ export function AgentsSection() {
     <div className="space-y-6 select-none pb-24">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-divider pb-4">
         <div>
-          <h2 className={CONSOLE_HEADING}>AI agents & receptionist brain</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className={CONSOLE_HEADING}>AI agents & receptionist brain</h2>
+            <Link
+              href="/dashboard/workforce"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-selected-surface border border-selected/25 text-selected text-[11px] font-medium hover:bg-raised transition-colors"
+            >
+              <Sparkles className="w-3 h-3" />
+              <span>Open Workforce Hub</span>
+            </Link>
+          </div>
           <p className="text-xs text-ink-muted mt-1">
             Configure specialist agents, verified business catalog & policies, CRM customer memories, and live pipeline traces.
           </p>

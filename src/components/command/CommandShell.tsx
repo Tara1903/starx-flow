@@ -70,7 +70,7 @@ const BUSINESS_QUICK_LINKS = [
   { label: "Inbox", href: "/dashboard?tab=inbox", icon: MessageSquare },
   { label: "Calendar", href: "/dashboard?tab=calendar", icon: Calendar },
   { label: "Tasks", href: "/dashboard?tab=tasks", icon: CheckSquare },
-  { label: "Workforce", href: "/dashboard?tab=agents", icon: Bot },
+  { label: "Workforce", href: "/dashboard/workforce", icon: Bot },
   { label: "Settings", href: "/dashboard/settings", icon: Settings },
 ];
 
@@ -250,8 +250,8 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          {/* Unified Phase 3 Autopilot Control Center link (preserves 12 divisions intact) */}
-          <div className="px-2 pb-1.5">
+          {/* Unified Phase 3 Autopilot & Phase 4 Workforce Control Center links (preserves 12 divisions intact) */}
+          <div className="px-2 pb-1.5 space-y-0.5">
             <Link
               href="/command/autopilot"
               title="Autopilot Control Center"
@@ -267,6 +267,24 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
               {!collapsed && (
                 <span className="text-[9px] font-[family-name:var(--font-sx-mono)] px-1.5 py-0.5 rounded bg-selected-surface text-selected">
                   AI
+                </span>
+              )}
+            </Link>
+            <Link
+              href="/command/workforce"
+              title="Agentic Workforce Control Center"
+              className={cn(
+                "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-colors",
+                pathname.startsWith("/command/workforce")
+                  ? "bg-selected-surface text-selected font-medium border border-selected/25"
+                  : "text-ink-secondary hover:text-ink hover:bg-raised border border-transparent"
+              )}
+            >
+              <Bot className={cn("w-4 h-4 shrink-0", pathname.startsWith("/command/workforce") ? "text-selected" : "text-ink-muted")} strokeWidth={1.65} />
+              {!collapsed && <span className="truncate flex-1">Workforce</span>}
+              {!collapsed && (
+                <span className="text-[9px] font-[family-name:var(--font-sx-mono)] px-1.5 py-0.5 rounded bg-selected-surface text-selected">
+                  V1
                 </span>
               )}
             </Link>

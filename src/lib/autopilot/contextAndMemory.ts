@@ -8,7 +8,8 @@ import { redactAuditValue } from '@/lib/command/audit';
 import { GovernedMemoryEngine, detectMaliciousMemoryPayload } from '@/lib/sxie/memory/memoryEngine';
 import type { TrustedExecutionContext } from './types';
 
-const SECRET_TEXT_RE = /\b(enc:v[12]:[^\s]+|sxf_[a-zA-Z0-9_]{8,}|Bearer\s+[a-zA-Z0-9._-]{16,}|AIza[a-zA-Z0-9_-]{16,}|nvapi-[a-zA-Z0-9_-]{16,}|re_[a-zA-Z0-9_]{16,}|creem_[a-zA-Z0-9_]{12,})\b/gi;
+const SECRET_TEXT_RE =
+  /\b(enc:v[12]:[^\s]+|sxf_[a-zA-Z0-9_]{8,}|Bearer\s+[a-zA-Z0-9._-]{16,}|AIza[a-zA-Z0-9_-]{16,}|nvapi-[a-zA-Z0-9_-]{16,}|re_[a-zA-Z0-9_]{16,}|creem_[a-zA-Z0-9_]{12,}|sk_(?:live|test)_[a-zA-Z0-9]{10,}|sk-[a-zA-Z0-9_-]{16,}|gh[pousr]_[a-zA-Z0-9]{20,}|github_pat_[a-zA-Z0-9_]{20,}|xox[baprs]-[a-zA-Z0-9-]{10,}|AKIA[0-9A-Z]{16}|eyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,})\b/gi;
 
 export function stripSecretsFromText(text: string): string {
   return text.replace(SECRET_TEXT_RE, '[REDACTED_SECRET]');

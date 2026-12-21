@@ -17,6 +17,11 @@ import { computeCanonicalInputDigest, createBoundApprovalRequest, verifyAndConsu
 import { reserveAutopilotBudget, settleAutopilotBudget } from './budgetController';
 import { generateLeaseToken } from './executionStateMachine';
 import { stripSecretsFromText } from './contextAndMemory';
+import { isWorkforceScopePaused, listAgentConnectionGrants, getWorkforceAgentById } from '@/lib/workforce/registry';
+import { evaluateWorkforcePermissionIntersection } from '@/lib/workforce/permissions';
+import { invokePinnedMcpTool } from '@/lib/workforce/mcp/client';
+import { PROVIDER_ADAPTER_CATALOG } from '@/lib/workforce/adapters/catalog';
+import { executeExternalRestOperation } from '@/lib/workforce/adapters/customRestAdapter';
 import type { GatewayResponse, TrustedExecutionContext } from './types';
 
 const MAX_TRIGGER_DEPTH = 3;
@@ -89,8 +94,148 @@ export async function executeCapability<TOutput = unknown>(
     };
   }
 
-  // Step 3-5: Capability resolution & availability
-  const cap = getAutopilotCapability(capabilityId);
+  // Step 3-5: Capability resolution & availability (incl. dynamic approved MCP capabilities)
+  const isMcpCapability = capabilityId.startsWith('mcp.');
+  const isExternalCapability = capabilityId.startsWith('ext.') || isMcpCapability;
+
+  let cap = getAutopilotCapability(capabilityId);
+  if (!cap && isMcpCapability && isSupabaseAdminConfigured) {
+    // Dynamically resolve ONLY hash-pinned, approved remote MCP tools from registry
+    const { data: mcpTool } = await supabaseAdmin
+      .from('workforce_discovered_tools')
+      .select('*, server:workforce_mcp_servers(id, connection_id, status)')
+      .eq('capability_id', capabilityId)
+      .eq('domain_scope', ctx.domainScope)
+      .maybeSingle();
+
+    if (mcpTool && (ctx.domainScope === 'platform' || mcpTool.organization_id === ctx.organizationId)) {
+      if (mcpTool.approval_state === 'drift_suspended') {
+        return {
+          ok: false,
+          status: 'authorization_failure',
+          verified: false,
+          executionId,
+          capabilityId,
+          deduplicated: false,
+          errorCode: 'TOOL_SCHEMA_DRIFT',
+          errorMessage: 'MCP tool suspended due to identity/schema/description drift.',
+          correlationId,
+        };
+      }
+      if (mcpTool.approval_state !== 'approved_read' && mcpTool.approval_state !== 'approved_write') {
+        return {
+          ok: false,
+          status: 'authorization_failure',
+          verified: false,
+          executionId,
+          capabilityId,
+          deduplicated: false,
+          errorCode: 'TOOL_QUARANTINED',
+          errorMessage: `MCP tool is not approved for execution (${mcpTool.approval_state}).`,
+          correlationId,
+        };
+      }
+      const { z } = await import('zod');
+      const srvConnId = (mcpTool.server as { connection_id?: string } | null)?.connection_id;
+      cap = {
+        id: capabilityId,
+        version: String(mcpTool.approved_schema_sha256 || '').slice(0, 12) || '1.0.0',
+        name: `MCP: ${mcpTool.tool_name}`,
+        description: String(mcpTool.description_sanitized || 'Approved remote MCP tool'),
+        domain: 'mcp_external',
+        supportedScopes: [ctx.domainScope],
+        supportedActorTypes: ['human', 'autopilot_role', 'proactive_engine', 'cron', 'system'],
+        requiredPermissions: mcpTool.assigned_risk_class === 'class_a_read' ? ['workspace.read'] : ['workspace.write'],
+        riskClass: mcpTool.assigned_risk_class,
+        requiredAutonomyLevel: mcpTool.assigned_risk_class === 'class_a_read' ? 1 : 3,
+        approvalPolicy: mcpTool.assigned_risk_class === 'class_a_read' ? 'none' : 'human_approval_required',
+        usageCategory: 'tool_execution',
+        estimatedCredits: 0,
+        availability: 'new_internal',
+        externalDependency: srvConnId || undefined,
+        idempotencyPolicy: mcpTool.assigned_risk_class === 'class_a_read' ? 'idempotent_read' : 'idempotency_key_required',
+        timeoutMs: 12000,
+        maxRetries: 1,
+        reversible: false,
+        sideEffects: `Remote MCP tool invocation (${mcpTool.tool_name}).`,
+        redactionFields: [],
+        inputSchema: z.record(z.string(), z.unknown()),
+        handler: async (input, execCtx) => {
+          const out = await invokePinnedMcpTool({
+            capabilityId,
+            domainScope: execCtx.domainScope,
+            organizationId: execCtx.organizationId,
+            args: input,
+            allowTestLoopback: process.env.NODE_ENV !== 'production' && process.env.ALLOW_TEST_MCP_LOOPBACK === 'true',
+          });
+          return {
+            status: out.status,
+            verified: out.ok && out.status === 'success',
+            data: out.data,
+            errorCode: out.errorCode,
+            errorMessage: out.errorMessage,
+          };
+        },
+      };
+    }
+  }
+
+  if (!cap && capabilityId.startsWith('ext.')) {
+    const parts = capabilityId.split('.');
+    const providerKey = parts[1];
+    const spec = PROVIDER_ADAPTER_CATALOG.find((p) => p.providerKey === providerKey);
+    const op = spec?.operations.find((o) => o.id === capabilityId);
+    if (spec && op) {
+      cap = {
+        id: op.id,
+        version: '1.0.0',
+        name: `${spec.displayName}: ${op.name}`,
+        description: op.description,
+        domain: `ext_${providerKey}`,
+        supportedScopes: ['workspace', 'platform'],
+        supportedActorTypes: ['human', 'autopilot_role', 'proactive_engine', 'cron', 'system'],
+        requiredPermissions: op.isReadOnly ? ['workspace.read'] : ['workspace.write'],
+        riskClass: op.riskClass,
+        requiredAutonomyLevel: op.isReadOnly ? 1 : 3,
+        approvalPolicy: op.isReadOnly ? 'none' : 'human_approval_required',
+        usageCategory: 'tool_execution',
+        estimatedCredits: 0,
+        availability: spec.tier === 'tier1_extensible' ? 'new_internal' : 'external_dependency',
+        externalDependency: ctx.connectionId,
+        idempotencyPolicy: op.isReadOnly ? 'idempotent_read' : 'idempotency_key_required',
+        timeoutMs: 12000,
+        maxRetries: op.isReadOnly ? 1 : 0,
+        reversible: false,
+        sideEffects: op.description,
+        redactionFields: [],
+        inputSchema: op.inputSchema,
+        handler: async (input, execCtx) => {
+          if (!execCtx.connectionId) {
+            return { status: 'authorization_failure', verified: false, errorCode: 'CONNECTION_ID_REQUIRED', errorMessage: 'Select an authorized external connection.' };
+          }
+          const path = typeof input.path === 'string' ? input.path : op.pathTemplate;
+          const out = await executeExternalRestOperation({
+            connectionId: execCtx.connectionId,
+            domainScope: execCtx.domainScope,
+            organizationId: execCtx.organizationId,
+            operationId: op.id,
+            method: (typeof input.method === 'string' ? input.method : op.method) as 'GET' | 'POST' | 'PATCH' | 'PUT',
+            path,
+            body: (input.body as Record<string, unknown> | undefined),
+            allowTestLoopback: process.env.NODE_ENV !== 'production' && process.env.ALLOW_TEST_MCP_LOOPBACK === 'true',
+          });
+          return {
+            status: out.status,
+            verified: out.ok && out.status === 'success',
+            data: out.data,
+            errorCode: out.errorCode,
+            errorMessage: out.errorMessage,
+          };
+        },
+      };
+    }
+  }
+
   if (!cap) {
     return {
       ok: false,
@@ -476,8 +621,137 @@ export async function executeCapability<TOutput = unknown>(
     await recordExecutionEvent(executionId, 'started', `Executing ${cap.name}`, 'queued', 'running');
   }
 
-  // Step 14b: Re-verify emergency pause & policy revocation right before mutation handler runs
+  // Step 14b: Re-verify emergency pause, Workforce paused scopes, policy drift & connection grant right before mutation runs
   if (cap.riskClass !== 'class_a_read' && !ctx.simulationOnly) {
+    const scopeChecks: Array<{ scopeKind: 'global' | 'organization' | 'workspace' | 'department' | 'team' | 'agent' | 'objective' | 'connection'; scopeRef: string }> = [
+      { scopeKind: 'global', scopeRef: 'global' },
+    ];
+    if (ctx.organizationId) scopeChecks.push({ scopeKind: 'organization', scopeRef: ctx.organizationId });
+    if (ctx.departmentId) scopeChecks.push({ scopeKind: 'department', scopeRef: ctx.departmentId });
+    if (ctx.teamId) scopeChecks.push({ scopeKind: 'team', scopeRef: ctx.teamId });
+    if (ctx.agentId) scopeChecks.push({ scopeKind: 'agent', scopeRef: ctx.agentId });
+    if (ctx.objectiveId) scopeChecks.push({ scopeKind: 'objective', scopeRef: ctx.objectiveId });
+    const connRef = ctx.connectionId || cap.externalDependency;
+    if (connRef) scopeChecks.push({ scopeKind: 'connection', scopeRef: connRef });
+
+    const activePaused = await isWorkforceScopePaused({
+      domainScope: ctx.domainScope,
+      organizationId: ctx.organizationId,
+      checks: scopeChecks,
+    });
+
+    if (activePaused.length > 0) {
+      if (isSupabaseAdminConfigured && cap.idempotencyPolicy !== 'idempotent_read') {
+        await supabaseAdmin
+          .from('autopilot_executions')
+          .update({
+            state: 'cancelled',
+            result_status: 'cancelled',
+            error_code: 'WORKFORCE_SCOPE_PAUSED',
+            error_message: `Paused scope(s): ${activePaused.join(', ')}`,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', executionId)
+          .eq('lease_token', lease.leaseToken);
+      }
+      await settleAutopilotBudget({
+        reservationId: budget.reservationId,
+        idempotencyKey,
+        domainScope: ctx.domainScope,
+        organizationId: ctx.organizationId,
+        objectiveId: ctx.objectiveId,
+        executionId: shouldPersistExecution ? executionId : null,
+        usageCategory: cap.usageCategory,
+        capabilityId: cap.id,
+        settledCredits: 0,
+        outcome: 'released',
+        billableToCustomer: budget.billableToCustomer,
+      });
+      return {
+        ok: false,
+        status: 'cancelled',
+        verified: false,
+        executionId,
+        capabilityId,
+        deduplicated: false,
+        errorCode: 'WORKFORCE_SCOPE_PAUSED',
+        errorMessage: `Execution blocked by paused scope(s): ${activePaused.join(', ')}.`,
+        correlationId,
+      };
+    }
+
+    // Strict privilege intersection check when invoked by a Workforce agent or external/MCP tool
+    if (ctx.agentId && (isExternalCapability || ctx.parentAllowedTools)) {
+      const agentRec = await getWorkforceAgentById({
+        id: ctx.agentId,
+        domainScope: ctx.domainScope,
+        organizationId: ctx.organizationId,
+      });
+      const grants = agentRec
+        ? await listAgentConnectionGrants({ agentId: agentRec.id, domainScope: ctx.domainScope, organizationId: ctx.organizationId })
+        : [];
+      const connId = ctx.connectionId || cap.externalDependency || null;
+      const grant = connId ? grants.find((g) => g.connectionId === connId) ?? null : null;
+      let connStatus: string | null = null;
+      let connScopes: string[] = [];
+      if (connId && isSupabaseAdminConfigured) {
+        const { data: extConn } = await supabaseAdmin
+          .from('workforce_external_connections')
+          .select('status, granted_scopes')
+          .eq('id', connId)
+          .maybeSingle();
+        if (extConn) {
+          connStatus = String(extConn.status);
+          connScopes = Array.isArray(extConn.granted_scopes) ? extConn.granted_scopes.map(String) : [];
+        }
+      }
+      const intersection = evaluateWorkforcePermissionIntersection({
+        capabilityId: cap.id,
+        riskClass: cap.riskClass,
+        requiredPermissions: cap.requiredPermissions,
+        isExternalOrMcp: isExternalCapability,
+        connectionId: connId,
+        requiredAutonomyLevel: cap.requiredAutonomyLevel,
+        actorPermissions: ctx.permissions,
+        agentAllowedTools: agentRec?.allowedTools || [],
+        agentPermissions: agentRec?.permissions || [],
+        agentProhibitedActions: agentRec?.prohibitedActions || [],
+        agentAutonomyLevel: agentRec?.autonomyLevel || 2,
+        parentCeilingAutonomy: policyDecision.effectiveMaxLevel,
+        parentAllowedTools: ctx.parentAllowedTools,
+        connectionGrant: grant,
+        connectionGrantedScopes: connScopes,
+        connectionStatus: connStatus,
+        pausedScopes: activePaused,
+      });
+      if (!intersection.allowed) {
+        await settleAutopilotBudget({
+          reservationId: budget.reservationId,
+          idempotencyKey,
+          domainScope: ctx.domainScope,
+          organizationId: ctx.organizationId,
+          objectiveId: ctx.objectiveId,
+          executionId: shouldPersistExecution ? executionId : null,
+          usageCategory: cap.usageCategory,
+          capabilityId: cap.id,
+          settledCredits: 0,
+          outcome: 'released',
+          billableToCustomer: budget.billableToCustomer,
+        });
+        return {
+          ok: false,
+          status: 'authorization_failure',
+          verified: false,
+          executionId,
+          capabilityId,
+          deduplicated: false,
+          errorCode: intersection.code,
+          errorMessage: intersection.reason,
+          correlationId,
+        };
+      }
+    }
+
     const freshPolicy = await resolveEffectiveAutonomy(ctx, capabilityId, cap.riskClass, cap.requiredAutonomyLevel);
     if (!freshPolicy.allowed || freshPolicy.policyVersion !== policyDecision.policyVersion) {
       if (isSupabaseAdminConfigured && cap.idempotencyPolicy !== 'idempotent_read') {
@@ -597,6 +871,9 @@ export async function executeCapability<TOutput = unknown>(
     organizationId: ctx.organizationId,
     objectiveId: ctx.objectiveId,
     executionId: shouldPersistExecution ? executionId : null,
+    agentId: ctx.agentId ?? null,
+    agentRoleKey: ctx.agentRoleKey ?? null,
+    teamId: ctx.teamId ?? null,
     usageCategory: cap.usageCategory,
     capabilityId: cap.id,
     settledCredits: handlerResult.status === 'success' ? cap.estimatedCredits : 0,

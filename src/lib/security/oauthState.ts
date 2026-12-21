@@ -25,6 +25,10 @@ export interface OAuthStateRecord {
   consumedAt?: string | null;
   sessionBindingHash?: string;
   persistedInDb?: boolean;
+  codeChallenge?: string | null;
+  codeChallengeMethod?: 'S256' | null;
+  requestedScopes?: string[] | null;
+  connectionInstanceId?: string | null;
   metadata?: Record<string, any>;
 }
 
@@ -32,6 +36,14 @@ export interface OAuthStateBindingResult {
   state: string;
   sessionBindingSecret: string;
   cookieName: string;
+  codeChallenge?: string;
+  codeChallengeMethod?: 'S256';
+}
+
+export function generatePkcePair(): { codeVerifier: string; codeChallenge: string; codeChallengeMethod: 'S256' } {
+  const codeVerifier = crypto.randomBytes(32).toString('base64url');
+  const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('base64url');
+  return { codeVerifier, codeChallenge, codeChallengeMethod: 'S256' };
 }
 
 export class OAuthStateManager {
@@ -58,9 +70,26 @@ export class OAuthStateManager {
     redirectUri: string;
     sessionBindingSecret?: string;
     ttlMinutes?: number;
+    codeChallenge?: string;
+    codeChallengeMethod?: 'S256';
+    encryptedCodeVerifier?: string;
+    requestedScopes?: string[];
+    connectionInstanceId?: string;
     metadata?: Record<string, any>;
   }): Promise<OAuthStateBindingResult> {
-    const { organizationId, userId, provider, redirectUri, ttlMinutes = 10, metadata } = options;
+    const {
+      organizationId,
+      userId,
+      provider,
+      redirectUri,
+      ttlMinutes = 10,
+      codeChallenge,
+      codeChallengeMethod,
+      encryptedCodeVerifier,
+      requestedScopes,
+      connectionInstanceId,
+      metadata,
+    } = options;
 
     if (!organizationId || !userId || !provider) {
       throw new Error('OAuth state generation requires organizationId, userId, and provider');
@@ -83,6 +112,10 @@ export class OAuthStateManager {
       expiresAt,
       consumedAt: null,
       sessionBindingHash,
+      codeChallenge: codeChallenge ?? null,
+      codeChallengeMethod: codeChallenge ? (codeChallengeMethod ?? 'S256') : null,
+      requestedScopes: requestedScopes ?? null,
+      connectionInstanceId: connectionInstanceId ?? null,
       metadata,
     };
 
@@ -90,14 +123,28 @@ export class OAuthStateManager {
     let persistedInDb = false;
     if (isSupabaseAdminConfigured) {
       const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-      const { error: insertErr } = await client.from('oauth_states').insert({
+      const insertPayload: Record<string, unknown> = {
         state_token: nonce,
         organization_id: organizationId,
         user_id: userId,
         provider,
         redirect_uri: redirectUri,
         expires_at: expiresAt,
-      });
+      };
+      if (codeChallenge) {
+        insertPayload.code_challenge = codeChallenge;
+        insertPayload.code_challenge_method = codeChallengeMethod ?? 'S256';
+      }
+      if (encryptedCodeVerifier) {
+        insertPayload.encrypted_code_verifier = encryptedCodeVerifier;
+      }
+      if (requestedScopes && requestedScopes.length > 0) {
+        insertPayload.requested_scopes = requestedScopes;
+      }
+      if (connectionInstanceId) {
+        insertPayload.connection_instance_id = connectionInstanceId;
+      }
+      const { error: insertErr } = await client.from('oauth_states').insert(insertPayload);
 
       if (insertErr) {
         console.error('[OAuthStateManager] Database state insert error:', insertErr.code, insertErr.message);
@@ -139,6 +186,7 @@ export class OAuthStateManager {
       state: stateToken,
       sessionBindingSecret: sessionSecret,
       cookieName,
+      ...(codeChallenge ? { codeChallenge, codeChallengeMethod: codeChallengeMethod ?? 'S256' } : {}),
     };
   }
 
@@ -308,6 +356,10 @@ export class OAuthStateManager {
           redirectUri: dbState.redirect_uri,
           expiresAt: dbState.expires_at,
           consumedAt: dbState.consumed_at,
+          codeChallenge: dbState.code_challenge ?? null,
+          codeChallengeMethod: dbState.code_challenge_method ?? null,
+          requestedScopes: Array.isArray(dbState.requested_scopes) ? dbState.requested_scopes : null,
+          connectionInstanceId: dbState.connection_instance_id ?? null,
           metadata: parsed.meta,
         };
       } catch (err: any) {

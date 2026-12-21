@@ -334,12 +334,22 @@ export async function reserveAutopilotBudget(input: {
         .maybeSingle();
       if (role) {
         roleLimitCredits = Number(role.budget_credits_monthly);
-        const { data: roleUsage } = await supabaseAdmin
+        // Remediates F-04: filter role usage strictly by agent_role_key (never sum entire org!)
+        const { data: roleUsage, error: roleUsageErr } = await supabaseAdmin
           .from('autopilot_usage_attribution')
           .select('credits_measured')
           .eq('organization_id', input.organizationId)
+          .eq('agent_role_key', input.agentRoleKey)
           .gte('created_at', snap.monthStartIso)
           .limit(500);
+        if (roleUsageErr) {
+          return {
+            allowed: false,
+            code: 'ROLE_USAGE_UNAVAILABLE',
+            reason: 'Role usage ledger unavailable; failing closed.',
+            billableToCustomer,
+          };
+        }
         roleUsedCredits = (roleUsage || []).reduce((s, r) => s + Number(r.credits_measured || 0), 0);
       }
     }
@@ -449,6 +459,9 @@ export async function settleAutopilotBudget(input: {
   organizationId: string | null;
   objectiveId?: string | null;
   executionId?: string | null;
+  agentId?: string | null;
+  agentRoleKey?: string | null;
+  teamId?: string | null;
   usageCategory: UsageCategory;
   capabilityId?: string;
   provider?: string;
@@ -484,6 +497,9 @@ export async function settleAutopilotBudget(input: {
             organization_id: input.organizationId,
             objective_id: input.objectiveId ?? null,
             execution_id: input.executionId ?? null,
+            agent_id: input.agentId ?? null,
+            agent_role_key: input.agentRoleKey ?? null,
+            team_id: input.teamId ?? null,
             reservation_id: input.reservationId.startsWith('dup:') ? null : input.reservationId,
             usage_category: input.usageCategory,
             capability_id: input.capabilityId ?? null,

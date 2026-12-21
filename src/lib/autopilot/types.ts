@@ -123,6 +123,14 @@ export interface TrustedExecutionContext {
   correlationId: string;
   sessionHash?: string;
   agentRoleKey?: string;
+  agentId?: string;
+  agentVersionId?: string;
+  teamId?: string;
+  departmentId?: string;
+  delegationDepth?: number;
+  parentExecutionId?: string;
+  parentAllowedTools?: string[];
+  connectionId?: string;
   objectiveId?: string;
   approvalId?: string;
   humanTakeoverActive?: boolean;

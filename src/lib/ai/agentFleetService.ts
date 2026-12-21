@@ -131,9 +131,15 @@ const ALWAYS_ALLOWED_SAFE_TOOLS: ToolName[] = ['lookupCustomer', 'escalateToHuma
 
 export function mapPermissionsToAllowedTools(permissions: string[] | undefined): ToolName[] | undefined {
   if (!Array.isArray(permissions)) return undefined;
-  if (permissions.includes('*')) return undefined;
-
+  // Security hardening (F-06): legacy wildcard '*' never grants unrestricted new/external tools.
+  // Expand strictly to the finite set of mapped internal receptionist tools when legacy '*' is present.
   const allowed = new Set<ToolName>(ALWAYS_ALLOWED_SAFE_TOOLS);
+  if (permissions.includes('*')) {
+    for (const mapped of Object.values(PERMISSION_TOOL_MAP)) {
+      for (const tool of mapped) allowed.add(tool);
+    }
+    return Array.from(allowed);
+  }
   for (const perm of permissions) {
     const mapped = PERMISSION_TOOL_MAP[perm];
     if (mapped) {

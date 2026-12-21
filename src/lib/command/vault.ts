@@ -18,7 +18,8 @@ export type Tier1ProviderKey = (typeof TIER1_PROVIDERS)[number];
 export interface Tier2RootSecretDescriptor {
   key: string;
   store: 'vercel_env' | 'github_actions' | 'supabase_platform';
-  configured: boolean;
+  configured: boolean | null;
+  availability: 'verified_present' | 'verified_absent' | 'unknown_external_store';
   classification: 'root_infrastructure';
   mutableFromUi: false;
   note: string;
@@ -150,54 +151,39 @@ export async function probeTier1ProviderSecret(
 
 export function listTier2RootSecrets(): Tier2RootSecretDescriptor[] {
   const check = (envName: string) => Boolean(process.env[envName]?.trim() && !process.env[envName]?.includes('your-'));
+  const envDesc = (key: string, configured: boolean, note: string): Tier2RootSecretDescriptor => ({
+    key,
+    store: 'vercel_env',
+    configured,
+    availability: configured ? 'verified_present' : 'verified_absent',
+    classification: 'root_infrastructure',
+    mutableFromUi: false,
+    note,
+  });
   return [
-    {
-      key: 'SUPABASE_SERVICE_ROLE_KEY',
-      store: 'vercel_env',
-      configured: check('SUPABASE_SERVICE_ROLE_KEY'),
-      classification: 'root_infrastructure',
-      mutableFromUi: false,
-      note: 'Tier 2 root database authority — rotate strictly via Supabase + Vercel.',
-    },
-    {
-      key: 'ENCRYPTION_KEY',
-      store: 'vercel_env',
-      configured: check('ENCRYPTION_KEY') || check('ENCRYPTION_SECRET_KEY'),
-      classification: 'root_infrastructure',
-      mutableFromUi: false,
-      note: 'Tier 2 master encryption secret — rotate strictly via Vercel with re-encryption plan.',
-    },
-    {
-      key: 'CREEM_API_KEY',
-      store: 'vercel_env',
-      configured: check('CREEM_API_KEY'),
-      classification: 'root_infrastructure',
-      mutableFromUi: false,
-      note: 'Live Merchant of Record billing secret — protected in Vercel production env.',
-    },
-    {
-      key: 'CREEM_WEBHOOK_SECRET',
-      store: 'vercel_env',
-      configured: check('CREEM_WEBHOOK_SECRET'),
-      classification: 'root_infrastructure',
-      mutableFromUi: false,
-      note: 'Webhook HMAC verification secret — protected in Vercel env.',
-    },
+    envDesc('SUPABASE_SERVICE_ROLE_KEY', check('SUPABASE_SERVICE_ROLE_KEY'), 'Tier 2 root database authority — rotate strictly via Supabase + Vercel.'),
+    envDesc('ENCRYPTION_KEY', check('ENCRYPTION_KEY') || check('ENCRYPTION_SECRET_KEY'), 'Tier 2 customer encryption master key (separate from VAULT_ENCRYPTION_KEY).'),
+    envDesc('VAULT_ENCRYPTION_KEY', check('VAULT_ENCRYPTION_KEY'), 'Tier 2 platform Vault master encryption key (separate from ENCRYPTION_KEY).'),
+    envDesc('CREEM_API_KEY', check('CREEM_API_KEY'), 'Live Merchant of Record billing secret — protected in Vercel production env.'),
+    envDesc('CREEM_WEBHOOK_SECRET', check('CREEM_WEBHOOK_SECRET'), 'Webhook HMAC verification secret — protected in Vercel env.'),
     {
       key: 'HYBRID_CRON_ED25519_PRIVATE_KEY_B64',
       store: 'github_actions',
-      configured: false,
+      // Remediates F-11: Vercel runtime cannot inspect GitHub Actions secrets — report 'unknown_external_store', NEVER fabricate false!
+      configured: null,
+      availability: 'unknown_external_store',
       classification: 'root_infrastructure',
       mutableFromUi: false,
-      note: 'Lives exclusively in GitHub Actions secrets; public key registered in Supabase.',
+      note: 'Managed exclusively in GitHub Actions secrets (presence cannot be inspected from Vercel runtime; public key enrolled in Supabase).',
     },
     {
       key: 'HYBRID_CRON_MLDSA65_PRIVATE_KEY_B64',
       store: 'github_actions',
-      configured: false,
+      configured: null,
+      availability: 'unknown_external_store',
       classification: 'root_infrastructure',
       mutableFromUi: false,
-      note: 'Post-quantum signing key lives exclusively in GitHub Actions secrets.',
+      note: 'Post-quantum signing key managed exclusively in GitHub Actions secrets (presence not inspectable from Vercel runtime).',
     },
   ];
 }

@@ -41,6 +41,10 @@ export class OutlookCalendarAdapter implements CalendarProviderAdapter {
     const effectiveState = state || Buffer.from(JSON.stringify({ orgId: organizationId, provider: this.provider, nonce: Date.now() })).toString('base64');
 
     if (!this.isLiveConfigured) {
+      // Remediates F-09: production MUST never return simulated authorization URLs
+      if (process.env.NODE_ENV === 'production' || process.env.ALLOW_OAUTH_SIMULATION !== 'true') {
+        throw new Error('MICROSOFT_CALENDAR_UNAVAILABLE: Microsoft Outlook OAuth credentials are not configured.');
+      }
       return `/api/integrations/microsoft/oauth/callback?code=simulated_ms_code_${Date.now()}&state=${effectiveState}&simulated=true`;
     }
 
