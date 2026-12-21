@@ -7,6 +7,7 @@ import { DashboardTopBar } from "../../components/dashboard/DashboardTopBar";
 import { GlassSkeleton, NetworkStatusBanner } from "../../components/ui";
 import { cn } from "../../lib/utils";
 import dynamic from "next/dynamic";
+import { AutopilotAssistant } from "../../components/autopilot/AutopilotAssistant";
 
 const IntegrationModal = dynamic(
   () => import("../../components/IntegrationModal").then((m) => m.IntegrationModal),
@@ -195,6 +196,9 @@ export function DashboardLayout({ canManageBilling }: { canManageBilling?: boole
           />
         )}
       </AnimatePresence>
+
+      {/* 7. Universal StarX Autopilot Assistant */}
+      <AutopilotAssistant scope="workspace" currentRoute={`/dashboard?section=${activeSection}`} />
     </div>
   );
 }

@@ -922,5 +922,45 @@
     "scoreNote": "Not inflated to 9.7/10 or 10/10 because live authenticated founder-session browser spot-check across /command/** and disposable Tier 1 Vault v2 rotation probe remain owner-performed; all automated, CI/CD, migration, security, RPC, CMS, config, prompt, dev-key, AI, and live SSE checks passed.",
     "finalReport": "docs/starx-command-2.0/FINAL_ACCEPTANCE_REPORT.md",
     "releaseRunbook": "docs/starx-command-2.0/PRODUCTION_RELEASE_RUNBOOK.md"
+  },
+  "starxAutopilotV1Checkpoint": {
+    "date": "2026-12-21",
+    "state": "LOCALLY_IMPLEMENTED_AND_VERIFIED_AWAITING_OWNER_PRODUCTION_AUTH",
+    "branch": "feat/starx-autopilot-v1",
+    "baseCommit": "6af5ebd",
+    "productionUntouchedCommit": "35af507ef216bec3760c8ee36b17dd03b18e19bc",
+    "newMigrations": 2,
+    "newTables": 18,
+    "localMigrationsTotal": 108,
+    "hostedMigrationsTotal": 66,
+    "hostedMigrationApplied": false,
+    "productionPromoted": false,
+    "additionalExpenditureINR": 0,
+    "phase4Started": false,
+    "phase5Started": false,
+    "migrationSha256": {
+      "20261221010000_starx_autopilot_v1_core.sql": "D45189E0260E6110407AA82229B9D07DA796607D3DB829F4B75EED402C4F8E4E",
+      "20261221020000_starx_autopilot_v1_quotations_waitlist_impact.sql": "405EE132213DEE83C2E469962BFED173AA2D2FBBFD83EC72C6FD43B827B3F467"
+    },
+    "verification": {
+      "autopilotSuite": "PASS (19/19)",
+      "securitySuite": "PASS (40/40)",
+      "integritySuite": "PASS (10/10)",
+      "nvidiaLightningSuite": "PASS",
+      "command2WorkflowsSuite": "PASS (16/16)",
+      "pgliteReplay": "PASS (108 migrations)",
+      "localPostgres1712Tcp": "PASS (TABLES=18, RLS_MISSING=0, ANON_AUTH_GRANTS=0, POLICIES=2, negative CHECKs & anon denial PASS, idempotent re-apply PASS)",
+      "lint": "PASS (tsc --noEmit + 543 UI files, 0 violations)",
+      "secretScan": "PASS (2145 files, 0 secrets)",
+      "productionBuild": "PASS (290/290 pages)",
+      "seoBuildAudit": "PASS (28/28 + 935 source + 494 built artifacts)",
+      "unauthApiSmoke": "PASS (17/17 HTTP 401 with Cache-Control: no-store)",
+      "commandHeaders": "PASS (/command/autopilot 200 noindex DENY no-store)",
+      "playwrightAuthGate": "PASS (desktop 1440x900 + mobile 390x844 overflow=false, 0 pageerrors; authenticated tab walkthrough awaits owner test session & hosted migrations)"
+    },
+    "honestScoreOutOfTen": 9.4,
+    "finalReport": "docs/starx-autopilot/FINAL_ACCEPTANCE_REPORT.md",
+    "traceabilityMatrix": "docs/starx-autopilot/REQUIREMENTS_TRACEABILITY_MATRIX.md",
+    "migrationRunbook": "docs/starx-autopilot/MIGRATION_PREFLIGHT_AND_RELEASE.md"
   }
 }

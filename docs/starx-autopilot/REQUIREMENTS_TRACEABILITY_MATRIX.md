@@ -1,0 +1,23 @@
+# StarX Autopilot & Unified Tool Gateway — Requirements Traceability Matrix (Phase 3)
+
+| ID | Requirement | Implementation Path | Test / Runtime Evidence | Status |
+| --- | --- | --- | --- | --- |
+| AP-01 | Unified runtime for Customer & Command scopes | `src/lib/autopilot/orchestrator.ts`, `src/lib/autopilot/workspaceContext.ts` | `test-autopilot-v1.ts` [15,18], `tsc --noEmit` | LOCALLY_VERIFIED |
+| AP-02 | 20-step Unified Tool Gateway (depth, RBAC, Zod, policy, approval, budget, lease, verify, audit) | `src/lib/autopilot/gateway.ts` | `test-autopilot-v1.ts` [14], `next build` | LOCALLY_VERIFIED |
+| AP-03 | 5-level hierarchical autonomy (9 scopes, safe L2 default, child cannot widen parent, explicit deny, pause, hours, financial caps) | `src/lib/autopilot/policyEngine.ts` | `test-autopilot-v1.ts` [1–7], PG 17.12 `SEEDED_POLICIES=2` | LOCALLY_VERIFIED |
+| AP-04 | Cryptographically bound SHA-256 approvals (single-use, tamper/expiry/scope/plan/policy drift, anti-self-approval, independent approver) | `src/lib/autopilot/approvalEngine.ts`, `src/app/api/autopilot/approvals/route.ts`, `src/app/api/command/autopilot/route.ts` | `test-autopilot-v1.ts` [8–9] | LOCALLY_VERIFIED |
+| AP-05 | Structured DAG planning + cycle/Class-D rejection + replan approval revocation | `src/lib/autopilot/planningEngine.ts`, `src/app/api/autopilot/plans/route.ts` | `test-autopilot-v1.ts` [10] | LOCALLY_VERIFIED |
+| AP-06 | Explicit 19-state durable execution machine + lease tokens + exponential backoff | `src/lib/autopilot/executionStateMachine.ts` | `test-autopilot-v1.ts` [11] | LOCALLY_VERIFIED |
+| AP-07 | Atomic budget reservations + 9-category usage attribution separated from billing (`1 credit/turn` preserved) | `src/lib/autopilot/budgetController.ts` | `20261221010000` schema & PG 17.12 check | LOCALLY_VERIFIED |
+| AP-08 | Canonical non-fictional capability registry (workspace services + all 12 Command divisions + 3 Class D blocks) | `src/lib/autopilot/capabilityRegistry.ts` | `test-autopilot-v1.ts` [14–15], aligned to real SQL columns | LOCALLY_VERIFIED |
+| AP-09 | Level 5 Proactive Intelligence (8 workspace + 5 platform detectors, dedupe, cooldown, suppression, cron tick) | `src/lib/autopilot/proactiveEngine.ts`, `src/app/api/cron/process-jobs/route.ts` | `test-autopilot-v1.ts` [17] | LOCALLY_VERIFIED |
+| AP-10 | Bounded Self-Healing + explicit prohibited recovery list | `src/lib/autopilot/selfHealingEngine.ts` | `test-autopilot-v1.ts` [17] | LOCALLY_VERIFIED |
+| AP-11 | Persistent Objectives (15 customer + 11 platform templates, observations, deadline/risk evaluation) | `src/lib/autopilot/objectiveManager.ts`, `src/lib/autopilot/rolesAndIndustries.ts` | `test-autopilot-v1.ts` [16,18] | LOCALLY_VERIFIED |
+| AP-12 | Deterministic integer-cent quotations & consented priority/FIFO waiting list | `src/lib/autopilot/quotationsAndWaitlist.ts`, `/api/autopilot/quotations`, `/api/autopilot/waitlist` | `test-autopilot-v1.ts` [12], PG 17.12 `NEG_CHECK_DISCOUNT150=PASS` | LOCALLY_VERIFIED |
+| AP-13 | Non-double-counted Impact Center & documented assumptions | `src/lib/autopilot/impactEngine.ts`, `/api/autopilot/impact` | `test-autopilot-v1.ts` [16] | LOCALLY_VERIFIED |
+| AP-14 | Secret stripping, prompt-injection detection, governed memory bridge | `src/lib/autopilot/contextAndMemory.ts`, `/api/autopilot/memory` | `test-autopilot-v1.ts` [13], `scan:secrets` 0 violations | LOCALLY_VERIFIED |
+| AP-15 | 12 internal AI roles + 12 versioned industry templates | `src/lib/autopilot/rolesAndIndustries.ts`, `/api/autopilot/roles` | `test-autopilot-v1.ts` [16] | LOCALLY_VERIFIED |
+| AP-16 | 15 workspace APIs + Command Autopilot API (`401` + `no-store`) | `src/app/api/autopilot/**`, `src/app/api/command/autopilot/route.ts`, `src/proxy.ts` | Live unauth smoke: 17/17 `HTTP 401`, `Cache-Control: no-store` | LOCALLY_VERIFIED |
+| AP-17 | Universal Assistant, 12-tab Customer Workspace & 13-tab Command Control Center | `src/components/autopilot/AutopilotAssistant.tsx`, `src/app/dashboard/autopilot/page.tsx`, `src/app/command/autopilot/page.tsx` | `next build` 290/290, Playwright desktop/mobile auth-gate renders `overflow=false`, 0 `pageerror` | PARTIAL (auth-tab Playwright awaits owner test session & hosted migrations) |
+| AP-18 | Additive Category A SQL migrations (18 tables, explicit RLS, zero `anon`/`authenticated` grants) | `supabase/migrations/20261221010000_*.sql`, `20261221020000_*.sql` | PG 17.12 TCP `TABLES=18`, `RLS_MISSING=0`, `ANON_AUTH_GRANTS=0`, PGlite 108/108, `test:security` 40/40 | AWAITING_HOSTED_AUTH |
+| AP-19 | Hosted Supabase migration & automated `main` production release | Deferred per Phase 3 directive | Owner authorization gate | BLOCKED_ON_OWNER_AUTH |

@@ -29,6 +29,7 @@ import { drainKnowledgePublications } from '@/lib/sxie/knowledge/publicationWork
 import { drainSxieBackgroundWork } from '@/lib/sxie/events/sxieWorker';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { executeDueWebsitePublications } from '@/lib/command/cmsResolver';
+import { runAutopilotProactiveTick } from '@/lib/autopilot/proactiveEngine';
 
 function verifyCronSecret(request: Request): { authorized: boolean; reason?: string } {
   const cronSecret = process.env.CRON_SECRET;
@@ -385,6 +386,9 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
       isSupabaseAdminConfigured
         ? measure('cms-publications', executeDueWebsitePublications).catch(() => ({ publishedCount: 0, expiredCount: 0, failedCount: 0, skipped: true }))
         : Promise.resolve({ publishedCount: 0, expiredCount: 0, failedCount: 0, skipped: true }),
+      isSupabaseAdminConfigured
+        ? measure('autopilot-proactive', () => runAutopilotProactiveTick({ maxWorkspaces: 10 })).catch(() => ({ skipped: true, reason: 'error', workspacesScanned: 0, platformDetections: 0 }))
+        : Promise.resolve({ skipped: true, reason: 'unconfigured', workspacesScanned: 0, platformDetections: 0 }),
     ] as const);
     // Await all launched workers even if one fails. Returning immediately from
     // Promise.all would leave other claimed work running after acknowledgement.
@@ -399,16 +403,17 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
     const sxieBackground = value(results[4]);
     const aiReconciliation = value(results[5]);
     const cmsPublications = results[7]?.status === 'fulfilled' ? results[7].value : { publishedCount: 0, expiredCount: 0, failedCount: 0, skipped: true };
+    const autopilotProactive = results[8]?.status === 'fulfilled' ? results[8].value : { skipped: true, workspacesScanned: 0, platformDetections: 0 };
     if (retention.error || typeof retention.data !== 'number') {
       console.error('[Cron] Intake retention cleanup failed.', retention.error?.code);
       await acknowledge(false, summary);
-      return NextResponse.json({ ...summary, catalogSync, knowledgeProjection, sxieBackground, cmsPublications, success: false, intakeRetention: 'failed' }, { status: 503 });
+      return NextResponse.json({ ...summary, catalogSync, knowledgeProjection, sxieBackground, cmsPublications, autopilotProactive, success: false, intakeRetention: 'failed' }, { status: 503 });
     }
     const success = summary.success && (!isSupabaseAdminConfigured || knowledgeProjection.available) && catalogSync.failed === 0 && sxieBackground.eventsFailed === 0;
     if (!await acknowledge(success, summary)) {
       return NextResponse.json({ ...summary, dispatchId, success: false, error: 'Scheduler completion acknowledgement unavailable' }, { status: 503 });
     }
-    return NextResponse.json({ ...summary, success, dispatchId, catalogSync, knowledgeProjection, sxieBackground, aiReconciliation, cmsPublications, intakeSubmissionsPurged: retention.data }, { status: success ? 200 : 503 });
+    return NextResponse.json({ ...summary, success, dispatchId, catalogSync, knowledgeProjection, sxieBackground, aiReconciliation, cmsPublications, autopilotProactive, intakeSubmissionsPurged: retention.data }, { status: success ? 200 : 503 });
   } catch {
     await acknowledge(false);
     return NextResponse.json(

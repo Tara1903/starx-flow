@@ -18,14 +18,16 @@ export function proxy(request: NextRequest) {
   response.headers.set('x-correlation-id', correlationId);
   response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
 
-  if (pathname.startsWith('/command') || pathname.startsWith('/api/command')) {
+  if (pathname.startsWith('/command') || pathname.startsWith('/api/command') || pathname.startsWith('/api/autopilot')) {
     response.headers.set('Cache-Control', 'no-store');
-    response.headers.set('X-Frame-Options', 'DENY');
+    if (pathname.startsWith('/command') || pathname.startsWith('/api/command')) {
+      response.headers.set('X-Frame-Options', 'DENY');
+    }
   }
 
   return response;
 }
 
 export const config = {
-  matcher: ['/command/:path*', '/admin/:path*', '/api/command/:path*'],
+  matcher: ['/command/:path*', '/admin/:path*', '/api/command/:path*', '/api/autopilot/:path*'],
 };

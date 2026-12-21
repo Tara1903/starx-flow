@@ -39,6 +39,7 @@ import { useUIStore } from "@/store/uiStore";
 import { commandFetch, useCommandSession } from "./CommandContext";
 import { CommandForbidden, CommandStepUpModal } from "./CommandStates";
 import { CommandPalette } from "./CommandPalette";
+import { AutopilotAssistant } from "@/components/autopilot/AutopilotAssistant";
 
 interface DivisionNavItem {
   num: string;
@@ -249,6 +250,28 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
+          {/* Unified Phase 3 Autopilot Control Center link (preserves 12 divisions intact) */}
+          <div className="px-2 pb-1.5">
+            <Link
+              href="/command/autopilot"
+              title="Autopilot Control Center"
+              className={cn(
+                "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-colors",
+                pathname.startsWith("/command/autopilot")
+                  ? "bg-selected-surface text-selected font-medium border border-selected/25"
+                  : "text-ink-secondary hover:text-ink hover:bg-raised border border-transparent"
+              )}
+            >
+              <Sparkles className={cn("w-4 h-4 shrink-0", pathname.startsWith("/command/autopilot") ? "text-selected" : "text-ink-muted")} strokeWidth={1.65} />
+              {!collapsed && <span className="truncate flex-1">Autopilot</span>}
+              {!collapsed && (
+                <span className="text-[9px] font-[family-name:var(--font-sx-mono)] px-1.5 py-0.5 rounded bg-selected-surface text-selected">
+                  AI
+                </span>
+              )}
+            </Link>
+          </div>
+
           {/* Unified Founder Business Workspace Quick Links (reuses existing /dashboard — zero duplication) */}
           {!collapsed && session.workspaces.length > 0 && (
             <div className="px-2 pb-2 border-t border-divider pt-2">
@@ -323,6 +346,17 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
                     </Link>
                   );
                 })}
+                <Link
+                  href="/command/autopilot"
+                  onClick={() => setMobileOpen(false)}
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs",
+                    pathname.startsWith("/command/autopilot") ? "bg-selected-surface text-selected font-medium" : "text-ink-secondary hover:bg-raised"
+                  )}
+                >
+                  <Sparkles className="w-4 h-4 shrink-0" />
+                  <span className="flex-1 truncate">Autopilot Control Center</span>
+                </Link>
               </nav>
             </aside>
           </div>
@@ -501,6 +535,9 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <CommandStepUpModal />
+      {!pathname.startsWith("/command/autopilot") && (
+        <AutopilotAssistant scope="platform" currentRoute={pathname} />
+      )}
     </div>
   );
 }

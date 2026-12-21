@@ -20,6 +20,7 @@ import {
   Phone,
   Cpu,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
 import { useDashboardStore, type DashboardSection } from "../../store/dashboardStore";
@@ -101,6 +102,7 @@ export function DashboardSidebar() {
         { id: "playground", label: "AI Playground", icon: Brain, group: "intelligence" },
         { id: "voice", label: "Voice AI", icon: Phone, group: "intelligence" },
         { id: "os", label: "Business OS", icon: Cpu, group: "intelligence" },
+        { id: "autopilot" as DashboardSection, label: "Autopilot", icon: Sparkles, badge: "L1-5", group: "intelligence" },
       ],
     },
     {
@@ -246,7 +248,13 @@ export function DashboardSidebar() {
       brandBadge={planBadge}
       groups={groups}
       activeSection={activeSection}
-      onSelectSection={setActiveSection}
+      onSelectSection={(section) => {
+        if ((section as string) === "autopilot") {
+          router.push("/dashboard/autopilot");
+          return;
+        }
+        setActiveSection(section);
+      }}
       isCollapsed={isCollapsed}
       onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
       onOpenSearch={openCommandCenter}
