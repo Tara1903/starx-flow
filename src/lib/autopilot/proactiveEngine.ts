@@ -15,6 +15,10 @@ import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { ProactiveInsightsEngine } from '@/lib/sxie/intelligence/proactiveInsightsEngine';
 import { listVaultCredentialsMetadata } from '@/lib/command/vault';
 import { resolveFeatureFlag } from '@/lib/command/configResolver';
+import {
+  admitAutopilotInvestigation,
+  releaseAutopilotInvestigation,
+} from './budgetController';
 import { recordObjectiveObservation } from './objectiveManager';
 import type { AutopilotScope } from './types';
 
@@ -328,30 +332,58 @@ async function emitProactiveNotification(input: {
 async function persistDetections(
   domainScope: AutopilotScope,
   organizationId: string | null,
-  candidates: DetectionCandidate[]
-): Promise<{ createdOrUpdated: number; skippedCooldownOrSuppressed: number }> {
+  candidates: DetectionCandidate[],
+  options?: { eventIdempotencyKey?: string; nowIso?: string }
+): Promise<{
+  createdOrUpdated: number;
+  skippedCooldownOrSuppressed: number;
+  duplicatesSkipped: number;
+  budgetExhausted: number;
+  blockedReasons: string[];
+}> {
   if (!isSupabaseAdminConfigured || candidates.length === 0) {
-    return { createdOrUpdated: 0, skippedCooldownOrSuppressed: 0 };
+    return { createdOrUpdated: 0, skippedCooldownOrSuppressed: 0, duplicatesSkipped: 0, budgetExhausted: 0, blockedReasons: [] };
   }
 
   let createdOrUpdated = 0;
   let skippedCooldownOrSuppressed = 0;
-  const nowIso = new Date().toISOString();
-  const nowMs = Date.now();
+  let duplicatesSkipped = 0;
+  let budgetExhausted = 0;
+  const blockedReasons: string[] = [];
+  const nowIso = options?.nowIso ?? new Date().toISOString();
+  const nowMs = Date.parse(nowIso);
+  const utcDay = nowIso.slice(0, 10);
 
   let polQuery = supabaseAdmin
     .from('autopilot_detection_policies')
-    .select('detector_key, enabled, cooldown_minutes')
+    .select('detector_key, enabled, cooldown_minutes, max_investigations_per_day')
     .eq('domain_scope', domainScope);
   polQuery = organizationId
     ? polQuery.eq('organization_id', organizationId)
     : polQuery.is('organization_id', null);
-  const { data: policies } = await polQuery;
+  const [{ data: policies }, { data: budgetLimits }] = await Promise.all([
+    polQuery,
+    supabaseAdmin
+      .from('autopilot_budget_limits')
+      .select('scope_key, organization_id, monthly_proactive_investigations')
+      .limit(100),
+  ]);
 
-  const policyMap = new Map<string, { enabled: boolean; cooldownMinutes: number }>();
+  const policyMap = new Map<string, { enabled: boolean; cooldownMinutes: number; maxPerDay: number }>();
   for (const p of policies || []) {
-    policyMap.set(p.detector_key, { enabled: Boolean(p.enabled), cooldownMinutes: Number(p.cooldown_minutes || 60) });
+    policyMap.set(p.detector_key, {
+      enabled: Boolean(p.enabled),
+      cooldownMinutes: Number(p.cooldown_minutes || 60),
+      maxPerDay: Number(p.max_investigations_per_day ?? 10),
+    });
   }
+  const limitRows = budgetLimits || [];
+  const globalLimitRow = limitRows.find((l) => l.scope_key === 'global_background');
+  const orgLimitRow =
+    (organizationId && limitRows.find((l) => l.organization_id === organizationId)) ||
+    limitRows.find((l) => l.scope_key === 'default_workspace_background');
+  const globalMonthlyLimit = Number(globalLimitRow?.monthly_proactive_investigations ?? 1000);
+  const orgMonthlyLimit = Number(orgLimitRow?.monthly_proactive_investigations ?? 100);
 
   for (const c of candidates) {
     const pol = policyMap.get(c.detectorKey);
@@ -376,8 +408,42 @@ async function persistDetections(
         skippedCooldownOrSuppressed += 1;
         continue;
       }
+    }
+
+    // Atomic database-backed admission (enforces daily detector, org monthly, global monthly, and event dedupe)
+    const admissionKey =
+      options?.eventIdempotencyKey ??
+      `${c.dedupeKey}:${utcDay}:${existing ? Number(existing.occurrence_count || 1) : 0}`;
+    const admission = await admitAutopilotInvestigation({
+      domainScope,
+      organizationId,
+      detectorKey: c.detectorKey,
+      idempotencyKey: admissionKey,
+      dailyLimit: pol?.maxPerDay ?? 10,
+      orgMonthlyLimit,
+      globalMonthlyLimit,
+      nowIso,
+    });
+
+    if (!admission.admitted) {
+      if (admission.deduplicated) {
+        duplicatesSkipped += 1;
+      } else {
+        budgetExhausted += 1;
+        blockedReasons.push(`${c.detectorKey}:${admission.code}`);
+        if (
+          admission.code === 'GLOBAL_MONTHLY_INVESTIGATION_LIMIT_REACHED' ||
+          admission.code === 'ORG_MONTHLY_INVESTIGATION_LIMIT_REACHED'
+        ) {
+          break; // Stop remaining candidates for this exhausted scope; fair scheduler continues other orgs!
+        }
+      }
+      continue;
+    }
+
+    if (existing) {
       const cooldownUntil = new Date(nowMs + (pol?.cooldownMinutes ?? 60) * 60_000).toISOString();
-      await supabaseAdmin
+      const { error } = await supabaseAdmin
         .from('autopilot_detections')
         .update({
           severity: c.severity,
@@ -392,7 +458,11 @@ async function persistDetections(
           status: existing.status === 'resolved' ? 'open' : existing.status,
         })
         .eq('id', existing.id);
-      createdOrUpdated += 1;
+      if (error) {
+        await releaseAutopilotInvestigation({ domainScope, idempotencyKey: admissionKey });
+      } else {
+        createdOrUpdated += 1;
+      }
     } else {
       const cooldownUntil = new Date(nowMs + (pol?.cooldownMinutes ?? 60) * 60_000).toISOString();
       const { error } = await supabaseAdmin.from('autopilot_detections').insert({
@@ -428,11 +498,13 @@ async function persistDetections(
             dedupeKey: `det:${c.dedupeKey}`,
           });
         }
+      } else {
+        await releaseAutopilotInvestigation({ domainScope, idempotencyKey: admissionKey });
       }
     }
   }
 
-  return { createdOrUpdated, skippedCooldownOrSuppressed };
+  return { createdOrUpdated, skippedCooldownOrSuppressed, duplicatesSkipped, budgetExhausted, blockedReasons };
 }
 
 /**
@@ -450,6 +522,7 @@ export async function handleAutopilotOperationalEvent(input: {
   recommendedCapabilityId?: string;
   severity?: 'low' | 'medium' | 'high' | 'critical';
   evidence?: Record<string, unknown>;
+  eventIdempotencyKey?: string;
 }) {
   const dedupeKey = `${input.domainScope}:${input.organizationId ?? 'global'}:event:${input.eventType}:${input.resourceId}`;
   const candidate: DetectionCandidate = {
@@ -466,7 +539,9 @@ export async function handleAutopilotOperationalEvent(input: {
     recommendedCapabilityId: input.recommendedCapabilityId ?? null,
     recommendedActionSummary: input.recommendedActionSummary,
   };
-  return persistDetections(input.domainScope, input.organizationId, [candidate]);
+  return persistDetections(input.domainScope, input.organizationId, [candidate], {
+    eventIdempotencyKey: input.eventIdempotencyKey ?? dedupeKey,
+  });
 }
 
 function metricValueForKey(metricKey: string, m: WorkspaceDetectionMetrics): number | null {
@@ -599,6 +674,9 @@ export async function runWorkspaceProactiveScan(organizationId: string) {
     candidates,
     createdOrUpdated: persisted.createdOrUpdated,
     skipped: persisted.skippedCooldownOrSuppressed,
+    duplicatesSkipped: persisted.duplicatesSkipped,
+    budgetExhausted: persisted.budgetExhausted,
+    blockedReasons: persisted.blockedReasons,
     objectivesEvaluated,
     unavailable: false,
   };
@@ -606,7 +684,7 @@ export async function runWorkspaceProactiveScan(organizationId: string) {
 
 export async function runPlatformProactiveScan() {
   if (!isSupabaseAdminConfigured) {
-    return { candidates: [] as DetectionCandidate[], createdOrUpdated: 0, skipped: 0, unavailable: true };
+    return { candidates: [] as DetectionCandidate[], createdOrUpdated: 0, skipped: 0, duplicatesSkipped: 0, budgetExhausted: 0, blockedReasons: [] as string[], unavailable: true };
   }
 
   const nowIso = new Date().toISOString();
@@ -641,6 +719,9 @@ export async function runPlatformProactiveScan() {
     candidates,
     createdOrUpdated: persisted.createdOrUpdated,
     skipped: persisted.skippedCooldownOrSuppressed,
+    duplicatesSkipped: persisted.duplicatesSkipped,
+    budgetExhausted: persisted.budgetExhausted,
+    blockedReasons: persisted.blockedReasons,
     unavailable: false,
   };
 }
@@ -673,9 +754,18 @@ export async function runAutopilotProactiveTick(options?: {
   const nowIso = new Date().toISOString();
   const leaseExpiresIso = new Date(Date.now() + 90_000).toISOString();
 
-  // Check global pause flag before doing work
-  const globalPauseFlag = await resolveFeatureFlag('executive.autonomy_paused', false).catch(() => ({ enabled: false }));
-  if (globalPauseFlag.enabled) {
+  // Check BOTH global pause flag AND platform global autopilot policy emergency_paused before doing work
+  const [globalPauseFlag, globalPolicyRes] = await Promise.all([
+    resolveFeatureFlag('executive.autonomy_paused', false).catch(() => ({ enabled: false })),
+    supabaseAdmin
+      .from('autopilot_policies')
+      .select('emergency_paused')
+      .eq('scope_level', 'platform')
+      .eq('scope_ref', 'global')
+      .eq('name', 'default_platform_ceiling')
+      .maybeSingle(),
+  ]);
+  if (globalPauseFlag.enabled || globalPolicyRes.data?.emergency_paused === true) {
     return {
       skipped: true,
       degraded: false,
@@ -683,6 +773,7 @@ export async function runAutopilotProactiveTick(options?: {
       workspacesScanned: 0,
       workspaceDetections: 0,
       platformDetections: 0,
+      budgetExhaustedCount: 0,
       errors: [] as string[],
     };
   }
@@ -765,12 +856,14 @@ export async function runAutopilotProactiveTick(options?: {
   let wsDetections = 0;
   let objectivesEvaluated = 0;
   let platformDetections = 0;
+  let budgetExhaustedCount = 0;
   let scannedIds: string[] = [];
   let nextCursor: string | null = prevCursor;
 
   try {
     const platform = await runPlatformProactiveScan();
     platformDetections = platform.createdOrUpdated;
+    budgetExhaustedCount += platform.budgetExhausted ?? 0;
 
     // Select ALL active Level-5 non-paused org IDs deterministically, then apply persisted cursor!
     const { data: orgPolicies, error: orgErr } = await supabaseAdmin
@@ -798,6 +891,7 @@ export async function runAutopilotProactiveTick(options?: {
         const scan = await runWorkspaceProactiveScan(orgId);
         wsDetections += scan.createdOrUpdated;
         objectivesEvaluated += scan.objectivesEvaluated;
+        budgetExhaustedCount += scan.budgetExhausted ?? 0;
         scannedIds.push(orgId);
         nextCursor = orgId;
       } catch (err) {
@@ -815,6 +909,7 @@ export async function runAutopilotProactiveTick(options?: {
       workspaceDetections: wsDetections,
       objectivesEvaluated,
       platformDetections,
+      budgetExhaustedCount,
       nextCursor,
       errors: errors.slice(0, 10),
     };
@@ -856,6 +951,7 @@ export async function runAutopilotProactiveTick(options?: {
       workspaceDetections: wsDetections,
       objectivesEvaluated,
       platformDetections,
+      budgetExhaustedCount,
       nextCursor,
       consecutiveFailures: newFailures,
       errors,

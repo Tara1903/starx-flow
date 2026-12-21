@@ -64,21 +64,38 @@ export async function getBudgetUtilizationSnapshot(input: {
   monthStart.setUTCDate(1);
   monthStart.setUTCHours(0, 0, 0, 0);
   const sinceIso = monthStart.toISOString();
+  const utcMonthDate = sinceIso.slice(0, 10);
+  const utcDayDate = new Date().toISOString().slice(0, 10);
 
   if (!isSupabaseAdminConfigured) {
     return {
       monthStartIso: sinceIso,
+      utcMonthDate,
+      utcDayDate,
       globalLimitCredits: 10000,
       orgLimitCredits: 500,
       globalUsedCredits: 0,
       orgUsedCredits: 0,
+      globalMonthlyInvestigationsLimit: 1000,
+      orgMonthlyInvestigationsLimit: 100,
+      globalMonthlyInvestigationsUsed: 0,
+      orgMonthlyInvestigationsUsed: 0,
+      globalProviderRequestsLimit: 20000,
+      orgProviderRequestsLimit: 2000,
+      globalProviderRequestsUsed: 0,
+      orgProviderRequestsUsed: 0,
+      globalProviderTokensLimit: 20000000,
+      orgProviderTokensLimit: 2000000,
+      globalProviderTokensUsed: 0,
+      orgProviderTokensUsed: 0,
       maxConcurrentExecutions: 5,
       billableProactiveEnabled: false,
       unavailable: true,
     };
   }
 
-  const [limitsRes, globalUsageRes, orgUsageRes] = await Promise.all([
+  const orgScopeKey = input.organizationId ? `org:${input.organizationId}` : null;
+  const [limitsRes, globalUsageRes, orgUsageRes, globalCounterRes, orgCounterRes] = await Promise.all([
     supabaseAdmin.from('autopilot_budget_limits').select('*').limit(100),
     supabaseAdmin
       .from('autopilot_usage_attribution')
@@ -93,6 +110,24 @@ export async function getBudgetUtilizationSnapshot(input: {
           .gte('created_at', sinceIso)
           .limit(1000)
       : Promise.resolve({ data: [] as Array<{ credits_measured: number }>, error: null }),
+    supabaseAdmin
+      .from('autopilot_investigation_counters')
+      .select('used_count, provider_requests_used, provider_tokens_used')
+      .eq('scope_key', 'global')
+      .eq('period_kind', 'utc_month')
+      .eq('period_start', utcMonthDate)
+      .eq('detector_key', '*')
+      .maybeSingle(),
+    orgScopeKey
+      ? supabaseAdmin
+          .from('autopilot_investigation_counters')
+          .select('used_count, provider_requests_used, provider_tokens_used')
+          .eq('scope_key', orgScopeKey)
+          .eq('period_kind', 'utc_month')
+          .eq('period_start', utcMonthDate)
+          .eq('detector_key', '*')
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
 
   const limits = limitsRes.data || [];
@@ -106,10 +141,24 @@ export async function getBudgetUtilizationSnapshot(input: {
 
   return {
     monthStartIso: sinceIso,
+    utcMonthDate,
+    utcDayDate,
     globalLimitCredits: Number(globalLimit?.monthly_background_credits ?? 10000),
     orgLimitCredits: Number(orgLimit?.monthly_background_credits ?? 500),
     globalUsedCredits: globalUsed,
     orgUsedCredits: orgUsed,
+    globalMonthlyInvestigationsLimit: Number(globalLimit?.monthly_proactive_investigations ?? 1000),
+    orgMonthlyInvestigationsLimit: Number(orgLimit?.monthly_proactive_investigations ?? 100),
+    globalMonthlyInvestigationsUsed: Number(globalCounterRes.data?.used_count ?? 0),
+    orgMonthlyInvestigationsUsed: Number(orgCounterRes.data?.used_count ?? 0),
+    globalProviderRequestsLimit: Number(globalLimit?.monthly_provider_requests ?? 20000),
+    orgProviderRequestsLimit: Number(orgLimit?.monthly_provider_requests ?? 2000),
+    globalProviderRequestsUsed: Number(globalCounterRes.data?.provider_requests_used ?? 0),
+    orgProviderRequestsUsed: Number(orgCounterRes.data?.provider_requests_used ?? 0),
+    globalProviderTokensLimit: Number(globalLimit?.monthly_provider_tokens ?? 20000000),
+    orgProviderTokensLimit: Number(orgLimit?.monthly_provider_tokens ?? 2000000),
+    globalProviderTokensUsed: Number(globalCounterRes.data?.provider_tokens_used ?? 0),
+    orgProviderTokensUsed: Number(orgCounterRes.data?.provider_tokens_used ?? 0),
     maxConcurrentExecutions: Number(
       (input.domainScope === 'platform' ? globalLimit?.max_concurrent_executions : orgLimit?.max_concurrent_executions) ?? 5
     ),
@@ -480,5 +529,216 @@ export async function settleAutopilotBudget(input: {
     console.error('[AutopilotBudget] settlement error', {
       message: stripSecretsFromText(err instanceof Error ? err.message : 'unknown').slice(0, 200),
     });
+  }
+}
+
+/**
+ * Pure deterministic investigation-allowance evaluator (unit-testable with zero DB).
+ */
+export function evaluateInvestigationLimits(input: {
+  dailyUsed: number;
+  dailyLimit: number;
+  orgMonthlyUsed?: number;
+  orgMonthlyLimit?: number;
+  globalMonthlyUsed: number;
+  globalMonthlyLimit: number;
+}): { allowed: boolean; code?: string; reason?: string } {
+  if (input.globalMonthlyUsed + 1 > input.globalMonthlyLimit) {
+    return {
+      allowed: false,
+      code: 'GLOBAL_MONTHLY_INVESTIGATION_LIMIT_REACHED',
+      reason: `Global monthly proactive investigation cap reached (${input.globalMonthlyUsed}/${input.globalMonthlyLimit}).`,
+    };
+  }
+  if (
+    typeof input.orgMonthlyLimit === 'number' &&
+    typeof input.orgMonthlyUsed === 'number' &&
+    input.orgMonthlyUsed + 1 > input.orgMonthlyLimit
+  ) {
+    return {
+      allowed: false,
+      code: 'ORG_MONTHLY_INVESTIGATION_LIMIT_REACHED',
+      reason: `Workspace monthly proactive investigation cap reached (${input.orgMonthlyUsed}/${input.orgMonthlyLimit}).`,
+    };
+  }
+  if (input.dailyUsed + 1 > input.dailyLimit) {
+    return {
+      allowed: false,
+      code: 'DETECTOR_DAILY_LIMIT_REACHED',
+      reason: `Daily detector investigation cap reached (${input.dailyUsed}/${input.dailyLimit} UTC day).`,
+    };
+  }
+  return { allowed: true };
+}
+
+export interface InvestigationAdmissionResult {
+  admitted: boolean;
+  deduplicated: boolean;
+  code: string;
+  dayBucket?: string;
+  monthBucket?: string;
+  used?: number;
+  limit?: number;
+}
+
+/**
+ * Atomically reserves one proactive investigation allowance via PostgreSQL SECURITY DEFINER RPC.
+ * Prevents parallel cron workers or duplicate events from double-consuming quota.
+ */
+export async function admitAutopilotInvestigation(input: {
+  domainScope: AutopilotScope;
+  organizationId: string | null;
+  detectorKey: string;
+  idempotencyKey: string;
+  dailyLimit: number;
+  orgMonthlyLimit: number;
+  globalMonthlyLimit: number;
+  nowIso?: string;
+}): Promise<InvestigationAdmissionResult> {
+  if (!isSupabaseAdminConfigured) {
+    return { admitted: true, deduplicated: false, code: 'ADMITTED_MEM' };
+  }
+  try {
+    const { data, error } = await supabaseAdmin.rpc('admit_autopilot_investigation', {
+      p_domain_scope: input.domainScope,
+      p_organization_id: input.organizationId,
+      p_detector_key: input.detectorKey,
+      p_idempotency_key: input.idempotencyKey,
+      p_daily_limit: Math.max(0, Math.floor(input.dailyLimit)),
+      p_org_monthly_limit: Math.max(0, Math.floor(input.orgMonthlyLimit)),
+      p_global_monthly_limit: Math.max(0, Math.floor(input.globalMonthlyLimit)),
+      p_now: input.nowIso ?? new Date().toISOString(),
+    });
+    if (error || !data || typeof data !== 'object') {
+      console.error('[AutopilotBudget] admit_autopilot_investigation failed', {
+        code: error?.code ?? null,
+        message: stripSecretsFromText(error?.message || 'rpc_unavailable').slice(0, 200),
+      });
+      return { admitted: false, deduplicated: false, code: 'INVESTIGATION_LIMIT_STORE_UNAVAILABLE' };
+    }
+    const res = data as {
+      admitted?: boolean;
+      deduplicated?: boolean;
+      code?: string;
+      day_bucket?: string;
+      month_bucket?: string;
+      used?: number;
+      limit?: number;
+    };
+    const admitted = Boolean(res.admitted);
+    const deduplicated = Boolean(res.deduplicated);
+    const code = String(res.code || (admitted ? 'ADMITTED' : 'DENIED'));
+
+    if (!admitted && !deduplicated && code.includes('LIMIT_REACHED')) {
+      const bucket = code.includes('DAILY') ? res.day_bucket : res.month_bucket;
+      await emitBudgetNotification({
+        domainScope: input.domainScope,
+        organizationId: input.organizationId,
+        title: `Investigation budget reached: ${code}`,
+        body: `Proactive investigation for "${input.detectorKey}" halted cleanly (${res.used ?? '?'}/${res.limit ?? '?'}). Flat 1 credit/turn interactive billing is unchanged.`,
+        dedupeKey: `invcap:${input.organizationId ?? 'global'}:${input.detectorKey}:${code}:${bucket ?? new Date().toISOString().slice(0, 10)}`,
+      });
+    }
+
+    return {
+      admitted,
+      deduplicated,
+      code,
+      dayBucket: res.day_bucket,
+      monthBucket: res.month_bucket,
+      used: res.used,
+      limit: res.limit,
+    };
+  } catch (err) {
+    console.error('[AutopilotBudget] admit investigation error', {
+      message: stripSecretsFromText(err instanceof Error ? err.message : 'unknown').slice(0, 200),
+    });
+    return { admitted: false, deduplicated: false, code: 'INVESTIGATION_LIMIT_ERROR' };
+  }
+}
+
+export async function releaseAutopilotInvestigation(input: {
+  domainScope: AutopilotScope;
+  idempotencyKey: string;
+}): Promise<boolean> {
+  if (!isSupabaseAdminConfigured) return false;
+  try {
+    const { data, error } = await supabaseAdmin.rpc('release_autopilot_investigation', {
+      p_domain_scope: input.domainScope,
+      p_idempotency_key: input.idempotencyKey,
+    });
+    if (error || !data) return false;
+    return Boolean((data as { released?: boolean }).released);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Atomic independent provider inference request & token admission (separate from abstract credits).
+ */
+export async function admitAutopilotProviderInference(input: {
+  domainScope: AutopilotScope;
+  organizationId: string | null;
+  idempotencyKey: string;
+  estimatedTokens: number;
+  nowIso?: string;
+}): Promise<{ admitted: boolean; deduplicated: boolean; code: string }> {
+  if (!isSupabaseAdminConfigured) {
+    return { admitted: true, deduplicated: false, code: 'ADMITTED_MEM' };
+  }
+  try {
+    const snap = await getBudgetUtilizationSnapshot({
+      domainScope: input.domainScope,
+      organizationId: input.organizationId,
+    });
+    const { data, error } = await supabaseAdmin.rpc('admit_autopilot_provider_inference', {
+      p_domain_scope: input.domainScope,
+      p_organization_id: input.organizationId,
+      p_idempotency_key: input.idempotencyKey,
+      p_estimated_tokens: Math.max(0, Math.floor(input.estimatedTokens)),
+      p_org_req_limit: snap.orgProviderRequestsLimit,
+      p_org_token_limit: snap.orgProviderTokensLimit,
+      p_global_req_limit: snap.globalProviderRequestsLimit,
+      p_global_token_limit: snap.globalProviderTokensLimit,
+      p_now: input.nowIso ?? new Date().toISOString(),
+    });
+    if (error || !data) {
+      return { admitted: false, deduplicated: false, code: 'PROVIDER_LIMIT_STORE_UNAVAILABLE' };
+    }
+    const res = data as { admitted?: boolean; deduplicated?: boolean; code?: string };
+    const admitted = Boolean(res.admitted);
+    const code = String(res.code || (admitted ? 'ADMITTED' : 'DENIED'));
+    if (!admitted && !res.deduplicated && code.includes('LIMIT_REACHED')) {
+      await emitBudgetNotification({
+        domainScope: input.domainScope,
+        organizationId: input.organizationId,
+        title: `Provider ceiling reached: ${code}`,
+        body: 'Autopilot paused optional LLM synthesis and fell back to deterministic responses without extra spend.',
+        dedupeKey: `provcap:${input.organizationId ?? 'global'}:${code}:${snap.utcMonthDate}`,
+      });
+    }
+    return { admitted, deduplicated: Boolean(res.deduplicated), code };
+  } catch {
+    return { admitted: false, deduplicated: false, code: 'PROVIDER_LIMIT_ERROR' };
+  }
+}
+
+export async function recordAutopilotProviderTokens(input: {
+  domainScope: AutopilotScope;
+  organizationId: string | null;
+  actualTokensDelta: number;
+  nowIso?: string;
+}): Promise<void> {
+  if (!isSupabaseAdminConfigured || input.actualTokensDelta === 0) return;
+  try {
+    await supabaseAdmin.rpc('record_autopilot_provider_tokens', {
+      p_domain_scope: input.domainScope,
+      p_organization_id: input.organizationId,
+      p_actual_tokens_delta: Math.trunc(input.actualTokensDelta),
+      p_now: input.nowIso ?? new Date().toISOString(),
+    });
+  } catch {
+    // Non-fatal token delta reconciliation
   }
 }

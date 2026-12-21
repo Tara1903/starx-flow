@@ -22,7 +22,7 @@ import {
 } from '../src/lib/autopilot/rolesAndIndustries';
 import { DEFAULT_MINUTES_SAVED_ASSUMPTIONS } from '../src/lib/autopilot/impactEngine';
 import { evaluateWorkspaceDetections, evaluatePlatformDetections, selectFairWorkspaceBatch } from '../src/lib/autopilot/proactiveEngine';
-import { evaluateBudgetCeilings } from '../src/lib/autopilot/budgetController';
+import { evaluateBudgetCeilings, evaluateInvestigationLimits } from '../src/lib/autopilot/budgetController';
 import { isRecoveryCategoryAllowed, PROHIBITED_AUTO_RECOVERIES } from '../src/lib/autopilot/selfHealingEngine';
 import { evaluateObjectiveStatus } from '../src/lib/autopilot/objectiveManager';
 import { buildDeterministicSummaryReply, selectDeterministicCapabilities } from '../src/lib/autopilot/orchestrator';
@@ -418,11 +418,12 @@ async function main() {
     assert.match(bad.sanitized, /UNTRUSTED_CONTENT_FLAGGED/);
   });
 
-  await test('All three Phase 3 additive migrations enforce explicit RLS ON and REVOKE ALL on all 21 tables', () => {
+  await test('All four Phase 3 additive migrations enforce explicit RLS ON, REVOKE ALL, and hardened RPC search_path on all 23 tables', () => {
     const m1 = fs.readFileSync(path.join(process.cwd(), 'supabase/migrations/20261221010000_starx_autopilot_v1_core.sql'), 'utf8');
     const m2 = fs.readFileSync(path.join(process.cwd(), 'supabase/migrations/20261221020000_starx_autopilot_v1_quotations_waitlist_impact.sql'), 'utf8');
     const m3 = fs.readFileSync(path.join(process.cwd(), 'supabase/migrations/20261221030000_starx_autopilot_v1_fair_scheduler_and_controls.sql'), 'utf8');
-    const combined = `${m1}\n${m2}\n${m3}`;
+    const m4 = fs.readFileSync(path.join(process.cwd(), 'supabase/migrations/20261221040000_starx_autopilot_v1_atomic_investigation_caps.sql'), 'utf8');
+    const combined = `${m1}\n${m2}\n${m3}\n${m4}`;
 
     const expectedTables = [
       'autopilot_policies',
@@ -446,15 +447,35 @@ async function main() {
       'autopilot_scheduler_state',
       'autopilot_notifications',
       'autopilot_budget_limits',
+      'autopilot_investigation_counters',
+      'autopilot_investigation_events',
     ];
-    assert.equal(expectedTables.length, 21);
+    assert.equal(expectedTables.length, 23);
     for (const tbl of expectedTables) {
       assert.ok(combined.includes(`CREATE TABLE IF NOT EXISTS public.${tbl}`), `Missing CREATE TABLE ${tbl}`);
       assert.ok(combined.includes(`ALTER TABLE public.${tbl} ENABLE ROW LEVEL SECURITY;`), `Missing explicit RLS on ${tbl}`);
       assert.ok(combined.includes(`REVOKE ALL ON TABLE public.${tbl} FROM PUBLIC, anon, authenticated;`), `Missing explicit REVOKE on ${tbl}`);
       assert.ok(combined.includes(`GRANT ALL ON TABLE public.${tbl} TO service_role;`), `Missing service_role GRANT on ${tbl}`);
     }
+    for (const fn of [
+      'admit_autopilot_investigation',
+      'release_autopilot_investigation',
+      'admit_autopilot_provider_inference',
+      'record_autopilot_provider_tokens',
+    ]) {
+      assert.ok(m4.includes(`CREATE OR REPLACE FUNCTION public.${fn}`), `Missing RPC ${fn}`);
+      assert.ok(m4.includes(`REVOKE ALL ON FUNCTION public.${fn}`), `Missing REVOKE on ${fn}`);
+      assert.ok(m4.includes(`GRANT EXECUTE ON FUNCTION public.${fn}`), `Missing GRANT service_role on ${fn}`);
+    }
+    assert.ok(m4.includes("SET search_path = ''"), 'All new SECURITY DEFINER RPCs must pin empty search_path');
     assert.ok(!/DROP TABLE/i.test(combined), 'No destructive DROP TABLE permitted');
+  });
+
+  await test('evaluateInvestigationLimits enforces global monthly, org monthly, and daily detector caps in order', () => {
+    assert.equal(evaluateInvestigationLimits({ dailyUsed: 0, dailyLimit: 10, orgMonthlyUsed: 0, orgMonthlyLimit: 100, globalMonthlyUsed: 1000, globalMonthlyLimit: 1000 }).code, 'GLOBAL_MONTHLY_INVESTIGATION_LIMIT_REACHED');
+    assert.equal(evaluateInvestigationLimits({ dailyUsed: 0, dailyLimit: 10, orgMonthlyUsed: 100, orgMonthlyLimit: 100, globalMonthlyUsed: 100, globalMonthlyLimit: 1000 }).code, 'ORG_MONTHLY_INVESTIGATION_LIMIT_REACHED');
+    assert.equal(evaluateInvestigationLimits({ dailyUsed: 10, dailyLimit: 10, orgMonthlyUsed: 10, orgMonthlyLimit: 100, globalMonthlyUsed: 100, globalMonthlyLimit: 1000 }).code, 'DETECTOR_DAILY_LIMIT_REACHED');
+    assert.equal(evaluateInvestigationLimits({ dailyUsed: 9, dailyLimit: 10, orgMonthlyUsed: 99, orgMonthlyLimit: 100, globalMonthlyUsed: 999, globalMonthlyLimit: 1000 }).allowed, true);
   });
 
   await test('Capability registry holds all 55 real scoped capabilities (31 customer, 21 command, 3 prohibited)', () => {

@@ -6,7 +6,7 @@
 
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import { ModelGateway } from '@/lib/sxie/gateway/modelGateway';
-import { invalidateConfigCache } from '@/lib/command/configResolver';
+import { invalidateConfigCache, invalidateFlagCache } from '@/lib/command/configResolver';
 import type { AutopilotScope } from './types';
 
 export const PROHIBITED_AUTO_RECOVERIES = [
@@ -200,12 +200,13 @@ export function checkAiProviderFallbackHealth() {
 
 export async function reconcileConfigCache(configKey?: string) {
   invalidateConfigCache(configKey);
+  invalidateFlagCache(configKey);
   await recordRecovery({
     domainScope: 'platform',
     organizationId: null,
     category: 'config_cache_reconciliation',
     triggerEvidence: { configKey: configKey || 'all' },
-    actionTaken: `Invalidated platform config resolver cache (${configKey || 'all keys'}).`,
+    actionTaken: `Invalidated platform config and feature-flag resolver caches (${configKey || 'all keys'}).`,
     attemptNumber: 1,
     outcome: 'succeeded_verified',
     verification: { invalidated: true },
