@@ -13,7 +13,7 @@ remote_config.json
 # Documentation and planning artifacts
 *.md
 !README.md
-docs/
+/docs/
 
 # Local agents and config
 .agents/
