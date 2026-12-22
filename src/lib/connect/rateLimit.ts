@@ -56,7 +56,12 @@ export async function admitConnectRateLimit(
     p_window_seconds: windowSeconds,
   });
 
-  if (error || !data || typeof data !== 'object') {
+  if (
+    error ||
+    !data ||
+    typeof data !== 'object' ||
+    typeof (data as Record<string, unknown>).allowed !== 'boolean'
+  ) {
     if (process.env.NODE_ENV === 'production') {
       throw new ConnectError(503, 'RATE_LIMITER_UNAVAILABLE', 'Rate limiter unavailable; failing closed.', { retryable: true });
     }
