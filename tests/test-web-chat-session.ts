@@ -62,6 +62,14 @@ const afterUpgrade = createOrResumeGuestSession(orgA, upgraded.token, dedicatedK
 assert.equal(afterUpgrade.resumed, true);
 assert.equal(afterUpgrade.id, legacyId);
 
+// 3b. Existing v1 cookie signed with the preserved dedicated WEB_CHAT_SESSION_SECRET also resumes & upgrades to v2!
+const v1Dedicated = makeLegacyV1(orgA, legacyId, now + 15 * 24 * 60 * 60 * 1000, dedicatedKey);
+const upgradedFromDedV1 = createOrResumeGuestSession(orgA, v1Dedicated, dedicatedKey, { now, legacyTransitionEndsAtMs: cutoff });
+assert.equal(upgradedFromDedV1.resumed, true);
+assert.equal(upgradedFromDedV1.id, legacyId);
+assert.equal(upgradedFromDedV1.version, 2);
+assert.equal(upgradedFromDedV1.upgradedFromLegacy, true);
+
 // 4. Legacy v1 rejected AFTER transition cutoff
 const afterCutoff = createOrResumeGuestSession(orgA, v1Valid, dedicatedKey, { now: cutoff + 1000, legacyVerificationKey: legacyKey, legacyTransitionEndsAtMs: cutoff });
 assert.equal(afterCutoff.resumed, false);

@@ -109,17 +109,25 @@ export function createOrResumeGuestSession(
       }
 
       // 2. Bounded read-only legacy v1 verification (auto-upgrades to v2 when dedicated key exists!)
+      // Supports existing v1 cookies signed with EITHER the preserved WEB_CHAT_SESSION_SECRET
+      // (already deployed prior to v2) OR legacy SUPABASE_SERVICE_ROLE_KEY fallback!
       const legacyCutoff = resolveLegacyCutoffMs(opts.legacyTransitionEndsAtMs, now);
       if (
-        opts.legacyVerificationKey &&
         now <= legacyCutoff &&
         isValidPayloadBase(decoded, organizationId, now) &&
         decoded.v === 1 &&
         decoded.exp <= legacyCutoff
       ) {
-        const expectedLegacy = signV1(encoded, opts.legacyVerificationKey);
         const received = Buffer.from(signature, 'base64url');
-        if (received.length === expectedLegacy.length && timingSafeEqual(received, expectedLegacy)) {
+        const v1CandidateKeys = [
+          hasDedicatedKey && dedicatedSigningKey ? dedicatedSigningKey : null,
+          opts.legacyVerificationKey || null,
+        ].filter((k): k is string => Boolean(k));
+        const matched = v1CandidateKeys.some((candidateKey) => {
+          const expectedLegacy = signV1(encoded, candidateKey);
+          return received.length === expectedLegacy.length && timingSafeEqual(received, expectedLegacy);
+        });
+        if (matched) {
           const v1 = decoded as GuestPayloadV1;
           const upgradedToken = hasDedicatedKey && dedicatedSigningKey
             ? mintV2Token(organizationId, v1.id, dedicatedSigningKey, now, v1.exp)
