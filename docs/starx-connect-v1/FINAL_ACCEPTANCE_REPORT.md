@@ -1,63 +1,58 @@
-# StarX Connect V1 (Phase 5) — M26 Hardened Pre-Release Acceptance Report
+# StarX Connect V1 (Phase 5) — M27 Live Production Release & Acceptance Report
 
-> **Gate Status:** **STOPPED CLEANLY AT M26 — PRODUCTION RELEASE NOT AUTHORIZED YET.**
-> Zero hosted Supabase mutations. Zero pushes to `main`. Zero Vercel deployments. Production `/api/mcp` remains HTTP **`503`**. Zero marketplace submissions. Zero paid plans purchased. Additional expenditure: **`₹0`**.
+> **Production Status:** **LIVE & CONTROLLED (`https://starx-flow.runs-on.dev/api/mcp`)** — Deployed via automated GitHub Actions (`51130719828`) on **`main` = `5b620fc`** (`dpl_9kWfi2wGiwvr5M9SH2oZvLAm1fQF`).
+> **Not Declared:** Phase 6 NOT started · Phase 7 NOT started · Jan 1 public launch NOT declared · Meta channels NOT activated · Sales Ops NOT activated · Zero public marketplace submissions · Additional expenditure **`₹0`**.
 
 ---
 
-## 1. Hardening Summary & Candidate Identity
-- **Branch:** `feat/starx-connect-v1` (cleanly descends from `origin/main` `e1e2d909a007600ecbc2a50576f816026b3e1300`)
-- **Prior checkpoint:** `122f723` → **Updated commit:** *(see `CHECKPOINTS.md` / `git log -1`)*
-- **Hosted Supabase (UNTOUCHED):** `iotuxpcqewdzvqzncpad` (`PG 17.6`, `ledger_count = 74`, `max_ver = 20261222040000`)
-- **Local database test engine:** **PGlite (PostgreSQL 17 WASM)** via isolated local PostgREST + Auth HTTP bridge (`117/117` migrations replayed; standalone native `postgres` / Docker not installed locally).
-- **Exact migration allowlist (`114` baseline unchanged + `3` additive Connect V1):**
-  - `supabase/migrations/20261223010000_connect_v1_oauth_and_clients.sql` — `8B8ECCB9B3C122502BCAA5582323A337978B8DDD6DA3B30725800E45F78B9C4B`
-  - `supabase/migrations/20261223020000_connect_v1_onboarding_and_trials.sql` — `C80C18B91D9DDA3554FA110D0AD36BA68A9AA73C23B899307630D12642395517`
-  - `supabase/migrations/20261223030000_connect_v1_usage_analytics_and_pubs.sql` — `9BD9DF1564920A0BB6E173C53FE20E272DEE44AED7B955CDDD7666FA5FAD17AD`
+## 1. Release Identity & Recovery
+- **Live Production SHA (`main`):** `5b620fce003f9ff8025da722b8d91c918fb3c3b0` (`5b620fc`)
+- **Prior Baseline / Recovery Ref:** `e1e2d909a007600ecbc2a50576f816026b3e1300` (`rollback/pre-connect-v1`, `dpl_EjgpNCuxSV3E9mRJuojV2AJRuuuS`)
+- **GitHub Actions Releases:**
+  - `51124274017` (`9181348`): Caught real CI failure in `test-orchestrator-usage.ts` (`429 !== 200` on mock RPC returning `{}`); repaired strictly fail-closed in `src/lib/connect/rateLimit.ts` (`b267a09`).
+  - `51125917869` (`b267a09`): All `42` gates green, auto-promoted `dpl_47LeGBE24zzLuR8vJC5ZFrGUBphj`; live check caught `.vercelignore:16:docs/` stripping `src/app/docs/connect/page.tsx` (`404`); fixed to `/docs/` (`5b620fc`).
+  - `51128404585` (`5b620fc`, flags `false`): All `42` gates green, auto-promoted `dpl_Cdwi9SQzcvJEXvNNTahAPLgdNG3a` (`/docs/connect` → **`200`**, `/api/mcp` → **`503`**).
+  - `51130719828` (`5b620fc`, env flags `true`, DB flags `false` initially): All `42` gates green, auto-promoted **`dpl_9kWfi2wGiwvr5M9SH2oZvLAm1fQF`**. Verified dual-gate (`env=true, DB=false` → **`503`**).
+- **Preserved Production Secret:** `WEB_CHAT_SESSION_SECRET` (`20d ago`) preserved untouched; `guestSession.ts` (`9181348`) preserves & upgrades existing `v1` cookies signed with either `WEB_CHAT_SESSION_SECRET` or `SUPABASE_SERVICE_ROLE_KEY` to `v2` through `2027-01-31T23:59:59Z`.
 
-## 2. Hardening Fixes Completed in This Pass
-1. **Strict MCP SDK input schema (`src/lib/connect/mcpServer.ts:78`):** Changed `inputSchema: tool.inputShape` → `inputSchema: z.object(tool.inputShape).strict()`. Previously the MCP SDK stripped unknown properties (`injectedField`) before `invokeConnectTool()` saw them. Verified rejected live over HTTP!
-2. **OAuth Discovery Consistency (`/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource`, `oauthServer.ts`):** Added `force-dynamic`, `hasConnectOAuthSigningSecret()`, and `Cache-Control: no-store`. Verified matrix live: all-off `503`, global-only AS `200`/PRM `503`, DB-outage `503`, active `200`, `sales_mcp_isolated: true`.
-3. **Web Chat Bounded Secret Transition (`src/lib/chat/guestSession.ts`, `src/app/api/chat/route.ts`, `tests/test-web-chat-session.ts`):** All NEW tokens mint as `v2` strictly using dedicated `WEB_CHAT_SESSION_SECRET` (zero fallback to `SUPABASE_SERVICE_ROLE_KEY`). Legacy `v1` tokens are read-only verified **only** until `WEB_CHAT_LEGACY_SECRET_UNTIL` (default `2027-01-31T23:59:59Z`, capped at `45` days) and automatically upgraded to `v2` (`POST` returns upgraded `guestToken`; `GET` emits `x-chat-guest-token-upgraded`). Verified `6/6` transition scenarios!
-4. **Surgical Distribution Packaging (`.gitignore`):** Added scoped negation strictly for `plugins/openai/.agents/plugins/marketplace.json` without weakening `.agents/` elsewhere. All `34/34` plugin/SDK/contract/icon files are now trackable.
-5. **SDK Tarball Consumer Verification:** Built `@starx-flow/sdk`, packed `starx-flow-sdk-1.0.0.tgz`, installed in isolated consumer project, verified `POST 503 outcomeUncertain: true` AND verified live `getCapabilities()` + tenant-isolated `listLeads()` against the real built Next.js + PGlite HTTP server!
-6. **Migration Integrity Lock (`tests/test-workforce-db-and-mcp.mjs`, `tests/test-connect-db-pglite.mjs`):** Restored strict exact `117` count, exact 3-file Phase 5 allowlist, exact SHA-256 verification, and empty `search_path` assertion on `5/5` Connect RPCs.
+## 2. Hosted Supabase PostgreSQL 17.6 Migration & Verification
+- **Ledger:** **`74 → 77`**, **`max_ver = 20261223030000`** (`orgs=46`, `profiles=36`, `subs=38` — zero customer data modified).
+- **Applied Approved Migrations (Exact SHA-256 verified pre-apply):**
+  1. `20261223010000_connect_v1_oauth_and_clients.sql` — `8B8ECCB9B3C122502BCAA5582323A337978B8DDD6DA3B30725800E45F78B9C4B`
+  2. `20261223020000_connect_v1_onboarding_and_trials.sql` — `C80C18B91D9DDA3554FA110D0AD36BA68A9AA73C23B899307630D12642395517`
+  3. `20261223030000_connect_v1_usage_analytics_and_pubs.sql` — `9BD9DF1564920A0BB6E173C53FE20E272DEE44AED7B955CDDD7666FA5FAD17AD`
+- **Catalog Audit:** `11/11` RLS on, `0` `anon`/`authenticated` table or RPC grants, `5/5` empty `search_path=""` RPCs, `3/3` flags seeded `false` (now intentionally enabled after dual-gate proof).
+- **Rolled-Back PG 17.6 Behavioral Proof (`PG17_ROLLBACK_PROOF_ALL_PASSED`):** Auth code single-use, RT rotation, reuse family revocation (`0` unrevoked), trial slot dedupe (`source='connect'`), API key cap `1/2`, platform-org CHECK, rate limit `4/6`, unique `execution_id` attribution, append-only `connect_security_events` DELETE block.
 
-## 3. Live-DB Built Next.js Evidence (`run-m26-live-e2e.mjs`)
-- **Discovery Matrix:** PASS (`all-off 503`, `global-only AS=200/PRM=503`, `DB-outage 503`, `active 200/401`, `sales_mcp_isolated: true`).
-- **OAuth 2.1 Lifecycle & Races:** PASS (DCR `unverified_dcr`, PKCE `S256`, trusted consent approve & deny, cross-client reject `400`, concurrent auth-code **`1/4`**, concurrent RT rotation **`1/3`**, RT reuse family revocation + persisted `connect_security_events`, expired-token `401`).
-- **Business Workflows (`S1`–`S10`):** See [ACCEPTANCE_MATRIX.md](file:///c:/Web%20Apps/starx-flow/docs/starx-connect-v1/ACCEPTANCE_MATRIX.md) (`S1`–`S8` & `S10` verified locally against real DB state; `S9` contract-tested).
-- **Authenticated Playwright UI:** `/dashboard/connect` (`desktop`/`tablet`/`mobile`, `Authorized Apps (3)`, `API Keys (1/15)`), `/oauth/consent` (`Unverified client`, workspace selector, scopes), `/command/connect` (`founder` `200` with `7` clients / `6` grants / `2` keys / `11` security events / `51` tools; non-founder `ownerA` `403`).
-- **Authenticated Performance Benchmarks (`n=20`, separate from `503`):**
-  - `mcpInitialize`: p50 `100.54ms`, p95 **`125.25ms`**, p99 `125.25ms`
-  - `mcpToolsList` (`51` tools): p50 `99.91ms`, p95 **`134.05ms`** *(target `<= 250ms`)*, p99 `134.05ms`
-  - `mcpReadToolPlans`: p50 `117.78ms`, p95 **`135.85ms`**, p99 `135.85ms`
-  - `devApiKeyAuthPlans`: p50 `96.74ms`, p95 **`137.02ms`**, p99 `137.02ms`
-  - `8×` concurrent `tools/list` burst: **`94.16ms` total**
-  - Live DB-backed HTTP **`429`** verified past `60 req/min`.
-- **Emergency DB Kill Switch (`connect.global_enabled = false`):**
-  - Measured propagation (DB update → immediate `503` on next `/api/mcp` call): **`40.99ms`** (zero in-memory flag cache; in-flight mutations also hit `gateway.ts` Step 14b).
-  - Discovery during kill: **`503`**. Non-Connect `/docs/connect` during kill: **`200`**.
-  - Re-enable recovery: **`101.06ms`**.
+## 3. Hosted Canonical Production E2E Evidence (`run-m27-hosted-e2e.mjs`, exit `0`)
+- **Discovery & Auth Challenge:** AS `200`, PRM `200`, unauth `POST /api/mcp` **`401`** + RFC 9728 `WWW-Authenticate`, cold `1,026.37ms`.
+- **OAuth 2.1 Lifecycle & Races (PG 17.6):** DCR (`unverified_dcr`), PKCE `S256`, consent approve/deny, cross-client `400`, auth-code race **`1/4`**, RT rotation race **`1/3`**, RT reuse family revoke **`401`**.
+- **Workflows & Security Live:** `51` tools, `listChanged: false`, tenant-isolated `list_leads`, `S1` dental onboarding persisted + `APPROVAL_REQUIRED`, `S5` widget `m27-dental.example` `200`/echoed ACAO vs `m27-dental.example.evil.com` **`403`**, `S7` RFC 7009 revoke → **`401`**, `S8` hosted trial API key race **`1/4`**, `S10` forbidden scope/query-token/`injectedField`/`exec_sql` all blocked, `/docs/connect` **`200`**, non-founder `/api/command/connect` **`403`**, installed tarball `@starx-flow/sdk` verified live against `https://starx-flow.runs-on.dev/`.
+- **Hosted Performance (`n=10` warm, India → Vercel `bom1` → Supabase):**
+  - `mcpInit`: p50 `2,468.05ms`, p95 `3,007.36ms`
+  - `mcpToolsList`: p50 `2,211.50ms`, p95 `4,304.44ms`
+  - `mcpReadPlans`: p50 `2,631.53ms`, p95 `4,168.09ms`
+  - `devApiPlans`: p50 `2,283.64ms`, p95 `3,828.72ms`
+  - *Honest finding:* Sequential cross-region Supabase HTTP calls drive ~2.2–2.6s p50; consolidating authZ + flag check into one RPC is the top post-M27 perf optimization.
+- **Emergency Kill Switch (Live PG 17.6):** Disable → **`503`** in **`1,281.04ms`** (discovery `503`, `/api/health` **`200`**); re-enable → **`200`** in **`2,932.55ms`**.
+- **Hosted UI Caveat:** `prod-docs-connect.png` rendered cleanly (`200`, minor stale copy saying `/api/mcp` stays disabled `503`). `prod-dashboard-connect-auth.png` captured `"Loading StarX Connect..."` at `1.5s` (cross-region RTT > 1.5s).
 
-## 4. Honest Weighted Acceptance Score (Sec. 45 — Pre-Activation M26)
+## 4. Honest Weighted Acceptance Score (Live M27)
+| Category | Weight | Score / 10 | Weighted |
+|---|---:|---:|---:|
+| MCP Protocol | 15% | **9.8** | 1.470 |
+| OAuth & Security | 20% | **9.8** | 1.960 |
+| Business Capability Completeness | 15% | **9.2** | 1.380 |
+| External Host Integrations | 15% | **8.2** | 1.230 |
+| Developer SDK & DX | 10% | **9.7** | 0.970 |
+| Customer & Command UX | 10% | **9.3** | 0.930 |
+| Durability & Commercial | 10% | **9.8** | 0.980 |
+| Performance & Prod Verification | 5% | **7.5** | 0.375 |
+| **TOTAL (Honest Live M27)** | **100%** | **9.3 / 10** | **9.295** |
 
-| Category | Weight | Score / 10 | Weighted | Evidence & Honest Deductions |
-|---|---:|---:|---:|---|
-| MCP Protocol | 15% | **9.6** | 1.440 | Live built HTTP `initialize`/`tools/list`/`tools/call`, strict schema fix, `listChanged: false`; `-0.4` hosted Inspector pending M27. |
-| OAuth & Security | 20% | **9.6** | 1.920 | Live HTTP+PGlite races (`1/4` code, `1/3` RT, family revoke), discovery `503` matrix, `v2` guest transition, widget CORS fix; `-0.4` hosted OAuth/PG 17.6 pending M27. |
-| Business Capabilities | 15% | **9.5** | 1.425 | `51` reconciled tools vs `58` planned (zero padding), `S1`–`S8`/`S10` live DB, `S9` contract-tested; `-0.5` hosted real-tenant proofs pending M27. |
-| External Host Integrations | 15% | **8.2** | 1.230 | `34/34` tracked (`marketplace.json` fixed), `agy` & `claude` `0`-warning PASS; `-1.8` zero live real-host tests yet + Claude Portal paid-plan hold (`₹0`). |
-| Developer SDK & DX | 10% | **9.6** | 0.960 | Tarball built, packed, installed & verified live against built server; `-0.4` npm publish deferred until M27. |
-| Customer & Command UX | 10% | **9.5** | 0.950 | Authenticated Playwright verified on Dashboard, Consent & Command + `22/22` public renders; `-0.5` live hosted step-up suspend flow pending M27. |
-| Durability & Commercial | 10% | **9.6** | 0.960 | Exact `117` migration lock + SHA-256, `11/11` RLS, `5/5` RPC `search_path=''`, live `1/4` key cap, `429`, `40.99ms` kill switch; `-0.4` hosted PG `17.6` apply pending M27. |
-| Performance & Prod Verif. | 5% | **8.8** | 0.440 | Auth p95 `125–137ms` (`tools/list` well under `250ms`), 8× burst `94ms`; `-1.2` Vercel prod `/api/mcp` untouched until M27. |
-| **TOTAL (Overall Pre-Activation)** | **100%** | **9.3 / 10** | **9.325** | **`93.3%` — Up from `9.0/10` (`+0.3`). Target `9.7/10` NOT yet claimed.** Remaining `0.4`–`0.7` gap requires M27 hosted activation, live external host tests, and standalone PG `17.6` proof. |
+Target `9.7/10` is **not** claimed until: (1) cross-region DB authZ round-trips are consolidated for `< 250ms` hosted `tools/list`, (2) founder completes interactive real-host OAuth tests (`ChatGPT`, `Antigravity`, `Claude Code`, `VS Code`), (3) hosted `S2`–`S4`/`S6`/`S9` executions run with live AI providers, and (4) approved `₹0` directories are submitted after separate authorization.
 
-## 5. Remaining External Blockers & Founder Actions
-- **Vercel Production Env Vars (with flags `false` initially):** `CONNECT_OAUTH_SIGNING_SECRET`, `WEB_CHAT_SESSION_SECRET`, optional `WEB_CHAT_LEGACY_SECRET_UNTIL=2027-01-31T23:59:59Z`, `CONNECT_ENABLED=false`, `CONNECT_MCP_ENABLED=false`, `CONNECT_DEV_API_ENABLED=false`.
-- **Anthropic Claude Directory Portal:** Paid Claude plan required — paused under **`₹0`**.
-- **Meta App Review:** WhatsApp/Instagram/Messenger public onboarding remains `requires_provider_app_setup`.
-- **Live External Host Verification:** ChatGPT, Codex (not installed locally), Antigravity, Claude Code, VS Code, Cursor, Windsurf require live `/api/mcp` endpoint (`M27`).
-- **Standalone Native PostgreSQL:** Local host has no `postgres`/`docker` binary; hosted PG `17.6` rolled-back verification executes at M27.
-- **Additional expenditure:** **`₹0`**.
+## 5. Emergency Kill Switch & Rollback
+- **Instant Kill Switch (`~1.3s` measured):** `UPDATE public.feature_flags SET enabled = false WHERE flag_key = 'connect.global_enabled';`
+- **App Rollback:** Redeploy `dpl_EjgpNCuxSV3E9mRJuojV2AJRuuuS` (migrations are strictly additive).
+- **Additional Expenditure:** **`₹0`**.

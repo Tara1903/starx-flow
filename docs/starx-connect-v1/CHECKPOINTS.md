@@ -1,8 +1,11 @@
 # StarX Connect V1 — Checkpoints
 
-| Checkpoint | Branch | Commit / State | Notes |
+| Checkpoint | Branch | Commit / Deployment | Notes |
 |---|---|---|---|
-| Baseline | `origin/main` | `e1e2d909a007600ecbc2a50576f816026b3e1300` | Phase 4 live production (`dpl_EjgpNCuxSV3E9mRJuojV2AJRuuuS`, ledger `74`, `/api/mcp` `503`). |
-| `M00–M02` Planning | `feat/starx-connect-v1` | `68c59eb` | `23` planning docs, read-only hosted check, `0` npm vulns. |
-| `M03–M25` Implementation | `feat/starx-connect-v1` | `122f723` | Initial implementation + offline/UI verification (`9.0/10`). |
-| `M26` Hardening Pass | `feat/starx-connect-v1` | *this commit* | Strict MCP SDK schema fix, `.well-known/*` `503` discovery consistency, bounded `v1 → v2` web chat guest transition, `marketplace.json` tracked (`34/34`), SDK `.tgz` live consumer test, exact `117` migration SHA-256 lock, full live PGlite PostgREST HTTP OAuth/MCP/`S1`–`S10`/auth-UI/perf/kill-switch E2E (`40.99ms`). Honest pre-activation score: **`9.3/10` (`93.3%`)**. **STOPPED awaiting M26 founder release authorization.** |
+| Baseline | `origin/main` | `e1e2d90` / `dpl_EjgpNCuxSV3E9mRJuojV2AJRuuuS` | Phase 4 live prod (ledger `74`, `/api/mcp` `503`). |
+| `M00–M02` Planning | `feat/starx-connect-v1` | `68c59eb` | `23` planning docs. |
+| `M03–M25` Implementation | `feat/starx-connect-v1` | `122f723` | Local implementation (`9.0/10`). |
+| `M26` Hardening | `feat/starx-connect-v1` | `76d226f` | Strict MCP schema, discovery `503`, `v2` guest cookies, `marketplace.json`, live PGlite E2E (`9.3/10`). |
+| `M27` Production Fix 1 | `main` | `9181348` | Preserve existing `v1` cookies signed with `WEB_CHAT_SESSION_SECRET` during `v2` upgrade. |
+| `M27` Production Fix 2 | `main` | `b267a09` | Fail closed on malformed rate-limit RPC payload (fixed CI `test-orchestrator-usage.ts`). |
+| **`M27` Live Prod Release** | **`main`** | **`5b620fc` / `dpl_9kWfi2wGiwvr5M9SH2oZvLAm1fQF`** | `.vercelignore` `/docs/` fix, GHA `51130719828` green, ledger `74 → 77`, dual-gate verified, Connect live, hosted E2E `M27_E2E_EXIT=0`, kill switch `1,281ms`. Honest live score: **`9.3/10`**. |

@@ -1,8 +1,9 @@
-# StarX Connect V1 — Recovery State (`M26` Hardened)
+# StarX Connect V1 — Recovery State (`M27` Live)
 
 - **Workspace:** `C:\Web Apps\starx-flow`
-- **Active branch:** `feat/starx-connect-v1` (baseline `origin/main`: `e1e2d909a007600ecbc2a50576f816026b3e1300`)
-- **Live production (UNTOUCHED):** `dpl_EjgpNCuxSV3E9mRJuojV2AJRuuuS`, Supabase `iotuxpcqewdzvqzncpad` (`ledger = 74`, `max_ver = 20261222040000`), `/api/mcp` HTTP **`503`**
-- **Protected owner dirty/untracked files preserved untouched.**
-- **Local scratch evidence (outside repo):** `C:\Users\taras\.gemini\antigravity\brain\32133052-3c69-445b-87f6-80b9dce5f005\scratch\m26-live-e2e-results.json`, `scratch\m26-auth-screenshots\`, `scratch\sdk-consumer-test\`.
-- **Next action:** Resume strictly after explicit founder **M26 authorization** via `RELEASE_RUNBOOK.md` (`M27`).
+- **Deployed `main` SHA:** `5b620fce003f9ff8025da722b8d91c918fb3c3b0`
+- **Active Vercel Deployment:** `dpl_9kWfi2wGiwvr5M9SH2oZvLAm1fQF` (`https://starx-flow-9xy224az9-tarasinghsikh1903-9152s-projects.vercel.app`)
+- **Rollback Ref / Deployment:** `rollback/pre-connect-v1` (`e1e2d90`) / `dpl_EjgpNCuxSV3E9mRJuojV2AJRuuuS`
+- **Hosted Supabase:** `iotuxpcqewdzvqzncpad` (`PG 17.6`, `ledger = 77`, `max_ver = 20261223030000`, `connect.*` flags `true`)
+- **Instant Kill Switch:** `UPDATE public.feature_flags SET enabled = false WHERE flag_key = 'connect.global_enabled';`
+- **Next Actions:** Founder interactive private testing (ChatGPT / Antigravity / Claude Code / VS Code), consolidate cross-region authZ RPC to drop hosted p50 from ~2.2s to `< 300ms`, update minor stale availability copy on `/docs/connect`.
