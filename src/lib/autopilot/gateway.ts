@@ -291,7 +291,17 @@ export async function executeCapability<TOutput = unknown>(
     };
   }
 
-  if (!cap.supportedActorTypes.includes(ctx.actorType)) {
+  const isExternalConnectActor =
+    (ctx.actorType === 'external_oauth_client' || ctx.actorType === 'developer_api_key') &&
+    ctx.domainScope === 'workspace' &&
+    Boolean(ctx.organizationId) &&
+    Boolean(ctx.externalClientId) &&
+    Array.isArray(ctx.connectScopes) &&
+    ctx.connectScopes.length > 0 &&
+    !ctx.isPlatformAdmin &&
+    cap.supportedScopes.includes('workspace');
+
+  if (!cap.supportedActorTypes.includes(ctx.actorType) && !isExternalConnectActor) {
     return {
       ok: false,
       status: 'authorization_failure',
@@ -621,8 +631,52 @@ export async function executeCapability<TOutput = unknown>(
     await recordExecutionEvent(executionId, 'started', `Executing ${cap.name}`, 'queued', 'running');
   }
 
-  // Step 14b: Re-verify emergency pause, Workforce paused scopes, policy drift & connection grant right before mutation runs
+  // Step 14b: Re-verify emergency pause, Workforce paused scopes, Connect grant revocation, policy drift & connection grant right before mutation runs
   if (cap.riskClass !== 'class_a_read' && !ctx.simulationOnly) {
+    if (isSupabaseAdminConfigured && (ctx.connectGrantId || ctx.connectApiKeyId)) {
+      let revokedReason: string | null = null;
+      if (ctx.connectGrantId) {
+        const { data: gRow } = await supabaseAdmin
+          .from('connect_oauth_grants')
+          .select('revoked_at')
+          .eq('id', ctx.connectGrantId)
+          .maybeSingle();
+        if (!gRow || gRow.revoked_at !== null) revokedReason = 'CONNECT_GRANT_REVOKED';
+      } else if (ctx.connectApiKeyId) {
+        const { data: kRow } = await supabaseAdmin
+          .from('developer_api_keys')
+          .select('status')
+          .eq('id', ctx.connectApiKeyId)
+          .maybeSingle();
+        if (!kRow || kRow.status !== 'active') revokedReason = 'CONNECT_KEY_REVOKED';
+      }
+      if (revokedReason) {
+        await settleAutopilotBudget({
+          reservationId: budget.reservationId,
+          idempotencyKey,
+          domainScope: ctx.domainScope,
+          organizationId: ctx.organizationId,
+          objectiveId: ctx.objectiveId,
+          executionId: shouldPersistExecution ? executionId : null,
+          usageCategory: cap.usageCategory,
+          capabilityId: cap.id,
+          settledCredits: 0,
+          outcome: 'released',
+          billableToCustomer: budget.billableToCustomer,
+        });
+        return {
+          ok: false,
+          status: 'authorization_failure',
+          verified: false,
+          executionId,
+          capabilityId,
+          deduplicated: false,
+          errorCode: revokedReason,
+          errorMessage: 'External authorization was revoked before mutation executed.',
+          correlationId,
+        };
+      }
+    }
     const scopeChecks: Array<{ scopeKind: 'global' | 'organization' | 'workspace' | 'department' | 'team' | 'agent' | 'objective' | 'connection'; scopeRef: string }> = [
       { scopeKind: 'global', scopeRef: 'global' },
     ];

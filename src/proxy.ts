@@ -18,9 +18,21 @@ export function proxy(request: NextRequest) {
   response.headers.set('x-correlation-id', correlationId);
   response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
 
-  if (pathname.startsWith('/command') || pathname.startsWith('/api/command') || pathname.startsWith('/api/autopilot')) {
+  if (
+    pathname.startsWith('/command') ||
+    pathname.startsWith('/api/command') ||
+    pathname.startsWith('/api/autopilot') ||
+    pathname.startsWith('/api/mcp') ||
+    pathname.startsWith('/api/developer') ||
+    pathname.startsWith('/api/connect') ||
+    pathname.startsWith('/oauth')
+  ) {
     response.headers.set('Cache-Control', 'no-store');
-    if (pathname.startsWith('/command') || pathname.startsWith('/api/command')) {
+    if (
+      pathname.startsWith('/command') ||
+      pathname.startsWith('/api/command') ||
+      pathname.startsWith('/oauth')
+    ) {
       response.headers.set('X-Frame-Options', 'DENY');
     }
   }
@@ -29,5 +41,15 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/command/:path*', '/admin/:path*', '/api/command/:path*', '/api/autopilot/:path*'],
+  matcher: [
+    '/command/:path*',
+    '/admin/:path*',
+    '/api/command/:path*',
+    '/api/autopilot/:path*',
+    '/api/mcp/:path*',
+    '/api/developer/:path*',
+    '/api/connect/:path*',
+    '/oauth/:path*',
+    '/.well-known/:path*',
+  ],
 };

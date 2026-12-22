@@ -1,0 +1,11 @@
+{
+  "servers": {
+    "starx-flow": {
+      "type": "http",
+      "url": "https://starx-flow.runs-on.dev/api/mcp",
+      "oauth": {
+        "callbackPort": 8790
+      }
+    }
+  }
+}

@@ -1,0 +1,1044 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "StarX Flow Connect Developer API",
+    "version": "2026-12-22",
+    "description": "Canonical versioned REST contract generated from StarX Connect toolCatalog.ts. All mutations route through the Unified Tool Gateway."
+  },
+  "servers": [
+    {
+      "url": "https://starx-flow.runs-on.dev",
+      "description": "Canonical Production"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Short-lived OAuth 2.1 access token (sxc_at_...) or workspace-scoped developer key (sxf_dev_...)."
+      }
+    },
+    "x-connect-scopes": [
+      "workspace:read",
+      "workspace:configure",
+      "crm:read",
+      "crm:write",
+      "appointments:read",
+      "appointments:write",
+      "knowledge:read",
+      "knowledge:write",
+      "agents:read",
+      "agents:configure",
+      "agents:execute",
+      "automations:read",
+      "automations:configure",
+      "analytics:read",
+      "orders:read",
+      "orders:write",
+      "integrations:read",
+      "integrations:configure",
+      "developer:read"
+    ]
+  },
+  "paths": {
+    "/api/developer/v1/meta/capabilities": {
+      "get": {
+        "operationId": "get_platform_capabilities",
+        "summary": "Get Platform Capabilities",
+        "description": "Return authorized StarX Connect scopes, live channel readiness, and explicitly excluded capabilities.",
+        "tags": [
+          "discovery"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "workspace:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/meta/plans": {
+      "get": {
+        "operationId": "get_subscription_plans",
+        "summary": "Get Subscription Plans",
+        "description": "List canonical StarX Flow USD subscription plans, quotas, and API key limits. Does not create charges.",
+        "tags": [
+          "discovery"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "workspace:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/workspace": {
+      "get": {
+        "operationId": "get_workspace_context",
+        "summary": "Get Workspace Context",
+        "description": "Return the active workspace identity, user role ceiling, subscription state, and rate limit.",
+        "tags": [
+          "discovery"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "workspace:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/workspaces": {
+      "get": {
+        "operationId": "list_workspaces",
+        "summary": "List Workspaces",
+        "description": "List non-archived workspaces accessible to the authorized user (never leaks unrelated tenants).",
+        "tags": [
+          "discovery"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "workspace:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/onboarding": {
+      "get": {
+        "operationId": "get_onboarding_status",
+        "summary": "Get Onboarding Status",
+        "description": "Inspect resumable StarX Flow onboarding draft status and unresolved setup items.",
+        "tags": [
+          "onboarding"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "workspace:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/onboarding/preview": {
+      "post": {
+        "operationId": "preview_business_configuration",
+        "summary": "Preview Business Configuration",
+        "description": "Validate and preview a proposed business profile, services, hours, and FAQs without persisting changes.",
+        "tags": [
+          "onboarding"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "workspace:read"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "businessName": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120
+                  },
+                  "businessType": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "timezone": {
+                    "default": "UTC",
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 64
+                  },
+                  "location": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "services": {
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "durationMinutes": {
+                          "type": "integer",
+                          "minimum": 5,
+                          "maximum": 480
+                        },
+                        "price": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1000000
+                        },
+                        "currency": {
+                          "default": "USD",
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 3
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "durationMinutes",
+                        "currency"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "businessHours": {
+                    "maxItems": 7,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "day": {
+                          "type": "string",
+                          "enum": [
+                            "mon",
+                            "tue",
+                            "wed",
+                            "thu",
+                            "fri",
+                            "sat",
+                            "sun"
+                          ]
+                        },
+                        "open": {
+                          "type": "string",
+                          "pattern": "^\\d{2}:\\d{2}$"
+                        },
+                        "close": {
+                          "type": "string",
+                          "pattern": "^\\d{2}:\\d{2}$"
+                        },
+                        "closed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "day",
+                        "open",
+                        "close"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "faqs": {
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "question": {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 300
+                        },
+                        "answer": {
+                          "type": "string",
+                          "minLength": 2,
+                          "maxLength": 1500
+                        }
+                      },
+                      "required": [
+                        "question",
+                        "answer"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "receptionistTone": {
+                    "default": "professional",
+                    "type": "string",
+                    "enum": [
+                      "professional",
+                      "warm",
+                      "concise",
+                      "clinical"
+                    ]
+                  },
+                  "escalationNote": {
+                    "type": "string",
+                    "maxLength": 400
+                  },
+                  "requestedChannels": {
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "web_chat",
+                        "email",
+                        "whatsapp",
+                        "instagram",
+                        "messenger"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "businessName",
+                  "businessType",
+                  "timezone",
+                  "receptionistTone"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/onboarding/test": {
+      "post": {
+        "operationId": "test_business_configuration",
+        "summary": "Test Business Configuration",
+        "description": "Run an isolated synthetic simulation check over the current onboarding draft. Zero outbound messages.",
+        "tags": [
+          "onboarding"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "workspace:read"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/leads": {
+      "get": {
+        "operationId": "list_leads",
+        "summary": "List CRM Leads",
+        "description": "Return minimal workspace-scoped CRM lead projections.",
+        "tags": [
+          "crm"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "crm:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      },
+      "post": {
+        "operationId": "create_lead",
+        "summary": "Create CRM Lead",
+        "description": "Create a CRM lead through the Unified Tool Gateway with idempotency and audit.",
+        "tags": [
+          "crm"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "crm:write"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "source": {
+                    "default": "connect",
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "idempotencyKey": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128
+                  },
+                  "approvalId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "name",
+                  "source"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/appointments": {
+      "get": {
+        "operationId": "list_appointments",
+        "summary": "List Appointments",
+        "description": "List upcoming or recent appointments scoped to the active workspace.",
+        "tags": [
+          "scheduling"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "appointments:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/employees": {
+      "get": {
+        "operationId": "list_ai_employees",
+        "summary": "List AI Employees",
+        "description": "List active, paused, and draft digital employees configured in the workspace.",
+        "tags": [
+          "workforce"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "agents:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/executions/[id]": {
+      "get": {
+        "operationId": "get_execution_status",
+        "summary": "Get Execution Status",
+        "description": "Fetch durable status, verification outcome, and node summary for an execution or task graph.",
+        "tags": [
+          "workforce"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "agents:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/knowledge": {
+      "get": {
+        "operationId": "list_knowledge_sources",
+        "summary": "List Knowledge Sources",
+        "description": "List metadata of business knowledge entries without returning raw system prompts.",
+        "tags": [
+          "knowledge"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "knowledge:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/automations": {
+      "get": {
+        "operationId": "list_automations",
+        "summary": "List Automations",
+        "description": "List workspace workflow automations and available starter templates.",
+        "tags": [
+          "automation"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "automations:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/orders": {
+      "get": {
+        "operationId": "get_order_summary",
+        "summary": "Get Order Summary",
+        "description": "Inspect order status counts and bounded recent order projections.",
+        "tags": [
+          "commerce"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "orders:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/tasks": {
+      "get": {
+        "operationId": "list_tasks",
+        "summary": "List Internal Tasks",
+        "description": "List staff tasks scoped to the authorized workspace.",
+        "tags": [
+          "operations"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "crm:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/health": {
+      "get": {
+        "operationId": "get_business_health",
+        "summary": "Get Business Health",
+        "description": "Inspect unanswered inquiries, failed jobs, open gaps, and continuity health.",
+        "tags": [
+          "operations"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "analytics:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/analytics/business": {
+      "get": {
+        "operationId": "get_business_analytics",
+        "summary": "Get Business Analytics",
+        "description": "Fetch aggregated business, appointment, pipeline, and conversation KPIs.",
+        "tags": [
+          "analytics"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "analytics:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/integrations": {
+      "get": {
+        "operationId": "list_supported_integrations",
+        "summary": "List Supported Integrations",
+        "description": "Return honest integration catalog distinguishing live channels, Meta review gates, and Tier 2 apps.",
+        "tags": [
+          "developer"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "integrations:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/widget/config": {
+      "get": {
+        "operationId": "get_widget_configuration",
+        "summary": "Get Widget Configuration",
+        "description": "Fetch public embed configuration (zero private credentials) for integrating StarX Flow Web Chat Widget.",
+        "tags": [
+          "developer"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "developer:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/widget/validate": {
+      "post": {
+        "operationId": "validate_widget_installation",
+        "summary": "Validate Widget Installation",
+        "description": "Check whether a customer website origin is permitted by workspace allowedWidgetOrigins policy.",
+        "tags": [
+          "developer"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "developer:read"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "websiteOrigin": {
+                    "type": "string",
+                    "maxLength": 256,
+                    "format": "uri"
+                  }
+                },
+                "required": [
+                  "websiteOrigin"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    },
+    "/api/developer/v1/approvals": {
+      "get": {
+        "operationId": "list_pending_approvals",
+        "summary": "List Pending Approvals",
+        "description": "List pending approval requests requiring trusted human confirmation inside StarX Flow.",
+        "tags": [
+          "governance"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "workspace:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured Connect success envelope"
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked Bearer credential"
+          },
+          "403": {
+            "description": "Insufficient scope, role, or workspace entitlement"
+          },
+          "429": {
+            "description": "DB-backed rate limit exceeded"
+          },
+          "503": {
+            "description": "Connect Developer REST API disabled"
+          }
+        }
+      }
+    }
+  }
+}

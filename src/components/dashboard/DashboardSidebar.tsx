@@ -21,6 +21,7 @@ import {
   Cpu,
   ShieldCheck,
   Sparkles,
+  Plug,
 } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
 import { useDashboardStore, type DashboardSection } from "../../store/dashboardStore";
@@ -103,6 +104,7 @@ export function DashboardSidebar() {
         { id: "voice", label: "Voice AI", icon: Phone, group: "intelligence" },
         { id: "os", label: "Business OS", icon: Cpu, group: "intelligence" },
         { id: "autopilot" as DashboardSection, label: "Autopilot", icon: Sparkles, badge: "L1-5", group: "intelligence" },
+        { id: "workforce_v1" as DashboardSection, label: "Workforce V1", icon: Bot, badge: "Out", group: "intelligence" },
       ],
     },
     {
@@ -201,6 +203,7 @@ export function DashboardSidebar() {
           badge: connectedChannelsCount > 0 ? connectedChannelsCount : undefined,
           group: "admin",
         },
+        { id: "connect_v1" as DashboardSection, label: "StarX Connect", icon: Plug, badge: "In", group: "admin" },
         { id: "team", label: "Team", icon: Contact, group: "admin" },
         { id: "settings", label: "Settings", icon: Settings, group: "admin" },
         ...(salesOpsEnabled
@@ -251,6 +254,14 @@ export function DashboardSidebar() {
       onSelectSection={(section) => {
         if ((section as string) === "autopilot") {
           router.push("/dashboard/autopilot");
+          return;
+        }
+        if ((section as string) === "workforce_v1") {
+          router.push("/dashboard/workforce");
+          return;
+        }
+        if ((section as string) === "connect_v1") {
+          router.push("/dashboard/connect");
           return;
         }
         setActiveSection(section);

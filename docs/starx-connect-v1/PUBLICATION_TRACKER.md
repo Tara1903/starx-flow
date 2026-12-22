@@ -1,15 +1,15 @@
-# StarX Connect V1 — Publication Tracker (12-Stage Ledger)
+# StarX Connect V1 — Publication & Distribution Tracker (`M26`)
 
-**Updated:** 2026-12-22 (Planning Baseline — zero public submissions executed!)
+> **Policy:** Zero public submissions executed prior to explicit M26/M27 founder authorization. `₹0` additional expenditure strictly enforced.
 
-| Channel | Current Stage (1–12) | Package Path | Cost | Blocker / Next Action |
-|---|---|---|---|---|
-| OpenAI Universal Directory (ChatGPT) | `1 — Requirements verified` | `plugins/openai/` | `$0` | Build & validate after M14/M23; owner ID verification at M27 |
-| OpenAI Universal Directory (Codex) | `1 — Requirements verified` | `plugins/openai/` | `$0` | Shared bundle with ChatGPT + `.codex-plugin` fallback |
-| Google Antigravity Partner Catalog | `1 — Requirements verified` | `plugins/antigravity/` | `$0` | `agy plugin validate --strict` in M16; portal intake at M27 |
-| Anthropic Claude Directory | `1 — Requirements verified` | `plugins/claude/` | **Paid plan req.** | Validate locally in M17; **STOP before paid Claude upgrade (`₹0`)** |
-| Official MCP Registry | `1 — Requirements verified` | `server.json` | `$0` | GitHub OIDC / DNS verify + `mcp-publisher` at M27 |
-| VS Code / Copilot (`@mcp`) | `1 — Requirements verified` | `plugins/vscode/` | `$0` | Config snippet + Official MCP Registry listing |
-| Cursor | `1 — Requirements verified` | `plugins/cursor/` | `$0` | JSON snippet + directory submission at M27 |
-| Windsurf | `1 — Requirements verified` | `plugins/windsurf/` | `$0` | JSON snippet + directory submission at M27 |
-| npm (`@starx-flow/sdk`) | `1 — Requirements verified` | `packages/developer-sdk/` | `$0` | Build/pack locally in M11; owner approval before `npm publish` |
+| Platform / Channel | Artifact / Path | Local Validation | Cost | Current Stage | Blocker / Next Gate |
+|---|---|---|---|---|---|
+| Official MCP Registry (`io.github.tara1903/starx-flow`) | `server.json` | JSON valid (`2025-12-11` schema) | `₹0` | `package_validated` | Gated on M27 `/api/mcp` live activation + GitHub OIDC publish |
+| Google Antigravity Plugin | `plugins/antigravity/` (`assets/logo.png`) | `agy plugin validate --strict`: **PASS (`0` warnings)** | `₹0` | `package_validated` | Gated on M27 live test + partner intake |
+| Claude Code / Claude Plugin | `plugins/claude/` (`.claude-plugin/icon.png`) | `claude plugin validate`: **PASS (`0` warnings, `0` advice)** | Paid plan for Portal | `package_validated` (**Portal paused under `₹0`**) | CLI quick connect works post-M27; Directory Portal requires paid Claude plan |
+| OpenAI / ChatGPT Apps & Codex | `plugins/openai/` + `codex-config.toml` | JSON valid | `₹0` | `package_built` | Gated on M27 live OAuth + owner identity verification |
+| VS Code / GitHub Copilot | `plugins/vscode/mcp.json` | JSON valid (zero dedicated extension per `D-C04`) | `₹0` | `package_validated` | Ready for `.vscode/mcp.json` docs post-M27 |
+| Cursor | `plugins/cursor/mcp.json` | JSON valid | `₹0` | `package_validated` | Ready for live test post-M27 |
+| Windsurf | `plugins/windsurf/mcp_config.json` | JSON valid | `₹0` | `package_validated` | Ready for live test post-M27 |
+| Developer TypeScript SDK (`@starx-flow/sdk`) | `packages/developer-sdk/` | `tsc` exit `0`, uncertain-outcome non-retry tested | `₹0` | `package_validated` | npm publish deferred until M27 authorization |
+| OpenAPI + Tool Manifest | `contracts/connect-v1.openapi.yaml`, `contracts/connect-tools-manifest.v1.jsonl` | Generated (`51` real tools) | `₹0` | `implementation_complete` | Ready for developer portal & post-M27 docs |

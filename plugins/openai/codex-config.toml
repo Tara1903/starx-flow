@@ -1,0 +1,6 @@
+# Codex CLI / IDE remote MCP setup (Streamable HTTP + OAuth 2.1 PKCE)
+# CLI shortcut: codex mcp add starx-flow --url https://starx-flow.runs-on.dev/api/mcp
+
+[mcp_servers.starx-flow]
+url = "https://starx-flow.runs-on.dev/api/mcp"
+transport = "streamable-http"

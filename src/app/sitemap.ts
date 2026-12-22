@@ -105,6 +105,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
+  const connectRoutes = [
+    '/docs/connect',
+    '/support',
+  ].map((route) => ({
+    url: `${SEO_CONFIG.siteUrl}${route}`,
+    lastModified: currentDate,
+    changeFrequency: 'weekly' as const,
+    priority: 0.8,
+  }));
+
   return [
     ...baseRoutes,
     ...trustRoutes,
@@ -114,5 +124,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...comparisonRoutes,
     ...scenarioRoutes,
     ...articleRoutes,
+    ...connectRoutes,
   ];
 }

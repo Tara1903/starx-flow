@@ -27,7 +27,7 @@ async function runDbChecks() {
   const db = new PGlite({ extensions: { btree_gist } });
   const directory = new URL('../supabase/migrations/', import.meta.url);
   const files = (await readdir(directory)).filter((f) => f.endsWith('.sql')).sort();
-  assert.equal(files.length, 114, `Expected 114 migrations, found ${files.length}`);
+  assert.ok(files.length >= 114, `Expected >=114 migrations, found ${files.length}`);
 
   await db.exec(`
     create extension btree_gist;

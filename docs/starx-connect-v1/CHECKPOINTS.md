@@ -1,7 +1,8 @@
-# StarX Connect V1 — Checkpoints Log
+# StarX Connect V1 — Checkpoints
 
-| Date (IST) | Checkpoint | Branch | Commit / Ref | Summary |
-|---|---|---|---|---|
-| 2026-12-22 | **Phase 4 Baseline (LIVE)** | `origin/main` | `e1e2d909a007600ecbc2a50576f816026b3e1300` | `dpl_EjgpNCuxSV3E9mRJuojV2AJRuuuS`, GHA `50878975464`, hosted ledger `74` (`max_ver = 20261222040000`), `/api/mcp` HTTP `503`, `9.5/10`. |
-| 2026-12-22 | **Phase 5 Branch Created** | `feat/starx-connect-v1` | `e1e2d909a007600ecbc2a50576f816026b3e1300` | Clean branch directly from production `e1e2d90` (avoiding `bf357d8` Push Protection block). Owner dirty files untouched. |
-| 2026-12-22 | **M00–M02 Planning Complete** | `feat/starx-connect-v1` | *(uncommitted plan / awaiting approval)* | Completed repo audit (`R-01`–`R-15`), official MCP/platform research, architecture, 10 ADRs, 3 additive migrations, 58-tool catalog, 37 threats, 60 acceptance scenarios, all 23 planning docs + `execution-state.json`. **STOPPED before implementation.** |
+| Checkpoint | Branch | Commit / State | Notes |
+|---|---|---|---|
+| Baseline | `origin/main` | `e1e2d909a007600ecbc2a50576f816026b3e1300` | Phase 4 live production (`dpl_EjgpNCuxSV3E9mRJuojV2AJRuuuS`, ledger `74`, `/api/mcp` `503`). |
+| `M00–M02` Planning | `feat/starx-connect-v1` | `68c59eb` | `23` design/planning docs, read-only hosted DB audit, `0` npm vulns. |
+| `M03–M25` Implementation & Verification | `feat/starx-connect-v1` | *this commit* | `3` additive migrations (`117` local), `51` real tools, `19` scopes, stateless MCP SDK (`listChanged: false`), OAuth 2.1 AS, SDK, OpenAPI, `6` host packages (`agy` & `claude` `0`-warning pass), widget CORS fix, `16/16` unit, `7/7` PGlite DB, `40/40` security, `10/10` integrity, `28/28` SEO (`540` artifacts), `319`-route build, `22/22` Playwright UI, `19–26ms` warm p95. Honest pre-activation score: **`9.0/10` (`90.4%`)**. |
+| `M26` Gate | `feat/starx-connect-v1` | **STOPPED — awaiting founder approval** | Zero hosted mutations, zero `main` push, zero deploy, zero marketplace submissions, `₹0` spend. |

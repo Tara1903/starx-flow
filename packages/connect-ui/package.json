@@ -1,0 +1,6 @@
+{
+  "name": "@starx-flow/connect-ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sandboxed MCP Apps UI templates (io.modelcontextprotocol/ui) for StarX Connect V1."
+}

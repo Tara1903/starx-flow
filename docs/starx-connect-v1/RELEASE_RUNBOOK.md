@@ -1,27 +1,29 @@
 # StarX Connect V1 — Release & Recovery Runbook (M26–M27)
 
-> **Status:** Runbook draft from M02 planning. **Do NOT execute hosted steps until explicit M26 founder authorization.**
+> **Status:** **M26 Ready for Founder Review.** Do NOT execute hosted steps until explicit founder authorization.
 
-## 1. M26 Pre-Release Gate (Stop Before Mutation)
-1. Verify release candidate SHA descends directly from current `origin/main` (`e1e2d909a007600ecbc2a50576f816026b3e1300`) with ZERO Push Protection literals.
-2. Verify exact SHA-256 hashes of all 3 additive migrations (`20261223010000`, `20261223020000`, `20261223030000`).
-3. Verify hosted Supabase ledger (`74` → `77`), RLS enabled on all new tables, `0` `anon`/`authenticated` table/column/RPC grants.
-4. Verify required Vercel production env vars exist (names only, never printed):
-   - `CONNECT_OAUTH_SIGNING_SECRET` (new dedicated `>= 32`-byte CSPRNG secret — NEVER reuse `SUPABASE_SERVICE_ROLE_KEY`!)
-   - `WEB_CHAT_SESSION_SECRET` (dedicated secret for widget guest token hardening!)
-   - `CONNECT_ENABLED`, `CONNECT_MCP_ENABLED`, `CONNECT_DEV_API_ENABLED` (default `false` until smoke passes!).
-5. Confirm full CI + Playwright + 60-scenario matrix + honest weighted score (`target 9.7/10`, `₹0` spend).
+## 1. M26 Pre-Release Gate (Verified Locally)
+1. Release candidate on `feat/starx-connect-v1` descends cleanly from `origin/main` (`e1e2d909a007600ecbc2a50576f816026b3e1300`) with zero secret-scan hits.
+2. Exact SHA-256 hashes of the 3 additive migrations:
+   - `20261223010000_connect_v1_oauth_and_clients.sql`: `8B8ECCB9B3C122502BCAA5582323A337978B8DDD6DA3B30725800E45F78B9C4B`
+   - `20261223020000_connect_v1_onboarding_and_trials.sql`: `C80C18B91D9DDA3554FA110D0AD36BA68A9AA73C23B899307630D12642395517`
+   - `20261223030000_connect_v1_usage_analytics_and_pubs.sql`: `9BD9DF1564920A0BB6E173C53FE20E272DEE44AED7B955CDDD7666FA5FAD17AD`
+3. Hosted Supabase ledger (read-only baseline): `74` → `77` after approval. All `11` new `connect_*` tables have RLS enabled and `0` `anon`/`authenticated` grants.
+4. Required Vercel production env vars (names only — never printed):
+   - `CONNECT_OAUTH_SIGNING_SECRET` (new dedicated `>= 32`-byte CSPRNG secret — NEVER reuse `SUPABASE_SERVICE_ROLE_KEY`)
+   - `WEB_CHAT_SESSION_SECRET` (dedicated CSPRNG secret for widget guest token hardening; coordinate rotation window so existing anonymous guest cookies aren't silently broken)
+   - `CONNECT_ENABLED=false`, `CONNECT_MCP_ENABLED=false`, `CONNECT_DEV_API_ENABLED=false` (default disabled until smoke passes)
 
-## 2. M27 Controlled Release Sequence (After Approval)
-1. Create local rollback branch pointing to current `origin/main`.
-2. Apply approved 3 migrations transactionally (`BEGIN; <file>; INSERT INTO supabase_migrations.schema_migrations (version, name); COMMIT;`) — NO blanket `supabase db push`.
-3. Verify hosted PG `17.6` schema, RLS, grants, and rolled-back RPC smoke (`consume_connect_auth_code`, `rotate_connect_refresh_token`, `admit_connect_rate_limit`).
-4. Push clean commit to `main`; wait for automated GitHub Actions `Vercel Production Release` (zero manual Vercel promotion).
-5. Verify `/api/health` (`200`), existing business routes (`200`), and `/api/mcp` still `503` while flag is off.
-6. Flip `connect.global_enabled = true` + env flags strictly after pre-activation checks pass.
-7. Execute hosted smoke: PRM/AS metadata, OAuth PKCE flow on isolated synthetic org `f51a70d3-b88d-43e5-a816-ca96e7f2fdb1` (never touching customer orgs!), real tool execution, tenant isolation, revocation, clean restore.
-8. Execute only explicitly approved free directory submissions (OpenAI after owner ID verify, Official MCP Registry via GitHub OIDC, Antigravity partner intake).
+## 2. M27 Controlled Release Sequence (After Explicit Founder Approval)
+1. Create local rollback ref pointing to `origin/main` (`e1e2d909a007600ecbc2a50576f816026b3e1300`).
+2. Apply only the 3 approved migrations transactionally (`BEGIN; <file>; INSERT INTO supabase_migrations.schema_migrations (version, name); COMMIT;`) — NO blanket `supabase db push`.
+3. Verify hosted PG `17.6` schema, RLS (`11/11`), grants (`0`), default `false` flags, and rolled-back RPC smoke.
+4. Merge/push clean branch commit to `main`; wait for automated GitHub Actions `Vercel Production Release` (zero manual Vercel promotion).
+5. Confirm `/api/health` (`200`), existing business routes (`200`), and `/api/mcp` still `503` while flags remain `false`.
+6. Enable `CONNECT_ENABLED`, `CONNECT_MCP_ENABLED`, `CONNECT_DEV_API_ENABLED` and flip `connect.global_enabled = true`, `connect.mcp_enabled = true`, `connect.dev_api_enabled = true`.
+7. Execute hosted smoke on isolated synthetic org `f51a70d3-b88d-43e5-a816-ca96e7f2fdb1` (never customer orgs): PRM/AS metadata, OAuth PKCE flow, `initialize` → `tools/list` → `tools/call`, cross-tenant denial, immediate revocation, real-host interop (Codex / Antigravity / Claude Code / VS Code / Cursor / Windsurf), clean restore.
+8. Submit only approved `₹0` directories (Official MCP Registry via GitHub OIDC, Antigravity partner intake, OpenAI after owner verification). Keep Claude Directory Portal paused unless paid plan authorized.
 
 ## 3. Emergency Disable & Rollback
-- **Instant Kill Switch (`< 5s`, zero redeploy):** Flip DB flag `connect.global_enabled = false` → `/api/mcp`, `/api/developer/v1/*`, `/api/connect/oauth/token` immediately fail closed (`503`) without affecting CRM, Inbox, Calendar, Autopilot, Workforce, or public site!
-- **App Rollback:** Redeploy prior `dpl_EjgpNCuxSV3E9mRJuojV2AJRuuuS` — additive migrations remain backward-compatible with Phase 4 code.
+- **Instant Kill Switch (`< 5s`, zero redeploy):** Flip `public.feature_flags` row `connect.global_enabled = false` → `/api/mcp`, `/api/developer/v1/*`, `/api/connect/oauth/*` immediately return `503` without affecting CRM, Inbox, Calendar, Autopilot, Workforce, or public site.
+- **App Rollback:** Redeploy `dpl_EjgpNCuxSV3E9mRJuojV2AJRuuuS`. All 3 migrations are purely additive and backward-compatible with Phase 4 code.

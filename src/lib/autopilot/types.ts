@@ -113,7 +113,7 @@ export type CapabilityAvailability =
 
 export interface TrustedExecutionContext {
   actorUserId: string;
-  actorType: 'human' | 'autopilot_role' | 'proactive_engine' | 'self_healing' | 'cron' | 'system';
+  actorType: 'human' | 'autopilot_role' | 'proactive_engine' | 'self_healing' | 'cron' | 'system' | 'external_oauth_client' | 'developer_api_key';
   domainScope: AutopilotScope;
   organizationId: string | null;
   workspaceId: string | null;
@@ -137,6 +137,10 @@ export interface TrustedExecutionContext {
   consentGranted?: boolean;
   triggerDepth?: number;
   simulationOnly?: boolean;
+  externalClientId?: string;
+  connectGrantId?: string;
+  connectApiKeyId?: string;
+  connectScopes?: string[];
 }
 
 export interface CapabilityExecutionResult<T = unknown> {

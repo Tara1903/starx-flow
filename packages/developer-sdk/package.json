@@ -1,0 +1,22 @@
+{
+  "name": "@starx-flow/sdk",
+  "version": "1.0.0",
+  "description": "Typed TypeScript/JavaScript SDK for StarX Flow Connect Developer API v1.",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md", "examples"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

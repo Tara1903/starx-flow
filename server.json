@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.tara1903/starx-flow",
+  "title": "StarX Flow Connect",
+  "description": "Connect AI assistants and coding agents to StarX Flow CRM, appointments, AI receptionist, workflows, and digital employees via OAuth 2.1 and Streamable HTTP.",
+  "version": "1.0.0",
+  "repository": {
+    "url": "https://github.com/Tara1903/starx-flow",
+    "source": "github"
+  },
+  "websiteUrl": "https://starx-flow.runs-on.dev/docs/connect",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://starx-flow.runs-on.dev/api/mcp"
+    }
+  ]
+}

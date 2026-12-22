@@ -1047,26 +1047,68 @@
   },
   "starxConnectV1Checkpoint": {
     "date": "2026-12-22",
-    "state": "PLANNING_ONLY_M00_M02_AWAITING_FOUNDER_APPROVAL",
+    "state": "M26_PRE_RELEASE_STOPPED_AWAITING_FOUNDER_AUTHORIZATION",
     "branch": "feat/starx-connect-v1",
+    "planningCheckpoint": "68c59eb",
     "baseProductionCommit": "e1e2d909a007600ecbc2a50576f816026b3e1300",
     "liveVercelDeployment": "dpl_EjgpNCuxSV3E9mRJuojV2AJRuuuS",
     "liveMcpHttpStatus": 503,
     "hostedMigrationsVerifiedReadOnly": 74,
     "hostedMaxVersion": "20261222040000",
-    "localMigrationsTotal": 114,
-    "plannedNewMigrations": 3,
-    "plannedExternalTools": 58,
-    "plannedAcceptanceScenarios": 60,
+    "localMigrationsTotal": 117,
+    "newAdditiveMigrations": [
+      {
+        "file": "20261223010000_connect_v1_oauth_and_clients.sql",
+        "sha256": "8B8ECCB9B3C122502BCAA5582323A337978B8DDD6DA3B30725800E45F78B9C4B"
+      },
+      {
+        "file": "20261223020000_connect_v1_onboarding_and_trials.sql",
+        "sha256": "C80C18B91D9DDA3554FA110D0AD36BA68A9AA73C23B899307630D12642395517"
+      },
+      {
+        "file": "20261223030000_connect_v1_usage_analytics_and_pubs.sql",
+        "sha256": "9BD9DF1564920A0BB6E173C53FE20E272DEE44AED7B955CDDD7666FA5FAD17AD"
+      }
+    ],
+    "newConnectTablesRlsVerified": 11,
+    "reconciledExternalTools": 51,
+    "externalScopes": 19,
+    "honestPreActivationScoreOutOfTen": 9.0,
+    "targetScoreOutOfTen": 9.7,
+    "connectUnitTests": "16/16 PASS",
+    "connectPgliteDbTests": "7/7 PASS (117/117 migrations replayed)",
+    "securityTests": "40/40 PASS",
+    "integrityTests": "10/10 PASS",
+    "seoTests": "28/28 PASS (540 built artifacts)",
+    "buildRoutesCompiled": 319,
+    "playwrightUiRenders": "22/22 PASS (0 overflow, 0 pageErrors)",
+    "pluginValidators": {
+      "antigravity": "PASS (0 warnings)",
+      "claude": "PASS (0 warnings, 0 advice)"
+    },
+    "warmLoopbackP95Ms": {
+      "wellKnownPrm": 22.24,
+      "wellKnownAs": 25.6,
+      "mcpDisabled503": 19.48,
+      "docsConnectSsr": 19.44
+    },
+    "requiredEnvVarsForM27": [
+      "CONNECT_OAUTH_SIGNING_SECRET",
+      "WEB_CHAT_SESSION_SECRET",
+      "CONNECT_ENABLED",
+      "CONNECT_MCP_ENABLED",
+      "CONNECT_DEV_API_ENABLED"
+    ],
     "npmAuditHighProdVulns": 0,
     "mcpSdkVersion": "@modelcontextprotocol/sdk@1.32.3",
     "additionalExpenditureINR": 0,
-    "implementationStarted": false,
+    "implementationStarted": true,
+    "implementationCompleteM03M25": true,
     "hostedMutationsExecuted": false,
+    "productionDeployed": false,
+    "marketplaceSubmissionsExecuted": false,
     "phase6Started": false,
     "phase7Started": false,
-    "repoHazardsFound": ["R-01", "R-02", "R-03", "R-04", "R-05", "R-06", "R-07", "R-08", "R-09", "R-10", "R-11", "R-12", "R-13", "R-14", "R-15"],
-    "founderDecisionsRequired": ["D-C01", "D-C02", "D-C03", "D-C04", "D-C05", "D-C06"],
     "docsDirectory": "docs/starx-connect-v1/",
     "docsCount": 23,
     "reports": {

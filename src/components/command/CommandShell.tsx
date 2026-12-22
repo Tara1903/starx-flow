@@ -288,6 +288,24 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
                 </span>
               )}
             </Link>
+            <Link
+              href="/command/connect"
+              title="StarX Connect Governance Center"
+              className={cn(
+                "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-colors",
+                pathname.startsWith("/command/connect")
+                  ? "bg-selected-surface text-selected font-medium border border-selected/25"
+                  : "text-ink-secondary hover:text-ink hover:bg-raised border border-transparent"
+              )}
+            >
+              <Plug className={cn("w-4 h-4 shrink-0", pathname.startsWith("/command/connect") ? "text-selected" : "text-ink-muted")} strokeWidth={1.65} />
+              {!collapsed && <span className="truncate flex-1">Connect</span>}
+              {!collapsed && (
+                <span className="text-[9px] font-[family-name:var(--font-sx-mono)] px-1.5 py-0.5 rounded bg-selected-surface text-selected">
+                  MCP
+                </span>
+              )}
+            </Link>
           </div>
 
           {/* Unified Founder Business Workspace Quick Links (reuses existing /dashboard — zero duplication) */}
@@ -374,6 +392,28 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
                 >
                   <Sparkles className="w-4 h-4 shrink-0" />
                   <span className="flex-1 truncate">Autopilot Control Center</span>
+                </Link>
+                <Link
+                  href="/command/workforce"
+                  onClick={() => setMobileOpen(false)}
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs",
+                    pathname.startsWith("/command/workforce") ? "bg-selected-surface text-selected font-medium" : "text-ink-secondary hover:bg-raised"
+                  )}
+                >
+                  <Bot className="w-4 h-4 shrink-0" />
+                  <span className="flex-1 truncate">Workforce Control Center</span>
+                </Link>
+                <Link
+                  href="/command/connect"
+                  onClick={() => setMobileOpen(false)}
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs",
+                    pathname.startsWith("/command/connect") ? "bg-selected-surface text-selected font-medium" : "text-ink-secondary hover:bg-raised"
+                  )}
+                >
+                  <Plug className="w-4 h-4 shrink-0" />
+                  <span className="flex-1 truncate">Connect Governance Center</span>
                 </Link>
               </nav>
             </aside>

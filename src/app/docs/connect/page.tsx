@@ -1,0 +1,130 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { CONNECT_SCOPES } from '@/lib/connect/contracts';
+import { CONNECT_TOOLS } from '@/lib/connect/toolCatalog';
+
+export const metadata: Metadata = {
+  title: 'StarX Connect Developer Documentation — MCP, OAuth 2.1, REST API & SDK',
+  description:
+    'Connect ChatGPT, Codex, Google Antigravity, Claude Code, VS Code, Cursor, Windsurf, and custom apps to StarX Flow via Streamable HTTP MCP, OAuth 2.1 PKCE, Developer REST API v1, and @starx-flow/sdk.',
+};
+
+const QUICKSTART_CONFIGS = [
+  { name: 'Codex CLI', code: 'codex mcp add starx-flow --url https://starx-flow.runs-on.dev/api/mcp' },
+  { name: 'Google Antigravity (.agents/mcp_config.json)', code: '{\n  "mcpServers": {\n    "starx-flow": { "serverUrl": "https://starx-flow.runs-on.dev/api/mcp" }\n  }\n}' },
+  { name: 'Claude Code', code: 'claude mcp add --transport http starx-flow https://starx-flow.runs-on.dev/api/mcp' },
+  { name: 'VS Code (.vscode/mcp.json)', code: '{\n  "servers": {\n    "starx-flow": {\n      "type": "http",\n      "url": "https://starx-flow.runs-on.dev/api/mcp",\n      "oauth": { "callbackPort": 8790 }\n    }\n  }\n}' },
+  { name: 'Cursor (.cursor/mcp.json)', code: '{\n  "mcpServers": {\n    "starx-flow": { "url": "https://starx-flow.runs-on.dev/api/mcp" }\n  }\n}' },
+  { name: 'Windsurf (mcp_config.json)', code: '{\n  "mcpServers": {\n    "starx-flow": { "serverUrl": "https://starx-flow.runs-on.dev/api/mcp" }\n  }\n}' },
+];
+
+export default function ConnectDocsPage() {
+  return (
+    <main className="min-h-screen bg-zinc-50 px-4 py-12 text-zinc-900 sm:px-6 lg:px-8 dark:bg-zinc-950 dark:text-zinc-100">
+      <div className="mx-auto max-w-5xl space-y-12">
+        <header className="space-y-3 border-b border-zinc-200 pb-8 dark:border-zinc-800">
+          <p className="text-xs font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+            StarX Connect V1 · Developer Documentation
+          </p>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+            Connect AI assistants and apps to StarX Flow
+          </h1>
+          <p className="max-w-3xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+            Remote stateless Streamable HTTP MCP server (<code className="font-mono">https://starx-flow.runs-on.dev/api/mcp</code>), OAuth 2.1 with mandatory PKCE <code className="font-mono">S256</code>, RFC 9728 / RFC 8414 discovery, CIMD, versioned REST API (<code className="font-mono">/api/developer/v1/</code>), and <code className="font-mono">@starx-flow/sdk</code>.
+          </p>
+          <div className="flex flex-wrap gap-3 pt-2 text-xs">
+            <Link href="/dashboard/connect" className="rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700">
+              Manage Connected Apps
+            </Link>
+            <Link href="/support" className="rounded-lg border border-zinc-300 px-4 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900">
+              Support
+            </Link>
+            <Link href="/privacy" className="rounded-lg border border-zinc-300 px-4 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900">
+              Privacy &amp; Data Sharing
+            </Link>
+          </div>
+        </header>
+
+        <section className="rounded-xl border border-amber-300 bg-amber-50/70 p-4 text-xs text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+          <strong>Availability notice:</strong> Public <code className="font-mono">/api/mcp</code> stays disabled (HTTP <code className="font-mono">503</code>) until founder activation at Phase 5 release. WhatsApp, Instagram, and Messenger remain behind Meta App Review; unconfigured Tier 2 OAuth integrations return honest <code className="font-mono">requires_provider_app_setup</code> status.
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-xl font-semibold">Quick Start by Host</h2>
+          <div className="grid gap-4 md:grid-cols-2">
+            {QUICKSTART_CONFIGS.map((item) => (
+              <div key={item.name} className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                <h3 className="text-sm font-semibold">{item.name}</h3>
+                <pre className="mt-2 overflow-x-auto rounded-lg bg-zinc-100 p-3 font-mono text-xs dark:bg-zinc-950">{item.code}</pre>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-xl font-semibold">OAuth 2.1 Discovery &amp; Security</h2>
+          <ul className="list-disc space-y-1.5 pl-5 text-sm text-zinc-700 dark:text-zinc-300">
+            <li>Protected Resource Metadata: <code className="font-mono">/.well-known/oauth-protected-resource</code> (RFC 9728)</li>
+            <li>Authorization Server Metadata: <code className="font-mono">/.well-known/oauth-authorization-server</code> (RFC 8414)</li>
+            <li>Short-lived 15-minute access tokens + rotating 30-day refresh tokens with automatic reuse-family revocation</li>
+            <li>Mandatory PKCE <code className="font-mono">S256</code>, RFC 8707 <code className="font-mono">resource</code> audience binding, exact redirect URI matching (zero wildcards)</li>
+            <li>Trusted consent screen at <code className="font-mono">/oauth/consent</code> with explicit workspace selection and granular scope opt-in</li>
+          </ul>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-xl font-semibold">Next.js Website Chat Widget Embed</h2>
+          <pre className="overflow-x-auto rounded-xl border border-zinc-200 bg-white p-4 font-mono text-xs dark:border-zinc-800 dark:bg-zinc-900">{`import Script from 'next/script';
+
+<Script
+  src="https://starx-flow.runs-on.dev/widget.js"
+  data-org-id="YOUR_WORKSPACE_UUID"
+  strategy="lazyOnload"
+/>`}</pre>
+          <p className="text-xs text-zinc-500">
+            Never embed workspace API keys or OAuth tokens in client-side browser code. Restrict allowed domains under Settings → Widget Origins and validate with <code className="font-mono">validate_widget_installation</code>.
+          </p>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-xl font-semibold">External Scopes ({CONNECT_SCOPES.length})</h2>
+          <div className="flex flex-wrap gap-2">
+            {CONNECT_SCOPES.map((sc) => (
+              <span key={sc} className="rounded-md border border-zinc-200 bg-white px-2.5 py-1 font-mono text-xs dark:border-zinc-800 dark:bg-zinc-900">
+                {sc}
+              </span>
+            ))}
+          </div>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-xl font-semibold">Canonical Tool Catalog ({CONNECT_TOOLS.length} Tools)</h2>
+          <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
+                <tr>
+                  <th className="p-3">Tool ID</th>
+                  <th className="p-3">Group</th>
+                  <th className="p-3">Scope</th>
+                  <th className="p-3">Risk</th>
+                  <th className="p-3">Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                {CONNECT_TOOLS.map((t) => (
+                  <tr key={t.id} className="border-b border-zinc-100 dark:border-zinc-800/50">
+                    <td className="p-3 font-mono font-medium">{t.id}</td>
+                    <td className="p-3">{t.group}</td>
+                    <td className="p-3 font-mono">{t.scope}</td>
+                    <td className="p-3">{t.riskClass}</td>
+                    <td className="p-3 text-zinc-600 dark:text-zinc-400">{t.description}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}

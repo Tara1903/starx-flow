@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "starx-flow": {
+      "transport": "streamable-http",
+      "url": "https://starx-flow.runs-on.dev/api/mcp"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "starx-flow-connect",
+  "version": "1.0.0",
+  "description": "Connect Claude Code and Claude to StarX Flow via remote Streamable HTTP MCP and OAuth 2.1 PKCE.",
+  "author": {
+    "name": "StarX Flow",
+    "url": "https://starx-flow.runs-on.dev"
+  },
+  "homepage": "https://starx-flow.runs-on.dev/docs/connect",
+  "privacyPolicyUrl": "https://starx-flow.runs-on.dev/privacy",
+  "icon": ".claude-plugin/icon.png",
+  "repository": "https://github.com/Tara1903/starx-flow",
+  "license": "MIT"
+}

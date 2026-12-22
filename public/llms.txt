@@ -79,6 +79,15 @@ New workspaces receive a **7-day free trial** with fixed, non-renewable evaluati
 - StarX Flow vs Make: https://starx-flow.runs-on.dev/compare/starx-flow-vs-make
 - StarX Flow vs Langflow: https://starx-flow.runs-on.dev/compare/starx-flow-vs-langflow
 
+## Developer & AI Assistant Connectivity (StarX Connect V1)
+
+- Developer Docs: https://starx-flow.runs-on.dev/docs/connect
+- Support: https://starx-flow.runs-on.dev/support
+- Remote MCP Endpoint (activates upon Phase 5 release authorization): https://starx-flow.runs-on.dev/api/mcp
+- OAuth Protected Resource Metadata: https://starx-flow.runs-on.dev/.well-known/oauth-protected-resource
+- OAuth Authorization Server Metadata: https://starx-flow.runs-on.dev/.well-known/oauth-authorization-server
+- Supported Protocols: Streamable HTTP MCP (stateless), OAuth 2.1 + PKCE S256, CIMD, REST API v1 (`/api/developer/v1/`), `@starx-flow/sdk`
+
 ## Product, Trust & Architecture
 
 - Homepage: https://starx-flow.runs-on.dev/

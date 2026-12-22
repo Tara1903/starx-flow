@@ -6,82 +6,29 @@ import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { isValidUuid, lookupExistingOrganizationId } from '@/lib/crm/organizationHelper';
 import { createOrResumeGuestSession } from '@/lib/chat/guestSession';
+import { getTrustedClientIp, hashClientIp } from '@/lib/connect/contracts';
+import { buildWidgetCorsHeaders, isWidgetOriginPermitted } from '@/lib/chat/widgetCors';
+import { admitConnectRateLimit } from '@/lib/connect/rateLimit';
 import { isPlatformAllowed } from '@/lib/entitlements/entitlementEngine';
 import { loadOrganizationEntitlements } from '@/lib/entitlements/enforceEntitlement';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-chat-guest-token',
-};
-
-export async function OPTIONS() {
+export async function OPTIONS(request: Request) {
+  const reqOrigin = request.headers.get('origin');
+  const headers = buildWidgetCorsHeaders(reqOrigin, null);
   return new NextResponse('ok', {
     status: 200,
-    headers: corsHeaders,
+    headers,
   });
 }
 
-// Sliding window in-memory rate limiter for abuse protection (Requirement 3.D)
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
 const MAX_REQUESTS_PER_MINUTE = 30;
-const MAX_RATE_LIMIT_ENTRIES = 5000;
 const MAX_MESSAGE_LENGTH = 4000;
 
-function checkRateLimit(key: string): boolean {
-  const now = Date.now();
-  if (rateLimitMap.size > MAX_RATE_LIMIT_ENTRIES) {
-    rateLimitMap.clear();
-  }
-  const entry = rateLimitMap.get(key);
-
-  if (!entry || entry.resetAt < now) {
-    rateLimitMap.set(key, { count: 1, resetAt: now + 60000 });
-    return true;
-  }
-
-  if (entry.count >= MAX_REQUESTS_PER_MINUTE) {
-    return false;
-  }
-
-  entry.count += 1;
-  return true;
-}
-
-function isWidgetOriginPermitted(reqOrigin: string, allowedOrigins: string[]): boolean {
-  if (!reqOrigin) return true;
-  let reqHost = '';
-  let reqOriginCanonical = '';
-  try {
-    const parsed = new URL(reqOrigin);
-    reqHost = parsed.hostname.toLowerCase();
-    reqOriginCanonical = parsed.origin.toLowerCase();
-  } catch {
-    return false;
-  }
-
-  for (const rawAllow of allowedOrigins) {
-    const allow = String(rawAllow || '').trim().toLowerCase();
-    if (!allow) continue;
-    if (allow.includes('://')) {
-      try {
-        const parsedAllow = new URL(allow);
-        const allowHost = parsedAllow.hostname.toLowerCase();
-        if (reqOriginCanonical === parsedAllow.origin.toLowerCase() || reqHost === allowHost || reqHost.endsWith(`.${allowHost}`)) {
-          return true;
-        }
-      } catch {
-        continue;
-      }
-    } else if (reqHost === allow || reqHost.endsWith(`.${allow}`)) {
-      return true;
-    }
-  }
-  return false;
-}
-
 export async function GET(request: Request) {
-  const headers = { ...corsHeaders, 'Cache-Control': 'private, no-store' };
+  let headers: Record<string, string> = {
+    ...buildWidgetCorsHeaders(request.headers.get('origin'), null),
+    'Cache-Control': 'private, no-store',
+  };
   try {
     const { searchParams } = new URL(request.url);
     const target = searchParams.get('organizationId');
@@ -90,8 +37,9 @@ export async function GET(request: Request) {
     if (!isSupabaseAdminConfigured || !isValidUuid(target) || !token) {
       return NextResponse.json({ error: 'Chat session unavailable.' }, { status: 404, headers });
     }
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'anonymous';
-    if (!checkRateLimit(`chat-reads:${ip}`)) {
+    const ipHash = hashClientIp(request);
+    const readRl = await admitConnectRateLimit(`widget:read:${ipHash}`, MAX_REQUESTS_PER_MINUTE, 60);
+    if (!readRl.allowed) {
       return NextResponse.json({ error: 'Please wait before checking for replies.' }, { status: 429, headers });
     }
     const workspaceId = (await lookupExistingOrganizationId(target, target)) || target;
@@ -108,8 +56,13 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Chat session unavailable.' }, { status: 404, headers });
     }
     const allowedOrigins = organization.settings?.allowedWidgetOrigins;
+    const reqOriginHeader = request.headers.get('origin') || request.headers.get('referer') || '';
+    headers = {
+      ...buildWidgetCorsHeaders(request.headers.get('origin'), Array.isArray(allowedOrigins) ? allowedOrigins : null),
+      'Cache-Control': 'private, no-store',
+    };
     if (Array.isArray(allowedOrigins) && allowedOrigins.length &&
-        !isWidgetOriginPermitted(request.headers.get('origin') || request.headers.get('referer') || '', allowedOrigins)) {
+        !isWidgetOriginPermitted(reqOriginHeader, allowedOrigins)) {
       return NextResponse.json({ error: 'Widget origin not authorized for this workspace.' }, { status: 403, headers });
     }
     const { data: conversation, error: conversationError } = await supabaseAdmin.from('conversations')
@@ -135,47 +88,46 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  let activeCors = buildWidgetCorsHeaders(request.headers.get('origin'), null);
   try {
     if (process.env.NODE_ENV === 'production' && !isSupabaseAdminConfigured) {
-      return NextResponse.json({ error: 'Workspace chat is temporarily unavailable.' }, { status: 503, headers: corsHeaders });
+      return NextResponse.json({ error: 'Workspace chat is temporarily unavailable.' }, { status: 503, headers: activeCors });
     }
-    const clientIp =
-      request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
-      request.headers.get('x-real-ip') ||
-      'anonymous';
+    const clientIp = getTrustedClientIp(request);
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
-      return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400, headers: activeCors });
     }
     const { message, organizationId, businessId } = body;
     const targetOrg = organizationId || businessId || 'default-org';
 
-    // 1. Abuse Protection & Rate Limiting
-    const rateLimitKey = clientIp;
-    if (!checkRateLimit(rateLimitKey)) {
+    // 1. Serverless-safe DB-backed Rate Limiting (resists forged leftmost XFF headers!)
+    const postRl = await admitConnectRateLimit(`widget:post:${hashClientIp(request)}`, MAX_REQUESTS_PER_MINUTE, 60);
+    if (!postRl.allowed) {
       return NextResponse.json(
         { error: 'Too many requests. Please wait a moment before sending another message.' },
-        { status: 429, headers: corsHeaders }
+        { status: 429, headers: activeCors }
       );
     }
+    void clientIp;
 
     if (!message || typeof message !== 'string' || !message.trim()) {
       return NextResponse.json(
         { error: 'Message text is required' },
-        { status: 400, headers: corsHeaders }
+        { status: 400, headers: activeCors }
       );
     }
 
     if (message.length > MAX_MESSAGE_LENGTH) {
       return NextResponse.json(
         { error: `Message exceeds maximum length of ${MAX_MESSAGE_LENGTH} characters` },
-        { status: 400, headers: corsHeaders }
+        { status: 400, headers: activeCors }
       );
     }
 
     // 2. Per-Workspace Origin Allowlist & Monthly Quota Check (when configured)
     if (typeof targetOrg !== 'string' || (isSupabaseAdminConfigured && !isValidUuid(targetOrg))) {
-      return NextResponse.json({ error: 'Workspace unavailable' }, { status: 404, headers: corsHeaders });
+      return NextResponse.json({ error: 'Workspace unavailable' }, { status: 404, headers: activeCors });
     }
     let workspaceId = targetOrg;
     let workspaceOwnerId = targetOrg;
@@ -189,37 +141,38 @@ export async function POST(request: Request) {
       ]);
 
       if (organizationError || ownerError || !orgRow || !isValidUuid(owner?.user_id)) {
-        return NextResponse.json({ error: 'Workspace unavailable' }, { status: 404, headers: corsHeaders });
+        return NextResponse.json({ error: 'Workspace unavailable' }, { status: 404, headers: activeCors });
       }
 
       workspaceId = resolvedOrg;
       workspaceOwnerId = owner.user_id;
       workspacePlan = orgRow.plan ?? null;
+      const allowedOrigins = (orgRow as any)?.settings?.allowedWidgetOrigins;
+      const reqOriginHdr = request.headers.get('origin');
+      activeCors = buildWidgetCorsHeaders(reqOriginHdr, Array.isArray(allowedOrigins) ? allowedOrigins : null);
+      if (Array.isArray(allowedOrigins) && allowedOrigins.length > 0) {
+        const reqOrigin = reqOriginHdr || request.headers.get('referer') || '';
+        const permitted = isWidgetOriginPermitted(reqOrigin, allowedOrigins);
+        if (!permitted) {
+          return NextResponse.json(
+            { error: 'Widget origin not authorized for this workspace.' },
+            { status: 403, headers: activeCors }
+          );
+        }
+      }
       const entitlements = await loadOrganizationEntitlements(workspaceId);
       if (entitlements.isReadOnly) {
         return NextResponse.json(
           { error: 'Workspace subscription or trial has expired.', code: 'SUBSCRIPTION_READ_ONLY' },
-          { status: 402, headers: corsHeaders },
+          { status: 402, headers: activeCors },
         );
       }
       if (!isPlatformAllowed(entitlements, 'web_chat')) {
         return NextResponse.json(
           { error: 'Web Chat is not included in the active Single Platform plan for this workspace.', code: 'PLATFORM_NOT_INCLUDED' },
-          { status: 403, headers: corsHeaders },
+          { status: 403, headers: activeCors },
         );
       }
-      const allowedOrigins = (orgRow as any)?.settings?.allowedWidgetOrigins;
-      if (Array.isArray(allowedOrigins) && allowedOrigins.length > 0) {
-        const reqOrigin = request.headers.get('origin') || request.headers.get('referer') || '';
-        const permitted = isWidgetOriginPermitted(reqOrigin, allowedOrigins);
-        if (!permitted) {
-          return NextResponse.json(
-            { error: 'Widget origin not authorized for this workspace.' },
-            { status: 403, headers: corsHeaders }
-          );
-        }
-      }
-
     }
 
     const adapter = IngestionGateway.getAdapter('web');
@@ -238,7 +191,7 @@ export async function POST(request: Request) {
     if (!canonicalEvent) {
       return NextResponse.json(
         { error: 'Failed to normalize message payload' },
-        { status: 400, headers: corsHeaders }
+        { status: 400, headers: activeCors }
       );
     }
 
@@ -258,12 +211,12 @@ export async function POST(request: Request) {
         p_monthly_limit: getPlanById(workspacePlan).limits.web_chat_messages,
       });
       if (error || (data !== 'admitted' && data !== 'limit_reached')) {
-        return NextResponse.json({ error: 'Workspace usage is temporarily unavailable.' }, { status: 503, headers: corsHeaders });
+        return NextResponse.json({ error: 'Workspace usage is temporarily unavailable.' }, { status: 503, headers: activeCors });
       }
       if (data === 'limit_reached') {
         return NextResponse.json(
           { error: 'Workspace monthly web chat allowance reached. Please contact support or upgrade.' },
-          { status: 429, headers: corsHeaders },
+          { status: 429, headers: activeCors },
         );
       }
     }
@@ -273,7 +226,7 @@ export async function POST(request: Request) {
     if (!result.success) {
       return NextResponse.json(
         { error: result.error || 'Internal server error' },
-        { status: 500, headers: corsHeaders }
+        { status: 500, headers: activeCors }
       );
     }
 
@@ -299,14 +252,14 @@ export async function POST(request: Request) {
       },
       {
         status: 200,
-        headers: corsHeaders,
+        headers: activeCors,
       }
     );
   } catch (err: unknown) {
     console.error('[API /api/chat error]:', err);
     return NextResponse.json(
       { error: sanitizeClientError(err, 'Internal server error') },
-      { status: 500, headers: corsHeaders }
+      { status: 500, headers: activeCors }
     );
   }
 }

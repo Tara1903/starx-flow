@@ -1,0 +1,361 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import {
+  Plug,
+  KeyRound,
+  ShieldCheck,
+  Copy,
+  Check,
+  Trash2,
+  RefreshCw,
+  ArrowLeft,
+  ExternalLink,
+  AlertTriangle,
+  Bot,
+} from 'lucide-react';
+
+interface GrantItem {
+  id: string;
+  client_id: string;
+  approved_scopes: string[];
+  revoked_at: string | null;
+  last_used_at: string | null;
+  created_at: string;
+}
+
+interface ApiKeyItem {
+  id: string;
+  name: string;
+  key_prefix: string;
+  scopes: string[];
+  status: string;
+  expires_at: string | null;
+  last_used_at: string | null;
+  created_at: string;
+}
+
+const PLATFORMS = [
+  { id: 'chatgpt', name: 'ChatGPT', status: 'Ready for M27', snippet: 'Remote MCP URL: https://starx-flow.runs-on.dev/api/mcp (OAuth 2.1 PKCE)' },
+  { id: 'codex', name: 'OpenAI Codex', status: 'Ready for M27', snippet: 'codex mcp add starx-flow --url https://starx-flow.runs-on.dev/api/mcp' },
+  { id: 'antigravity', name: 'Google Antigravity', status: 'Ready for M27', snippet: '{ "mcpServers": { "starx-flow": { "serverUrl": "https://starx-flow.runs-on.dev/api/mcp" } } }' },
+  { id: 'claude_code', name: 'Claude Code', status: 'Package Validated', snippet: 'claude mcp add --transport http starx-flow https://starx-flow.runs-on.dev/api/mcp' },
+  { id: 'vscode', name: 'VS Code / Copilot', status: 'Ready for M27', snippet: '{ "servers": { "starx-flow": { "type": "http", "url": "https://starx-flow.runs-on.dev/api/mcp" } } }' },
+  { id: 'cursor', name: 'Cursor', status: 'Ready for M27', snippet: '{ "mcpServers": { "starx-flow": { "url": "https://starx-flow.runs-on.dev/api/mcp" } } }' },
+  { id: 'windsurf', name: 'Windsurf', status: 'Ready for M27', snippet: '{ "mcpServers": { "starx-flow": { "serverUrl": "https://starx-flow.runs-on.dev/api/mcp" } } }' },
+];
+
+export default function CustomerConnectPage() {
+  const [tab, setTab] = useState<'overview' | 'platforms' | 'grants' | 'keys'>('overview');
+  const [grants, setGrants] = useState<GrantItem[]>([]);
+  const [keys, setKeys] = useState<ApiKeyItem[]>([]);
+  const [keyLimit, setKeyLimit] = useState(1);
+  const [planId, setPlanId] = useState('trial');
+  const [availableScopes, setAvailableScopes] = useState<string[]>([]);
+  const [authState, setAuthState] = useState<'loading' | 'ok' | 'unauth'>('loading');
+  const [copiedId, setCopiedId] = useState('');
+  const [newKeyName, setNewKeyName] = useState('');
+  const [newKeyScopes, setNewKeyScopes] = useState<string[]>(['workspace:read', 'crm:read']);
+  const [revealedKey, setRevealedKey] = useState('');
+  const [notice, setNotice] = useState('');
+
+  async function loadAll() {
+    setAuthState('loading');
+    const [gRes, kRes] = await Promise.all([
+      fetch('/api/connect/grants', { cache: 'no-store' }),
+      fetch('/api/connect/keys', { cache: 'no-store' }),
+    ]);
+    if (gRes.status === 401 || kRes.status === 401) {
+      setAuthState('unauth');
+      return;
+    }
+    const gJson = await gRes.json().catch(() => null);
+    const kJson = await kRes.json().catch(() => null);
+    setGrants(gJson?.data?.grants || []);
+    setKeys(kJson?.data?.keys || []);
+    setKeyLimit(Number(kJson?.data?.limit ?? 1));
+    setPlanId(String(kJson?.data?.planId || 'trial'));
+    setAvailableScopes(kJson?.data?.availableScopes || []);
+    setAuthState('ok');
+  }
+
+  useEffect(() => {
+    loadAll();
+  }, []);
+
+  async function createKey() {
+    setNotice('');
+    setRevealedKey('');
+    const res = await fetch('/api/connect/keys', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: newKeyName, scopes: newKeyScopes, expiresInDays: 90 }),
+    });
+    const j = await res.json().catch(() => null);
+    if (!res.ok || !j?.ok) {
+      setNotice(j?.error?.message || 'Could not create API key.');
+      return;
+    }
+    setRevealedKey(String(j.data.apiKey));
+    setNewKeyName('');
+    await loadAll();
+  }
+
+  async function revokeKey(id: string) {
+    await fetch('/api/connect/keys', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    await loadAll();
+  }
+
+  async function revokeGrant(grantId: string) {
+    await fetch('/api/connect/grants', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ grantId }),
+    });
+    await loadAll();
+  }
+
+  function copy(id: string, text: string) {
+    navigator.clipboard?.writeText(text).catch(() => undefined);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(''), 1500);
+  }
+
+  if (authState === 'loading') {
+    return <main className="min-h-screen bg-zinc-50 p-8 text-sm text-zinc-500 dark:bg-zinc-950">Loading StarX Connect...</main>;
+  }
+
+  if (authState === 'unauth') {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-zinc-50 p-6 dark:bg-zinc-950">
+        <div className="max-w-md rounded-2xl border border-zinc-200 bg-white p-8 dark:border-zinc-800 dark:bg-zinc-900">
+          <h1 className="text-xl font-semibold text-zinc-900 dark:text-white">Sign in required</h1>
+          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+            Sign in to manage inbound AI assistant authorizations and workspace developer keys.
+          </p>
+          <Link href="/login?next=/dashboard/connect" className="mt-5 inline-flex rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">
+            Sign in
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  const activeGrants = grants.filter((g) => !g.revoked_at);
+  const activeKeys = keys.filter((k) => k.status === 'active');
+
+  return (
+    <main className="min-h-screen bg-zinc-50 px-4 py-8 text-zinc-900 sm:px-6 lg:px-8 dark:bg-zinc-950 dark:text-zinc-100">
+      <div className="mx-auto max-w-6xl space-y-6">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 pb-5 dark:border-zinc-800">
+          <div>
+            <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white">
+              <ArrowLeft className="h-3.5 w-3.5" /> Back to Dashboard
+            </Link>
+            <h1 className="mt-2 flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
+              <Plug className="h-6 w-6 text-emerald-500" /> StarX Connect
+            </h1>
+            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+              Manage <strong>inbound</strong> access from external AI assistants and developer apps to your StarX Flow workspace.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/docs/connect" className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 px-3 py-2 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900">
+              Developer Docs <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
+            <Link href="/dashboard/workforce" className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 px-3 py-2 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900">
+              <Bot className="h-3.5 w-3.5" /> Outbound Workforce Apps
+            </Link>
+          </div>
+        </header>
+
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs text-emerald-950 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200">
+          <strong>Inbound vs. Outbound:</strong> StarX Connect controls <em>external assistants calling into</em> your workspace (ChatGPT, Codex, Antigravity, Claude, VS Code, SDK). To connect <em>StarX AI employees out to</em> external apps like Slack or Notion, use{' '}
+          <Link href="/dashboard/workforce" className="underline">AI Workforce</Link>.
+        </div>
+
+        <nav className="flex flex-wrap gap-2" aria-label="Connect sections">
+          {([
+            ['overview', 'Overview'],
+            ['platforms', 'AI Platforms'],
+            ['grants', `Authorized Apps (${activeGrants.length})`],
+            ['keys', `API Keys (${activeKeys.length}/${keyLimit})`],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setTab(id)}
+              className={`rounded-lg px-3.5 py-2 text-sm font-medium ${
+                tab === id
+                  ? 'bg-zinc-900 text-white dark:bg-emerald-500 dark:text-zinc-950'
+                  : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        {tab === 'overview' && (
+          <section className="grid gap-4 sm:grid-cols-3">
+            <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+              <p className="text-xs text-zinc-500">Authorized external apps</p>
+              <p className="mt-2 text-3xl font-semibold">{activeGrants.length}</p>
+            </div>
+            <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+              <p className="text-xs text-zinc-500">Workspace API keys ({planId})</p>
+              <p className="mt-2 text-3xl font-semibold">
+                {activeKeys.length} <span className="text-base font-normal text-zinc-400">/ {keyLimit}</span>
+              </p>
+            </div>
+            <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+              <p className="text-xs text-zinc-500">Remote MCP Endpoint</p>
+              <p className="mt-2 truncate font-mono text-xs text-emerald-600 dark:text-emerald-400">https://starx-flow.runs-on.dev/api/mcp</p>
+              <p className="mt-1 text-[11px] text-zinc-500">OAuth 2.1 PKCE S256 · Streamable HTTP</p>
+            </div>
+          </section>
+        )}
+
+        {tab === 'platforms' && (
+          <section className="grid gap-4 md:grid-cols-2">
+            {PLATFORMS.map((p) => (
+              <div key={p.id} className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-semibold">{p.name}</h2>
+                  <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                    {p.status}
+                  </span>
+                </div>
+                <pre className="mt-3 overflow-x-auto rounded-lg bg-zinc-100 p-3 font-mono text-xs dark:bg-zinc-950">{p.snippet}</pre>
+                <button
+                  type="button"
+                  onClick={() => copy(p.id, p.snippet)}
+                  className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 hover:underline dark:text-emerald-400"
+                >
+                  {copiedId === p.id ? <><Check className="h-3.5 w-3.5" /> Copied</> : <><Copy className="h-3.5 w-3.5" /> Copy config</>}
+                </button>
+              </div>
+            ))}
+          </section>
+        )}
+
+        {tab === 'grants' && (
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold">OAuth Client Authorizations</h2>
+              <button type="button" onClick={loadAll} className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-white">
+                <RefreshCw className="h-3.5 w-3.5" /> Refresh
+              </button>
+            </div>
+            {grants.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-zinc-300 p-6 text-sm text-zinc-500 dark:border-zinc-700">
+                No external AI assistants have been authorized for this workspace yet.
+              </p>
+            ) : (
+              grants.map((g) => (
+                <div key={g.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                      <span className="truncate font-mono text-xs">{g.client_id}</span>
+                      {g.revoked_at && <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] text-red-700 dark:bg-red-950 dark:text-red-300">Revoked</span>}
+                    </div>
+                    <p className="mt-1 text-xs text-zinc-500">Scopes: {g.approved_scopes.join(', ')}</p>
+                  </div>
+                  {!g.revoked_at && (
+                    <button
+                      type="button"
+                      onClick={() => revokeGrant(g.id)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-900/50 dark:hover:bg-red-950/40"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Revoke
+                    </button>
+                  )}
+                </div>
+              ))
+            )}
+          </section>
+        )}
+
+        {tab === 'keys' && (
+          <section className="space-y-5">
+            <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+              <h2 className="flex items-center gap-2 text-base font-semibold">
+                <KeyRound className="h-4 w-4 text-emerald-500" /> Create Workspace API Key
+              </h2>
+              <p className="mt-1 text-xs text-zinc-500">
+                Plan <strong>{planId}</strong> allows up to <strong>{keyLimit}</strong> active workspace key(s). Keys expire after 90 days by default.
+              </p>
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                <input
+                  value={newKeyName}
+                  onChange={(e) => setNewKeyName(e.target.value)}
+                  placeholder="Key label (e.g., Next.js Backend)"
+                  className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
+                />
+                <button
+                  type="button"
+                  disabled={newKeyName.trim().length < 2}
+                  onClick={createKey}
+                  className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  Generate key
+                </button>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {availableScopes.slice(0, 8).map((sc) => (
+                  <label key={sc} className="inline-flex cursor-pointer items-center gap-1 rounded border border-zinc-200 px-2 py-1 font-mono text-[11px] dark:border-zinc-700">
+                    <input
+                      type="checkbox"
+                      checked={newKeyScopes.includes(sc)}
+                      onChange={() =>
+                        setNewKeyScopes((prev) =>
+                          prev.includes(sc) ? prev.filter((x) => x !== sc) : [...prev, sc]
+                        )
+                      }
+                    />
+                    {sc}
+                  </label>
+                ))}
+              </div>
+              {notice && <p className="mt-3 text-xs text-red-600 dark:text-red-400">{notice}</p>}
+              {revealedKey && (
+                <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs dark:border-amber-800 dark:bg-amber-950/40">
+                  <p className="flex items-center gap-1.5 font-semibold text-amber-900 dark:text-amber-200">
+                    <AlertTriangle className="h-3.5 w-3.5" /> Copy now — shown once only:
+                  </p>
+                  <code className="mt-1 block break-all font-mono">{revealedKey}</code>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              {keys.map((k) => (
+                <div key={k.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                  <div>
+                    <p className="text-sm font-medium">{k.name} <code className="ml-2 font-mono text-xs text-zinc-500">{k.key_prefix}…</code></p>
+                    <p className="mt-0.5 text-xs text-zinc-500">{k.scopes.join(', ')} · {k.status}</p>
+                  </div>
+                  {k.status === 'active' && (
+                    <button
+                      type="button"
+                      onClick={() => revokeKey(k.id)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-900/50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Revoke
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}

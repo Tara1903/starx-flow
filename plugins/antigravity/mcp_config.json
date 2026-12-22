@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "starx-flow": {
+      "serverUrl": "https://starx-flow.runs-on.dev/api/mcp"
+    }
+  }
+}

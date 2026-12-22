@@ -1,0 +1,29 @@
+{
+  "schema_version": "v1",
+  "name_for_human": "StarX Flow",
+  "name_for_model": "starx_flow",
+  "description_for_human": "Connect ChatGPT and Codex to your StarX Flow workspace for onboarding, CRM, appointments, AI receptionist, workflows, and digital employees.",
+  "description_for_model": "Remote MCP connector for StarX Flow Business Operating System using OAuth 2.1 PKCE S256 and governed Unified Tool Gateway execution. Never claims unapproved Meta channels or billing mutations.",
+  "auth": {
+    "type": "oauth",
+    "authorizationUrl": "https://starx-flow.runs-on.dev/api/connect/oauth/authorize",
+    "tokenUrl": "https://starx-flow.runs-on.dev/api/connect/oauth/token",
+    "registrationUrl": "https://starx-flow.runs-on.dev/api/connect/oauth/register",
+    "revocationUrl": "https://starx-flow.runs-on.dev/api/connect/oauth/revoke",
+    "client": { "mode": "dcr" }
+  },
+  "extensions": {
+    "com.openai": {
+      "presentation": {
+        "icon_url": "https://starx-flow.runs-on.dev/brand/starx-connect-512.png",
+        "color": "#10b981"
+      },
+      "mcp_server": {
+        "transport": "streamable-http",
+        "url": "https://starx-flow.runs-on.dev/api/mcp"
+      },
+      "privacy_policy_url": "https://starx-flow.runs-on.dev/privacy",
+      "support_url": "https://starx-flow.runs-on.dev/support"
+    }
+  }
+}

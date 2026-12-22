@@ -1,35 +1,14 @@
-# StarX Connect V1 — Task Tracker (`M00`–`M27`)
+# StarX Connect V1 — Task Tracker (`M00–M26`)
 
-**Branch:** `feat/starx-connect-v1` (base `e1e2d909a007600ecbc2a50576f816026b3e1300`)  
-**Phase Status:** **`M00–M02` Planning Complete — STOPPED before `M03` awaiting founder approval.**
-
-| Milestone | Title | Status | Notes |
-|---|---|---|---|
-| **M00** | Repository Audit & Planning | **DONE** | Baseline verified (`e1e2d90`, ledger `74`, `/api/mcp=503`, `npm audit=0`); hazards `R-01`–`R-15` logged. |
-| **M01** | Official Platform & Standards Research | **DONE** | MCP `2025-11-25`, OAuth 2.1/RFC 9728/CIMD, `io.modelcontextprotocol/ui`, 8 hosts + MCP Registry verified. |
-| **M02** | Architecture, Security & API Contracts | **DONE** | 23 docs written, 10 ADRs, 3 additive migrations, 58 reconciled tools, 37 threats, 60 acceptance tests. |
-| **M03** | Remote MCP Server (`WebStandardStreamableHTTPServerTransport`) | `AWAITING_APPROVAL` | Stays flag-gated `503` until M27. |
-| **M04** | OAuth 2.1 Authorization Infrastructure | `PENDING` | `CONNECT_OAUTH_SIGNING_SECRET`, PKCE `S256`, CIMD/DCR, RT rotation/reuse, revoke. |
-| **M05** | Consent UI & 12-Way Permission Model | `PENDING` | `/oauth/consent`, 19 scopes, revocation enforcement. |
-| **M06** | Unified External Capability Registry (`58` tools) | `PENDING` | Shared schema generator. |
-| **M07** | Unified Tool Gateway Adapter | `PENDING` | Extend `actorType`; Step 14b live check. |
-| **M08** | Versioned Developer REST API (`/api/developer/v1/`) | `PENDING` | OpenAPI 3.1 + workspace API keys. |
-| **M09** | Agentic Customer Onboarding | `PENDING` | 22-step resumable + `connect_trial_ledger` + fix `GET /api/settings/profile`. |
-| **M10** | Full External Business Capability Catalog | `PENDING` | Honest unavailable states for Meta/Tier 2. |
-| **M11** | Typed Developer SDK (`packages/developer-sdk`) | `PENDING` | Local build/pack/examples. |
-| **M12** | Website Widget Hardening & Coding-Agent Workflows | `PENDING` | Origin CORS, DB rate limit, dedicated guest secret, validator. |
-| **M13** | Interactive Connect UI (`packages/connect-ui`) | `PENDING` | `ui://starx-flow/*` + text fallback. |
-| **M14** | ChatGPT Integration | `PENDING` | `plugins/openai/` + reviewer kit. |
-| **M15** | Codex Integration | `PENDING` | `config.toml` + `SKILL.md` + `marketplace.json`. |
-| **M16** | Google Antigravity Integration | `PENDING` | `plugins/antigravity/` + `agy plugin validate --strict`. |
-| **M17** | Claude & Claude Code Integrations | `PENDING` | `plugins/claude/` (validate locally; stop before paid portal). |
-| **M18** | VS Code & GitHub Copilot Integration | `PENDING` | `.vscode/mcp.json` + `server.json`. |
-| **M19** | Cursor, Windsurf & Generic Interop Client | `PENDING` | Configs + in-repo interop test client. |
-| **M20** | Customer `/dashboard/connect` | `PENDING` | Inbound vs outbound distinction + sidebar links. |
-| **M21** | Command `/command/connect` | `PENDING` | 22 modules + Command mobile drawer fix. |
-| **M22** | Public `/docs/connect`, `/support` & Discoverability | `PENDING` | `llms.txt`, `sitemap.ts`, privacy/terms disclosures. |
-| **M23** | Marketplace Packaging & Brand PNG Assets | `PENDING` | PNG marks (`128–1024px`), zip archives, manifests. |
-| **M24** | Security, Durability, Commercial & Perf Hardening | `PENDING` | Adversarial, concurrency, latency p95 targets. |
-| **M25** | Integrated Local Acceptance & Authenticated Playwright UI | `PENDING` | `A01`–`A60`, `S1`–`S10`, full CI gates. |
-| **M26** | Migration Preflight & Founder Release Authorization | `STOP_GATE` | Exact SHA-256 hashes, ancestry, recovery plan. |
-| **M27** | Authorized Prod Deploy, Activation & Submissions | `BLOCKED_ON_M26` | Transactional `74→77`, GHA deploy, flag-on `/api/mcp`. |
+| Milestone | Status | Summary |
+|---|---|---|
+| `M00–M02` Planning & Audit | **DONE (`68c59eb`)** | `23` docs, read-only hosted check, `D-C01`–`D-C06` approved. |
+| `M03–M05` DB Migrations & Contracts | **DONE** | `3` additive migrations (`20261223010000`–`030000`), `11/11` RLS, `0` anon/auth grants, `3` default-`false` flags, `117/117` PGlite replay. |
+| `M06–M10` OAuth 2.1 AS & Client Registry | **DONE** | Dedicated secret fail-closed, PKCE `S256`, RFC 8707, CIMD SSRF guard, strict DCR, consent UI, 15m AT / rotating 30d RT reuse revocation. |
+| `M11–M14` Stateless MCP & 51-Tool Catalog | **DONE** | `@modelcontextprotocol/sdk@1.32.3`, `listChanged: false`, `51` real tools, `19` scopes, `11` `ui://` widgets, `4` prompts, gateway integration. |
+| `M15–M17` Dev API, SDK & OpenAPI | **DONE** | `/api/developer/v1/[...slug]`, `packages/developer-sdk` (`tsc` clean, non-retry POST), `contracts/connect-v1.openapi.yaml` & `connect-tools-manifest.v1.jsonl`. |
+| `M18–M21` Host Packages, Icons & UIs | **DONE** | `server.json`, OpenAI/Codex, Antigravity (`agy` PASS `0` warnings), Claude (`claude` PASS `0` warnings), VS Code/Cursor/Windsurf, PNG icons, `/oauth/consent`, `/dashboard/connect`, `/command/connect`, `/docs/connect`, `/support`, nav links. |
+| `M22–M23` Security Hygiene (`R-01`–`R-15`) | **DONE** | Widget CORS `src/lib/chat/widgetCors.ts` (fixed subdomain bypass + dropped POST/GET header), DB rate limit, `settings/profile` GET fix, `proxy.ts` coverage, `command/connect` auth-before-parse & return-type alignment. |
+| `M24–M25` Automated, Build & Playwright Verification | **DONE** | `16/16` unit, `7/7` DB, `40/40` security, `10/10` integrity, `28/28` SEO (`540` artifacts), Workforce/Autopilot/replay green, `319`-route build, `22/22` Playwright renders (`0` overflow, `0` errors), warm p95 `19–26ms`. |
+| `M26` Pre-Release Gate | **STOPPED** | Awaiting founder authorization for hosted migration, Vercel env vars, merge/deploy, `/api/mcp` activation, and `M27` live-host verification. |
+| `M27` Controlled Production Release & Live Host Tests | **NOT STARTED** | Blocked on `M26` founder authorization. |

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "starx-flow-connect",
+  "displayName": "StarX Flow Connect",
+  "version": "1.0.0",
+  "description": "Connect Google Antigravity to StarX Flow CRM, appointments, AI receptionist, workflows, and digital employees via Streamable HTTP MCP and OAuth 2.1 PKCE.",
+  "author": {
+    "name": "StarX Flow"
+  },
+  "homepage": "https://starx-flow.runs-on.dev/docs/connect",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Check my StarX Flow workspace capabilities and onboarding status",
+    "Generate safe Next.js widget embed instructions and validate my website origin",
+    "Summarize my CRM pipeline, stale leads, and pending approvals"
+  ]
+}
