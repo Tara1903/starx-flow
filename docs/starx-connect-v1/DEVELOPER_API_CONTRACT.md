@@ -1,0 +1,28 @@
+# StarX Connect V1 — Developer REST API Contract (M02)
+
+- **Base Namespace:** `https://starx-flow.runs-on.dev/api/developer/v1`
+- **Specification Artifact (generated in M08):** `contracts/connect-v1.openapi.yaml` (OpenAPI 3.1.0, mirroring `contracts/sales-v1.openapi.yaml` conventions).
+- **Authentication:** `Authorization: Bearer <sxc_at_...|sxf_dev_...>` (OAuth access token OR workspace-bound scoped developer API key from extended `public.developer_api_keys`). Platform-admin keys (`domain_scope = 'platform'`) remain strictly separated and rejected on workspace customer endpoints.
+- **Standard Headers:**
+  - Request: `Authorization`, `x-correlation-id` (optional UUID), `Idempotency-Key` (required on mutating `POST`/`PATCH`/`DELETE`).
+  - Response: `x-correlation-id`, `x-ratelimit-limit`, `x-ratelimit-remaining`, `x-ratelimit-reset`, `Cache-Control: no-store`.
+- **Envelopes:**
+  - Success: `{ "ok": true, "data": ..., "meta": { "cursor": ..., "hasMore": ..., "requestId": "..." } }`
+  - Error: `{ "ok": false, "error": { "code": "...", "message": "...", "retryable": false, "details": {} }, "request_id": "..." }`
+- **Planned Endpoint Groups:**
+  - `/meta/capabilities`, `/meta/plans`, `/meta/docs` (`developer:read` / `workspace:read`)
+  - `/workspace`, `/workspaces` (`GET`/`POST`), `/onboarding` (`GET`/`PATCH`/`POST /preview`, `POST /test`, `POST /activate`)
+  - `/leads`, `/leads/[id]`, `/contacts/search`, `/pipeline/summary`
+  - `/appointments`, `/appointments/availability`, `/appointments/[id]`, `/waitlist`
+  - `/receptionist`, `/receptionist/test`, `/employees`, `/employees/[id]`, `/employees/generate`, `/teams`
+  - `/knowledge`, `/knowledge/search`, `/knowledge/gaps`
+  - `/automations`, `/automations/generate`, `/automations/[id]`
+  - `/orders`, `/orders/[id]`, `/tasks`, `/health`
+  - `/analytics/{business,receptionist,pipeline,appointments,workforce,usage}`
+  - `/integrations`, `/integrations/[id]/requirements`, `/widget/config`, `/widget/validate`
+  - `/approvals`, `/approvals/[id]`, `/executions/[id]` (incl. `POST /cancel`, evidence readback)
+- **Developer Key Lifecycle (`/api/connect/keys` — customer dashboard session auth only, NOT usable by external keys!):**
+  - Enforces `CANONICAL_PLANS[plan].limits.api_keys` (`trial=1, single_platform=2, starter=5, growth=15, pro=30`).
+  - Plaintext `sxf_dev_<base64url>` shown **once** on creation; SHA-256 `key_hash` stored in DB; mandatory expiry (max 365d, default 90d) or explicit rotate/revoke.
+- **Pagination / Filtering / Sorting:** Opaque base64url cursor (`created_at,id`), `limit` default `25` max `100`, allowlisted filter/sort params only.
+- **Deprecation Policy:** Semver header `X-StarX-API-Version: 2026-12-22`; breaking changes require `/v2/` with ≥ 90-day sunset notice (`Deprecation` + `Sunset` headers).

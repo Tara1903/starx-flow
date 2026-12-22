@@ -1,0 +1,22 @@
+# StarX Connect V1 — MCP Protocol Contract (M02)
+
+- **Endpoint:** `https://starx-flow.runs-on.dev/api/mcp`
+- **Transport:** Remote HTTPS **Streamable HTTP** (`WebStandardStreamableHTTPServerTransport`, stateless `sessionIdGenerator: undefined`, `enableJsonResponse: true`). Zero `stdio`, zero shell, zero filesystem access.
+- **HTTP Methods:**
+  - `POST`: Primary JSON-RPC 2.0 MCP endpoint.
+  - `OPTIONS`: Explicit CORS preflight for browser inspectors / web clients.
+  - `GET` / `DELETE`: Return HTTP `405 Method Not Allowed` with `Allow: POST, OPTIONS` (stateless mode; server-initiated SSE streams not advertised unless durable store warranted later).
+- **Kill Switch:** When `CONNECT_MCP_ENABLED !== 'true'` or DB flag `connect.global_enabled !== true`, returns HTTP `503` JSON-RPC error `-32001` (`"StarX Connect MCP server is disabled."`).
+- **Protocol Version Negotiation:** Supports `2025-11-25` (primary) and backward-compatible `2025-06-18` / `2025-03-26` via `@modelcontextprotocol/sdk@1.32.3`. Unsupported versions return `-32600` / negotiation error cleanly.
+- **Authentication:** `Authorization: Bearer <sxc_at_...|sxf_dev_...>` strictly required on every method (query-string tokens rejected `400`). Missing/invalid/expired/wrong-audience token returns `401` + `WWW-Authenticate: Bearer resource_metadata="https://starx-flow.runs-on.dev/.well-known/oauth-protected-resource", error="invalid_token"`.
+- **Capabilities Advertised:**
+  - `tools`: `{ listChanged: false }` (filtered dynamically by the caller's authorized scopes & live capability availability!).
+  - `resources`: `{ subscribe: false, listChanged: false }` — exposes `starx://capabilities`, `starx://docs/quickstart`, `starx://docs/widget-nextjs`, `starx://plans`, and `ui://starx-flow/*` when `io.modelcontextprotocol/ui` negotiated.
+  - `prompts`: `{ listChanged: false }` — curated workflows (`onboard_dental_clinic`, `integrate_nextjs_widget`, `triage_daily_leads`, `configure_ai_receptionist`).
+  - `extensions`: `{ "io.modelcontextprotocol/ui": {} }` when client supports it.
+- **Limits:**
+  - Max request body: `256 KiB` (reject `413`).
+  - Max tool output JSON: `128 KiB` (paginate or summarize cleanly; never return unbounded DB dumps).
+  - Tool timeout: default `15s`, max `25s` (long-running Workforce/DAG jobs immediately return `{ status: "accepted", executionId, statusUrl }` durable handle!).
+- **Structured Tool Results:** Every tool returns BOTH `content: [{ type: "text", text: "..." }]` AND `structuredContent: { ok, data, correlationId, verification }` (+ `_meta.ui` / `_meta.openai/outputTemplate` when UI negotiated). Errors return `isError: true` with stable codes (`INSUFFICIENT_SCOPE`, `ENTITLEMENT_DENIED`, `APPROVAL_REQUIRED`, `RATE_LIMITED`, `QUOTA_EXHAUSTED`, `VALIDATION_ERROR`, `UNAVAILABLE_EXTERNAL_DEPENDENCY`, `CONFLICT`).
+- **Correlation:** Accepts safe `x-correlation-id` (`^[0-9a-f-]{8,64}$`) or generates UUID; echoes on response header & audit record.
