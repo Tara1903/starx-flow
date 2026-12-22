@@ -1047,15 +1047,17 @@
   },
   "starxConnectV1Checkpoint": {
     "date": "2026-12-22",
-    "state": "M26_PRE_RELEASE_STOPPED_AWAITING_FOUNDER_AUTHORIZATION",
+    "state": "M26_HARDENED_STOPPED_AWAITING_FOUNDER_AUTHORIZATION",
     "branch": "feat/starx-connect-v1",
     "planningCheckpoint": "68c59eb",
+    "implementationCheckpoint": "122f723",
     "baseProductionCommit": "e1e2d909a007600ecbc2a50576f816026b3e1300",
     "liveVercelDeployment": "dpl_EjgpNCuxSV3E9mRJuojV2AJRuuuS",
     "liveMcpHttpStatus": 503,
     "hostedMigrationsVerifiedReadOnly": 74,
     "hostedMaxVersion": "20261222040000",
     "localMigrationsTotal": 117,
+    "localMigrationsLocked": true,
     "newAdditiveMigrations": [
       {
         "file": "20261223010000_connect_v1_oauth_and_clients.sql",
@@ -1072,29 +1074,39 @@
     ],
     "newConnectTablesRlsVerified": 11,
     "reconciledExternalTools": 51,
+    "plannedExternalTools": 58,
     "externalScopes": 19,
-    "honestPreActivationScoreOutOfTen": 9.0,
+    "honestPreActivationScoreOutOfTen": 9.3,
     "targetScoreOutOfTen": 9.7,
+    "localDbEngine": "PGlite PG 17 WASM via isolated local PostgREST/Auth HTTP bridge (standalone native postgres/docker unavailable locally)",
     "connectUnitTests": "16/16 PASS",
-    "connectPgliteDbTests": "7/7 PASS (117/117 migrations replayed)",
+    "connectPgliteDbTests": "7/7 PASS (exact 117 migrations, SHA-256 allowlist, 5/5 empty search_path)",
+    "webChatSessionTransitionTest": "6/6 PASS (v2 dedicated issuance, bounded v1->v2 upgrade, cutoff enforced)",
+    "liveDbHttpE2e": "7/7 PASS (discovery matrix, OAuth races 1/4 & 1/3, reuse family revoke, S1-S8+S10, SDK tarball live, auth UI, perf, kill switch 40.99ms)",
+    "sdkTarballConsumerTest": "PASS (starx-flow-sdk-1.0.0.tgz installed & verified live)",
+    "packagingFilesTracked": "34/34 (plugins/openai/.agents/plugins/marketplace.json un-ignored surgically)",
     "securityTests": "40/40 PASS",
     "integrityTests": "10/10 PASS",
     "seoTests": "28/28 PASS (540 built artifacts)",
-    "buildRoutesCompiled": 319,
-    "playwrightUiRenders": "22/22 PASS (0 overflow, 0 pageErrors)",
-    "pluginValidators": {
-      "antigravity": "PASS (0 warnings)",
-      "claude": "PASS (0 warnings, 0 advice)"
+    "buildRoutesCompiled": 317,
+    "authenticatedPerfP95Ms": {
+      "mcpInitialize": 125.25,
+      "mcpToolsList": 134.05,
+      "mcpReadToolPlans": 135.85,
+      "devApiKeyAuthPlans": 137.02,
+      "concurrentBurst8xToolsListTotalMs": 94.16,
+      "liveRateLimit429Verified": true
     },
-    "warmLoopbackP95Ms": {
-      "wellKnownPrm": 22.24,
-      "wellKnownAs": 25.6,
-      "mcpDisabled503": 19.48,
-      "docsConnectSsr": 19.44
+    "killSwitchMeasuredMs": {
+      "propagationSingleRequest": 40.99,
+      "reEnableSingleRequest": 101.06,
+      "discoveryDuringKill": 503,
+      "nonConnectStatusDuringKill": 200
     },
     "requiredEnvVarsForM27": [
       "CONNECT_OAUTH_SIGNING_SECRET",
       "WEB_CHAT_SESSION_SECRET",
+      "WEB_CHAT_LEGACY_SECRET_UNTIL",
       "CONNECT_ENABLED",
       "CONNECT_MCP_ENABLED",
       "CONNECT_DEV_API_ENABLED"

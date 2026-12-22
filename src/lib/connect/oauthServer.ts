@@ -30,6 +30,13 @@ export const PKCE_VERIFIER_RE = /^[A-Za-z0-9\-._~]{43,128}$/;
 
 let cachedDevSecret: string | null = null;
 
+/** Non-throwing check for discovery/metadata routes so disabled/unconfigured AS never falsely advertises availability. */
+export function hasConnectOAuthSigningSecret(): boolean {
+  const configured = process.env.CONNECT_OAUTH_SIGNING_SECRET;
+  if (configured && configured.length >= 32) return true;
+  return process.env.NODE_ENV !== 'production';
+}
+
 /** Dedicated signing secret — ZERO coupling to SUPABASE_SERVICE_ROLE_KEY or JWT secrets! */
 export function getConnectOAuthSigningSecret(): string {
   const configured = process.env.CONNECT_OAUTH_SIGNING_SECRET;

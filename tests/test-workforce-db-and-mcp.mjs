@@ -27,7 +27,16 @@ async function runDbChecks() {
   const db = new PGlite({ extensions: { btree_gist } });
   const directory = new URL('../supabase/migrations/', import.meta.url);
   const files = (await readdir(directory)).filter((f) => f.endsWith('.sql')).sort();
-  assert.ok(files.length >= 114, `Expected >=114 migrations, found ${files.length}`);
+  // Exact migration count + explicit allowlist of the 3 Phase 5 additive migrations (never silently accept unexpected SQL!)
+  const expectedPhase5 = [
+    '20261223010000_connect_v1_oauth_and_clients.sql',
+    '20261223020000_connect_v1_onboarding_and_trials.sql',
+    '20261223030000_connect_v1_usage_analytics_and_pubs.sql',
+  ];
+  assert.equal(files.length, 117, `Expected exact 117 migrations (114 baseline + 3 Phase 5 Connect), found ${files.length}`);
+  for (const name of expectedPhase5) {
+    assert.ok(files.includes(name), `Missing expected Phase 5 migration: ${name}`);
+  }
 
   await db.exec(`
     create extension btree_gist;

@@ -1,0 +1,11 @@
+{
+  "name": "starx-flow-local-marketplace",
+  "owner": { "name": "StarX Flow" },
+  "plugins": [
+    {
+      "name": "starx-flow-connect",
+      "source": { "source": "local", "path": "./" },
+      "description": "StarX Flow Connect remote MCP server + onboarding, widget, CRM, workforce, and diagnostics skills."
+    }
+  ]
+}

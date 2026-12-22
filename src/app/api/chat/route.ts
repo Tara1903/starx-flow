@@ -44,10 +44,16 @@ export async function GET(request: Request) {
     }
     const workspaceId = (await lookupExistingOrganizationId(target, target)) || target;
     const guest = createOrResumeGuestSession(
-      workspaceId, token, process.env.WEB_CHAT_SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY,
+      workspaceId,
+      token,
+      process.env.WEB_CHAT_SESSION_SECRET,
+      { legacyVerificationKey: process.env.SUPABASE_SERVICE_ROLE_KEY },
     );
     if (!guest.resumed) {
       return NextResponse.json({ error: 'Chat session unavailable.' }, { status: 404, headers });
+    }
+    if (guest.upgradedFromLegacy && guest.token) {
+      headers['x-chat-guest-token-upgraded'] = guest.token;
     }
     const { data: organization, error: workspaceError } = await supabaseAdmin.from('organizations')
       .select('settings').eq('id', workspaceId).maybeSingle();
@@ -197,9 +203,13 @@ export async function POST(request: Request) {
 
     // A browser-provided sessionId or conversationId is not customer identity.
     // Only a signed, workspace-bound token may continue an anonymous thread.
+    // New tokens strictly require dedicated WEB_CHAT_SESSION_SECRET; legacy v1 tokens
+    // signed with SUPABASE_SERVICE_ROLE_KEY are read-only verified & upgraded during bounded transition.
     const guestSession = createOrResumeGuestSession(
-      workspaceId, body.guestToken,
-      process.env.WEB_CHAT_SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY
+      workspaceId,
+      body.guestToken,
+      process.env.WEB_CHAT_SESSION_SECRET,
+      { legacyVerificationKey: process.env.SUPABASE_SERVICE_ROLE_KEY },
     );
     canonicalEvent.sender.identifier = guestSession.id;
     canonicalEvent.sender.externalUserId = guestSession.id;

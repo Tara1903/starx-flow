@@ -6,6 +6,7 @@
  * Run: node tests/test-connect-db-pglite.mjs
  */
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
@@ -13,6 +14,19 @@ import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
 
 const migDir = path.join(process.cwd(), 'supabase', 'migrations');
 const files = fs.readdirSync(migDir).filter((f) => f.endsWith('.sql')).sort();
+
+// Exact locked migration count & SHA-256 verification for Phase 5 additive allowlist (no silent unexpected SQL!)
+const EXPECTED_PHASE5_HASHES = {
+  '20261223010000_connect_v1_oauth_and_clients.sql': '8B8ECCB9B3C122502BCAA5582323A337978B8DDD6DA3B30725800E45F78B9C4B',
+  '20261223020000_connect_v1_onboarding_and_trials.sql': 'C80C18B91D9DDA3554FA110D0AD36BA68A9AA73C23B899307630D12642395517',
+  '20261223030000_connect_v1_usage_analytics_and_pubs.sql': '9BD9DF1564920A0BB6E173C53FE20E272DEE44AED7B955CDDD7666FA5FAD17AD',
+};
+assert.equal(files.length, 117, `Expected exact 117 migrations (114 baseline + 3 Phase 5), saw ${files.length}`);
+for (const [name, expectedHash] of Object.entries(EXPECTED_PHASE5_HASHES)) {
+  assert.ok(files.includes(name), `Missing Phase 5 migration ${name}`);
+  const actualHash = crypto.createHash('sha256').update(fs.readFileSync(path.join(migDir, name))).digest('hex').toUpperCase();
+  assert.equal(actualHash, expectedHash, `SHA-256 mismatch on ${name}: ${actualHash}`);
+}
 
 const db = new PGlite({ extensions: { btree_gist } });
 
@@ -40,7 +54,19 @@ for (const f of files) {
   applied++;
 }
 console.log(`Replayed migrations (total files=${files.length}, clean=${applied})`);
-assert.ok(files.length >= 117, `Expected >=117 migrations, saw ${files.length}`);
+assert.equal(files.length, 117, `Expected exact 117 migrations, saw ${files.length}`);
+// Verify every Phase 5 SECURITY DEFINER RPC enforces SET search_path = '' (hardened)
+const spCheck = await db.query(`
+  SELECT p.proname, p.proconfig
+  FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND p.proname IN ('consume_connect_auth_code','rotate_connect_refresh_token','claim_connect_trial_slot','provision_connect_developer_key_atomic','admit_connect_rate_limit')
+`);
+assert.equal(spCheck.rows.length, 5);
+for (const row of spCheck.rows) {
+  assert.ok(Array.isArray(row.proconfig) && row.proconfig.some((c) => c === 'search_path=""' || c === 'search_path='), `Missing empty search_path on ${row.proname}: ${JSON.stringify(row.proconfig)}`);
+}
+console.log('  PASS [0] Exact 117 migrations, SHA-256 allowlist, and empty search_path on 5/5 Connect RPCs');
 
 // 1. Verify RLS on all 11 new connect_* tables (exact allowlist, plus inspect any pre-existing connect_* tables)
 const newConnectTables = [

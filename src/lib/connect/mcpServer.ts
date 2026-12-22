@@ -75,7 +75,7 @@ export function createConnectMcpServer(input: {
       {
         title: tool.title,
         description: tool.description,
-        inputSchema: tool.inputShape,
+        inputSchema: z.object(tool.inputShape).strict(),
         annotations: {
           readOnlyHint: tool.riskClass === 'A',
           destructiveHint: tool.riskClass === 'C',

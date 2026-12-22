@@ -19,6 +19,11 @@ coverage/
 
 # Agent-specific files
 .agents/
+!plugins/openai/.agents/
+plugins/openai/.agents/*
+!plugins/openai/.agents/plugins/
+plugins/openai/.agents/plugins/*
+!plugins/openai/.agents/plugins/marketplace.json
 .gravitas/
 scratch/
 skills-lock.json
