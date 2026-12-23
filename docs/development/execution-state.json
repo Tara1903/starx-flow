@@ -970,7 +970,7 @@
   },
   "starxAgenticWorkforceV1Checkpoint": {
     "date": "2026-12-21",
-    "state": "MILESTONE_22_STOPPED_FOR_MIGRATION_3_REPLACEMENT_HASH_APPROVAL",
+    "state": "PHASE_4_RECONCILED_IN_PHASE_5_LEDGER_74",
     "branch": "feat/starx-agentic-workforce-v1",
     "baseCommit": "bf357d8",
     "productionBaseline": "1f794e79ba2269e3059c1c6f21bf756a14c005a5",
@@ -1111,7 +1111,7 @@
   },
   "phase51ResourceEfficiencyCheckpoint": {
     "date": "2026-12-23",
-    "state": "M03_M15_LOCAL_COMPLETE_AWAITING_M16_PROD_APPROVAL",
+    "state": "PHASE_5_1_DEPLOYED_24H_OBSERVATION_ACTIVE",
     "branch": "feat/phase-5.1-resource-efficiency",
     "branchedFrom": "7c94e0a",
     "liveMainSha": "5b620fce003f9ff8025da722b8d91c918fb3c3b0",
@@ -1228,5 +1228,53 @@
       "releaseRunbook": "docs/phase-5.1-resource-efficiency/RELEASE_RUNBOOK.md",
       "finalReport": "docs/phase-5.1-resource-efficiency/FINAL_ACCEPTANCE_REPORT.md"
     }
+  },
+  "phase6CustomerExperienceCheckpoint": {
+    "state": "M03_LOCAL_IMPLEMENTATION_AUTHORIZED",
+    "date": "2026-12-23",
+    "branch": "feat/phase-6-customer-experience",
+    "authorizedScope": "M03_M26_LOCAL_ONLY_STOP_AT_M27",
+    "ownerDecisions": {
+      "D-601": "APPROVED_OPTION_A_GEIST_DASHBOARD_SCOPE_MARKETING_FONTS",
+      "D-602": "APPROVED_MODIFIED_KEEP_BUSINESS_OS_OVERVIEW_AND_AUTOPILOT_DISTINCT",
+      "D-603": "APPROVED_OPTION_B_HIDE_SIMULATION_VOICE_BEHIND_FEATURE_FLAG",
+      "D-604": "APPROVED_OPTION_A_WORKFORCE_CANONICAL_ROUTE",
+      "D-605": "APPROVED_MODIFIED_LOCAL_ONLY_PRESERVE_PHASE51_OBS_WINDOW",
+      "D-606": "APPROVED_LIMITED_STALE_STATES_AND_COMMAND_DUPLICATE_MOUNT"
+    },
+    "applicationEdits": 0,
+    "productionMutations": 0,
+    "productionDeploys": 0,
+    "additionalExpenditureINR": 0,
+    "baselineLocalMainCommit": "47c01f5c79c10d52d81a48c6abc0b9ef8d39ebfb",
+    "baselineLiveProductionCommit": "0058e549035d4c0c5f3b8f7c0bd27b8030fe59b1",
+    "baselineDeploymentId": "dpl_6RmTuvvxRPNvhjvbKNkkigpxGLRY",
+    "baselineVercelRegion": "hnd1",
+    "baselineSupabaseRegion": "ap-northeast-1",
+    "baselineHostedLedgerCount": 80,
+    "phase51ObservationNotBeforeIst": "2026-12-24T17:45:32+05:30",
+    "inventoryCounts": {
+      "pagesTotal": 75,
+      "layoutsTotal": 3,
+      "apiRouteFilesTotal": 257,
+      "storesTotal": 17,
+      "uiComponentFilesTotal": 33,
+      "dashboardComponentsTotal": 26,
+      "dashboardLazyScreensTotal": 20
+    },
+    "keyAuditFindings": [
+      "Missing src/app/dashboard/layout.tsx leaves autopilot/workforce/connect outside shared shell",
+      "Workspace switcher sits outside DashboardLayout and triggers window.location.reload()",
+      "11 remaining direct browser supabase.from mutations (onboardingStore 7, authStore 3, agentStore 1) + 1 unscoped Realtime channel (public:execution_logs)",
+      "Hardcoded wrong-region strings (EU-Central / eu-central-1), stale Ready for M27 Connect labels, hardcoded EUR in /api/search",
+      "No global topbar notification bell or unified customer /api/notifications; Overview fires ~10 unbundled requests",
+      "CSS cascade collisions (triple .glass-panel), 9 global fonts, hardcoded dark classes in 9 UI primitives, GlassSheet/GlassTooltip a11y gaps",
+      "Eager /api/sales/v1/capabilities?probe=1 on every customer sidebar mount"
+    ],
+    "targetMigrationsForMvp": 0,
+    "ownerDecisionsPending": ["D-601", "D-602", "D-603", "D-604", "D-605", "D-606"],
+    "docsDirectory": "docs/phase-6-customer-experience/",
+    "docsCount": 27,
+    "targetScoreOutOfTen": 9.7
   }
 }
