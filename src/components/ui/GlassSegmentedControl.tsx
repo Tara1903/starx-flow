@@ -49,8 +49,7 @@ export function GlassSegmentedControl<T extends string = string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex items-center rounded-full bg-canvas-alt/85 backdrop-blur-2xl border border-white/[0.14]",
-        "shadow-[0_16px_40px_rgba(0,0,0,0.65),inset_0_1px_1.5px_rgba(255,255,255,0.22)] select-none",
+        "inline-flex items-center rounded-full bg-canvas-alt border border-divider-strong shadow-[var(--sx-surface-shadow)] select-none",
         sizeClasses,
         className
       )}
@@ -65,11 +64,11 @@ export function GlassSegmentedControl<T extends string = string>({
             aria-selected={isSelected}
             onClick={() => onChange(option.value)}
             className={cn(
-              "relative inline-flex items-center justify-center gap-2 rounded-full font-medium transition-colors duration-200 z-10 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60",
+              "relative inline-flex items-center justify-center gap-2 rounded-full font-medium transition-colors duration-200 z-10 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-selected/70",
               itemPadding,
               isSelected
-                ? "text-white font-semibold"
-                : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]"
+                ? "text-ink font-semibold"
+                : "text-ink-secondary hover:text-ink hover:bg-raised/60"
             )}
           >
             {isSelected && (
@@ -80,14 +79,14 @@ export function GlassSegmentedControl<T extends string = string>({
                   stiffness: 450,
                   damping: 32,
                 }}
-                className="absolute inset-0 rounded-full bg-gradient-to-b from-white/20 via-emerald-400/15 to-white/5 backdrop-blur-xl border border-white/40 shadow-[0_4px_16px_rgba(0,0,0,0.4),0_0_20px_rgba(40,223,160,0.25),inset_0_1px_1.5px_rgba(255,255,255,0.6)] -z-10"
+                className="absolute inset-0 rounded-full bg-surface border border-control-border shadow-[var(--sx-surface-shadow)] -z-10"
               />
             )}
             {option.icon && (
               <span
                 className={cn(
                   "transition-colors",
-                  isSelected ? "text-emerald-300" : "text-zinc-400"
+                  isSelected ? "text-selected" : "text-ink-muted"
                 )}
               >
                 {option.icon}
@@ -97,10 +96,10 @@ export function GlassSegmentedControl<T extends string = string>({
             {option.badge !== undefined && (
               <span
                 className={cn(
-                  "px-1.5 py-0.5 text-[10px] rounded-full font-mono font-bold leading-none",
+                  "px-1.5 py-0.5 text-[10px] rounded-full font-mono font-bold leading-none border",
                   isSelected
-                    ? "bg-emerald-400/25 text-emerald-300 border border-emerald-400/40"
-                    : "bg-white/[0.06] text-zinc-400 border border-white/10"
+                    ? "bg-selected-surface text-selected border-action/35"
+                    : "bg-raised text-ink-secondary border-divider"
                 )}
               >
                 {option.badge}

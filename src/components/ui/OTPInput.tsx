@@ -232,21 +232,21 @@ export function OTPInput({
                 }}
                 className={cn(
                   "relative w-full h-12 sm:h-14 rounded-xl sm:rounded-2xl flex items-center justify-center overflow-hidden transition-all duration-200 cursor-text",
-                  "bg-white/[0.04] backdrop-blur-xl border",
+                  "bg-raised/70 backdrop-blur-xl border",
                   // Error State
                   error
-                    ? "border-rose-500/80 bg-rose-500/[0.08] text-rose-200 shadow-[0_0_22px_rgba(244,63,94,0.38)]"
+                    ? "border-state-error/80 bg-state-error/10 text-state-error-ink"
                     // Success State
                     : success
-                    ? "border-emerald-400 bg-emerald-500/[0.12] text-emerald-300 shadow-[0_0_24px_rgba(16,185,129,0.45)]"
+                    ? "border-selected bg-selected-surface text-selected"
                     // Focused / Active Cell State
                     : isFocused
-                    ? "border-emerald-400 bg-emerald-500/[0.08] ring-2 ring-emerald-500/30 shadow-[0_0_22px_rgba(16,185,129,0.4)]"
+                    ? "border-selected bg-selected-surface/60 ring-2 ring-selected/30"
                     // Filled Cell State
                     : isFilled
-                    ? "border-emerald-500/50 bg-white/[0.07] shadow-[0_0_12px_rgba(16,185,129,0.18)]"
+                    ? "border-action/50 bg-surface"
                     // Default Inactive Empty State
-                    : "border-white/12 hover:border-white/25 hover:bg-white/[0.06] shadow-[inset_0_1px_1px_rgba(255,255,255,0.06)]",
+                    : "border-control-border hover:border-selected/60 hover:bg-surface",
                   disabled && "opacity-50 cursor-not-allowed"
                 )}
               >
@@ -288,10 +288,10 @@ export function OTPInput({
                       className={cn(
                         "text-lg sm:text-2xl font-mono font-bold select-none",
                         error
-                          ? "text-rose-200"
+                          ? "text-state-error-ink"
                           : success
-                          ? "text-emerald-300"
-                          : "text-white"
+                          ? "text-selected"
+                          : "text-ink"
                       )}
                     >
                       {digit}
@@ -422,8 +422,8 @@ export function LiquidGlassOTPModalView({
 
   return (
     <div className="relative w-full p-6 sm:p-8 text-center">
-      {/* Top Sheet Drag Handle (Matches Reference Video Header) */}
-      <div className="w-12 h-1 bg-white/20 rounded-full mx-auto mb-6" />
+      {/* Top Sheet Drag Handle */}
+      <div className="w-12 h-1 bg-divider-strong rounded-full mx-auto mb-6" />
 
       {/* Dynamic Header */}
       <div className="mb-6 space-y-1.5">
@@ -436,10 +436,10 @@ export function LiquidGlassOTPModalView({
               exit={{ opacity: 0.92, y: -4 }}
               transition={{ duration: 0.22 }}
             >
-              <h3 id="otp-modal-title" className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              <h3 id="otp-modal-title" className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
                 Verified successfully
               </h3>
-              <p className="text-sm text-zinc-400 mt-1">
+              <p className="text-sm text-ink-secondary mt-1">
                 Your account has been verified.
               </p>
             </motion.div>
@@ -451,10 +451,10 @@ export function LiquidGlassOTPModalView({
               exit={{ opacity: 0.92, y: -4 }}
               transition={{ duration: 0.22 }}
             >
-              <h3 id="otp-modal-title" className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              <h3 id="otp-modal-title" className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
                 Verifying your code
               </h3>
-              <p className="text-sm text-emerald-400/80 font-mono mt-1">
+              <p className="text-sm text-selected font-mono mt-1">
                 Validating 8-character security key...
               </p>
             </motion.div>
@@ -466,10 +466,10 @@ export function LiquidGlassOTPModalView({
               exit={{ opacity: 0.92, y: -4 }}
               transition={{ duration: 0.22 }}
             >
-              <h3 id="otp-modal-title" className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              <h3 id="otp-modal-title" className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
                 {title || "Let's verify your account"}
               </h3>
-              <p className="text-sm text-zinc-400 leading-relaxed max-w-sm mx-auto mt-1">
+              <p className="text-sm text-ink-secondary leading-relaxed max-w-sm mx-auto mt-1">
                 {subtitle ||
                   "We've sent an 8-character code to your email. It'll auto-verify once entered."}
               </p>
@@ -534,9 +534,9 @@ export function LiquidGlassOTPModalView({
                 initial={{ scale: 0.7, rotate: -15 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: "spring", stiffness: 420, damping: 22 }}
-                className="relative z-10 w-20 h-20 sm:w-22 sm:h-22 rounded-3xl bg-[#0c2419]/90 border-2 border-emerald-400 flex items-center justify-center shadow-[0_0_45px_rgba(16,185,129,0.6)] backdrop-blur-xl"
+                className="relative z-10 w-20 h-20 sm:w-22 sm:h-22 rounded-3xl bg-selected-surface border-2 border-selected flex items-center justify-center shadow-[var(--sx-overlay-shadow)] backdrop-blur-xl"
               >
-                <Check size={38} className="text-white stroke-[3.5] drop-shadow-[0_0_10px_rgba(52,211,153,0.9)]" />
+                <Check size={38} className="text-selected stroke-[3.5]" />
               </motion.div>
 
               {/* Verified & Secured Pill Badge */}
@@ -597,7 +597,7 @@ export function LiquidGlassOTPModalView({
                       style={{
                         transform: `translate(${x}px, ${y}px)`,
                       }}
-                      className="absolute w-10 h-10 rounded-xl bg-[#0a1c15]/95 border border-emerald-400/70 flex items-center justify-center shadow-[0_0_16px_rgba(16,185,129,0.35)]"
+                      className="absolute w-10 h-10 rounded-xl bg-surface border border-selected/70 flex items-center justify-center shadow-[var(--sx-surface-shadow)]"
                     >
                       {/* Counter-rotate text so digits stay upright while orbiting */}
                       <motion.span
@@ -607,7 +607,7 @@ export function LiquidGlassOTPModalView({
                           duration: 4.4,
                           ease: "linear",
                         }}
-                        className="text-sm font-mono font-bold text-white select-none"
+                        className="text-sm font-mono font-bold text-ink select-none"
                       >
                         {digit}
                       </motion.span>
@@ -656,17 +656,17 @@ export function LiquidGlassOTPModalView({
             data-testid="otp-verify-submit-btn"
             onClick={() => onVerify()}
             disabled={isVerifying || isResending || !isCodeComplete}
-            className="w-full max-w-[320px] py-2.5 px-6 rounded-full text-sm font-semibold text-white bg-emerald-500/20 hover:bg-emerald-500 hover:text-black border border-emerald-400/40 hover:border-emerald-400 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer shadow-[0_4px_20px_rgba(16,185,129,0.2)] disabled:opacity-45 disabled:cursor-not-allowed"
+            className="w-full max-w-[320px] py-2.5 px-6 rounded-full text-sm font-semibold text-on-action bg-action hover:bg-action-hover border border-selected/40 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer shadow-[var(--sx-surface-shadow)] disabled:opacity-45 disabled:cursor-not-allowed"
           >
             <ShieldCheck size={16} />
             <span>{isVerifying ? "Verifying..." : verifyButtonLabel}</span>
           </button>
 
-          <div className="flex items-center justify-center gap-2 text-xs sm:text-sm text-zinc-400">
+          <div className="flex items-center justify-center gap-2 text-xs sm:text-sm text-ink-secondary">
             <span>Didn&apos;t receive the code?</span>
             {resendCooldown > 0 ? (
-              <span className="font-mono text-zinc-400 tabular-nums">
-                Resend in <span className="text-emerald-400 font-semibold">{formattedCooldown}</span>
+              <span className="font-mono text-ink-muted tabular-nums">
+                Resend in <span className="text-selected font-semibold">{formattedCooldown}</span>
               </span>
             ) : (
               <button
@@ -674,7 +674,7 @@ export function LiquidGlassOTPModalView({
                 data-testid="otp-resend-btn"
                 onClick={onResend}
                 disabled={isResending || isVerifying}
-                className="text-emerald-400 hover:text-emerald-300 font-semibold transition-colors inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                className="text-selected hover:underline font-semibold transition-colors inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw size={12} className={cn(isResending && "animate-spin")} />
                 <span>{isResending ? "Sending..." : resendButtonLabel}</span>
@@ -688,7 +688,7 @@ export function LiquidGlassOTPModalView({
               data-testid="otp-change-email-btn"
               onClick={onChangeEmail}
               disabled={isVerifying}
-              className="text-xs text-zinc-400 hover:text-zinc-200 py-1.5 px-2 rounded-lg transition-colors cursor-pointer disabled:opacity-40"
+              className="text-xs text-ink-secondary hover:text-ink py-1.5 px-2 rounded-lg transition-colors cursor-pointer disabled:opacity-40"
             >
               {changeEmailLabel}
             </button>
