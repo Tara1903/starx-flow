@@ -21,6 +21,9 @@ async function main() {
   };
   (UsageService as any).resolveOrganizationPlanForAdmission = async () => { if (planError) throw new Error('fixture plan unavailable'); return { expectedPlan: subscription === 'trialing' ? 'trial' : 'growth', plan: { id: subscription === 'trialing' ? 'free' : 'growth', limits: { workflow_executions: 17 } } }; };
   (supabaseAdmin as any).rpc = async (name: string, args: any) => {
+    if (name === 'get_organization_entitlements_snapshot') {
+      return { data: null, error: { code: 'PGRST202', message: 'not implemented in unit stub' } };
+    }
     observed = { name, args };
     if (rpcError) return { data: null, error: { message: 'synthetic outage' } };
     return { data: { code, id: '44444444-4444-4444-8444-444444444444', status: 'pending', scheduled_for: '2027-01-01T00:00:00.000Z' }, error: null };

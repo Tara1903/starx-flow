@@ -46,6 +46,9 @@ async function main() {
     return builder;
   };
   (supabaseAdmin as any).rpc = async (name: string, args: any) => {
+    if (name === 'get_organization_entitlements_snapshot') {
+      return { data: null, error: { code: 'PGRST202', message: 'not implemented in unit stub' } };
+    }
     if (name === 'get_usage_period_totals') return { data: [{ metric_type: 'ai_requests', total: 3 }], error: null };
     if (name === 'get_billed_ai_reservation_totals') return { data: [{ reserved_total: 2, reserved_included: 2, legacy_unmetered: 0 }], error: null };
     if (name === 'begin_billed_ai_execution') {

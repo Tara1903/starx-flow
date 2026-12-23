@@ -63,6 +63,9 @@ export async function startFixture(port = 3242) {
     requests.push(operation);
     if (delays.has(operation)) await sleep(delays.get(operation));
     if (failures.has(operation)) return send(400,{message:'Test storage unavailable',code:'QA_REJECTED'});
+    if (table === 'rpc/get_organization_entitlements_snapshot' && req.method === 'POST') {
+      return send(404, { code: 'PGRST202', message: 'not implemented in fixture' });
+    }
     if (table === 'rpc/admit_lead_finder_search' && req.method === 'POST') {
       const rows = tables.get('usage_records') || [];
       const used = rows.filter(row => row.organization_id === body.p_organization_id && row.metric_type === 'lead_finder_searches')
