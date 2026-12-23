@@ -1120,17 +1120,32 @@
     "hostedSupabasePlan": "Free",
     "hostedRegion": "ap-northeast-1",
     "hostedPgVersion": "PostgreSQL 17.6",
-    "hostedLedgerCount": 77,
-    "hostedMaxVersion": "20261223030000",
-    "discoveredVercelRoute": "bom1::iad1",
-    "productionMutations": 0,
+    "hostedLedgerCount": 80,
+    "hostedMaxVersion": "20261223060000",
+    "discoveredVercelRoute": "bom1::iad1 -> bom1::hnd1",
+    "promotedProductionCommit": "0058e549035d4c0c5f3b8f7c0bd27b8030fe59b1",
+    "promotedDeploymentId": "dpl_6RmTuvvxRPNvhjvbKNkkigpxGLRY",
+    "iad1IntermediateCommit": "26a353dd418f72691c5388bc5f93d930b2d316cb",
+    "iad1IntermediateDeploymentId": "dpl_Kez3DXfdKSBxQSfXcv4UVTaLmGLt",
+    "prePhase51RollbackDeploymentId": "dpl_9kWfi2wGiwvr5M9SH2oZvLAm1fQF",
+    "productionMutations": 3,
     "productionExtensionUpgrades": 0,
     "productionRetentionDeletes": 0,
+    "schedulerRetentionEnabled": false,
     "additionalExpenditureINR": 0,
-    "honestPreProdScoreOutOfTen": 8.5,
+    "honestPostDeployScoreOutOfTen": 9.0,
     "targetScoreOutOfTen": 9.7,
     "incidentAlert": "2026-12-23 ~15:30 IST — Your Supabase Project StarX is running out of Disk IO Budget",
-    "snapshotObservedAtUtc": "2026-12-23T10:30:28.794838+00:00",
+    "snapshotObservedAtUtc": "2026-12-23T12:15:32.628413+00:00",
+    "observationWindowStatus": "ACTIVE_24H_STARTED_2026_12_23T12_15_32Z",
+    "idle10mSchedulerProof": {
+      "cronRunsLast10m": 10,
+      "receiptsLast10m": 0,
+      "receiptsTotalUnchanged": 5512,
+      "heartbeatDebounced10m": true,
+      "retentionPruneAt": null,
+      "ghaConditionalFallbackResponse": "{\"ok\":true,\"skipped\":true,\"reason\":\"primary_healthy\"}"
+    },
     "ownerDashboardEvidence": {
       "supabasePlan": "Free",
       "diskIoBalancePct": 70,
@@ -1150,18 +1165,22 @@
       "vercelIsrReads": 75600,
       "vercelIsrWrites": 105
     },
-    "verifiedMigrationsPendingM16": [
+    "appliedMigrations": [
       {
         "file": "supabase/migrations/20261223040000_phase51_scheduler_gate_and_retention.sql",
-        "sha256": "E48013FCF459FAA4F3D5DE3F53A990D24615B6DCF5BAF3B18FAE97D6F362CE0F"
+        "sha256": "E48013FCF459FAA4F3D5DE3F53A990D24615B6DCF5BAF3B18FAE97D6F362CE0F",
+        "status": "applied"
       },
       {
         "file": "supabase/migrations/20261223050000_phase51_write_amp_and_insights.sql",
-        "sha256": "1FE546DF080EDFF7A2E3008B2CA146F66C15AD3E7525D535F8F87B5A4FCE9A88"
+        "sha256": "F486C4FE11E75D3C2CE70CD2F2942971FF97529D8DF58BFB47B8CB3F6CA5E010",
+        "supersededSha256": "1FE546DF080EDFF7A2E3008B2CA146F66C15AD3E7525D535F8F87B5A4FCE9A88",
+        "status": "applied"
       },
       {
         "file": "supabase/migrations/20261223060000_phase51_connect_and_entitlements_atomic.sql",
-        "sha256": "CCD4DF0C44292E7DC92DB2DF74748FEE248A9FF80CBA66C5D864D3B9905F88B4"
+        "sha256": "CCD4DF0C44292E7DC92DB2DF74748FEE248A9FF80CBA66C5D864D3B9905F88B4",
+        "status": "applied"
       }
     ],
     "securityAudit": {
@@ -1170,16 +1189,17 @@
       "mediumFound": 7,
       "mediumFixed": 7,
       "lowFound": 7,
-      "lowFixed": 5,
-      "lowDeferred": 2
+      "lowFixed": 7,
+      "lowDeferred": 0,
+      "notes": "Pre-auth IP throttle is per-isolate/in-memory; distributed floods require edge/WAF rules before unrestricted public launch."
     },
     "openExternalItems": [
-      "M16 owner approval to apply 3 additive migrations and deploy via GitHub Actions",
+      "Complete quiet 24h observation window (T_obs0 2026-12-23T12:15:32Z -> +24h) and investigate ongoing +7.17 GiB/day temp IO",
       "Optional owner approval to enable SCHEDULER_RETENTION_ENABLED=true (7d cron / 14d terminal receipts)",
-      "Owner decision on moving Vercel Function Region from iad1 (US East) to sin1/hnd1/bom1",
       "Supabase Postgres platform upgrade bundling pg_net >= 0.20.3 (0.20.0 is max available in image)",
-      "Quiet 24h non-resetting temp_bytes delta via scripts/phase51-db-snapshot.sql",
-      "Confirm Vercel project filter and reporting period"
+      "Confirm Vercel project filter and reporting period",
+      "Authenticated multi-query hosted latency check and global user latency check for hnd1",
+      "Edge/WAF distributed rate limiting prior to unrestricted public launch"
     ],
     "docsDirectory": "docs/phase-5.1-resource-efficiency/",
     "docsCount": 23,
