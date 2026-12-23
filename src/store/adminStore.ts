@@ -182,6 +182,17 @@ export const DEFAULT_ADMIN_CLIENTS: Client[] = [];
 export const DEFAULT_DEMO_LEADS: DemoLead[] = [];
 
 let adminRealtimeChannel: any = null;
+const adminDebounceTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+function scheduleAdminRefresh(key: string, fn: () => void, delayMs = 750) {
+  if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+  if (adminDebounceTimers.has(key)) return;
+  const t = setTimeout(() => {
+    adminDebounceTimers.delete(key);
+    fn();
+  }, delayMs);
+  adminDebounceTimers.set(key, t);
+}
 
 export const useAdminStore = create<AdminState>((set, get) => ({
   isAdmin: false,
@@ -207,42 +218,38 @@ export const useAdminStore = create<AdminState>((set, get) => ({
 
     try {
       const channel = supabase.channel('starx-admin-live-telemetry')
-        // 1. Listen for new client registrations and updates
+        // 1. Listen for new client registrations and updates (coalesced to prevent burst storms)
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'profiles' },
-          (payload) => {
-            console.log('⚡ [Admin Realtime] Profile update received:', payload.eventType);
-            get().fetchClients();
+          () => {
+            scheduleAdminRefresh('clients', () => void get().fetchClients());
           }
         )
         // 2. Listen for plan changes and subscription modifications
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'subscriptions' },
-          (payload) => {
-            console.log('⚡ [Admin Realtime] Subscription change received:', payload.eventType);
-            get().fetchClients();
+          () => {
+            scheduleAdminRefresh('clients', () => void get().fetchClients());
           }
         )
         // 3. Listen for inbound website & WhatsApp demo inquiries
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'demo_requests' },
-          (payload) => {
-            console.log('⚡ [Admin Realtime] Inbound demo request received:', payload.eventType);
-            get().fetchDemoLeads();
-            get().fetchSupportData();
+          () => {
+            scheduleAdminRefresh('demoLeads', () => void get().fetchDemoLeads());
+            scheduleAdminRefresh('support', () => void get().fetchSupportData());
           }
         )
         // 4. Listen for CRM leads
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'leads' },
-          (payload) => {
-            console.log('⚡ [Admin Realtime] CRM lead updated:', payload.eventType);
-            get().fetchDemoLeads();
-            get().fetchClients();
+          () => {
+            scheduleAdminRefresh('demoLeads', () => void get().fetchDemoLeads());
+            scheduleAdminRefresh('clients', () => void get().fetchClients());
           }
         )
         // 5. Listen for live message & WhatsApp Support conversation activity
@@ -250,22 +257,22 @@ export const useAdminStore = create<AdminState>((set, get) => ({
           'postgres_changes',
           { event: 'INSERT', schema: 'public', table: 'messages' },
           () => {
-            get().fetchClients();
-            get().fetchSupportData();
+            scheduleAdminRefresh('clients', () => void get().fetchClients());
+            scheduleAdminRefresh('support', () => void get().fetchSupportData());
           }
         )
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'conversations' },
           () => {
-            get().fetchSupportData();
+            scheduleAdminRefresh('support', () => void get().fetchSupportData());
           }
         )
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'connected_channels' },
           () => {
-            get().fetchSupportData();
+            scheduleAdminRefresh('support', () => void get().fetchSupportData());
           }
         )
         .subscribe((status) => {
@@ -288,6 +295,8 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   },
 
   unsubscribeFromAdminRealtime: () => {
+    for (const t of adminDebounceTimers.values()) clearTimeout(t);
+    adminDebounceTimers.clear();
     if (adminRealtimeChannel) {
       supabase.removeChannel(adminRealtimeChannel);
       adminRealtimeChannel = null;

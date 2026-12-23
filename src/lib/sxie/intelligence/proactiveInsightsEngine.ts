@@ -286,25 +286,31 @@ export class ProactiveInsightsEngine {
 
   private static async persistInsightsBestEffort(insights: WorkspaceInsightRecord[]): Promise<void> {
     if (!isSupabaseAdminConfigured || insights.length === 0) return;
+    const rows = insights.map((i) => ({
+      id: i.id,
+      organization_id: i.organizationId,
+      category: i.category,
+      dedupe_key: i.dedupeKey,
+      severity: i.severity,
+      title: i.title,
+      evidence_json: i.evidence,
+      metric_value: i.metricValue ?? null,
+      suggested_action: i.suggestedAction,
+      requires_approval: i.requiresApproval,
+      status: i.status,
+      first_detected_at: i.firstDetectedAt,
+      last_detected_at: i.lastDetectedAt,
+    }));
     try {
-      await supabaseAdmin.from('workspace_insights').upsert(
-        insights.map((i) => ({
-          id: i.id,
-          organization_id: i.organizationId,
-          category: i.category,
-          dedupe_key: i.dedupeKey,
-          severity: i.severity,
-          title: i.title,
-          evidence_json: i.evidence,
-          metric_value: i.metricValue ?? null,
-          suggested_action: i.suggestedAction,
-          requires_approval: i.requiresApproval,
-          status: i.status,
-          first_detected_at: i.firstDetectedAt,
-          last_detected_at: i.lastDetectedAt,
-        })),
-        { onConflict: 'organization_id,dedupe_key' }
-      );
+      const rpcRes = await supabaseAdmin.rpc('upsert_workspace_insights_if_changed', {
+        p_rows: rows,
+      });
+      // Safe fallback only when RPC is absent during pre-migration rolling deploy
+      if (rpcRes.error && (rpcRes.error.code === 'PGRST202' || rpcRes.error.code === '42883')) {
+        await supabaseAdmin.from('workspace_insights').upsert(rows, {
+          onConflict: 'organization_id,dedupe_key',
+        });
+      }
     } catch {
       // Offline tolerance
     }

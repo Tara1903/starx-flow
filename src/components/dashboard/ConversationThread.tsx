@@ -218,6 +218,8 @@ export function ConversationThread() {
     if (!selectedId || !currentUser) return;
 
     const pingPresence = async () => {
+      // Skip background-tab presence writes to eliminate idle server/DB overhead
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
       try {
         const res = await fetch(`/api/conversations/${selectedId}/presence`, {
           method: "POST",
@@ -243,9 +245,18 @@ export function ConversationThread() {
       }
     };
 
-    pingPresence();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void pingPresence();
+      }
+    };
+    void pingPresence();
     const interval = setInterval(pingPresence, 20000);
-    return () => clearInterval(interval);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [selectedId, currentUser, setCollisionWarning]);
 
   if (!activeThread) return null;

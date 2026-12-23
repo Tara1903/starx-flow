@@ -323,7 +323,12 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
 
   const bodyRead = await readBoundedBody(request, MAX_CRON_BODY_BYTES);
   if (!bodyRead.ok) return NextResponse.json({ success: false, error: 'Invalid scheduler request body' }, { status: 400 });
-  let body: { dispatchId?: unknown; source?: unknown } = {};
+  let body: {
+    dispatchId?: unknown;
+    source?: unknown;
+    fallbackOnly?: unknown;
+    subsystems?: Record<string, unknown>;
+  } = {};
   try {
     if (bodyRead.text.trim()) body = JSON.parse(bodyRead.text) ?? {};
   } catch {
@@ -333,8 +338,83 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
     return NextResponse.json({ success: false, error: 'Invalid scheduler dispatch identifier' }, { status: 400 });
   }
   const dispatchId = typeof body.dispatchId === 'string' ? body.dispatchId : crypto.randomUUID();
-  const source = auth.serviceId || (body.source === 'supabase_pg_cron' ? 'supabase-pg-cron' : 'legacy-cron');
-  console.info('[Cron] authenticated dispatch', { invocationId, dispatchId, source });
+  // MEDIUM-3 fix: Never trust caller-supplied body.source to claim primary pg_cron identity!
+  const source = auth.serviceId || 'legacy-cron';
+  const verbose = url.searchParams.get('verbose') === '1';
+  const fallbackOnly = body.fallbackOnly === true || url.searchParams.get('fallback_only') === '1';
+  const retentionEnabled = process.env.SCHEDULER_RETENTION_ENABLED === 'true';
+
+  type SubsystemMask = {
+    jobs: boolean;
+    outbox: boolean;
+    cms: boolean;
+    catalogs: boolean;
+    aiReconcile: boolean;
+    sxieSweep: boolean;
+    autopilot: boolean;
+    dailyMaintenance: boolean;
+  };
+  const allSubsystems: SubsystemMask = {
+    jobs: true,
+    outbox: true,
+    cms: true,
+    catalogs: true,
+    aiReconcile: true,
+    sxieSweep: true,
+    autopilot: true,
+    dailyMaintenance: true,
+  };
+  let activeSubsystems: SubsystemMask = allSubsystems;
+  if (body.subsystems && typeof body.subsystems === 'object' && !Array.isArray(body.subsystems)) {
+    const s = body.subsystems;
+    activeSubsystems = {
+      jobs: s.jobs === true,
+      outbox: s.outbox === true,
+      cms: s.cms === true,
+      catalogs: s.catalogs === true,
+      aiReconcile: s.aiReconcile === true,
+      sxieSweep: s.sxieSweep === true,
+      autopilot: s.autopilot === true,
+      dailyMaintenance: s.dailyMaintenance === true,
+    };
+  }
+
+  // Conditional fallback gate: GHA / Vercel fallback triggers exit cleanly when pg_cron is healthy!
+  if (fallbackOnly && isSupabaseAdminConfigured) {
+    const fbCheck = await measure('fallback-health-check', () =>
+      supabaseAdmin.rpc('check_scheduler_fallback_needed', {
+        p_stale_work_seconds: 180,
+        p_heartbeat_stale_seconds: 1200,
+      })
+    );
+    const fbMissing = fbCheck.error && (fbCheck.error.code === 'PGRST202' || fbCheck.error.code === '42883');
+    if (!fbMissing) {
+      if (fbCheck.error || !fbCheck.data || typeof fbCheck.data !== 'object') {
+        return NextResponse.json({ ok: false, error: 'Fallback health check unavailable' }, { status: 503 });
+      }
+      const fb = fbCheck.data as { needed?: boolean; reason?: string; due?: Record<string, unknown> };
+      if (!fb.needed) {
+        return NextResponse.json(
+          { ok: true, skipped: true, reason: fb.reason || 'primary_healthy' },
+          { status: 200 }
+        );
+      }
+      if (fb.due && typeof fb.due === 'object') {
+        activeSubsystems = {
+          jobs: fb.due.jobs === true,
+          outbox: fb.due.outbox === true,
+          cms: fb.due.cms === true,
+          catalogs: fb.due.catalogs === true,
+          aiReconcile: fb.due.aiReconcile === true,
+          sxieSweep: fb.due.sxieSweep === true,
+          autopilot: fb.due.autopilot === true,
+          dailyMaintenance: fb.due.dailyMaintenance === true,
+        };
+      }
+    }
+  }
+
+  console.info('[Cron] authenticated dispatch', { invocationId, dispatchId, source, fallbackOnly });
   if (isSupabaseAdminConfigured) {
     const accepted = await measure('dispatch-acceptance', () => supabaseAdmin.rpc('accept_scheduler_dispatch', {
       p_dispatch_id: dispatchId, p_invocation_id: invocationId, p_source: source,
@@ -343,14 +423,37 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
       return NextResponse.json({ success: false, dispatchId, error: 'Scheduler dispatch could not be accepted' }, { status: accepted.error ? 503 : 409 });
     }
   }
-  async function acknowledge(success: boolean, summary?: { workerId: string; processed: number; failed: number }) {
+  async function acknowledge(
+    success: boolean,
+    summary?: { workerId: string; processed: number; failed: number },
+    completedSubsystems?: Record<string, boolean>
+  ) {
     if (!isSupabaseAdminConfigured) return true;
     try {
       const { data, error } = await measure('dispatch-completion', () => supabaseAdmin.rpc('complete_scheduler_dispatch', {
         p_dispatch_id: dispatchId, p_invocation_id: invocationId, p_success: success,
         p_worker_id: summary?.workerId ?? null, p_processed: summary?.processed ?? null, p_failed: summary?.failed ?? null,
       }));
-      return !error && data === true;
+      if (error || data !== true) return false;
+      if (success && completedSubsystems) {
+        const ranAnyReal = Object.values(completedSubsystems).some(Boolean);
+        // Only stamp verified primary success if at least one subsystem actually succeeded
+        const markSource = ranAnyReal ? source : null;
+        const markRes = await supabaseAdmin.rpc('mark_scheduler_subsystems_completed', {
+          p_subsystems: completedSubsystems,
+          p_dispatch_id: dispatchId,
+          p_source: markSource,
+        });
+        if (markRes.error && markRes.error.code !== 'PGRST202' && markRes.error.code !== '42883') {
+          console.error('[Cron] mark_scheduler_subsystems_completed failed', { dispatchId, code: markRes.error.code });
+        }
+      } else if (!success) {
+        const failRes = await supabaseAdmin.rpc('record_scheduler_failure');
+        if (failRes.error && failRes.error.code !== 'PGRST202' && failRes.error.code !== '42883') {
+          console.error('[Cron] record_scheduler_failure failed', { dispatchId, code: failRes.error.code });
+        }
+      }
+      return true;
     } catch {
       return false;
     }
@@ -364,39 +467,98 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
     requestedMaxDuration > 0 ? Math.min(requestedMaxDuration, DEFAULT_MAX_DURATION_MS) : DEFAULT_MAX_DURATION_MS;
   const deadlineMs = startTime + maxDurationMs;
 
+  const noopJobSummary = {
+    success: true,
+    workerId: `cron-${dispatchId}-skipped`,
+    claimed: 0,
+    released: 0,
+    processed: 0,
+    succeeded: 0,
+    failed: 0,
+    timedOut: false,
+    durationMs: 0,
+    jobs: [],
+  };
+
   try {
     const results = await Promise.allSettled([
-      measure('jobs', () => processDueJobBatch({ batchSize, maxDurationMs: Math.max(1, deadlineMs - Date.now()), workerPrefix: `cron-${dispatchId}` })),
-      measure('intake-retention', runIntakeRetentionForCron),
-      measure('catalog-sync', () => MetaCatalogService.syncDueCatalogs(5, deadlineMs)).catch((err: any) => ({
-        checked: 0,
-        synced: 0,
-        failed: 1,
-        error: err?.message || 'Catalog scheduled sync failed',
-      })),
-      measure('knowledge-publications', () => drainKnowledgePublications(batchSize)),
-      measure('sxie-background', () => drainSxieBackgroundWork(batchSize, undefined, deadlineMs)),
-      measure('ai-credit-reconciliation', async () => {
-        if (!isSupabaseAdminConfigured) return 0;
-        const { data, error } = await supabaseAdmin.rpc('reconcile_stale_ai_turns', { p_limit: batchSize });
-        if (error || !Number.isInteger(data)) throw new Error('AI credit reconciliation could not be verified');
-        return data as number;
-      }),
-      isSupabaseAdminConfigured ? measure('key-maintenance', runKeyAndLogMaintenance).catch(() => null) : Promise.resolve(null),
-      isSupabaseAdminConfigured
-        ? measure('cms-publications', executeDueWebsitePublications).catch(() => ({ publishedCount: 0, expiredCount: 0, failedCount: 0, skipped: true }))
-        : Promise.resolve({ publishedCount: 0, expiredCount: 0, failedCount: 0, skipped: true }),
-      isSupabaseAdminConfigured
-        ? measure('autopilot-proactive', () => runAutopilotProactiveTick({ maxWorkspaces: 10 })).catch((err: unknown) => ({
-            skipped: true,
-            degraded: true,
-            reason: err instanceof Error ? err.message : 'proactive_tick_error',
-            workspacesScanned: 0,
-            workspaceDetections: 0,
-            platformDetections: 0,
-            errors: [err instanceof Error ? err.message : 'proactive_tick_error'],
+      activeSubsystems.jobs
+        ? measure('jobs', () => processDueJobBatch({ batchSize, maxDurationMs: Math.max(1, deadlineMs - Date.now()), workerPrefix: `cron-${dispatchId}` }))
+        : Promise.resolve(noopJobSummary),
+      activeSubsystems.dailyMaintenance
+        ? measure('intake-retention', runIntakeRetentionForCron)
+        : Promise.resolve({ data: 0, error: null }),
+      activeSubsystems.catalogs
+        ? measure('catalog-sync', () => MetaCatalogService.syncDueCatalogs(5, deadlineMs)).catch((err: any) => ({
+            checked: 0,
+            synced: 0,
+            failed: 1,
+            error: err?.message || 'Catalog scheduled sync failed',
           }))
-        : Promise.resolve({ skipped: true, degraded: false, reason: 'unconfigured', workspacesScanned: 0, workspaceDetections: 0, platformDetections: 0, errors: [] }),
+        : Promise.resolve({ checked: 0, synced: 0, failed: 0, skipped: true }),
+      activeSubsystems.outbox
+        ? measure('knowledge-publications', () => drainKnowledgePublications(batchSize))
+        : Promise.resolve({ available: true, attempted: 0, completed: 0, failed: 0, skipped: true }),
+      activeSubsystems.sxieSweep || activeSubsystems.outbox
+        ? measure('sxie-background', () => drainSxieBackgroundWork(batchSize, undefined, deadlineMs))
+        : Promise.resolve({ organizationsScanned: 0, eventsClaimed: 0, eventsCompleted: 0, eventsFailed: 0, insightsDetected: 0, skipped: true }),
+      activeSubsystems.aiReconcile
+        ? measure('ai-credit-reconciliation', async () => {
+            if (!isSupabaseAdminConfigured) return 0;
+            const { data, error } = await supabaseAdmin.rpc('reconcile_stale_ai_turns', { p_limit: batchSize });
+            if (error || !Number.isInteger(data)) throw new Error('AI credit reconciliation could not be verified');
+            return data as number;
+          })
+        : Promise.resolve(0),
+      isSupabaseAdminConfigured && activeSubsystems.dailyMaintenance
+        ? measure('key-maintenance', runKeyAndLogMaintenance).catch((err: unknown) => {
+            console.error('[Cron] key-maintenance failed', { dispatchId, err: err instanceof Error ? err.message : 'unknown' });
+            return { failed: true as const };
+          })
+        : Promise.resolve(null),
+      isSupabaseAdminConfigured && activeSubsystems.cms
+        ? measure('cms-publications', executeDueWebsitePublications).catch((err: unknown) => {
+            console.error('[Cron] cms-publications failed', { dispatchId, err: err instanceof Error ? err.message : 'unknown' });
+            return { publishedCount: 0, expiredCount: 0, failedCount: 1, skipped: false };
+          })
+        : Promise.resolve({ publishedCount: 0, expiredCount: 0, failedCount: 0, skipped: true }),
+      isSupabaseAdminConfigured && activeSubsystems.autopilot
+        ? measure('autopilot-proactive', () => runAutopilotProactiveTick({ maxWorkspaces: 10 })).catch((err: unknown) => {
+            console.error('[Cron] autopilot-proactive failed', { dispatchId, err: err instanceof Error ? err.message : 'unknown' });
+            return {
+              skipped: true,
+              degraded: true,
+              reason: err instanceof Error ? err.message : 'proactive_tick_error',
+              workspacesScanned: 0,
+              workspaceDetections: 0,
+              platformDetections: 0,
+              errors: [err instanceof Error ? err.message : 'proactive_tick_error'],
+            };
+          })
+        : Promise.resolve({ skipped: true, degraded: false, reason: 'not_due', workspacesScanned: 0, workspaceDetections: 0, platformDetections: 0, errors: [] }),
+      isSupabaseAdminConfigured && activeSubsystems.dailyMaintenance && retentionEnabled
+        ? measure('scheduler-retention', async () => {
+            const [cronRes, rcptRes] = await Promise.all([
+              supabaseAdmin.rpc('purge_old_cron_run_details', { p_retain_days: 7, p_limit: 1000 }),
+              supabaseAdmin.rpc('purge_old_scheduler_dispatch_receipts', { p_retain_days: 14, p_limit: 1000 }),
+            ]);
+            if (cronRes.error || rcptRes.error) {
+              console.error('[Cron] scheduler-retention failed', {
+                dispatchId,
+                cronErr: cronRes.error?.code,
+                rcptErr: rcptRes.error?.code,
+              });
+            }
+            return {
+              pruned: !cronRes.error && !rcptRes.error,
+              cronDeleted: Number(cronRes.data || 0),
+              receiptsDeleted: Number(rcptRes.data || 0),
+            };
+          }).catch((err: unknown) => {
+            console.error('[Cron] scheduler-retention exception', { dispatchId, err: err instanceof Error ? err.message : 'unknown' });
+            return { pruned: false, cronDeleted: 0, receiptsDeleted: 0 };
+          })
+        : Promise.resolve({ pruned: false, cronDeleted: 0, receiptsDeleted: 0 }),
     ] as const);
     // Await all launched workers even if one fails. Returning immediately from
     // Promise.all would leave other claimed work running after acknowledgement.
@@ -410,28 +572,76 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
     const knowledgeProjection = value(results[3]);
     const sxieBackground = value(results[4]);
     const aiReconciliation = value(results[5]);
-    const cmsPublications = results[7]?.status === 'fulfilled' ? results[7].value : { publishedCount: 0, expiredCount: 0, failedCount: 0, skipped: true };
-    const autopilotProactive = results[8]?.status === 'fulfilled' ? results[8].value : { skipped: true, workspacesScanned: 0, platformDetections: 0 };
+    const keyMaintResult = results[6]?.status === 'fulfilled' ? results[6].value : { failed: true };
+    const keyMaintOk = !activeSubsystems.dailyMaintenance || !isSupabaseAdminConfigured || (keyMaintResult !== null && !('failed' in keyMaintResult));
+    const cmsPublications = results[7]?.status === 'fulfilled' ? results[7].value : { publishedCount: 0, expiredCount: 0, failedCount: 1, skipped: false };
+    const autopilotProactive = results[8]?.status === 'fulfilled' ? results[8].value : { skipped: true, degraded: true, workspacesScanned: 0, platformDetections: 0 };
+    const schedRetention = results[9]?.status === 'fulfilled' ? results[9].value : { pruned: false, cronDeleted: 0, receiptsDeleted: 0 };
     if (retention.error || typeof retention.data !== 'number') {
       console.error('[Cron] Intake retention cleanup failed.', retention.error?.code);
       await acknowledge(false, summary);
-      return NextResponse.json({ ...summary, catalogSync, knowledgeProjection, sxieBackground, cmsPublications, autopilotProactive, success: false, intakeRetention: 'failed' }, { status: 503 });
+      return NextResponse.json(
+        verbose
+          ? { ...summary, catalogSync, knowledgeProjection, sxieBackground, cmsPublications, autopilotProactive, success: false, intakeRetention: 'failed' }
+          : { ok: false, id: dispatchId, err: 'intake_retention_failed' },
+        { status: 503 }
+      );
     }
-    const success = summary.success && (!isSupabaseAdminConfigured || knowledgeProjection.available) && catalogSync.failed === 0 && sxieBackground.eventsFailed === 0;
-    if (!await acknowledge(success, summary)) {
-      return NextResponse.json({ ...summary, dispatchId, success: false, error: 'Scheduler completion acknowledgement unavailable' }, { status: 503 });
+    const success =
+      summary.success &&
+      (!isSupabaseAdminConfigured || knowledgeProjection.available) &&
+      catalogSync.failed === 0 &&
+      sxieBackground.eventsFailed === 0 &&
+      cmsPublications.failedCount === 0 &&
+      !autopilotProactive.degraded &&
+      keyMaintOk;
+    // Stamp ONLY subsystems that genuinely executed and succeeded (failed ones retry next tick!)
+    const completedSubsystems: Record<string, boolean> = {
+      jobs: activeSubsystems.jobs && summary.success,
+      outbox: activeSubsystems.outbox && (!isSupabaseAdminConfigured || knowledgeProjection.available) && sxieBackground.eventsFailed === 0,
+      cms: activeSubsystems.cms && !('skipped' in cmsPublications && cmsPublications.skipped) && cmsPublications.failedCount === 0,
+      catalogs: activeSubsystems.catalogs && !('skipped' in catalogSync && catalogSync.skipped) && catalogSync.failed === 0,
+      aiReconcile: activeSubsystems.aiReconcile,
+      sxieSweep: activeSubsystems.sxieSweep && !('skipped' in sxieBackground && sxieBackground.skipped) && sxieBackground.eventsFailed === 0,
+      autopilot: activeSubsystems.autopilot && !autopilotProactive.skipped && !autopilotProactive.degraded,
+      dailyMaintenance: activeSubsystems.dailyMaintenance && keyMaintOk && (!retentionEnabled || Boolean(schedRetention.pruned)),
+      retentionPruned: Boolean(schedRetention.pruned),
+    };
+    if (!await acknowledge(success, summary, completedSubsystems)) {
+      return NextResponse.json(
+        verbose
+          ? { ...summary, dispatchId, success: false, error: 'Scheduler completion acknowledgement unavailable' }
+          : { ok: false, id: dispatchId, err: 'ack_unavailable' },
+        { status: 503 }
+      );
     }
-    return NextResponse.json({ ...summary, success, dispatchId, catalogSync, knowledgeProjection, sxieBackground, aiReconciliation, cmsPublications, autopilotProactive, intakeSubmissionsPurged: retention.data }, { status: success ? 200 : 503 });
+    // Slim response payload for pg_net (~70–95 bytes vs 854 bytes!) unless ?verbose=1 requested
+    if (!verbose) {
+      return NextResponse.json(
+        {
+          ok: success,
+          id: dispatchId,
+          p: summary.processed,
+          f: summary.failed,
+          ev: sxieBackground.eventsCompleted,
+          ms: Date.now() - startTime,
+        },
+        { status: success ? 200 : 503 }
+      );
+    }
+    return NextResponse.json({ ...summary, success, dispatchId, catalogSync, knowledgeProjection, sxieBackground, aiReconciliation, cmsPublications, autopilotProactive, schedRetention, intakeSubmissionsPurged: retention.data }, { status: success ? 200 : 503 });
   } catch {
     await acknowledge(false);
     return NextResponse.json(
-      {
-        success: false,
-        dispatchId,
-        workerId: `cron-worker-${Date.now()}`,
-        error: 'Fatal scheduler processing error',
-        durationMs: Date.now() - startTime,
-      },
+      verbose
+        ? {
+            success: false,
+            dispatchId,
+            workerId: `cron-worker-${Date.now()}`,
+            error: 'Fatal scheduler processing error',
+            durationMs: Date.now() - startTime,
+          }
+        : { ok: false, id: dispatchId, err: 'fatal', ms: Date.now() - startTime },
       { status: 500 }
     );
   }

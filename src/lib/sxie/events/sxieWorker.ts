@@ -145,66 +145,79 @@ export async function drainSxieBackgroundWork(limit = 10, selectedOrganizationId
         else result.eventsFailed += 1;
       }
 
-      // 2. Proactive background anomaly scan (runs even when UI is closed)
+      // 2. Proactive background anomaly scan (1 consolidated RPC replaces 8 parallel COUNT requests!)
       try {
-        const [unanswered, staleLeads, unassignedLeads, cancelledBookings, totalBookings, gaps, handoffs, dlq, openConflicts] =
-          await Promise.all([
-            supabaseAdmin
-              .from('conversations')
-              .select('id', { count: 'exact', head: true })
-              .eq('organization_id', orgId)
-              .eq('status', 'needs_attention'),
-            supabaseAdmin
-              .from('leads')
-              .select('id', { count: 'exact', head: true })
-              .eq('organization_id', orgId)
-              .lt('updated_at', staleCutoff),
-            supabaseAdmin
-              .from('leads')
-              .select('id', { count: 'exact', head: true })
-              .eq('organization_id', orgId)
-              .is('assigned_to', null),
-            supabaseAdmin
-              .from('appointments')
-              .select('id', { count: 'exact', head: true })
-              .eq('organization_id', orgId)
-              .eq('status', 'cancelled')
-              .gte('updated_at', dayAgo),
-            supabaseAdmin
-              .from('appointments')
-              .select('id', { count: 'exact', head: true })
-              .eq('organization_id', orgId)
-              .gte('created_at', staleCutoff),
-            supabaseAdmin
-              .from('workspace_knowledge_gaps')
-              .select('id', { count: 'exact', head: true })
-              .eq('organization_id', orgId)
-              .eq('status', 'open'),
-            supabaseAdmin
-              .from('ai_intelligence_traces')
-              .select('id', { count: 'exact', head: true })
-              .eq('organization_id', orgId)
-              .eq('requires_handoff', true)
-              .gte('created_at', dayAgo),
-            supabaseAdmin
-              .from('workspace_event_outbox')
-              .select('id', { count: 'exact', head: true })
-              .eq('organization_id', orgId)
-              .eq('status', 'dead_letter'),
-            KnowledgeConflictDetector.listOpenConflicts(orgId),
-          ]);
+        const [countsRpc, openConflicts] = await Promise.all([
+          supabaseAdmin.rpc('get_sxie_workspace_anomaly_counts', {
+            p_org: orgId,
+            p_stale_cutoff: staleCutoff,
+            p_day_ago: dayAgo,
+          }),
+          KnowledgeConflictDetector.listOpenConflicts(orgId),
+        ]);
+
+        let snapshotCounts = {
+          unanswered: 0,
+          staleLeads: 0,
+          unassignedLeads: 0,
+          cancelledBookings: 0,
+          totalBookings: 0,
+          openKnowledgeGaps: 0,
+          handoffs24h: 0,
+          deadLetterOutbox: 0,
+        };
+
+        if (!countsRpc.error && countsRpc.data && typeof countsRpc.data === 'object') {
+          const d = countsRpc.data as Record<string, unknown>;
+          snapshotCounts = {
+            unanswered: Number(d.unanswered ?? 0),
+            staleLeads: Number(d.staleLeads ?? 0),
+            unassignedLeads: Number(d.unassignedLeads ?? 0),
+            cancelledBookings: Number(d.cancelledBookings ?? 0),
+            totalBookings: Number(d.totalBookings ?? 0),
+            openKnowledgeGaps: Number(d.openKnowledgeGaps ?? 0),
+            handoffs24h: Number(d.handoffs24h ?? 0),
+            deadLetterOutbox: Number(d.deadLetterOutbox ?? 0),
+          };
+        } else if (countsRpc.error?.code === 'PGRST202' || countsRpc.error?.code === '42883') {
+          // Rolling pre-migration fallback
+          const [unanswered, staleLeads, unassignedLeads, cancelledBookings, totalBookings, gaps, handoffs, dlq] =
+            await Promise.all([
+              supabaseAdmin.from('conversations').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).eq('status', 'needs_attention'),
+              supabaseAdmin.from('leads').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).lt('updated_at', staleCutoff),
+              supabaseAdmin.from('leads').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).is('assigned_to', null),
+              supabaseAdmin.from('appointments').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).eq('status', 'cancelled').gte('updated_at', dayAgo),
+              supabaseAdmin.from('appointments').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).gte('created_at', staleCutoff),
+              supabaseAdmin.from('workspace_knowledge_gaps').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).eq('status', 'open'),
+              supabaseAdmin.from('ai_intelligence_traces').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).eq('requires_handoff', true).gte('created_at', dayAgo),
+              supabaseAdmin.from('workspace_event_outbox').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).eq('status', 'dead_letter'),
+            ]);
+          snapshotCounts = {
+            unanswered: unanswered.count ?? 0,
+            staleLeads: staleLeads.count ?? 0,
+            unassignedLeads: unassignedLeads.count ?? 0,
+            cancelledBookings: cancelledBookings.count ?? 0,
+            totalBookings: totalBookings.count ?? 0,
+            openKnowledgeGaps: gaps.count ?? 0,
+            handoffs24h: handoffs.count ?? 0,
+            deadLetterOutbox: dlq.count ?? 0,
+          };
+        } else {
+          // MEDIUM-4 fix: Never feed fabricated zero counts into insights engine on RPC failure!
+          throw new OutboxStorageError();
+        }
 
         const detected = await ProactiveInsightsEngine.evaluateSnapshot({
           organizationId: orgId,
-          unansweredInquiryCount: unanswered.count ?? 0,
-          unassignedLeadCount: unassignedLeads.count ?? 0,
-          staleLeadCount: staleLeads.count ?? 0,
-          recentCancellationsCount: cancelledBookings.count ?? 0,
-          totalBookingsCount: totalBookings.count ?? 0,
+          unansweredInquiryCount: snapshotCounts.unanswered,
+          unassignedLeadCount: snapshotCounts.unassignedLeads,
+          staleLeadCount: snapshotCounts.staleLeads,
+          recentCancellationsCount: snapshotCounts.cancelledBookings,
+          totalBookingsCount: snapshotCounts.totalBookings,
           openConflictCount: openConflicts.length,
-          openKnowledgeGapCount: gaps.count ?? 0,
-          handoffCount24h: handoffs.count ?? 0,
-          deadLetterOutboxCount: dlq.count ?? 0,
+          openKnowledgeGapCount: snapshotCounts.openKnowledgeGaps,
+          handoffCount24h: snapshotCounts.handoffs24h,
+          deadLetterOutboxCount: snapshotCounts.deadLetterOutbox,
           quotaUsagePct: 0,
           unusedSlotCount: 0,
         });

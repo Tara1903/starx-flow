@@ -2,12 +2,17 @@ name: Process Scheduled Jobs
 
 on:
   schedule:
-    # Runs every 5 minutes (paired with Supabase pg_cron 1-minute scheduler; daily Vercel Cron stays active)
+    # Conditional recovery fallback every 5 min (exits cleanly when primary pg_cron is healthy!)
     - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
       dry_run:
         description: 'Execute controlled Stage C hybrid auth canary (?dry_run=1) without claiming jobs'
+        required: false
+        default: false
+        type: boolean
+      force_full:
+        description: 'Bypass conditional primary-health check and execute due subsystems directly'
         required: false
         default: false
         type: boolean
@@ -38,11 +43,12 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Trigger StarX Flow Job Processor (Hybrid Ed25519 + ML-DSA-65)
+      - name: Trigger StarX Flow Conditional Recovery / PQC Canary (Hybrid Ed25519 + ML-DSA-65)
         env:
           HYBRID_CRON_SERVICE_ID: ${{ secrets.HYBRID_CRON_SERVICE_ID }}
           HYBRID_CRON_KEY_ID: ${{ secrets.HYBRID_CRON_KEY_ID }}
           HYBRID_CRON_ED25519_PRIVATE_KEY_B64: ${{ secrets.HYBRID_CRON_ED25519_PRIVATE_KEY_B64 }}
           HYBRID_CRON_MLDSA65_PRIVATE_KEY_B64: ${{ secrets.HYBRID_CRON_MLDSA65_PRIVATE_KEY_B64 }}
           DRY_RUN: ${{ inputs.dry_run }}
+          FALLBACK_ONLY: ${{ github.event_name == 'schedule' || inputs.force_full != true }}
         run: node scripts/sign-cron-request.mjs

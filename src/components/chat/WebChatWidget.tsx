@@ -76,9 +76,25 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
     if (!isOpen || !guestToken || isLoading) return;
     const controller = new AbortController();
     let inFlight = false;
+    let idlePolls = 0;
+    let timer: number | undefined;
+    let cancelled = false;
+    const scheduleNext = () => {
+      if (cancelled) return;
+      // Adaptive backoff: 15s -> 30s -> 60s when thread is quiet; resets on arrival/send/open
+      const delayMs = idlePolls >= 6 ? 60000 : idlePolls >= 2 ? 30000 : 15000;
+      timer = window.setTimeout(() => {
+        void refreshReplies();
+      }, delayMs);
+    };
     const refreshReplies = async () => {
-      if (document.hidden || inFlight) return;
+      if (cancelled) return;
+      if (document.hidden || inFlight) {
+        scheduleNext();
+        return;
+      }
       inFlight = true;
+      let receivedNew = false;
       try {
         const needsHistory = recoveredGuest.current !== guestToken;
         const response = await fetch(`/api/chat?organizationId=${encodeURIComponent(effectiveOrgId)}${needsHistory ? "&history=true" : ""}`, {
@@ -102,19 +118,22 @@ export function WebChatWidget({ businessId, organizationId }: { businessId?: str
             text: reply.role === "human" ? `Team: ${reply.content}` : reply.content,
             timestamp: new Date(reply.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
           }));
+          if (arrivals.length) receivedNew = true;
           return arrivals.length ? [...base, ...arrivals] : previous;
         });
       } catch {
         // Keep the current conversation visible during temporary connection loss.
       } finally {
         inFlight = false;
+        idlePolls = receivedNew ? 0 : idlePolls + 1;
+        scheduleNext();
       }
     };
     void refreshReplies();
-    const timer = window.setInterval(refreshReplies, 15000);
     return () => {
+      cancelled = true;
       controller.abort();
-      window.clearInterval(timer);
+      if (timer !== undefined) window.clearTimeout(timer);
     };
   }, [effectiveOrgId, guestToken, isLoading, isOpen]);
 

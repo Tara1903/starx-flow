@@ -147,7 +147,7 @@ export async function verifyWorkspaceApiKey(rawKey: string, ipHash?: string): Pr
   if (isSupabaseAdminConfigured) {
     const { data } = await supabaseAdmin
       .from('developer_api_keys')
-      .select('id, name, key_prefix, organization_id, created_by, domain_scope, key_kind, scopes, rate_limit_rpm, status, expires_at')
+      .select('id, name, key_prefix, organization_id, created_by, domain_scope, key_kind, scopes, rate_limit_rpm, status, expires_at, last_used_at, last_used_ip_hash')
       .eq('key_hash', keyHash)
       .maybeSingle();
 
@@ -156,11 +156,16 @@ export async function verifyWorkspaceApiKey(rawKey: string, ipHash?: string): Pr
     if (data.status !== 'active') return null;
     if (data.expires_at && Date.parse(String(data.expires_at)) <= Date.now()) return null;
 
-    supabaseAdmin
-      .from('developer_api_keys')
-      .update({ last_used_at: new Date().toISOString(), ...(ipHash ? { last_used_ip_hash: ipHash } : {}) })
-      .eq('id', data.id)
-      .then(() => undefined, () => undefined);
+    // Debounce last_used_at update (only if > 5 min stale OR IP hash changed)
+    const lastUsedMs = data.last_used_at ? Date.parse(String(data.last_used_at)) : 0;
+    const ipChanged = Boolean(ipHash && data.last_used_ip_hash !== ipHash);
+    if (!lastUsedMs || Date.now() - lastUsedMs >= 5 * 60_000 || ipChanged) {
+      supabaseAdmin
+        .from('developer_api_keys')
+        .update({ last_used_at: new Date().toISOString(), ...(ipHash ? { last_used_ip_hash: ipHash } : {}) })
+        .eq('id', data.id)
+        .then(() => undefined, () => undefined);
+    }
 
     return {
       id: String(data.id),

@@ -34,17 +34,28 @@ export async function GET() {
   function showMessage(text, mine) {
     var node = document.createElement('div'); node.className = mine ? 'bubble mine' : 'bubble'; node.textContent = text; messages.appendChild(node); messages.scrollTop = messages.scrollHeight; return node;
   }
-  toggle.addEventListener('click', function () { panel.hidden = !panel.hidden; toggle.setAttribute('aria-expanded', String(!panel.hidden)); if (!panel.hidden) { input.focus(); refreshReplies(); } });
+  toggle.addEventListener('click', function () { panel.hidden = !panel.hidden; toggle.setAttribute('aria-expanded', String(!panel.hidden)); if (!panel.hidden) { input.focus(); idlePolls = 0; refreshReplies(); } });
   close.addEventListener('click', function () { panel.hidden = true; toggle.setAttribute('aria-expanded','false'); toggle.focus(); });
   var storageKey = 'starx-chat-guest:' + workspace;
   var guestToken = null;
   var receivedReplies = new Set();
   var checkingReplies = false;
   var recoveredGuest = null;
+  var idlePolls = 0;
+  var pollTimer = null;
   try { guestToken = window.localStorage.getItem(storageKey); } catch (_) {}
+  function schedulePoll() {
+    if (pollTimer) window.clearTimeout(pollTimer);
+    var delay = idlePolls >= 6 ? 60000 : idlePolls >= 2 ? 30000 : 15000;
+    pollTimer = window.setTimeout(refreshReplies, delay);
+  }
   function refreshReplies() {
-    if (!guestToken || panel.hidden || document.hidden || checkingReplies || send.disabled) return;
+    if (!guestToken || panel.hidden || document.hidden || checkingReplies || send.disabled) {
+      schedulePoll();
+      return;
+    }
     checkingReplies = true;
+    var receivedNew = false;
     var needsHistory = recoveredGuest !== guestToken;
     var requestedToken = guestToken;
     fetch(host + '/api/chat?organizationId=' + encodeURIComponent(workspace) + (needsHistory ? '&history=true' : ''), {
@@ -63,11 +74,16 @@ export async function GET() {
       replies.forEach(function (reply) {
         if (receivedReplies.has(reply.id)) return;
         receivedReplies.add(reply.id);
+        receivedNew = true;
         showMessage(reply.role === 'human' ? 'Team: ' + reply.content : reply.content, reply.role === 'user');
       });
-    }).catch(function () {}).finally(function () { checkingReplies = false; });
+    }).catch(function () {}).finally(function () {
+      checkingReplies = false;
+      idlePolls = receivedNew ? 0 : idlePolls + 1;
+      schedulePoll();
+    });
   }
-  window.setInterval(refreshReplies, 15000);
+  schedulePoll();
   fetch(host + '/api/chat/config?organizationId=' + encodeURIComponent(workspace), { credentials: 'omit' })
     .then(function (res) { return res.ok ? res.json() : null; })
     .then(function (data) { if (data && data.businessName) title.textContent = data.businessName;

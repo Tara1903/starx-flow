@@ -58,6 +58,7 @@ export function decodePrivateKeyB64(b64Value, label) {
 
 export function buildSignedCronRequest(env = process.env) {
   const isDryRun = String(env.DRY_RUN || '').toLowerCase() === 'true' || env.DRY_RUN === '1';
+  const isFallbackOnly = String(env.FALLBACK_ONLY || '').toLowerCase() === 'true' || env.FALLBACK_ONLY === '1';
   const baseUrl = new URL(env.STARX_CRON_TARGET_URL || BASE_URL);
   if (isDryRun && !baseUrl.searchParams.has('dry_run')) {
     baseUrl.searchParams.set('dry_run', '1');
@@ -83,6 +84,7 @@ export function buildSignedCronRequest(env = process.env) {
     source: serviceId,
     dispatchId: crypto.randomUUID(),
     dryRun: isDryRun,
+    ...(isFallbackOnly && !isDryRun ? { fallbackOnly: true } : {}),
     triggeredAt: new Date().toISOString(),
   });
 

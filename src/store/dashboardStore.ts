@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { useAuthStore } from './authStore';
-import { crmFetch } from '../lib/crm/crmApi';
+import { crmFetch, resolveClientOrganizationId } from '../lib/crm/crmApi';
 import { createIdempotencyKey } from '../lib/idempotency';
 
 // Tracks in-flight message sends to prevent duplicate DB inserts on accidental double-submits/retries
@@ -170,6 +170,13 @@ const SAMPLE_ACTIVITY_FEED: ActivityFeedEntry[] = [];
 
 let realtimeSubscription: any = null;
 let inboxPollingInterval: ReturnType<typeof setInterval> | null = null;
+let inboxDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+let inboxVisibilityListener: (() => void) | null = null;
+let inboxRealtimeSubscribed = false;
+let inboxSubscribedOrgId: string | null = null;
+let inboxFetchInFlight = false;
+let inboxSubscriptionGen = 0;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const useDashboardStore = create<DashboardState>((set, get) => ({
   activeSection: 'overview',
@@ -217,6 +224,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
   },
 
   setConversationPriority: async (threadId, priority) => {
+    const prevConversations = get().conversations;
     set((state) => ({
       conversations: state.conversations.map((c) =>
         c.id === threadId ? { ...c, priority } : c
@@ -227,11 +235,13 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
       body: JSON.stringify({ priority }),
     });
     if (!res.ok) {
-      await supabase.from('conversations').update({ metadata: { priority } }).eq('id', threadId);
+      // MEDIUM-7 fix: Revert optimistic state instead of bypassing API checks via direct browser DB mutation
+      set({ conversations: prevConversations });
     }
   },
 
   setConversationAssignee: async (threadId, assignedTo) => {
+    const prevConversations = get().conversations;
     set((state) => ({
       conversations: state.conversations.map((c) =>
         c.id === threadId ? { ...c, assigned_to: assignedTo } : c
@@ -242,11 +252,12 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
       body: JSON.stringify({ assignedTo }),
     });
     if (!res.ok) {
-      await supabase.from('conversations').update({ assigned_to: assignedTo }).eq('id', threadId);
+      set({ conversations: prevConversations });
     }
   },
 
   toggleThreadControlMode: async (threadId, controlMode, status) => {
+    const prevConversations = get().conversations;
     set((state) => ({
       conversations: state.conversations.map((c) =>
         c.id === threadId ? { ...c, control_mode: controlMode, ...(status ? { status } : {}) } : c
@@ -257,10 +268,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
       body: JSON.stringify({ controlMode, ...(status ? { status } : {}) }),
     });
     if (!res.ok) {
-      await supabase
-        .from('conversations')
-        .update({ control_mode: controlMode, ...(status ? { status } : {}) })
-        .eq('id', threadId);
+      set({ conversations: prevConversations });
     }
   },
 
@@ -319,33 +327,8 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
           delivery: deliveryInfo,
         };
       } else {
-        const timestamp = new Date().toISOString();
-        const { data: insertedMsg } = await supabase.from('messages').insert({
-          conversation_id: threadId,
-          direction: sender === 'user' ? 'inbound' : 'outbound',
-          role: sender,
-          content: trimmed,
-          status: 'sent',
-          is_internal: isInternal,
-          created_at: timestamp
-        }).select().single();
-
-        newMessage = insertedMsg
-          ? {
-              id: insertedMsg.id,
-              db_id: insertedMsg.id,
-              sender: insertedMsg.role as any,
-              text: insertedMsg.content,
-              timestamp: formatTime(insertedMsg.created_at),
-              is_internal: isInternal,
-            }
-          : {
-              id: `msg-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-              sender,
-              text: trimmed,
-              timestamp: 'Just now',
-              is_internal: isInternal,
-            };
+        // MEDIUM-7 fix: Surface API failure honestly instead of bypassing server checks or fabricating sent status
+        throw new Error(apiRes.error || 'Message could not be sent.');
       }
 
       set((state) => {
@@ -426,7 +409,9 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
       set({ conversations: [], isLoading: false });
       return;
     }
-    
+
+    if (inboxFetchInFlight) return;
+    inboxFetchInFlight = true;
     set({ isLoading: true });
     
     try {
@@ -484,6 +469,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
       console.error("Error fetching inbox data:", err);
       set({ conversations: [] });
     } finally {
+      inboxFetchInFlight = false;
       set({ isLoading: false });
     }
   },
@@ -493,35 +479,87 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     const user = useAuthStore.getState().user;
     if (!user) return;
 
-    realtimeSubscription = supabase.channel('inbox_changes')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'messages' },
-        () => {
-          get().fetchInboxData();
+    const scheduleRefresh = () => {
+      if (inboxDebounceTimer) return;
+      inboxDebounceTimer = setTimeout(() => {
+        inboxDebounceTimer = null;
+        if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+          void get().fetchInboxData();
         }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'conversations' },
-        () => {
-          get().fetchInboxData();
-        }
-      )
-      .subscribe();
+      }, 350);
+    };
 
-    if (typeof window !== 'undefined' && !inboxPollingInterval) {
+    const startPolling = (delayMs: number) => {
+      if (typeof window === 'undefined') return;
+      if (inboxPollingInterval) clearInterval(inboxPollingInterval);
       inboxPollingInterval = setInterval(() => {
         if (document.visibilityState === 'visible' && get().activeSection === 'conversations') {
-          get().fetchInboxData();
+          void get().fetchInboxData();
         }
-      }, 6000);
+      }, delayMs);
+    };
+
+    // Adaptive fallback polling: 10s when Realtime is offline/unpublished; 30s when SUBSCRIBED.
+    startPolling(10000);
+
+    if (typeof document !== 'undefined' && !inboxVisibilityListener) {
+      inboxVisibilityListener = () => {
+        if (document.visibilityState === 'visible' && get().activeSection === 'conversations') {
+          void get().fetchInboxData();
+        }
+      };
+      document.addEventListener('visibilitychange', inboxVisibilityListener);
     }
 
+    // Strictly tenant-scoped Realtime subscription guarded by monotonic generation + active user check
+    const currentGen = ++inboxSubscriptionGen;
+    const attachTenantChannel = (orgId: string | null) => {
+      if (!orgId || !UUID_RE.test(orgId)) return;
+      if (currentGen !== inboxSubscriptionGen) return;
+      if (!get().subscriptionActive || useAuthStore.getState().user?.id !== user.id) return;
+      if (inboxSubscribedOrgId === orgId && realtimeSubscription) return;
+      if (realtimeSubscription) {
+        supabase.removeChannel(realtimeSubscription);
+        realtimeSubscription = null;
+      }
+      inboxSubscribedOrgId = orgId;
+      realtimeSubscription = supabase
+        .channel(`inbox_changes:${orgId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'conversations',
+            filter: `organization_id=eq.${orgId}`,
+          },
+          () => {
+            scheduleRefresh();
+          }
+        )
+        .subscribe((status) => {
+          if (currentGen !== inboxSubscriptionGen) return;
+          const connected = status === 'SUBSCRIBED';
+          if (connected !== inboxRealtimeSubscribed) {
+            inboxRealtimeSubscribed = connected;
+            startPolling(connected ? 30000 : 10000);
+          }
+        });
+    };
+
     set({ subscriptionActive: true });
+
+    if (isSupabaseConfigured && typeof window !== 'undefined') {
+      void resolveClientOrganizationId(user.id)
+        .then((orgId) => attachTenantChannel(orgId))
+        .catch(() => {
+          // Keep safe visibility-guarded polling active without opening unfiltered channels
+        });
+    }
   },
 
   unsubscribeFromInbox: () => {
+    inboxSubscriptionGen += 1;
     if (realtimeSubscription) {
       supabase.removeChannel(realtimeSubscription);
       realtimeSubscription = null;
@@ -530,6 +568,16 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
       clearInterval(inboxPollingInterval);
       inboxPollingInterval = null;
     }
+    if (inboxDebounceTimer) {
+      clearTimeout(inboxDebounceTimer);
+      inboxDebounceTimer = null;
+    }
+    if (typeof document !== 'undefined' && inboxVisibilityListener) {
+      document.removeEventListener('visibilitychange', inboxVisibilityListener);
+      inboxVisibilityListener = null;
+    }
+    inboxRealtimeSubscribed = false;
+    inboxSubscribedOrgId = null;
     set({ subscriptionActive: false });
   },
 
@@ -549,6 +597,6 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
   }
 }));
 
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'production') {
   (window as any).__starx_dashboard_store = useDashboardStore;
 }

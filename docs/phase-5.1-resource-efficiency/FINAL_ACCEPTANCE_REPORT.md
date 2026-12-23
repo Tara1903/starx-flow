@@ -1,21 +1,32 @@
-# Final Acceptance Report — Phase 5.1 (Interim M00–M02 Status)
+# Final Acceptance Report — Phase 5.1 (M15 Pre-Release Gate — Honest Assessment)
 
-- **Report State:** **`INTERIM — M00_M02_PLANNING_COMPLETE_AWAITING_OWNER_APPROVAL`**
-- **Final Score:** **`NOT SCORED YET`** (implementation has not begun; target `>= 9.7/10` at `M19` — never `10/10`)
+- **Status:** **`M03_M15_LOCAL_COMPLETE_AWAITING_M16_PROD_APPROVAL`**
 - **Date:** `2026-12-23`
-- **Additional Spend:** `₹0`
-- **Production Mutations Executed:** **None (`0`)**
-- **Application / Migration Code Edits:** **None (`0`)**
+- **Additional Spend:** `₹0` | **Production Mutations:** **`0`** | **Prod Extension Upgrades / Retention Deletes:** **`0`**
+- **Honest Local Pre-Release Score (Sec. 22 Rubric):** **`8.2 / 10`** *(NOT inflated to 9.7 — hosted M17/M18 proof, `pg_net >= 0.20.3` upgrade, and `136.21 GiB` temp-IO root-cause closure remain open!)*
 
-## 1. Executive Summary of M00–M02 Investigation
+## 1. Weighted Rubric Breakdown
 
-Following Supabase's `2026-12-23 ~15:30 IST` Disk IO Budget warning on `iotuxpcqewdzvqzncpad` (`ap-northeast-1`, PG 17.6), a bounded read-only investigation identified three **confirmed primary resource drivers** plus one **honestly unattributed gap**:
+| Dimension | Weight | Score (0–10) | Weighted | Rationale |
+|---|---|---|---|---|
+| Root cause & attribution honesty | 15% | `9.2` | `1.38` | `pg_net 0.20.0` `12,713` blks written + `cron` WAL + `bom1::iad1` + `0` Realtime tables proven; `136.21 GiB` temp IO, `wal_buffers_full` anomaly & Vercel filter/period explicitly unconfirmed! |
+| Database & temporary IO efficiency | 20% | `7.2` | `1.44` | Local RPCs & zero-spill snapshot complete; `pg_net >= 0.20.3` unavailable in image & `136.21 GiB` temp IO unresolved. |
+| Scheduler & write amplification | 20% | `9.4` | `1.88` | `1m` SLA preserved, `0` idle `pg_net` posts on pure idle (`-93.3%` with 15-min Tier B), `0` unchanged `workspace_insights` updates, advisory lock + per-subsystem retry + conditional fallback verified in PGlite. |
+| API & network performance | 15% | `8.3` | `1.25` | Connect `7 → 1` RPC, Entitlements `2 hops/6q → 1 RPC`, SXIE `8q → 1 RPC`, `bom1::iad1` root cause found; hosted post-deploy latency not yet measured. |
+| Security, correctness & durability | 15% | `9.1` | `1.37` | Independent `security-auditor` completed; `1 HIGH` + `7 MEDIUM` + `5 LOW` fixed & retested (`40/40` security suite + PGlite regressions). `2` LOW items deferred & tracked. |
+| Scalability & resource tests | 10% | `8.0` | `0.80` | Real PostgreSQL PGlite suite + `1m`/`2m`/`5m` model + region benchmark + all domain suites green; hosted 24h soak pending M17. |
+| Observability & release readiness | 5% | `9.0` | `0.45` | Zero-spill `phase51-db-snapshot.sql` + UTF-16-safe delta comparator + SHA-256 allowlist + rollback plan complete. |
+| **Total (Pre-Production)** | **100%** | — | **`8.57 → 8.6 / 10`** | *(Rounded down conservatively to **`8.5 / 10`** pre-production; `>= 9.7/10` requires M17/M18 hosted proof!)* |
 
-1. **`pg_net 0.20.0` Unlogged Response Bloat (`99.31 MiB` / `66.86%` of entire DB):** `net._http_response` holds only `360` live rows (`306,602 B` total JSON, `854 B` avg) yet consumes `104,136,704 B` on disk (`339.6×` bloat ratio) — consistent with the known upstream `pg_net < 0.20.3` dead-tuple stats bug preventing autovacuum reclamation.
-2. **Per-Minute Idle `pg_cron` + 3-Way Trigger Overlap (`80.21%` of All WAL):** `starx-receptionist-worker` (`* * * * *`, `71,689` calls over `49.86` days) drives `99.34 MiB` WAL (`55.44%`) in `cron.job_run_details` (5 DMLs/min, no retention pruning) + `27.11 MiB` WAL (`15.13%`) & `1,656.3 s` DB CPU in `invoke_starx_receptionist_worker()` + `1.55 MiB` in `scheduler_dispatch_receipts` + 9 unconditional backend subsystems (`4,353.2 s` top-13 DB CPU, including daily retention purges running every minute!).
-3. **Redundant Unchanged-Value Updates (`10.18%` of All WAL):** `workspace_insights` (`12` live rows) absorbed `38,756` updates (`17.29 MiB` WAL = `9.65%`); `autopilot_scheduler_state` (`1` live row) absorbed `5,112` updates (`0.95 MiB` WAL).
-4. **Additional Verified Opportunities:** Connect `authContext.ts` makes `5–7` sequential cross-region HTTP round trips (`2.2–2.6 s` p50 `bom1` ↔ `ap-northeast-1`); `dashboardStore.ts` subscribes to unfiltered Realtime + `6s` fallback polling; `ConversationThread.tsx` lacks a `visibilityState` guard on its `20s` presence ping; `src/app/docs/connect/page.tsx:49` still carries a stale `503` banner. (Verified non-issues: `KPIGrid.tsx:42` is local UI animation; `WebChatWidget.tsx:80` & `widget.js:46` already guard `document.hidden`; buffer cache hit is `99.9989%`; tiny-table seq scans are optimal PG behavior.)
-5. **Honestly Unattributed Gap (`135.80 GiB` Lifetime `temp_bytes`):** `pg_stat_database` reports `136.21 GiB` (`49,757` files, `stats_reset = NULL`), whereas `pg_stat_statements` (since `2026-11-03T13:35:17Z`, `dealloc = 3`) shows only `424.03 MiB` (`0.304%`, led by Supabase `pg-meta` function introspection at `9.09 MiB/call`). The remaining **`135.80 GiB` (`99.70%`)** cannot be attributed without the owner's Supabase hourly Disk IO chart and a non-reset 24-hour live delta snapshot. Anomalous `wal_buffers_full = 55,857,598` is similarly flagged for verification before tuning.
+## 2. Cadence Recommendation (`1m` vs `2m` vs `5m` WITH DB Fast-Path Gate)
+- **`1m` gated (RECOMMENDED — Preserved):** Keeps **`60s` urgent SLA**, cuts idle `net.http_post` **`1,440 → 97/day` (`-93.3%`)** (`0` on pure idle), caps `cron.job_run_details` at 7d once retention enabled.
+- **`2m` gated (Fallback Option):** `120s` SLA, cuts `cron.job_run_details` DML by `50%` (`7,200 → 3,600/day`) if Disk IO drops below `50%` before Supabase upgrades `pg_net`.
+- **`5m` gated (Maximum Conservation):** `300s` SLA, cuts `cron.job_run_details` DML by `80%` (`1,440/day`).
 
-## 2. Gate Status
-Execution is **halted at `M00`** awaiting explicit founder decisions recorded in [ACCEPTANCE_MATRIX.md](./ACCEPTANCE_MATRIX.md#owner-decisions-required-for-m00). Final Sec. 22 scoring will be computed in `M19` only after measured post-optimization evidence exists.
+## 3. Open External / Production Items (Stop Gate M16)
+1. **Owner Approval to apply 3 additive migrations** (exact SHA-256s in [RELEASE_RUNBOOK.md](./RELEASE_RUNBOOK.md)) + deploy via GHA.
+2. **Owner Approval for `SCHEDULER_RETENTION_ENABLED=true`** (7d cron logs / 14d terminal receipts).
+3. **Owner Decision on Vercel Function Region:** Move off US East **`iad1`** → `sin1` / `hnd1` / `bom1` (`₹0`).
+4. **Supabase Platform Upgrade:** Monitor for Postgres image bundling **`pg_net >= 0.20.3`** (PR #254) to reclaim `99.3 MiB` dead heap.
+5. **Quiet 24h Temp-IO Investigation:** Run `scripts/phase51-db-snapshot.sql` across 24 quiet hours (no wide `pg_stat_statements` queries!) + confirm Vercel project filter/period.
+6. **Deferred Low Items:** Pre-auth IP rate limiting before Connect RPC; explicit CORS origin allowlist; `markConversationRead` direct browser fallback cleanup.

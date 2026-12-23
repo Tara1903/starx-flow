@@ -778,66 +778,108 @@ export async function runAutopilotProactiveTick(options?: {
     };
   }
 
-  // Acquire overlap-prevention lease on autopilot_scheduler_state
+  // Acquire atomic overlap-prevention lease on autopilot_scheduler_state (1 round trip, fixes weak fencing!)
   let prevCursor: string | null = null;
   let prevFailures = 0;
+  let prevTotalRuns = 0;
+  let prevTotalScanned = 0;
   let leaseAcquired = false;
 
-  const { data: stateRow, error: stateErr } = await supabaseAdmin
-    .from('autopilot_scheduler_state')
-    .select('*')
-    .eq('scheduler_key', 'proactive_tick')
-    .maybeSingle();
+  const leaseRpc = await supabaseAdmin.rpc('acquire_autopilot_scheduler_lease', {
+    p_scheduler_key: 'proactive_tick',
+    p_lease_owner: workerId,
+    p_lease_token: leaseToken,
+    p_lease_seconds: 90,
+  });
 
-  if (stateErr) {
-    // Table not migrated yet (fail visibly without breaking existing cron!)
-    return {
-      skipped: true,
-      degraded: true,
-      reason: `scheduler_state_unavailable:${stateErr.message}`,
-      workspacesScanned: 0,
-      workspaceDetections: 0,
-      platformDetections: 0,
-      errors: [stateErr.message],
-    };
-  }
-
-  if (stateRow) {
-    prevCursor = stateRow.last_organization_id ?? null;
-    prevFailures = Number(stateRow.consecutive_failures || 0);
-    if (stateRow.lease_expires_at && Date.parse(stateRow.lease_expires_at) > Date.now()) {
+  if (!leaseRpc.error && leaseRpc.data && typeof leaseRpc.data === 'object') {
+    const ld = leaseRpc.data as Record<string, unknown>;
+    if (ld.acquired === true) {
+      leaseAcquired = true;
+      prevCursor = typeof ld.last_organization_id === 'string' ? ld.last_organization_id : null;
+      prevFailures = Number(ld.consecutive_failures || 0);
+      prevTotalRuns = Number(ld.total_runs || 0);
+      prevTotalScanned = Number(ld.total_workspaces_scanned || 0);
+    } else {
       return {
         skipped: true,
         degraded: false,
-        reason: 'overlap_lease_active',
+        reason: String(ld.reason || 'overlap_lease_active'),
         workspacesScanned: 0,
         workspaceDetections: 0,
         platformDetections: 0,
         errors: [] as string[],
       };
     }
-    const { data: claimed } = await supabaseAdmin
+  } else if (leaseRpc.error && leaseRpc.error.code !== 'PGRST202' && leaseRpc.error.code !== '42883') {
+    return {
+      skipped: true,
+      degraded: true,
+      reason: `scheduler_state_unavailable:${leaseRpc.error.message}`,
+      workspacesScanned: 0,
+      workspaceDetections: 0,
+      platformDetections: 0,
+      errors: [leaseRpc.error.message],
+    };
+  } else {
+    // Rolling pre-migration fallback
+    const { data: stateRow, error: stateErr } = await supabaseAdmin
       .from('autopilot_scheduler_state')
-      .update({
+      .select('*')
+      .eq('scheduler_key', 'proactive_tick')
+      .maybeSingle();
+
+    if (stateErr) {
+      return {
+        skipped: true,
+        degraded: true,
+        reason: `scheduler_state_unavailable:${stateErr.message}`,
+        workspacesScanned: 0,
+        workspaceDetections: 0,
+        platformDetections: 0,
+        errors: [stateErr.message],
+      };
+    }
+
+    if (stateRow) {
+      prevCursor = stateRow.last_organization_id ?? null;
+      prevFailures = Number(stateRow.consecutive_failures || 0);
+      prevTotalRuns = Number(stateRow.total_runs || 0);
+      prevTotalScanned = Number(stateRow.total_workspaces_scanned || 0);
+      if (stateRow.lease_expires_at && Date.parse(stateRow.lease_expires_at) > Date.now()) {
+        return {
+          skipped: true,
+          degraded: false,
+          reason: 'overlap_lease_active',
+          workspacesScanned: 0,
+          workspaceDetections: 0,
+          platformDetections: 0,
+          errors: [] as string[],
+        };
+      }
+      const { data: claimed } = await supabaseAdmin
+        .from('autopilot_scheduler_state')
+        .update({
+          lease_owner: workerId,
+          lease_token: leaseToken,
+          lease_expires_at: leaseExpiresIso,
+          updated_at: nowIso,
+        })
+        .eq('scheduler_key', 'proactive_tick')
+        .or(`lease_expires_at.is.null,lease_expires_at.lt.${nowIso}`)
+        .select('scheduler_key')
+        .maybeSingle();
+      leaseAcquired = Boolean(claimed?.scheduler_key);
+    } else {
+      const { error: insErr } = await supabaseAdmin.from('autopilot_scheduler_state').insert({
+        scheduler_key: 'proactive_tick',
         lease_owner: workerId,
         lease_token: leaseToken,
         lease_expires_at: leaseExpiresIso,
         updated_at: nowIso,
-      })
-      .eq('scheduler_key', 'proactive_tick')
-      .eq('consecutive_failures', prevFailures)
-      .select('scheduler_key')
-      .maybeSingle();
-    leaseAcquired = Boolean(claimed?.scheduler_key);
-  } else {
-    const { error: insErr } = await supabaseAdmin.from('autopilot_scheduler_state').insert({
-      scheduler_key: 'proactive_tick',
-      lease_owner: workerId,
-      lease_token: leaseToken,
-      lease_expires_at: leaseExpiresIso,
-      updated_at: nowIso,
-    });
-    leaseAcquired = !insErr;
+      });
+      leaseAcquired = !insErr;
+    }
   }
 
   if (!leaseAcquired) {
@@ -922,8 +964,8 @@ export async function runAutopilotProactiveTick(options?: {
         lease_owner: null,
         lease_token: null,
         lease_expires_at: null,
-        total_runs: Number(stateRow?.total_runs || 0) + 1,
-        total_workspaces_scanned: Number(stateRow?.total_workspaces_scanned || 0) + scannedIds.length,
+        total_runs: prevTotalRuns + 1,
+        total_workspaces_scanned: prevTotalScanned + scannedIds.length,
         consecutive_failures: newFailures,
         last_error: errors[0] ?? null,
         last_run_summary_json: summary,

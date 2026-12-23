@@ -82,9 +82,12 @@ export async function POST(req: NextRequest) {
   const cors = connectCorsHeaders(req.headers.get('origin'));
   const origin = getCanonicalOrigin(req);
 
-  const gate = await getConnectGateState();
-  if (!gate.mcpEnabled) {
-    return disabled503(requestId, cors);
+  const authHeader = req.headers.get('authorization') || '';
+  if (!authHeader.startsWith('Bearer ')) {
+    const gate = await getConnectGateState();
+    if (!gate.mcpEnabled) {
+      return disabled503(requestId, cors);
+    }
   }
 
   let principal;
@@ -92,6 +95,9 @@ export async function POST(req: NextRequest) {
     principal = await authenticateConnectRequest(req, { transport: 'mcp' });
   } catch (err) {
     const ce = err instanceof ConnectError ? err : new ConnectError(401, 'UNAUTHORIZED', 'Authentication failed.');
+    if (ce.status === 503 && ce.code === 'CONNECT_MCP_DISABLED') {
+      return disabled503(requestId, cors);
+    }
     return NextResponse.json(
       {
         jsonrpc: '2.0',

@@ -7,18 +7,25 @@
  */
 import type { NextRequest } from 'next/server';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
-import { loadOrganizationEntitlements } from '@/lib/entitlements/enforceEntitlement';
+import {
+  loadOrganizationEntitlements,
+  resolveEntitlementsFromSnapshot,
+  type EntitlementsSnapshotPayload,
+} from '@/lib/entitlements/enforceEntitlement';
 import {
   ConnectError,
   expectedConnectMcpResource,
   getCanonicalOrigin,
   hasQueryStringToken,
   hashClientIp,
+  normalizeScopes,
+  sha256Hex,
   type ConnectScope,
 } from './contracts';
 import { lookupAccessTokenRecord } from './oauthServer';
 import { verifyWorkspaceApiKey } from './developerKeys';
-import { admitConnectRateLimit, enforceRateLimitOrThrow } from './rateLimit';
+import { admitConnectRateLimit, enforceRateLimitOrThrow, type RateLimitResult } from './rateLimit';
+import { getConnectGateState } from './flags';
 
 export interface ConnectPrincipal {
   authKind: 'oauth' | 'api_key';
@@ -80,6 +87,102 @@ export async function authenticateConnectRequest(
   const ipHash = hashClientIp(req);
   const origin = getCanonicalOrigin(req);
   const expectedRes = expectedConnectMcpResource(origin);
+  const transport = options?.transport ?? 'mcp';
+
+  // Enforce env kill switch uniformly BEFORE token prefix branching (prevents 401 leak when disabled!)
+  if (isSupabaseAdminConfigured) {
+    const envGlobal = process.env.CONNECT_ENABLED === 'true';
+    const envKind = transport === 'rest'
+      ? process.env.CONNECT_DEV_API_ENABLED === 'true'
+      : process.env.CONNECT_MCP_ENABLED === 'true';
+    if (!envGlobal || !envKind) {
+      throw new ConnectError(
+        503,
+        transport === 'rest' ? 'CONNECT_DEV_API_DISABLED' : 'CONNECT_MCP_DISABLED',
+        'StarX Connect endpoint is disabled pending confirmation.'
+      );
+    }
+  }
+
+  // Fast single-round-trip atomic gate + auth + entitlements + rate-limit RPC
+  // (Collapses 5–7 sequential cross-region HTTP round trips into 1!)
+  if (isSupabaseAdminConfigured && (rawToken.startsWith('sxc_at_') || rawToken.startsWith('sxf_dev_'))) {
+    const authKind = rawToken.startsWith('sxc_at_') ? 'oauth' : 'api_key';
+    const tokenHash = sha256Hex(rawToken);
+    const { data, error } = await supabaseAdmin.rpc('authenticate_and_admit_connect_request', {
+      p_auth_kind: authKind,
+      p_token_hash: tokenHash,
+      p_expected_resource: expectedRes,
+      p_ip_hash: ipHash,
+      p_transport: transport,
+      p_default_rpm: 120,
+      p_window_seconds: 60,
+    });
+
+    const rpcMissing = error && (error.code === 'PGRST202' || error.code === '42883');
+    if (!rpcMissing) {
+      if (error || !data || typeof data !== 'object' || typeof (data as Record<string, unknown>).ok !== 'boolean') {
+        throw new ConnectError(503, 'AUTH_SERVICE_UNAVAILABLE', 'Authorization service unavailable; failing closed.', { retryable: true });
+      }
+      const d = data as Record<string, unknown>;
+      if (d.ok !== true) {
+        const status = Number(d.status ?? 401);
+        const code = String(d.code ?? 'UNAUTHORIZED');
+        const message = String(d.message ?? 'Authentication failed.');
+        throw new ConnectError(status, code, message);
+      }
+
+      const rlRaw = d.rateLimit as Record<string, unknown> | undefined;
+      if (!rlRaw || typeof rlRaw.allowed !== 'boolean') {
+        throw new ConnectError(503, 'RATE_LIMITER_UNAVAILABLE', 'Rate limiter unavailable; failing closed.', { retryable: true });
+      }
+      const rl: RateLimitResult = {
+        allowed: Boolean(rlRaw.allowed),
+        count: Number(rlRaw.count ?? 0),
+        limit: Number(rlRaw.limit ?? 120),
+        remaining: Number(rlRaw.remaining ?? 0),
+        resetAt: Number(rlRaw.resetAt ?? Math.floor(Date.now() / 1000) + 60),
+      };
+      enforceRateLimitOrThrow(rl);
+
+      const organizationId = String(d.organizationId);
+      const role = String(d.role || 'viewer');
+      const scopes = intersectWithRole(normalizeScopes(Array.isArray(d.scopes) ? (d.scopes as string[]) : []), role);
+      const entSnap = (d.entitlementsSnapshot || {}) as EntitlementsSnapshotPayload;
+      const ent = resolveEntitlementsFromSnapshot(organizationId, entSnap);
+
+      if (options?.requireScope && !scopes.has(options.requireScope)) {
+        throw new ConnectError(403, 'INSUFFICIENT_SCOPE', `Required scope "${options.requireScope}" is not granted.`);
+      }
+
+      return {
+        authKind: d.authKind === 'api_key' ? 'api_key' : 'oauth',
+        actorType: d.authKind === 'api_key' ? 'developer_api_key' : 'external_oauth_client',
+        userId: String(d.userId || ''),
+        organizationId,
+        role,
+        clientId: String(d.clientId || ''),
+        grantId: typeof d.grantId === 'string' ? d.grantId : null,
+        apiKeyId: typeof d.apiKeyId === 'string' ? d.apiKeyId : null,
+        scopes,
+        planId: String(ent.planId || entSnap.orgPlan || 'trial'),
+        isReadOnly: Boolean(ent.isReadOnly),
+        rateLimitRpm: Number(d.rateLimitRpm ?? 120),
+        ipHash,
+      };
+    }
+
+    // HIGH-1 fix: Rolling pre-migration fallback MUST verify DB feature_flags kill switch!
+    const gate = await getConnectGateState();
+    const enabled = transport === 'rest' ? gate.devApiEnabled : gate.mcpEnabled;
+    if (!enabled) {
+      throw new ConnectError(
+        503,
+        transport === 'rest' ? 'CONNECT_DEV_API_DISABLED' : 'CONNECT_MCP_DISABLED',
+        'StarX Connect endpoint is disabled pending confirmation.'
+      );
+    }
+  }
 
   let principal: ConnectPrincipal | null = null;
 
@@ -139,8 +242,12 @@ export async function authenticateConnectRequest(
       throw new ConnectError(401, 'INVALID_API_KEY', 'Workspace developer API key is invalid, expired, revoked, or platform-scoped.');
     }
 
-    let role = 'admin';
-    if (isSupabaseAdminConfigured && key.createdBy) {
+    // MEDIUM-2 fix: Fail closed if creator is missing/deleted (never escalate to admin!)
+    let role = 'viewer';
+    if (isSupabaseAdminConfigured) {
+      if (!key.createdBy) {
+        throw new ConnectError(403, 'KEY_OWNER_REMOVED', 'API key creator is no longer associated with the workspace.');
+      }
       const { data: member } = await supabaseAdmin
         .from('organization_members')
         .select('role')
@@ -151,6 +258,8 @@ export async function authenticateConnectRequest(
         throw new ConnectError(403, 'KEY_OWNER_REMOVED', 'API key creator is no longer a member of the workspace.');
       }
       role = String(member.role || 'viewer');
+    } else {
+      role = 'admin';
     }
 
     principal = {

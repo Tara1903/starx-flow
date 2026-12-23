@@ -1,33 +1,25 @@
-# Temporary IO Analysis — Honest Attribution Report
+# Temporary IO Analysis (Updated M03–M15)
 
-> **CRITICAL ATTRIBUTION RULE:** Do **not** claim that the `136.21 GiB` (`146.26 GB` decimal) lifetime `temp_bytes` figure is proven to be the cause of the `2026-12-23 ~10:00 UTC` Disk IO alert, or blame any single query, user, or deployment.
+## 1. Honest Status: STILL UNRESOLVED (`136.21 GiB` Historical Lifetime)
 
-## 1. Exact Measured Facts
+| Window | `temp_files` | `temp_bytes` | Rate / Notes |
+|---|---|---|---|
+| Lifetime (`stats_reset = NULL` → `T0 10:13:04Z`) | `49,757` | `146,258,572,297 B` (`136.21 GiB`) | Includes pre-Nov-3 activity |
+| `T0 10:13:04Z` → `T1 10:30:28Z` (`1,044.6 s` = `17.4m`) | **`+40`** | **`+123,713,056 B` (`+117.98 MiB`)** | `~9.53 GiB/day` *if sustained* — **active window overlapped our CLI diagnostics!** |
+| `T1 10:30:28Z` → `T2 10:31:43Z` (`75 s`) | **`+5`** | **`+18,609,909 B` (`+17.75 MiB`)** | Overlapped `pg-meta` introspection (`+10.28 MiB`) + our `m03` catalog query |
 
-| Source | Window | `temp_files` | `temp_bytes` | Notes |
-|---|---|---|---|---|
-| `pg_stat_database` | **Lifetime (`stats_reset = NULL`)** | **`49,757`** | **`146,258,572,297 B`** (`136.21 GiB` / `146.26 GB`) | Includes all activity since database creation (pre-Nov-3 included) |
-| `pg_stat_statements` | `2026-11-03T13:35:17Z` → `2026-12-23T10:13:04Z` (`49.86d`, `dealloc = 3`) | N/A | `54,276 blks × 8,192 B` = **`444,628,992 B`** (**`424.03 MiB`** / **`0.304%`**) | Only 4 statements with `temp_blks_written > 0` currently remain tracked |
-| `pg_stat_io` (`client backend` / `temp relation`) | `2026-11-03T13:35:18Z` → snapshot | N/A | `1` read, `0` writes | Expected: PG 17 counts sort/hash spill *files* in `pg_stat_database`, NOT `temp relation` local buffer ops |
+## 2. Newly Discovered Self-Spill Hazard
+`pg_stat_statements` queries between `T0` and `T1` **themselves spilled temp files under `work_mem = 2184kB`**:
+- `-6258449340155867597` (`phase51-readonly-baseline.sql`): `1` call, `13.4 s`, **`550` temp blks written (`4.30 MiB`)**
+- `-5533627133772859044` (`phase51-readonly-detail.sql`): `1` call, `13.2 s`, **`1,647` temp blks written (`12.87 MiB`)**
+- `-3076875962393720596` (`pg-meta` / Studio `functions` CTE): `45 → 46` calls, **`+1,316` temp blks written (`+10.28 MiB` per call!)**
+- **Remaining gap:** `~90 MiB` in `T0 → T1` (and `135.8+ GiB` lifetime) remains **UNATTRIBUTED**.
 
-## 2. Visible `pg_stat_statements` Spill Contributors (`0.304%` of Lifetime Total)
+## 3. Clean Non-Resetting Measurement Method (Ready for M17)
+- Use **[`scripts/phase51-db-snapshot.sql`](../../scripts/phase51-db-snapshot.sql)** — reads only fixed-size numeric counters (**never** selects/sorts `pg_stat_statements.query` text!), emitting **0 diagnostic temp files**.
+- Compare any two snapshots safely on Windows/macOS/Linux (UTF-16LE/BOM aware!) with **`node scripts/phase51-compare-deltas.mjs <t0.json> <t1.json>`**.
+- `pg_stat_statements.track = 'top'` verified → **zero double-counting of nested PL/pgSQL statements**.
+- Do **NOT** raise `work_mem` above `2184kB` while Supabase Free memory sits at **`69%`** (CPU `15%`).
 
-1. **`queryid = -3076875962393720596`** — Supabase **`pg-meta` / Studio `functions` introspection CTE**:
-   - `45` calls | `52,362` `temp_blks_written` (`409.08 MiB`, **`9.09 MiB/call`**) | `469.64 ms` mean.
-   - Cause: complex catalog CTE + sorting/hashing exceeds **`work_mem = 2184kB`** (`~2.13 MiB`).
-   - Ownership: **Supabase platform/Studio introspection** (triggered when Studio or `pg-meta` inspects functions — NOT an end-user application query!).
-2. **`queryid = 8139502406876928241`** (`2` calls, `818` blks = `6.39 MiB`), **`-838084380549559637`** (`1` call, `548` blks = `4.28 MiB`), **`-5352768272273449560`** (`1` call, `548` blks = `4.28 MiB`):
-   - Ad-hoc monitoring / `pg_stat_statements` diagnostic queries reading wide text columns.
-
-## 3. Unattributed Gap: `135.80 GiB` (`99.70%`)
-
-We explicitly mark **`135.80 GiB` (`145.81 GB` decimal)** as **UNATTRIBUTED** with the following testable hypotheses:
-1. **Evicted `pg_stat_statements` entries** (`dealloc = 3` proves entries were evicted since Nov 3).
-2. **Pre-`2026-11-03` lifetime activity** (`pg_stat_database.stats_reset = NULL`, whereas `pg_stat_statements` reset on `2026-11-03T13:35:17Z`).
-3. **Repeated DDL / index builds / `pg-meta` calls during 117 local migrations / 77 hosted ledger migrations & Studio usage** (note: `49,757` files × ~`2.74 MiB` avg file size is consistent with frequent small-to-medium sorts/hashes spilling past `2184kB` `work_mem`, e.g. `~15,000` calls of a `9 MiB` introspection query would yield `~135 GiB` — **hypothesis only, NOT proven!**).
-4. **Vector / knowledge queries or PostgREST introspection** not currently retained in `pg_stat_statements`.
-
-## 4. Non-Destructive Next Steps to Resolve Attribution (No `pg_stat_reset`!)
-- **Owner Dashboard Check:** Review Supabase hourly Disk IO & Reports → Query Performance charts around `2026-12-23 10:00 UTC`.
-- **Delta Tracking (Zero Reset):** Take a **2nd read-only snapshot** of `pg_stat_database.temp_bytes` + `temp_files` 24 hours later (and after M03/M04) to measure the **live delta/day** directly without resetting stats!
-- **App Code Audit (M06):** Inspect any large `ORDER BY`, `GROUP BY`, `json_agg`, `vector` similarity queries, or Studio/MCP metadata polling in StarX Flow source code against `work_mem = 2184kB`. Do **NOT** raise global `work_mem` without explicit approval and memory-ceiling analysis (`60 × work_mem × concurrent_sort_nodes` vs RAM).
+## 4. Separate Incident Attribution Discipline
+Do **not** claim that scheduler remediation resolves the `136.21 GiB` historical temp IO figure. A **quiet 24-hour zero-introspection window** (no Studio browsing, no `supabase db query` text dumps) is required to determine whether temp IO is actively growing from production traffic or driven purely by `pg-meta`/CLI/historical DDL.

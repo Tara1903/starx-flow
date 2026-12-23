@@ -1,28 +1,22 @@
-# Task Tracker — Phase 5.1
+# Task Tracker — Phase 5.1 (Updated M03–M15)
 
-- **Current Phase Gate:** `M00_M02_PLANNING_COMPLETE_AWAITING_OWNER_APPROVAL`
-- **Last Updated:** `2026-12-23`
-
-| ID | Task | Status | Notes |
-|---|---|---|---|
-| `M00` | Prepare planning package & halt for owner approval | `AWAITING_APPROVAL` | Zero code/migration edits |
-| `M01` | Create 23 governance docs + `execution-state.json` entry | `DONE` | All 23 files under `docs/phase-5.1-resource-efficiency/` |
-| `M02` | Bounded read-only PG 17.6 baseline & detail capture + code audit | `DONE` | Verified `net._http_response` `99.31 MiB`, `pg_net 0.20.0`, WAL/CPU/RPCs, Connect hops, polling files |
-| `M03` | Owner Dashboard charts + 24h non-reset delta + `pg_net` / `cron.log_run` check | `BLOCKED_ON_OWNER` | Needs owner approval & Dashboard screenshots/export |
-| `M04` | Scheduler fast-path gate, cadence tiering, retention, slim JSON, dedup (`OPT-02..05,09,10`) | `PENDING_M00` | Do not start before approval |
-| `M05` | Write-amp fixes: `workspace_insights`, `autopilot`, `sxie` tiering (`OPT-06..08`) | `PENDING_M00` | Do not start before approval |
-| `M06` | Local PG17 profiling: `select_sxie_background_workspaces`, `get_starx_cron_diagnostics`, temp IO | `PENDING_M00` | Never `EXPLAIN ANALYZE` on prod |
-| `M07` | Additive SQL migrations + local PG17 forward/rollback proof | `PENDING_M00` | — |
-| `M08` | Consolidated Connect authZ RPC + `security-auditor` pass (`OPT-12`) | `PENDING_M00` | — |
-| `M09` | Tenant-filtered Realtime, presence visibility guard, widget backoff, `/docs/connect` fix (`OPT-13..16`) | `PENDING_M00` | — |
-| `M10` | Full CI gates (`npm ci`, `lint`, `test:seo`, `test:integrity`, `build`, suites, secret scan) | `PENDING_M00` | — |
-| `M11` | Local idle/active soak & WAL/ops delta comparison | `PENDING_M00` | — |
-| `M12` | Optional Vercel `bom1` vs `hnd1` evaluation (`OPT-17`) | `PENDING_M00` | Owner decision |
-| `M13` | Read-only observability delta query & alert thresholds | `PENDING_M00` | — |
-| `M14` | Security, RLS, tenant isolation & lease-fencing audit | `PENDING_M00` | — |
-| `M15` | Independent `verifier` + `code-reviewer` audit | `PENDING_M00` | — |
-| `M16` | Hosted migration preflight + owner release authorization | `PENDING_M15` | Separate prod gate |
-| `M17` | Controlled GHA release + 24h post-release live delta | `PENDING_M16` | — |
-| `M18` | Owner-executed `pg_net >= 0.20.3` patch verification (`OPT-01`) | `PENDING_OWNER` | — |
-| `M19` | Final weighted score recalculation & report | `PENDING_M17_M18` | — |
-| `M20` | Closeout commit & Phase 6 handoff | `PENDING_M19` | — |
+| Milestone | Status | Notes |
+|---|---|---|
+| `M00` | `APPROVED_CONDITIONAL` | Preserve `1m` SLA, conditional fallbacks, `7d`/`14d` local retention, `₹0`, zero prod mutations |
+| `M01` | `DONE` | 23 governance docs updated with live dashboard & shared-block IO evidence |
+| `M02` | `DONE` | `T0`/`T1`/`T2` read-only snapshots + catalog proof (`[REDACTED_SCRAM_VERIFIER]`) |
+| `M03` | `DONE_LOCAL` | `pg_net 0.20.0` confirmed (max in image), `cron.log_run=on`, `track=top`, `0` Realtime tables, Supabase/Vercel dashboard data recorded |
+| `M04` | `DONE_LOCAL` | `20261223040000` + `process-jobs/route.ts` + GHA `cron-process-jobs.yml` + `vercel.json?fallback_only=1` + slim JSON + retention flag `false` |
+| `M05` | `DONE_LOCAL` | `20261223050000` + `proactiveInsightsEngine.ts` + `sxieWorker.ts` (`8q → 1 RPC`) + `proactiveEngine.ts` atomic lease |
+| `M06` | `DONE_LOCAL` | `T0 → T1` temp-IO self-spill diagnosed; zero-spill snapshot + UTF-16 delta script built; quiet 24h window open |
+| `M07` | `DONE_LOCAL` | 3 additive migrations verified end-to-end in real PostgreSQL (PGlite WASM), exact SHA-256 allowlist generated |
+| `M08` | `DONE_LOCAL` | `20261223060000` + `enforceEntitlement.ts` (`6q → 1 RPC`) + `authContext.ts` (`7 → 1 RPC`) + `developerKeys.ts` debounced write |
+| `M09` | `DONE_LOCAL` | `dashboardStore.ts`, `adminStore.ts`, `ConversationThread.tsx`, `WebChatWidget.tsx`, `widget.js/route.ts`, `/docs/connect` stale `503` fixed |
+| `M10` | `DONE_LOCAL` | `lint`, `test:seo`, `test:integrity`, `test:security`, `build`, `scan:secrets`, Connect/Autopilot/Workforce/Billing/SXIE/PGlite suites |
+| `M11` | `DONE_LOCAL` | `1m` vs `2m` vs `5m` gated model (`1m` recommended: `60s` SLA, `-93.3%` idle `pg_net` posts) |
+| `M12` | `DONE_LOCAL` | `scripts/phase51-region-benchmark.mjs` discovered **`bom1::iad1`** (US East compute!) |
+| `M13` | `DONE_LOCAL` | `scripts/phase51-db-snapshot.sql` + `scripts/phase51-compare-deltas.mjs` |
+| `M14` | `DONE_LOCAL` | Independent `security-auditor` completed; `1 HIGH` + `7 MEDIUM` + `5 LOW` repaired & retested |
+| `M15` | `DONE_LOCAL` | All docs updated, clean commit prepared, stopped at `M16` production approval gate |
+| `M16` | `AWAITING_OWNER_APPROVAL` | Exact migration SHA-256 allowlist + prod deploy + optional retention/region approvals |
+| `M17–M20` | `PENDING_M16` | Hosted 24h delta, `pg_net >= 0.20.3` upgrade when offered by Supabase, final score |

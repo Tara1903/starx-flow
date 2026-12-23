@@ -87,7 +87,11 @@ function matchRoute(method: string, pathname: string): RouteMatch | null {
     let matched = true;
     for (let i = 0; i < patSegs.length; i++) {
       if (patSegs[i].startsWith(':')) {
-        params[patSegs[i].slice(1)] = decodeURIComponent(reqSegs[i]);
+        try {
+          params[patSegs[i].slice(1)] = decodeURIComponent(reqSegs[i]);
+        } catch {
+          throw new ConnectError(400, 'INVALID_PATH_ENCODING', 'Malformed URL path parameter.');
+        }
       } else if (patSegs[i] !== reqSegs[i]) {
         matched = false;
         break;
@@ -105,14 +109,23 @@ async function handle(req: NextRequest) {
   const requestId = getCorrelationId(req);
   const cors = connectCorsHeaders(req.headers.get('origin'));
   try {
-    const gate = await getConnectGateState();
-    if (!gate.devApiEnabled) {
-      throw new ConnectError(503, 'CONNECT_DEV_API_DISABLED', 'StarX Connect Developer REST API is disabled pending confirmation.');
+    const authHeader = req.headers.get('authorization') || '';
+    if (!authHeader.startsWith('Bearer ')) {
+      const gate = await getConnectGateState();
+      if (!gate.devApiEnabled) {
+        throw new ConnectError(503, 'CONNECT_DEV_API_DISABLED', 'StarX Connect Developer REST API is disabled pending confirmation.');
+      }
     }
 
     const pathname = req.nextUrl.pathname;
     const match = matchRoute(req.method, pathname);
     if (!match) {
+      if (authHeader.startsWith('Bearer ')) {
+        const gate = await getConnectGateState();
+        if (!gate.devApiEnabled) {
+          throw new ConnectError(503, 'CONNECT_DEV_API_DISABLED', 'StarX Connect Developer REST API is disabled pending confirmation.');
+        }
+      }
       throw new ConnectError(404, 'ROUTE_NOT_FOUND', `Developer API endpoint ${req.method} ${pathname} not found.`);
     }
 
@@ -121,7 +134,7 @@ async function handle(req: NextRequest) {
       requireScope: match.tool.scope,
     });
 
-    const args: Record<string, unknown> = { ...match.pathParams };
+    const args: Record<string, unknown> = {};
     if (req.method === 'GET') {
       for (const [k, v] of req.nextUrl.searchParams.entries()) {
         if (k === 'limit' || k === 'windowDays') args[k] = Number(v);
@@ -135,6 +148,8 @@ async function handle(req: NextRequest) {
       const idemHeader = req.headers.get('idempotency-key');
       if (idemHeader && !args.idempotencyKey) args.idempotencyKey = idemHeader;
     }
+    // LOW-4 fix: URL path parameters always take precedence over JSON body fields!
+    Object.assign(args, match.pathParams);
 
     const result = await invokeConnectTool({
       principal,

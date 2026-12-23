@@ -133,6 +133,90 @@ export async function resolveBillingOrganizationId(
   };
 }
 
+export interface EntitlementsSnapshotPayload {
+  orgFound?: boolean;
+  orgStatus?: string | null;
+  orgPlan?: string | null;
+  billingOrgId?: string;
+  billingParentInvalid?: boolean;
+  billingParentUnshared?: boolean;
+  isArchived?: boolean;
+  subscription?: Record<string, unknown> | null;
+  addons?: Array<Record<string, unknown>> | null;
+  overrides?: Array<Record<string, unknown>> | null;
+  internalPolicy?: Record<string, unknown> | null;
+}
+
+export function resolveEntitlementsFromSnapshot(
+  organizationId: string,
+  snapshot: EntitlementsSnapshotPayload,
+  options?: { requireConfirmedRead?: boolean },
+): EffectiveEntitlements {
+  if (!snapshot.orgFound) {
+    if (options?.requireConfirmedRead) throw new Error('Workspace entitlement could not be verified.');
+    return resolveEffectiveEntitlements({ organizationId, planId: 'trial', status: 'trialing' });
+  }
+  if (snapshot.billingParentInvalid && options?.requireConfirmedRead) {
+    throw new Error('Workspace billing ownership could not be verified.');
+  }
+  if (snapshot.billingParentUnshared && options?.requireConfirmedRead) {
+    throw new Error('Workspace billing ownership could not be verified.');
+  }
+
+  const billingOrgId = typeof snapshot.billingOrgId === 'string' && isValidUuid(snapshot.billingOrgId)
+    ? snapshot.billingOrgId
+    : organizationId;
+  const isArchived = Boolean(snapshot.isArchived);
+  const sub = snapshot.subscription ?? null;
+  const internalData = snapshot.internalPolicy ?? null;
+  const activeInternalPolicy =
+    internalData &&
+    internalData.is_non_revenue === true &&
+    internalData.status === 'active'
+      ? internalData
+      : null;
+
+  const overrideMap: Record<string, number> = {};
+  const now = new Date();
+  for (const ov of snapshot.overrides || []) {
+    if (ov.expires_at && new Date(String(ov.expires_at)) <= now) continue;
+    if (typeof ov.override_value === 'number') {
+      overrideMap[String(ov.resource)] = ov.override_value;
+    }
+  }
+
+  const effective = resolveEffectiveEntitlements({
+    organizationId,
+    planId: activeInternalPolicy ? String(activeInternalPolicy.plan_equivalent) : String(sub?.plan_id ?? 'trial'),
+    selectedPlatform: activeInternalPolicy ? null : ((sub?.selected_platform as PlatformChannel | null | undefined) ?? null),
+    status: isArchived ? 'read_only' : (activeInternalPolicy ? 'active' : String(sub?.status ?? 'trialing')),
+    trialEndsAt: activeInternalPolicy ? null : ((sub?.trial_ends_at as string | null | undefined) ?? null),
+    gracePeriodEndsAt: activeInternalPolicy ? null : ((sub?.grace_period_ends_at as string | null | undefined) ?? null),
+    currentPeriodEnd: activeInternalPolicy ? null : ((sub?.current_period_end as string | null | undefined) ?? null),
+    isReviewerExempt: Boolean(sub?.is_reviewer_exempt),
+    addons: (snapshot.addons || []).map((a) => ({
+      addonId: String(a.addon_id),
+      kind: String(a.kind) as 'consumption_pack' | 'recurring_capacity',
+      resource: String(a.resource),
+      remainingQuantity: Number(a.remaining_quantity ?? 0),
+      expiresAt: (a.expires_at as string | null | undefined) ?? null,
+      status: String(a.status) as 'active' | 'exhausted' | 'expired' | 'cancelled',
+    })),
+    overrides: overrideMap,
+  });
+
+  if (billingOrgId !== organizationId && !effective.featureFlags.multiple_workspaces && !effective.isReviewerProtected) {
+    return {
+      ...effective,
+      isReadOnly: true,
+      lifecycleState: 'read_only',
+      canPurchaseAddons: false,
+    };
+  }
+
+  return effective;
+}
+
 export async function loadOrganizationEntitlements(
   organizationId: string,
   options?: { requireConfirmedRead?: boolean },
@@ -142,7 +226,29 @@ export async function loadOrganizationEntitlements(
     return resolveEffectiveEntitlements({ organizationId, planId: 'trial', status: 'trialing' });
   }
 
-  const { billingOrgId, isArchived } = await resolveBillingOrganizationId(organizationId, options);
+  // MEDIUM-6 fix: Fail closed in production by default unless caller explicitly opts out (false)
+  const effectiveRequireConfirmed =
+    options?.requireConfirmedRead ?? (isSupabaseAdminConfigured && process.env.NODE_ENV === 'production');
+  const effectiveOpts = { ...options, requireConfirmedRead: effectiveRequireConfirmed };
+
+  // Fast single-round-trip RPC (collapses 2 sequential hops / 6 PostgREST queries into 1!)
+  const snapRpc = await supabaseAdmin.rpc('get_organization_entitlements_snapshot', {
+    p_organization_id: organizationId,
+  });
+  if (!snapRpc.error && snapRpc.data && typeof snapRpc.data === 'object') {
+    return resolveEntitlementsFromSnapshot(
+      organizationId,
+      snapRpc.data as EntitlementsSnapshotPayload,
+      effectiveOpts,
+    );
+  }
+  const rpcMissing = snapRpc.error && (snapRpc.error.code === 'PGRST202' || snapRpc.error.code === '42883');
+  if (snapRpc.error && !rpcMissing && effectiveRequireConfirmed) {
+    throw new Error('Workspace entitlement could not be verified.');
+  }
+
+  // Rolling pre-migration fallback
+  const { billingOrgId, isArchived } = await resolveBillingOrganizationId(organizationId, effectiveOpts);
 
   const [
     { data: sub, error: subError },
