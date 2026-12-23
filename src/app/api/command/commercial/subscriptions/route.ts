@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
   let query = supabaseAdmin
     .from('subscriptions')
     .select(
-      'id, organization_id, user_id, plan_id, billing_cycle, selected_platform, status, billing_provider, provider_subscription_id, amount_minor, current_period_end, grace_period_ends_at, read_only_since, cancel_at_period_end, updated_at, organizations(name, plan)'
+      'id, organization_id, user_id, plan_id, billing_cycle, selected_platform, status, billing_provider, provider_subscription_id, amount, current_period_end, grace_period_ends_at, read_only_since, cancel_at_period_end, updated_at, organizations(name, plan)'
     )
     .order('updated_at', { ascending: false })
     .limit(limit);

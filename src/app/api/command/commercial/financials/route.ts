@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const [subsRes, invoicesRes, addonsRes, reconRes, usageRes] = await Promise.all([
     supabaseAdmin
       .from('subscriptions')
-      .select('id, organization_id, plan_id, billing_cycle, status, billing_provider, amount_minor, grace_period_ends_at, read_only_since'),
+      .select('id, organization_id, plan_id, billing_cycle, status, billing_provider, amount, grace_period_ends_at, read_only_since'),
     supabaseAdmin
       .from('invoices')
       .select('id, amount, currency, status, paid_at, created_at')

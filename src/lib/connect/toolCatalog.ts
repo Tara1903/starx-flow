@@ -693,12 +693,13 @@ export const CONNECT_TOOLS: ConnectToolDef[] = [
     inputShape: LimitShape,
     execute: async (args, principal) => {
       if (!isSupabaseAdminConfigured) return { ok: true, data: { appointments: [] } };
-      const { data } = await supabaseAdmin
+      const { data, error } = await supabaseAdmin
         .from('appointments')
-        .select('id, service_name, scheduled_at, duration_minutes, status, customer_name')
+        .select('id, service_name, start_time, end_time, status, customer_name')
         .eq('organization_id', principal.organizationId)
-        .order('scheduled_at', { ascending: false })
+        .order('start_time', { ascending: false })
         .limit(Math.min(100, Number(args.limit ?? 25)));
+      if (error) throw new ConnectError(500, 'APPOINTMENTS_QUERY_FAILED', 'Failed to load workspace appointments.');
       return { ok: true, data: { appointments: data || [] } };
     },
   },
@@ -1211,12 +1212,13 @@ export const CONNECT_TOOLS: ConnectToolDef[] = [
     inputShape: LimitShape,
     execute: async (args, principal) => {
       if (!isSupabaseAdminConfigured) return { ok: true, data: { tasks: [] } };
-      const { data } = await supabaseAdmin
+      const { data, error } = await supabaseAdmin
         .from('tasks')
-        .select('id, title, status, priority, due_at')
+        .select('id, title, status, priority, due_date')
         .eq('organization_id', principal.organizationId)
         .order('created_at', { ascending: false })
         .limit(Math.min(100, Number(args.limit ?? 25)));
+      if (error) throw new ConnectError(500, 'TASKS_QUERY_FAILED', 'Failed to load workspace tasks.');
       return { ok: true, data: { tasks: data || [] } };
     },
   },

@@ -220,7 +220,7 @@ async function bootstrapSchema(db: PGlite) {
       UNIQUE (organization_id, dedupe_key)
     );
     CREATE TABLE public.conversations (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), organization_id UUID, status TEXT);
-    CREATE TABLE public.leads (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), organization_id UUID, updated_at TIMESTAMPTZ, assigned_to UUID);
+    CREATE TABLE public.leads (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), organization_id UUID, updated_at TIMESTAMPTZ, owner_id UUID);
     CREATE TABLE public.appointments (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), organization_id UUID, status TEXT, updated_at TIMESTAMPTZ, created_at TIMESTAMPTZ);
     CREATE TABLE public.workspace_knowledge_gaps (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), organization_id UUID, status TEXT);
     CREATE TABLE public.ai_intelligence_traces (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), organization_id UUID, requires_handoff BOOLEAN, created_at TIMESTAMPTZ);
@@ -445,7 +445,7 @@ async function run() {
     org3,
   ]);
   await db.query(`INSERT INTO public.conversations (organization_id, status) VALUES ($1, 'needs_attention'), ($1, 'open')`, [org1]);
-  await db.query(`INSERT INTO public.leads (organization_id, updated_at, assigned_to) VALUES ($1, clock_timestamp() - interval '10 days', NULL)`, [org1]);
+  await db.query(`INSERT INTO public.leads (organization_id, updated_at, owner_id) VALUES ($1, clock_timestamp() - interval '10 days', NULL)`, [org1]);
   const counts = await db.query<{ r: any }>(`SELECT public.get_sxie_workspace_anomaly_counts($1, clock_timestamp() - interval '7 days', clock_timestamp() - interval '1 day') AS r`, [org1]);
   assert.equal(counts.rows[0].r.unanswered, 1);
   assert.equal(counts.rows[0].r.staleLeads, 1);

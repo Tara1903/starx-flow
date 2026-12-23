@@ -112,21 +112,30 @@ export async function drainSxieBackgroundWork(limit = 10, selectedOrganizationId
               .is('invalidated_at', null)
               .lt('expires_at', new Date().toISOString());
           } else if (ev.eventType === 'learning.evaluate') {
-            const { data: gaps } = await supabaseAdmin
+            const { data: gaps, error: gapsError } = await supabaseAdmin
               .from('workspace_knowledge_gaps')
-              .select('topic, occurrences, sample_question')
+              .select('topic_label, occurrence_count, sample_questions, latest_question')
               .eq('organization_id', orgId)
               .eq('status', 'open')
-              .gte('occurrences', 2)
+              .gte('occurrence_count', 2)
               .limit(5);
+            if (gapsError) {
+              throw new Error(`Failed to load workspace knowledge gaps: ${gapsError.message}`);
+            }
             if (Array.isArray(gaps) && gaps.length > 0) {
               await LearningEngine.generateProposalsFromSignals({
                 organizationId: orgId,
-                recurringKnowledgeGaps: gaps.map((g) => ({
-                  topic: String(g.topic || 'General FAQ'),
-                  count: Number(g.occurrences || 2),
-                  sampleQuestion: String(g.sample_question || ''),
-                })),
+                recurringKnowledgeGaps: gaps.map((g) => {
+                  const samples = Array.isArray(g.sample_questions) ? g.sample_questions : [];
+                  const firstSample = samples.find(
+                    (s): s is string => typeof s === 'string' && s.trim().length > 0
+                  );
+                  return {
+                    topic: String(g.topic_label || 'General FAQ'),
+                    count: Number(g.occurrence_count ?? 2),
+                    sampleQuestion: String(firstSample || g.latest_question || ''),
+                  };
+                }),
               });
             }
           }
@@ -185,13 +194,20 @@ export async function drainSxieBackgroundWork(limit = 10, selectedOrganizationId
             await Promise.all([
               supabaseAdmin.from('conversations').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).eq('status', 'needs_attention'),
               supabaseAdmin.from('leads').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).lt('updated_at', staleCutoff),
-              supabaseAdmin.from('leads').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).is('assigned_to', null),
+              supabaseAdmin.from('leads').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).is('owner_id', null),
               supabaseAdmin.from('appointments').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).eq('status', 'cancelled').gte('updated_at', dayAgo),
               supabaseAdmin.from('appointments').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).gte('created_at', staleCutoff),
               supabaseAdmin.from('workspace_knowledge_gaps').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).eq('status', 'open'),
               supabaseAdmin.from('ai_intelligence_traces').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).eq('requires_handoff', true).gte('created_at', dayAgo),
               supabaseAdmin.from('workspace_event_outbox').select('id', { count: 'exact', head: true }).eq('organization_id', orgId).eq('status', 'dead_letter'),
             ]);
+          if (
+            unanswered.error || staleLeads.error || unassignedLeads.error ||
+            cancelledBookings.error || totalBookings.error || gaps.error ||
+            handoffs.error || dlq.error
+          ) {
+            throw new OutboxStorageError();
+          }
           snapshotCounts = {
             unanswered: unanswered.count ?? 0,
             staleLeads: staleLeads.count ?? 0,

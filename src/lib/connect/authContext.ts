@@ -67,6 +67,50 @@ function intersectWithRole(scopes: ConnectScope[], role: string): Set<ConnectSco
   return out;
 }
 
+const PRE_AUTH_FAIL_WINDOW_MS = 60_000;
+const PRE_AUTH_FAIL_LIMIT = 30;
+const PRE_AUTH_BUCKET_CAP = 4096;
+const preAuthFailuresByIp = new Map<string, { count: number; resetAt: number }>();
+
+// Bounded per-isolate pre-auth failure throttle (zero DB cost; blocks invalid-token read floods per IP
+// without penalizing legitimate clients sharing a NAT IP. Distributed floods require edge/WAF rules.)
+export function checkPreAuthIpThrottle(ipHash: string): void {
+  const now = Date.now();
+  const entry = preAuthFailuresByIp.get(ipHash);
+  if (!entry) return;
+  if (entry.resetAt <= now) {
+    preAuthFailuresByIp.delete(ipHash);
+    return;
+  }
+  if (entry.count >= PRE_AUTH_FAIL_LIMIT) {
+    const retryAfter = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+    throw new ConnectError(429, 'RATE_LIMITED', `Too many invalid authentication attempts. Retry after ${retryAfter}s.`, {
+      retryable: true,
+      details: { limit: PRE_AUTH_FAIL_LIMIT, retryAfterSeconds: retryAfter },
+    });
+  }
+}
+
+function recordPreAuthIpFailure(ipHash: string): void {
+  const now = Date.now();
+  if (preAuthFailuresByIp.size >= PRE_AUTH_BUCKET_CAP) {
+    for (const [k, v] of preAuthFailuresByIp.entries()) {
+      if (v.resetAt <= now) preAuthFailuresByIp.delete(k);
+    }
+    if (preAuthFailuresByIp.size >= PRE_AUTH_BUCKET_CAP) return;
+  }
+  const existing = preAuthFailuresByIp.get(ipHash);
+  if (!existing || existing.resetAt <= now) {
+    preAuthFailuresByIp.set(ipHash, { count: 1, resetAt: now + PRE_AUTH_FAIL_WINDOW_MS });
+  } else {
+    existing.count += 1;
+  }
+}
+
+export function clearPreAuthIpThrottleForTest(): void {
+  preAuthFailuresByIp.clear();
+}
+
 export async function authenticateConnectRequest(
   req: Request | NextRequest,
   options?: { transport?: 'mcp' | 'rest'; requireScope?: ConnectScope }
@@ -104,6 +148,9 @@ export async function authenticateConnectRequest(
     }
   }
 
+  // Zero-DB per-isolate guard against repeated invalid-token probes from the same IP hash
+  checkPreAuthIpThrottle(ipHash);
+
   // Fast single-round-trip atomic gate + auth + entitlements + rate-limit RPC
   // (Collapses 5–7 sequential cross-region HTTP round trips into 1!)
   if (isSupabaseAdminConfigured && (rawToken.startsWith('sxc_at_') || rawToken.startsWith('sxf_dev_'))) {
@@ -129,6 +176,7 @@ export async function authenticateConnectRequest(
         const status = Number(d.status ?? 401);
         const code = String(d.code ?? 'UNAUTHORIZED');
         const message = String(d.message ?? 'Authentication failed.');
+        if (status === 401) recordPreAuthIpFailure(ipHash);
         throw new ConnectError(status, code, message);
       }
 

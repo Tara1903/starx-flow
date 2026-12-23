@@ -1,0 +1,2621 @@
+{
+  "rpcs": {
+    "accept_scheduler_dispatch": {
+      "argNames": [
+        "p_dispatch_id",
+        "p_invocation_id",
+        "p_source"
+      ],
+      "args": "p_dispatch_id uuid, p_invocation_id uuid, p_source text",
+      "returnType": "boolean",
+      "secdef": false
+    },
+    "admit_connect_rate_limit": {
+      "argNames": [
+        "p_bucket_key",
+        "p_limit",
+        "p_window_seconds"
+      ],
+      "args": "p_bucket_key text, p_limit integer, p_window_seconds integer",
+      "returnType": "jsonb",
+      "secdef": true
+    },
+    "check_scheduler_fallback_needed": {
+      "argNames": [
+        "p_stale_work_seconds",
+        "p_heartbeat_stale_seconds",
+        "p_now"
+      ],
+      "args": "p_stale_work_seconds integer, p_heartbeat_stale_seconds integer, p_now timestamp with time zone",
+      "returnType": "jsonb",
+      "secdef": true
+    },
+    "complete_scheduler_dispatch": {
+      "argNames": [
+        "p_dispatch_id",
+        "p_invocation_id",
+        "p_success",
+        "p_worker_id",
+        "p_processed",
+        "p_failed"
+      ],
+      "args": "p_dispatch_id uuid, p_invocation_id uuid, p_success boolean, p_worker_id text, p_processed integer, p_failed integer",
+      "returnType": "boolean",
+      "secdef": false
+    },
+    "get_scheduler_due_subsystems": {
+      "argNames": [
+        "p_now"
+      ],
+      "args": "p_now timestamp with time zone",
+      "returnType": "jsonb",
+      "secdef": true
+    },
+    "invoke_starx_receptionist_worker": {
+      "argNames": [],
+      "args": "",
+      "returnType": "bigint",
+      "secdef": true
+    },
+    "mark_scheduler_subsystems_completed": {
+      "argNames": [
+        "p_subsystems",
+        "p_dispatch_id",
+        "p_source",
+        "p_now"
+      ],
+      "args": "p_subsystems jsonb, p_dispatch_id uuid, p_source text, p_now timestamp with time zone",
+      "returnType": "boolean",
+      "secdef": true
+    },
+    "purge_old_cron_run_details": {
+      "argNames": [
+        "p_retain_days",
+        "p_limit"
+      ],
+      "args": "p_retain_days integer, p_limit integer",
+      "returnType": "integer",
+      "secdef": true
+    },
+    "purge_old_scheduler_dispatch_receipts": {
+      "argNames": [
+        "p_retain_days",
+        "p_limit"
+      ],
+      "args": "p_retain_days integer, p_limit integer",
+      "returnType": "integer",
+      "secdef": true
+    },
+    "record_scheduler_failure": {
+      "argNames": [
+        "p_now"
+      ],
+      "args": "p_now timestamp with time zone",
+      "returnType": "void",
+      "secdef": true
+    },
+    "record_workspace_knowledge_gap": {
+      "argNames": [
+        "p_organization_id",
+        "p_topic_key",
+        "p_topic_label",
+        "p_category",
+        "p_question",
+        "p_ai_reply",
+        "p_channel",
+        "p_trace_id",
+        "p_conversation_id",
+        "p_confidence_score",
+        "p_detection_reason"
+      ],
+      "args": "p_organization_id uuid, p_topic_key text, p_topic_label text, p_category text, p_question text, p_ai_reply text, p_channel text, p_trace_id uuid, p_conversation_id uuid, p_confidence_score numeric, p_detection_reason text",
+      "returnType": "uuid",
+      "secdef": true
+    },
+    "select_sxie_background_workspaces": {
+      "argNames": [
+        "p_limit",
+        "p_slot",
+        "id"
+      ],
+      "args": "p_limit integer, p_slot bigint",
+      "returnType": "TABLE(id uuid)",
+      "secdef": false
+    }
+  },
+  "tables": {
+    "ai_intelligence_traces": {
+      "columns": {
+        "agent_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "agent_name": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "channel": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "conversation_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "crm_linked": {
+          "dataType": "boolean",
+          "nullable": false,
+          "udtName": "bool"
+        },
+        "delegated_from_role": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "error_message": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "estimated_cost_usd": {
+          "dataType": "numeric",
+          "nullable": false,
+          "udtName": "numeric"
+        },
+        "execution_mode": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "hop_count": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "intent": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "latency_ms": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        },
+        "lead_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "memories_count": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        },
+        "metadata": {
+          "dataType": "jsonb",
+          "nullable": false,
+          "udtName": "jsonb"
+        },
+        "model": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "organization_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "provider": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "rag_chunks_count": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        },
+        "requires_handoff": {
+          "dataType": "boolean",
+          "nullable": false,
+          "udtName": "bool"
+        },
+        "status": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "tool_names_used": {
+          "dataType": "ARRAY",
+          "nullable": false,
+          "udtName": "_text"
+        }
+      },
+      "indexes": [
+        "ai_intelligence_traces_pkey",
+        "idx_ai_traces_org_agent_created",
+        "idx_ai_traces_org_created",
+        "idx_ai_traces_org_mode_created"
+      ],
+      "uniqueConstraints": [
+        "ai_intelligence_traces_pkey"
+      ]
+    },
+    "appointments": {
+      "columns": {
+        "assigned_member_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "booking_request_hash": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "booking_request_key": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "booking_token": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "customer_email": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "customer_name": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "customer_phone": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "deposit_amount_eur": {
+          "dataType": "numeric",
+          "nullable": true,
+          "udtName": "numeric"
+        },
+        "end_time": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "lead_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "notes": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "organization_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "payment_status": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "reminder_sent": {
+          "dataType": "boolean",
+          "nullable": true,
+          "udtName": "bool"
+        },
+        "review_requested_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "service_name": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "start_time": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "status": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "timezone": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "updated_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "user_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        }
+      },
+      "indexes": [
+        "appointments_pkey",
+        "appointments_workspace_request_key",
+        "idx_appointments_lead_id",
+        "idx_appointments_organization_id",
+        "idx_appointments_start_time",
+        "idx_appointments_status",
+        "idx_appointments_user_id",
+        "no_overlapping_appointments",
+        "no_overlapping_workspace_appointments"
+      ],
+      "uniqueConstraints": [
+        "appointments_pkey"
+      ]
+    },
+    "autopilot_scheduler_state": {
+      "columns": {
+        "consecutive_failures": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        },
+        "last_completed_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "last_error": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "last_organization_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "last_run_summary_json": {
+          "dataType": "jsonb",
+          "nullable": false,
+          "udtName": "jsonb"
+        },
+        "lease_expires_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "lease_owner": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "lease_token": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "scheduler_key": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "total_runs": {
+          "dataType": "bigint",
+          "nullable": false,
+          "udtName": "int8"
+        },
+        "total_workspaces_scanned": {
+          "dataType": "bigint",
+          "nullable": false,
+          "udtName": "int8"
+        },
+        "updated_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        }
+      },
+      "indexes": [
+        "autopilot_scheduler_state_pkey"
+      ],
+      "uniqueConstraints": [
+        "autopilot_scheduler_state_pkey"
+      ]
+    },
+    "connect_oauth_clients": {
+      "columns": {
+        "allowed_scopes": {
+          "dataType": "ARRAY",
+          "nullable": false,
+          "udtName": "_text"
+        },
+        "client_id": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "client_kind": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "client_name": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "client_secret_hash": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "created_by_ip_hash": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "logo_url": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "metadata_fetched_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "metadata_json": {
+          "dataType": "jsonb",
+          "nullable": false,
+          "udtName": "jsonb"
+        },
+        "redirect_uris": {
+          "dataType": "ARRAY",
+          "nullable": false,
+          "udtName": "_text"
+        },
+        "status": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "token_endpoint_auth_method": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "trust_tier": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "updated_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "verified_origin": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        }
+      },
+      "indexes": [
+        "connect_oauth_clients_client_id_key",
+        "connect_oauth_clients_pkey"
+      ],
+      "uniqueConstraints": [
+        "connect_oauth_clients_client_id_key",
+        "connect_oauth_clients_pkey"
+      ]
+    },
+    "connect_oauth_grants": {
+      "columns": {
+        "approved_scopes": {
+          "dataType": "ARRAY",
+          "nullable": false,
+          "udtName": "_text"
+        },
+        "client_id": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "consent_version": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "last_used_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "organization_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "resource_uri": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "revoke_reason": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "revoked_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "revoked_by": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "updated_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "user_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        }
+      },
+      "indexes": [
+        "connect_oauth_grants_pkey",
+        "idx_connect_oauth_grants_org",
+        "idx_connect_oauth_grants_user",
+        "uq_connect_oauth_grants_active"
+      ],
+      "uniqueConstraints": [
+        "connect_oauth_grants_pkey"
+      ]
+    },
+    "connect_oauth_tokens": {
+      "columns": {
+        "client_id": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "expires_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "family_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "grant_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "last_used_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "organization_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "parent_token_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "resource_uri": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "reuse_detected_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "revoked_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "rotated_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "scopes": {
+          "dataType": "ARRAY",
+          "nullable": false,
+          "udtName": "_text"
+        },
+        "token_hash": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "token_kind": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "user_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        }
+      },
+      "indexes": [
+        "connect_oauth_tokens_pkey",
+        "connect_oauth_tokens_token_hash_key",
+        "idx_connect_tokens_family",
+        "idx_connect_tokens_grant_active"
+      ],
+      "uniqueConstraints": [
+        "connect_oauth_tokens_pkey",
+        "connect_oauth_tokens_token_hash_key"
+      ]
+    },
+    "connect_rate_limit_buckets": {
+      "columns": {
+        "bucket_key": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "count": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        },
+        "expires_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "window_start": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        }
+      },
+      "indexes": [
+        "connect_rate_limit_buckets_pkey",
+        "idx_connect_rl_expires"
+      ],
+      "uniqueConstraints": [
+        "connect_rate_limit_buckets_pkey"
+      ]
+    },
+    "conversations": {
+      "columns": {
+        "ai_summary": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "ai_summary_metadata": {
+          "dataType": "jsonb",
+          "nullable": false,
+          "udtName": "jsonb"
+        },
+        "assigned_to": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "channel": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "control_mode": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "customer_email": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "customer_name": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "customer_phone": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "handoff_reason": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "last_message": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "last_message_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "lead_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "metadata": {
+          "dataType": "jsonb",
+          "nullable": true,
+          "udtName": "jsonb"
+        },
+        "organization_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "status": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "summary_updated_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "unread_count": {
+          "dataType": "integer",
+          "nullable": true,
+          "udtName": "int4"
+        },
+        "updated_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "user_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        }
+      },
+      "indexes": [
+        "conversations_pkey",
+        "idx_conversations_assigned_to",
+        "idx_conversations_channel",
+        "idx_conversations_lead_id",
+        "idx_conversations_org_id",
+        "idx_conversations_organization_id",
+        "idx_conversations_status",
+        "idx_conversations_user_id"
+      ],
+      "uniqueConstraints": [
+        "conversations_pkey"
+      ]
+    },
+    "developer_api_keys": {
+      "columns": {
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "created_by": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "domain_scope": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "expires_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "key_hash": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "key_kind": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "key_prefix": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "last_used_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "last_used_ip_hash": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "name": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "organization_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "rate_limit_rpm": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        },
+        "revoked_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "revoked_by": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "rotation_of_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "scopes": {
+          "dataType": "ARRAY",
+          "nullable": false,
+          "udtName": "_text"
+        },
+        "status": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        }
+      },
+      "indexes": [
+        "developer_api_keys_key_hash_key",
+        "developer_api_keys_pkey",
+        "idx_dev_api_keys_org_active",
+        "idx_dev_api_keys_status"
+      ],
+      "uniqueConstraints": [
+        "developer_api_keys_key_hash_key",
+        "developer_api_keys_pkey"
+      ]
+    },
+    "entitlement_overrides": {
+      "columns": {
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "expires_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "granted_by": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "organization_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "override_kind": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "override_value": {
+          "dataType": "jsonb",
+          "nullable": false,
+          "udtName": "jsonb"
+        },
+        "previous_value": {
+          "dataType": "jsonb",
+          "nullable": true,
+          "udtName": "jsonb"
+        },
+        "reason": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "resource": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "revoked_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "revoked_by": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        }
+      },
+      "indexes": [
+        "entitlement_overrides_pkey",
+        "idx_entitlement_overrides_org"
+      ],
+      "uniqueConstraints": [
+        "entitlement_overrides_pkey"
+      ]
+    },
+    "feature_flags": {
+      "columns": {
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "description": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "enabled": {
+          "dataType": "boolean",
+          "nullable": false,
+          "udtName": "bool"
+        },
+        "flag_key": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "rollout_percent": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        },
+        "target_scopes": {
+          "dataType": "jsonb",
+          "nullable": false,
+          "udtName": "jsonb"
+        },
+        "updated_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "updated_by": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "version": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        }
+      },
+      "indexes": [
+        "feature_flags_flag_key_key",
+        "feature_flags_pkey"
+      ],
+      "uniqueConstraints": [
+        "feature_flags_flag_key_key",
+        "feature_flags_pkey"
+      ]
+    },
+    "internal_business_entitlements": {
+      "columns": {
+        "allowed_features": {
+          "dataType": "jsonb",
+          "nullable": false,
+          "udtName": "jsonb"
+        },
+        "authorized_by": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "is_non_revenue": {
+          "dataType": "boolean",
+          "nullable": false,
+          "udtName": "bool"
+        },
+        "organization_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "plan_equivalent": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "policy_label": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "reason": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "status": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "track_internal_usage": {
+          "dataType": "boolean",
+          "nullable": false,
+          "udtName": "bool"
+        },
+        "updated_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        }
+      },
+      "indexes": [
+        "internal_business_entitlements_organization_id_key",
+        "internal_business_entitlements_pkey"
+      ],
+      "uniqueConstraints": [
+        "internal_business_entitlements_organization_id_key",
+        "internal_business_entitlements_pkey"
+      ]
+    },
+    "leads": {
+      "columns": {
+        "ai_summary": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "business_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "city": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "company_name": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "contactability": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "country": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "currency": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "custom_fields": {
+          "dataType": "jsonb",
+          "nullable": true,
+          "udtName": "jsonb"
+        },
+        "deal_value": {
+          "dataType": "numeric",
+          "nullable": false,
+          "udtName": "numeric"
+        },
+        "email": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "enriched_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "enrichment_data": {
+          "dataType": "jsonb",
+          "nullable": false,
+          "udtName": "jsonb"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "idempotency_key": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "industry": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "job_title": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "last_contact_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "last_meaningful_activity_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "name": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "next_follow_up_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "notes": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "organization_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "outreach_opt_out": {
+          "dataType": "boolean",
+          "nullable": false,
+          "udtName": "bool"
+        },
+        "owner_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "phone": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "pipeline_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "qualification_note": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "score": {
+          "dataType": "integer",
+          "nullable": true,
+          "udtName": "int4"
+        },
+        "source": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "source_ref": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "stage_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "stale_snoozed_until": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "status": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "suppressed_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "suppression_reason": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "tags": {
+          "dataType": "ARRAY",
+          "nullable": true,
+          "udtName": "_text"
+        },
+        "updated_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "user_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "version": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        },
+        "website": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        }
+      },
+      "indexes": [
+        "idx_leads_email_lower",
+        "idx_leads_org_business",
+        "idx_leads_org_id",
+        "idx_leads_org_phone",
+        "idx_leads_org_stale",
+        "idx_leads_organization_id",
+        "idx_leads_owner_id",
+        "idx_leads_phone",
+        "idx_leads_pipeline_stage",
+        "idx_leads_status",
+        "idx_leads_user_id",
+        "leads_pkey",
+        "uq_leads_org_idempotency"
+      ],
+      "uniqueConstraints": [
+        "leads_pkey"
+      ]
+    },
+    "orders": {
+      "columns": {
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "currency": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "customer_email": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "customer_name": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "customer_phone": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "idempotency_key": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "invoice_url": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "items": {
+          "dataType": "jsonb",
+          "nullable": true,
+          "udtName": "jsonb"
+        },
+        "lead_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "order_number": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "organization_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "payment_status": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "status": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "total_amount": {
+          "dataType": "numeric",
+          "nullable": true,
+          "udtName": "numeric"
+        },
+        "updated_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "user_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        }
+      },
+      "indexes": [
+        "idx_orders_lead_id",
+        "idx_orders_order_number",
+        "idx_orders_organization_id",
+        "idx_orders_user_id",
+        "idx_orders_workspace_created",
+        "orders_pkey",
+        "uq_orders_user_idempotency"
+      ],
+      "uniqueConstraints": [
+        "orders_pkey"
+      ]
+    },
+    "organization_members": {
+      "columns": {
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "organization_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "role": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "user_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        }
+      },
+      "indexes": [
+        "idx_organization_members_user_id",
+        "organization_members_organization_id_user_id_key",
+        "organization_members_pkey"
+      ],
+      "uniqueConstraints": [
+        "organization_members_organization_id_user_id_key",
+        "organization_members_pkey"
+      ]
+    },
+    "organizations": {
+      "columns": {
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "monthly_ai_messages_used": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        },
+        "monthly_voice_minutes_used": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        },
+        "name": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "plan": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "settings": {
+          "dataType": "jsonb",
+          "nullable": true,
+          "udtName": "jsonb"
+        },
+        "slug": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "status": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "suspended_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "suspended_by": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "suspension_reason": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "suspension_scope": {
+          "dataType": "jsonb",
+          "nullable": false,
+          "udtName": "jsonb"
+        },
+        "updated_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        }
+      },
+      "indexes": [
+        "organizations_pkey",
+        "organizations_slug_key"
+      ],
+      "uniqueConstraints": [
+        "organizations_pkey",
+        "organizations_slug_key"
+      ]
+    },
+    "profiles": {
+      "columns": {
+        "business_name": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "business_type": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "email": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "onboarding_complete": {
+          "dataType": "boolean",
+          "nullable": true,
+          "udtName": "bool"
+        },
+        "owner_name": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "phone": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "plan": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "role": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "updated_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        }
+      },
+      "indexes": [
+        "profiles_pkey"
+      ],
+      "uniqueConstraints": [
+        "profiles_pkey"
+      ]
+    },
+    "scheduler_dispatch_receipts": {
+      "columns": {
+        "accepted_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "completed_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "dispatched_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "failed": {
+          "dataType": "integer",
+          "nullable": true,
+          "udtName": "int4"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "invocation_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "outcome": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "pg_net_request_id": {
+          "dataType": "bigint",
+          "nullable": true,
+          "udtName": "int8"
+        },
+        "processed": {
+          "dataType": "integer",
+          "nullable": true,
+          "udtName": "int4"
+        },
+        "source": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "worker_id": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        }
+      },
+      "indexes": [
+        "idx_scheduler_dispatch_created",
+        "scheduler_dispatch_receipts_pg_net_request_id_key",
+        "scheduler_dispatch_receipts_pkey"
+      ],
+      "uniqueConstraints": [
+        "scheduler_dispatch_receipts_pg_net_request_id_key",
+        "scheduler_dispatch_receipts_pkey"
+      ]
+    },
+    "scheduler_health_state": {
+      "columns": {
+        "consecutive_failures": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        },
+        "last_autopilot_tick_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "last_catalog_sync_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "last_cms_check_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "last_completed_dispatch_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "last_completed_source": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "last_daily_maintenance_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "last_fallback_dispatch_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "last_primary_dispatch_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "last_primary_success_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "last_primary_tick_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "last_retention_prune_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "last_sweep_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "scheduler_key": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "total_dispatches": {
+          "dataType": "bigint",
+          "nullable": false,
+          "udtName": "int8"
+        },
+        "updated_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        }
+      },
+      "indexes": [
+        "scheduler_health_state_pkey"
+      ],
+      "uniqueConstraints": [
+        "scheduler_health_state_pkey"
+      ]
+    },
+    "subscription_addons": {
+      "columns": {
+        "addon_id": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "billing_cycle": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "billing_interval": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "creem_order_id": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "expires_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "initial_quantity": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        },
+        "kind": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "organization_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "paid_amount_minor": {
+          "dataType": "bigint",
+          "nullable": true,
+          "udtName": "int8"
+        },
+        "provider_subscription_id": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "remaining_quantity": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        },
+        "resource": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "status": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "subscription_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "unit_price_cents": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        },
+        "updated_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        }
+      },
+      "indexes": [
+        "idx_subscription_addons_org_active",
+        "subscription_addons_pkey",
+        "uq_subscription_addons_org_order",
+        "uq_subscription_addons_provider_sub"
+      ],
+      "uniqueConstraints": [
+        "subscription_addons_pkey"
+      ]
+    },
+    "subscriptions": {
+      "columns": {
+        "amount": {
+          "dataType": "numeric",
+          "nullable": true,
+          "udtName": "numeric"
+        },
+        "billing_cycle": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "billing_provider": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "cancel_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "cancel_at_period_end": {
+          "dataType": "boolean",
+          "nullable": false,
+          "udtName": "bool"
+        },
+        "cancelled_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "currency": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "current_period_end": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "current_period_start": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "data_recovery_until": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "grace_period_ends_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "is_reviewer_exempt": {
+          "dataType": "boolean",
+          "nullable": false,
+          "udtName": "bool"
+        },
+        "organization_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "plan_id": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "plan_version": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "polar_customer_id": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "polar_price_id": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "polar_product_id": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "polar_subscription_id": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "provider_customer_id": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "provider_event_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "provider_price_id": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "provider_product_id": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "provider_subscription_id": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "read_only_since": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "selected_platform": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "status": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "stripe_customer_id": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "stripe_subscription_id": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "trial_end": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "trial_ends_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "trial_started_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "updated_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "user_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        }
+      },
+      "indexes": [
+        "idx_subscriptions_billing_provider",
+        "idx_subscriptions_polar_customer",
+        "idx_subscriptions_polar_sub",
+        "subscriptions_creem_workspace_unique",
+        "subscriptions_pkey",
+        "subscriptions_polar_id_unique",
+        "subscriptions_polar_workspace_unique",
+        "subscriptions_provider_sub_uidx"
+      ],
+      "uniqueConstraints": [
+        "subscriptions_pkey"
+      ]
+    },
+    "tasks": {
+      "columns": {
+        "assignee_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "deal_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "description": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "due_date": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "lead_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "organization_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "priority": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "status": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "title": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "updated_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "user_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        }
+      },
+      "indexes": [
+        "idx_tasks_deal_id",
+        "idx_tasks_lead_id",
+        "idx_tasks_status",
+        "idx_tasks_user_id",
+        "idx_tasks_workspace_assignee",
+        "idx_tasks_workspace_created",
+        "tasks_pkey"
+      ],
+      "uniqueConstraints": [
+        "tasks_pkey"
+      ]
+    },
+    "workspace_event_outbox": {
+      "columns": {
+        "attempts": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        },
+        "correlation_id": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "dead_letter_reason": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "event_type": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "idempotency_key": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "lease_expires_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "lease_token": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "max_attempts": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        },
+        "next_attempt_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "organization_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "payload": {
+          "dataType": "jsonb",
+          "nullable": false,
+          "udtName": "jsonb"
+        },
+        "payload_version": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        },
+        "processed_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "status": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        }
+      },
+      "indexes": [
+        "idx_sxie_knowledge_projection_due",
+        "idx_sxie_outbox_claim",
+        "idx_sxie_outbox_expired",
+        "idx_workspace_outbox_due",
+        "uq_workspace_outbox_org_idemp",
+        "workspace_event_outbox_pkey"
+      ],
+      "uniqueConstraints": [
+        "workspace_event_outbox_pkey"
+      ]
+    },
+    "workspace_insights": {
+      "columns": {
+        "category": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "dedupe_key": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "dismissed_by": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "evidence_json": {
+          "dataType": "jsonb",
+          "nullable": false,
+          "udtName": "jsonb"
+        },
+        "first_detected_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "last_detected_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "metric_value": {
+          "dataType": "numeric",
+          "nullable": true,
+          "udtName": "numeric"
+        },
+        "organization_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "requires_approval": {
+          "dataType": "boolean",
+          "nullable": false,
+          "udtName": "bool"
+        },
+        "resolved_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "severity": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "status": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "suggested_action": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "title": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        }
+      },
+      "indexes": [
+        "uq_workspace_insights_org_dedupe",
+        "workspace_insights_pkey"
+      ],
+      "uniqueConstraints": [
+        "workspace_insights_pkey"
+      ]
+    },
+    "workspace_knowledge_gaps": {
+      "columns": {
+        "category": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "channel": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "confidence_score": {
+          "dataType": "numeric",
+          "nullable": false,
+          "udtName": "numeric"
+        },
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "detection_reason": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "first_seen_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "last_conversation_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "last_seen_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        },
+        "last_trace_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "latest_ai_reply": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "latest_question": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "occurrence_count": {
+          "dataType": "integer",
+          "nullable": false,
+          "udtName": "int4"
+        },
+        "organization_id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "udtName": "uuid"
+        },
+        "resolution_note": {
+          "dataType": "text",
+          "nullable": true,
+          "udtName": "text"
+        },
+        "resolved_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": true,
+          "udtName": "timestamptz"
+        },
+        "resolved_by": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "resolved_document_id": {
+          "dataType": "uuid",
+          "nullable": true,
+          "udtName": "uuid"
+        },
+        "sample_questions": {
+          "dataType": "ARRAY",
+          "nullable": false,
+          "udtName": "_text"
+        },
+        "status": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "topic_key": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "topic_label": {
+          "dataType": "text",
+          "nullable": false,
+          "udtName": "text"
+        },
+        "updated_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "udtName": "timestamptz"
+        }
+      },
+      "indexes": [
+        "idx_workspace_knowledge_gaps_org_status",
+        "uq_workspace_knowledge_gaps_org_topic",
+        "workspace_knowledge_gaps_pkey"
+      ],
+      "uniqueConstraints": [
+        "workspace_knowledge_gaps_pkey"
+      ]
+    }
+  },
+  "schemaVersion": "2026-12-23",
+  "source": "hosted_catalog_subset:iotuxpcqewdzvqzncpad",
+  "ledgerBaseline": "20261223040000",
+  "pendingPhase51Rpcs": {
+    "upsert_workspace_insights_if_changed": {
+      "args": "p_rows jsonb",
+      "argNames": [
+        "p_rows"
+      ],
+      "returnType": "integer",
+      "secdef": true,
+      "migration": "20261223050000"
+    },
+    "acquire_autopilot_scheduler_lease": {
+      "args": "p_scheduler_key text, p_lease_owner text, p_lease_token text, p_lease_seconds integer",
+      "argNames": [
+        "p_scheduler_key",
+        "p_lease_owner",
+        "p_lease_token",
+        "p_lease_seconds"
+      ],
+      "returnType": "jsonb",
+      "secdef": true,
+      "migration": "20261223050000"
+    },
+    "get_sxie_workspace_anomaly_counts": {
+      "args": "p_org uuid, p_stale_cutoff timestamp with time zone, p_day_ago timestamp with time zone",
+      "argNames": [
+        "p_org",
+        "p_stale_cutoff",
+        "p_day_ago"
+      ],
+      "returnType": "jsonb",
+      "secdef": true,
+      "migration": "20261223050000"
+    },
+    "get_organization_entitlements_snapshot": {
+      "args": "p_organization_id uuid",
+      "argNames": [
+        "p_organization_id"
+      ],
+      "returnType": "jsonb",
+      "secdef": true,
+      "migration": "20261223060000"
+    },
+    "authenticate_and_admit_connect_request": {
+      "args": "p_auth_kind text, p_token_hash text, p_expected_resource text, p_ip_hash text, p_transport text, p_default_rpm integer, p_window_seconds integer",
+      "argNames": [
+        "p_auth_kind",
+        "p_token_hash",
+        "p_expected_resource",
+        "p_ip_hash",
+        "p_transport",
+        "p_default_rpm",
+        "p_window_seconds"
+      ],
+      "returnType": "jsonb",
+      "secdef": true,
+      "migration": "20261223060000"
+    }
+  }
+}

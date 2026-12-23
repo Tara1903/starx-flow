@@ -193,7 +193,7 @@ AS $$
     ),
     'unassignedLeads', (
       SELECT count(*)::int FROM public.leads
-      WHERE organization_id = p_org AND assigned_to IS NULL
+      WHERE organization_id = p_org AND owner_id IS NULL
     ),
     'cancelledBookings', (
       SELECT count(*)::int FROM public.appointments

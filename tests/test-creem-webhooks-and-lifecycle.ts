@@ -61,7 +61,6 @@ async function runLifecycleSuite() {
         trial_end timestamptz,
         cancel_at timestamptz,
         cancelled_at timestamptz,
-        cancellation_reason text,
         amount numeric default 0,
         currency text default 'usd',
         created_at timestamptz default now(),

@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   const orgFilter = (req.nextUrl.searchParams.get('organizationId') || '').trim();
   let query = supabaseAdmin
     .from('entitlement_overrides')
-    .select('id, organization_id, resource, value, override_value, reason, granted_by, expires_at, revoked_at, created_at, organizations(name)')
+    .select('id, organization_id, resource, override_value, reason, granted_by, expires_at, revoked_at, created_at, organizations(name)')
     .order('created_at', { ascending: false })
     .limit(100);
 

@@ -6,7 +6,7 @@ import { hasConnectOAuthSigningSecret } from '@/lib/connect/oauthServer';
 export const dynamic = 'force-dynamic';
 
 export async function OPTIONS(req: NextRequest) {
-  return new NextResponse(null, { status: 204, headers: connectCorsHeaders(req.headers.get('origin')) });
+  return new NextResponse(null, { status: 204, headers: connectCorsHeaders(req.headers.get('origin'), { publicMetadata: true }) });
 }
 
 /**
@@ -17,7 +17,7 @@ export async function OPTIONS(req: NextRequest) {
  */
 export async function GET(req: NextRequest) {
   const origin = getCanonicalOrigin(req);
-  const cors = connectCorsHeaders(req.headers.get('origin'));
+  const cors = connectCorsHeaders(req.headers.get('origin'), { publicMetadata: true });
   const gate = await getConnectGateState();
   const secretReady = hasConnectOAuthSigningSecret();
 

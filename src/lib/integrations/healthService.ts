@@ -270,7 +270,7 @@ export class IntegrationHealthService {
           .eq('organization_id', resolvedOrg),
         supabaseAdmin
           .from('organizations')
-          .select('subdomain, status')
+          .select('slug, status')
           .eq('id', resolvedOrg)
           .maybeSingle(),
         loadOrganizationEntitlements(resolvedOrg).catch(() => null),
@@ -279,7 +279,7 @@ export class IntegrationHealthService {
       for (const row of accountsRes.data || []) {
         accountsByProvider.set(String(row.provider).toLowerCase(), row);
       }
-      orgSubdomain = orgRes.data?.subdomain || null;
+      orgSubdomain = orgRes.data?.slug || null;
       entitlements = entRes;
     }
 

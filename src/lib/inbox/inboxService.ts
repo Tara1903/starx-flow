@@ -55,6 +55,7 @@ export interface ConversationUpdateOptions {
   handoffReason?: string | null;
   assignedTo?: string | null;
   priority?: 'low' | 'medium' | 'high' | 'urgent';
+  unreadCount?: number;
   tags?: string[];
   actorId?: string;
 }
@@ -525,7 +526,7 @@ export class InboxService {
    * Updates conversation metadata (status, assignment, priority, tags) with audit logging.
    */
   static async updateConversation(options: ConversationUpdateOptions): Promise<boolean> {
-    const { conversationId, userId, status, controlMode, handoffReason, assignedTo, priority, tags, actorId } = options;
+    const { conversationId, userId, status, controlMode, handoffReason, assignedTo, priority, unreadCount, tags, actorId } = options;
     const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
     const now = new Date().toISOString();
 
@@ -536,6 +537,9 @@ export class InboxService {
       if (handoffReason !== undefined) cached.handoff_reason = handoffReason;
       if (assignedTo !== undefined) cached.assigned_to = assignedTo;
       if (priority) cached.priority = priority;
+      if (typeof unreadCount === 'number' && Number.isInteger(unreadCount) && unreadCount >= 0 && unreadCount <= 10000) {
+        cached.unread_count = unreadCount;
+      }
       cached.updated_at = now;
     }
 
@@ -545,26 +549,34 @@ export class InboxService {
     if (handoffReason !== undefined) updates.handoff_reason = handoffReason;
     if (assignedTo !== undefined) updates.assigned_to = assignedTo;
     if (priority) updates.metadata = { ...(cached?.metadata || {}), priority };
+    if (typeof unreadCount === 'number' && Number.isInteger(unreadCount) && unreadCount >= 0 && unreadCount <= 10000) {
+      updates.unread_count = unreadCount;
+    }
 
     if (isValidUuid(conversationId)) {
-      try {
-        await client.from('conversations').update(updates).eq('id', conversationId);
+      const validOrgId = await resolveValidOrganizationId(userId, options.organizationId);
+      let updateQuery = client.from('conversations').update(updates).eq('id', conversationId);
+      if (validOrgId) updateQuery = updateQuery.eq('organization_id', validOrgId);
+      const { error: updateError } = await updateQuery;
+      if (updateError) {
+        console.error('[InboxService.updateConversation] DB update failed:', updateError.message);
+        return false;
+      }
 
-        const validOrgId = await resolveValidOrganizationId(userId, options.organizationId);
-        if (validOrgId) {
-          await client.from('audit_logs').insert({
-            organization_id: validOrgId,
-            actor_id: isValidUuid(actorId || userId) ? (actorId || userId) : null,
-            actor_type: 'user',
-            action: 'conversation.update',
-            target_type: 'conversation',
-            target_id: conversationId,
-            changes: updates,
-            created_at: now,
-          });
+      if (validOrgId) {
+        const { error: auditError } = await client.from('audit_logs').insert({
+          organization_id: validOrgId,
+          actor_id: isValidUuid(actorId || userId) ? (actorId || userId) : null,
+          actor_type: 'user',
+          action: 'conversation.update',
+          target_type: 'conversation',
+          target_id: conversationId,
+          changes: updates,
+          created_at: now,
+        });
+        if (auditError) {
+          console.error('[InboxService.updateConversation] Audit insert failed:', auditError.message);
         }
-      } catch {
-        // In-memory fallback
       }
     }
 

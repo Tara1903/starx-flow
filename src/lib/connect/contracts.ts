@@ -218,19 +218,71 @@ export function connectJsonError(
   );
 }
 
-export function connectCorsHeaders(originHeader: string | null): Record<string, string> {
-  // Explicit non-wildcard CORS for OAuth metadata & MCP browser inspectors
+const DEFAULT_CONNECT_CORS_ORIGINS = new Set<string>([
+  'https://starx-flow.runs-on.dev',
+  'https://claude.ai',
+  'https://chatgpt.com',
+  'https://chat.openai.com',
+  'https://inspector.modelcontextprotocol.io',
+  'https://vscode.dev',
+]);
+
+function getAllowedConnectCorsOrigins(): Set<string> {
+  const allowed = new Set(DEFAULT_CONNECT_CORS_ORIGINS);
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+  if (appUrl) {
+    try {
+      allowed.add(new URL(appUrl).origin);
+    } catch {
+      // ignore malformed env URL
+    }
+  }
+  const extra = process.env.CONNECT_ALLOWED_ORIGINS;
+  if (extra) {
+    for (const part of extra.split(',')) {
+      const trimmed = part.trim();
+      if (!trimmed) continue;
+      try {
+        const u = new URL(trimmed);
+        if (u.protocol === 'https:') allowed.add(u.origin);
+      } catch {
+        // ignore invalid origin entry
+      }
+    }
+  }
+  return allowed;
+}
+
+export function connectCorsHeaders(
+  originHeader: string | null,
+  options?: { publicMetadata?: boolean }
+): Record<string, string> {
   const headers: Record<string, string> = {
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Methods': options?.publicMetadata ? 'GET, OPTIONS' : 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, Idempotency-Key, Mcp-Protocol-Version, x-correlation-id',
     'Access-Control-Expose-Headers': 'WWW-Authenticate, x-correlation-id, X-StarX-API-Version, x-ratelimit-limit, x-ratelimit-remaining, x-ratelimit-reset',
     'Access-Control-Max-Age': '600',
     Vary: 'Origin',
   };
-  if (originHeader && /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(originHeader)) {
-    headers['Access-Control-Allow-Origin'] = originHeader;
-  } else if (originHeader && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(originHeader) && process.env.NODE_ENV !== 'production') {
-    headers['Access-Control-Allow-Origin'] = originHeader;
+  // Public RFC 8414/9728 discovery metadata contains zero secrets/PII; allow browser-based MCP clients.
+  if (options?.publicMetadata) {
+    headers['Access-Control-Allow-Origin'] = '*';
+    return headers;
+  }
+  if (!originHeader) return headers;
+  let normalized: string | null = null;
+  try {
+    normalized = new URL(originHeader).origin;
+  } catch {
+    return headers;
+  }
+  if (getAllowedConnectCorsOrigins().has(normalized)) {
+    headers['Access-Control-Allow-Origin'] = normalized;
+  } else if (
+    /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalized) &&
+    process.env.NODE_ENV !== 'production'
+  ) {
+    headers['Access-Control-Allow-Origin'] = normalized;
   }
   return headers;
 }

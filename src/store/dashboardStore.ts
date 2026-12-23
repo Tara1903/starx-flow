@@ -210,16 +210,22 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
   selectConversation: async (id) => {
     set({ selectedConversationId: id, collisionWarning: null, isInternalMode: false });
     if (id) {
-      // Mark read in DB
-      const user = useAuthStore.getState().user;
-      if (user) {
-        await supabase.from('conversations').update({ unread_count: 0 }).eq('id', id);
-      }
+      const prevConversations = get().conversations;
       set((state) => ({
         conversations: state.conversations.map((c) =>
           c.id === id ? { ...c, unread: false } : c
         )
       }));
+      const user = useAuthStore.getState().user;
+      if (user) {
+        const res = await crmFetch(`/api/conversations/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ unreadCount: 0 }),
+        });
+        if (!res.ok) {
+          set({ conversations: prevConversations });
+        }
+      }
     }
   },
 
@@ -358,6 +364,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     const user = useAuthStore.getState().user;
     if (!user) return;
 
+    const prevConversations = get().conversations;
     set((state) => ({
       conversations: state.conversations.map((c) =>
         c.id === threadId ? { ...c, status } : c
@@ -369,17 +376,26 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
       body: JSON.stringify({ status }),
     });
     if (!res.ok) {
-      await supabase.from('conversations').update({ status }).eq('id', threadId);
+      set({ conversations: prevConversations });
     }
   },
 
   markThreadRead: async (threadId) => {
+    const user = useAuthStore.getState().user;
+    if (!user) return;
+    const prevConversations = get().conversations;
     set((state) => ({
       conversations: state.conversations.map((c) =>
         c.id === threadId ? { ...c, unread: false } : c
       )
     }));
-    await supabase.from('conversations').update({ unread_count: 0 }).eq('id', threadId);
+    const res = await crmFetch(`/api/conversations/${threadId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ unreadCount: 0 }),
+    });
+    if (!res.ok) {
+      set({ conversations: prevConversations });
+    }
   },
 
   addActivityEntry: (entry) => {

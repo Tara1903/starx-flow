@@ -42,6 +42,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const tags = body.tags;
     const controlMode = body.controlMode ?? body.control_mode;
     const handoffReason = body.handoffReason ?? body.handoff_reason;
+    const rawUnread = body.unreadCount ?? body.unread_count;
+    let unreadCount: number | undefined;
+    if (rawUnread !== undefined) {
+      if (typeof rawUnread !== 'number' || !Number.isInteger(rawUnread) || rawUnread < 0 || rawUnread > 10000) {
+        return NextResponse.json({ error: 'unreadCount must be an integer between 0 and 10000.' }, { status: 400 });
+      }
+      unreadCount = rawUnread;
+    }
 
     const success = await InboxService.updateConversation({
       conversationId: id,
@@ -52,10 +60,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       handoffReason,
       assignedTo,
       priority,
+      unreadCount,
       tags,
       actorId: auth.session.user.id,
     });
 
+    if (!success) {
+      return NextResponse.json({ error: 'Failed to update conversation.' }, { status: 500 });
+    }
     return NextResponse.json({ success });
   } catch (err: any) {
     console.error('[API /api/conversations/[id] PATCH error]:', err);

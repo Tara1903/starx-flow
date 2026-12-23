@@ -754,12 +754,12 @@ export class ResendEmailAdapter {
         const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
         const { data: org } = await client
           .from('organizations')
-          .select('id, status, is_active')
+          .select('id, status')
           .eq('id', candidateTag)
           .maybeSingle();
 
         if (org) {
-          const isActive = org.is_active !== false && org.status !== 'disabled' && org.status !== 'suspended';
+          const isActive = org.status !== 'disabled' && org.status !== 'suspended';
           if (!isActive) {
             return null;
           }
