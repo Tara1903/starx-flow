@@ -208,17 +208,27 @@ export function CrmSection() {
   });
 
   useEffect(() => {
-    if (user?.id || isAdmin) {
-      void fetchLeads();
-      void fetchSequences();
-      crmFetch<{ success: boolean; filters?: SavedFilterView[] }>('/api/crm/filters', { cache: 'no-store' })
-        .then((res) => {
-          if (res.ok && Array.isArray(res.data?.filters)) {
-            setSavedFilters(res.data.filters);
-          }
-        })
-        .catch(() => {});
-    }
+    const loadCrm = () => {
+      if (user?.id || isAdmin) {
+        void fetchLeads();
+        void fetchSequences();
+        crmFetch<{ success: boolean; filters?: SavedFilterView[] }>('/api/crm/filters', { cache: 'no-store' })
+          .then((res) => {
+            if (res.ok && Array.isArray(res.data?.filters)) {
+              setSavedFilters(res.data.filters);
+            }
+          })
+          .catch(() => {});
+      }
+    };
+    loadCrm();
+    const onWorkspaceChanged = () => {
+      setSavedFilters([]);
+      setDuplicateClusters([]);
+      loadCrm();
+    };
+    window.addEventListener('starx:workspace-changed', onWorkspaceChanged);
+    return () => window.removeEventListener('starx:workspace-changed', onWorkspaceChanged);
   }, [user?.id, isAdmin, fetchLeads, fetchSequences]);
 
   useEffect(() => {

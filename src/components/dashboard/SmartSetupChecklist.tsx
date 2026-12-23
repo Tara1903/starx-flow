@@ -144,7 +144,7 @@ export function SmartSetupChecklist() {
                   ) : isSkipped ? (
                     <SkipForward className="w-4 h-4 text-ink-muted shrink-0 mt-0.5" />
                   ) : (
-                    <Circle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+                    <Circle className="w-4 h-4 text-state-warning-ink shrink-0 mt-0.5" />
                   )}
                   <div className="min-w-0 space-y-1 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -156,7 +156,7 @@ export function SmartSetupChecklist() {
                     </div>
                     <p className="text-[11px] text-ink-muted leading-snug">{step.description}</p>
                     {step.externalNote && (
-                      <p className="text-[10px] text-amber-300/90 leading-snug">{step.externalNote}</p>
+                      <p className="text-[10px] text-state-warning-ink/90 leading-snug">{step.externalNote}</p>
                     )}
                   </div>
                 </div>

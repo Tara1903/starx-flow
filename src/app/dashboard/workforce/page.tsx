@@ -123,6 +123,8 @@ export default function CustomerWorkforcePage() {
   const [memKey, setMemKey] = useState("");
   const [memContent, setMemContent] = useState("");
   const [memAgentId, setMemAgentId] = useState("");
+  const memAgentIdRef = React.useRef("");
+  memAgentIdRef.current = memAgentId;
 
   const flash = (msg: string) => {
     setNotice(msg);
@@ -156,7 +158,7 @@ export default function CustomerWorkforcePage() {
       ]);
       const loadedAgents = a?.data?.agents ?? [];
       setAgents(loadedAgents);
-      if (!memAgentId && loadedAgents[0]?.id) setMemAgentId(loadedAgents[0].id);
+      if (!memAgentIdRef.current && loadedAgents[0]?.id) setMemAgentId(loadedAgents[0].id);
       setSlots(a?.data?.slots ?? null);
       setTeams(t?.data?.teams ?? []);
       setRuns(r?.data?.graphs ?? []);
@@ -177,10 +179,23 @@ export default function CustomerWorkforcePage() {
     } finally {
       setLoading(false);
     }
-  }, [memAgentId]);
+  }, []);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedView = params.get("view") as ViewId | null;
+    if (requestedView && VIEWS.some((v) => v.id === requestedView)) {
+      setView(requestedView);
+    }
     void loadAll();
+    const onWorkspaceChanged = () => {
+      setMemAgentId("");
+      setBuilderPreview(null);
+      setWfPreview(null);
+      void loadAll();
+    };
+    window.addEventListener("starx:workspace-changed", onWorkspaceChanged);
+    return () => window.removeEventListener("starx:workspace-changed", onWorkspaceChanged);
   }, [loadAll]);
 
   const callJson = async (url: string, init: RequestInit, okText: string) => {

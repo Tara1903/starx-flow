@@ -52,8 +52,10 @@ import { useUIStore } from "../store/uiStore";
 import { useAuthStore } from "../store/authStore";
 import { useDashboardStore, type DashboardSection } from "../store/dashboardStore";
 import { useAdminStore, type AdminSection } from "../store/adminStore";
+import { VOICE_AI_SIMULATION_ENABLED } from "@/lib/featureFlags";
 import { cn } from "../lib/utils";
 import { navPillSpring, MOTION_EASE } from "../lib/motionVariants";
+import { Sparkles, Plug } from "lucide-react";
 
 /* ─────────────────────────────────────────────────────────────
    ULTIMATE MOBILE FLOATING NAVIGATION & MENU
@@ -63,8 +65,8 @@ import { navPillSpring, MOTION_EASE } from "../lib/motionVariants";
      2. Right Circular 3-Line Menu Button with dynamic badge
    - Master Drawer (`GlassSheet`) containing:
      * Public Mode: Every single website option, product, industry, comparison, and CTA
-     * Dashboard Mode: All 16 dashboard areas, Live AI Receptionist equalizer & controls,
-       Auto-Pilot switch, Live DB Node 100% SLA, and User profile with Sign Out
+     * Dashboard Mode: Canonical workspace modules, real channel/flow status,
+       region summary, and User profile with Sign Out
      * Admin Mode: All 6 admin modules, system health, and admin logout
    ───────────────────────────────────────────────────────────── */
 
@@ -81,8 +83,6 @@ export function MobileFloatingNavigation() {
 
   // Master Drawer State
   const [isMasterMenuOpen, setIsMasterMenuOpen] = useState(false);
-  const [isAutoPilotActive, setIsAutoPilotActive] = useState(true);
-  const [isPlayingAudio, setIsPlayingAudio] = useState(true);
 
   // Close master menu on route change
   useEffect(() => {
@@ -161,43 +161,53 @@ export function MobileFloatingNavigation() {
   ];
 
   /* ─────────────────────────────────────────────────────────────
-     2. DASHBOARD ALL 16 MODULES
+     2. DASHBOARD CANONICAL MODULES (D-602, D-603, D-604)
      ───────────────────────────────────────────────────────────── */
-  const dashboardMenuItems = [
-    // Core (6)
-    { id: "overview" as DashboardSection, label: "Overview", icon: Home, group: "Core", color: "from-emerald-500/25 to-teal-600/15 text-emerald-300 border-emerald-400/35" },
-    { id: "conversations" as DashboardSection, label: "Inbox", icon: MessageSquare, badge: unreadConversationsCount > 0 ? unreadConversationsCount : undefined, group: "Core", color: "from-blue-500/25 to-indigo-600/15 text-blue-300 border-blue-400/35" },
-    { id: "workflows" as DashboardSection, label: "Workflows", icon: Layers, badge: activeWorkflowsCount > 0 ? activeWorkflowsCount : undefined, group: "Core", color: "from-purple-500/25 to-violet-600/15 text-purple-300 border-purple-400/35" },
-    { id: "crm" as DashboardSection, label: "Customers", icon: Users, group: "Core", color: "from-emerald-500/25 to-green-600/15 text-emerald-300 border-emerald-400/35" },
+  const dashboardMenuItems: Array<{
+    id: string;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: number | string;
+    group: string;
+    color: string;
+    customIcon?: React.ReactNode;
+  }> = [
+    // Primary & Operations
+    { id: "overview", label: "Business OS", icon: Home, group: "Core", color: "from-emerald-500/25 to-teal-600/15 text-emerald-300 border-emerald-400/35" },
+    { id: "conversations", label: "Inbox", icon: MessageSquare, badge: unreadConversationsCount > 0 ? unreadConversationsCount : undefined, group: "Core", color: "from-blue-500/25 to-indigo-600/15 text-blue-300 border-blue-400/35" },
+    { id: "crm", label: "CRM", icon: Users, group: "Core", color: "from-emerald-500/25 to-green-600/15 text-emerald-300 border-emerald-400/35" },
     {
-      id: "calendar" as DashboardSection,
+      id: "calendar",
       label: "Calendar",
       icon: Calendar,
-      badge: "10:30",
       group: "Core",
       color: "from-amber-500/25 to-orange-600/15 text-amber-300 border-amber-400/35",
       customIcon: (
         <div className="flex flex-col items-center justify-center leading-none">
           <span className="text-[6px] font-bold text-amber-300 tracking-tighter">{dayName}</span>
-          <span className="text-[9px] font-extrabold text-white leading-none">{dayNum}</span>
+          <span className="text-[9px] font-extrabold text-ink leading-none">{dayNum}</span>
         </div>
       ),
     },
-    { id: "orders" as DashboardSection, label: "Orders", icon: ShoppingBag, group: "Core", color: "from-rose-500/25 to-pink-600/15 text-rose-300 border-rose-400/35" },
+    { id: "orders", label: "Orders", icon: ShoppingBag, group: "Core", color: "from-rose-500/25 to-pink-600/15 text-rose-300 border-rose-400/35" },
+    { id: "tasks", label: "Tasks", icon: CheckSquare, group: "Core", color: "from-amber-500/25 to-yellow-600/15 text-amber-300 border-amber-400/35" },
 
-    // AI Suite (4)
-    { id: "agents" as DashboardSection, label: "AI Receptionist", icon: Bot, badge: "Live", group: "AI Suite", color: "from-emerald-500/25 to-teal-600/15 text-emerald-300 border-emerald-400/35" },
-    { id: "voice" as DashboardSection, label: "Voice AI", icon: Phone, group: "AI Suite", color: "from-cyan-500/25 to-blue-600/15 text-cyan-300 border-cyan-400/35" },
-    { id: "playground" as DashboardSection, label: "AI Playground", icon: Brain, group: "AI Suite", color: "from-purple-500/25 to-fuchsia-600/15 text-purple-300 border-purple-400/35" },
-    { id: "os" as DashboardSection, label: "Business OS", icon: Cpu, group: "AI Suite", color: "from-indigo-500/25 to-violet-600/15 text-indigo-300 border-indigo-400/35" },
+    // Intelligence
+    { id: "workforce_v1", label: "AI Workforce", icon: Bot, group: "AI Suite", color: "from-emerald-500/25 to-teal-600/15 text-emerald-300 border-emerald-400/35" },
+    { id: "autopilot", label: "Autopilot", icon: Sparkles, group: "AI Suite", color: "from-indigo-500/25 to-violet-600/15 text-indigo-300 border-indigo-400/35" },
+    { id: "workflows", label: "Automation", icon: Layers, badge: activeWorkflowsCount > 0 ? activeWorkflowsCount : undefined, group: "AI Suite", color: "from-purple-500/25 to-violet-600/15 text-purple-300 border-purple-400/35" },
+    { id: "knowledge", label: "Knowledge", icon: BookOpen, group: "AI Suite", color: "from-sky-500/25 to-cyan-600/15 text-sky-300 border-sky-400/35" },
+    { id: "analytics", label: "Analytics", icon: BarChart3, group: "AI Suite", color: "from-cyan-500/25 to-teal-600/15 text-cyan-300 border-cyan-400/35" },
+    { id: "playground", label: "AI Sandbox", icon: Brain, group: "AI Suite", color: "from-purple-500/25 to-fuchsia-600/15 text-purple-300 border-purple-400/35" },
+    ...(VOICE_AI_SIMULATION_ENABLED
+      ? [{ id: "voice", label: "Voice (Sim)", icon: Phone, badge: "Sim", group: "AI Suite", color: "from-cyan-500/25 to-blue-600/15 text-cyan-300 border-cyan-400/35" }]
+      : []),
 
-    // Operations & Config (6)
-    { id: "knowledge" as DashboardSection, label: "Knowledge", icon: BookOpen, group: "Operations", color: "from-sky-500/25 to-cyan-600/15 text-sky-300 border-sky-400/35" },
-    { id: "tasks" as DashboardSection, label: "Tasks", icon: CheckSquare, group: "Operations", color: "from-amber-500/25 to-yellow-600/15 text-amber-300 border-amber-400/35" },
-    { id: "team" as DashboardSection, label: "Team", icon: Contact, group: "Operations", color: "from-teal-500/25 to-emerald-600/15 text-teal-300 border-teal-400/35" },
-    { id: "analytics" as DashboardSection, label: "Analytics", icon: BarChart3, group: "Operations", color: "from-cyan-500/25 to-teal-600/15 text-cyan-300 border-cyan-400/35" },
-    { id: "channels" as DashboardSection, label: "Channels", icon: Radio, badge: connectedChannelsCount > 0 ? connectedChannelsCount : undefined, group: "Operations", color: "from-blue-500/25 to-sky-600/15 text-blue-300 border-blue-400/35" },
-    { id: "settings" as DashboardSection, label: "Settings", icon: Settings, group: "Operations", color: "from-zinc-500/25 to-zinc-600/15 text-zinc-300 border-zinc-400/35" },
+    // Platform
+    { id: "connect_v1", label: "StarX Connect", icon: Plug, group: "Operations", color: "from-emerald-500/25 to-teal-600/15 text-emerald-300 border-emerald-400/35" },
+    { id: "channels", label: "Integrations", icon: Radio, badge: connectedChannelsCount > 0 ? connectedChannelsCount : undefined, group: "Operations", color: "from-blue-500/25 to-sky-600/15 text-blue-300 border-blue-400/35" },
+    { id: "team", label: "Team", icon: Contact, group: "Operations", color: "from-teal-500/25 to-emerald-600/15 text-teal-300 border-teal-400/35" },
+    { id: "settings", label: "Settings", icon: Settings, group: "Operations", color: "from-zinc-500/25 to-zinc-600/15 text-zinc-300 border-zinc-400/35" },
   ];
 
   /* ─────────────────────────────────────────────────────────────
@@ -265,9 +275,24 @@ export function MobileFloatingNavigation() {
     { id: "settings" as AdminSection, label: "Settings & Audit", icon: Shield, desc: "Platform security and system logs" },
   ];
 
-  const handleDashboardItemClick = (id: DashboardSection) => {
-    setActiveDashSection(id);
+  const handleDashboardItemClick = (id: string) => {
     setIsMasterMenuOpen(false);
+    if (id === "autopilot") {
+      router.push("/dashboard/autopilot");
+      return;
+    }
+    if (id === "workforce_v1") {
+      router.push("/dashboard/workforce");
+      return;
+    }
+    if (id === "connect_v1") {
+      router.push("/dashboard/connect");
+      return;
+    }
+    setActiveDashSection(id as DashboardSection);
+    if (pathname !== "/dashboard") {
+      router.push(`/dashboard?section=${id}`);
+    }
   };
 
   const handleAdminItemClick = (id: AdminSection) => {
@@ -329,7 +354,7 @@ export function MobileFloatingNavigation() {
                     role="tab"
                     aria-selected={isActive}
                     aria-label={tab.label}
-                    onClick={() => setActiveDashSection(tab.id)}
+                    onClick={() => handleDashboardItemClick(tab.id)}
                     whileTap={prefersReduced ? undefined : { scale: 0.92 }}
                     className={cn(
                       "relative flex items-center justify-center rounded-full transition-colors cursor-pointer min-h-[42px] py-2",
@@ -538,73 +563,48 @@ export function MobileFloatingNavigation() {
               ═══════════════════════════════════════════════════════════ */}
           {isDashboard && (
             <div className="space-y-4">
-              {/* 1. Live AI Receptionist & Audio Equalizer Card */}
-              <div className="p-3 rounded-2xl bg-gradient-to-br from-emerald-950/30 to-surface/60 border border-emerald-500/25 shadow-sm space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300">
-                      <Bot className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-white">AI Receptionist</span>
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                      </div>
-                      <span className="text-[10px] text-zinc-400">Active on 3 channels</span>
-                    </div>
+              {/* 1. Real Workspace Status Card (replaces decorative simulation controls) */}
+              <div className="p-3 rounded-2xl bg-surface border border-divider shadow-sm flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-selected-surface border border-action/30 flex items-center justify-center text-selected shrink-0">
+                    <Bot className="w-4 h-4" />
                   </div>
-
-                  <div className="flex items-center gap-2">
-                    {/* Live Equalizer Oscillators (GPU scaleY transform + reduced-motion guard) */}
-                    <div className="flex items-end gap-0.5 h-3.5 px-2 py-0.5 bg-black/40 rounded-full border border-white/10">
-                      <span className={cn("w-0.5 h-3.5 origin-bottom bg-emerald-400 rounded-full transition-transform duration-200", isPlayingAudio ? "scale-y-90 motion-reduce:animate-none animate-pulse" : "scale-y-[0.3] opacity-40")} />
-                      <span className={cn("w-0.5 h-3.5 origin-bottom bg-emerald-400 rounded-full transition-transform duration-200 delay-75", isPlayingAudio ? "scale-y-60 motion-reduce:animate-none animate-pulse" : "scale-y-[0.3] opacity-40")} />
-                      <span className={cn("w-0.5 h-3.5 origin-bottom bg-emerald-400 rounded-full transition-transform duration-200 delay-150", isPlayingAudio ? "scale-y-100 motion-reduce:animate-none animate-pulse" : "scale-y-[0.3] opacity-40")} />
-                      <span className={cn("w-0.5 h-3.5 origin-bottom bg-emerald-400 rounded-full transition-transform duration-200 delay-100", isPlayingAudio ? "scale-y-45 motion-reduce:animate-none animate-pulse" : "scale-y-[0.3] opacity-40")} />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-ink truncate">
+                        {user?.businessName || "Workspace"}
+                      </span>
+                      <span
+                        className={cn(
+                          "w-1.5 h-1.5 rounded-full shrink-0",
+                          connectedChannelsCount > 0 || activeWorkflowsCount > 0 ? "bg-action" : "bg-state-warning"
+                        )}
+                      />
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsPlayingAudio(!isPlayingAudio)}
-                      aria-label={isPlayingAudio ? "Pause live audio" : "Play live audio"}
-                      className="w-6 h-6 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-300 hover:text-white"
-                    >
-                      {isPlayingAudio ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 text-emerald-400 ml-0.5" />}
-                    </button>
+                    <span className="text-[10px] text-ink-muted tabular-nums">
+                      {connectedChannelsCount} {connectedChannelsCount === 1 ? "channel" : "channels"} · {activeWorkflowsCount} active {activeWorkflowsCount === 1 ? "flow" : "flows"}
+                    </span>
                   </div>
                 </div>
-
-                {/* AI Auto-Pilot Switch */}
-                <div className="flex items-center justify-between pt-1.5 border-t border-white/[0.06]">
-                  <div className="flex items-center gap-1.5">
-                    <Cpu className="w-3.5 h-3.5 text-emerald-400" />
-                    <span className="text-xs font-semibold text-zinc-200">AI Auto-Pilot</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsAutoPilotActive(!isAutoPilotActive)}
-                    role="switch"
-                    aria-checked={isAutoPilotActive}
-                    className={cn(
-                      "w-10 h-5 rounded-full p-0.5 transition-colors relative cursor-pointer",
-                      isAutoPilotActive ? "bg-emerald-500" : "bg-zinc-800"
-                    )}
-                  >
-                    <motion.div
-                      animate={{ x: isAutoPilotActive ? 20 : 0 }}
-                      transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                      className="w-4 h-4 rounded-full bg-white shadow-sm"
-                    />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMasterMenuOpen(false);
+                    router.push("/dashboard/autopilot");
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg bg-selected-surface border border-action/30 text-[11px] font-semibold text-selected shrink-0 cursor-pointer"
+                >
+                  Autopilot
+                </button>
               </div>
 
-              {/* 2. All 16 Dashboard Sections by Group */}
+              {/* 2. Canonical Dashboard Modules by Group */}
               {["Core", "AI Suite", "Operations"].map((groupName) => {
                 const groupItems = dashboardMenuItems.filter((i) => i.group === groupName);
                 return (
                   <div key={groupName} className="space-y-1.5">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 px-1">
-                      {groupName === "Core" ? "Core Operations (6)" : groupName === "AI Suite" ? "AI Automation Suite (4)" : "Operations & Config (6)"}
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-ink-muted px-1">
+                      {groupName === "Core" ? "Operations" : groupName === "AI Suite" ? "Intelligence" : "Platform"}
                     </span>
                     <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
                       {groupItems.map((item) => {
@@ -660,14 +660,14 @@ export function MobileFloatingNavigation() {
                 );
               })}
 
-              {/* 3. Live Database Status */}
-              <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between text-xs">
+              {/* 3. Workspace Region Summary (honest label, no fake SLA claim) */}
+              <div className="p-2.5 rounded-xl bg-raised border border-divider flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span className="font-medium text-zinc-300">Live DB Node (Supabase EU-Central)</span>
+                  <span className="w-2 h-2 rounded-full bg-action" />
+                  <span className="font-medium text-ink-secondary">Managed Cloud · ap-northeast-1</span>
                 </div>
-                <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/30 text-[9px] font-extrabold text-emerald-300">
-                  100% SLA
+                <span className="px-1.5 py-0.5 rounded-md bg-selected-surface border border-action/30 text-[9px] font-semibold text-selected">
+                  RLS Active
                 </span>
               </div>
 
@@ -743,20 +743,20 @@ export function MobileFloatingNavigation() {
                 })}
               </div>
 
-              {/* Supabase Status */}
-              <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between text-xs">
+              {/* Database Region Summary */}
+              <div className="p-2.5 rounded-xl bg-raised border border-divider flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span className="font-medium text-zinc-300">Live DB Node (Supabase EU-Central)</span>
+                  <span className="w-2 h-2 rounded-full bg-action" />
+                  <span className="font-medium text-ink-secondary">Managed Cloud · ap-northeast-1</span>
                 </div>
-                <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/30 text-[9px] font-extrabold text-emerald-300">
-                  100% SLA
+                <span className="px-1.5 py-0.5 rounded-md bg-selected-surface border border-action/30 text-[9px] font-semibold text-selected">
+                  RLS Active
                 </span>
               </div>
 
               {/* Admin Sign Out */}
-              <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between">
-                <span className="text-xs text-zinc-400 font-mono">admin@starxflow.com</span>
+              <div className="pt-2 border-t border-divider flex items-center justify-between">
+                <span className="text-xs text-ink-muted font-mono truncate">{user?.email || "Admin session"}</span>
                 <button
                   type="button"
                   onClick={handleLogout}

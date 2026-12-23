@@ -59,7 +59,7 @@ function dbRowToMemory(row: Record<string, unknown>): AgentMemory {
 export const DEFAULT_AGENTS: Agent[] = [];
 export const DEFAULT_AGENT_MEMORIES: AgentMemory[] = [];
 
-export const useAgentStore = create<AgentState>((set) => ({
+export const useAgentStore = create<AgentState>((set, get) => ({
   agents: [],
   agentMemories: [],
   executionHistory: [],
@@ -217,6 +217,7 @@ export const useAgentStore = create<AgentState>((set) => ({
   },
 
   clearMemories: async (leadId) => {
+    const previousMemories = get().agentMemories;
     set((state) => ({
       agentMemories: leadId ? state.agentMemories.filter((m) => m.leadId !== leadId) : [],
     }));
@@ -224,18 +225,12 @@ export const useAgentStore = create<AgentState>((set) => ({
     const { data: { session } } = await supabase.auth.getSession();
     const userId = session?.user?.id;
     if (isSupabaseConfigured && userId) {
-      const orgId = await resolveClientOrganizationId(userId);
-      let query = supabase.from('agent_memories').delete();
-      if (orgId && orgId !== userId) {
-        query = query.or(`organization_id.eq.${orgId},user_id.eq.${userId}`);
-      } else {
-        query = query.eq('user_id', userId);
+      const qs = leadId ? `?leadId=${encodeURIComponent(leadId)}` : '';
+      const res = await crmFetch(`/api/agents/memories${qs}`, { method: 'DELETE' });
+      if (!res.ok) {
+        console.error('[StarX] Clear memories error:', res.error);
+        set({ agentMemories: previousMemories });
       }
-      if (leadId) {
-        query = query.eq('lead_id', leadId);
-      }
-      const { error } = await query;
-      if (error) console.error('[StarX] Clear memories error:', error);
     }
   },
 

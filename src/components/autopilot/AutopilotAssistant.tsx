@@ -36,13 +36,24 @@ const SUGGESTIONS_PLATFORM = [
   "Run commercial reconciliation check",
 ];
 
+export const ASSISTANT_TOGGLE_EVENT = "starx:toggle-assistant";
+
+export interface AssistantActiveContext {
+  route: string;
+  module?: string;
+  selectedEntityType?: string;
+  selectedEntityId?: string;
+}
+
 export function AutopilotAssistant({
   scope,
   currentRoute,
+  activeContext,
   defaultOpen = false,
 }: {
   scope: "workspace" | "platform";
   currentRoute: string;
+  activeContext?: AssistantActiveContext;
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -56,9 +67,25 @@ export function AutopilotAssistant({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && open) setOpen(false);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        setOpen((prev) => !prev);
+      }
+    };
+    const onToggle = () => setOpen((prev) => !prev);
+    const onWorkspaceChanged = () => {
+      setConversationId(undefined);
+      setMessages([]);
+      setError(null);
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener(ASSISTANT_TOGGLE_EVENT, onToggle);
+    window.addEventListener("starx:workspace-changed", onWorkspaceChanged);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(ASSISTANT_TOGGLE_EVENT, onToggle);
+      window.removeEventListener("starx:workspace-changed", onWorkspaceChanged);
+    };
   }, [open]);
 
   useEffect(() => {
@@ -103,7 +130,13 @@ export function AutopilotAssistant({
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-          body: JSON.stringify({ message: text, conversationId, currentRoute, stream: true }),
+          body: JSON.stringify({
+            message: text,
+            conversationId,
+            currentRoute,
+            activeContext: activeContext ?? { route: currentRoute },
+            stream: true,
+          }),
         });
         if (!res.ok || !res.body) {
           const json = await res.json().catch(() => null);

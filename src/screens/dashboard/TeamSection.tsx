@@ -4,7 +4,6 @@ import React, { useState, useEffect } from "react";
 import { ContextualQuotaBanner } from "../../components/commercial/ContextualQuotaBanner";
 import { useEntitlements } from "../../components/commercial/useEntitlements";
 import { Plus, Mail, Trash2, X, Loader2, Copy, Check } from "lucide-react";
-import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/authStore";
 import { crmFetch } from "../../lib/crm/crmApi";
 import {
@@ -45,57 +44,42 @@ export function TeamSection() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
-    loadMembers();
+    void loadMembers();
+    const onWorkspaceChanged = () => {
+      setMembers([]);
+      void loadMembers();
+    };
+    window.addEventListener("starx:workspace-changed", onWorkspaceChanged);
+    return () => window.removeEventListener("starx:workspace-changed", onWorkspaceChanged);
   }, [user]);
 
   const loadMembers = async () => {
     if (!user) return;
     try {
       const apiRes = await crmFetch<{ success: boolean; members: any[] }>("/api/team");
-      if (apiRes.ok && Array.isArray(apiRes.data?.members) && apiRes.data.members.length > 0) {
-        setMembers(
-          apiRes.data.members.map((m) => ({
-            id: m.id,
-            name: m.name || "Workspace Member",
-            email: m.email || "",
-            role: m.role || "member",
-            status: m.status === "invited" ? "invited" : "active",
-            inviteUrl: m.inviteUrl,
-            created_at: m.createdAt || new Date().toISOString(),
-          }))
-        );
+      if (apiRes.ok && Array.isArray(apiRes.data?.members)) {
+        if (apiRes.data.members.length > 0) {
+          setMembers(
+            apiRes.data.members.map((m) => ({
+              id: m.id,
+              name: m.name || "Workspace Member",
+              email: m.email || "",
+              role: m.role || "member",
+              status: m.status === "invited" ? "invited" : "active",
+              inviteUrl: m.inviteUrl,
+              created_at: m.createdAt || new Date().toISOString(),
+            }))
+          );
+        } else {
+          setMembers([]);
+        }
         return;
       }
-
-      const { data } = await supabase
-        .from("organization_members")
-        .select("id, role, created_at, user_id");
-
-      if (data && data.length > 0) {
-        setMembers(
-          data.map((m: any) => ({
-            id: m.id,
-            name: m.user_id === user.id ? user.name : "Workspace Operator",
-            email: m.user_id === user.id ? user.email : "Operator seat",
-            role: m.role || "member",
-            status: "active",
-            created_at: m.created_at,
-          }))
-        );
-      } else {
-        setMembers([
-          {
-            id: "owner-1",
-            name: user.name || "Business Owner",
-            email: user.email || "",
-            role: "owner",
-            status: "active",
-            created_at: new Date().toISOString(),
-          },
-        ]);
-      }
-    } catch (err) {
-      console.warn("[TeamSection] Error loading team members:", err);
+      setTeamFeedback({ type: "err", text: apiRes.error || "Could not load team members for this workspace." });
+      setMembers([]);
+    } catch {
+      setTeamFeedback({ type: "err", text: "Could not load team members for this workspace." });
+      setMembers([]);
     }
   };
 

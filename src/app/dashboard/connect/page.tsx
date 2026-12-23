@@ -37,13 +37,13 @@ interface ApiKeyItem {
 }
 
 const PLATFORMS = [
-  { id: 'chatgpt', name: 'ChatGPT', status: 'Ready for M27', snippet: 'Remote MCP URL: https://starx-flow.runs-on.dev/api/mcp (OAuth 2.1 PKCE)' },
-  { id: 'codex', name: 'OpenAI Codex', status: 'Ready for M27', snippet: 'codex mcp add starx-flow --url https://starx-flow.runs-on.dev/api/mcp' },
-  { id: 'antigravity', name: 'Google Antigravity', status: 'Ready for M27', snippet: '{ "mcpServers": { "starx-flow": { "serverUrl": "https://starx-flow.runs-on.dev/api/mcp" } } }' },
-  { id: 'claude_code', name: 'Claude Code', status: 'Package Validated', snippet: 'claude mcp add --transport http starx-flow https://starx-flow.runs-on.dev/api/mcp' },
-  { id: 'vscode', name: 'VS Code / Copilot', status: 'Ready for M27', snippet: '{ "servers": { "starx-flow": { "type": "http", "url": "https://starx-flow.runs-on.dev/api/mcp" } } }' },
-  { id: 'cursor', name: 'Cursor', status: 'Ready for M27', snippet: '{ "mcpServers": { "starx-flow": { "url": "https://starx-flow.runs-on.dev/api/mcp" } } }' },
-  { id: 'windsurf', name: 'Windsurf', status: 'Ready for M27', snippet: '{ "mcpServers": { "starx-flow": { "serverUrl": "https://starx-flow.runs-on.dev/api/mcp" } } }' },
+  { id: 'chatgpt', name: 'ChatGPT', status: 'Live · Publisher review pending', snippet: 'Remote MCP URL: https://starx-flow.runs-on.dev/api/mcp (OAuth 2.1 PKCE)' },
+  { id: 'codex', name: 'OpenAI Codex', status: 'Live (MCP HTTP)', snippet: 'codex mcp add starx-flow --url https://starx-flow.runs-on.dev/api/mcp' },
+  { id: 'antigravity', name: 'Google Antigravity', status: 'Live (MCP HTTP)', snippet: '{ "mcpServers": { "starx-flow": { "serverUrl": "https://starx-flow.runs-on.dev/api/mcp" } } }' },
+  { id: 'claude_code', name: 'Claude Code', status: 'Live (MCP HTTP)', snippet: 'claude mcp add --transport http starx-flow https://starx-flow.runs-on.dev/api/mcp' },
+  { id: 'vscode', name: 'VS Code / Copilot', status: 'Live (MCP HTTP)', snippet: '{ "servers": { "starx-flow": { "type": "http", "url": "https://starx-flow.runs-on.dev/api/mcp" } } }' },
+  { id: 'cursor', name: 'Cursor', status: 'Live (MCP HTTP)', snippet: '{ "mcpServers": { "starx-flow": { "url": "https://starx-flow.runs-on.dev/api/mcp" } } }' },
+  { id: 'windsurf', name: 'Windsurf', status: 'Live (MCP HTTP)', snippet: '{ "mcpServers": { "starx-flow": { "serverUrl": "https://starx-flow.runs-on.dev/api/mcp" } } }' },
 ];
 
 export default function CustomerConnectPage() {
@@ -82,6 +82,13 @@ export default function CustomerConnectPage() {
 
   useEffect(() => {
     loadAll();
+    const onWorkspaceChanged = () => {
+      setRevealedKey('');
+      setNotice('');
+      void loadAll();
+    };
+    window.addEventListener('starx:workspace-changed', onWorkspaceChanged);
+    return () => window.removeEventListener('starx:workspace-changed', onWorkspaceChanged);
   }, []);
 
   async function createKey() {
@@ -127,22 +134,22 @@ export default function CustomerConnectPage() {
   }
 
   if (authState === 'loading') {
-    return <main className="min-h-screen bg-zinc-50 p-8 text-sm text-zinc-500 dark:bg-zinc-950">Loading StarX Connect...</main>;
+    return <div className="p-6 text-sm text-ink-secondary">Loading StarX Connect...</div>;
   }
 
   if (authState === 'unauth') {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-zinc-50 p-6 dark:bg-zinc-950">
-        <div className="max-w-md rounded-2xl border border-zinc-200 bg-white p-8 dark:border-zinc-800 dark:bg-zinc-900">
-          <h1 className="text-xl font-semibold text-zinc-900 dark:text-white">Sign in required</h1>
-          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+      <div className="flex min-h-[60vh] items-center justify-center p-6">
+        <div className="max-w-md rounded-2xl border border-divider bg-surface p-8">
+          <h1 className="text-xl font-semibold text-ink">Sign in required</h1>
+          <p className="mt-2 text-sm text-ink-secondary">
             Sign in to manage inbound AI assistant authorizations and workspace developer keys.
           </p>
-          <Link href="/login?next=/dashboard/connect" className="mt-5 inline-flex rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">
+          <Link href="/login?returnUrl=/dashboard/connect" className="mt-5 inline-flex rounded-lg bg-action px-4 py-2 text-sm font-medium text-on-action hover:bg-action-hover">
             Sign in
           </Link>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -150,25 +157,25 @@ export default function CustomerConnectPage() {
   const activeKeys = keys.filter((k) => k.status === 'active');
 
   return (
-    <main className="min-h-screen bg-zinc-50 px-4 py-8 text-zinc-900 sm:px-6 lg:px-8 dark:bg-zinc-950 dark:text-zinc-100">
+    <div className="text-ink">
       <div className="mx-auto max-w-6xl space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 pb-5 dark:border-zinc-800">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-divider pb-5">
           <div>
-            <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white">
-              <ArrowLeft className="h-3.5 w-3.5" /> Back to Dashboard
+            <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink">
+              <ArrowLeft className="h-3.5 w-3.5" /> Back to Business OS
             </Link>
             <h1 className="mt-2 flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
-              <Plug className="h-6 w-6 text-emerald-500" /> StarX Connect
+              <Plug className="h-6 w-6 text-selected" /> StarX Connect
             </h1>
-            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="mt-1 text-sm text-ink-secondary">
               Manage <strong>inbound</strong> access from external AI assistants and developer apps to your StarX Flow workspace.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/docs/connect" className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 px-3 py-2 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900">
+            <Link href="/docs/connect" className="inline-flex items-center gap-1.5 rounded-lg border border-divider bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-raised">
               Developer Docs <ExternalLink className="h-3.5 w-3.5" />
             </Link>
-            <Link href="/dashboard/workforce" className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 px-3 py-2 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900">
+            <Link href="/dashboard/workforce" className="inline-flex items-center gap-1.5 rounded-lg border border-divider bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-raised">
               <Bot className="h-3.5 w-3.5" /> Outbound Workforce Apps
             </Link>
           </div>
@@ -190,10 +197,10 @@ export default function CustomerConnectPage() {
               key={id}
               type="button"
               onClick={() => setTab(id)}
-              className={`rounded-lg px-3.5 py-2 text-sm font-medium ${
+              className={`rounded-lg px-3.5 py-2 text-sm font-medium cursor-pointer transition-colors ${
                 tab === id
-                  ? 'bg-zinc-900 text-white dark:bg-emerald-500 dark:text-zinc-950'
-                  : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300'
+                  ? 'bg-action text-on-action'
+                  : 'border border-divider bg-surface text-ink-secondary hover:bg-raised hover:text-ink'
               }`}
             >
               {label}
@@ -203,20 +210,20 @@ export default function CustomerConnectPage() {
 
         {tab === 'overview' && (
           <section className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-              <p className="text-xs text-zinc-500">Authorized external apps</p>
-              <p className="mt-2 text-3xl font-semibold">{activeGrants.length}</p>
+            <div className="rounded-xl border border-divider bg-surface p-5">
+              <p className="text-xs text-ink-muted">Authorized external apps</p>
+              <p className="mt-2 text-3xl font-semibold text-ink tabular-nums">{activeGrants.length}</p>
             </div>
-            <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-              <p className="text-xs text-zinc-500">Workspace API keys ({planId})</p>
-              <p className="mt-2 text-3xl font-semibold">
-                {activeKeys.length} <span className="text-base font-normal text-zinc-400">/ {keyLimit}</span>
+            <div className="rounded-xl border border-divider bg-surface p-5">
+              <p className="text-xs text-ink-muted">Workspace API keys ({planId})</p>
+              <p className="mt-2 text-3xl font-semibold text-ink tabular-nums">
+                {activeKeys.length} <span className="text-base font-normal text-ink-muted">/ {keyLimit}</span>
               </p>
             </div>
-            <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-              <p className="text-xs text-zinc-500">Remote MCP Endpoint</p>
-              <p className="mt-2 truncate font-mono text-xs text-emerald-600 dark:text-emerald-400">https://starx-flow.runs-on.dev/api/mcp</p>
-              <p className="mt-1 text-[11px] text-zinc-500">OAuth 2.1 PKCE S256 · Streamable HTTP</p>
+            <div className="rounded-xl border border-divider bg-surface p-5">
+              <p className="text-xs text-ink-muted">Remote MCP Endpoint</p>
+              <p className="mt-2 truncate font-mono text-xs text-selected">https://starx-flow.runs-on.dev/api/mcp</p>
+              <p className="mt-1 text-[11px] text-ink-muted">OAuth 2.1 PKCE S256 · Streamable HTTP</p>
             </div>
           </section>
         )}
@@ -224,18 +231,18 @@ export default function CustomerConnectPage() {
         {tab === 'platforms' && (
           <section className="grid gap-4 md:grid-cols-2">
             {PLATFORMS.map((p) => (
-              <div key={p.id} className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+              <div key={p.id} className="rounded-xl border border-divider bg-surface p-5">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-semibold">{p.name}</h2>
-                  <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                  <h2 className="font-semibold text-ink">{p.name}</h2>
+                  <span className="rounded-full bg-raised border border-divider px-2.5 py-0.5 text-[11px] font-medium text-ink-secondary">
                     {p.status}
                   </span>
                 </div>
-                <pre className="mt-3 overflow-x-auto rounded-lg bg-zinc-100 p-3 font-mono text-xs dark:bg-zinc-950">{p.snippet}</pre>
+                <pre className="mt-3 overflow-x-auto rounded-lg bg-canvas-alt border border-divider p-3 font-mono text-xs text-ink">{p.snippet}</pre>
                 <button
                   type="button"
                   onClick={() => copy(p.id, p.snippet)}
-                  className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 hover:underline dark:text-emerald-400"
+                  className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-selected hover:underline cursor-pointer"
                 >
                   {copiedId === p.id ? <><Check className="h-3.5 w-3.5" /> Copied</> : <><Copy className="h-3.5 w-3.5" /> Copy config</>}
                 </button>
@@ -247,31 +254,31 @@ export default function CustomerConnectPage() {
         {tab === 'grants' && (
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold">OAuth Client Authorizations</h2>
-              <button type="button" onClick={loadAll} className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-white">
+              <h2 className="text-base font-semibold text-ink">OAuth Client Authorizations</h2>
+              <button type="button" onClick={loadAll} className="inline-flex items-center gap-1 text-xs text-ink-muted hover:text-ink cursor-pointer">
                 <RefreshCw className="h-3.5 w-3.5" /> Refresh
               </button>
             </div>
             {grants.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-zinc-300 p-6 text-sm text-zinc-500 dark:border-zinc-700">
+              <p className="rounded-xl border border-dashed border-control-border p-6 text-sm text-ink-muted">
                 No external AI assistants have been authorized for this workspace yet.
               </p>
             ) : (
               grants.map((g) => (
-                <div key={g.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                <div key={g.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-divider bg-surface p-4">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <ShieldCheck className="h-4 w-4 text-emerald-500" />
-                      <span className="truncate font-mono text-xs">{g.client_id}</span>
-                      {g.revoked_at && <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] text-red-700 dark:bg-red-950 dark:text-red-300">Revoked</span>}
+                      <ShieldCheck className="h-4 w-4 text-selected" />
+                      <span className="truncate font-mono text-xs text-ink">{g.client_id}</span>
+                      {g.revoked_at && <span className="rounded bg-state-error/15 px-1.5 py-0.5 text-[10px] text-state-error-ink">Revoked</span>}
                     </div>
-                    <p className="mt-1 text-xs text-zinc-500">Scopes: {g.approved_scopes.join(', ')}</p>
+                    <p className="mt-1 text-xs text-ink-muted">Scopes: {g.approved_scopes.join(', ')}</p>
                   </div>
                   {!g.revoked_at && (
                     <button
                       type="button"
                       onClick={() => revokeGrant(g.id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-900/50 dark:hover:bg-red-950/40"
+                      className="inline-flex items-center gap-1 rounded-lg border border-state-error/40 px-3 py-1.5 text-xs font-medium text-state-error-ink hover:bg-state-error/10 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" /> Revoke
                     </button>
@@ -284,11 +291,11 @@ export default function CustomerConnectPage() {
 
         {tab === 'keys' && (
           <section className="space-y-5">
-            <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-              <h2 className="flex items-center gap-2 text-base font-semibold">
-                <KeyRound className="h-4 w-4 text-emerald-500" /> Create Workspace API Key
+            <div className="rounded-xl border border-divider bg-surface p-5">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
+                <KeyRound className="h-4 w-4 text-selected" /> Create Workspace API Key
               </h2>
-              <p className="mt-1 text-xs text-zinc-500">
+              <p className="mt-1 text-xs text-ink-muted">
                 Plan <strong>{planId}</strong> allows up to <strong>{keyLimit}</strong> active workspace key(s). Keys expire after 90 days by default.
               </p>
               <div className="mt-4 flex flex-col gap-3 sm:flex-row">
@@ -296,20 +303,20 @@ export default function CustomerConnectPage() {
                   value={newKeyName}
                   onChange={(e) => setNewKeyName(e.target.value)}
                   placeholder="Key label (e.g., Next.js Backend)"
-                  className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
+                  className="flex-1 rounded-lg border border-control-border bg-canvas-alt px-3 py-2 text-sm text-ink"
                 />
                 <button
                   type="button"
                   disabled={newKeyName.trim().length < 2}
                   onClick={createKey}
-                  className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                  className="rounded-lg bg-action px-4 py-2 text-sm font-medium text-on-action hover:bg-action-hover disabled:opacity-50 cursor-pointer"
                 >
                   Generate key
                 </button>
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {availableScopes.slice(0, 8).map((sc) => (
-                  <label key={sc} className="inline-flex cursor-pointer items-center gap-1 rounded border border-zinc-200 px-2 py-1 font-mono text-[11px] dark:border-zinc-700">
+                  <label key={sc} className="inline-flex cursor-pointer items-center gap-1 rounded border border-divider bg-canvas-alt px-2 py-1 font-mono text-[11px] text-ink-secondary">
                     <input
                       type="checkbox"
                       checked={newKeyScopes.includes(sc)}
@@ -323,29 +330,29 @@ export default function CustomerConnectPage() {
                   </label>
                 ))}
               </div>
-              {notice && <p className="mt-3 text-xs text-red-600 dark:text-red-400">{notice}</p>}
+              {notice && <p className="mt-3 text-xs text-state-error-ink">{notice}</p>}
               {revealedKey && (
-                <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs dark:border-amber-800 dark:bg-amber-950/40">
-                  <p className="flex items-center gap-1.5 font-semibold text-amber-900 dark:text-amber-200">
+                <div className="mt-4 rounded-lg border border-state-warning/40 bg-state-warning/10 p-3 text-xs text-state-warning-ink">
+                  <p className="flex items-center gap-1.5 font-semibold">
                     <AlertTriangle className="h-3.5 w-3.5" /> Copy now — shown once only:
                   </p>
-                  <code className="mt-1 block break-all font-mono">{revealedKey}</code>
+                  <code className="mt-1 block break-all font-mono text-ink">{revealedKey}</code>
                 </div>
               )}
             </div>
 
             <div className="space-y-2">
               {keys.map((k) => (
-                <div key={k.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                <div key={k.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-divider bg-surface p-4">
                   <div>
-                    <p className="text-sm font-medium">{k.name} <code className="ml-2 font-mono text-xs text-zinc-500">{k.key_prefix}…</code></p>
-                    <p className="mt-0.5 text-xs text-zinc-500">{k.scopes.join(', ')} · {k.status}</p>
+                    <p className="text-sm font-medium text-ink">{k.name} <code className="ml-2 font-mono text-xs text-ink-muted">{k.key_prefix}…</code></p>
+                    <p className="mt-0.5 text-xs text-ink-muted">{k.scopes.join(', ')} · {k.status}</p>
                   </div>
                   {k.status === 'active' && (
                     <button
                       type="button"
                       onClick={() => revokeKey(k.id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-900/50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-state-error/40 px-3 py-1.5 text-xs font-medium text-state-error-ink hover:bg-state-error/10 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" /> Revoke
                     </button>
@@ -356,6 +363,6 @@ export default function CustomerConnectPage() {
           </section>
         )}
       </div>
-    </main>
+    </div>
   );
 }

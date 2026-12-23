@@ -147,7 +147,7 @@ export function WorkspaceIntelligencePanel() {
                   <span className={ins.severity === "high" ? CONSOLE_BADGE_WARN : CONSOLE_BADGE_MUTED}>
                     {ins.category}
                   </span>
-                  <span className="text-xs font-medium text-ink-primary">{ins.title}</span>
+                  <span className="text-xs font-medium text-ink">{ins.title}</span>
                 </div>
                 <p className="text-xs text-ink-muted">{ins.suggestedAction}</p>
               </div>
@@ -184,7 +184,7 @@ export function WorkspaceIntelligencePanel() {
               className={cn(CONSOLE_SUBCARD, "p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2")}
             >
               <div className="space-y-0.5">
-                <span className="text-xs font-medium text-ink-primary">{prop.title}</span>
+                <span className="text-xs font-medium text-ink">{prop.title}</span>
                 <p className="text-xs text-ink-muted">
                   Type: {prop.proposalType} · Eval confidence: {Math.round(prop.evaluationScore * 100)}%
                 </p>
@@ -223,7 +223,7 @@ export function WorkspaceIntelligencePanel() {
               key={act.id}
               className={cn(CONSOLE_SUBCARD, "p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2")}
             >
-              <span className="text-xs text-ink-primary">
+              <span className="text-xs text-ink">
                 {act.actionName} ({act.riskTier})
               </span>
               {act.planId && (

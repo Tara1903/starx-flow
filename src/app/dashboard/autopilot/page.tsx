@@ -24,7 +24,6 @@ import {
   Bell,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { AutopilotAssistant } from "@/components/autopilot/AutopilotAssistant";
 import { AUTONOMY_LEVEL_META, type AutonomyLevel } from "@/lib/autopilot/types";
 import {
   CUSTOMER_OBJECTIVE_TEMPLATES,
@@ -184,7 +183,20 @@ export default function CustomerAutopilotPage() {
   }, []);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedTab = params.get("tab") as TabId | null;
+    if (requestedTab && TABS.some((t) => t.id === requestedTab)) {
+      setTab(requestedTab);
+    }
     void loadAll();
+    const onWorkspaceChanged = () => {
+      setSelectedConv(null);
+      setSelectedObj(null);
+      setSelectedExec(null);
+      void loadAll();
+    };
+    window.addEventListener("starx:workspace-changed", onWorkspaceChanged);
+    return () => window.removeEventListener("starx:workspace-changed", onWorkspaceChanged);
   }, [loadAll]);
 
   const flash = (msg: string) => {
@@ -1185,8 +1197,6 @@ export default function CustomerAutopilotPage() {
           </div>
         )}
       </div>
-
-      <AutopilotAssistant scope="workspace" currentRoute="/dashboard/autopilot" />
     </div>
   );
 }

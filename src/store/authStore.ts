@@ -5,6 +5,10 @@ import { formatPasskeyError, isPasskeySupported, type RegisteredPasskey } from '
 import { useAgentStore } from './agentStore';
 import { useVoiceStore } from './voiceStore';
 import { useBusinessStore } from './businessStore';
+import { crmFetch } from '../lib/crm/crmApi';
+
+let executionLogsChannel: ReturnType<typeof supabase.channel> | null = null;
+let executionLogsUserId: string | null = null;
 
 /* ──────────────────────────────────────────────
    TYPES
@@ -191,6 +195,7 @@ interface AuthState {
 
   // Logs
   fetchLogs: () => Promise<void>;
+  unsubscribeLogsChannel: () => void;
   fetchChartData: () => Promise<void>;
   addLog: (type: SimulationLog['type'], channel: string, message: string) => void;
   clearLogs: () => void;
@@ -468,6 +473,15 @@ async function applyAuthenticatedSession(session: { user?: any } | null, generat
 }
 function clearSignedOutSession() {
   sessionGeneration++;
+  if (executionLogsChannel) {
+    try {
+      void supabase.removeChannel(executionLogsChannel);
+    } catch {
+      // ignore teardown errors
+    }
+    executionLogsChannel = null;
+    executionLogsUserId = null;
+  }
   // Clear potentially cached onboarding state to avoid cross-account contamination
   try {
     clearAccessTokenCookie();
@@ -1251,21 +1265,41 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   addWorkflow: async (newWf) => {
     const user = get().user;
     if (!user) throw new Error('Sign in to save a workflow.');
-    const { data, error } = await supabase.from('workflows').insert({
-      user_id: user.id,
-      name: newWf.name.trim(),
-      description: newWf.description,
-      trigger: newWf.trigger,
-      action: newWf.action,
-      is_active: newWf.isActive,
-      channel: newWf.channel,
-      ai_tone: newWf.aiTone,
-      custom_prompt: newWf.customPrompt,
-      config: newWf.config || {},
-    }).select().single();
-    if (error || !data) throw new Error('Could not save this workflow. Please try again.');
+    const res = await crmFetch<{ success: boolean; workflow?: Record<string, any> }>('/api/workflows', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: newWf.name.trim(),
+        description: newWf.description,
+        trigger: newWf.trigger,
+        action: newWf.action,
+        isActive: newWf.isActive,
+        channel: newWf.channel,
+        aiTone: newWf.aiTone,
+        customPrompt: newWf.customPrompt,
+        config: newWf.config || {},
+      }),
+    });
+    if (!res.ok || !res.data?.workflow) {
+      throw new Error(res.error || 'Could not save this workflow. Please try again.');
+    }
     if (get().user?.id !== user.id) return;
-    const saved = dbRowToWorkflow(data);
+    const wf = res.data.workflow;
+    const saved: Workflow = {
+      id: String(wf.id),
+      editVersion: Number(wf.editVersion || 0),
+      name: String(wf.name),
+      description: String(wf.description || ''),
+      trigger: String(wf.trigger || ''),
+      action: String(wf.action || ''),
+      isActive: wf.isActive === true,
+      channel: wf.channel as Workflow['channel'],
+      aiTone: wf.aiTone as Workflow['aiTone'],
+      customPrompt: String(wf.customPrompt || ''),
+      executionsCount: Number(wf.executionsCount || 0),
+      successRate: Number(wf.successRate ?? 100),
+      savedHours: Number(wf.savedHours || 0),
+      config: wf.config || {},
+    };
     set((state) => ({ workflows: [...state.workflows.filter(w => w.id !== saved.id), saved] }));
     get().addLog('system', saved.channel, `Deployed new workflow: "${saved.name}"`);
   },
@@ -1276,27 +1310,63 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const user = get().user;
     if (!user || !workflow) throw new Error('This workflow is unavailable. Reopen the workflow list.');
 
-    // Map TS camelCase properties to DB snake_case columns
-    const dbUpdates: Record<string, any> = {};
-    if (updates.name !== undefined) dbUpdates.name = updates.name;
-    if (updates.description !== undefined) dbUpdates.description = updates.description;
-    if (updates.trigger !== undefined) dbUpdates.trigger = updates.trigger;
-    if (updates.action !== undefined) dbUpdates.action = updates.action;
-    if (updates.isActive !== undefined) dbUpdates.is_active = updates.isActive;
-    if (updates.channel !== undefined) dbUpdates.channel = updates.channel;
-    if (updates.aiTone !== undefined) dbUpdates.ai_tone = updates.aiTone;
-    if (updates.customPrompt !== undefined) dbUpdates.custom_prompt = updates.customPrompt;
-    if (updates.config !== undefined) dbUpdates.config = updates.config;
+    const payload: Record<string, any> = {
+      expectedVersion: expectedVersion ?? workflow.editVersion ?? 0,
+    };
+    if (updates.name !== undefined) payload.name = updates.name;
+    if (updates.description !== undefined) payload.description = updates.description;
+    if (updates.trigger !== undefined) payload.trigger = updates.trigger;
+    if (updates.action !== undefined) payload.action = updates.action;
+    if (updates.isActive !== undefined) payload.isActive = updates.isActive;
+    if (updates.channel !== undefined) payload.channel = updates.channel;
+    if (updates.aiTone !== undefined) payload.aiTone = updates.aiTone;
+    if (updates.customPrompt !== undefined) payload.customPrompt = updates.customPrompt;
+    if (updates.config !== undefined) payload.config = updates.config;
 
-    const { data, error } = await supabase.from('workflows')
-      .update(dbUpdates).eq('id', id).eq('user_id', user.id)
-      .eq('edit_version', expectedVersion ?? workflow.editVersion ?? 0).select().maybeSingle();
-    if (!error && !data) throw new Error('This workflow changed in another tab or was removed. Copy your edits, then reload to review the latest version.');
-    if (error || !data) throw new Error('Could not save this workflow. Please try again.');
+    const res = await crmFetch<{ success: boolean; workflow?: Record<string, any> }>(`/api/workflows/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok || !res.data?.workflow) {
+      throw new Error(
+        res.status === 409
+          ? 'This workflow changed in another tab or was removed. Copy your edits, then reload to review the latest version.'
+          : res.error || 'Could not save this workflow. Please try again.'
+      );
+    }
     if (get().user?.id !== user.id) return;
-    const saved = dbRowToWorkflow(data);
+    const wf = res.data.workflow;
+    const saved: Workflow = {
+      id: String(wf.id),
+      editVersion: Number(wf.editVersion || 0),
+      name: String(wf.name),
+      description: String(wf.description || ''),
+      trigger: String(wf.trigger || ''),
+      action: String(wf.action || ''),
+      isActive: wf.isActive === true,
+      channel: wf.channel as Workflow['channel'],
+      aiTone: wf.aiTone as Workflow['aiTone'],
+      customPrompt: String(wf.customPrompt || ''),
+      executionsCount: Number(wf.executionsCount || 0),
+      successRate: Number(wf.successRate ?? 100),
+      savedHours: Number(wf.savedHours || 0),
+      config: wf.config || {},
+    };
     set((state) => ({ workflows: state.workflows.map(w => w.id === id ? saved : w) }));
     get().addLog('system', saved.channel, `Updated workflow configuration: "${saved.name}"`);
+  },
+
+  /* ─── UNSUBSCRIBE LOGS CHANNEL ─── */
+  unsubscribeLogsChannel: () => {
+    if (executionLogsChannel) {
+      try {
+        void supabase.removeChannel(executionLogsChannel);
+      } catch {
+        // ignore teardown errors
+      }
+      executionLogsChannel = null;
+      executionLogsUserId = null;
+    }
   },
 
   /* ─── FETCH & SUBSCRIBE TO LOGS ─── */
@@ -1308,9 +1378,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // 1. Fetch recent logs
       const { data, error } = await supabase
         .from('execution_logs')
-        .select('*')
+        .select('id, timestamp, type, channel, message')
         .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
+        .order('timestamp', { ascending: false })
         .limit(50);
 
       if (error) {
@@ -1318,7 +1388,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       } else if (data) {
         const dbLogs: SimulationLog[] = data.reverse().map(row => ({
           id: row.id,
-          timestamp: new Date(row.created_at).toLocaleTimeString(),
+          timestamp: new Date(row.timestamp).toLocaleTimeString(),
           type: row.type as SimulationLog['type'],
           channel: row.channel,
           message: row.message,
@@ -1326,16 +1396,28 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         set({ logs: dbLogs });
       }
 
-      // 2. Subscribe to new logs via Realtime
-      supabase.channel('public:execution_logs')
+      // 2. Subscribe to new logs via user-scoped Realtime channel (replace any previous subscription)
+      if (executionLogsChannel && executionLogsUserId === user.id) {
+        return;
+      }
+      if (executionLogsChannel) {
+        void supabase.removeChannel(executionLogsChannel);
+        executionLogsChannel = null;
+        executionLogsUserId = null;
+      }
+      const targetUserId = user.id;
+      executionLogsUserId = targetUserId;
+      executionLogsChannel = supabase
+        .channel(`execution_logs:${targetUserId}`)
         .on(
           'postgres_changes',
-          { event: 'INSERT', schema: 'public', table: 'execution_logs', filter: `user_id=eq.${user.id}` },
+          { event: 'INSERT', schema: 'public', table: 'execution_logs', filter: `user_id=eq.${targetUserId}` },
           (payload) => {
+            if (get().user?.id !== targetUserId) return;
             const row = payload.new;
             const newLog: SimulationLog = {
               id: row.id,
-              timestamp: new Date(row.created_at).toLocaleTimeString(),
+              timestamp: new Date(row.timestamp).toLocaleTimeString(),
               type: row.type as SimulationLog['type'],
               channel: row.channel,
               message: row.message,
@@ -1363,10 +1445,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       const { data, error } = await supabase
         .from('execution_logs')
-        .select('created_at')
+        .select('timestamp')
         .eq('user_id', user.id)
         .eq('type', 'success')
-        .gte('created_at', sevenDaysAgo.toISOString());
+        .gte('timestamp', sevenDaysAgo.toISOString());
 
       if (error) {
         console.error('[StarX] Fetch chart data error:', error);
@@ -1386,7 +1468,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
         // Count occurrences per day
         data.forEach(log => {
-          const logDate = new Date(log.created_at);
+          const logDate = new Date(log.timestamp);
           const dayName = days[logDate.getDay()];
           const bin = aggregated.find(a => a.day === dayName);
           if (bin) {
@@ -1406,14 +1488,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const user = get().user;
     
     if (isSupabaseConfigured && user) {
-      // Just write to DB. The Realtime subscription in fetchLogs will pick it up and update the UI.
-      const { error } = await supabase.from('execution_logs').insert({
-        user_id: user.id,
-        type,
-        channel,
-        message,
+      const res = await crmFetch('/api/dashboard/logs', {
+        method: 'POST',
+        body: JSON.stringify({ type, channel, message }),
       });
-      if (error) console.error('[StarX] Log insert error:', error);
+      if (!res.ok) console.error('[StarX] Log insert error:', res.error);
     } else {
       // Fallback if no DB
       const newLog: SimulationLog = {

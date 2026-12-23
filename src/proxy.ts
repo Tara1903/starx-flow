@@ -42,6 +42,7 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    '/dashboard/:path*',
     '/command/:path*',
     '/admin/:path*',
     '/api/command/:path*',

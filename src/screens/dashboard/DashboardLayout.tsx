@@ -1,131 +1,123 @@
-"use client";
-import React, { useState } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "motion/react";
-import { useDashboardStore, restoreDashboardSection } from "../../store/dashboardStore";
-import { DashboardSidebar } from "../../components/dashboard/DashboardSidebar";
-import { DashboardTopBar } from "../../components/dashboard/DashboardTopBar";
-import { GlassSkeleton, NetworkStatusBanner } from "../../components/ui";
-import { cn } from "../../lib/utils";
-import dynamic from "next/dynamic";
-import { AutopilotAssistant } from "../../components/autopilot/AutopilotAssistant";
-
-const IntegrationModal = dynamic(
-  () => import("../../components/IntegrationModal").then((m) => m.IntegrationModal),
-  { ssr: false }
-);
-const CreateWorkflowWizard = dynamic(
-  () => import("../../components/dashboard/CreateWorkflowWizard").then((m) => m.CreateWorkflowWizard),
-  { ssr: false }
-);
+'use client';
+import React from 'react';
+import { useRouter } from 'next/navigation';
+import { motion, useReducedMotion } from 'motion/react';
+import { useDashboardStore, restoreDashboardSection } from '../../store/dashboardStore';
+import { GlassSkeleton } from '../../components/ui';
+import {
+  OPEN_INTEGRATION_EVENT,
+  OPEN_WORKFLOW_WIZARD_EVENT,
+} from '@/components/dashboard/DashboardShell';
+import { VOICE_AI_SIMULATION_ENABLED } from '@/lib/featureFlags';
 
 // Sections (Lazy Loaded)
-const OverviewSection = React.lazy(() => import("./OverviewSection").then(m => ({ default: m.OverviewSection })));
-const ConversationsSection = React.lazy(() => import("./ConversationsSection").then(m => ({ default: m.ConversationsSection })));
-const WorkflowsSection = React.lazy(() => import("./WorkflowsSection").then(m => ({ default: m.WorkflowsSection })));
-const AIPlaygroundSection = React.lazy(() => import("./AIPlaygroundSection").then(m => ({ default: m.AIPlaygroundSection })));
-const AnalyticsSection = React.lazy(() => import("./AnalyticsSection").then(m => ({ default: m.AnalyticsSection })));
-const ChannelsSection = React.lazy(() => import("./ChannelsSection").then(m => ({ default: m.ChannelsSection })));
-const SettingsSection = React.lazy(() => import("./SettingsSection").then(m => ({ default: m.SettingsSection })));
-const WorkflowEditor = React.lazy(() => import("./WorkflowEditor").then(m => ({ default: m.WorkflowEditor })));
-const AgentsSection = React.lazy(() => import("./AgentsSection").then(m => ({ default: m.AgentsSection })));
-const VoiceSection = React.lazy(() => import("./VoiceSection").then(m => ({ default: m.VoiceSection })));
-const BusinessOSSection = React.lazy(() => import("./BusinessOSSection").then(m => ({ default: m.BusinessOSSection })));
+const OverviewSection = React.lazy(() => import('./OverviewSection').then((m) => ({ default: m.OverviewSection })));
+const ConversationsSection = React.lazy(() => import('./ConversationsSection').then((m) => ({ default: m.ConversationsSection })));
+const WorkflowsSection = React.lazy(() => import('./WorkflowsSection').then((m) => ({ default: m.WorkflowsSection })));
+const AIPlaygroundSection = React.lazy(() => import('./AIPlaygroundSection').then((m) => ({ default: m.AIPlaygroundSection })));
+const AnalyticsSection = React.lazy(() => import('./AnalyticsSection').then((m) => ({ default: m.AnalyticsSection })));
+const ChannelsSection = React.lazy(() => import('./ChannelsSection').then((m) => ({ default: m.ChannelsSection })));
+const SettingsSection = React.lazy(() => import('./SettingsSection').then((m) => ({ default: m.SettingsSection })));
+const WorkflowEditor = React.lazy(() => import('./WorkflowEditor').then((m) => ({ default: m.WorkflowEditor })));
+const VoiceSection = React.lazy(() => import('./VoiceSection').then((m) => ({ default: m.VoiceSection })));
+const BusinessOSSection = React.lazy(() => import('./BusinessOSSection').then((m) => ({ default: m.BusinessOSSection })));
 
 // Phase 2 Sections (Lazy Loaded)
-const CrmSection = React.lazy(() => import("./CrmSection").then(m => ({ default: m.CrmSection })));
-const CalendarSection = React.lazy(() => import("./CalendarSection").then(m => ({ default: m.CalendarSection })));
-const TasksSection = React.lazy(() => import("./TasksSection").then(m => ({ default: m.TasksSection })));
-const TeamSection = React.lazy(() => import("./TeamSection").then(m => ({ default: m.TeamSection })));
-const OrdersSection = React.lazy(() => import("./OrdersSection").then(m => ({ default: m.OrdersSection })));
-const KnowledgeSection = React.lazy(() => import("./KnowledgeSection").then(m => ({ default: m.KnowledgeSection })));
-const SalesOpsSection = React.lazy(() => import("./SalesOpsSection").then(m => ({ default: m.SalesOpsSection })));
+const CrmSection = React.lazy(() => import('./CrmSection').then((m) => ({ default: m.CrmSection })));
+const CalendarSection = React.lazy(() => import('./CalendarSection').then((m) => ({ default: m.CalendarSection })));
+const TasksSection = React.lazy(() => import('./TasksSection').then((m) => ({ default: m.TasksSection })));
+const TeamSection = React.lazy(() => import('./TeamSection').then((m) => ({ default: m.TeamSection })));
+const OrdersSection = React.lazy(() => import('./OrdersSection').then((m) => ({ default: m.OrdersSection })));
+const KnowledgeSection = React.lazy(() => import('./KnowledgeSection').then((m) => ({ default: m.KnowledgeSection })));
+const SalesOpsSection = React.lazy(() => import('./SalesOpsSection').then((m) => ({ default: m.SalesOpsSection })));
 
 export function DashboardLayout({ canManageBilling }: { canManageBilling?: boolean } = {}) {
   const prefersReduced = useReducedMotion();
+  const router = useRouter();
   const activeSection = useDashboardStore((s) => s.activeSection);
-  const setActiveSection = useDashboardStore((s) => s.setActiveSection);
-  const isSidebarCollapsed = useDashboardStore((s) => s.isSidebarCollapsed);
-  const fetchInboxData = useDashboardStore((s) => s.fetchInboxData);
-  const subscribeToInbox = useDashboardStore((s) => s.subscribeToInbox);
-  const unsubscribeFromInbox = useDashboardStore((s) => s.unsubscribeFromInbox);
-
-  // Initialize data and subscriptions
-  React.useEffect(() => {
-    fetchInboxData();
-    subscribeToInbox();
-    return () => {
-      unsubscribeFromInbox();
-    };
-  }, [fetchInboxData, subscribeToInbox, unsubscribeFromInbox]);
 
   React.useEffect(() => {
     restoreDashboardSection();
-    window.addEventListener("popstate", restoreDashboardSection);
-    return () => window.removeEventListener("popstate", restoreDashboardSection);
+    window.addEventListener('popstate', restoreDashboardSection);
+    return () => window.removeEventListener('popstate', restoreDashboardSection);
   }, []);
 
-  // States for modals managed at layout level
-  const [integrationKey, setIntegrationKey] = useState<string | null>(null);
-  const [isIntegrationOpen, setIsIntegrationOpen] = useState(false);
-  const [isWorkflowWizardOpen, setIsWorkflowWizardOpen] = useState(false);
+  // D-604 (Option A): Redirect legacy `?section=agents` deep links to canonical `/dashboard/workforce`
+  React.useEffect(() => {
+    if (activeSection === 'agents') {
+      const params = new URLSearchParams(window.location.search);
+      params.delete('section');
+      params.set('view', 'employees');
+      router.replace(`/dashboard/workforce?${params.toString()}`);
+    }
+  }, [activeSection, router]);
 
   const handleOpenIntegration = (key: string) => {
-    setIntegrationKey(key);
-    setIsIntegrationOpen(true);
-  };
-
-  const handleCloseIntegration = () => {
-    setIsIntegrationOpen(false);
-    setIntegrationKey(null);
+    window.dispatchEvent(new CustomEvent(OPEN_INTEGRATION_EVENT, { detail: { channelKey: key } }));
   };
 
   const handleOpenWorkflowWizard = () => {
-    setIsWorkflowWizardOpen(true);
+    window.dispatchEvent(new CustomEvent(OPEN_WORKFLOW_WIZARD_EVENT));
   };
 
-  // Render the active section based on Zustand store state
   const renderActiveSection = () => {
     switch (activeSection) {
-      case "overview":
+      case 'overview':
         return (
           <OverviewSection
             onOpenIntegration={handleOpenIntegration}
             onNewWorkflowClick={handleOpenWorkflowWizard}
           />
         );
-      case "conversations":
+      case 'conversations':
         return <ConversationsSection />;
-      case "crm":
+      case 'crm':
         return <CrmSection />;
-      case "calendar":
+      case 'calendar':
         return <CalendarSection />;
-      case "orders":
+      case 'orders':
         return <OrdersSection />;
-      case "knowledge":
+      case 'knowledge':
         return <KnowledgeSection />;
-      case "tasks":
+      case 'tasks':
         return <TasksSection />;
-      case "team":
+      case 'team':
         return <TeamSection />;
-      case "workflows":
+      case 'workflows':
         return <WorkflowsSection />;
-      case "playground":
+      case 'playground':
         return <AIPlaygroundSection />;
-      case "analytics":
+      case 'analytics':
         return <AnalyticsSection />;
-      case "channels":
+      case 'channels':
         return <ChannelsSection onOpenIntegration={handleOpenIntegration} />;
-      case "settings":
+      case 'settings':
         return <SettingsSection isBillingAdmin={canManageBilling} />;
-      case "workflow_editor":
+      case 'workflow_editor':
         return <WorkflowEditor />;
-      case "agents":
-        return <AgentsSection />;
-      case "voice":
-        return <VoiceSection />;
-      case "os":
+      case 'agents':
+        return <GlassSkeleton variant="panel" />;
+      case 'voice':
+        // D-603 (Option B): Hide simulation-only Voice AI unless explicitly flagged
+        return VOICE_AI_SIMULATION_ENABLED ? (
+          <div className="space-y-4">
+            <div
+              role="note"
+              className="rounded-xl border border-state-warning/40 bg-state-warning/10 px-4 py-2.5 text-xs text-state-warning-ink"
+            >
+              Development simulation preview only — no real telephone calls or voice billing are active.
+            </div>
+            <VoiceSection />
+          </div>
+        ) : (
+          <OverviewSection
+            onOpenIntegration={handleOpenIntegration}
+            onNewWorkflowClick={handleOpenWorkflowWizard}
+          />
+        );
+      case 'os':
         return <BusinessOSSection />;
-      case "sales":
+      case 'sales':
         return <SalesOpsSection />;
       default:
         return (
@@ -138,69 +130,16 @@ export function DashboardLayout({ canManageBilling }: { canManageBilling?: boole
   };
 
   return (
-    <div className="h-screen h-[100dvh] overflow-hidden bg-canvas text-ink font-sans flex relative selection:bg-action-hover/25 selection:text-ink">
-      {/* Dynamic desktop clearance style for fixed dock */}
-      <style>{`
-        @media (min-width: 768px) {
-          .dashboard-viewport-clearance {
-            padding-left: ${isSidebarCollapsed ? "92px" : "276px"} !important;
-          }
-        }
-      `}</style>
-
-      {/* 1. Sidebar component (Floating dock on desktop, bottom navigation on mobile) */}
-      <DashboardSidebar />
-
-      {/* 2. Main Content Scrollable Viewport */}
-      <div 
-        className={cn(
-          "flex-1 h-screen h-[100dvh] overflow-y-auto console-scroll flex flex-col min-w-0 transition-[padding] duration-200 relative z-10 pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0 dashboard-viewport-clearance",
-          isSidebarCollapsed ? "dashboard-content-collapsed md:pl-[92px]" : "dashboard-content-expanded md:pl-[276px]"
-        )}
-      >
-        {/* 3. TopBar Component */}
-        <div className="sticky top-0 z-30 bg-canvas/90 backdrop-blur-md border-b border-divider">
-          <DashboardTopBar onNewWorkflowClick={handleOpenWorkflowWizard} />
-        </div>
-        <NetworkStatusBanner onReconnectRetry={fetchInboxData} />
-
-        {/* 4. Section Render Area */}
-        <div role="region" aria-label="Dashboard workspace" className="flex-1 px-4 py-5 sm:px-6 lg:px-8 pb-32 sm:pb-24 max-w-[1600px] w-full mx-auto relative z-10">
-          <motion.div
-            key={activeSection}
-            initial={prefersReduced ? false : { opacity: 0.94, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: prefersReduced ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="h-full"
-          >
-            <React.Suspense fallback={<GlassSkeleton variant="panel" />}>
-              {renderActiveSection()}
-            </React.Suspense>
-          </motion.div>
-        </div>
-      </div>
-
-      {/* 5. Master Integration credentials modal */}
-      <IntegrationModal
-        channelKey={integrationKey}
-        isOpen={isIntegrationOpen}
-        onClose={handleCloseIntegration}
-      />
-
-      {/* 6. Master Create Workflow Wizard Modal */}
-      <AnimatePresence>
-        {isWorkflowWizardOpen && (
-          <CreateWorkflowWizard
-            open={isWorkflowWizardOpen}
-            onClose={() => setIsWorkflowWizardOpen(false)}
-          />
-        )}
-      </AnimatePresence>
-
-      {/* 7. Universal StarX Autopilot Assistant */}
-      <AutopilotAssistant scope="workspace" currentRoute={`/dashboard?section=${activeSection}`} />
-    </div>
+    <motion.div
+      key={activeSection}
+      initial={prefersReduced ? false : { opacity: 0.94, y: 4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: prefersReduced ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
+      className="h-full"
+    >
+      <React.Suspense fallback={<GlassSkeleton variant="panel" />}>
+        {renderActiveSection()}
+      </React.Suspense>
+    </motion.div>
   );
 }
-
-

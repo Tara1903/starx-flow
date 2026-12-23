@@ -126,7 +126,7 @@ export async function GET(req: NextRequest) {
         .limit(5),
       supabaseAdmin
         .from('workflows')
-        .select('id, name, trigger_type, is_active')
+        .select('id, name, trigger, is_active')
         .eq('organization_id', orgId)
         .ilike('name', pattern)
         .limit(5),
@@ -185,7 +185,7 @@ export async function GET(req: NextRequest) {
         title: doc.title || 'Knowledge entry',
         subtitle: `Knowledge Base (${String(doc.document_type || 'text').toUpperCase()})`,
         badge: doc.status || 'indexed',
-        path: '/dashboard?section=knowledge',
+        path: `/dashboard?section=knowledge&docId=${encodeURIComponent(doc.id)}`,
       });
     }
 
@@ -194,9 +194,9 @@ export async function GET(req: NextRequest) {
         id: `agent:${agent.id}`,
         type: 'agent',
         title: agent.name || 'AI Specialist',
-        subtitle: `AI Fleet · ${agent.role || 'receptionist'}`,
+        subtitle: `AI Workforce · ${agent.role || 'receptionist'}`,
         badge: agent.is_active ? 'active' : 'paused',
-        path: '/dashboard?section=agents',
+        path: `/dashboard/workforce?view=employees&agentId=${encodeURIComponent(agent.id)}`,
       });
     }
 
@@ -205,7 +205,7 @@ export async function GET(req: NextRequest) {
         id: `wf:${wf.id}`,
         type: 'workflow',
         title: wf.name || 'Automation workflow',
-        subtitle: `Trigger: ${wf.trigger_type || 'event'}`,
+        subtitle: `Trigger: ${wf.trigger || 'event'}`,
         badge: wf.is_active ? 'active' : 'draft',
         path: `/dashboard?section=workflow_editor&workflow=${encodeURIComponent(wf.id)}`,
       });
@@ -218,7 +218,7 @@ export async function GET(req: NextRequest) {
         title: `${apt.customer_name || 'Client'} — ${apt.service_name || 'Appointment'}`,
         subtitle: apt.start_time ? new Date(apt.start_time).toLocaleString() : 'Booking',
         badge: apt.status || 'scheduled',
-        path: '/dashboard?section=calendar',
+        path: `/dashboard?section=calendar&appointmentId=${encodeURIComponent(apt.id)}`,
       });
     }
 
@@ -229,7 +229,7 @@ export async function GET(req: NextRequest) {
         title: task.title || 'Task',
         subtitle: `Priority: ${task.priority || 'medium'}`,
         badge: task.status || 'todo',
-        path: '/dashboard?section=tasks',
+        path: `/dashboard?section=tasks&taskId=${encodeURIComponent(task.id)}`,
       });
     }
 
@@ -238,9 +238,9 @@ export async function GET(req: NextRequest) {
         id: `order:${order.id}`,
         type: 'order',
         title: `${order.order_number || 'Order'} · ${order.customer_name || 'Customer'}`,
-        subtitle: `Amount: €${Number(order.total_amount || 0).toFixed(2)}`,
+        subtitle: `Amount: $${Number(order.total_amount || 0).toFixed(2)}`,
         badge: order.status || 'pending',
-        path: '/dashboard?section=orders',
+        path: `/dashboard?section=orders&orderId=${encodeURIComponent(order.id)}`,
       });
     }
 

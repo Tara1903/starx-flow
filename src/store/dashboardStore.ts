@@ -148,22 +148,7 @@ const formatTime = (isoString: string) => {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 };
 
-const INITIAL_NUDGES: SmartNudge[] = [
-  {
-    id: 'ndg-1',
-    type: 'warning',
-    message: 'Your Instagram channel is not connected yet. Connecting it will unlock automated customer acquisition via direct messages.',
-    ctaText: 'Connect Instagram',
-    ctaSection: 'channels'
-  },
-  {
-    id: 'ndg-2',
-    type: 'info',
-    message: 'Your AI model has a 98.2% accuracy rate, but adding 2-3 more FAQs in AI settings could boost it even higher.',
-    ctaText: 'Train Assistant',
-    ctaSection: 'playground'
-  }
-];
+const INITIAL_NUDGES: SmartNudge[] = [];
 
 const SAMPLE_CONVERSATIONS: ConversationThread[] = [];
 const SAMPLE_ACTIVITY_FEED: ActivityFeedEntry[] = [];
@@ -175,6 +160,8 @@ let inboxVisibilityListener: (() => void) | null = null;
 let inboxRealtimeSubscribed = false;
 let inboxSubscribedOrgId: string | null = null;
 let inboxFetchInFlight = false;
+let inboxFetchGen = 0;
+let inboxFetchAbort: AbortController | null = null;
 let inboxSubscriptionGen = 0;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -427,11 +414,18 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     }
 
     if (inboxFetchInFlight) return;
+    inboxFetchAbort?.abort();
+    const controller = new AbortController();
+    inboxFetchAbort = controller;
+    const myGen = ++inboxFetchGen;
     inboxFetchInFlight = true;
     set({ isLoading: true });
     
     try {
-      const apiRes = await crmFetch<{ conversations?: any[] }>('/api/conversations?limit=50');
+      const apiRes = await crmFetch<{ conversations?: any[] }>('/api/conversations?limit=50', {
+        signal: controller.signal,
+      });
+      if (myGen !== inboxFetchGen || controller.signal.aborted) return;
       if (!apiRes.ok || !Array.isArray(apiRes.data?.conversations)) {
         throw new Error(apiRes.error || 'Could not load workspace conversations');
       }
@@ -477,16 +471,22 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
           };
         });
 
-        set({ conversations: mappedConvos });
-      } else {
+        if (myGen === inboxFetchGen) {
+          set({ conversations: mappedConvos });
+        }
+      } else if (myGen === inboxFetchGen) {
         set({ conversations: [] });
       }
     } catch (err) {
-      console.error("Error fetching inbox data:", err);
-      set({ conversations: [] });
+      if (myGen === inboxFetchGen && !controller.signal.aborted) {
+        console.error("Error fetching inbox data:", err);
+        set({ conversations: [] });
+      }
     } finally {
-      inboxFetchInFlight = false;
-      set({ isLoading: false });
+      if (myGen === inboxFetchGen) {
+        inboxFetchInFlight = false;
+        set({ isLoading: false });
+      }
     }
   },
 
@@ -598,6 +598,10 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
   },
 
   resetDashboardStore: () => {
+    inboxFetchAbort?.abort();
+    inboxFetchAbort = null;
+    inboxFetchGen += 1;
+    inboxFetchInFlight = false;
     get().unsubscribeFromInbox();
     set({
       activeSection: 'overview',
@@ -606,6 +610,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
       activityFeed: [],
       smartNudges: INITIAL_NUDGES,
       isSidebarCollapsed: false,
+      isLoading: false,
       subscriptionActive: false,
       isInternalMode: false,
       collisionWarning: null

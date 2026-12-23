@@ -1,0 +1,219 @@
+'use client';
+
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Bell, AlertTriangle, CheckCheck, Info, ShieldAlert } from 'lucide-react';
+import { crmFetch } from '@/lib/crm/crmApi';
+import { cn } from '@/lib/utils';
+import type { UnifiedNotificationItem } from '@/app/api/notifications/route';
+
+export function NotificationBell() {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [items, setItems] = useState<UnifiedNotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const reqGenRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const loadNotifications = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const myGen = ++reqGenRef.current;
+
+    setLoading(true);
+    setActionError(null);
+    const res = await crmFetch<{
+      success: boolean;
+      notifications?: UnifiedNotificationItem[];
+      counts?: { unread: number; approvals: number };
+    }>('/api/notifications', { cache: 'no-store', signal: controller.signal });
+
+    if (myGen !== reqGenRef.current || controller.signal.aborted) return;
+
+    if (res.ok && res.data) {
+      const list = Array.isArray(res.data.notifications) ? res.data.notifications : [];
+      const unread = Number(res.data.counts?.unread ?? 0);
+      const approvals = Number(res.data.counts?.approvals ?? 0);
+      setItems(list);
+      setUnreadCount(unread);
+      window.dispatchEvent(
+        new CustomEvent('starx:notification-counts', { detail: { unread, approvals } })
+      );
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void loadNotifications();
+    const onWorkspaceChanged = () => {
+      abortRef.current?.abort();
+      reqGenRef.current += 1;
+      setItems([]);
+      setUnreadCount(0);
+      setActionError(null);
+      void loadNotifications();
+    };
+    window.addEventListener('starx:workspace-changed', onWorkspaceChanged);
+    return () => {
+      abortRef.current?.abort();
+      window.removeEventListener('starx:workspace-changed', onWorkspaceChanged);
+    };
+  }, [loadNotifications]);
+
+  useEffect(() => {
+    if (!open) return;
+    void loadNotifications();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('mousedown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [open, loadNotifications]);
+
+  const markRead = async (item: UnifiedNotificationItem) => {
+    setActionError(null);
+    if (item.source === 'autopilot' || item.source === 'insight') {
+      const res = await crmFetch('/api/notifications', {
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'mark_read', source: item.source, entityId: item.entityId }),
+      });
+      if (!res.ok) {
+        setActionError(res.error || 'Could not update notification.');
+        return;
+      }
+    }
+    setOpen(false);
+    router.push(item.href);
+    void loadNotifications();
+  };
+
+  const markAllRead = async () => {
+    setActionError(null);
+    const res = await crmFetch('/api/notifications', {
+      method: 'PATCH',
+      body: JSON.stringify({ action: 'mark_all_read' }),
+    });
+    if (!res.ok) {
+      setActionError(res.error || 'Could not mark notices as read.');
+      return;
+    }
+    void loadNotifications();
+  };
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        data-testid="topbar-notifications-btn"
+        className="relative inline-flex items-center justify-center w-8 h-8 rounded-lg bg-surface hover:bg-raised border border-divider text-ink-secondary hover:text-ink transition-colors cursor-pointer"
+      >
+        <Bell className="w-3.5 h-3.5" strokeWidth={1.65} />
+        {unreadCount > 0 && (
+          <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-state-error-ink text-on-action text-[10px] font-mono font-semibold flex items-center justify-center tabular-nums">
+            {unreadCount > 99 ? '99+' : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div
+          role="dialog"
+          aria-label="Workspace notifications"
+          className="absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-divider-strong bg-overlay shadow-[var(--sx-overlay-shadow)] overflow-hidden z-50"
+        >
+          <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-divider bg-canvas-alt">
+            <p className="text-xs font-semibold text-ink">Notifications</p>
+            <div className="flex items-center gap-2">
+              {items.some((i) => i.source === 'autopilot' && !i.read) && (
+                <button
+                  type="button"
+                  onClick={() => void markAllRead()}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-secondary hover:text-ink cursor-pointer"
+                >
+                  <CheckCheck className="w-3.5 h-3.5" />
+                  Mark notices read
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  router.push('/dashboard/autopilot?tab=approvals');
+                }}
+                className="text-[11px] font-medium text-selected hover:underline cursor-pointer"
+              >
+                Approvals
+              </button>
+            </div>
+          </div>
+
+          {actionError && (
+            <p role="alert" className="px-3.5 py-2 text-[11px] text-state-error-ink bg-state-error/10 border-b border-divider">
+              {actionError}
+            </p>
+          )}
+
+          <div className="max-h-80 overflow-y-auto divide-y divide-divider">
+            {loading && items.length === 0 ? (
+              <p className="text-xs text-ink-muted py-6 text-center">Loading notifications...</p>
+            ) : items.length === 0 ? (
+              <p className="text-xs text-ink-muted py-6 text-center">You are all caught up.</p>
+            ) : (
+              items.map((item) => {
+                const Icon =
+                  item.severity === 'critical'
+                    ? ShieldAlert
+                    : item.severity === 'warning'
+                      ? AlertTriangle
+                      : Info;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => void markRead(item)}
+                    className={cn(
+                      'w-full text-left px-3.5 py-3 flex items-start gap-2.5 hover:bg-raised transition-colors cursor-pointer',
+                      !item.read && 'bg-selected-surface/25'
+                    )}
+                  >
+                    <Icon
+                      className={cn(
+                        'w-4 h-4 mt-0.5 shrink-0',
+                        item.severity === 'critical'
+                          ? 'text-state-error-ink'
+                          : item.severity === 'warning'
+                            ? 'text-state-warning-ink'
+                            : 'text-state-info-ink'
+                      )}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-medium text-ink truncate">{item.title}</p>
+                      <p className="text-[11px] text-ink-muted line-clamp-2 mt-0.5">{item.body}</p>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

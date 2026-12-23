@@ -1230,7 +1230,7 @@
     }
   },
   "phase6CustomerExperienceCheckpoint": {
-    "state": "M03_LOCAL_IMPLEMENTATION_AUTHORIZED",
+    "state": "M03_M26_LOCAL_COMPLETE_STOPPED_AT_M27",
     "date": "2026-12-23",
     "branch": "feat/phase-6-customer-experience",
     "authorizedScope": "M03_M26_LOCAL_ONLY_STOP_AT_M27",
@@ -1242,9 +1242,10 @@
       "D-605": "APPROVED_MODIFIED_LOCAL_ONLY_PRESERVE_PHASE51_OBS_WINDOW",
       "D-606": "APPROVED_LIMITED_STALE_STATES_AND_COMMAND_DUPLICATE_MOUNT"
     },
-    "applicationEdits": 0,
+    "m03CheckpointCommit": "813eb86",
     "productionMutations": 0,
     "productionDeploys": 0,
+    "migrationsAdded": 0,
     "additionalExpenditureINR": 0,
     "baselineLocalMainCommit": "47c01f5c79c10d52d81a48c6abc0b9ef8d39ebfb",
     "baselineLiveProductionCommit": "0058e549035d4c0c5f3b8f7c0bd27b8030fe59b1",
@@ -1253,28 +1254,27 @@
     "baselineSupabaseRegion": "ap-northeast-1",
     "baselineHostedLedgerCount": 80,
     "phase51ObservationNotBeforeIst": "2026-12-24T17:45:32+05:30",
-    "inventoryCounts": {
-      "pagesTotal": 75,
-      "layoutsTotal": 3,
-      "apiRouteFilesTotal": 257,
-      "storesTotal": 17,
-      "uiComponentFilesTotal": 33,
-      "dashboardComponentsTotal": 26,
-      "dashboardLazyScreensTotal": 20
+    "verificationResults": {
+      "lintUiFiles": 606,
+      "lintViolations": 0,
+      "phase6Checks": "11/11 PASS",
+      "schemaContracts": "4/4 PASS",
+      "integrityTests": "10/10 PASS",
+      "securityTests": "40/40 PASS",
+      "buildStaticPages": 322,
+      "seoBuildTests": "28/28 PASS (1017 src + 544 .next artifacts)",
+      "secretScan": "0/2402 files",
+      "independentCodeReview": "CHANGES_REQUIRED_REMEDIATED_AND_REVERIFIED"
     },
-    "keyAuditFindings": [
-      "Missing src/app/dashboard/layout.tsx leaves autopilot/workforce/connect outside shared shell",
-      "Workspace switcher sits outside DashboardLayout and triggers window.location.reload()",
-      "11 remaining direct browser supabase.from mutations (onboardingStore 7, authStore 3, agentStore 1) + 1 unscoped Realtime channel (public:execution_logs)",
-      "Hardcoded wrong-region strings (EU-Central / eu-central-1), stale Ready for M27 Connect labels, hardcoded EUR in /api/search",
-      "No global topbar notification bell or unified customer /api/notifications; Overview fires ~10 unbundled requests",
-      "CSS cascade collisions (triple .glass-panel), 9 global fonts, hardcoded dark classes in 9 UI primitives, GlassSheet/GlassTooltip a11y gaps",
-      "Eager /api/sales/v1/capabilities?probe=1 on every customer sidebar mount"
+    "openItemsBeforeM27Approval": [
+      "Authenticated multi-viewport Playwright visual/a11y QA and 5 business E2E scenarios on isolated local fixture DB",
+      "Phase 5.1 quiet 24h production observation review (not before 2026-12-24T17:45:32+05:30)",
+      "Follow-up hardening: migrate remaining direct browser writes in authStore:1167/agentStore:189/businessStore/voiceStore, propagate DB errors in ActionRegistry/ProactiveInsightsEngine"
     ],
-    "targetMigrationsForMvp": 0,
-    "ownerDecisionsPending": ["D-601", "D-602", "D-603", "D-604", "D-605", "D-606"],
+    "ownerDecisionsPending": [],
+    "evidenceScoreOutOfTen": 8.7,
+    "targetScoreOutOfTen": 9.7,
     "docsDirectory": "docs/phase-6-customer-experience/",
-    "docsCount": 27,
-    "targetScoreOutOfTen": 9.7
+    "docsCount": 27
   }
 }

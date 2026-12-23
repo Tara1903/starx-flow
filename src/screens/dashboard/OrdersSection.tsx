@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { ShoppingBag, Search, Plus, Clock, RefreshCw, Euro, X } from "lucide-react";
+import { ShoppingBag, Search, Plus, Clock, RefreshCw, DollarSign, X } from "lucide-react";
 import { useOrderStore } from "../../store/orderStore";
 import { ContextualQuotaBanner } from "../../components/commercial/ContextualQuotaBanner";
 import { useEntitlements } from "../../components/commercial/useEntitlements";
+import { useOptionalWorkspaceContext } from "../../components/workspace/WorkspaceContextProvider";
 import { useToastStore } from "../../store/toastStore";
-import { formatEuro, formatEuropeanDate } from "../../lib/locale";
 import {
   CONSOLE_PANEL,
   CONSOLE_INPUT,
@@ -47,7 +47,17 @@ export function OrdersSection() {
   } = useOrderStore();
   const pushToast = useToastStore((s) => s.pushToast);
   const { snapshot: entSnapshot } = useEntitlements();
+  const workspaceCtx = useOptionalWorkspaceContext();
   const isReadOnly = Boolean(entSnapshot?.entitlements?.isReadOnly);
+
+  const formatMoney = (amount: number) =>
+    workspaceCtx
+      ? workspaceCtx.formatWorkspaceCurrency(amount)
+      : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
+  const formatDate = (value: string) =>
+    workspaceCtx
+      ? workspaceCtx.formatWorkspaceDate(value, { day: "2-digit", month: "short", year: "numeric" })
+      : new Date(value).toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" });
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -63,7 +73,22 @@ export function OrdersSection() {
   const [pendingKey, setPendingKey] = useState<string>(() => createIdempotencyKey("ord"));
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const targetOrderId = params.get("orderId");
+    if (targetOrderId) {
+      const match = orders.find((o) => o.id === targetOrderId);
+      if (match) setSearch(match.order_number);
+    }
+  }, [orders]);
+
+  useEffect(() => {
     fetchOrders();
+    const onWorkspaceChanged = () => {
+      setSearch("");
+      void fetchOrders();
+    };
+    window.addEventListener("starx:workspace-changed", onWorkspaceChanged);
+    return () => window.removeEventListener("starx:workspace-changed", onWorkspaceChanged);
   }, [fetchOrders]);
 
   const filteredOrders = useMemo(() => {
@@ -138,7 +163,7 @@ export function OrdersSection() {
 
     pushToast({
       title: res.deduplicated ? "Order already synced" : "Order created",
-      description: `${customerName.trim()} (${formatEuro(calculatedTotal)})`,
+      description: `${customerName.trim()} (${formatMoney(calculatedTotal)})`,
       tone: "success",
     });
 
@@ -193,7 +218,7 @@ export function OrdersSection() {
       header: "Total",
       render: (o) => (
         <span className="font-medium text-selected tabular-nums">
-          {formatEuro(o.total_amount)}
+          {formatMoney(o.total_amount)}
         </span>
       ),
     },
@@ -247,7 +272,7 @@ export function OrdersSection() {
       align: "right",
       render: (o) => (
         <span className="text-ink-muted text-xs tabular-nums">
-          {formatEuropeanDate(o.created_at)}
+          {formatDate(o.created_at)}
         </span>
       ),
     },
@@ -280,10 +305,10 @@ export function OrdersSection() {
         <div className={cn(CONSOLE_PANEL, "col-span-2 sm:col-span-1 p-3.5 sm:p-5")}>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-ink-secondary">Open order value (loaded)</span>
-            <Euro className="w-4 h-4 text-ink-muted" strokeWidth={1.65} />
+            <DollarSign className="w-4 h-4 text-ink-muted" strokeWidth={1.65} />
           </div>
           <div className="text-[28px] font-semibold text-ink tracking-[-0.02em] mt-2 leading-none">
-            {formatEuro(openOrderValue)}
+            {formatMoney(openOrderValue)}
           </div>
           <p className="text-xs text-ink-muted mt-2">Unpaid orders, not settled revenue</p>
         </div>
@@ -394,7 +419,7 @@ export function OrdersSection() {
                   <div className="text-ink-secondary text-xs mt-0.5">{o.customer_name}</div>
                 </div>
                 <span className="font-medium text-selected text-sm">
-                  {formatEuro(o.total_amount)}
+                  {formatMoney(o.total_amount)}
                 </span>
               </div>
               <p className="text-xs text-ink-muted line-clamp-2">
@@ -418,7 +443,7 @@ export function OrdersSection() {
                   <option value="completed">Completed</option>
                   <option value="cancelled">Cancelled</option>
                 </select>
-                <span className="text-xs text-ink-muted">{formatEuropeanDate(o.created_at)}</span>
+                <span className="text-xs text-ink-muted">{formatDate(o.created_at)}</span>
               </div>
             </div>
           )}
@@ -536,7 +561,7 @@ export function OrdersSection() {
             <div className="tabular-nums">
               <span className="text-xs text-ink-muted">Total:</span>{" "}
               <span className="text-base font-semibold text-selected">
-                {formatEuro(calculatedTotal)}
+                {formatMoney(calculatedTotal)}
               </span>
             </div>
             <div className="flex gap-2">
