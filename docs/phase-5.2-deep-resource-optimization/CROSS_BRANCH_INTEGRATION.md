@@ -1,0 +1,3 @@
+# Phase 6
+
+Observed e82f9e6 includes 463798e, 813eb86 and b543979. The separate worktree has active edits in authStore, dashboard pages, workspace intelligence, setup, Autopilot and organization helpers. Phase 6 adds workspace context, dashboard BFFs and changes notifications, entitlements, SXIE overview and subscription lifecycle. Keep Phase 5.2 isolated. Review the final Phase 6 diff before any authorized integration. Replay tenant switching, revocation, entitlement and reconnect tests against the combined candidate and repeat idle measurements. Prefer the Phase 6 lifecycle owner for shared paths.
