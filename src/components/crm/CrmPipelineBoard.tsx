@@ -23,6 +23,7 @@ import {
   CONSOLE_PANEL,
   CONSOLE_SUBCARD,
 } from '@/lib/consoleSurface';
+import { useOptionalWorkspaceContext } from '@/components/workspace/WorkspaceContextProvider';
 import { cn } from '@/lib/utils';
 
 interface CrmPipelineBoardProps {
@@ -82,6 +83,9 @@ export function CrmPipelineBoard({
 }: CrmPipelineBoardProps) {
   const [draggingCard, setDraggingCard] = useState<{ kind: 'deal' | 'lead'; id: string } | null>(null);
   const [dragOverStageId, setDragOverStageId] = useState<string | null>(null);
+  const wsCtx = useOptionalWorkspaceContext();
+  const fmtMoney = (n: number) =>
+    wsCtx ? wsCtx.formatWorkspaceCurrency(Math.round(n)) : `$${Math.round(n).toLocaleString()}`;
   const [movingKey, setMovingKey] = useState<string | null>(null);
 
   const stages = useMemo(
@@ -190,7 +194,7 @@ export function CrmPipelineBoard({
         <div className={cn(CONSOLE_PANEL, 'p-4')}>
           <p className="text-xs text-ink-muted">Total pipeline</p>
           <p className="text-xl font-semibold text-ink mt-1">
-            €{Math.round(analytics?.totalPipelineValue || 0).toLocaleString()}
+            {fmtMoney(analytics?.totalPipelineValue || 0)}
           </p>
           <p className="text-[11px] text-ink-secondary mt-0.5">
             {analytics?.openDealsCount || 0} active opportunities
@@ -199,14 +203,14 @@ export function CrmPipelineBoard({
         <div className={cn(CONSOLE_PANEL, 'p-4')}>
           <p className="text-xs text-ink-muted">Weighted forecast</p>
           <p className="text-xl font-semibold text-action-hover mt-1">
-            €{Math.round(analytics?.weightedPipelineValue || 0).toLocaleString()}
+            {fmtMoney(analytics?.weightedPipelineValue || 0)}
           </p>
           <p className="text-[11px] text-ink-secondary mt-0.5">Probability-adjusted value</p>
         </div>
         <div className={cn(CONSOLE_PANEL, 'p-4')}>
           <p className="text-xs text-ink-muted">Closed won revenue</p>
           <p className="text-xl font-semibold text-ink mt-1">
-            €{Math.round(analytics?.wonRevenue || 0).toLocaleString()}
+            {fmtMoney(analytics?.wonRevenue || 0)}
           </p>
           <p className="text-[11px] text-selected mt-0.5">
             {analytics?.wonDealsCount || 0} won deals
@@ -263,7 +267,7 @@ export function CrmPipelineBoard({
                     <span className={CONSOLE_BADGE_MUTED}>{stageCards.length}</span>
                   </div>
                   <div className="flex items-center gap-2 mt-1 tabular-nums text-[11px] text-ink-muted">
-                    <span>€{Math.round(stageTotal).toLocaleString()}</span>
+                    <span>{fmtMoney(stageTotal)}</span>
                     <span>·</span>
                     <span>{stage.probability}% prob</span>
                   </div>
@@ -325,7 +329,7 @@ export function CrmPipelineBoard({
 
                         <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-divider tabular-nums">
                           <span className="text-xs font-semibold text-ink">
-                            €{Math.round(card.value).toLocaleString()}
+                            {fmtMoney(card.value)}
                           </span>
                           <div className="flex items-center gap-1.5">
                             <span

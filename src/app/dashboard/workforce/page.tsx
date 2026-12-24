@@ -125,6 +125,8 @@ export default function CustomerWorkforcePage() {
   const [memAgentId, setMemAgentId] = useState("");
   const memAgentIdRef = React.useRef("");
   memAgentIdRef.current = memAgentId;
+  const loadGenRef = React.useRef(0);
+  const loadAbortRef = React.useRef<AbortController | null>(null);
 
   const flash = (msg: string) => {
     setNotice(msg);
@@ -132,30 +134,39 @@ export default function CustomerWorkforcePage() {
   };
 
   const loadAll = useCallback(async () => {
+    loadAbortRef.current?.abort();
+    const controller = new AbortController();
+    loadAbortRef.current = controller;
+    const myGen = ++loadGenRef.current;
+
     setLoading(true);
     setError(null);
     try {
-      const aRes = await fetch("/api/workforce/agents", { credentials: "include" });
+      const aRes = await fetch("/api/workforce/agents", { credentials: "include", signal: controller.signal });
+      if (myGen !== loadGenRef.current || controller.signal.aborted) return;
       if (aRes.status === 401) {
         setAuthRequired(true);
         setLoading(false);
         return;
       }
       setAuthRequired(false);
+      const getJson = (url: string) =>
+        fetch(url, { credentials: "include", signal: controller.signal }).then((x) => x.json()).catch(() => null);
       const [a, t, r, c, m, tpl, mem, o, imp, bud, apps, objs] = await Promise.all([
         aRes.json().catch(() => null),
-        fetch("/api/workforce/teams", { credentials: "include" }).then((x) => x.json()).catch(() => null),
-        fetch("/api/workforce/runs", { credentials: "include" }).then((x) => x.json()).catch(() => null),
-        fetch("/api/workforce/connections", { credentials: "include" }).then((x) => x.json()).catch(() => null),
-        fetch("/api/workforce/mcp", { credentials: "include" }).then((x) => x.json()).catch(() => null),
-        fetch("/api/workforce/templates", { credentials: "include" }).then((x) => x.json()).catch(() => null),
-        fetch("/api/workforce/memory", { credentials: "include" }).then((x) => x.json()).catch(() => null),
-        fetch("/api/workforce/observability", { credentials: "include" }).then((x) => x.json()).catch(() => null),
-        fetch("/api/workforce/impact", { credentials: "include" }).then((x) => x.json()).catch(() => null),
-        fetch("/api/workforce/budgets", { credentials: "include" }).then((x) => x.json()).catch(() => null),
-        fetch("/api/autopilot/approvals", { credentials: "include" }).then((x) => x.json()).catch(() => null),
-        fetch("/api/autopilot/objectives", { credentials: "include" }).then((x) => x.json()).catch(() => null),
+        getJson("/api/workforce/teams"),
+        getJson("/api/workforce/runs"),
+        getJson("/api/workforce/connections"),
+        getJson("/api/workforce/mcp"),
+        getJson("/api/workforce/templates"),
+        getJson("/api/workforce/memory"),
+        getJson("/api/workforce/observability"),
+        getJson("/api/workforce/impact"),
+        getJson("/api/workforce/budgets"),
+        getJson("/api/autopilot/approvals"),
+        getJson("/api/autopilot/objectives"),
       ]);
+      if (myGen !== loadGenRef.current || controller.signal.aborted) return;
       const loadedAgents = a?.data?.agents ?? [];
       setAgents(loadedAgents);
       if (!memAgentIdRef.current && loadedAgents[0]?.id) setMemAgentId(loadedAgents[0].id);
@@ -175,9 +186,12 @@ export default function CustomerWorkforcePage() {
       setApprovals(apps?.data?.approvals ?? []);
       setObjectives(objs?.data?.objectives ?? []);
     } catch {
+      if (controller.signal.aborted || myGen !== loadGenRef.current) return;
       setError("Could not load Workforce data.");
     } finally {
-      setLoading(false);
+      if (myGen === loadGenRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -192,10 +206,19 @@ export default function CustomerWorkforcePage() {
       setMemAgentId("");
       setBuilderPreview(null);
       setWfPreview(null);
+      setAgents([]);
+      setTeams([]);
+      setRuns([]);
+      setMemories([]);
+      setApprovals([]);
+      setObjectives([]);
       void loadAll();
     };
     window.addEventListener("starx:workspace-changed", onWorkspaceChanged);
-    return () => window.removeEventListener("starx:workspace-changed", onWorkspaceChanged);
+    return () => {
+      loadAbortRef.current?.abort();
+      window.removeEventListener("starx:workspace-changed", onWorkspaceChanged);
+    };
   }, [loadAll]);
 
   const callJson = async (url: string, init: RequestInit, okText: string) => {
@@ -234,8 +257,8 @@ export default function CustomerWorkforcePage() {
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex flex-col">
-      <header className="sticky top-0 z-30 border-b border-divider bg-canvas/90 backdrop-blur-md px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+    <div className="text-ink flex flex-col">
+      <div className="border-b border-divider pb-4 mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-xs text-ink-secondary hover:text-ink px-2 py-1 rounded-md hover:bg-raised shrink-0">
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -264,9 +287,9 @@ export default function CustomerWorkforcePage() {
             <span className="hidden sm:inline">Refresh</span>
           </button>
         </div>
-      </header>
+      </div>
 
-      <div className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 pb-24 md:pb-12 space-y-5">
+      <div className="flex-1 w-full space-y-5">
         {notice && (
           <div className="rounded-xl bg-selected-surface border border-selected/30 px-4 py-2.5 text-xs text-selected flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />

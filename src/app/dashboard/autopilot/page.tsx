@@ -119,33 +119,45 @@ export default function CustomerAutopilotPage() {
   const [wfName, setWfName] = useState("");
   const [wfTrigger, setWfTrigger] = useState<"inquiry_received" | "quote_requested" | "appointment_cancelled" | "lead_stale" | "manual">("lead_stale");
 
+  const loadGenRef = React.useRef(0);
+  const loadAbortRef = React.useRef<AbortController | null>(null);
+
   const loadAll = useCallback(async () => {
+    loadAbortRef.current?.abort();
+    const controller = new AbortController();
+    loadAbortRef.current = controller;
+    const myGen = ++loadGenRef.current;
+
     setLoading(true);
     setError(null);
     try {
-      const hRes = await fetch("/api/autopilot/health", { credentials: "include" });
+      const hRes = await fetch("/api/autopilot/health", { credentials: "include", signal: controller.signal });
+      if (myGen !== loadGenRef.current || controller.signal.aborted) return;
       if (hRes.status === 401) {
         setAuthRequired(true);
         setLoading(false);
         return;
       }
       setAuthRequired(false);
+      const getJson = (url: string) =>
+        fetch(url, { credentials: "include", signal: controller.signal }).then((r) => r.json()).catch(() => null);
       const [h, caps, convs, objs, dets, notifs, apps, execs, qs, wl, imp, mems, roles, pols] = await Promise.all([
         hRes.json().catch(() => null),
-        fetch("/api/autopilot/capabilities", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/conversations", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/objectives", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/proactive", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/notifications", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/approvals", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/executions", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/quotations", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/waitlist", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/impact", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/memory", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/roles", { credentials: "include" }).then((r) => r.json()).catch(() => null),
-        fetch("/api/autopilot/policies", { credentials: "include" }).then((r) => r.json()).catch(() => null),
+        getJson("/api/autopilot/capabilities"),
+        getJson("/api/autopilot/conversations"),
+        getJson("/api/autopilot/objectives"),
+        getJson("/api/autopilot/proactive"),
+        getJson("/api/autopilot/notifications"),
+        getJson("/api/autopilot/approvals"),
+        getJson("/api/autopilot/executions"),
+        getJson("/api/autopilot/quotations"),
+        getJson("/api/autopilot/waitlist"),
+        getJson("/api/autopilot/impact"),
+        getJson("/api/autopilot/memory"),
+        getJson("/api/autopilot/roles"),
+        getJson("/api/autopilot/policies"),
       ]);
+      if (myGen !== loadGenRef.current || controller.signal.aborted) return;
       setHealth(h?.data ?? null);
       setCapabilities(caps?.data?.capabilities ?? []);
       setConversations(convs?.data?.conversations ?? []);
@@ -176,9 +188,12 @@ export default function CustomerAutopilotPage() {
         }
       }
     } catch {
+      if (controller.signal.aborted || myGen !== loadGenRef.current) return;
       setError("Failed to load Autopilot data.");
     } finally {
-      setLoading(false);
+      if (myGen === loadGenRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -193,10 +208,22 @@ export default function CustomerAutopilotPage() {
       setSelectedConv(null);
       setSelectedObj(null);
       setSelectedExec(null);
+      setConversations([]);
+      setObjectives([]);
+      setDetections([]);
+      setNotifications([]);
+      setApprovals([]);
+      setExecutions([]);
+      setQuotations([]);
+      setWaitlist([]);
+      setMemories([]);
       void loadAll();
     };
     window.addEventListener("starx:workspace-changed", onWorkspaceChanged);
-    return () => window.removeEventListener("starx:workspace-changed", onWorkspaceChanged);
+    return () => {
+      loadAbortRef.current?.abort();
+      window.removeEventListener("starx:workspace-changed", onWorkspaceChanged);
+    };
   }, [loadAll]);
 
   const flash = (msg: string) => {
@@ -250,8 +277,8 @@ export default function CustomerAutopilotPage() {
   const unreadNotifs = notifications.filter((n) => !n.read_at).length;
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex flex-col">
-      <header className="sticky top-0 z-30 border-b border-divider bg-canvas/90 backdrop-blur-md px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+    <div className="text-ink flex flex-col">
+      <div className="border-b border-divider pb-4 mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/dashboard"
@@ -277,9 +304,9 @@ export default function CustomerAutopilotPage() {
           <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
           <span className="hidden sm:inline">Refresh</span>
         </button>
-      </header>
+      </div>
 
-      <div className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 pb-28 md:pb-12 space-y-5">
+      <div className="flex-1 w-full space-y-5">
         {health?.emergencyPaused && (
           <div className="rounded-xl bg-state-error/10 border border-state-error/30 px-4 py-3 text-xs text-state-error-ink flex items-center gap-2">
             <Pause className="w-4 h-4 shrink-0" />
@@ -299,7 +326,7 @@ export default function CustomerAutopilotPage() {
           </div>
         )}
 
-        <nav aria-label="Autopilot workspace sections" className="flex gap-1 overflow-x-auto pb-1 border-b border-divider">
+        <nav aria-label="Autopilot workspace sections" className="flex flex-wrap gap-1 pb-2 border-b border-divider">
           {TABS.map((t) => {
             const Icon = t.icon;
             return (

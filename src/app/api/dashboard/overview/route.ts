@@ -174,47 +174,59 @@ export async function GET(req: NextRequest) {
     const savedHours = wfRows
       ? Number(wfRows.reduce((acc: number, w: any) => acc + Number(w.saved_hours || 0), 0).toFixed(1))
       : null;
+    const workflowTruncated = Boolean(wfRows && wfRows.length >= 200);
 
     const approvalsCount = Array.isArray(approvalsList) ? approvalsList.length : null;
     const insightsCount = Array.isArray(insightsList) ? insightsList.length : null;
+
+    const counts = {
+      leads: leadsBlock,
+      unreadConversations: unreadBlock,
+      appointmentsUpcoming: apptsBlock,
+      openTasks: tasksBlock,
+      pendingOrders: ordersBlock,
+      knowledgeDocs: kbBlock,
+      openKnowledgeGaps: gapsBlock,
+      pendingApprovals:
+        approvalsCount === null
+          ? { status: 'unavailable' as BlockStatus, count: null }
+          : { status: (approvalsCount === 0 ? 'empty' : 'ok') as BlockStatus, count: approvalsCount },
+      openInsights:
+        insightsCount === null
+          ? { status: 'unavailable' as BlockStatus, count: null }
+          : { status: (insightsCount === 0 ? 'empty' : 'ok') as BlockStatus, count: insightsCount },
+      activeWorkflows:
+        activeWf === null
+          ? { status: 'unavailable' as BlockStatus, count: null }
+          : { status: (activeWf === 0 ? 'empty' : 'ok') as BlockStatus, count: activeWf },
+    };
+    const countValues = Object.values(counts);
+    const unavailableCount = countValues.filter((c) => c.status === 'unavailable').length;
+    const overallStatus: 'ok' | 'partial' | 'unavailable' =
+      unavailableCount === 0
+        ? 'ok'
+        : unavailableCount === countValues.length
+          ? 'unavailable'
+          : 'partial';
 
     return NextResponse.json(
       {
         success: true,
         generatedAt: new Date().toISOString(),
         organizationId: orgId,
-        status: 'ok',
+        status: overallStatus,
         locale: { currency, timezone },
-        counts: {
-          leads: leadsBlock,
-          unreadConversations: unreadBlock,
-          appointmentsUpcoming: apptsBlock,
-          openTasks: tasksBlock,
-          pendingOrders: ordersBlock,
-          knowledgeDocs: kbBlock,
-          openKnowledgeGaps: gapsBlock,
-          pendingApprovals:
-            approvalsCount === null
-              ? { status: 'unavailable', count: null }
-              : { status: approvalsCount === 0 ? 'empty' : 'ok', count: approvalsCount },
-          openInsights:
-            insightsCount === null
-              ? { status: 'unavailable', count: null }
-              : { status: insightsCount === 0 ? 'empty' : 'ok', count: insightsCount },
-          activeWorkflows:
-            activeWf === null
-              ? { status: 'unavailable', count: null }
-              : { status: activeWf === 0 ? 'empty' : 'ok', count: activeWf },
-        },
+        counts,
         recentWorkflowSummary:
           wfRows === null
-            ? { status: 'unavailable', total: null, active: null, executions: null, savedHours: null }
+            ? { status: 'unavailable', total: null, active: null, executions: null, savedHours: null, truncated: false }
             : {
                 status: wfRows.length === 0 ? 'empty' : 'ok',
                 total: wfRows.length,
                 active: activeWf,
                 executions: totalExec,
                 savedHours,
+                truncated: workflowTruncated,
               },
       },
       { headers }

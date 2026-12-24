@@ -39,17 +39,19 @@ export class ProactiveInsightsEngine {
       status === 'all' ? true : i.status === 'open'
     );
     if (!isSupabaseAdminConfigured) return local;
-    try {
-      let query = supabaseAdmin
-        .from('workspace_insights')
-        .select('*')
-        .eq('organization_id', organizationId)
-        .order('last_detected_at', { ascending: false })
-        .limit(50);
-      if (status === 'open') query = query.eq('status', 'open');
-      const { data, error } = await query;
-      if (!error && Array.isArray(data) && data.length > 0) {
-        const dbMapped: WorkspaceInsightRecord[] = data.map((r) => ({
+    let query = supabaseAdmin
+      .from('workspace_insights')
+      .select('*')
+      .eq('organization_id', organizationId)
+      .order('last_detected_at', { ascending: false })
+      .limit(50);
+    if (status === 'open') query = query.eq('status', 'open');
+    const { data, error } = await query;
+    if (error) {
+      throw new Error(`Failed to load workspace insights: ${error.message || 'database error'}`);
+    }
+    const dbMapped: WorkspaceInsightRecord[] = Array.isArray(data)
+      ? data.map((r) => ({
           id: String(r.id),
           organizationId: String(r.organization_id),
           category: r.category as WorkspaceInsightRecord['category'],
@@ -63,15 +65,12 @@ export class ProactiveInsightsEngine {
           status: r.status as WorkspaceInsightRecord['status'],
           firstDetectedAt: String(r.first_detected_at),
           lastDetectedAt: String(r.last_detected_at),
-        }));
-        const byDedupe = new Map<string, WorkspaceInsightRecord>();
-        for (const item of [...dbMapped, ...local]) byDedupe.set(item.dedupeKey, item);
-        return Array.from(byDedupe.values());
-      }
-    } catch {
-      // Offline / migration fallback
-    }
-    return local;
+        }))
+      : [];
+    if (local.length === 0) return dbMapped;
+    const byDedupe = new Map<string, WorkspaceInsightRecord>();
+    for (const item of [...dbMapped, ...local]) byDedupe.set(item.dedupeKey, item);
+    return Array.from(byDedupe.values());
   }
 
   static async evaluateSnapshot(

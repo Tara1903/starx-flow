@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
+import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
 const headers = { 'Cache-Control': 'private, no-store' };
 
-const ALLOWED_STEP_ID = z.string().trim().min(1).max(64).regex(/^[a-z0-9_-]+$/i);
+const ALLOWED_STEP_ID = z.enum(['welcome', 'account', 'whatsapp', 'instagram', 'ai', 'test', 'launch']);
 
 function withinJsonSizeLimit(val: unknown, maxBytes = 16_384): boolean {
   try {
@@ -40,7 +41,12 @@ const PatchOnboardingSchema = z.discriminatedUnion('action', [
     aiConfig: z.object({
       businessName: z.string().max(160),
       tone: z.enum(['Friendly', 'Professional', 'Casual', 'Urgent']),
-      faqs: z.array(BoundedJson).max(100),
+      faqs: z
+        .array(BoundedJson)
+        .max(100)
+        .refine((arr) => withinJsonSizeLimit(arr, 32_768), {
+          message: 'FAQs payload exceeds 32 KB total limit.',
+        }),
       responseStyle: z.string().max(80),
       businessHours: BoundedJson,
       handoffRules: z.string().max(2000),
@@ -102,9 +108,18 @@ export async function PATCH(req: NextRequest) {
     }
 
     const userId = auth.session.user.id;
+    const orgId = auth.session.organizationId || userId;
     if (!isSupabaseAdminConfigured) {
       return apiErrorResponse(503, 'DATABASE_UNAVAILABLE', 'Onboarding storage is unavailable.');
     }
+
+    const entCheck = await enforceEntitlement({
+      organizationId: orgId,
+      userId,
+      category: 'db_writes_per_min',
+      requireWriteAccess: true,
+    });
+    if (!entCheck.allowed) return entCheck.response;
 
     const now = new Date().toISOString();
     const payload = parsed.data;
@@ -189,24 +204,22 @@ export async function PATCH(req: NextRequest) {
         );
       if (error) throw error;
     } else if (payload.action === 'complete_onboarding') {
-      const [{ error: profileErr }, { error: progressErr }] = await Promise.all([
-        supabaseAdmin
-          .from('profiles')
-          .update({ onboarding_complete: true })
-          .eq('id', userId),
-        supabaseAdmin
-          .from('onboarding_progress')
-          .upsert(
-            {
-              user_id: userId,
-              is_complete: true,
-              last_active_at: now,
-            },
-            { onConflict: 'user_id', defaultToNull: false }
-          ),
-      ]);
-      if (profileErr) throw profileErr;
+      const { error: progressErr } = await supabaseAdmin
+        .from('onboarding_progress')
+        .upsert(
+          {
+            user_id: userId,
+            is_complete: true,
+            last_active_at: now,
+          },
+          { onConflict: 'user_id', defaultToNull: false }
+        );
       if (progressErr) throw progressErr;
+      const { error: profileErr } = await supabaseAdmin
+        .from('profiles')
+        .update({ onboarding_complete: true })
+        .eq('id', userId);
+      if (profileErr) throw profileErr;
     }
 
     return NextResponse.json({ success: true }, { headers });

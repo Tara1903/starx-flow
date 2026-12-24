@@ -79,9 +79,12 @@ export async function GET(req: NextRequest) {
       ProactiveInsightsEngine.listInsights(orgId, 'open').catch(() => null),
     ]);
 
-    const partial = Boolean(
-      autopilotRes.error || convRes.error || approvalsList === null || insightsList === null
-    );
+    const unavailableSources: string[] = [];
+    if (autopilotRes.error) unavailableSources.push('autopilot_notifications');
+    if (convRes.error) unavailableSources.push('conversations');
+    if (approvalsList === null) unavailableSources.push('pending_approvals');
+    if (insightsList === null) unavailableSources.push('workspace_insights');
+    const partial = unavailableSources.length > 0;
 
     const items: UnifiedNotificationItem[] = [];
     const seen = new Set<string>();
@@ -173,7 +176,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        status: partial ? 'partial' : 'ok',
+        status: partial ? (unavailableSources.length === 4 ? 'unavailable' : 'partial') : 'ok',
+        ...(partial ? { unavailableSources } : {}),
         notifications: bounded,
         counts: { unread, approvals: (approvalsList || []).length },
       },

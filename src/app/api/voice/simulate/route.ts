@@ -51,7 +51,19 @@ export async function POST(req: NextRequest) {
   try {
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
-      return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
+      return apiErrorResponse(
+        auth.status,
+        auth.status === 403 ? 'FORBIDDEN' : 'UNAUTHORIZED',
+        auth.error
+      );
+    }
+
+    if (process.env.NEXT_PUBLIC_ENABLE_VOICE_SIMULATION !== 'true') {
+      return apiErrorResponse(
+        403,
+        'FEATURE_DISABLED',
+        'Voice AI simulation is disabled in this environment.'
+      );
     }
 
     let rawBody: unknown;

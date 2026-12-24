@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, ShieldAlert, Sparkles, X } from "lucide-react";
 import { crmFetch } from "../../lib/crm/crmApi";
 import {
@@ -50,21 +50,42 @@ export function WorkspaceIntelligencePanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const reqGenRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
 
   const load = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const myGen = ++reqGenRef.current;
+
     setLoading(true);
     setError(null);
-    const res = await crmFetch<SxieOverviewPayload>("/api/sxie/overview", { cache: "no-store" });
+    const res = await crmFetch<SxieOverviewPayload>("/api/sxie/overview", {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (myGen !== reqGenRef.current || controller.signal.aborted) return;
     setLoading(false);
     if (res.ok && res.data?.success) {
       setData(res.data);
     } else {
+      setData(null);
       setError(res.error || "Intelligence overview is currently unavailable.");
     }
   }, []);
 
   useEffect(() => {
     void load();
+    const onWorkspaceChanged = () => {
+      setData(null);
+      void load();
+    };
+    window.addEventListener("starx:workspace-changed", onWorkspaceChanged);
+    return () => {
+      abortRef.current?.abort();
+      window.removeEventListener("starx:workspace-changed", onWorkspaceChanged);
+    };
   }, [load]);
 
   const handleInsight = async (id: string, status: "resolved" | "dismissed") => {
@@ -107,7 +128,7 @@ export function WorkspaceIntelligencePanel() {
     <section className={cn(CONSOLE_PANEL, "p-4 space-y-4")} aria-label="Workspace Intelligence Center">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-accent" />
+          <Sparkles className="w-4 h-4 text-selected" />
           <h2 className={CONSOLE_SECTION_TITLE}>Intelligence Engine & Governance</h2>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -129,7 +150,7 @@ export function WorkspaceIntelligencePanel() {
 
       {!loading && !error && insights.length === 0 && proposals.length === 0 && approvals.length === 0 && (
         <div className={cn(CONSOLE_SUBCARD, "p-3 flex items-center gap-2 text-xs text-ink-muted")}>
-          <CheckCircle2 className="w-4 h-4 text-accent shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-selected shrink-0" />
           <span>No open anomalies, unreviewed learning drafts, or blocked high-risk actions in this workspace.</span>
         </div>
       )}

@@ -35,20 +35,41 @@ export function SmartSetupChecklist() {
   const [busyStepId, setBusyStepId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(true);
 
-  const loadChecklist = async () => {
+  const reqGenRef = React.useRef(0);
+  const abortRef = React.useRef<AbortController | null>(null);
+
+  const loadChecklist = React.useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const myGen = ++reqGenRef.current;
+
     const res = await crmFetch<{ success: boolean; checklist?: SmartChecklistState }>(
       "/api/onboarding/checklist",
-      { cache: "no-store" }
+      { cache: "no-store", signal: controller.signal }
     );
+    if (myGen !== reqGenRef.current || controller.signal.aborted) return;
     if (res.ok && res.data?.checklist) {
       setChecklist(res.data.checklist);
+    } else {
+      setChecklist(null);
     }
     setLoading(false);
-  };
+  }, []);
 
   useEffect(() => {
     void loadChecklist();
-  }, []);
+    const onWorkspaceChanged = () => {
+      setChecklist(null);
+      setLoading(true);
+      void loadChecklist();
+    };
+    window.addEventListener("starx:workspace-changed", onWorkspaceChanged);
+    return () => {
+      abortRef.current?.abort();
+      window.removeEventListener("starx:workspace-changed", onWorkspaceChanged);
+    };
+  }, [loadChecklist]);
 
   const handleAction = async (
     action: "skip_step" | "unskip_step" | "dismiss_checklist" | "reopen_checklist",

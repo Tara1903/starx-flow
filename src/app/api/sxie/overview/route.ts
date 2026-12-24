@@ -29,15 +29,31 @@ export async function GET(req: NextRequest) {
     return sxieError(403, 'WORKSPACE_FORBIDDEN', 'Active workspace membership required.', correlationId);
   }
 
+  const unavailableSources: string[] = [];
+  const capture = async <T>(name: string, fn: () => Promise<T>, fallback: T): Promise<T> => {
+    try {
+      return await fn();
+    } catch {
+      unavailableSources.push(name);
+      return fallback;
+    }
+  };
+
   const [conflicts, insights, learningProposals, pendingActions, seriesResult] = await Promise.all([
-    KnowledgeConflictDetector.listOpenConflicts(organizationId),
-    ProactiveInsightsEngine.listInsights(organizationId, 'open'),
-    LearningEngine.listProposals(organizationId),
-    ActionRegistry.listPendingApprovals(organizationId),
+    capture('conflicts', () => KnowledgeConflictDetector.listOpenConflicts(organizationId), []),
+    capture('insights', () => ProactiveInsightsEngine.listInsights(organizationId, 'open'), []),
+    capture('learningProposals', () => LearningEngine.listProposals(organizationId), []),
+    capture('pendingApprovals', () => ActionRegistry.listPendingApprovals(organizationId), []),
     isSupabaseAdminConfigured
-      ? supabaseAdmin.rpc('sxie_booking_demand_series', { p_org: organizationId, p_actor: auth.session.user.id })
-      : null,
+      ? Promise.resolve(
+          supabaseAdmin.rpc('sxie_booking_demand_series', { p_org: organizationId, p_actor: auth.session.user.id })
+        ).catch(() => ({ data: null, error: { message: 'unavailable' } }))
+      : Promise.resolve(null),
   ]);
+
+  if (isSupabaseAdminConfigured && seriesResult?.error) {
+    unavailableSources.push('bookingDemandSeries');
+  }
 
   const plans = PlanningEngine.listPlans(organizationId);
   const dailySeries = !seriesResult?.error && Array.isArray(seriesResult?.data)
@@ -48,10 +64,18 @@ export async function GET(req: NextRequest) {
   const runtimeDegraded = Boolean(
     runtimeOperational && (!primaryProviderHealth.healthy || !backupProviderHealth.healthy)
   );
+  const overallStatus =
+    unavailableSources.length === 0
+      ? 'ok'
+      : unavailableSources.length >= 5
+        ? 'unavailable'
+        : 'partial';
 
   return sxieJson(
     {
       success: true,
+      status: overallStatus,
+      ...(unavailableSources.length > 0 ? { unavailableSources } : {}),
       organizationId,
       openConflicts: conflicts,
       insights,

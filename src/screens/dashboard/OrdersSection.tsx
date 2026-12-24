@@ -539,7 +539,7 @@ export function OrdersSection() {
                     step="0.5"
                     value={item.price}
                     onChange={(e) => handleItemChange(idx, "price", Number(e.target.value))}
-                    placeholder="€"
+                    placeholder="Amount"
                     className={cn(CONSOLE_INPUT, "w-20 px-2 py-2 text-xs text-right tabular-nums")}
                   />
                   {items.length > 1 && (

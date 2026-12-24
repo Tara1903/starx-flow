@@ -289,9 +289,9 @@ export function DashboardTopBar({ onNewWorkflowClick }: DashboardTopBarProps) {
               <ChevronRight className="w-3 h-3" aria-hidden="true" />
               <span className="text-ink-secondary truncate">{details.title}</span>
             </nav>
-            <h1 className="text-[15px] sm:text-base font-semibold text-ink tracking-[-0.01em] truncate leading-tight">
+            <p className="text-[15px] sm:text-base font-semibold text-ink tracking-[-0.01em] truncate leading-tight">
               {details.title}
-            </h1>
+            </p>
           </div>
         </motion.div>
       </AnimatePresence>
@@ -343,7 +343,7 @@ export function DashboardTopBar({ onNewWorkflowClick }: DashboardTopBarProps) {
         <NotificationBell />
 
         {isMainDashboard && activeSection === 'overview' && (
-          <div className="hidden xl:flex items-center gap-2">
+          <div className="hidden 2xl:flex items-center gap-2">
             <button
               type="button"
               onClick={() => setActiveSection('playground')}

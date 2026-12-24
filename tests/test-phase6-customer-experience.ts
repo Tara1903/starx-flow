@@ -25,11 +25,20 @@ function check(name: string, fn: () => void) {
 }
 
 check('No direct browser supabase mutations remain in src/store/ for M05 migrated actions', () => {
-  const migrated = ['src/store/onboardingStore.ts'];
+  const migrated = [
+    'src/store/onboardingStore.ts',
+    'src/store/agentStore.ts',
+    'src/store/businessStore.ts',
+  ];
   for (const rel of migrated) {
     const src = read(rel);
     assert.ok(!src.includes('supabase.from('), `Unexpected direct supabase.from in ${rel}`);
   }
+  const authSrc = read('src/store/authStore.ts');
+  assert.ok(!authSrc.includes("from('connected_channels')\n        .upsert"), 'Raw channel credential upsert must not happen in browser');
+  assert.ok(!authSrc.includes(".from('workflows')"), 'authStore.fetchWorkflows must use /api/workflows');
+  assert.ok(read('src/app/api/voice/simulate/route.ts').includes('FEATURE_DISABLED'), 'Voice simulate API must gate disabled flag');
+  assert.ok(read('src/components/dashboard/DashboardShell.tsx').indexOf('<style>') === -1, 'DashboardShell must not inject competing inline <style>');
   for (const rel of walk('src/store', ['.ts', '.tsx'])) {
     const src = read(rel);
     const lines = src.split(/\r?\n/);

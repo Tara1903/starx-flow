@@ -149,7 +149,8 @@ export function MobileFloatingNavigation() {
     { id: "workflows" as DashboardSection, label: "Flows", icon: Layers, hasActiveDot: activeWorkflowsCount > 0 },
   ];
 
-  const isCoreDashboardActive = dashboardCapsuleTabs.some((t) => t.id === activeDashSection);
+  const isMainDashboardRoute = pathname === "/dashboard";
+  const isCoreDashboardActive = isMainDashboardRoute && dashboardCapsuleTabs.some((t) => t.id === activeDashSection);
   const isSecondaryActive = isDashboard ? !isCoreDashboardActive : false;
 
   // C. Admin Tabs
@@ -374,7 +375,7 @@ export function MobileFloatingNavigation() {
                     <div className="relative flex items-center justify-center flex-shrink-0">
                       <Icon className={cn("w-4 h-4 transition-colors", isActive ? "text-selected" : "text-ink-muted")} />
                       {!isActive && tab.badge !== undefined && (
-                        <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 bg-red-500 text-white border border-surface text-[7px] font-extrabold rounded-full flex items-center justify-center leading-none">
+                        <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 bg-state-error-ink text-on-action border border-surface text-[8px] font-extrabold rounded-full flex items-center justify-center leading-none">
                           {tab.badge}
                         </span>
                       )}
@@ -429,7 +430,7 @@ export function MobileFloatingNavigation() {
                     <div className="relative flex items-center justify-center flex-shrink-0">
                       <Icon className={cn("w-4 h-4 transition-colors", isActive ? "text-selected" : "text-ink-muted")} />
                       {!isActive && tab.badge !== undefined && (
-                        <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 bg-red-500 text-white border border-surface text-[7px] font-extrabold rounded-full flex items-center justify-center leading-none">
+                        <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 bg-state-error-ink text-on-action border border-surface text-[8px] font-extrabold rounded-full flex items-center justify-center leading-none">
                           {tab.badge}
                         </span>
                       )}
@@ -508,7 +509,7 @@ export function MobileFloatingNavigation() {
           >
             <Menu className="w-4 h-4" />
             {badgeCount !== undefined && (
-              <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 bg-red-500 text-white border-2 border-divider-strong text-[8px] font-extrabold rounded-full flex items-center justify-center shadow-md leading-none">
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 bg-state-error-ink text-on-action border-2 border-surface text-[9px] font-extrabold rounded-full flex items-center justify-center shadow-md leading-none">
                 {badgeCount}
               </span>
             )}

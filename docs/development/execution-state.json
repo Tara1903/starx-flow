@@ -1230,10 +1230,10 @@
     }
   },
   "phase6CustomerExperienceCheckpoint": {
-    "state": "M03_M26_LOCAL_COMPLETE_STOPPED_AT_M27",
-    "date": "2026-12-23",
+    "state": "M26_1_LOCAL_HARDENED_PASS_STOPPED_AT_M27",
+    "date": "2026-12-24",
     "branch": "feat/phase-6-customer-experience",
-    "authorizedScope": "M03_M26_LOCAL_ONLY_STOP_AT_M27",
+    "authorizedScope": "M03_M26_1_LOCAL_ONLY_STOP_AT_M27",
     "ownerDecisions": {
       "D-601": "APPROVED_OPTION_A_GEIST_DASHBOARD_SCOPE_MARKETING_FONTS",
       "D-602": "APPROVED_MODIFIED_KEEP_BUSINESS_OS_OVERVIEW_AND_AUTOPILOT_DISTINCT",
@@ -1243,6 +1243,7 @@
       "D-606": "APPROVED_LIMITED_STALE_STATES_AND_COMMAND_DUPLICATE_MOUNT"
     },
     "m03CheckpointCommit": "813eb86",
+    "m26CheckpointCommit": "b543979",
     "productionMutations": 0,
     "productionDeploys": 0,
     "migrationsAdded": 0,
@@ -1255,24 +1256,35 @@
     "baselineHostedLedgerCount": 80,
     "phase51ObservationNotBeforeIst": "2026-12-24T17:45:32+05:30",
     "verificationResults": {
-      "lintUiFiles": 606,
+      "lintUiFiles": 608,
       "lintViolations": 0,
       "phase6Checks": "11/11 PASS",
-      "schemaContracts": "4/4 PASS",
+      "errorPropagation": "PASS",
+      "voiceSimulationIsolation": "PASS (403 default-off, 503 fail-closed, 401 unauth, write-free wrap-up)",
+      "schemaContracts": "4/4 PASS (25 tables, 17 RPCs, 120 migrations, 905 src, 189 tests)",
       "integrityTests": "10/10 PASS",
       "securityTests": "40/40 PASS",
-      "buildStaticPages": 322,
-      "seoBuildTests": "28/28 PASS (1017 src + 544 .next artifacts)",
-      "secretScan": "0/2402 files",
-      "independentCodeReview": "CHANGES_REQUIRED_REMEDIATED_AND_REVERIFIED"
+      "phase51PgliteTests": "4/4 PASS",
+      "workforceV1Tests": "13/13 PASS",
+      "autopilotV1Tests": "25/25 PASS",
+      "connectV1Tests": "16/16 PASS",
+      "buildStaticPages": 324,
+      "seoBuildTests": "28/28 PASS (1019 src + 546 .next artifacts)",
+      "secretScan": "0/2415 files",
+      "m261IsolatedApiAndE2E": "14/14 PASS (clean-copy PGlite + Next 16.4.6)",
+      "m261PlaywrightVisual": "52 screenshots, 0 overflow, 0 page errors, 276px/92px clearance, nonAdminNotifCheck PASS, INR/USD switch PASS, idle5s 0 API / 0 DB ops",
+      "independentCodeReview": "PASS (0 Critical, 0 High, 1 deferred Medium, 3 deferred Low)"
     },
     "openItemsBeforeM27Approval": [
-      "Authenticated multi-viewport Playwright visual/a11y QA and 5 business E2E scenarios on isolated local fixture DB",
-      "Phase 5.1 quiet 24h production observation review (not before 2026-12-24T17:45:32+05:30)",
-      "Follow-up hardening: migrate remaining direct browser writes in authStore:1167/agentStore:189/businessStore/voiceStore, propagate DB errors in ActionRegistry/ProactiveInsightsEngine"
+      "Phase 5.1 quiet 24h production observation review (delta check against scratch/phase51-t-obs0.json, ongoing +7.17 GiB/day temp IO)",
+      "Deferred follow-up Medium #5: migrate remaining direct browser reads (fetchChannels/fetchLogs/fetchChartData) and scope execution_logs Realtime by organization_id",
+      "Hosted smoke tests, physical mobile Safari/screen-reader sweep, and external provider verification (Meta App Review, live Gemini/NVIDIA/Resend/Creem) post-M27 approval"
     ],
-    "ownerDecisionsPending": [],
-    "evidenceScoreOutOfTen": 8.7,
+    "ownerDecisionsPending": [
+      "M27 authorization to merge/deploy feat/phase-6-customer-experience to main after Phase 5.1 delta review (or defer to close Medium #5 first)"
+    ],
+    "evidenceDirectory": "docs/phase-6-customer-experience/evidence/m26.1/",
+    "evidenceScoreOutOfTen": 9.4,
     "targetScoreOutOfTen": 9.7,
     "docsDirectory": "docs/phase-6-customer-experience/",
     "docsCount": 27

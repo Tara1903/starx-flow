@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Plug,
@@ -59,37 +59,57 @@ export default function CustomerConnectPage() {
   const [newKeyScopes, setNewKeyScopes] = useState<string[]>(['workspace:read', 'crm:read']);
   const [revealedKey, setRevealedKey] = useState('');
   const [notice, setNotice] = useState('');
+  const loadGenRef = useRef(0);
+  const loadAbortRef = useRef<AbortController | null>(null);
 
-  async function loadAll() {
+  const loadAll = useCallback(async () => {
+    loadAbortRef.current?.abort();
+    const controller = new AbortController();
+    loadAbortRef.current = controller;
+    const myGen = ++loadGenRef.current;
+
     setAuthState('loading');
-    const [gRes, kRes] = await Promise.all([
-      fetch('/api/connect/grants', { cache: 'no-store' }),
-      fetch('/api/connect/keys', { cache: 'no-store' }),
-    ]);
-    if (gRes.status === 401 || kRes.status === 401) {
-      setAuthState('unauth');
-      return;
+    try {
+      const [gRes, kRes] = await Promise.all([
+        fetch('/api/connect/grants', { cache: 'no-store', signal: controller.signal }),
+        fetch('/api/connect/keys', { cache: 'no-store', signal: controller.signal }),
+      ]);
+      if (myGen !== loadGenRef.current || controller.signal.aborted) return;
+      if (gRes.status === 401 || kRes.status === 401) {
+        setAuthState('unauth');
+        return;
+      }
+      const gJson = await gRes.json().catch(() => null);
+      const kJson = await kRes.json().catch(() => null);
+      if (myGen !== loadGenRef.current || controller.signal.aborted) return;
+      setGrants(gJson?.data?.grants || []);
+      setKeys(kJson?.data?.keys || []);
+      setKeyLimit(Number(kJson?.data?.limit ?? 1));
+      setPlanId(String(kJson?.data?.planId || 'trial'));
+      setAvailableScopes(kJson?.data?.availableScopes || []);
+      setAuthState('ok');
+    } catch {
+      if (controller.signal.aborted || myGen !== loadGenRef.current) return;
+      setNotice('Could not load StarX Connect data.');
+      setAuthState('ok');
     }
-    const gJson = await gRes.json().catch(() => null);
-    const kJson = await kRes.json().catch(() => null);
-    setGrants(gJson?.data?.grants || []);
-    setKeys(kJson?.data?.keys || []);
-    setKeyLimit(Number(kJson?.data?.limit ?? 1));
-    setPlanId(String(kJson?.data?.planId || 'trial'));
-    setAvailableScopes(kJson?.data?.availableScopes || []);
-    setAuthState('ok');
-  }
+  }, []);
 
   useEffect(() => {
-    loadAll();
+    void loadAll();
     const onWorkspaceChanged = () => {
       setRevealedKey('');
       setNotice('');
+      setGrants([]);
+      setKeys([]);
       void loadAll();
     };
     window.addEventListener('starx:workspace-changed', onWorkspaceChanged);
-    return () => window.removeEventListener('starx:workspace-changed', onWorkspaceChanged);
-  }, []);
+    return () => {
+      loadAbortRef.current?.abort();
+      window.removeEventListener('starx:workspace-changed', onWorkspaceChanged);
+    };
+  }, [loadAll]);
 
   async function createKey() {
     setNotice('');
@@ -181,7 +201,7 @@ export default function CustomerConnectPage() {
           </div>
         </header>
 
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs text-emerald-950 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200">
+        <div className="rounded-xl border border-selected/25 bg-selected-surface p-4 text-xs text-ink">
           <strong>Inbound vs. Outbound:</strong> StarX Connect controls <em>external assistants calling into</em> your workspace (ChatGPT, Codex, Antigravity, Claude, VS Code, SDK). To connect <em>StarX AI employees out to</em> external apps like Slack or Notion, use{' '}
           <Link href="/dashboard/workforce" className="underline">AI Workforce</Link>.
         </div>

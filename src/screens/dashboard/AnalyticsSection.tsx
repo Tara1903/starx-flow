@@ -6,6 +6,7 @@ import { FeatureLockGate } from "../../components/commercial/ContextualQuotaBann
 import { ExecutionChart } from "../../components/dashboard/ExecutionChart";
 import { ChannelDistribution } from "../../components/dashboard/ChannelDistribution";
 import { crmFetch } from "../../lib/crm/crmApi";
+import { useOptionalWorkspaceContext } from "../../components/workspace/WorkspaceContextProvider";
 import {
   CONSOLE_PANEL,
   CONSOLE_SUBCARD,
@@ -63,6 +64,9 @@ interface AnalyticsSummaryData {
 }
 
 export function AnalyticsSection() {
+  const wsCtx = useOptionalWorkspaceContext();
+  const fmtMoney = (n: number) =>
+    wsCtx ? wsCtx.formatWorkspaceCurrency(Math.round(n)) : `$${Math.round(n).toLocaleString()}`;
   const [summary, setSummary] = useState<AnalyticsSummaryData | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -164,10 +168,10 @@ export function AnalyticsSection() {
               <TrendingUp className="w-3.5 h-3.5 text-action-hover" />
             </div>
             <div className="text-2xl font-semibold text-selected">
-              €{(rev?.pipelineValueEur ?? 0).toLocaleString()}
+              {fmtMoney(rev?.pipelineValueEur ?? 0)}
             </div>
             <p className="text-[11px] text-ink-secondary">
-              Won + paid revenue: €{((rev?.wonRevenueEur ?? 0) + (rev?.ordersRevenueEur ?? 0)).toLocaleString()}
+              Won + paid revenue: {fmtMoney((rev?.wonRevenueEur ?? 0) + (rev?.ordersRevenueEur ?? 0))}
             </p>
           </div>
         </div>

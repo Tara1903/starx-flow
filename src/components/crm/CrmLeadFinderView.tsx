@@ -16,6 +16,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { crmFetch } from '@/lib/crm/crmApi';
+import { useOptionalWorkspaceContext } from '@/components/workspace/WorkspaceContextProvider';
 import { IndustrySelector } from '@/components/industries/IndustrySelector';
 import type { CrmPipeline, CrmSequence, LeadFinderCandidate } from '@/types/crm';
 import {
@@ -86,6 +87,8 @@ export function CrmLeadFinderView({
   onSearch,
   onImport,
 }: CrmLeadFinderViewProps) {
+  const wsCtx = useOptionalWorkspaceContext();
+  const currencyCode = wsCtx?.locale.currency || 'USD';
   const [niche, setNiche] = useState('Hair Salon');
   const [city, setCity] = useState('Berlin');
   const [country, setCountry] = useState('Germany');
@@ -395,7 +398,7 @@ export function CrmLeadFinderView({
 
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-1.5 text-xs text-ink-secondary">
-                <span>Deal value €</span>
+                <span>Deal value ({currencyCode})</span>
                 <input
                   type="number"
                   min={0}

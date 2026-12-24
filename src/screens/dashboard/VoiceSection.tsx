@@ -263,7 +263,7 @@ export function VoiceSection() {
 
   const handleCommitMemoryToCrm = (key: string, value: string) => {
     addMemory({
-      leadId: selectedCall?.leadId || "lead-generic",
+      leadId: selectedCall?.leadId || null,
       key,
       value,
     });

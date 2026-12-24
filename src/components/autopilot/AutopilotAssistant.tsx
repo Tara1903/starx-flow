@@ -211,7 +211,7 @@ export function AutopilotAssistant({
           type="button"
           onClick={() => setOpen(true)}
           aria-label={scope === "platform" ? "Open Command Autopilot" : "Open StarX Autopilot"}
-          className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] md:bottom-5 right-4 md:right-5 z-40 inline-flex items-center gap-2 rounded-full bg-action hover:bg-action-hover text-on-action px-4 py-2.5 text-xs font-medium shadow-lg border border-selected/30 transition-transform active:scale-[0.98] cursor-pointer"
+          className="hidden md:inline-flex fixed bottom-5 right-5 z-40 items-center gap-2 rounded-full bg-action hover:bg-action-hover text-on-action px-4 py-2.5 text-xs font-medium shadow-lg border border-selected/30 transition-transform active:scale-[0.98] cursor-pointer"
         >
           <Sparkles className="w-4 h-4" />
           <span>{scope === "platform" ? "Command Autopilot" : "Autopilot"}</span>

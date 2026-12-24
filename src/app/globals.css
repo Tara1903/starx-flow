@@ -667,25 +667,25 @@ h3 {
 .console-scroll::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--frosted-silver) 4.64%, transparent); border-radius: 99px; }
 .console-scroll { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--frosted-silver) 4.64%, transparent) transparent; }
 
-/* Dashboard Main Content Left Clearance (for floating fixed sidebar) */
+/* Canonical Dashboard Sidebar Dock Dimensions (matches ConsoleSidebar 68px / 252px + 12px gutter each side) */
+[data-surface="dashboard"] {
+  --sx-sidebar-left: 12px;
+  --sx-sidebar-w-collapsed: 68px;
+  --sx-sidebar-w-expanded: 252px;
+  --sx-sidebar-clearance-collapsed: calc(var(--sx-sidebar-left) + var(--sx-sidebar-w-collapsed) + var(--sx-sidebar-left));
+  --sx-sidebar-clearance-expanded: calc(var(--sx-sidebar-left) + var(--sx-sidebar-w-expanded) + var(--sx-sidebar-left));
+}
+
+/* Dashboard Main Content Left Clearance (single source of truth) */
 @utility dashboard-content-collapsed {
   @media (min-width: 768px) {
-    padding-left: 96px !important;
+    padding-left: var(--sx-sidebar-clearance-collapsed, 92px);
   }
 }
 
 @utility dashboard-content-expanded {
   @media (min-width: 768px) {
-    padding-left: 304px !important;
-  }
-}
-
-@media (min-width: 768px) {
-  .dashboard-content-collapsed {
-    padding-left: 96px !important;
-  }
-  .dashboard-content-expanded {
-    padding-left: 304px !important;
+    padding-left: var(--sx-sidebar-clearance-expanded, 276px);
   }
 }
 

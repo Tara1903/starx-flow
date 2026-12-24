@@ -5,10 +5,14 @@ import { useRouter } from 'next/navigation';
 import { Bell, AlertTriangle, CheckCheck, Info, ShieldAlert } from 'lucide-react';
 import { crmFetch } from '@/lib/crm/crmApi';
 import { cn } from '@/lib/utils';
+import { useOptionalWorkspaceContext } from '@/components/workspace/WorkspaceContextProvider';
 import type { UnifiedNotificationItem } from '@/app/api/notifications/route';
 
 export function NotificationBell() {
   const router = useRouter();
+  const wsCtx = useOptionalWorkspaceContext();
+  const canMutateNotifications =
+    wsCtx?.scope?.role === 'owner' || wsCtx?.scope?.role === 'admin';
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -85,12 +89,17 @@ export function NotificationBell() {
 
   const markRead = async (item: UnifiedNotificationItem) => {
     setActionError(null);
-    if (item.source === 'autopilot' || item.source === 'insight') {
+    if (canMutateNotifications && (item.source === 'autopilot' || item.source === 'insight')) {
       const res = await crmFetch('/api/notifications', {
         method: 'PATCH',
         body: JSON.stringify({ action: 'mark_read', source: item.source, entityId: item.entityId }),
       });
       if (!res.ok) {
+        if (res.status === 403) {
+          setOpen(false);
+          router.push(item.href);
+          return;
+        }
         setActionError(res.error || 'Could not update notification.');
         return;
       }
@@ -141,7 +150,7 @@ export function NotificationBell() {
           <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-divider bg-canvas-alt">
             <p className="text-xs font-semibold text-ink">Notifications</p>
             <div className="flex items-center gap-2">
-              {items.some((i) => i.source === 'autopilot' && !i.read) && (
+              {canMutateNotifications && items.some((i) => i.source === 'autopilot' && !i.read) && (
                 <button
                   type="button"
                   onClick={() => void markAllRead()}

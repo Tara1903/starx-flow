@@ -4,7 +4,6 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { crmFetch, type WorkspaceSelection } from '@/lib/crm/crmApi';
 import { useAuthStore } from '@/store/authStore';
 import {
-  broadcastEntitlementsRefresh,
   type EntitlementSnapshot,
 } from '@/components/commercial/useEntitlements';
 import { resetAllTenantStores } from './resetTenantStores';
@@ -164,6 +163,8 @@ export function WorkspaceContextProvider({ children }: { children: React.ReactNo
       switchAbortRef.current?.abort();
       setScope(null);
       setEntitlements(null);
+      setSwitching(false);
+      setCreating(false);
       setError('');
       setLoading(false);
       return;
@@ -196,6 +197,7 @@ export function WorkspaceContextProvider({ children }: { children: React.ReactNo
       switchAbortRef.current = controller;
       const mySwitchGen = ++switchGenRef.current;
 
+      setCreating(false);
       setSwitching(true);
       setError('');
 
@@ -222,7 +224,6 @@ export function WorkspaceContextProvider({ children }: { children: React.ReactNo
       }
 
       if (loaded.ok && loaded.organizationId && !loaded.selectionRequired) {
-        broadcastEntitlementsRefresh();
         if (typeof window !== 'undefined') {
           window.dispatchEvent(
             new CustomEvent(WORKSPACE_CHANGED_EVENT, {
@@ -251,6 +252,7 @@ export function WorkspaceContextProvider({ children }: { children: React.ReactNo
       switchAbortRef.current = controller;
       const mySwitchGen = ++switchGenRef.current;
 
+      setSwitching(false);
       setCreating(true);
       setError('');
 
@@ -281,7 +283,6 @@ export function WorkspaceContextProvider({ children }: { children: React.ReactNo
       }
 
       if (loaded.ok && (loaded.organizationId || createdOrgId) && !loaded.selectionRequired) {
-        broadcastEntitlementsRefresh();
         if (typeof window !== 'undefined') {
           window.dispatchEvent(
             new CustomEvent(WORKSPACE_CHANGED_EVENT, {
@@ -294,7 +295,7 @@ export function WorkspaceContextProvider({ children }: { children: React.ReactNo
         }
       }
       setCreating(false);
-      return { ok: loaded.ok };
+      return { ok: loaded.ok, error: loaded.ok ? undefined : 'Could not reload workspace state.' };
     },
     [loadWorkspaceAndEntitlements]
   );

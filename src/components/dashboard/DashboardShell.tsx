@@ -239,22 +239,12 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="h-screen h-[100dvh] overflow-hidden bg-canvas text-ink font-sans flex relative selection:bg-action-hover/25 selection:text-ink">
-      <style>{`
-        @media (min-width: 768px) {
-          .dashboard-viewport-clearance {
-            padding-left: ${isSidebarCollapsed ? '92px' : '276px'} !important;
-          }
-        }
-      `}</style>
-
       <DashboardSidebar />
 
       <div
         className={cn(
-          'flex-1 h-screen h-[100dvh] overflow-y-auto console-scroll flex flex-col min-w-0 transition-[padding] duration-200 relative z-10 pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0 dashboard-viewport-clearance',
-          isSidebarCollapsed
-            ? 'dashboard-content-collapsed md:pl-[92px]'
-            : 'dashboard-content-expanded md:pl-[276px]'
+          'flex-1 h-screen h-[100dvh] overflow-y-auto console-scroll flex flex-col min-w-0 transition-[padding] duration-200 relative z-10 pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0',
+          isSidebarCollapsed ? 'dashboard-content-collapsed' : 'dashboard-content-expanded'
         )}
       >
         <div className="sticky top-0 z-30 bg-canvas/90 backdrop-blur-md border-b border-divider">

@@ -2189,7 +2189,7 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
               <h3 className={CONSOLE_SECTION_TITLE}>Tenant isolation</h3>
             </div>
             <p className="text-xs text-ink-muted leading-relaxed">
-              Multi-tenant architecture enforces PostgreSQL Row-Level Security (RLS) across all 14 database tables.
+              Multi-tenant architecture enforces PostgreSQL Row-Level Security (RLS) across all workspace database tables.
             </p>
             <span className={CONSOLE_BADGE_LIVE}>RLS enforced</span>
           </div>
