@@ -191,10 +191,23 @@ export class MultiTenantRAG {
     const chunks = this.splitText(content);
     const lexicalOnly = async () => chunks.map(chunk => ({ ...chunk, embedding: null as number[] | null }));
     if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY.includes('your-') || chunks.length === 0) return lexicalOnly();
-    return executeKnowledgeEmbedding(organizationId, userId, 'index', () => Promise.all(chunks.map(async (chunk, index) => ({
-      ...chunk,
-      embedding: index < 12 ? await this.generateEmbedding(title + '\n' + chunk.content) : null,
-    }))), lexicalOnly, result => result.some(chunk => chunk.embedding) ? 'completed' : 'fallback');
+    return executeKnowledgeEmbedding(organizationId, userId, 'index', async () => {
+      // Share only identical inputs within this admitted operation. Preserve each
+      // chunk's original opportunity to embed if the shared attempt fails.
+      const embeddings = new Map<string, Promise<number[] | null>>();
+      return Promise.all(chunks.map(async (chunk, index) => {
+        if (index >= 12) return { ...chunk, embedding: null };
+        const text = title + '\n' + chunk.content;
+        const existing = embeddings.get(text);
+        if (existing) {
+          const vector = await existing;
+          return { ...chunk, embedding: vector ? vector.slice() : await this.generateEmbedding(text) };
+        }
+        const embedding = this.generateEmbedding(text);
+        embeddings.set(text, embedding);
+        return { ...chunk, embedding: await embedding };
+      }));
+    }, lexicalOnly, result => result.some(chunk => chunk.embedding) ? 'completed' : 'fallback');
   }
 
   static async ingestDocument(options: IngestionOptions): Promise<{ documentId: string; chunkCount: number }> {
