@@ -538,9 +538,31 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
           })
         : Promise.resolve({ skipped: true, degraded: false, reason: 'not_due', workspacesScanned: 0, workspaceDetections: 0, platformDetections: 0, errors: [] }),
       isSupabaseAdminConfigured && activeSubsystems.dailyMaintenance && retentionEnabled
-        ? measure('scheduler-retention', () => runSchedulerRetention(deadlineMs)).catch((err: unknown) => {
-            console.error('[Cron] scheduler-retention exception', { dispatchId, err: err instanceof Error ? err.message : 'unknown' });
-            return { pruned: false, cronDeleted: 0, receiptsDeleted: 0 };
+        ? measure('scheduler-retention', async () => {
+            const ret = await runSchedulerRetention(deadlineMs).catch((err: unknown) => {
+              console.error('[Cron] scheduler-retention exception', { dispatchId, err: err instanceof Error ? err.message : 'unknown' });
+              return { pruned: false, cronDeleted: 0, receiptsDeleted: 0 };
+            });
+            // Bounded expired-presence cleanup (up to 3 batches of 1,000 rows, isolated try/catch)
+            try {
+              for (let batch = 0; batch < 3; batch++) {
+                const remainingMs = deadlineMs - Date.now() - 1000;
+                if (remainingMs <= 0) break;
+                const { data: pruned, error: pruneErr } = await supabaseAdmin
+                  .rpc('prune_expired_conversation_presence', { p_grace_seconds: 3600, p_limit: 1000 })
+                  .abortSignal(AbortSignal.timeout(Math.min(remainingMs, 2000)));
+                if (pruneErr) {
+                  if (pruneErr.code !== 'PGRST202' && pruneErr.code !== '42883') {
+                    console.warn('[Cron] presence-retention failed', { dispatchId, code: pruneErr.code });
+                  }
+                  break;
+                }
+                if (typeof pruned !== 'number' || pruned < 1000) break;
+              }
+            } catch (err) {
+              console.warn('[Cron] presence-retention exception', { dispatchId, err: err instanceof Error ? err.message : 'unknown' });
+            }
+            return ret;
           })
         : Promise.resolve({ pruned: false, cronDeleted: 0, receiptsDeleted: 0 }),
     ] as const);

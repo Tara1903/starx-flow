@@ -11,6 +11,7 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 import { supabase } from '../supabase';
 import { isValidUuid } from '../crm/organizationHelper';
 import {
+  computeContentHash,
   expandMultilingualQueryTokens,
   extractStructuredFacts,
   isSensitiveInternalContent,
@@ -227,7 +228,7 @@ export class MultiTenantRAG {
     }, lexicalOnly, result => result.some(chunk => chunk.embedding) ? 'completed' : 'fallback');
   }
 
-  static async ingestDocument(options: IngestionOptions): Promise<{ documentId: string; chunkCount: number }> {
+  static async ingestDocument(options: IngestionOptions): Promise<{ documentId: string; chunkCount: number; deduplicated?: boolean }> {
     const { userId, organizationId, title, documentType, content, sourceUrl, metadata } = options;
 
     if (!content || content.trim().length === 0) {
@@ -235,6 +236,62 @@ export class MultiTenantRAG {
     }
 
     const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
+    const validOrgId = isValidUuid(organizationId) ? organizationId : null;
+    const contentHash = computeContentHash(content);
+    const sourceStatus =
+      metadata?.sourceStatus === 'draft' ||
+      metadata?.sourceStatus === 'stale' ||
+      metadata?.sourceStatus === 'archived'
+        ? metadata.sourceStatus
+        : 'active';
+    const audience =
+      metadata?.sxieAudience === 'staff' || isSensitiveInternalContent(content, title)
+        ? 'staff'
+        : 'customer';
+
+    // Tenant-scoped unchanged-document short-circuit:
+    // Strictly bound to the caller's organization_id (or user_id when personal) so
+    // hash existence never leaks across tenants. Skips embedding API calls, doc/chunk
+    // inserts, and WAL generation when an identical active document with indexed chunks exists.
+    if (
+      isValidUuid(userId) &&
+      isSupabaseAdminConfigured &&
+      sourceStatus === 'active' &&
+      !metadata?.forceReingest &&
+      !metadata?.requireEmbeddingRefresh
+    ) {
+      try {
+        let dedupeQuery = client
+          .from('knowledge_documents')
+          .select('id, chunks_count')
+          .eq('content_hash', contentHash)
+          .eq('status', 'indexed')
+          .eq('source_status', 'active')
+          .is('superseded_by', null)
+          .eq('title', title)
+          .eq('document_type', documentType)
+          .eq('publication_audience', audience)
+          .gt('chunks_count', 0)
+          .limit(1);
+        dedupeQuery = sourceUrl
+          ? dedupeQuery.eq('source_url', sourceUrl)
+          : dedupeQuery.is('source_url', null);
+        dedupeQuery = validOrgId
+          ? dedupeQuery.eq('organization_id', validOrgId)
+          : dedupeQuery.eq('user_id', userId).is('organization_id', null);
+        const { data: existingDoc, error: existingErr } = await dedupeQuery.maybeSingle();
+        if (!existingErr && existingDoc?.id) {
+          return {
+            documentId: existingDoc.id,
+            chunkCount: Number(existingDoc.chunks_count ?? 0),
+            deduplicated: true,
+          };
+        }
+      } catch {
+        // Proceed with normal ingestion if lookup fails
+      }
+    }
+
     const documentId =
       typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
         ? crypto.randomUUID()
@@ -257,7 +314,6 @@ export class MultiTenantRAG {
 
     if (isValidUuid(userId)) {
       try {
-        const validOrgId = isValidUuid(organizationId) ? organizationId : null;
         const { data: doc, error: docError } = await client
           .from('knowledge_documents')
           .insert({
@@ -268,8 +324,11 @@ export class MultiTenantRAG {
             document_type: documentType,
             source_url: sourceUrl || null,
             content,
+            content_hash: contentHash,
             chunks_count: embeddedChunks.length,
             status: 'indexed',
+            source_status: sourceStatus,
+            publication_audience: audience,
             metadata: metadata || {},
           })
           .select('id')
@@ -285,7 +344,11 @@ export class MultiTenantRAG {
             token_count: c.tokenCount,
             embedding: c.embedding ? { model: GEMINI_EMBEDDING_MODEL, values: c.embedding } : null,
           }));
-          await client.from('knowledge_chunks').insert(chunkRows);
+          const { error: chunkErr } = await client.from('knowledge_chunks').insert(chunkRows);
+          if (chunkErr) {
+            console.error('[MultiTenantRAG] Chunk insert failed; resetting chunks_count to avoid poisoning dedupe:', chunkErr.message);
+            await client.from('knowledge_documents').update({ chunks_count: 0, status: 'failed' }).eq('id', doc.id);
+          }
         }
       } catch (err: any) {
         console.warn('[MultiTenantRAG] Persisting to in-memory fallback store:', err.message);
@@ -294,16 +357,6 @@ export class MultiTenantRAG {
 
     const sxieOrgId = organizationId || userId;
     if (sxieOrgId) {
-      const sourceStatus =
-        metadata?.sourceStatus === 'draft' ||
-        metadata?.sourceStatus === 'stale' ||
-        metadata?.sourceStatus === 'archived'
-          ? metadata.sourceStatus
-          : 'active';
-      const audience =
-        metadata?.sxieAudience === 'staff' || isSensitiveInternalContent(content, title)
-          ? 'staff'
-          : 'customer';
       const { facts } = extractStructuredFacts(content, title);
       await KnowledgeVersioningService.registerDocumentVersion({
         organizationId: sxieOrgId,

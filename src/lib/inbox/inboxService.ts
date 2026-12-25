@@ -119,6 +119,48 @@ export class InboxService {
   }
 
   /**
+   * Lightweight conversation authorization check for high-frequency endpoints (e.g., presence heartbeats).
+   * Selects only ownership/scope columns instead of hydrating full leads + message history.
+   */
+  static async verifyConversationAccessLite(
+    conversationId: string,
+    session: { user: { id: string }; organizationId?: string }
+  ): Promise<{ authorized: boolean; status?: 403 | 404; error?: string }> {
+    const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
+    const cached = isSupabaseAdminConfigured ? undefined : this.inMemoryConversations.get(conversationId);
+    let convo: { id: string; user_id: string; organization_id?: string | null } | null = cached ?? null;
+
+    if (!convo) {
+      try {
+        const { data, error } = await client
+          .from('conversations')
+          .select('id, user_id, organization_id')
+          .eq('id', conversationId)
+          .maybeSingle();
+        if (!error && data) {
+          convo = data;
+        }
+      } catch {
+        // Fallback
+      }
+    }
+
+    if (!convo) {
+      return { authorized: false, status: 404, error: 'Conversation not found' };
+    }
+
+    if (!conversationInWorkspace(convo as Conversation, session.user.id, session.organizationId)) {
+      return {
+        authorized: false,
+        status: 403,
+        error: 'Forbidden: You do not have access to this conversation',
+      };
+    }
+
+    return { authorized: true };
+  }
+
+  /**
    * Fetches organization-scoped conversations with filtering, search, and pagination.
    */
   static async fetchConversations(options: InboxFilterOptions): Promise<{ conversations: any[]; totalCount: number }> {
@@ -608,9 +650,21 @@ export class InboxService {
       lastSeenAt: Date.now(),
     });
 
-    // Distributed serverless presence persistence
+    // Distributed serverless presence persistence (throttled SQL RPC avoids redundant writes/WAL)
     try {
       const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
+      if (typeof window === 'undefined' && isSupabaseAdminConfigured) {
+        const rpc = await client.rpc('upsert_conversation_presence_if_stale', {
+          p_conversation_id: conversationId,
+          p_agent_id: agentId,
+          p_agent_name: agentName,
+          p_organization_id: organizationId || null,
+          p_min_refresh_seconds: 15,
+          p_ttl_seconds: Math.round(this.PRESENCE_TIMEOUT_MS / 1000),
+        });
+        if (!rpc.error) return;
+        if (rpc.error.code !== 'PGRST202' && rpc.error.code !== '42883') return;
+      }
       const now = new Date();
       const expiresAt = new Date(now.getTime() + this.PRESENCE_TIMEOUT_MS);
       await client.from('conversation_presence').upsert({

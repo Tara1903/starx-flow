@@ -1,0 +1,628 @@
+﻿{
+  "mode": "post",
+  "pgVersion": "17.12",
+  "workMem": "2184kB",
+  "migrationsApplied": 124,
+  "hasPhase53Rpc": [
+    "get_workspace_analytics_summary",
+    "prune_expired_conversation_presence",
+    "upsert_conversation_presence_if_stale"
+  ],
+  "schemaSize": {
+    "table_count": 198,
+    "heap_bytes": 98304,
+    "index_bytes": 5193728,
+    "toast_bytes": 1605632,
+    "total_bytes": 6897664,
+    "db_bytes": 22902451
+  },
+  "indexAudit": {
+    "totalIndexes": 610,
+    "totalIndexBytes": 5193728,
+    "exactDuplicates": [
+      {
+        "kept": "channel_identities_organization_id_channel_external_user_id_key",
+        "duplicate": "idx_channel_identities_lookup",
+        "table": "channel_identities",
+        "keyCols": "organization_id, channel, external_user_id",
+        "predicate": null
+      },
+      {
+        "kept": "crm_sequence_email_deliveries_provider_message_id_key",
+        "duplicate": "idx_crm_sequence_email_deliveries_provider",
+        "table": "crm_sequence_email_deliveries",
+        "keyCols": "provider_message_id",
+        "predicate": null
+      },
+      {
+        "kept": "idx_channel_windows_lookup",
+        "duplicate": "uq_channel_window_org_provider_customer",
+        "table": "customer_channel_windows",
+        "keyCols": "organization_id, provider, customer_channel_id",
+        "predicate": null
+      },
+      {
+        "kept": "idx_invoices_polar_order",
+        "duplicate": "uq_invoices_polar_order_id",
+        "table": "invoices",
+        "keyCols": "polar_order_id",
+        "predicate": "(polar_order_id IS NOT NULL)"
+      },
+      {
+        "kept": "idx_leads_org_id",
+        "duplicate": "idx_leads_organization_id",
+        "table": "leads",
+        "keyCols": "organization_id",
+        "predicate": null
+      },
+      {
+        "kept": "idx_platform_config_versions_entry",
+        "duplicate": "platform_config_versions_entry_id_version_number_key",
+        "table": "platform_config_versions",
+        "keyCols": "entry_id, version_number",
+        "predicate": null
+      },
+      {
+        "kept": "idx_prompt_versions_def",
+        "duplicate": "platform_prompt_versions_definition_id_version_number_key",
+        "table": "platform_prompt_versions",
+        "keyCols": "definition_id, version_number",
+        "predicate": null
+      },
+      {
+        "kept": "idx_polar_webhook_events_lookup",
+        "duplicate": "polar_webhook_events_event_id_key",
+        "table": "polar_webhook_events",
+        "keyCols": "event_id",
+        "predicate": null
+      },
+      {
+        "kept": "idx_provider_webhooks_lookup",
+        "duplicate": "uq_provider_webhook_events",
+        "table": "provider_webhook_events",
+        "keyCols": "provider, event_id",
+        "predicate": null
+      },
+      {
+        "kept": "idx_subscriptions_polar_sub",
+        "duplicate": "subscriptions_polar_id_unique",
+        "table": "subscriptions",
+        "keyCols": "polar_subscription_id",
+        "predicate": "(polar_subscription_id IS NOT NULL)"
+      },
+      {
+        "kept": "idx_web_versions_entry",
+        "duplicate": "website_content_versions_entry_id_version_number_key",
+        "table": "website_content_versions",
+        "keyCols": "entry_id, version_number",
+        "predicate": null
+      },
+      {
+        "kept": "idx_wf_agent_versions_agent",
+        "duplicate": "workforce_agent_versions_agent_id_version_num_key",
+        "table": "workforce_agent_versions",
+        "keyCols": "agent_id, version_num",
+        "predicate": null
+      }
+    ],
+    "prefixRedundantCount": 8,
+    "prefixRedundant": [
+      {
+        "table": "connected_accounts",
+        "smaller": "idx_connected_accounts_org",
+        "smallerCols": "organization_id",
+        "wider": "uq_connected_accounts_org_provider",
+        "widerCols": "organization_id, provider"
+      },
+      {
+        "table": "external_calendars",
+        "smaller": "idx_external_calendars_org",
+        "smallerCols": "organization_id",
+        "wider": "uq_external_calendars_org_cal",
+        "widerCols": "organization_id, provider, external_calendar_id"
+      },
+      {
+        "table": "knowledge_documents",
+        "smaller": "idx_knowledge_documents_organization_id",
+        "smallerCols": "organization_id",
+        "wider": "uq_sxie_documents_scope",
+        "widerCols": "organization_id, id"
+      },
+      {
+        "table": "leads",
+        "smaller": "idx_leads_org_id",
+        "smallerCols": "organization_id",
+        "wider": "idx_leads_org_stale",
+        "widerCols": "organization_id, status, last_meaningful_activity_at"
+      },
+      {
+        "table": "leads",
+        "smaller": "idx_leads_organization_id",
+        "smallerCols": "organization_id",
+        "wider": "idx_leads_org_stale",
+        "widerCols": "organization_id, status, last_meaningful_activity_at"
+      },
+      {
+        "table": "platform_config_entries",
+        "smaller": "idx_platform_config_key",
+        "smallerCols": "config_key, scope",
+        "wider": "platform_config_entries_config_key_scope_scope_ref_key",
+        "widerCols": "config_key, scope, scope_ref"
+      },
+      {
+        "table": "provider_webhook_events",
+        "smaller": "idx_provider_webhooks_lookup",
+        "smallerCols": "provider, event_id",
+        "wider": "idx_provider_webhooks_lease",
+        "widerCols": "provider, event_id, status, claim_expires_at"
+      },
+      {
+        "table": "usage_records",
+        "smaller": "idx_usage_records_user_id",
+        "smallerCols": "user_id",
+        "wider": "idx_usage_records_user_metric_time",
+        "widerCols": "user_id, metric_type, recorded_at"
+      }
+    ]
+  },
+  "workflows": {
+    "idle_scheduler_96_ticks_24h": {
+      "name": "idle_scheduler_96_ticks_24h",
+      "iterations": 16,
+      "elapsedMs": 87.101,
+      "msPerOp": 5.444,
+      "walBytes": 2432,
+      "walBytesPerOp": 152,
+      "xactCommits": 0,
+      "blksHit": 0,
+      "blksRead": 0,
+      "tupReturned": 0,
+      "tupFetched": 0,
+      "tupInserted": 0,
+      "tupUpdated": 0,
+      "tupDeleted": 0,
+      "tempFiles": 0,
+      "tempBytes": 0,
+      "sample": {
+        "anyDue": true,
+        "sxieSweep": true,
+        "autopilot": false,
+        "dispatched": true,
+        "simDispatches": 4,
+        "simApDispatches": 0
+      }
+    },
+    "idle_24h_summary": {
+      "idle24hTotal": 24,
+      "idle24hSweep": 24,
+      "idle24hAutopilot": 4
+    },
+    "incoming_message_insert": {
+      "name": "incoming_message_insert",
+      "iterations": 10,
+      "elapsedMs": 25.598,
+      "msPerOp": 2.56,
+      "walBytes": 4640,
+      "walBytesPerOp": 464,
+      "xactCommits": 0,
+      "blksHit": 0,
+      "blksRead": 0,
+      "tupReturned": 0,
+      "tupFetched": 0,
+      "tupInserted": 0,
+      "tupUpdated": 0,
+      "tupDeleted": 0,
+      "tempFiles": 0,
+      "tempBytes": 0,
+      "sample": {
+        "ok": true
+      }
+    },
+    "presence_heartbeat": {
+      "name": "presence_heartbeat",
+      "iterations": 20,
+      "elapsedMs": 42.587,
+      "msPerOp": 2.129,
+      "walBytes": 2920,
+      "walBytesPerOp": 146,
+      "xactCommits": 0,
+      "blksHit": 0,
+      "blksRead": 0,
+      "tupReturned": 0,
+      "tupFetched": 0,
+      "tupInserted": 0,
+      "tupUpdated": 0,
+      "tupDeleted": 0,
+      "tempFiles": 0,
+      "tempBytes": 0,
+      "sample": {
+        "authzRows": 1,
+        "wrote": false
+      }
+    },
+    "analytics_summary_refresh": {
+      "name": "analytics_summary_refresh",
+      "iterations": 5,
+      "elapsedMs": 83.137,
+      "msPerOp": 16.627,
+      "walBytes": 0,
+      "walBytesPerOp": 0,
+      "xactCommits": 0,
+      "blksHit": 0,
+      "blksRead": 0,
+      "tupReturned": 0,
+      "tupFetched": 0,
+      "tupInserted": 0,
+      "tupUpdated": 0,
+      "tupDeleted": 0,
+      "tempFiles": 0,
+      "tempBytes": 0,
+      "sample": {
+        "operations": {
+          "openTasks": 320,
+          "jobsFailed": 0,
+          "jobsPending": 0,
+          "jobsCompleted": 0,
+          "workflowsTotal": 20,
+          "workflowsActive": 10,
+          "totalWorkflowRuns": 630,
+          "activeSequenceEnrollments": 0
+        },
+        "revenueAndCrm": {
+          "totalLeads": 1501,
+          "wonRevenueEur": 132750,
+          "qualifiedLeads": 501,
+          "ordersRevenueEur": 89400,
+          "pipelineValueEur": 393750,
+          "upcomingBookings": 0
+        }
+      }
+    },
+    "knowledge_ingest_initial": {
+      "name": "knowledge_ingest_initial",
+      "iterations": 1,
+      "elapsedMs": 35.312,
+      "msPerOp": 35.312,
+      "walBytes": 12592,
+      "walBytesPerOp": 12592,
+      "xactCommits": 0,
+      "blksHit": 0,
+      "blksRead": 0,
+      "tupReturned": 0,
+      "tupFetched": 0,
+      "tupInserted": 0,
+      "tupUpdated": 0,
+      "tupDeleted": 0,
+      "tempFiles": 0,
+      "tempBytes": 0,
+      "sample": {
+        "documentId": "e3c703ab-35c7-4faf-9b03-cbe8b8dcf596",
+        "chunkCount": 4
+      }
+    },
+    "knowledge_reingest_unchanged": {
+      "name": "knowledge_reingest_unchanged",
+      "iterations": 5,
+      "elapsedMs": 2.66,
+      "msPerOp": 0.532,
+      "walBytes": 0,
+      "walBytesPerOp": 0,
+      "xactCommits": 0,
+      "blksHit": 0,
+      "blksRead": 0,
+      "tupReturned": 0,
+      "tupFetched": 0,
+      "tupInserted": 0,
+      "tupUpdated": 0,
+      "tupDeleted": 0,
+      "tempFiles": 0,
+      "tempBytes": 0,
+      "sample": {
+        "deduplicated": true,
+        "documentId": "e3c703ab-35c7-4faf-9b03-cbe8b8dcf596"
+      }
+    },
+    "crm_lead_create": {
+      "name": "crm_lead_create",
+      "iterations": 5,
+      "elapsedMs": 14.265,
+      "msPerOp": 2.853,
+      "walBytes": 5600,
+      "walBytesPerOp": 1120,
+      "xactCommits": 0,
+      "blksHit": 0,
+      "blksRead": 0,
+      "tupReturned": 0,
+      "tupFetched": 0,
+      "tupInserted": 0,
+      "tupUpdated": 0,
+      "tupDeleted": 0,
+      "tempFiles": 0,
+      "tempBytes": 0,
+      "sample": {
+        "ok": true
+      }
+    },
+    "booking_create": {
+      "name": "booking_create",
+      "iterations": 5,
+      "elapsedMs": 9.318,
+      "msPerOp": 1.864,
+      "walBytes": 6336,
+      "walBytesPerOp": 1267.2,
+      "xactCommits": 0,
+      "blksHit": 0,
+      "blksRead": 0,
+      "tupReturned": 0,
+      "tupFetched": 0,
+      "tupInserted": 0,
+      "tupUpdated": 0,
+      "tupDeleted": 0,
+      "tempFiles": 0,
+      "tempBytes": 0,
+      "sample": {
+        "ok": true
+      }
+    },
+    "order_create": {
+      "name": "order_create",
+      "iterations": 5,
+      "elapsedMs": 6.479,
+      "msPerOp": 1.296,
+      "walBytes": 3896,
+      "walBytesPerOp": 779.2,
+      "xactCommits": 0,
+      "blksHit": 0,
+      "blksRead": 0,
+      "tupReturned": 0,
+      "tupFetched": 0,
+      "tupInserted": 0,
+      "tupUpdated": 0,
+      "tupDeleted": 0,
+      "tempFiles": 0,
+      "tempBytes": 0,
+      "sample": {
+        "ok": true
+      }
+    },
+    "ai_reply_trace_insert": {
+      "name": "ai_reply_trace_insert",
+      "iterations": 5,
+      "elapsedMs": 5.049,
+      "msPerOp": 1.01,
+      "walBytes": 3568,
+      "walBytesPerOp": 713.6,
+      "xactCommits": 0,
+      "blksHit": 0,
+      "blksRead": 0,
+      "tupReturned": 0,
+      "tupFetched": 0,
+      "tupInserted": 0,
+      "tupUpdated": 0,
+      "tupDeleted": 0,
+      "tempFiles": 0,
+      "tempBytes": 0,
+      "sample": {
+        "ok": true
+      }
+    },
+    "automation_outbox_cycle": {
+      "name": "automation_outbox_cycle",
+      "iterations": 5,
+      "elapsedMs": 23.695,
+      "msPerOp": 4.739,
+      "walBytes": 8784,
+      "walBytesPerOp": 1756.8,
+      "xactCommits": 0,
+      "blksHit": 0,
+      "blksRead": 0,
+      "tupReturned": 0,
+      "tupFetched": 0,
+      "tupInserted": 0,
+      "tupUpdated": 0,
+      "tupDeleted": 0,
+      "tempFiles": 0,
+      "tempBytes": 0,
+      "sample": {
+        "id": "885bc5e9-a18c-42c0-b73e-2ecdeb3b57bc"
+      }
+    },
+    "connected_channel_mutation": {
+      "name": "connected_channel_mutation",
+      "iterations": 5,
+      "elapsedMs": 10.835,
+      "msPerOp": 2.167,
+      "walBytes": 1536,
+      "walBytesPerOp": 307.2,
+      "xactCommits": 0,
+      "blksHit": 0,
+      "blksRead": 0,
+      "tupReturned": 0,
+      "tupFetched": 0,
+      "tupInserted": 0,
+      "tupUpdated": 0,
+      "tupDeleted": 0,
+      "tempFiles": 0,
+      "tempBytes": 0,
+      "sample": {
+        "ok": true
+      }
+    },
+    "retention_batch": {
+      "name": "retention_batch",
+      "iterations": 1,
+      "elapsedMs": 333.099,
+      "msPerOp": 333.099,
+      "walBytes": 246360,
+      "walBytesPerOp": 246360,
+      "xactCommits": 0,
+      "blksHit": 0,
+      "blksRead": 0,
+      "tupReturned": 0,
+      "tupFetched": 0,
+      "tupInserted": 0,
+      "tupUpdated": 0,
+      "tupDeleted": 0,
+      "tempFiles": 0,
+      "tempBytes": 0,
+      "sample": {
+        "busy": false,
+        "cronDeleted": 0,
+        "receiptsDeleted": 500
+      }
+    }
+  },
+  "explains": {
+    "scheduler_due": {
+      "execMs": 0.253,
+      "planMs": 0.01,
+      "sharedHit": 5,
+      "sharedRead": 0,
+      "sharedDirtied": 0,
+      "sharedWritten": 0,
+      "tempRead": 0,
+      "tempWritten": 0,
+      "nodeType": "Result",
+      "indexName": null,
+      "actualRows": 1
+    },
+    "scheduler_receipts_prune": {
+      "execMs": 0.414,
+      "planMs": 0.183,
+      "sharedHit": 424,
+      "sharedRead": 0,
+      "sharedDirtied": 0,
+      "sharedWritten": 0,
+      "tempRead": 0,
+      "tempWritten": 0,
+      "nodeType": "Limit",
+      "indexName": null,
+      "actualRows": 0
+    },
+    "knowledge_hash_lookup": {
+      "execMs": 0.017,
+      "planMs": 0.089,
+      "sharedHit": 1,
+      "sharedRead": 0,
+      "sharedDirtied": 0,
+      "sharedWritten": 0,
+      "tempRead": 0,
+      "tempWritten": 0,
+      "nodeType": "Limit",
+      "indexName": null,
+      "actualRows": 1
+    },
+    "sxie_workspaces": {
+      "execMs": 1.712,
+      "planMs": 0.029,
+      "sharedHit": 43,
+      "sharedRead": 0,
+      "sharedDirtied": 0,
+      "sharedWritten": 0,
+      "tempRead": 0,
+      "tempWritten": 0,
+      "nodeType": "Function Scan",
+      "indexName": null,
+      "actualRows": 4
+    },
+    "presence_active": {
+      "execMs": 0.016,
+      "planMs": 0.146,
+      "sharedHit": 1,
+      "sharedRead": 0,
+      "sharedDirtied": 0,
+      "sharedWritten": 0,
+      "tempRead": 0,
+      "tempWritten": 0,
+      "nodeType": "Seq Scan",
+      "indexName": null,
+      "actualRows": 1
+    },
+    "connected_channel_mutation": {
+      "baselineDualWriteNote": "Before §1 guard, customer workspaces wrote twice (connected_accounts + connected_channels)"
+    },
+    "analytics_leads": {
+      "execMs": 0.309,
+      "planMs": 0.134,
+      "sharedHit": 36,
+      "sharedRead": 0,
+      "sharedDirtied": 0,
+      "sharedWritten": 0,
+      "tempRead": 0,
+      "tempWritten": 0,
+      "nodeType": "Seq Scan",
+      "indexName": null,
+      "actualRows": 1506
+    },
+    "analytics_summary_rpc": {
+      "execMs": 5.153,
+      "planMs": 0.024,
+      "sharedHit": 137,
+      "sharedRead": 0,
+      "sharedDirtied": 0,
+      "sharedWritten": 0,
+      "tempRead": 0,
+      "tempWritten": 0,
+      "nodeType": "Result",
+      "indexName": null,
+      "actualRows": 1
+    }
+  },
+  "scaleResults": [
+    {
+      "requestedScale": 0,
+      "actualOrgs": 4,
+      "dbBytes": 25158159,
+      "selectorExecMs": 1.74,
+      "selectorSharedHit": 3,
+      "selectorRows": 4,
+      "dueExecMs": 0.252,
+      "dueSharedHit": 5,
+      "dueTempWritten": 0
+    },
+    {
+      "requestedScale": 1,
+      "actualOrgs": 4,
+      "dbBytes": 25158159,
+      "selectorExecMs": 0.507,
+      "selectorSharedHit": 3,
+      "selectorRows": 4,
+      "dueExecMs": 0.231,
+      "dueSharedHit": 5,
+      "dueTempWritten": 0
+    },
+    {
+      "requestedScale": 10,
+      "actualOrgs": 12,
+      "dbBytes": 25166351,
+      "selectorExecMs": 0.537,
+      "selectorSharedHit": 3,
+      "selectorRows": 10,
+      "dueExecMs": 0.676,
+      "dueSharedHit": 5,
+      "dueTempWritten": 0
+    },
+    {
+      "requestedScale": 100,
+      "actualOrgs": 102,
+      "dbBytes": 25215503,
+      "selectorExecMs": 0.526,
+      "selectorSharedHit": 5,
+      "selectorRows": 10,
+      "dueExecMs": 0.241,
+      "dueSharedHit": 5,
+      "dueTempWritten": 0
+    },
+    {
+      "requestedScale": 1000,
+      "actualOrgs": 1002,
+      "dbBytes": 25510415,
+      "selectorExecMs": 4.701,
+      "selectorSharedHit": 28,
+      "selectorRows": 10,
+      "dueExecMs": 0.293,
+      "dueSharedHit": 5,
+      "dueTempWritten": 0
+    }
+  ]
+}

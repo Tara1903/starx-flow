@@ -1,9 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { apiErrorResponse, internalErrorResponse } from '@/lib/security/apiError';
+
+const analyticsAggSchema = z.object({
+  operations: z.object({
+    workflowsTotal: z.number().finite(),
+    workflowsActive: z.number().finite(),
+    totalWorkflowRuns: z.number().finite(),
+    openTasks: z.number().finite(),
+    jobsPending: z.number().finite(),
+    jobsCompleted: z.number().finite(),
+    jobsFailed: z.number().finite(),
+    activeSequenceEnrollments: z.number().finite(),
+  }),
+  revenueAndCrm: z.object({
+    totalLeads: z.number().finite(),
+    qualifiedLeads: z.number().finite(),
+    pipelineValueEur: z.number().finite(),
+    wonRevenueEur: z.number().finite(),
+    ordersRevenueEur: z.number().finite(),
+    upcomingBookings: z.number().finite(),
+  }),
+});
 
 export async function GET(req: NextRequest) {
   try {
@@ -70,26 +92,19 @@ export async function GET(req: NextRequest) {
     }
     const unavailable = () => apiErrorResponse(503, 'ANALYTICS_UNAVAILABLE', 'Could not load workspace analytics.');
     if (auth.session.memberships?.length && !isValidUuid(resolvedOrg)) return unavailable();
-    const personalOnly = { data: [], error: null };
     const scope = isValidUuid(resolvedOrg) ? resolvedOrg : null;
-    const leads = supabaseAdmin.from('leads').select('id, status');
-    const orders = supabaseAdmin.from('orders').select('total_amount, payment_status');
-    const appts = supabaseAdmin.from('appointments').select('id', { count: 'exact', head: true })
-      .in('status', ['scheduled', 'confirmed']).gte('start_time', now.toISOString());
     const since30d = new Date(now.getTime() - historyDays * 86400000).toISOString();
 
-    const [
-      tracesRes,
-      workflowsRes,
-      leadsRes,
-      dealsRes,
-      ordersRes,
-      apptsRes,
-      tasksRes,
-      jobsRes,
-      enrollRes,
-      execLogsRes,
-    ] = await Promise.all([
+    // Fast single-trip SQL aggregate path (exact past 1,000 rows, zero Node full-table transfer).
+    // Issued in parallel with traces/execLogs to save a cross-region round trip.
+    // Falls back gracefully only on pre-migration PGRST202 / 42883; fails closed (503) on malformed payloads.
+    const personalOnly = { data: [], error: null };
+    const [aggRpc, tracesRes, execLogsRes] = await Promise.all([
+      supabaseAdmin.rpc('get_workspace_analytics_summary', {
+        p_org_id: scope,
+        p_user_id: userId,
+        p_now: now.toISOString(),
+      }),
       scope
         ? supabaseAdmin
             .from('ai_intelligence_traces')
@@ -99,25 +114,6 @@ export async function GET(req: NextRequest) {
             .order('created_at', { ascending: false })
             .limit(200)
         : personalOnly,
-      scope
-        ? supabaseAdmin.from('workflows').select('id, is_active, executions_count').eq('organization_id', scope)
-        : supabaseAdmin.from('workflows').select('id, is_active, executions_count').eq('user_id', userId).is('organization_id', null),
-      scope ? leads.eq('organization_id', scope) : leads.eq('user_id', userId).is('organization_id', null),
-      scope
-        ? supabaseAdmin.from('crm_deals').select('id, value, status').eq('organization_id', scope)
-        : personalOnly,
-      scope ? orders.eq('organization_id', scope) : orders.eq('user_id', userId).is('organization_id', null),
-      scope ? appts.eq('organization_id', scope) : appts.eq('user_id', userId).is('organization_id', null),
-      scope
-        ? supabaseAdmin.from('tasks').select('id, status').eq('organization_id', scope).neq('status', 'completed')
-        : supabaseAdmin.from('tasks').select('id, status').eq('user_id', userId).is('organization_id', null).neq('status', 'completed'),
-      scope
-        ? supabaseAdmin.from('receptionist_jobs').select('id, status').eq('organization_id', scope).limit(200)
-        : personalOnly,
-      scope
-        ? supabaseAdmin.from('crm_sequence_enrollments').select('id', { count: 'exact', head: true })
-            .eq('organization_id', scope).eq('status', 'active')
-        : { ...personalOnly, count: 0 },
       !scope
         ? supabaseAdmin
             .from('execution_logs')
@@ -129,8 +125,72 @@ export async function GET(req: NextRequest) {
         : personalOnly,
     ]);
 
-    if ([tracesRes, workflowsRes, leadsRes, dealsRes, ordersRes, apptsRes, tasksRes, jobsRes, enrollRes, execLogsRes]
-      .some(result => result.error)) return unavailable();
+    const isPreMigrationRpc = aggRpc.error?.code === 'PGRST202' || aggRpc.error?.code === '42883';
+    if (aggRpc.error && !isPreMigrationRpc) return unavailable();
+    if (tracesRes.error || execLogsRes.error) return unavailable();
+
+    let operationsAgg: typeof emptyResponse.operations;
+    let revenueAgg: typeof emptyResponse.revenueAndCrm;
+    if (!isPreMigrationRpc) {
+      const parsedAgg = analyticsAggSchema.safeParse(aggRpc.data);
+      if (!parsedAgg.success) return unavailable();
+      operationsAgg = parsedAgg.data.operations;
+      revenueAgg = parsedAgg.data.revenueAndCrm;
+    } else {
+      const leads = supabaseAdmin.from('leads').select('id, status');
+      const orders = supabaseAdmin.from('orders').select('total_amount, payment_status');
+      const appts = supabaseAdmin.from('appointments').select('id', { count: 'exact', head: true })
+        .in('status', ['scheduled', 'confirmed']).gte('start_time', now.toISOString());
+      const [workflowsRes, leadsRes, dealsRes, ordersRes, apptsRes, tasksRes, jobsRes, enrollRes] = await Promise.all([
+        scope
+          ? supabaseAdmin.from('workflows').select('id, is_active, executions_count').eq('organization_id', scope)
+          : supabaseAdmin.from('workflows').select('id, is_active, executions_count').eq('user_id', userId).is('organization_id', null),
+        scope ? leads.eq('organization_id', scope) : leads.eq('user_id', userId).is('organization_id', null),
+        scope
+          ? supabaseAdmin.from('crm_deals').select('id, value, status').eq('organization_id', scope)
+          : personalOnly,
+        scope ? orders.eq('organization_id', scope) : orders.eq('user_id', userId).is('organization_id', null),
+        scope ? appts.eq('organization_id', scope) : appts.eq('user_id', userId).is('organization_id', null),
+        scope
+          ? supabaseAdmin.from('tasks').select('id, status').eq('organization_id', scope).neq('status', 'completed')
+          : supabaseAdmin.from('tasks').select('id, status').eq('user_id', userId).is('organization_id', null).neq('status', 'completed'),
+        scope
+          ? supabaseAdmin.from('receptionist_jobs').select('id, status').eq('organization_id', scope).limit(200)
+          : personalOnly,
+        scope
+          ? supabaseAdmin.from('crm_sequence_enrollments').select('id', { count: 'exact', head: true })
+              .eq('organization_id', scope).eq('status', 'active')
+          : { ...personalOnly, count: 0 },
+      ]);
+      if ([workflowsRes, leadsRes, dealsRes, ordersRes, apptsRes, tasksRes, jobsRes, enrollRes]
+        .some(result => result.error)) return unavailable();
+      const wfs = (workflowsRes.data || []) as any[];
+      const leadRows = (leadsRes.data || []) as any[];
+      const deals = (dealsRes.data || []) as any[];
+      const orderRows = (ordersRes.data || []) as any[];
+      const jobs = (jobsRes.data || []) as any[];
+      const openDeals = deals.filter((d) => d.status === 'open');
+      const wonDeals = deals.filter((d) => d.status === 'won');
+      const paidOrders = orderRows.filter((o) => o.payment_status === 'paid');
+      operationsAgg = {
+        workflowsTotal: wfs.length,
+        workflowsActive: wfs.filter((w) => w.is_active).length,
+        totalWorkflowRuns: wfs.reduce((sum, w) => sum + (Number(w.executions_count) || 0), 0),
+        openTasks: (tasksRes.data || []).length,
+        jobsPending: jobs.filter((j) => j.status === 'pending').length,
+        jobsCompleted: jobs.filter((j) => j.status === 'completed').length,
+        jobsFailed: jobs.filter((j) => j.status === 'failed').length,
+        activeSequenceEnrollments: enrollRes.count ?? 0,
+      };
+      revenueAgg = {
+        totalLeads: leadRows.length,
+        qualifiedLeads: leadRows.filter((l) => l.status === 'qualified' || l.status === 'converted').length,
+        pipelineValueEur: Math.round(openDeals.reduce((s, d) => s + (Number(d.value) || 0), 0)),
+        wonRevenueEur: Math.round(wonDeals.reduce((s, d) => s + (Number(d.value) || 0), 0)),
+        ordersRevenueEur: Math.round(paidOrders.reduce((s, o) => s + (Number(o.total_amount) || 0), 0)),
+        upcomingBookings: apptsRes.count ?? 0,
+      };
+    }
     const traces = (tracesRes.data || []) as any[];
     const totalRuns = traces.length;
     const avgLatencyMs =
@@ -175,16 +235,6 @@ export async function GET(req: NextRequest) {
       .sort((a, b) => b.count - a.count)
       .slice(0, 6);
 
-    const wfs = (workflowsRes.data || []) as any[];
-    const leadRows = (leadsRes.data || []) as any[];
-    const deals = (dealsRes.data || []) as any[];
-    const orderRows = (ordersRes.data || []) as any[];
-    const jobs = (jobsRes.data || []) as any[];
-
-    const openDeals = deals.filter((d) => d.status === 'open');
-    const wonDeals = deals.filter((d) => d.status === 'won');
-    const paidOrders = orderRows.filter((o) => o.payment_status === 'paid');
-
     const recentLogs = [
       ...((execLogsRes.data || []) as any[]).map((row) => ({
         id: `exec-${row.id}`,
@@ -226,24 +276,8 @@ export async function GET(req: NextRequest) {
         dailyRuns: Array.from(dailyMap.entries()).map(([date, count]) => ({ date, count })),
         recentTraces: traces.slice(0, 10),
       },
-      operations: {
-        workflowsTotal: wfs.length,
-        workflowsActive: wfs.filter((w) => w.is_active).length,
-        totalWorkflowRuns: wfs.reduce((sum, w) => sum + (Number(w.executions_count) || 0), 0),
-        openTasks: (tasksRes.data || []).length,
-        jobsPending: jobs.filter((j) => j.status === 'pending').length,
-        jobsCompleted: jobs.filter((j) => j.status === 'completed').length,
-        jobsFailed: jobs.filter((j) => j.status === 'failed').length,
-        activeSequenceEnrollments: enrollRes.count ?? 0,
-      },
-      revenueAndCrm: {
-        totalLeads: leadRows.length,
-        qualifiedLeads: leadRows.filter((l) => l.status === 'qualified' || l.status === 'converted').length,
-        pipelineValueEur: Math.round(openDeals.reduce((s, d) => s + (Number(d.value) || 0), 0)),
-        wonRevenueEur: Math.round(wonDeals.reduce((s, d) => s + (Number(d.value) || 0), 0)),
-        ordersRevenueEur: Math.round(paidOrders.reduce((s, o) => s + (Number(o.total_amount) || 0), 0)),
-        upcomingBookings: apptsRes.count ?? 0,
-      },
+      operations: operationsAgg,
+      revenueAndCrm: revenueAgg,
       recentLogs,
     });
   } catch (err) {
