@@ -417,32 +417,35 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // 7. Save to database (connected_channels + connected_accounts) using verified tenant identity
+    // 7. Save to database (connected_accounts; legacy connected_channels strictly for internal platform support)
     if (igAccountId) {
-      const igTokenMasked = maskSecretToken(igPageToken);
-      await supabaseAdmin.from('connected_channels').upsert(
-        {
-          user_id: userId,
-          channel_key: 'Instagram',
-          is_connected: true,
-          credentials: {
-            ...(igTokenMasked ? { token_masked: igTokenMasked } : {}),
-            has_access_token: true,
-            encrypted_vault: true,
-            ig_account_id: igAccountId,
-            page_id: igPageId,
-            page_name: igPageName,
-            username: igUsername,
-            updated_at: new Date().toISOString(),
-          },
-          last_synced: new Date().toISOString(),
-        },
-        { onConflict: 'user_id, channel_key' }
-      );
-
       const resolvedOrgId =
         verifiedState.organizationId ||
         (isValidUuid(userId) ? (await resolveValidOrganizationId(userId)) || userId : userId);
+
+      const igTokenMasked = maskSecretToken(igPageToken);
+      if (resolvedOrgId === INTERNAL_PLATFORM_ORG_ID) {
+        await supabaseAdmin.from('connected_channels').upsert(
+          {
+            user_id: userId,
+            organization_id: resolvedOrgId,
+            channel_key: 'Instagram',
+            is_connected: true,
+            credentials: {
+              ...(igTokenMasked ? { token_masked: igTokenMasked } : {}),
+              has_access_token: true,
+              encrypted_vault: true,
+              ig_account_id: igAccountId,
+              page_id: igPageId,
+              page_name: igPageName,
+              username: igUsername,
+              updated_at: new Date().toISOString(),
+            },
+            last_synced: new Date().toISOString(),
+          },
+          { onConflict: 'user_id, channel_key' }
+        );
+      }
 
       try {
         const encrypted = CredentialEncryption.encrypt({
@@ -534,25 +537,28 @@ export async function GET(request: NextRequest) {
         console.warn('[MetaCallback] WhatsApp connected_accounts sync warning:', waAccErr);
       }
 
-      await supabaseAdmin.from('connected_channels').upsert(
-        {
-          user_id: userId,
-          channel_key: 'WhatsApp',
-          is_connected: true,
-          credentials: {
-            phone_number_id: waPhoneNumberId,
-            ...(waWabaId ? { waba_id: waWabaId } : {}),
-            ...(waDisplayPhone ? { display_phone_number: waDisplayPhone } : {}),
-            ...(tokenMasked ? { token_masked: tokenMasked } : {}),
-            has_access_token: true,
-            connection_type: 'meta_cloud_api',
-            mode: 'production',
-            autonomous_ai_enabled: false,
+      if (resolvedOrgId === INTERNAL_PLATFORM_ORG_ID) {
+        await supabaseAdmin.from('connected_channels').upsert(
+          {
+            user_id: userId,
+            organization_id: resolvedOrgId,
+            channel_key: 'WhatsApp',
+            is_connected: true,
+            credentials: {
+              phone_number_id: waPhoneNumberId,
+              ...(waWabaId ? { waba_id: waWabaId } : {}),
+              ...(waDisplayPhone ? { display_phone_number: waDisplayPhone } : {}),
+              ...(tokenMasked ? { token_masked: tokenMasked } : {}),
+              has_access_token: true,
+              connection_type: 'meta_cloud_api',
+              mode: 'production',
+              autonomous_ai_enabled: false,
+            },
+            last_synced: new Date().toISOString(),
           },
-          last_synced: new Date().toISOString(),
-        },
-        { onConflict: 'user_id, channel_key' }
-      );
+          { onConflict: 'user_id, channel_key' }
+        );
+      }
     }
 
     if (candidateMessengerPages.length > 0 && requestedChannel !== 'instagram' && requestedChannel !== 'whatsapp') {

@@ -115,10 +115,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Failed to persist Messenger account credentials' }, { status: 500 });
     }
 
-    if (isValidUuid(userId)) {
+    // Mirror legacy user-keyed connected_channels strictly for internal platform support.
+    if (isValidUuid(userId) && organizationId === INTERNAL_PLATFORM_ORG_ID) {
       const { error: channelErr } = await supabaseAdmin.from('connected_channels').upsert(
         {
           user_id: userId,
+          organization_id: organizationId,
           channel_key: 'Messenger',
           is_connected: true,
           credentials: {

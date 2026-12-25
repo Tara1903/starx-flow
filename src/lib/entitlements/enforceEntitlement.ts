@@ -221,14 +221,13 @@ export async function loadOrganizationEntitlements(
   organizationId: string,
   options?: { requireConfirmedRead?: boolean },
 ): Promise<EffectiveEntitlements> {
-  if (!isSupabaseAdminConfigured || !isValidUuid(organizationId)) {
-    if (options?.requireConfirmedRead) throw new Error('Workspace entitlement could not be verified.');
-    return resolveEffectiveEntitlements({ organizationId, planId: 'trial', status: 'trialing' });
-  }
-
   // MEDIUM-6 fix: Fail closed in production by default unless caller explicitly opts out (false)
   const effectiveRequireConfirmed =
     options?.requireConfirmedRead ?? (isSupabaseAdminConfigured && process.env.NODE_ENV === 'production');
+  if (!isSupabaseAdminConfigured || !isValidUuid(organizationId)) {
+    if (effectiveRequireConfirmed) throw new Error('Workspace entitlement could not be verified.');
+    return resolveEffectiveEntitlements({ organizationId, planId: 'trial', status: 'trialing' });
+  }
   const effectiveOpts = { ...options, requireConfirmedRead: effectiveRequireConfirmed };
 
   // Fast single-round-trip RPC (collapses 2 sequential hops / 6 PostgREST queries into 1!)

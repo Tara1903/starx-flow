@@ -6,6 +6,7 @@ import { CredentialEncryption } from '@/lib/security/encryption';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
+import { INTERNAL_PLATFORM_ORG_ID } from '@/lib/meta/metaEnvGuard';
 import {
   getWhatsAppGraphVersion,
   maskSecretToken,
@@ -172,12 +173,13 @@ export async function POST(req: NextRequest) {
           .eq('provider', providerKey);
         if (accErr) throw accErr;
 
-        if (isValidUuid(userId)) {
+        if (isValidUuid(userId) && orgId === INTERNAL_PLATFORM_ORG_ID) {
           const { error: chErr } = await supabaseAdmin
             .from('connected_channels')
             .upsert(
               {
                 user_id: userId,
+                organization_id: orgId,
                 channel_key: channelKey,
                 is_connected: false,
                 credentials: {},
@@ -196,7 +198,6 @@ export async function POST(req: NextRequest) {
           credentials.settings_only === true || strCreds.settings_only === 'true';
         const autonomousAiEnabled =
           credentials.autonomous_ai_enabled === true || strCreds.autonomous_ai_enabled === 'true';
-        const requestedMode = strCreds.mode === 'production' ? 'production' : 'test';
 
         const { data: existingAcc } = await supabaseAdmin
           .from('connected_accounts')
@@ -231,10 +232,11 @@ export async function POST(req: NextRequest) {
             .eq('organization_id', orgId);
           if (waToggleErr) throw waToggleErr;
 
-          if (isValidUuid(userId)) {
+          if (isValidUuid(userId) && orgId === INTERNAL_PLATFORM_ORG_ID) {
             const { error: waChToggleErr } = await supabaseAdmin.from('connected_channels').upsert(
               {
                 user_id: userId,
+                organization_id: orgId,
                 channel_key: 'WhatsApp',
                 is_connected: true,
                 credentials: {
@@ -358,11 +360,12 @@ export async function POST(req: NextRequest) {
         );
         if (waAccErr) throw waAccErr;
 
-        // Store ONLY masked, non-secret display metadata in client-readable connected_channels
-        if (isValidUuid(userId)) {
+        // Mirror masked display metadata to legacy connected_channels strictly for internal platform support.
+        if (isValidUuid(userId) && orgId === INTERNAL_PLATFORM_ORG_ID) {
           const { error: waChErr } = await supabaseAdmin.from('connected_channels').upsert(
             {
               user_id: userId,
+              organization_id: orgId,
               channel_key: 'WhatsApp',
               is_connected: true,
               credentials: {
@@ -417,10 +420,11 @@ export async function POST(req: NextRequest) {
       );
       if (accUpsertErr) throw accUpsertErr;
 
-      if (isValidUuid(userId)) {
+      if (isValidUuid(userId) && orgId === INTERNAL_PLATFORM_ORG_ID) {
         const { error: chUpsertErr } = await supabaseAdmin.from('connected_channels').upsert(
           {
             user_id: userId,
+            organization_id: orgId,
             channel_key: channelKey,
             is_connected: true,
             credentials: {

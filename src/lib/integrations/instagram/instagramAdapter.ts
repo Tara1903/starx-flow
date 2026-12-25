@@ -469,6 +469,7 @@ export class InstagramAdapter {
         let resolvedUserId: string | undefined;
 
         if (!resolvedOrgId && candidateAccountIds.length > 0) {
+          let ambiguous = false;
           if (isSupabaseAdminConfigured) {
             try {
               const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
@@ -482,27 +483,34 @@ export class InstagramAdapter {
                   ...numericIds.map((id) => `metadata->>page_id.eq.${id}`),
                   ...numericIds.map((id) => `metadata->>ig_account_id.eq.${id}`),
                 ].join(',');
-                const { data: directRows } = await client
-                  .from('connected_accounts')
-                  .select('organization_id, user_id, account_identifier, metadata')
-                  .eq('provider', 'instagram')
-                  .eq('status', 'connected')
-                  .or(orFilter)
-                  .limit(10);
-                accounts = directRows || [];
-                if (accounts.length === 0) {
-                  const secondaryResults = await Promise.all(
-                    numericIds.map((cid) =>
-                      client
-                        .from('connected_accounts')
-                        .select('organization_id, user_id, account_identifier, metadata')
-                        .eq('provider', 'instagram')
-                        .eq('status', 'connected')
-                        .contains('metadata', { secondaryAccountIds: [cid] })
-                        .limit(5)
-                    )
-                  );
-                  accounts = secondaryResults.flatMap((res) => res.data || []);
+                const [directRes, ...secondaryResults] = await Promise.all([
+                  client
+                    .from('connected_accounts')
+                    .select('organization_id, user_id, account_identifier, metadata')
+                    .eq('provider', 'instagram')
+                    .eq('status', 'connected')
+                    .or(orFilter)
+                    .limit(10),
+                  ...numericIds.map((cid) =>
+                    client
+                      .from('connected_accounts')
+                      .select('organization_id, user_id, account_identifier, metadata')
+                      .eq('provider', 'instagram')
+                      .eq('status', 'connected')
+                      .contains('metadata', { secondaryAccountIds: [cid] })
+                      .limit(5)
+                  ),
+                ]);
+                const seen = new Set<string>();
+                for (const acc of [
+                  ...(directRes.data || []),
+                  ...secondaryResults.flatMap((res) => res.data || []),
+                ]) {
+                  const key = `${acc.organization_id || ''}:${acc.account_identifier || ''}`;
+                  if (!seen.has(key)) {
+                    seen.add(key);
+                    accounts.push(acc);
+                  }
                 }
               }
 
@@ -528,6 +536,7 @@ export class InstagramAdapter {
                 resolvedOrgId = distinctAccountOrgs[0];
                 resolvedUserId = matchedAccounts[0].user_id || undefined;
               } else if (distinctAccountOrgs.length > 1) {
+                ambiguous = true;
                 console.warn(
                   `[InstagramAdapter] Ambiguous account mapping: ${distinctAccountOrgs.length} organizations linked to ${candidateAccountIds.join(',')}. Routing rejected.`
                 );
@@ -539,13 +548,18 @@ export class InstagramAdapter {
             }
           }
 
-          if (!resolvedOrgId) {
+          if (!resolvedOrgId && !ambiguous) {
+            const memOrgs = new Set<string>();
             for (const cid of candidateAccountIds) {
               const memAcc = InstagramAdapter.inMemoryConnectedAccounts.get(cid);
-              if (memAcc) {
-                resolvedOrgId = memAcc.organizationId;
-                break;
-              }
+              if (memAcc?.organizationId) memOrgs.add(memAcc.organizationId);
+            }
+            if (memOrgs.size === 1) {
+              resolvedOrgId = Array.from(memOrgs)[0];
+            } else if (memOrgs.size > 1) {
+              console.warn(
+                `[InstagramAdapter] Ambiguous in-memory account mapping: ${memOrgs.size} organizations linked to ${candidateAccountIds.join(',')}. Routing rejected.`
+              );
             }
           }
         }

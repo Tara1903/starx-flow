@@ -141,10 +141,12 @@ export async function saveWhatsappWabaConnection(params: {
       throw new Error('Failed to store encrypted WhatsApp Business credentials');
     }
 
-    await supabaseAdmin.from('connected_channels').upsert(
-      {
-        user_id: userId,
-        channel_key: 'WhatsApp',
+    if (organizationId === INTERNAL_PLATFORM_ORG_ID) {
+      await supabaseAdmin.from('connected_channels').upsert(
+        {
+          user_id: userId,
+          organization_id: organizationId,
+          channel_key: 'WhatsApp',
         is_connected: true,
         credentials: {
           phone_number_id: choice.phoneNumberId,
@@ -162,6 +164,7 @@ export async function saveWhatsappWabaConnection(params: {
       },
       { onConflict: 'user_id, channel_key' }
     );
+    }
   }
 
   await recordMetaCredentialAudit({

@@ -26,7 +26,7 @@
     },
     "acknowledgedPlanLimitations": [
       "Supabase server-side HIBP leaked-password protection requires paid Pro+ plan (declined by owner); compensating password complexity, passkey, 8-char OTP, and weak-password checks active in src/lib/auth/passwordStrength.ts (not equivalent to HIBP)",
-      "Meta App Review remains externally pending for general public WhatsApp/Instagram/Messenger onboarding",
+      "Meta App Review cleared and publicly published on 2026-12-25 (production onboarding, Advanced Access verification, webhook subscriptions, and end-to-end messaging remain unverified)",
       "GitHub Actions automated push-to-deploy awaits owner adding VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID repository secrets"
     ],
     "completedConsolidatedActions": [

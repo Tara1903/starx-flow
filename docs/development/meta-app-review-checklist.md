@@ -1,6 +1,6 @@
 # Meta Tech Provider & App Review Readiness Checklist (StarX Flow)
 
-> **Status Truthfulness Note**: Application code, security controls, Privacy Policy disclosures, Terms of Service disclosures, Data Deletion Callback, and Meta Embedded Signup handlers are **implemented** in this repository. However, **Meta Business Verification**, **Tech Provider onboarding**, **Embedded Signup Configuration ID (`NEXT_PUBLIC_META_CONFIG_ID`)**, and **Advanced Access for Meta App Review permissions (`whatsapp_business_management`, `whatsapp_business_messaging`, `instagram_manage_messages`) are NOT yet approved** and require owner submission in the Meta App Dashboard.
+> **Status Truthfulness Note (Updated December 25, 2026):** As of **December 25, 2026**, StarX Flow has **cleared Meta App Review and has been publicly published**. Meta App Review is no longer a pending dependency for the approved permissions. However, **production customer onboarding, Advanced Access verification, live webhook subscriptions, and end-to-end messaging remain unverified** in production. Do not regenerate production tokens or modify live Meta configurations without explicit owner authorization.
 
 ---
 

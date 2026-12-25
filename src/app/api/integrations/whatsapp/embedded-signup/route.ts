@@ -12,6 +12,7 @@ import {
   WhatsAppCloudProvider,
 } from '@/lib/integrations/whatsapp/whatsappCloudProvider';
 import { isAllowedMetaOrigin } from '@/lib/integrations/whatsapp/embeddedSignupHelpers';
+import { INTERNAL_PLATFORM_ORG_ID } from '@/lib/meta/metaEnvGuard';
 import { base64UrlDecode, base64UrlEncode } from '@/lib/meta/signedRequest';
 
 const CSRF_COOKIE_NAME = 'wa_es_csrf';
@@ -486,10 +487,11 @@ export async function POST(req: NextRequest) {
         return apiErrorResponse(500, 'WHATSAPP_PERSIST_FAILED', 'Failed to persist encrypted WhatsApp credentials.');
       }
 
-      if (isValidUuid(userId)) {
+      if (isValidUuid(userId) && organizationId === INTERNAL_PLATFORM_ORG_ID) {
         await supabaseAdmin.from('connected_channels').upsert(
           {
             user_id: userId,
+            organization_id: organizationId,
             channel_key: 'WhatsApp',
             is_connected: true,
             credentials: {
