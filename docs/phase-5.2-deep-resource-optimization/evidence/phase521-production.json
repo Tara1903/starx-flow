@@ -1,0 +1,404 @@
+{
+  "first": {
+    "active": [
+      {
+        "n": 1,
+        "type": "client backend"
+      },
+      {
+        "n": 1,
+        "type": "pg_cron launcher"
+      },
+      {
+        "n": 1,
+        "type": "pg_net 0.20.0 worker"
+      },
+      {
+        "n": 1,
+        "type": "walwriter"
+      },
+      {
+        "n": 1,
+        "type": "autovacuum launcher"
+      },
+      {
+        "n": 1,
+        "type": "logical replication launcher"
+      },
+      {
+        "n": 1,
+        "type": "background writer"
+      },
+      {
+        "n": 1,
+        "type": "archiver"
+      },
+      {
+        "n": 1,
+        "type": "checkpointer"
+      }
+    ],
+    "blks_hit": 363967084,
+    "blks_read": 3700,
+    "database_bytes": 157101203,
+    "dealloc": 4,
+    "io": [
+      {
+        "bytes_per_op": 8192,
+        "extends": 2864,
+        "reads": 3391,
+        "type": "client backend",
+        "writes": 2
+      },
+      {
+        "bytes_per_op": 8192,
+        "extends": null,
+        "reads": 1,
+        "type": "autovacuum launcher",
+        "writes": 0
+      },
+      {
+        "bytes_per_op": 8192,
+        "extends": 1513,
+        "reads": 44,
+        "type": "autovacuum worker",
+        "writes": 0
+      },
+      {
+        "bytes_per_op": 8192,
+        "extends": 0,
+        "reads": 201,
+        "type": "background worker",
+        "writes": 0
+      },
+      {
+        "bytes_per_op": 8192,
+        "extends": null,
+        "reads": null,
+        "type": "checkpointer",
+        "writes": 111566
+      }
+    ],
+    "relations": [
+      {
+        "bytes": 13492224,
+        "dead": 0,
+        "deleted": 0,
+        "inserted": 0,
+        "live": 0,
+        "name": "job_run_details",
+        "updated": 0,
+        "vacuum": null
+      },
+      {
+        "bytes": 40960,
+        "dead": 0,
+        "deleted": 0,
+        "inserted": 71995,
+        "live": 34,
+        "name": "http_request_queue",
+        "updated": 0,
+        "vacuum": "2026-12-25T03:32:36.469676+00:00"
+      },
+      {
+        "bytes": 104636416,
+        "dead": 0,
+        "deleted": 0,
+        "inserted": 0,
+        "live": 0,
+        "name": "_http_response",
+        "updated": 0,
+        "vacuum": null
+      },
+      {
+        "bytes": 1736704,
+        "dead": 76,
+        "deleted": 0,
+        "inserted": 5707,
+        "live": 5707,
+        "name": "scheduler_dispatch_receipts",
+        "updated": 9596,
+        "vacuum": "2026-12-22T22:58:13.403357+00:00"
+      }
+    ],
+    "statements_reset": "2026-11-03 13:35:17.173952+00",
+    "stats_reset": null,
+    "temp_bytes": 161046789922,
+    "temp_files": 54864,
+    "tup_deleted": 14347,
+    "tup_inserted": 122730,
+    "tup_updated": 83422,
+    "utc": "2026-12-25 11:59:55.82566+00",
+    "wal_bytes": "195508609",
+    "wal_records": 839505,
+    "wal_reset": "2026-11-03 13:35:18.479077+00",
+    "xact_commit": 6612303,
+    "xact_rollback": 191409
+  },
+  "last": {
+    "active": [
+      {
+        "n": 1,
+        "type": "client backend"
+      },
+      {
+        "n": 1,
+        "type": "pg_cron launcher"
+      },
+      {
+        "n": 1,
+        "type": "pg_net 0.20.0 worker"
+      },
+      {
+        "n": 1,
+        "type": "walwriter"
+      },
+      {
+        "n": 1,
+        "type": "autovacuum launcher"
+      },
+      {
+        "n": 1,
+        "type": "logical replication launcher"
+      },
+      {
+        "n": 1,
+        "type": "background writer"
+      },
+      {
+        "n": 1,
+        "type": "archiver"
+      },
+      {
+        "n": 1,
+        "type": "checkpointer"
+      }
+    ],
+    "blks_hit": 364028543,
+    "blks_read": 3700,
+    "database_bytes": 157101203,
+    "dealloc": 4,
+    "io": [
+      {
+        "bytes_per_op": 8192,
+        "extends": 2864,
+        "reads": 3391,
+        "type": "client backend",
+        "writes": 2
+      },
+      {
+        "bytes_per_op": 8192,
+        "extends": null,
+        "reads": 1,
+        "type": "autovacuum launcher",
+        "writes": 0
+      },
+      {
+        "bytes_per_op": 8192,
+        "extends": 1513,
+        "reads": 44,
+        "type": "autovacuum worker",
+        "writes": 0
+      },
+      {
+        "bytes_per_op": 8192,
+        "extends": 0,
+        "reads": 201,
+        "type": "background worker",
+        "writes": 0
+      },
+      {
+        "bytes_per_op": 8192,
+        "extends": null,
+        "reads": null,
+        "type": "checkpointer",
+        "writes": 111599
+      }
+    ],
+    "relations": [
+      {
+        "bytes": 13492224,
+        "dead": 0,
+        "deleted": 0,
+        "inserted": 0,
+        "live": 0,
+        "name": "job_run_details",
+        "updated": 0,
+        "vacuum": null
+      },
+      {
+        "bytes": 40960,
+        "dead": 0,
+        "deleted": 0,
+        "inserted": 71997,
+        "live": 36,
+        "name": "http_request_queue",
+        "updated": 0,
+        "vacuum": "2026-12-25T03:32:36.469676+00:00"
+      },
+      {
+        "bytes": 104636416,
+        "dead": 0,
+        "deleted": 0,
+        "inserted": 0,
+        "live": 0,
+        "name": "_http_response",
+        "updated": 0,
+        "vacuum": null
+      },
+      {
+        "bytes": 1736704,
+        "dead": 78,
+        "deleted": 0,
+        "inserted": 5709,
+        "live": 5709,
+        "name": "scheduler_dispatch_receipts",
+        "updated": 9600,
+        "vacuum": "2026-12-22T22:58:13.403357+00:00"
+      }
+    ],
+    "statements_reset": "2026-11-03 13:35:17.173952+00",
+    "stats_reset": null,
+    "temp_bytes": 161081600981,
+    "temp_files": 54876,
+    "tup_deleted": 14351,
+    "tup_inserted": 122734,
+    "tup_updated": 83432,
+    "utc": "2026-12-25 12:05:39.684821+00",
+    "wal_bytes": "195585170",
+    "wal_records": 839623,
+    "wal_reset": "2026-11-03 13:35:18.479077+00",
+    "xact_commit": 6612831,
+    "xact_rollback": 191409
+  },
+  "retention": {
+    "block_bytes": "8192",
+    "cron_bytes": 9301824,
+    "cron_eligible": 64596,
+    "cron_failed_eligible": 0,
+    "cron_history": [
+      {
+        "n": 1825,
+        "status": "succeeded"
+      }
+    ],
+    "cron_success_eligible": 64596,
+    "dispatches": [
+      {
+        "historical": 0,
+        "outcome": "dispatched",
+        "source": "supabase-pg-cron",
+        "total": 909
+      },
+      {
+        "historical": 0,
+        "outcome": "completed",
+        "source": "github-actions-cron",
+        "total": 18
+      },
+      {
+        "historical": 124,
+        "outcome": "completed",
+        "source": "supabase-pg-cron",
+        "total": 4779
+      },
+      {
+        "historical": 0,
+        "outcome": "failed",
+        "source": "supabase-pg-cron",
+        "total": 1
+      }
+    ],
+    "log_temp": "-1",
+    "receipts": [
+      {
+        "bytes": null,
+        "older": 0,
+        "outcome": "failed",
+        "total": 1
+      },
+      {
+        "bytes": null,
+        "older": 0,
+        "outcome": "completed",
+        "total": 4797
+      },
+      {
+        "bytes": null,
+        "older": 0,
+        "outcome": "dispatched",
+        "total": 909
+      }
+    ],
+    "server": "17.6",
+    "timing": "off",
+    "tracking": "top",
+    "utc": "2026-12-25 12:00:54.499778+00",
+    "utility": "on",
+    "versions": [
+      {
+        "available": "1.6.4",
+        "installed": "1.6.4",
+        "name": "pg_cron"
+      },
+      {
+        "available": "1.11",
+        "installed": "1.11",
+        "name": "pg_stat_statements"
+      },
+      {
+        "available": "0.20.0",
+        "installed": "0.20.0",
+        "name": "pg_net"
+      }
+    ],
+    "work_mem": "2184kB"
+  },
+  "correlation": {
+    "active_client": 1,
+    "backends": [
+      {
+        "backend_type": "client backend",
+        "count": 15
+      },
+      {
+        "backend_type": "pg_cron launcher",
+        "count": 1
+      },
+      {
+        "backend_type": "pg_net 0.20.0 worker",
+        "count": 1
+      },
+      {
+        "backend_type": "walwriter",
+        "count": 1
+      },
+      {
+        "backend_type": "autovacuum launcher",
+        "count": 1
+      },
+      {
+        "backend_type": "logical replication launcher",
+        "count": 1
+      },
+      {
+        "backend_type": "background writer",
+        "count": 1
+      },
+      {
+        "backend_type": "archiver",
+        "count": 1
+      },
+      {
+        "backend_type": "checkpointer",
+        "count": 1
+      }
+    ],
+    "completed": 69,
+    "cron_ticks": 1017,
+    "dupes": 0,
+    "linked": 124,
+    "succeeded": 1017,
+    "utc": "2026-12-25 12:01:43.339773+00"
+  }
+}

@@ -255,5 +255,22 @@
   "localScores": {
     "implementation": 7.25,
     "runtime": 6.25
+  },
+  "phase521": {
+    "base": "fbab9127295a6d601f1e105447a2a9e2d3716ca8",
+    "candidate": "1305691fe38b5afb5e43a569e823ba7af3a514d9",
+    "runtime": "627837cc722eb4e9c971a8ab2a3211bacb29e126",
+    "incident": "UNATTRIBUTED",
+    "status": "HOLD",
+    "production": "READ_ONLY",
+    "approval": "M18 not granted",
+    "evidence": [
+      "phase521-accounting.json",
+      "phase521-production.json",
+      "phase521-scheduler.json",
+      "phase521-embedding.json"
+    ],
+    "verification": "TCP 120 migrations and embedding fixture passed, full workflow in progress",
+    "next": "Complete workflow, record review and update scores"
   }
 }

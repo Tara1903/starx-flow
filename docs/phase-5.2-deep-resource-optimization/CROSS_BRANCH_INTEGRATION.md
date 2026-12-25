@@ -1,3 +1,9 @@
 # Phase 6
 
 Observed e82f9e6 includes 463798e, 813eb86 and b543979. The separate worktree has active edits in authStore, dashboard pages, workspace intelligence, setup, Autopilot and organization helpers. Phase 6 adds workspace context, dashboard BFFs and changes notifications, entitlements, SXIE overview and subscription lifecycle. Keep Phase 5.2 isolated. Review the final Phase 6 diff before any authorized integration. Replay tenant switching, revocation, entitlement and reconnect tests against the combined candidate and repeat idle measurements. Prefer the Phase 6 lifecycle owner for shared paths.
+
+## Phase 5.2.1 — f217fc0
+
+No direct file overlap with the RAG change or its test. The Phase 6 worktree also has active edits in src/store/authStore.ts, src/store/dashboardStore.ts, src/lib/supabase.ts, src/lib/crm/organizationHelper.ts, src/app/dashboard/connect/page.tsx, src/components/dashboard/DashboardShell.tsx, DashboardTopBar.tsx, NotificationBell.tsx, SmartSetupChecklist.tsx and tests/phase6-m262/realtime-verification.ts. Recheck these paths at the authorized integration checkpoint.
+
+First establish workspace selection through src/app/api/team/workspaces/route.ts and src/components/workspace/WorkspaceContextProvider.tsx with resetTenantStores.ts. Next validate generation cancellation and auth changes in both stores. Then exercise scoped subscriptions, reconnect backoff and teardown, including suppression of redundant workspace lookups. Verify useEntitlements.ts, notifications, dashboard overview and SXIE overview routes against selected membership. Finally run mixed-failure ingestion and retrieval with the combined workspace boundaries. Phase 6 owns UI lifecycle fixes. Avoid adding a second cache, polling timer or channel owner. Replay revocation, forged scope, late response, cross-account switch, hidden-tab, stale-channel and reconnect tests before production review.

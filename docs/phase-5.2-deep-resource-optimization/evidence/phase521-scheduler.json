@@ -1,0 +1,465 @@
+{
+  "samples": [
+    {
+      "age": 1,
+      "wal": 588,
+      "hits": 375,
+      "records": 9,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 18,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 18,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 18,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 18,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 18,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 10,
+      "wal": 169,
+      "hits": 8,
+      "records": 1,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 10,
+      "wal": 169,
+      "hits": 8,
+      "records": 1,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 10,
+      "wal": 168,
+      "hits": 8,
+      "records": 1,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 10,
+      "wal": 169,
+      "hits": 8,
+      "records": 1,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 164,
+      "hits": 6,
+      "records": 1,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 10,
+      "wal": 168,
+      "hits": 8,
+      "records": 1,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 1,
+      "wal": 0,
+      "hits": 6,
+      "records": 0,
+      "temp": 0
+    },
+    {
+      "age": 10,
+      "wal": 169,
+      "hits": 8,
+      "records": 1,
+      "temp": 0
+    }
+  ],
+  "nested": [
+    {
+      "statements": "10",
+      "calls": "600"
+    }
+  ],
+  "spy": [
+    {
+      "count": "0"
+    }
+  ],
+  "receipts": [
+    {
+      "count": "0"
+    }
+  ],
+  "retention": [
+    {
+      "wal": 142739,
+      "hits": 2382,
+      "records": 1001,
+      "temp": 0
+    },
+    {
+      "wal": 129989,
+      "hits": 2225,
+      "records": 1010,
+      "temp": 0
+    },
+    {
+      "wal": 137956,
+      "hits": 2228,
+      "records": 1009,
+      "temp": 0
+    }
+  ],
+  "remaining": [
+    {
+      "count": "61596"
+    }
+  ]
+}

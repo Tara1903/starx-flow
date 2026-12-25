@@ -21,3 +21,12 @@ Normalized temporary rate 6.5199 GiB/day. WAL 2.43 MiB/day. Database reset times
 Receipts added 248 updates and 32,768 bytes. Autopilot added 228 updates, Meta catalogs 20 and workspace insights 3 inserts plus 9 updates. Developer keys showed zero writes. Cron history grew 335,872 bytes and pg_net responses 172,032 bytes. Both report zero relation writes despite growth. The supplied 1,825 successful ticks yield 124/1,825 dispatches or 93.21% below a one-post-per-tick model. The cron count was supplied separately and the queue records attempts, with HTTP outcomes unobserved.
 
 The 18:52:26–19:02:50 window lasted 623.969770 s. It added 62,689,020 bytes, 22 files, 685 commits, one rollback, one queue insert, one receipt and 36,832 WAL bytes. The first 56.423286 s had 10,569,283 bytes and four files with no dispatch. Dealloc stayed at four. The inventory ran inside this shorter interval. These observations cannot isolate quiet customer traffic.
+
+## Phase 5.2.1 observations
+
+| UTC interval | Seconds | Temp bytes | Files | GiB/day | WAL bytes | Commits | Rollbacks |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Dec 24 19:02:50.858887 to Dec 25 11:59:55.825660 | 61,024.966773 | 5,041,659,860 | 1,740 | 6.648 | 1,755,494 | 54,960 | 0 |
+| Dec 25 11:59:55.825660 to 12:05:39.684821 | 343.859161 | 34,811,059 | 12 | 8.146 | 76,561 | 528 | 0 |
+
+The first interval contained 1,017 successful cron records, 69 completed receipts and 69 queue inserts. The shorter interval contained two queue and receipt inserts, four receipt updates and diagnostic traffic. The database reset field stayed null, statement deallocations stayed at four and WAL epoch was stable. No fresh statement inventory was run. The earlier 538-block change belongs only to the recovered 30.42-hour window. See evidence/phase521-production.json.

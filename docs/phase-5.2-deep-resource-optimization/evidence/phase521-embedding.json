@@ -1,0 +1,42 @@
+[
+  {
+    "total": 10,
+    "duplicates": 0,
+    "calls": 10,
+    "accountingRpcs": 22
+  },
+  {
+    "total": 10,
+    "duplicates": 1,
+    "calls": 9,
+    "accountingRpcs": 20
+  },
+  {
+    "total": 12,
+    "duplicates": 3,
+    "calls": 9,
+    "accountingRpcs": 20
+  },
+  {
+    "total": 12,
+    "duplicates": 6,
+    "calls": 6,
+    "accountingRpcs": 14
+  },
+  {
+    "total": 10,
+    "duplicates": 9,
+    "calls": 1,
+    "accountingRpcs": 4
+  },
+  {
+    "total": 12,
+    "duplicates": 11,
+    "calls": 1,
+    "accountingRpcs": 4
+  },
+  {
+    "timeoutMs": 2505.9629999999997,
+    "attempts": 1
+  }
+]

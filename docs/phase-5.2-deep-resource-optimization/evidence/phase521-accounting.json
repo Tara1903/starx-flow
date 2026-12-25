@@ -1,0 +1,312 @@
+{
+  "version": "17.12",
+  "results": [
+    {
+      "name": "direct external sort",
+      "status": "ok",
+      "bytes": 7946240,
+      "files": 1,
+      "blocks": 974
+    },
+    {
+      "name": "nested RPC top",
+      "status": "ok",
+      "bytes": 7946240,
+      "files": 1,
+      "blocks": 974
+    },
+    {
+      "name": "nested RPC all",
+      "status": "ok",
+      "bytes": 7946240,
+      "files": 1,
+      "blocks": 1948
+    },
+    {
+      "name": "utility DO",
+      "status": "ok",
+      "bytes": 7946240,
+      "files": 1,
+      "blocks": 974
+    },
+    {
+      "name": "utility tracking off",
+      "status": "ok",
+      "bytes": 7946240,
+      "files": 1,
+      "blocks": 0
+    },
+    {
+      "name": "tracking disabled",
+      "status": "ok",
+      "bytes": 7946240,
+      "files": 1,
+      "blocks": 0
+    },
+    {
+      "name": "failed after sort",
+      "status": "22012",
+      "bytes": 7946240,
+      "files": 1,
+      "blocks": 0
+    },
+    {
+      "name": "cancelled after sort",
+      "status": "57014",
+      "bytes": 0,
+      "files": 0,
+      "blocks": 0
+    },
+    {
+      "name": "cursor hold materialization",
+      "status": "ok",
+      "bytes": 8080000,
+      "files": 1,
+      "blocks": 1
+    },
+    {
+      "name": "scroll cursor",
+      "status": "ok",
+      "bytes": 0,
+      "files": 0,
+      "blocks": 0
+    },
+    {
+      "name": "materialized CTE",
+      "status": "ok",
+      "bytes": 7920000,
+      "files": 1,
+      "blocks": 966
+    },
+    {
+      "name": "utility index build",
+      "status": "ok",
+      "bytes": 8200192,
+      "files": 1,
+      "blocks": 2008
+    },
+    {
+      "name": "utility vacuum",
+      "status": "ok",
+      "bytes": 0,
+      "files": 0,
+      "blocks": 0
+    },
+    {
+      "name": "parallel sort",
+      "status": "ok",
+      "bytes": 7569408,
+      "files": 2,
+      "blocks": 928
+    },
+    {
+      "name": "schema introspection",
+      "status": "ok",
+      "bytes": 0,
+      "files": 0,
+      "blocks": 0
+    },
+    {
+      "name": "cursor hold ordered",
+      "status": "ok",
+      "bytes": 16198272,
+      "files": 2,
+      "blocks": 1
+    },
+    {
+      "name": "cursor partial fetch",
+      "status": "ok",
+      "bytes": 8118272,
+      "files": 1,
+      "blocks": 1984
+    },
+    {
+      "name": "routine sample",
+      "status": "ok",
+      "bytes": 0,
+      "files": 0,
+      "blocks": 0
+    },
+    {
+      "name": "cancelled after materialization",
+      "status": "57014",
+      "bytes": 7913472,
+      "files": 1,
+      "blocks": 0
+    },
+    {
+      "name": "untracked background-like SPI",
+      "status": "ok",
+      "bytes": 7946240,
+      "files": 1,
+      "blocks": 0
+    },
+    {
+      "name": "PLpgSQL scheduler-like invoked routine",
+      "status": "ok",
+      "bytes": 7946240,
+      "files": 1,
+      "blocks": 974
+    },
+    {
+      "name": "PostgREST-like catalog projection",
+      "status": "ok",
+      "bytes": 0,
+      "files": 0,
+      "blocks": 0
+    },
+    {
+      "name": "utility EXPLAIN ANALYZE",
+      "status": "ok",
+      "bytes": 7946240,
+      "files": 1,
+      "blocks": 974
+    }
+  ],
+  "parallelPlan": {
+    "Plan": {
+      "Node Type": "Aggregate",
+      "Strategy": "Plain",
+      "Partial Mode": "Simple",
+      "Parallel Aware": false,
+      "Async Capable": false,
+      "Startup Cost": 4763.28,
+      "Total Cost": 4763.29,
+      "Plan Rows": 1,
+      "Plan Width": 8,
+      "Actual Startup Time": 138.937,
+      "Actual Total Time": 152.195,
+      "Actual Rows": 1,
+      "Actual Loops": 1,
+      "Shared Hit Blocks": 1210,
+      "Shared Read Blocks": 0,
+      "Shared Dirtied Blocks": 0,
+      "Shared Written Blocks": 0,
+      "Local Hit Blocks": 0,
+      "Local Read Blocks": 0,
+      "Local Dirtied Blocks": 0,
+      "Local Written Blocks": 0,
+      "Temp Read Blocks": 818,
+      "Temp Written Blocks": 821,
+      "Plans": [
+        {
+          "Node Type": "Gather Merge",
+          "Parent Relationship": "Outer",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 3957.44,
+          "Total Cost": 4346.61,
+          "Plan Rows": 33334,
+          "Plan Width": 188,
+          "Actual Startup Time": 113.672,
+          "Actual Total Time": 148.586,
+          "Actual Rows": 40000,
+          "Actual Loops": 1,
+          "Workers Planned": 2,
+          "Workers Launched": 2,
+          "Shared Hit Blocks": 1210,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 818,
+          "Temp Written Blocks": 821,
+          "Plans": [
+            {
+              "Node Type": "Sort",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Startup Cost": 3957.42,
+              "Total Cost": 3999.08,
+              "Plan Rows": 16667,
+              "Plan Width": 188,
+              "Actual Startup Time": 56.374,
+              "Actual Total Time": 60.53,
+              "Actual Rows": 13333,
+              "Actual Loops": 3,
+              "Sort Key": [
+                "fixture_rows.payload",
+                "fixture_rows.i DESC"
+              ],
+              "Sort Method": "external merge",
+              "Sort Space Used": 4656,
+              "Sort Space Type": "Disk",
+              "Shared Hit Blocks": 1210,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 818,
+              "Temp Written Blocks": 821,
+              "Workers": [
+                {
+                  "Worker Number": 0,
+                  "Sort Method": "quicksort",
+                  "Sort Space Used": 1478,
+                  "Sort Space Type": "Memory"
+                },
+                {
+                  "Worker Number": 1,
+                  "Sort Method": "external merge",
+                  "Sort Space Used": 1888,
+                  "Sort Space Type": "Disk"
+                }
+              ],
+              "Plans": [
+                {
+                  "Node Type": "Seq Scan",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": true,
+                  "Async Capable": false,
+                  "Relation Name": "fixture_rows",
+                  "Alias": "fixture_rows",
+                  "Startup Cost": 0,
+                  "Total Cost": 1248.67,
+                  "Plan Rows": 16667,
+                  "Plan Width": 188,
+                  "Actual Startup Time": 0.018,
+                  "Actual Total Time": 2.523,
+                  "Actual Rows": 13333,
+                  "Actual Loops": 3,
+                  "Shared Hit Blocks": 1082,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Workers": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "Planning": {
+      "Shared Hit Blocks": 19,
+      "Shared Read Blocks": 0,
+      "Shared Dirtied Blocks": 0,
+      "Shared Written Blocks": 0,
+      "Local Hit Blocks": 0,
+      "Local Read Blocks": 0,
+      "Local Dirtied Blocks": 0,
+      "Local Written Blocks": 0,
+      "Temp Read Blocks": 0,
+      "Temp Written Blocks": 0
+    },
+    "Planning Time": 1.062,
+    "Triggers": [],
+    "Execution Time": 167.878
+  }
+}
