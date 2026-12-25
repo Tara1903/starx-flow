@@ -853,6 +853,142 @@
       "wal_reset": "2026-11-03 13:35:18.479077+00",
       "xact_commit": 6556731,
       "xact_rollback": 191408
+    },
+    {
+      "active": [
+        {
+          "n": 1,
+          "type": "client backend"
+        },
+        {
+          "n": 1,
+          "type": "pg_cron launcher"
+        },
+        {
+          "n": 1,
+          "type": "pg_net 0.20.0 worker"
+        },
+        {
+          "n": 1,
+          "type": "walwriter"
+        },
+        {
+          "n": 1,
+          "type": "autovacuum launcher"
+        },
+        {
+          "n": 1,
+          "type": "logical replication launcher"
+        },
+        {
+          "n": 1,
+          "type": "background writer"
+        },
+        {
+          "n": 1,
+          "type": "archiver"
+        },
+        {
+          "n": 1,
+          "type": "checkpointer"
+        }
+      ],
+      "blks_hit": 359961234,
+      "blks_read": 3700,
+      "database_bytes": 156757139,
+      "dealloc": 4,
+      "io": [
+        {
+          "bytes_per_op": 8192,
+          "extends": 2855,
+          "reads": 3391,
+          "type": "client backend",
+          "writes": 2
+        },
+        {
+          "bytes_per_op": 8192,
+          "extends": null,
+          "reads": 1,
+          "type": "autovacuum launcher",
+          "writes": 0
+        },
+        {
+          "bytes_per_op": 8192,
+          "extends": 1511,
+          "reads": 44,
+          "type": "autovacuum worker",
+          "writes": 0
+        },
+        {
+          "bytes_per_op": 8192,
+          "extends": 0,
+          "reads": 201,
+          "type": "background worker",
+          "writes": 0
+        },
+        {
+          "bytes_per_op": 8192,
+          "extends": null,
+          "reads": null,
+          "type": "checkpointer",
+          "writes": 110128
+        }
+      ],
+      "relations": [
+        {
+          "bytes": 13312000,
+          "dead": 0,
+          "deleted": 0,
+          "inserted": 0,
+          "live": 0,
+          "name": "job_run_details",
+          "updated": 0,
+          "vacuum": null
+        },
+        {
+          "bytes": 40960,
+          "dead": 50,
+          "deleted": 0,
+          "inserted": 71926,
+          "live": 17,
+          "name": "http_request_queue",
+          "updated": 0,
+          "vacuum": "2026-12-24T02:28:29.679425+00:00"
+        },
+        {
+          "bytes": 104538112,
+          "dead": 0,
+          "deleted": 0,
+          "inserted": 0,
+          "live": 0,
+          "name": "_http_response",
+          "updated": 0,
+          "vacuum": null
+        },
+        {
+          "bytes": 1703936,
+          "dead": 46,
+          "deleted": 0,
+          "inserted": 5638,
+          "live": 5638,
+          "name": "scheduler_dispatch_receipts",
+          "updated": 9458,
+          "vacuum": "2026-12-22T22:58:13.403357+00:00"
+        }
+      ],
+      "statements_reset": "2026-11-03 13:35:17.173952+00",
+      "stats_reset": null,
+      "temp_bytes": 156005130062,
+      "temp_files": 53124,
+      "tup_deleted": 14347,
+      "tup_inserted": 122551,
+      "tup_updated": 82811,
+      "utc": "2026-12-24 19:02:50.858887+00",
+      "wal_bytes": "193753115",
+      "wal_records": 834412,
+      "wal_reset": "2026-11-03 13:35:18.479077+00",
+      "xact_commit": 6557343,
+      "xact_rollback": 191409
     }
   ],
   "inventory": {

@@ -1,0 +1,146 @@
+{
+  "suite": [
+    "test:seo 0",
+    "test:integrity 0",
+    "test:schema 0",
+    "test:security 0",
+    "tests/test-phase51-resource-efficiency.ts 0",
+    "tests/test-workforce-v1.ts 0",
+    "tests/test-autopilot-v1.ts 0",
+    "tests/test-connect-v1.ts 0",
+    "tests/test-connect-db-pglite.mjs 1",
+    "tests/test-workforce-db-and-mcp.mjs 1",
+    "tests/test-sxie-retrieval-correctness.ts 0",
+    "tests/test-sxie-crash-recovery.ts 0",
+    "tests/test-sxie-concurrency.ts 0",
+    "tests/test-sxie-v2-e2e.ts 0",
+    "tests/test-sxie-api-contracts.ts 0",
+    "tests/test-sxie-context-scheduling.ts 1"
+  ],
+  "retest": [
+    "tests/test-connect-db-pglite.mjs 0",
+    "tests/test-workforce-db-and-mcp.mjs 0",
+    "tests/test-sxie-context-scheduling.ts 0"
+  ],
+  "remaining": [
+    "tests/test-sxie-performance-bench.ts 0",
+    "tests/test-ai-turn-provider-settlement.ts 0",
+    "tests/test-job-batch-recovery.ts 0",
+    "tests/test-job-lease-recovery.ts 0",
+    "tests/test-scheduler-due-workspace-priority.mjs 0",
+    "tests/test-billing-entitlements.ts 0",
+    "tests/test-database-security-remediation.ts 0",
+    "tests/test-workspace-analytics.ts 0",
+    "tests/test-migration-replay.mjs 0",
+    "tests/test-gdpr-export-scope.ts 0"
+  ],
+  "build": [
+    "lint 0",
+    "build 0",
+    "test:seo:build 0"
+  ],
+  "extra2": [
+    "tests/test-sxie-workflow-performance.ts 0",
+    "tests/test-phase52-embedding-reuse.ts 0"
+  ],
+  "final": [
+    "lint 0",
+    "scan:secrets 0",
+    "tests/test-phase52-embedding-reuse.ts 0"
+  ],
+  "tcp": [
+    0
+  ],
+  "workflow": [
+    {
+      "workflow": "inbound Web customer message with simulated generation",
+      "mode": "typescript",
+      "p50Ms": 30.343,
+      "p95Ms": 32.043,
+      "p99Ms": 32.25,
+      "samples": 30,
+      "simulatedProviderCalls": 32,
+      "simulatedDelayMs": 15,
+      "meanSimulatedProviderMs": 26.82375624999998,
+      "fixtureReads": 32,
+      "cpuMicrosPerTurn": 9281.25,
+      "blockedDomains": [
+        "127.0.0.1"
+      ]
+    },
+    {
+      "workflow": "inbound Web customer message with simulated generation",
+      "mode": "rust",
+      "p50Ms": 31.406,
+      "p95Ms": 32.059,
+      "p99Ms": 32.061,
+      "samples": 30,
+      "simulatedProviderCalls": 32,
+      "simulatedDelayMs": 15,
+      "meanSimulatedProviderMs": 26.163906250000053,
+      "fixtureReads": 32,
+      "cpuMicrosPerTurn": 0,
+      "blockedDomains": [
+        "127.0.0.1"
+      ]
+    },
+    {
+      "workflow": "inbound Web customer message with simulated generation",
+      "mode": "shadow",
+      "p50Ms": 30.493,
+      "p95Ms": 32.125,
+      "p99Ms": 32.626,
+      "samples": 30,
+      "simulatedProviderCalls": 32,
+      "simulatedDelayMs": 15,
+      "meanSimulatedProviderMs": 26.0417812499999,
+      "fixtureReads": 32,
+      "cpuMicrosPerTurn": 3906.25,
+      "blockedDomains": [
+        "127.0.0.1"
+      ]
+    }
+  ],
+  "retrieval": {
+    "benchmark": "PASS",
+    "environment": "pglite",
+    "syntheticChunks": 9600,
+    "errorCount": 0,
+    "coldStartMs": {
+      "staff": 12.689,
+      "customer": 16.428
+    },
+    "staffSearch": {
+      "samples": 100,
+      "p50": 3.267,
+      "p90": 6.7,
+      "p95": 7.128,
+      "p99": 8.481,
+      "max": 8.481,
+      "throughputQps": 282.5
+    },
+    "customerGroundedSearch": {
+      "samples": 100,
+      "p50": 3.043,
+      "p90": 8.022,
+      "p95": 8.306,
+      "p99": 10.16,
+      "max": 10.16,
+      "throughputQps": 270.6
+    },
+    "legacySearch": {
+      "samples": 100,
+      "p50": 3.148,
+      "p90": 8.191,
+      "p95": 8.717,
+      "p99": 9.881,
+      "max": 9.881,
+      "throughputQps": 271.8
+    },
+    "contextCompression": {
+      "phase0BaselineTokens": 2610,
+      "sxieV2AvgTokens": 145,
+      "contextAssemblyAvgMs": 0.038
+    }
+  }
+}

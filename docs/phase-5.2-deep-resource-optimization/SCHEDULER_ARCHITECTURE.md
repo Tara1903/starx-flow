@@ -1,0 +1,5 @@
+# Scheduler
+
+The sole active pg_cron job calls the worker each minute. The gate checks jobs, expired leases, outbox, CMS, catalogs, AI reservations, SXIE actions, sweeps, Autopilot and maintenance. Idle exits precede vault lookup, advisory lock, dispatch and receipt creation. The primary heartbeat is debounced. The HTTP route validates the signed invocation, claims a receipt and completes it under the matching invocation ID. The daily Vercel fallback and five-minute GitHub fallback check health before work. Keep cadence and recovery intact.
+
+The local phase51 tests cover idle exits, stale work, overlap and retention. TCP tests cover concurrent leases, lost acknowledgement, approval and uncertain outcomes. Fifty rapid calls per profile measured gate work only. They exclude elapsed heartbeat intervals, worker transport and cron history. The first profile includes cold-start WAL. No production gate change is justified. Future work should separate due queues from periodic scans and measure scan costs before introducing any extra queue state.

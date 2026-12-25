@@ -1,0 +1,18 @@
+[
+  {
+    "hidden": false,
+    "elapsedMs": 605026,
+    "initial": 1,
+    "polls": 20,
+    "afterResume": 0,
+    "removed": true
+  },
+  {
+    "hidden": true,
+    "elapsedMs": 605006,
+    "initial": 1,
+    "polls": 0,
+    "afterResume": 1,
+    "removed": true
+  }
+]
