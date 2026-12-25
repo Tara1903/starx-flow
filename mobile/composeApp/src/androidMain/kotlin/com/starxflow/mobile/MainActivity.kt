@@ -9,6 +9,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.starxflow.shared.auth.SecureStorage
+import com.starxflow.shared.core.EnvironmentConfig
+import com.starxflow.shared.core.StarXEnvConfig
+import com.starxflow.shared.core.StarXEnvironment
 import com.starxflow.shared.database.DriverFactory
 import com.starxflow.shared.di.sharedModule
 import com.starxflow.shared.security.AppCheckTokenProvider
@@ -27,6 +30,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        EnvironmentConfig.configure(
+            StarXEnvConfig(
+                environment = StarXEnvironment.fromKey(BuildConfig.STARX_ENV),
+                apiBaseUrl = BuildConfig.STARX_API_BASE_URL,
+                supabaseUrl = BuildConfig.STARX_SUPABASE_URL,
+                supabaseAnonKey = BuildConfig.STARX_SUPABASE_ANON_KEY,
+                allowDesignLab = BuildConfig.DEBUG && StarXEnvironment.fromKey(BuildConfig.STARX_ENV) != StarXEnvironment.PROD
+            )
+        )
 
         AndroidNotificationBridge.ensureNotificationChannel(this)
         AppUpdatePlatform.init(applicationContext)

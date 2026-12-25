@@ -1,4 +1,5 @@
 import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
 plugins {
@@ -19,10 +20,8 @@ if (file("google-services.json").isFile) {
 
 kotlin {
     androidTarget {
-        compilations.all {
-            kotlinOptions {
-                jvmTarget = "17"
-            }
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_17)
         }
     }
 
@@ -41,6 +40,7 @@ kotlin {
         commonMain.dependencies {
             implementation(libs.kotlinx.datetime)
             implementation(project(":shared"))
+            implementation(project(":design-system"))
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.material3)
@@ -85,16 +85,30 @@ dependencies {
     debugImplementation(libs.firebase.appcheck.debug)
 }
 
+fun starxProp(name: String, fallback: String = ""): String =
+    (project.findProperty(name) as String?)?.trim().takeUnless { it.isNullOrEmpty() }
+        ?: System.getenv(name.replace('.', '_').uppercase())?.trim().takeUnless { it.isNullOrEmpty() }
+        ?: fallback
+
+fun quoted(v: String): String = "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
 android {
     namespace = "com.starxflow.mobile"
     compileSdk = 35
 
     defaultConfig {
         applicationId = "com.starxflow.mobile"
-        minSdk = 26
+        minSdk = 29
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.0.1"
+        versionCode = 10
+        versionName = "1.1.0"
+
+        // Environment injection (zero hardcoded prod Supabase URL/anon JWT in source)
+        val envName = starxProp("starx.env", "dev")
+        buildConfigField("String", "STARX_ENV", quoted(envName))
+        buildConfigField("String", "STARX_API_BASE_URL", quoted(starxProp("starx.apiBaseUrl", "https://starx-flow.runs-on.dev")))
+        buildConfigField("String", "STARX_SUPABASE_URL", quoted(starxProp("starx.supabaseUrl", "")))
+        buildConfigField("String", "STARX_SUPABASE_ANON_KEY", quoted(starxProp("starx.supabaseAnonKey", "")))
     }
 
     val keystorePropertiesFile = rootProject.file("keystore.properties")

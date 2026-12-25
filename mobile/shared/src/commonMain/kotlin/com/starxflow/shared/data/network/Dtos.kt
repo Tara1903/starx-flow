@@ -35,6 +35,8 @@ data class SendOtpResponse(
     val success: Boolean,
     val message: String? = null,
     val expiresAt: String? = null,
+    val code: String? = null,
+    val retryAfterSeconds: Int? = null,
     val error: String? = null
 )
 

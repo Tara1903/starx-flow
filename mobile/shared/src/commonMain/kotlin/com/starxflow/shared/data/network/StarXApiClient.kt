@@ -4,6 +4,8 @@ import com.starxflow.shared.auth.ActiveSession
 import com.starxflow.shared.auth.MobileSessionStore
 import com.starxflow.shared.auth.StoredSession
 import com.starxflow.shared.core.Constants
+import com.starxflow.shared.core.EnvironmentConfig
+import com.starxflow.shared.core.OtpValidator
 import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.domain.model.User
 import com.starxflow.shared.domain.model.WorkspaceCustomIndustry
@@ -47,9 +49,9 @@ import com.starxflow.shared.domain.model.WorkspaceSettingsProfile
 
 class StarXApiClient(
     private val sessions: MobileSessionStore,
-    private val baseUrl: String = Constants.DEFAULT_API_BASE_URL,
-    private val supabaseUrl: String = Constants.SUPABASE_URL,
-    private val supabaseAnonKey: String = Constants.SUPABASE_ANON_KEY,
+    private val baseUrl: String = EnvironmentConfig.current.apiBaseUrl,
+    private val supabaseUrl: String = EnvironmentConfig.current.supabaseUrl,
+    private val supabaseAnonKey: String = EnvironmentConfig.current.supabaseAnonKey,
     engine: HttpClientEngine? = null,
     private val appCheckProvider: AppCheckTokenProvider = NoOpAppCheckTokenProvider,
     private val telemetry: StarXTelemetry = NoOpStarXTelemetry()
@@ -152,7 +154,7 @@ class StarXApiClient(
         }
     }
 
-    /* â”€â”€â”€ 8-DIGIT OTP AUTHENTICATION â”€â”€â”€ */
+    /* ─── 8-CHARACTER ALPHANUMERIC OTP AUTHENTICATION ─── */
 
     suspend fun sendOtp(
         email: String,
@@ -169,7 +171,13 @@ class StarXApiClient(
                 StarXResult.Success(body)
             } else {
                 val errorBody: SendOtpResponse? = runCatching { response.body<SendOtpResponse>() }.getOrNull()
-                StarXResult.Error(errorBody?.error ?: "Failed to send verification code", statusCode = response.status.value)
+                val retryAfter = errorBody?.retryAfterSeconds ?: response.headers["Retry-After"]?.toIntOrNull()
+                val fallback = if (response.status.value == 429 && retryAfter != null) {
+                    "Please wait ${retryAfter}s before requesting another code."
+                } else {
+                    "Failed to send verification code"
+                }
+                StarXResult.Error(errorBody?.error ?: fallback, statusCode = response.status.value)
             }
         } catch (e: Exception) {
             StarXResult.Error(e.message ?: "Network failure. Please check your connection.", e)
@@ -177,21 +185,130 @@ class StarXApiClient(
     }
 
     suspend fun verifyOtp(email: String, code: String): StarXResult<VerifyOtpResponse> {
+        val normalized = OtpValidator.normalize(code)
+        val invalidReason = OtpValidator.rejectionReason(normalized)
+        if (invalidReason != null) {
+            return StarXResult.Error(invalidReason, statusCode = 400)
+        }
         return try {
             val response = httpClient.post("$baseUrl/api/auth/otp/verify") {
                 contentType(ContentType.Application.Json)
-                setBody(VerifyOtpRequest(email = email, code = code))
+                setBody(VerifyOtpRequest(email = email, code = normalized))
             }
             if (response.status.isSuccess()) {
                 val body: VerifyOtpResponse = response.body()
                 StarXResult.Success(body)
             } else {
                 val errorBody: VerifyOtpResponse? = runCatching { response.body<VerifyOtpResponse>() }.getOrNull()
-                StarXResult.Error(errorBody?.error ?: "Verification failed. Check the 8-digit code.", statusCode = response.status.value)
+                StarXResult.Error(errorBody?.error ?: "Verification failed. Check the 8-character code.", statusCode = response.status.value)
             }
         } catch (e: Exception) {
             StarXResult.Error(e.message ?: "Network error during verification.", e)
         }
+    }
+
+    /* ─── PHASE 7 NATIVE CONTRACTS (v1.1) ─── */
+
+    suspend fun getMobileContracts(): StarXResult<MobileContractsResponse> = runCatching {
+        val response = httpClient.get("$baseUrl/api/mobile/v1/contracts")
+        if (response.status.isSuccess()) {
+            StarXResult.Success(response.body<MobileContractsResponse>())
+        } else {
+            StarXResult.Error("Could not load API contract metadata.", statusCode = response.status.value)
+        }
+    }.getOrElse { StarXResult.Error("Could not reach StarX Flow contracts.", it) }
+
+    suspend fun listDeviceSessions(): StarXResult<List<NativeDeviceSessionDto>> {
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Sign in required.", statusCode = 401)
+        val token = getAuthToken() ?: return StarXResult.Error("Session expired.", statusCode = 401)
+        return runCatching {
+            val response = httpClient.get("$baseUrl/api/mobile/v1/devices") {
+                header("Authorization", "Bearer $token")
+                header("X-Organization-ID", scope.organizationId)
+            }
+            if (response.status.isSuccess()) {
+                StarXResult.Success(response.body<NativeDeviceListResponse>().devices)
+            } else {
+                StarXResult.Error("Could not load active devices.", statusCode = response.status.value)
+            }
+        }.getOrElse { StarXResult.Error("Network error while loading devices.", it) }
+    }
+
+    suspend fun registerDeviceSession(req: RegisterDeviceRequest): StarXResult<Unit> {
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Sign in required.", statusCode = 401)
+        val token = getAuthToken() ?: return StarXResult.Error("Session expired.", statusCode = 401)
+        return runCatching {
+            val response = httpClient.post("$baseUrl/api/mobile/v1/devices") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer $token")
+                header("X-Organization-ID", scope.organizationId)
+                setBody(req)
+            }
+            when {
+                response.status.isSuccess() -> StarXResult.Success(Unit)
+                response.status.value == 403 -> StarXResult.Error("This device was remotely revoked. Sign in again.", statusCode = 403)
+                else -> StarXResult.Error("Could not register device session.", statusCode = response.status.value)
+            }
+        }.getOrElse { StarXResult.Error("Network error while registering device.", it) }
+    }
+
+    suspend fun initPairing(req: PairingInitRequest): StarXResult<PairingInitResponse> = runCatching {
+        val response = httpClient.post("$baseUrl/api/mobile/v1/pairing") {
+            contentType(ContentType.Application.Json)
+            setBody(req)
+        }
+        if (response.status.isSuccess()) StarXResult.Success(response.body<PairingInitResponse>())
+        else StarXResult.Error("Could not start pairing.", statusCode = response.status.value)
+    }.getOrElse { StarXResult.Error("Network error starting pairing.", it) }
+
+    suspend fun approvePairing(userCode: String): StarXResult<Unit> {
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Sign in required.", statusCode = 401)
+        val token = getAuthToken() ?: return StarXResult.Error("Session expired.", statusCode = 401)
+        val clean = OtpValidator.normalize(userCode)
+        return runCatching {
+            val response = httpClient.post("$baseUrl/api/mobile/v1/pairing") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer $token")
+                header("X-Organization-ID", scope.organizationId)
+                setBody(PairingApproveRequest(userCode = clean))
+            }
+            if (response.status.isSuccess()) StarXResult.Success(Unit)
+            else StarXResult.Error("Pairing code invalid, expired, or already used.", statusCode = response.status.value)
+        }.getOrElse { StarXResult.Error("Network error approving pairing.", it) }
+    }
+
+    suspend fun exchangePairing(deviceCode: String): StarXResult<PairingExchangeResponse> = runCatching {
+        val response = httpClient.post("$baseUrl/api/mobile/v1/pairing") {
+            contentType(ContentType.Application.Json)
+            setBody(PairingExchangeRequest(deviceCode = deviceCode))
+        }
+        if (response.status.isSuccess() || response.status.value == 202) {
+            StarXResult.Success(response.body<PairingExchangeResponse>())
+        } else {
+            StarXResult.Error("Pairing expired or already exchanged.", statusCode = response.status.value)
+        }
+    }.getOrElse { StarXResult.Error("Network error exchanging pairing code.", it) }
+
+    suspend fun decideWatchApproval(req: WatchApprovalDecideRequest): StarXResult<WatchApprovalDecideResponse> {
+        val scope = sessions.current()?.scope ?: return StarXResult.Error("Sign in required.", statusCode = 401)
+        val token = getAuthToken() ?: return StarXResult.Error("Session expired.", statusCode = 401)
+        return runCatching {
+            val response = httpClient.post("$baseUrl/api/mobile/v1/watch/approvals") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer $token")
+                header("X-Organization-ID", scope.organizationId)
+                setBody(req)
+            }
+            val parsed: WatchApprovalDecideResponse? = runCatching { response.body<WatchApprovalDecideResponse>() }.getOrNull()
+            when {
+                response.status.isSuccess() && parsed != null -> StarXResult.Success(parsed)
+                response.status.value == 403 -> StarXResult.Error(
+                    "High-risk actions must be approved on your phone or desktop.",
+                    statusCode = 403
+                )
+                else -> StarXResult.Error(parsed?.reason ?: "Approval could not be verified.", statusCode = response.status.value)
+            }
+        }.getOrElse { StarXResult.Error("Network error processing watch approval.", it) }
     }
 
     suspend fun exchangeTokenHashForSession(tokenHash: String): StarXResult<SupabaseTokenResponse> {

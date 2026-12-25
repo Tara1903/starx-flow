@@ -1,0 +1,47 @@
+name: Phase 7 Native KMP CI (Isolated)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/native-phase7-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-phase7-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop-and-shared:
+    name: Shared & Design System Tests (JVM 17)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --no-daemon :shared:desktopTest :design-system:desktopTest :desktopApp:compileKotlinDesktop --console=plain
+
+  android-debug:
+    name: Android Phone, Wear OS & TV Debug Builds
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --no-daemon :composeApp:assembleDebug :wearApp:assembleDebug :tvApp:assembleDebug --console=plain

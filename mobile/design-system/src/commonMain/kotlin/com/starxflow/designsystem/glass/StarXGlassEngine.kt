@@ -1,0 +1,108 @@
+package com.starxflow.designsystem.glass
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.starxflow.designsystem.theme.LocalStarXLiquidColors
+import com.starxflow.designsystem.theme.LocalStarXLiquidEnvironment
+import com.starxflow.designsystem.tokens.StarXLiquidVariant
+import com.starxflow.designsystem.tokens.StarXQualityTier
+import com.starxflow.designsystem.tokens.StarXRadii
+import androidx.compose.foundation.shape.RoundedCornerShape
+
+/**
+ * Metadata describing the actual optical backend active on the current device/runtime.
+ * Never mislabel a blur or solid fallback as volumetric refraction.
+ */
+data class OpticalBackendInfo(
+    val backendName: String,
+    val supportsLiveRefraction: Boolean,
+    val supportsBackdropBlur: Boolean,
+    val minApiNote: String
+)
+
+expect fun currentOpticalBackendInfo(): OpticalBackendInfo
+
+/**
+ * Shared StarX Liquid optical surface reserved strictly for the FUNCTIONAL layer:
+ * floating nav bars, rails, command palette, toolbars, context menus, active pills.
+ * Dense content tables, inbox transcripts, CRM forms, and invoices MUST use opaque contentSurface.
+ */
+@Composable
+expect fun StarXGlassSurface(
+    modifier: Modifier = Modifier,
+    variant: StarXLiquidVariant = StarXLiquidVariant.FROSTED,
+    shape: Shape = RoundedCornerShape(StarXRadii.xl),
+    borderWidth: Dp = 1.dp,
+    lightAngle: Offset = Offset(0.25f, 0.15f),
+    refractionStrength: Float = 1.0f,
+    content: @Composable BoxScope.() -> Unit
+)
+
+/**
+ * Common accessible fallback renderer used for Efficiency tier, reduced transparency,
+ * and older GPUs/APIs lacking runtime shaders.
+ */
+@Composable
+internal fun StarXFallbackGlassSurface(
+    modifier: Modifier,
+    variant: StarXLiquidVariant,
+    shape: Shape,
+    borderWidth: Dp,
+    lightAngle: Offset,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val colors = LocalStarXLiquidColors.current
+    val env = LocalStarXLiquidEnvironment.current
+    val solidFill = env.reducedTransparency || variant == StarXLiquidVariant.SOLID || env.qualityTier == StarXQualityTier.EFFICIENCY
+
+    val fillColor = when {
+        solidFill -> colors.elevatedSurface
+        variant == StarXLiquidVariant.CLEAR -> colors.glassFillClear
+        variant == StarXLiquidVariant.TINTED -> colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.14f)
+        else -> colors.glassFillRegular
+    }
+
+    val rimBrush = Brush.linearGradient(
+        colors = listOf(
+            if (env.highContrast) colors.textPrimary.copy(alpha = 0.6f) else colors.glassRimHighlight,
+            colors.accent.copy(alpha = if (variant == StarXLiquidVariant.TINTED) 0.45f else 0.14f),
+            colors.glassRimShadow
+        )
+    )
+
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(fillColor)
+            .drawWithContent {
+                drawContent()
+                if (!solidFill) {
+                    val specCenter = Offset(size.width * lightAngle.x.coerceIn(0f, 1f), size.height * lightAngle.y.coerceIn(0f, 1f))
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = if (colors.isDark) 0.14f else 0.26f),
+                                Color.Transparent
+                            ),
+                            center = specCenter,
+                            radius = size.maxDimension * 0.72f
+                        )
+                    )
+                }
+            }
+            .border(width = borderWidth, brush = rimBrush, shape = shape),
+        content = content
+    )
+}
