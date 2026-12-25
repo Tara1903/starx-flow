@@ -24,9 +24,11 @@ actual fun StarXGlassSurface(
     modifier: Modifier,
     variant: StarXLiquidVariant,
     shape: Shape,
+    cornerRadiusDp: Dp,
     borderWidth: Dp,
     lightAngle: Offset,
     refractionStrength: Float,
+    morphProgress: Float,
     content: @Composable BoxScope.() -> Unit
 ) {
     StarXFallbackGlassSurface(modifier, variant, shape, borderWidth, lightAngle, content)

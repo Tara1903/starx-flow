@@ -4,9 +4,11 @@
 
 | Target | Path | Mode |
 |---|---|---|
-| iPhone / iPad | `mobile/iosApp/` (existing) + `mobile/apple/ios/PrivacyInfo.xcprivacy` | Compose Multiplatform iOS (adaptive) |
-| macOS | `mobile/apple/macos/StarXMacApp.swift` | Compose Desktop JVM / SwiftUI host wrapper |
-| Apple Watch | `mobile/apple/watchos/StarXWatchApp.swift` | Companion-only (high-risk forces iPhone handoff) |
-| Apple TV | `mobile/apple/tvos/StarXTVApp.swift` | 10-ft read-only display (`tv_display_readonly` pairing) |
+| Shared Apple API & Keychain | `mobile/apple/shared/StarXAppleApiBridge.swift` | Pairing v1.1 + `GET /api/mobile/v1/pairing/verify` + Keychain + HTTPS enforcement |
+| iPhone / iPad | `mobile/iosApp/` + `mobile/apple/ios/{Info.plist,StarXFlow.entitlements,PrivacyInfo.xcprivacy,StarXIOSRootView.swift}` | Compose Multiplatform iOS adaptive host (`NavigationSplitView` / `TabView`) |
+| macOS | `mobile/apple/macos/StarXMacApp.swift` | Compose Desktop JVM (`:desktopApp:packageDmg`) / SwiftUI host wrapper w/ `⌘K` |
+| Apple Watch | `mobile/apple/watchos/StarXWatchApp.swift` | Companion-only (`watch_companion` pairing; high-risk forces iPhone handoff) |
+| Apple TV | `mobile/apple/tvos/StarXTVApp.swift` | 10-ft read-only display (`tv_display_readonly` pairing; aggregate-only 30s polling) |
+| Contract Tests | `mobile/apple/tests/StarXAppleContractTests.swift` | `XCTestCase` (8-char unambiguous OTP alphabet + HTTPS-only policy) |
 
 See `docs/phase-7/10_RELEASE_PACKAGING_AND_APPLE_ACTIVATION.md` for step-by-step macOS activation instructions when a macOS host becomes available.

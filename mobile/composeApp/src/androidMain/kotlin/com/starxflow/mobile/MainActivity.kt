@@ -77,14 +77,12 @@ class MainActivity : ComponentActivity() {
         val startupTrace = telemetry.startTrace("app_startup")
         startupTrace.putAttribute("app_version", BuildConfig.VERSION_NAME)
 
+        val previewFixture = BuildConfig.DEBUG && intent?.getBooleanExtra("starx_preview_fixture", false) == true
         setContent {
-            App(
+            StarXAndroidLiquidApp(
+                context = applicationContext,
                 initialRouteTab = initialRouteTab,
-                initialRouteWorkspace = initialRouteWorkspace,
-                initialRouteEntityId = initialRouteEntityId,
-                initialRouteEventType = initialRouteEventType,
-                appVersionCode = BuildConfig.VERSION_CODE.toLong(),
-                networkEvents = networkEvents
+                showShowcasePreview = previewFixture
             )
         }
 

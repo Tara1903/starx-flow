@@ -19,9 +19,12 @@ kotlin {
             dependencies {
                 implementation(project(":shared"))
                 implementation(project(":design-system"))
+                implementation(project(":app-ui"))
                 implementation(compose.desktop.currentOs)
                 implementation(compose.material3)
                 implementation(compose.materialIconsExtended)
+                implementation(libs.kotlinx.coroutines.core)
+                implementation(libs.kotlinx.datetime)
             }
         }
     }

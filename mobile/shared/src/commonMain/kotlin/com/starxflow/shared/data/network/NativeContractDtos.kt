@@ -143,3 +143,23 @@ data class WatchApprovalDecideResponse(
     val code: String? = null,
     val reason: String? = null
 )
+
+@Serializable
+data class TvDisplayMetricsDto(
+    val activeWorkflows: Int = 0,
+    val openTasks: Int = 0,
+    val upcomingBookings: Int = 0,
+    val totalLeads: Int = 0
+)
+
+@Serializable
+data class PairingVerifyResponse(
+    val success: Boolean = false,
+    val pairingId: String? = null,
+    val organizationId: String? = null,
+    val deviceId: String? = null,
+    val platform: String? = null,
+    val pairingScope: String? = null,
+    val displayMetrics: TvDisplayMetricsDto? = null,
+    val reason: String? = null
+)

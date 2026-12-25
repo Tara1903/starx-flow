@@ -1,7 +1,9 @@
 import SwiftUI
 
 /// StarX Flow watchOS Companion App (M24 — source-ready only; native Xcode build deferred).
-/// Mirrors Wear OS security boundary: low-risk nonce actions only; high/critical actions force iPhone handoff.
+/// Mirrors Wear OS security boundary: real `/api/mobile/v1/pairing` (`watch_companion` scope),
+/// read-only telemetry sync via `/api/mobile/v1/pairing/verify`, and mandatory iPhone handoff
+/// for high/critical risk actions.
 @main
 struct StarXWatchApp: App {
     var body: some Scene {
@@ -12,26 +14,84 @@ struct StarXWatchApp: App {
 }
 
 struct StarXWatchCompanionView: View {
-    @State private var status = "Ready • Paired iPhone"
+    private let client = StarXPairingClient()
+    @State private var token: String? = StarXKeychain.read(key: "watch_pairing_token")
+    @State private var userCode: String?
+    @State private var status = "Ready • Companion"
+    @State private var summary = "Pair via iPhone Settings → Devices"
 
     var body: some View {
         VStack(spacing: 8) {
-            Text("StarX Flow")
+            Text("StarX Watch")
                 .font(.headline)
-                .foregroundColor(Color(red: 0.20, green: 0.83, blue: 0.60))
+                .foregroundStyle(Color(red: 0.20, green: 0.83, blue: 0.60))
             Text(status)
                 .font(.caption2)
                 .multilineTextAlignment(.center)
-                .foregroundColor(.secondary)
-            Button("Approve Low-Risk") {
-                status = "Verified via single-use nonce"
+            Text(userCode.map { "Code: \($0)" } ?? summary)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+
+            if token == nil {
+                Button("Pair Watch") {
+                    Task { await startPairing() }
+                }
+                .buttonStyle(.borderedProminent)
+            } else {
+                Button("Open on iPhone") {
+                    status = "High-risk actions require iPhone"
+                }
+                .buttonStyle(.bordered)
             }
-            .buttonStyle(.borderedProminent)
-            Button("Open on iPhone") {
-                status = "High-risk actions require iPhone"
-            }
-            .buttonStyle(.bordered)
         }
         .padding()
+        .task { await refreshTelemetry() }
+    }
+
+    private func startPairing() async {
+        do {
+            status = "Requesting code…"
+            let deviceId = StarXKeychain.read(key: "watch_device_id") ?? UUID().uuidString
+            _ = StarXKeychain.save(key: "watch_device_id", value: deviceId)
+            let initRes = try await client.initPairing(
+                deviceId: deviceId,
+                label: "Apple Watch",
+                platform: "watchos",
+                scope: "watch_companion"
+            )
+            userCode = initRes.userCode
+            guard let deviceCode = initRes.deviceCode else { return }
+            status = "Approve on iPhone"
+            let interval = UInt64(max(initRes.intervalSeconds ?? 5, 5)) * 1_000_000_000
+            for _ in 0..<18 {
+                try await Task.sleep(nanoseconds: interval)
+                let ex = try await client.exchange(deviceCode: deviceCode)
+                if let tok = ex.pairingToken, !tok.isEmpty {
+                    _ = StarXKeychain.save(key: "watch_pairing_token", value: tok)
+                    token = tok
+                    userCode = nil
+                    await refreshTelemetry()
+                    return
+                }
+            }
+            status = "Code expired"
+        } catch {
+            status = "Offline • Retry"
+        }
+    }
+
+    private func refreshTelemetry() async {
+        guard let tok = token else { return }
+        if let (code, resp) = try? await client.verify(pairingToken: tok) {
+            if code == 401 || code == 403 {
+                StarXKeychain.delete(key: "watch_pairing_token")
+                token = nil
+                status = "Revoked • Re-pair"
+            } else if let m = resp?.displayMetrics {
+                status = "Paired • Read-Only"
+                summary = "\(m.openTasks) tasks • \(m.upcomingBookings) bookings"
+            }
+        }
     }
 }

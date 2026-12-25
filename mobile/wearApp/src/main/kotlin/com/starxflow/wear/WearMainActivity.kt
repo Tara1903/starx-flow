@@ -17,9 +17,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,60 +30,148 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.starxflow.designsystem.tokens.StarXDarkColors
+import com.starxflow.shared.auth.MobileSessionStore
+import com.starxflow.shared.auth.SecureStorage
+import com.starxflow.shared.core.EnvironmentConfig
+import com.starxflow.shared.core.StarXResult
+import com.starxflow.shared.data.network.PairingInitRequest
+import com.starxflow.shared.data.network.StarXApiClient
+import com.starxflow.shared.data.network.StarXVerticalsApiClient
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class WearMainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val secureStorage = SecureStorage(applicationContext)
+        val sessions = MobileSessionStore.createWithSecureStorage(secureStorage) {}
+        val apiClient = StarXApiClient(sessions = sessions)
+        val verticalsClient = StarXVerticalsApiClient(sessions = sessions)
+
         setContent {
-            StarXWearCompanionScreen()
+            StarXWearCompanionScreen(
+                secureStorage = secureStorage,
+                apiClient = apiClient,
+                verticalsClient = verticalsClient
+            )
         }
     }
 }
 
 /**
  * Companion-only Wear OS surface (D-706).
+ * Uses real `/api/mobile/v1/pairing` (`watch_companion` scope) + `/api/mobile/v1/pairing/verify`.
  * Enforces high/critical risk handoff to paired phone — never approves sensitive operations on watch.
  */
 @Composable
-fun StarXWearCompanionScreen() {
-    var status by remember { mutableStateOf("Ready • Paired Watch") }
+fun StarXWearCompanionScreen(
+    secureStorage: SecureStorage,
+    apiClient: StarXApiClient,
+    verticalsClient: StarXVerticalsApiClient
+) {
+    val scope = rememberCoroutineScope()
+    val deviceId = remember {
+        secureStorage.getString("wear_device_id") ?: "wear-${UUID.randomUUID()}".also {
+            secureStorage.putString("wear_device_id", it)
+        }
+    }
+    var pairingToken by remember { mutableStateOf(secureStorage.getString("wear_pairing_token")) }
+    var userCode by remember { mutableStateOf<String?>(null) }
+    var status by remember { mutableStateOf(if (pairingToken != null) "Paired • Checking status…" else "Unpaired • Watch Companion") }
+    var kpiSummary by remember { mutableStateOf("Pair via phone Settings → Devices") }
+
+    LaunchedEffect(pairingToken) {
+        val tok = pairingToken ?: return@LaunchedEffect
+        when (val r = withContext(Dispatchers.IO) { verticalsClient.verifyPairingToken(tok) }) {
+            is StarXResult.Success -> {
+                val m = r.data.displayMetrics
+                status = "Paired • Read-Only Sync"
+                kpiSummary = if (m != null) "${m.openTasks} tasks • ${m.upcomingBookings} bookings" else "Connected"
+            }
+            is StarXResult.Error -> {
+                if (r.statusCode in setOf(401, 403)) {
+                    secureStorage.remove("wear_pairing_token")
+                    pairingToken = null
+                    status = "Pairing revoked • Re-pair"
+                } else {
+                    status = "Offline • Retry later"
+                }
+            }
+            StarXResult.Loading -> Unit
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(StarXDarkColors.canvas)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            text = "StarX Flow",
-            color = StarXDarkColors.accentOnSurface,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold
-        )
+        Text("StarX Watch", color = StarXDarkColors.accentOnSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
-        Text(
-            text = status,
-            color = StarXDarkColors.textSecondary,
-            fontSize = 11.sp,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(10.dp))
-        Button(
-            onClick = { status = "Low-risk nonce verified" },
-            shape = RoundedCornerShape(999.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = StarXDarkColors.accent),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Approve Low-Risk", fontSize = 12.sp, color = StarXDarkColors.onAccent)
-        }
-        Spacer(Modifier.height(6.dp))
-        OutlinedButton(
-            onClick = { status = "Continue on phone for high-risk actions" },
-            shape = RoundedCornerShape(999.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Open on Phone", fontSize = 11.sp, color = StarXDarkColors.textPrimary)
+        Text(status, color = StarXDarkColors.textPrimary, fontSize = 11.sp, textAlign = TextAlign.Center)
+        Text(userCode ?: kpiSummary, color = StarXDarkColors.textSecondary, fontSize = 10.sp, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
+
+        if (pairingToken == null) {
+            Button(
+                onClick = {
+                    scope.launch {
+                        status = "Requesting code…"
+                        when (val init = withContext(Dispatchers.IO) {
+                            apiClient.initPairing(
+                                PairingInitRequest(
+                                    deviceId = deviceId,
+                                    deviceLabel = "Wear OS Watch",
+                                    platform = "wear_os",
+                                    pairingScope = "watch_companion"
+                                )
+                            )
+                        }) {
+                            is StarXResult.Success -> {
+                                val code = init.data.userCode ?: return@launch
+                                val devCode = init.data.deviceCode ?: return@launch
+                                userCode = "Code: $code"
+                                status = "Approve on phone"
+                                repeat(18) {
+                                    delay((init.data.intervalSeconds.coerceAtLeast(5)) * 1000L)
+                                    val ex = withContext(Dispatchers.IO) { apiClient.exchangePairing(devCode) }
+                                    if (ex is StarXResult.Success && !ex.data.pairingToken.isNullOrBlank()) {
+                                        val tok = ex.data.pairingToken!!
+                                        secureStorage.putString("wear_pairing_token", tok)
+                                        pairingToken = tok
+                                        userCode = null
+                                        return@launch
+                                    }
+                                }
+                                status = "Code expired • Retry"
+                            }
+                            is StarXResult.Error -> status = "Offline • ${EnvironmentConfig.current.environment.key}"
+                            StarXResult.Loading -> Unit
+                        }
+                    }
+                },
+                shape = RoundedCornerShape(999.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = StarXDarkColors.accent),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Pair Watch", fontSize = 11.sp, color = StarXDarkColors.onAccent)
+            }
+        } else {
+            OutlinedButton(
+                onClick = {
+                    status = "Open on Phone for high-risk approvals"
+                },
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Open on Phone", fontSize = 10.sp, color = StarXDarkColors.textPrimary)
+            }
         }
     }
 }

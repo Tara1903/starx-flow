@@ -30,6 +30,7 @@ dependencyResolutionManagement {
 rootProject.name = "starx-flow-mobile"
 include(":shared")
 include(":design-system")
+include(":app-ui")
 include(":composeApp")
 include(":desktopApp")
 include(":wearApp")

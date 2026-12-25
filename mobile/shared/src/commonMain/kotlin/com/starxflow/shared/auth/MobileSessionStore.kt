@@ -106,9 +106,18 @@ class MobileSessionStore internal constructor(
         }
     }
 
+    fun signOut() = clear()
+
     private fun unpublish() {
         active.value = null
         user.value = null
         loggedIn.value = false
+    }
+
+    companion object {
+        fun createWithSecureStorage(
+            storage: SecureStorage,
+            clearOfflineCache: () -> Unit
+        ): MobileSessionStore = MobileSessionStore(SecureSessionPersistence(storage), clearOfflineCache)
     }
 }

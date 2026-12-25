@@ -30,10 +30,12 @@ android {
 }
 
 dependencies {
+    implementation(project(":shared"))
     implementation(project(":design-system"))
     implementation(compose.runtime)
     implementation(compose.foundation)
     implementation(compose.material3)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.kotlinx.coroutines.android)
 }

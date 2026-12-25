@@ -41,6 +41,7 @@ kotlin {
             implementation(libs.kotlinx.datetime)
             implementation(project(":shared"))
             implementation(project(":design-system"))
+            implementation(project(":app-ui"))
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.material3)

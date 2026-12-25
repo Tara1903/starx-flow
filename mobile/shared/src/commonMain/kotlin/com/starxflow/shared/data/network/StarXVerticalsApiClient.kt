@@ -294,6 +294,23 @@ class StarXVerticalsApiClient(
         }.getOrElse { StarXResult.Error("Network error searching workspace.", it) }
     }
 
+    suspend fun verifyPairingToken(pairingToken: String): StarXResult<PairingVerifyResponse> {
+        if (!pairingToken.startsWith("stx_pair_")) {
+            return StarXResult.Error("Invalid pairing token format.", statusCode = 401)
+        }
+        return runCatching {
+            val res = httpClient.get("$baseUrl/api/mobile/v1/pairing/verify") {
+                header("Authorization", "Bearer $pairingToken")
+            }
+            if (res.status.isSuccess()) {
+                StarXResult.Success(res.body<PairingVerifyResponse>())
+            } else {
+                val errBody = runCatching { res.body<PairingVerifyResponse>() }.getOrNull()
+                StarXResult.Error(errBody?.reason ?: "Pairing revoked or expired.", statusCode = res.status.value)
+            }
+        }.getOrElse { StarXResult.Error("Network error verifying pairing.", it) }
+    }
+
     private suspend inline fun <T> runAuthedGet(
         path: String,
         errorLabel: String,

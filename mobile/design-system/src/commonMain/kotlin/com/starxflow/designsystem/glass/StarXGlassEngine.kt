@@ -14,12 +14,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.starxflow.designsystem.theme.LocalStarXLiquidColors
 import com.starxflow.designsystem.theme.LocalStarXLiquidEnvironment
 import com.starxflow.designsystem.tokens.StarXLiquidVariant
 import com.starxflow.designsystem.tokens.StarXQualityTier
 import com.starxflow.designsystem.tokens.StarXRadii
-import androidx.compose.foundation.shape.RoundedCornerShape
 
 /**
  * Metadata describing the actual optical backend active on the current device/runtime.
@@ -36,17 +36,21 @@ expect fun currentOpticalBackendInfo(): OpticalBackendInfo
 
 /**
  * Shared StarX Liquid optical surface reserved strictly for the FUNCTIONAL layer:
- * floating nav bars, rails, command palette, toolbars, context menus, active pills.
+ * floating nav bars, rails, sidebars, command palette, toolbars, context menus, active pills.
  * Dense content tables, inbox transcripts, CRM forms, and invoices MUST use opaque contentSurface.
+ *
+ * Strictly separates the optical backdrop layer from foreground content so text/icons remain razor-sharp!
  */
 @Composable
 expect fun StarXGlassSurface(
     modifier: Modifier = Modifier,
     variant: StarXLiquidVariant = StarXLiquidVariant.FROSTED,
     shape: Shape = RoundedCornerShape(StarXRadii.xl),
+    cornerRadiusDp: Dp = StarXRadii.xl,
     borderWidth: Dp = 1.dp,
     lightAngle: Offset = Offset(0.25f, 0.15f),
     refractionStrength: Float = 1.0f,
+    morphProgress: Float = 0f,
     content: @Composable BoxScope.() -> Unit
 )
 
@@ -70,14 +74,15 @@ internal fun StarXFallbackGlassSurface(
     val fillColor = when {
         solidFill -> colors.elevatedSurface
         variant == StarXLiquidVariant.CLEAR -> colors.glassFillClear
-        variant == StarXLiquidVariant.TINTED -> colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.14f)
+        variant == StarXLiquidVariant.TINTED -> colors.accent.copy(alpha = if (colors.isDark) 0.24f else 0.15f)
+        variant == StarXLiquidVariant.SPATIAL -> colors.glassFillRegular.copy(alpha = if (colors.isDark) 0.84f else 0.86f)
         else -> colors.glassFillRegular
     }
 
     val rimBrush = Brush.linearGradient(
         colors = listOf(
-            if (env.highContrast) colors.textPrimary.copy(alpha = 0.6f) else colors.glassRimHighlight,
-            colors.accent.copy(alpha = if (variant == StarXLiquidVariant.TINTED) 0.45f else 0.14f),
+            if (env.highContrast) colors.textPrimary.copy(alpha = 0.72f) else colors.glassRimHighlight,
+            colors.accent.copy(alpha = if (variant == StarXLiquidVariant.TINTED) 0.45f else 0.16f),
             colors.glassRimShadow
         )
     )
@@ -86,23 +91,30 @@ internal fun StarXFallbackGlassSurface(
         modifier = modifier
             .clip(shape)
             .background(fillColor)
-            .drawWithContent {
-                drawContent()
-                if (!solidFill) {
-                    val specCenter = Offset(size.width * lightAngle.x.coerceIn(0f, 1f), size.height * lightAngle.y.coerceIn(0f, 1f))
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = if (colors.isDark) 0.14f else 0.26f),
-                                Color.Transparent
-                            ),
-                            center = specCenter,
-                            radius = size.maxDimension * 0.72f
+            .border(width = borderWidth, brush = rimBrush, shape = shape)
+    ) {
+        if (!solidFill) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .drawWithContent {
+                        val specCenter = Offset(
+                            size.width * lightAngle.x.coerceIn(0f, 1f),
+                            size.height * lightAngle.y.coerceIn(0f, 1f)
                         )
-                    )
-                }
-            }
-            .border(width = borderWidth, brush = rimBrush, shape = shape),
-        content = content
-    )
+                        drawRect(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = if (colors.isDark) 0.12f else 0.22f),
+                                    Color.Transparent
+                                ),
+                                center = specCenter,
+                                radius = size.maxDimension * 0.74f
+                            )
+                        )
+                    }
+            )
+        }
+        content()
+    }
 }
