@@ -24,9 +24,19 @@ export async function POST(req: NextRequest) {
     });
 
     if (!result.success) {
+      const isRateLimited = result.code === 'RATE_LIMITED';
+      const headers =
+        isRateLimited && result.retryAfterSeconds
+          ? { 'Retry-After': String(result.retryAfterSeconds) }
+          : undefined;
       return NextResponse.json(
-        { success: false, error: result.error || 'Failed to send verification code.' },
-        { status: 400 }
+        {
+          success: false,
+          code: result.code,
+          retryAfterSeconds: result.retryAfterSeconds,
+          error: result.error || 'Failed to send verification code.',
+        },
+        { status: isRateLimited ? 429 : 400, headers }
       );
     }
 

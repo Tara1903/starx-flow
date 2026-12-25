@@ -1,0 +1,232 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
+import { isValidUuid } from '@/lib/crm/organizationHelper';
+import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
+import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
+
+const PlatformEnum = z.enum([
+  'android_phone',
+  'android_tablet',
+  'android_foldable',
+  'chromeos',
+  'windows',
+  'linux',
+  'macos',
+  'ios_phone',
+  'ios_tablet',
+  'wear_os',
+  'watchos',
+  'android_tv',
+  'tvos',
+]);
+
+const RegisterDeviceSchema = z
+  .object({
+    deviceId: z.string().trim().min(8).max(128),
+    platform: PlatformEnum,
+    deviceLabel: z.string().trim().max(120).optional(),
+    appVersion: z.string().trim().max(40).optional(),
+    scope: z.enum(['full_os', 'watch_companion', 'tv_display_readonly']).optional().default('full_os'),
+  })
+  .strict();
+
+const RevokeDeviceSchema = z
+  .object({
+    deviceId: z.string().trim().min(8).max(128).optional(),
+    allExceptDeviceId: z.string().trim().min(8).max(128).optional(),
+  })
+  .strict()
+  .refine((v) => Boolean(v.deviceId || v.allExceptDeviceId), {
+    message: 'deviceId or allExceptDeviceId is required.',
+  });
+
+export async function GET(req: NextRequest) {
+  try {
+    const auth = await authenticateStaffRequest(req);
+    if (!auth.authenticated) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+    if (!isSupabaseAdminConfigured) {
+      return NextResponse.json({ error: 'Device registry unavailable.' }, { status: 503 });
+    }
+
+    const orgId =
+      isValidUuid(auth.session.organizationId) && auth.session.organizationId !== auth.session.user.id
+        ? auth.session.organizationId
+        : null;
+
+    let query = supabaseAdmin
+      .from('native_device_sessions')
+      .select('id, device_id, platform, device_label, app_version, scope, organization_id, last_seen_at, revoked_at, created_at')
+      .eq('user_id', auth.session.user.id)
+      .order('last_seen_at', { ascending: false })
+      .limit(50);
+
+    query = orgId ? query.eq('organization_id', orgId) : query.is('organization_id', null);
+
+    const { data, error } = await query;
+    if (error) {
+      return NextResponse.json({ error: 'Could not load device sessions.' }, { status: 503 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      devices: (data || []).map((row) => ({
+        id: row.id,
+        deviceId: row.device_id,
+        platform: row.platform,
+        deviceLabel: row.device_label,
+        appVersion: row.app_version,
+        scope: row.scope,
+        organizationId: row.organization_id,
+        lastSeenAt: row.last_seen_at,
+        revokedAt: row.revoked_at,
+        createdAt: row.created_at,
+      })),
+    });
+  } catch (err: unknown) {
+    return NextResponse.json(
+      { error: sanitizeClientError(err, 'Failed to list device sessions.') },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const auth = await authenticateStaffRequest(req);
+    if (!auth.authenticated) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+    if (!isSupabaseAdminConfigured) {
+      return NextResponse.json({ error: 'Device registry unavailable.' }, { status: 503 });
+    }
+
+    const body = await req.json().catch(() => ({}));
+    const parsed = RegisterDeviceSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || 'Invalid device registration payload.' },
+        { status: 400 }
+      );
+    }
+
+    const orgId =
+      isValidUuid(auth.session.organizationId) && auth.session.organizationId !== auth.session.user.id
+        ? auth.session.organizationId
+        : null;
+    const nowIso = new Date().toISOString();
+    const label = parsed.data.deviceLabel
+      ? parsed.data.deviceLabel.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 120)
+      : null;
+
+    // Preserve explicit revocation state so a revoked device cannot silently re-activate itself
+    const { data: existing } = await supabaseAdmin
+      .from('native_device_sessions')
+      .select('id, revoked_at')
+      .eq('user_id', auth.session.user.id)
+      .eq('device_id', parsed.data.deviceId)
+      .maybeSingle();
+
+    if (existing?.revoked_at) {
+      return NextResponse.json(
+        { error: 'This device session has been remotely revoked. Sign in again to re-enroll.', code: 'DEVICE_REVOKED' },
+        { status: 403 }
+      );
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('native_device_sessions')
+      .upsert(
+        {
+          user_id: auth.session.user.id,
+          organization_id: orgId,
+          device_id: parsed.data.deviceId,
+          platform: parsed.data.platform,
+          device_label: label,
+          app_version: parsed.data.appVersion || null,
+          scope: parsed.data.scope,
+          last_seen_at: nowIso,
+          updated_at: nowIso,
+        },
+        { onConflict: 'user_id,device_id' }
+      )
+      .select('id, device_id, platform, scope, organization_id, last_seen_at')
+      .single();
+
+    if (error) {
+      return NextResponse.json({ error: 'Could not register device session.' }, { status: 503 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      device: {
+        id: data.id,
+        deviceId: data.device_id,
+        platform: data.platform,
+        scope: data.scope,
+        organizationId: data.organization_id,
+        lastSeenAt: data.last_seen_at,
+      },
+    });
+  } catch (err: unknown) {
+    return NextResponse.json(
+      { error: sanitizeClientError(err, 'Failed to register device session.') },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const auth = await authenticateStaffRequest(req);
+    if (!auth.authenticated) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+    if (!isSupabaseAdminConfigured) {
+      return NextResponse.json({ error: 'Device registry unavailable.' }, { status: 503 });
+    }
+
+    const body = await req.json().catch(() => ({}));
+    const parsed = RevokeDeviceSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || 'Invalid revocation payload.' },
+        { status: 400 }
+      );
+    }
+
+    const nowIso = new Date().toISOString();
+    let query = supabaseAdmin
+      .from('native_device_sessions')
+      .update({
+        revoked_at: nowIso,
+        revoked_by: auth.session.user.id,
+        updated_at: nowIso,
+      })
+      .eq('user_id', auth.session.user.id)
+      .is('revoked_at', null);
+
+    if (parsed.data.deviceId) {
+      query = query.eq('device_id', parsed.data.deviceId);
+    } else if (parsed.data.allExceptDeviceId) {
+      query = query.neq('device_id', parsed.data.allExceptDeviceId);
+    }
+
+    const { data, error } = await query.select('device_id');
+    if (error) {
+      return NextResponse.json({ error: 'Could not revoke device session.' }, { status: 503 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      revokedCount: (data || []).length,
+    });
+  } catch (err: unknown) {
+    return NextResponse.json(
+      { error: sanitizeClientError(err, 'Failed to revoke device session.') },
+      { status: 500 }
+    );
+  }
+}

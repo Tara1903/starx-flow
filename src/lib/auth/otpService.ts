@@ -22,14 +22,15 @@ interface StoredOtp {
 
 const memoryOtpStore = new Map<string, StoredOtp>();
 
-// Rate limit trackers (max 3 requests per 5 minutes per email, max 15 per 5 minutes per IP)
-const sendRateLimits = new Map<string, { count: number; resetAt: number }>();
+// Rate limit trackers (in-memory fallback when durable DB RPC is unavailable)
+const sendRateLimits = new Map<string, { count: number; resetAt: number; lastSentAt: number }>();
 const ipRateLimits = new Map<string, { count: number; resetAt: number }>();
+const OTP_COOLDOWN_MS = 30 * 1000;
 const MAX_TRACKED_ENTRIES = 2000;
 
 /**
- * Generates a cryptographically secure 8-digit numeric OTP.
- * Preserves digits as a string to guarantee leading zeroes are preserved.
+ * Generates a cryptographically secure 8-character unambiguous alphanumeric OTP.
+ * Alphabet excludes 0, O, 1, I, L (31^8 entropy space).
  */
 export function generateEightCharOtp(): string {
   const bytes = crypto.randomBytes(OTP_LENGTH);
@@ -75,6 +76,19 @@ function timingSafeHexEqual(a: string, b: string): boolean {
   }
 }
 
+function hashRateLimitKey(scope: 'email' | 'ip', value: string): string {
+  const secret =
+    process.env.ENCRYPTION_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.RESEND_API_KEY ||
+    (process.env.NODE_ENV !== 'production' ? 'starx-otp-dev-salt-key' : '');
+  const normalized = value.trim().toLowerCase();
+  if (!secret) {
+    return crypto.createHash('sha256').update(`${scope}:${normalized}`).digest('hex');
+  }
+  return crypto.createHmac('sha256', secret).update(`${scope}:${normalized}`).digest('hex');
+}
+
 /**
  * Creates, stores, and dispatches an 8-character OTP email.
  */
@@ -88,47 +102,111 @@ export async function sendEightCharOtp(params: {
     [key: string]: any;
   };
   ipAddress?: string;
-}): Promise<{ success: boolean; error?: string; expiresAt?: string }> {
+}): Promise<{
+  success: boolean;
+  error?: string;
+  code?: 'INVALID_EMAIL' | 'RATE_LIMITED' | 'DELIVERY_FAILED';
+  retryAfterSeconds?: number;
+  expiresAt?: string;
+}> {
   const email = params.email.trim().toLowerCase();
 
   // Basic email validation
   if (!email || !email.includes('@')) {
-    return { success: false, error: 'Please enter a valid email address.' };
+    return { success: false, code: 'INVALID_EMAIL', error: 'Please enter a valid email address.' };
   }
 
-  // Rate Limiting: Max 3 OTP requests per 5 minutes per email, max 15 per 5 minutes per IP
+  // Rate Limiting: durable PostgreSQL RPC first (30s cooldown, 3/5m email, 15/5m IP)
   const now = Date.now();
-  if (sendRateLimits.size > MAX_TRACKED_ENTRIES) sendRateLimits.clear();
-  if (ipRateLimits.size > MAX_TRACKED_ENTRIES) ipRateLimits.clear();
-  if (memoryOtpStore.size > MAX_TRACKED_ENTRIES) memoryOtpStore.clear();
-
-  if (params.ipAddress) {
-    const ipLimit = ipRateLimits.get(params.ipAddress);
-    if (ipLimit && ipLimit.resetAt > now) {
-      if (ipLimit.count >= 15) {
-        return {
-          success: false,
-          error: 'Too many verification requests from this network. Please wait a few minutes.',
-        };
+  let dbRateLimitApplied = false;
+  if (isSupabaseAdminConfigured) {
+    try {
+      const { data: rlData, error: rlErr } = await supabaseAdmin.rpc('check_and_record_otp_send', {
+        p_email_hash: hashRateLimitKey('email', email),
+        p_ip_hash: params.ipAddress ? hashRateLimitKey('ip', params.ipAddress) : null,
+        p_cooldown_s: 30,
+        p_max_email: 3,
+        p_max_ip: 15,
+        p_window_s: 300,
+      });
+      if (!rlErr && rlData && typeof rlData === 'object') {
+        dbRateLimitApplied = true;
+        if (!rlData.allowed) {
+          const retryAfterSeconds = Math.max(1, Number(rlData.retryAfterSeconds) || 30);
+          const msg =
+            rlData.reason === 'ip_rate_limited'
+              ? 'Too many verification requests from this network. Please wait a few minutes.'
+              : rlData.reason === 'cooldown_active'
+                ? `Please wait ${retryAfterSeconds} second(s) before requesting another verification code.`
+                : `Too many verification requests. Please wait ${Math.ceil(retryAfterSeconds / 60)} minute(s) before trying again.`;
+          return {
+            success: false,
+            code: 'RATE_LIMITED',
+            retryAfterSeconds,
+            error: msg,
+          };
+        }
       }
-      ipLimit.count += 1;
-    } else {
-      ipRateLimits.set(params.ipAddress, { count: 1, resetAt: now + 5 * 60 * 1000 });
+    } catch (rlCatch: any) {
+      console.warn('[StarX OTP] Durable rate-limit RPC unavailable, falling back to memory:', rlCatch?.message);
     }
   }
 
-  const rateLimit = sendRateLimits.get(email);
-  if (rateLimit && rateLimit.resetAt > now) {
-    if (rateLimit.count >= 3) {
-      const waitMinutes = Math.ceil((rateLimit.resetAt - now) / 60000);
+  if (!dbRateLimitApplied) {
+    if (sendRateLimits.size > MAX_TRACKED_ENTRIES) sendRateLimits.clear();
+    if (ipRateLimits.size > MAX_TRACKED_ENTRIES) ipRateLimits.clear();
+    if (memoryOtpStore.size > MAX_TRACKED_ENTRIES) memoryOtpStore.clear();
+
+    if (params.ipAddress) {
+      const ipLimit = ipRateLimits.get(params.ipAddress);
+      if (ipLimit && ipLimit.resetAt > now) {
+        if (ipLimit.count >= 15) {
+          return {
+            success: false,
+            code: 'RATE_LIMITED',
+            retryAfterSeconds: Math.max(1, Math.ceil((ipLimit.resetAt - now) / 1000)),
+            error: 'Too many verification requests from this network. Please wait a few minutes.',
+          };
+        }
+      }
+    }
+
+    const rateLimit = sendRateLimits.get(email);
+    if (rateLimit && now - rateLimit.lastSentAt < OTP_COOLDOWN_MS) {
+      const retryAfterSeconds = Math.max(1, Math.ceil((OTP_COOLDOWN_MS - (now - rateLimit.lastSentAt)) / 1000));
       return {
         success: false,
-        error: `Too many verification requests. Please wait ${waitMinutes} minute(s) before trying again.`,
+        code: 'RATE_LIMITED',
+        retryAfterSeconds,
+        error: `Please wait ${retryAfterSeconds} second(s) before requesting another verification code.`,
       };
     }
-    rateLimit.count += 1;
-  } else {
-    sendRateLimits.set(email, { count: 1, resetAt: now + 5 * 60 * 1000 });
+
+    if (rateLimit && rateLimit.resetAt > now && rateLimit.count >= 3) {
+      const retryAfterSeconds = Math.max(1, Math.ceil((rateLimit.resetAt - now) / 1000));
+      return {
+        success: false,
+        code: 'RATE_LIMITED',
+        retryAfterSeconds,
+        error: `Too many verification requests. Please wait ${Math.ceil(retryAfterSeconds / 60)} minute(s) before trying again.`,
+      };
+    }
+
+    if (params.ipAddress) {
+      const ipLimit = ipRateLimits.get(params.ipAddress);
+      if (ipLimit && ipLimit.resetAt > now) {
+        ipLimit.count += 1;
+      } else {
+        ipRateLimits.set(params.ipAddress, { count: 1, resetAt: now + 5 * 60 * 1000 });
+      }
+    }
+
+    if (rateLimit && rateLimit.resetAt > now) {
+      rateLimit.count += 1;
+      rateLimit.lastSentAt = now;
+    } else {
+      sendRateLimits.set(email, { count: 1, resetAt: now + 5 * 60 * 1000, lastSentAt: now });
+    }
   }
 
   // Generate 8-character OTP
@@ -201,6 +279,7 @@ export async function sendEightCharOtp(params: {
     console.error('[StarX OTP Delivery Error]:', emailErr);
     return {
       success: false,
+      code: 'DELIVERY_FAILED',
       error: 'Failed to deliver verification email. Please check your address or try again.',
     };
   }
@@ -224,8 +303,7 @@ export interface VerifyOtpResult {
 }
 
 /**
- * Verifies an 8-digit numeric OTP and authenticates the user.
- * Preserves leading zeroes by treating code strictly as a string.
+ * Verifies an 8-character unambiguous alphanumeric OTP and authenticates the user.
  */
 export async function verifyEightCharOtp(params: {
   email: string;

@@ -1,0 +1,30 @@
+{
+  "milestone": "M01",
+  "date": "2026-12-25",
+  "migration": {
+    "file": "supabase/migrations/20261225050000_phase7_native_contracts.sql",
+    "sha256": "EA209AB02654DC8E1D40E31C9BA101B9ECEEB364D9A26722B5171B22A1125594",
+    "appliedToProduction": false,
+    "rollbackSql": "DROP FUNCTION IF EXISTS public.decide_watch_approval_nonce(text,uuid,uuid,text,text,text,timestamptz); DROP FUNCTION IF EXISTS public.exchange_native_pairing_code(text,text,timestamptz); DROP FUNCTION IF EXISTS public.approve_native_pairing_code(text,uuid,uuid,timestamptz); DROP FUNCTION IF EXISTS public.check_and_record_otp_send(text,text,integer,integer,integer,integer,timestamptz); DROP TABLE IF EXISTS public.watch_approval_nonces, public.native_pairing_codes, public.native_device_sessions, public.auth_otp_rate_limits;"
+  },
+  "routes": [
+    "src/lib/auth/otpService.ts",
+    "src/app/api/auth/otp/send/route.ts",
+    "src/app/api/mobile/v1/dashboard/summary/route.ts",
+    "src/app/api/mobile/v1/devices/route.ts",
+    "src/app/api/mobile/v1/pairing/route.ts",
+    "src/app/api/mobile/v1/watch/approvals/route.ts",
+    "src/app/api/mobile/v1/contracts/route.ts"
+  ],
+  "verification": {
+    "pg17MigrationsReplayed": 125,
+    "testPhase7NativeContracts": "PASS",
+    "testPhase7NativeRoutes": "PASS",
+    "testEmailAndOtp": "187/187 PASS",
+    "testMobileDashboardRevenue": "PASS",
+    "typecheck": "PASS",
+    "testSecurity": "40/40 PASS",
+    "testSchema": "4/4 PASS",
+    "scanSecrets": "0/2555 PASS"
+  }
+}
