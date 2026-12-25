@@ -30,3 +30,17 @@ These are engineering judgments out of ten. The implementation column rates the 
 | Documentation and recovery | 5% | 9 | 8 | Provider and rollout steps pending |
 
 Weighted local implementation 7.25/10. Weighted local runtime 6.25/10. No production or provider score.
+
+## Phase 5.2.1 weighted local assessment
+
+| Category | Weight | Implementation | Runtime | Basis |
+|---|---:|---:|---:|---|
+| Root cause | 25% | 7 | 6 | Mechanisms reproduced, dominant workload unknown |
+| Database and scheduler | 20% | 8 | 7 | Exact receipt reconciliation and idle/cleanup cost evidence |
+| Application and intelligence | 15% | 8 | 7 | Bounded failures, mixed retrieval and realistic text fixtures |
+| Security and durability | 15% | 9 | 8 | Authenticated TCP replay, no integrated Phase 6 revocation proof |
+| Performance and scalability | 10% | 7 | 6 | Additional profiles and PG17 accounting, limited production equivalence |
+| Functional regression | 10% | 9 | 8 | Local workflow and supplemental checks |
+| Documentation and recovery | 5% | 9 | 8 | Provider request and recoverable checkpoints |
+
+Weighted implementation 7.95/10. Weighted runtime 6.95/10. These judgment scores measure local evidence, with no production or provider score. Root-cause attribution remains partial. The 9.7 goal is unmet. M18 is unauthorized.

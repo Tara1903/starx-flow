@@ -14,3 +14,11 @@ Hold release. The incident remains open. The recovered 30.42-hour window produce
 The first two comparisons measure the observer. The next three measure synthetic ingestion. Neither establishes production savings. Local code and runtime acceptance remain partial. Production observation is owner-gated. Provider acceptance is blocked. No new migration or configuration requirement. See RELEASE_RUNBOOK.md for the approval package and TEST_STRATEGY.md for the repair history.
 
 All 44 workflow commands passed locally, including the build and post-build SEO. Weighted local implementation acceptance is 7.25/10 and runtime acceptance is 6.25/10. See ACCEPTANCE_MATRIX.md for the scoring basis.
+
+## Phase 5.2.1 — release hold
+
+Production temporary IO continued at 6.648 GiB/day over 16 hours, 57 minutes and 5 seconds. A second short window normalized to 8.146 GiB/day. The local accounting experiments demonstrated gaps following failures, cancellation and held cursors. A successful nested RPC did not reproduce the gap. The production source remains unknown.
+
+The runtime now bounds a failed shared embedding to one attempt per input. Exact lexical recovery passed, but semantic recall remains uncertain. Four synthetic prose cases saved 0–33.3% of calls. The 93.21% scheduler reduction is relative to a one-post-per-tick model, verified against 124 completed receipts and 1,825 successful cron records. Cleanup estimates are logical only. The owner has withheld M18. No release action is recommended.
+
+See SUPPORT_REQUEST.md for the unsent provider request. Phase 6 f217fc0 has no direct overlap with the new RAG files. Candidate 1305691fe38b5afb5e43a569e823ba7af3a514d9. Local scores are 7.95/10 implementation and 6.95/10 runtime. No combined production rating.

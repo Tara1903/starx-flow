@@ -7,3 +7,7 @@ Candidate 79c126c4f448bc13456f091b0f38e5ec3b5b724e descends from 47c01f5 and rem
 Compare 24-hour and 72-hour windows for disk throughput, IOPS, balance, temp bytes/files, WAL, CPU, memory, request rates, errors and duration. Track diagnostics and workload mix. Escalate immediately on unauthorized access, lost events, duplicate actions, stalled recovery or critical regression. Investigate sustained matched p95 degradation above 20%, two missed minute ticks or worsening burst exhaustion. Owner-approved rollback restores the previous compatible deployment dpl_6RmTuvvxRPNvhjvbKNkkigpxGLRY after confirming identity. Recheck outstanding leases, receipts and settlement before retrying work. No schema rollback.
 
 Run node --import tsx tests/test-phase52-embedding-reuse.ts in the isolated fixture in addition to the existing protected workflow. Preserve the original pipeline and gate denominator.
+
+## Phase 5.2.1 superseding candidate
+
+Candidate 1305691fe38b5afb5e43a569e823ba7af3a514d9 includes the runtime change 627837cc722eb4e9c971a8ab2a3211bacb29e126 and the corrected regression test. Compare fbab912..1305691. No additional migration, environment or pipeline change. Before review, verify the new lexical fallback against representative semantic recall, confirm the combined Phase 6 lifecycle and receive backend attribution. The owner has withheld M18 authorization. The existing rollback and observation plan remains conditional.

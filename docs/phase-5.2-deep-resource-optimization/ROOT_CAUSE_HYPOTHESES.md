@@ -10,3 +10,7 @@
 | 6 | pg_net storage alone explains temp growth | Unsupported | Unknown | Low, distinguish size, live rows and activity |
 
 The recovered snapshots disprove a zero-spill guarantee for the original diagnostic. Attribution of the remaining files is open.
+
+## Phase 5.2.1
+
+High diagnostic priority for untracked operational work, held cursors and post-materialization failures. The observed absence of transaction rollbacks weighs against routine failed client transactions as the sole cause. Catalog monitoring, PostgREST, extension SPI and background maintenance remain candidates pending per-backend file data. Ordinary successful nested RPC execution, parallel sort, and top-level utility execution with tracking enabled did not reproduce the discrepancy. A controlled workload can reproduce a mechanism without identifying its production source. Scope, deallocation, limited historical retention and unknown per-session settings constrain attribution.

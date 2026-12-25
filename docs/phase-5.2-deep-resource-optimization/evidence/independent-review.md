@@ -9,3 +9,5 @@ A second independent reviewer verified 79c126c, reconciled both counter windows 
 ## Phase 5.2.1
 
 The independent reviewer examined 627837c and the new evidence. No Critical or High defects were found. Medium findings concerned semantic recall after a shared failure and the synthetic profile distribution. Low findings concerned verifying the actual timeout signal and settlement identity. The follow-up 1305691 checks the actual abort, actor, workspace, operation and scoped lexical retrieval under mixed failure. The fixture passed. The production recall tradeoff and missing real duplicate frequency remain release limitations. The reviewer independently reconciled file deltas, scheduler WAL and retention counts.
+
+The second independent review checked 1305691 and the Phase 5.2.1 evidence. No Critical or High defects were reported. The reviewer confirmed the revised timeout, identity and exact lexical retrieval tests and independently recalculated both counter windows, scheduler WAL, retention costs and dispatch reduction. Semantic recall and production IO attribution remain open.

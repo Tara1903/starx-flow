@@ -22,3 +22,11 @@ See execution-state.json for evidence, changed files, limitations and checkpoint
 | M15 Verification | partial | All 44 local workflow commands passed | Run full gate on integrated tree |
 | M16 Review | documented | Two independent reviews and targeted retest | Review after Phase 6 integration |
 | M17 Release | documented | Candidate and rollback documented | Request owner review after blockers |
+
+## Phase 5.2.1
+
+- Accounting and provider request documented. Await backend telemetry to assign production causation.
+- Scheduler verification and retention estimates complete. Keep existing scheduler and retention settings.
+- Embedding hardening and scoped mixed failure tests passed. Validate real recall and duplication frequency.
+- Phase 6 dependency map refreshed at f217fc0. No merge. Repeat integration tests after authorization.
+- Full workflow results and acceptance are recorded in the latest checkpoint.
