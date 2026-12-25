@@ -112,25 +112,34 @@ export class MultiTenantRAG {
    * Generates a dense semantic embedding vector via Gemini Gemini Embedding (bounded timeout).
    * Returns null gracefully when API key is missing or offline.
    */
-  static async generateEmbedding(text: string): Promise<number[] | null> {
+  static async generateEmbedding(text: string, claimRetry?: () => boolean): Promise<number[] | null> {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey || apiKey.includes('your-') || !text.trim()) {
       return null;
     }
 
     try {
-      const res = await recordedAiRequest('gemini', GEMINI_EMBEDDING_MODEL, () => fetch(
+      const signal = AbortSignal.timeout(2500);
+      const request = () => recordedAiRequest('gemini', GEMINI_EMBEDDING_MODEL, () => fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_EMBEDDING_MODEL}:embedContent`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-          signal: AbortSignal.timeout(2500),
+          signal,
           body: JSON.stringify({
             content: { parts: [{ text: text.slice(0, 2048) }] },
             outputDimensionality: 768,
           }),
         }
       ));
+      let res = await request();
+      // Only an explicit rate-limit rejection is safe to retry. Never replay
+      // an uncertain request or bypass a provider-specified waiting period.
+      if (res.status === 429 && !res.headers.has('retry-after') && claimRetry?.()) {
+        await new Promise(resolve => setTimeout(resolve, 150));
+        if (signal.aborted) return null;
+        res = await request();
+      }
       if (!res.ok) return null;
       const data = await res.json();
       const values = data?.embedding?.values;
@@ -192,18 +201,26 @@ export class MultiTenantRAG {
     const lexicalOnly = async () => chunks.map(chunk => ({ ...chunk, embedding: null as number[] | null }));
     if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY.includes('your-') || chunks.length === 0) return lexicalOnly();
     return executeKnowledgeEmbedding(organizationId, userId, 'index', async () => {
-      // Keep one attempt per exact input within this admission. A failed group
-      // retains its lexical chunks without replaying an uncertain provider call.
+      // Share one retry allowance across the document, only for duplicate inputs.
+      // Keep the original twelve-attempt ceiling and the same provider deadline.
+      const inputs = chunks.slice(0, 12).map(chunk => title + '\n' + chunk.content);
+      let retryAvailable = new Set(inputs).size < inputs.length;
+      const claimRetry = () => {
+        if (!retryAvailable) return false;
+        retryAvailable = false;
+        return true;
+      };
       const embeddings = new Map<string, Promise<number[] | null>>();
       return Promise.all(chunks.map(async (chunk, index) => {
         if (index >= 12) return { ...chunk, embedding: null };
-        const text = title + '\n' + chunk.content;
+        const text = inputs[index];
         const existing = embeddings.get(text);
         if (existing) {
           const vector = await existing;
           return { ...chunk, embedding: vector ? vector.slice() : null };
         }
-        const embedding = this.generateEmbedding(text);
+        const shared = inputs.indexOf(text) !== inputs.lastIndexOf(text);
+        const embedding = this.generateEmbedding(text, shared ? claimRetry : undefined);
         embeddings.set(text, embedding);
         return { ...chunk, embedding: await embedding };
       }));

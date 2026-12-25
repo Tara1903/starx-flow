@@ -187,6 +187,39 @@ try {
   assert.equal(settlements.at(-1), 'fallback');
   console.log(JSON.stringify({ timeoutMs: elapsedMs, attempts: attempts.length }));
   globalThis.fetch = originalProvider;
+  attempts.length = 0;
+  const beforeRecovery = dispatches.size;
+  globalThis.fetch = async (url, request) => {
+    if (!attempts.length) {
+      attempts.push('rejected');
+      return new Response(null, { status: 429 });
+    }
+    return originalProvider(url, request);
+  };
+  const recovered = await prepare(org);
+  assert.equal(attempts.length, 2);
+  assert.equal(dispatches.size - beforeRecovery, 2);
+  assert.ok(recovered.slice(0, 12).every(chunk => chunk.embedding?.length === 768));
+  assert.equal(settlements.at(-1), 'completed');
+
+  attempts.length = 0;
+  globalThis.fetch = async () => {
+    attempts.push('rejected');
+    return new Response(null, { status: 429 });
+  };
+  const twoGroups = 'a'.repeat(120) + Array.from({ length: 12 }, (_, i) =>
+    (i % 2 ? 'X' : 'Y').repeat(560) + 'a'.repeat(120)).join('');
+  const unavailable = await prepare(org, twoGroups);
+  assert.equal(attempts.length, 3);
+  assert.ok(unavailable.every(chunk => !chunk.embedding));
+  assert.equal(settlements.at(-1), 'fallback');
+  attempts.length = 0;
+  globalThis.fetch = async () => {
+    attempts.push('retry-after');
+    return new Response(null, { status: 429, headers: { 'Retry-After': '120' } });
+  };
+  await prepare(other);
+  assert.equal(attempts.length, 1);
   console.log('PASS document-local reuse, distinct inputs, tenant isolation, admission and failed-provider recovery');
 } finally {
   supabaseAdmin.rpc = originalRpc;
