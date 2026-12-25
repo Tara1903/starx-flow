@@ -268,7 +268,7 @@ export default function CustomerWorkforcePage() {
           <Bot className="w-4 h-4 text-selected shrink-0" />
           <h1 className="text-sm font-semibold truncate">StarX Workforce</h1>
           {slots && (
-            <span className="hidden md:inline text-[10px] font-[family-name:var(--font-sx-mono)] px-2 py-0.5 rounded bg-selected-surface text-selected border border-selected/25 shrink-0">
+            <span className="hidden md:inline text-[10px] font-mono px-2 py-0.5 rounded bg-selected-surface text-selected border border-selected/25 shrink-0">
               {slots.customActiveCount}/{slots.customLimit} custom · {slots.coreGrandfatheredCount} core
             </span>
           )}
@@ -354,7 +354,7 @@ export default function CustomerWorkforcePage() {
                 <p className="text-ink-secondary">
                   {budgets?.billingNote || "Flat 1 credit/turn interactive billing and non-billable proactive policy preserved. Zero new fees."}
                 </p>
-                <div className="flex flex-wrap gap-2 pt-1 text-[10px] font-[family-name:var(--font-sx-mono)]">
+                <div className="flex flex-wrap gap-2 pt-1 text-[10px] font-mono">
                   <span className="px-2 py-0.5 rounded bg-raised border border-divider">Completed graphs: {obs?.totals?.completedGraphs ?? 0}</span>
                   <span className="px-2 py-0.5 rounded bg-raised border border-divider">Quarantined: {obs?.totals?.quarantinedGraphs ?? 0}</span>
                 </div>
@@ -369,7 +369,7 @@ export default function CustomerWorkforcePage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold">Versioned Digital Employees ({agents.length})</h2>
                 {slots && (
-                  <span className="text-[11px] font-[family-name:var(--font-sx-mono)] text-ink-secondary">
+                  <span className="text-[11px] font-mono text-ink-secondary">
                     Plan {slots.planId}: {slots.customActiveCount}/{slots.customLimit} custom slots used
                   </span>
                 )}
@@ -385,7 +385,7 @@ export default function CustomerWorkforcePage() {
                           <p className="font-semibold text-ink truncate">{a.name}</p>
                           <p className="text-[10px] text-ink-muted">{a.role} · L{a.autonomyLevel} · {a.isLegacyCoreGrandfathered ? "Core (grandfathered)" : "Custom slot"}</p>
                         </div>
-                        <span className="px-1.5 py-0.5 rounded bg-raised border border-divider font-[family-name:var(--font-sx-mono)] text-[10px] shrink-0">
+                        <span className="px-1.5 py-0.5 rounded bg-raised border border-divider font-mono text-[10px] shrink-0">
                           {a.lifecycleState}
                         </span>
                       </div>
@@ -579,7 +579,7 @@ export default function CustomerWorkforcePage() {
                   <div key={g.id} className="rounded-lg bg-canvas-alt border border-divider p-3.5 space-y-2">
                     <div className="flex justify-between gap-2">
                       <span className="font-semibold text-ink truncate">{g.title}</span>
-                      <span className="font-[family-name:var(--font-sx-mono)] text-[10px] px-1.5 py-0.5 rounded bg-raised border border-divider">{g.state}</span>
+                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-raised border border-divider">{g.state}</span>
                     </div>
                     <p className="text-[10px] text-ink-muted">Depth {g.delegation_depth}/{g.max_delegation_depth} · Messages {g.messages_count}</p>
                     <div className="flex gap-1.5">
@@ -595,7 +595,7 @@ export default function CustomerWorkforcePage() {
                   <thead className="border-b border-divider text-ink-muted"><tr><th className="py-2 pr-3">Title</th><th className="py-2 pr-3">State</th><th className="py-2 pr-3">Depth</th><th className="py-2">Trigger</th></tr></thead>
                   <tbody className="divide-y divide-divider">
                     {runs.map((g) => (
-                      <tr key={g.id}><td className="py-2 pr-3">{g.title}</td><td className="py-2 pr-3 font-[family-name:var(--font-sx-mono)] text-[10px]">{g.state}</td><td className="py-2 pr-3">{g.delegation_depth}</td><td className="py-2 text-ink-secondary">{g.trigger_source}</td></tr>
+                      <tr key={g.id}><td className="py-2 pr-3">{g.title}</td><td className="py-2 pr-3 font-mono text-[10px]">{g.state}</td><td className="py-2 pr-3">{g.delegation_depth}</td><td className="py-2 text-ink-secondary">{g.trigger_source}</td></tr>
                     ))}
                   </tbody>
                 </table>
@@ -638,7 +638,7 @@ export default function CustomerWorkforcePage() {
                       {wf.steps.map((s: any) => (
                         <li key={s.key} className="flex justify-between gap-2">
                           <span>{s.label}</span>
-                          <span className="font-[family-name:var(--font-sx-mono)] text-[9px] text-ink-muted shrink-0">{s.availability}</span>
+                          <span className="font-mono text-[9px] text-ink-muted shrink-0">{s.availability}</span>
                         </li>
                       ))}
                     </ul>
@@ -663,7 +663,7 @@ export default function CustomerWorkforcePage() {
                 {connections.map((conn) => (
                   <div key={conn.id} className="rounded-lg bg-canvas-alt border border-divider p-3 space-y-1.5">
                     <p className="font-semibold text-ink">{conn.instanceLabel} ({conn.providerKey})</p>
-                    <p className="text-[10px] font-[family-name:var(--font-sx-mono)] text-ink-muted">{conn.status} · {conn.encryptionKeyVersion}</p>
+                    <p className="text-[10px] font-mono text-ink-muted">{conn.status} · {conn.encryptionKeyVersion}</p>
                     <button type="button" onClick={() => void callJson(`/api/workforce/connections/${conn.id}`, { method: "DELETE" }, "Connection revoked.")} className="px-2 py-1 rounded bg-state-error/15 text-state-error-ink text-[10px] cursor-pointer">Revoke</button>
                   </div>
                 ))}
@@ -676,9 +676,9 @@ export default function CustomerWorkforcePage() {
                   <div key={item.providerKey} className="rounded-lg bg-canvas-alt border border-divider p-3 space-y-1">
                     <div className="flex justify-between gap-2">
                       <span className="font-semibold text-ink">{item.displayName}</span>
-                      <span className="text-[9px] font-[family-name:var(--font-sx-mono)] px-1.5 py-0.5 rounded bg-raised border border-divider shrink-0">{item.tier}</span>
+                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-raised border border-divider shrink-0">{item.tier}</span>
                     </div>
-                    <p className="text-[10px] font-[family-name:var(--font-sx-mono)] text-selected">{item.readiness?.state}</p>
+                    <p className="text-[10px] font-mono text-selected">{item.readiness?.state}</p>
                     <p className="text-[10px] text-ink-secondary">{item.readiness?.note}</p>
                   </div>
                 ))}
@@ -713,7 +713,7 @@ export default function CustomerWorkforcePage() {
                 mcpTools.map((t) => (
                   <div key={t.id} className="rounded-lg bg-canvas-alt border border-divider p-3 flex flex-wrap justify-between items-center gap-2">
                     <div>
-                      <p className="font-[family-name:var(--font-sx-mono)] text-[11px] text-ink">{t.capability_id} · {t.approval_state}</p>
+                      <p className="font-mono text-[11px] text-ink">{t.capability_id} · {t.approval_state}</p>
                       <p className="text-[10px] text-ink-secondary">{t.description_sanitized} {t.injection_flagged ? "· FLAGGED" : ""}</p>
                     </div>
                     <div className="flex gap-1.5">
@@ -749,7 +749,7 @@ export default function CustomerWorkforcePage() {
               <h2 className="text-sm font-semibold text-ink">Stored Memories ({memories.length})</h2>
               {memories.map((m) => (
                 <div key={m.id} className="rounded-lg bg-canvas-alt border border-divider p-3 flex justify-between gap-2">
-                  <div><p className="font-[family-name:var(--font-sx-mono)] text-[10px] text-selected">{m.memoryKey}</p><p className="text-ink-secondary">{m.content}</p></div>
+                  <div><p className="font-mono text-[10px] text-selected">{m.memoryKey}</p><p className="text-ink-secondary">{m.content}</p></div>
                   <button type="button" onClick={() => void callJson(`/api/workforce/memory?id=${m.id}`, { method: "DELETE" }, "Memory deleted.")} className="text-state-error-ink text-[11px] cursor-pointer">Delete</button>
                 </div>
               ))}
@@ -777,7 +777,7 @@ export default function CustomerWorkforcePage() {
             </div>
             {approvals.length === 0 ? <p className="text-ink-muted">No pending approvals.</p> : approvals.map((a) => (
               <div key={a.id} className="rounded-lg bg-canvas-alt border border-divider p-3 flex justify-between gap-2">
-                <span className="font-[family-name:var(--font-sx-mono)]">{a.capability_id} ({a.status})</span>
+                <span className="font-mono">{a.capability_id} ({a.status})</span>
                 <span className="text-ink-muted">{a.risk_class}</span>
               </div>
             ))}
@@ -810,7 +810,7 @@ export default function CustomerWorkforcePage() {
           <div className="rounded-xl bg-surface border border-divider p-5 space-y-3 text-xs">
             <h2 className="text-sm font-semibold text-ink">Budgets, Slots &amp; Usage Attribution</h2>
             <p className="text-ink-secondary">{budgets?.billingNote}</p>
-            <div className="grid sm:grid-cols-3 gap-2.5 font-[family-name:var(--font-sx-mono)] text-[11px]">
+            <div className="grid sm:grid-cols-3 gap-2.5 font-mono text-[11px]">
               <div className="rounded-lg bg-canvas-alt border border-divider p-3">Custom Slots: {slots?.customActiveCount ?? 0}/{slots?.customLimit ?? 1}</div>
               <div className="rounded-lg bg-canvas-alt border border-divider p-3">BG Credits: {budgets?.utilization?.orgUsedCredits ?? 0}/{budgets?.utilization?.orgLimitCredits ?? 500}</div>
               <div className="rounded-lg bg-canvas-alt border border-divider p-3">Tokens: {budgets?.utilization?.orgProviderTokensUsed ?? 0}/{budgets?.utilization?.orgProviderTokensLimit ?? 2000000}</div>

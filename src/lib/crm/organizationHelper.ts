@@ -52,14 +52,29 @@ export async function lookupExistingOrganizationId(
 
   try {
     if (isValidUuid(preferredOrgId)) {
-      const { data: org } = await supabaseAdmin
-        .from('organizations')
-        .select('id')
-        .eq('id', preferredOrgId)
-        .maybeSingle();
-      if (org?.id) {
-        setCachedOrg(cacheKey, org.id);
-        return org.id;
+      if (preferredOrgId === userId) {
+        // Anonymous public widget callers (chat/config, chat GET/POST) pass (orgId, orgId).
+        const { data: org } = await supabaseAdmin
+          .from('organizations')
+          .select('id')
+          .eq('id', preferredOrgId)
+          .maybeSingle();
+        if (org?.id) {
+          setCachedOrg(cacheKey, org.id);
+          return org.id;
+        }
+      } else {
+        // Authenticated callers must hold membership in preferredOrgId (defense-in-depth).
+        const { data: verifiedMembership } = await supabaseAdmin
+          .from('organization_members')
+          .select('organization_id')
+          .eq('organization_id', preferredOrgId)
+          .eq('user_id', userId)
+          .maybeSingle();
+        if (verifiedMembership?.organization_id) {
+          setCachedOrg(cacheKey, verifiedMembership.organization_id);
+          return verifiedMembership.organization_id;
+        }
       }
     }
 

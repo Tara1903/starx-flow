@@ -230,7 +230,7 @@ export function AutopilotAssistant({
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-ink truncate">StarX Autopilot</p>
-                <p className="text-[10px] font-[family-name:var(--font-sx-mono)] text-ink-muted uppercase tracking-wider truncate">
+                <p className="text-[10px] font-mono text-ink-muted uppercase tracking-wider truncate">
                   {scope === "platform" ? "Platform Scope · Command" : "Workspace Scope"}
                 </p>
               </div>
@@ -266,7 +266,7 @@ export function AutopilotAssistant({
                   Every tool call runs through the Unified Tool Gateway with RBAC, hierarchical autonomy limits, and verified outcomes.
                 </div>
                 <div className="space-y-1.5">
-                  <p className="text-[10px] font-[family-name:var(--font-sx-mono)] uppercase tracking-wider text-ink-muted px-0.5">
+                  <p className="text-[10px] font-mono uppercase tracking-wider text-ink-muted px-0.5">
                     Suggested checks
                   </p>
                   {suggestions.map((s) => (
@@ -318,7 +318,7 @@ export function AutopilotAssistant({
                           )}
                           <span className="truncate">{c.title}</span>
                           {c.status && (
-                            <span className="ml-auto text-[9px] font-[family-name:var(--font-sx-mono)] uppercase px-1.5 py-0.5 rounded bg-surface border border-divider shrink-0">
+                            <span className="ml-auto text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-surface border border-divider shrink-0">
                               {c.status}
                             </span>
                           )}
@@ -330,7 +330,7 @@ export function AutopilotAssistant({
                 )}
 
                 {m.role === "assistant" && m.streamingMode && (
-                  <span className="text-[9px] font-[family-name:var(--font-sx-mono)] text-ink-muted px-1">
+                  <span className="text-[9px] font-mono text-ink-muted px-1">
                     {m.provider ? `${m.provider}${m.model ? ` · ${m.model}` : ""} · ` : ""}
                     {m.streamingMode}
                   </span>

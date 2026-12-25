@@ -7,21 +7,19 @@
 - **ZERO** `window.location.reload()` on workspace switch.
 - **ZERO** eager internal probes (`GET /api/sales/v1/capabilities?probe=1` removed).
 
-## 2. Measured Local Runtime vs. Targets (`tests/phase6-m261/run.mjs`)
-| Metric | Pre-Phase 6 Baseline | Target Budget | M26.1 Local Measured Result |
+## 2. Measured Local Runtime vs. Targets (`tests/phase6-m262/run.mjs`)
+| Metric | Pre-Phase 6 Baseline | Target Budget | M26.2 Local Measured Result |
 |---|---|---|---|
-| Idle 5s background API requests | Polling risk | **`0`** | **`0` API requests** (PASS) |
-| Idle 5s background DB operations | Polling risk | **`0`** | **`0` DB ops** (PASS) |
-| Workspace switch full page reload | `100%` (`reload()`) | **`0` reloads** | **`0` reloads** (`INR`/`USD` switch verified `200`/`200`, PASS) |
-| Entitlement broadcast on switch | Double fetch via `broadcastEntitlementsRefresh()` | **`1` fetch per load** | **Redundant broadcast removed** in `WorkspaceContextProvider` |
-| Initial `/dashboard` API calls (Overview mount) | Unbundled + Sales probe + duplicate hydration | `<= 3` (stretch) | **20** pre-dedupe (`workflows`/`agents`/`memories`/`goals` hit 2x) → `lastHydratedUserId` dedupe added in `authStore.ts` to eliminate double hydration |
-| Initial `/dashboard` DB ops (fixture HTTP calls) | Unmeasured | Track baseline | `125` local fixture ops pre-dedupe (`rpc/get_organization_entitlements_snapshot` returned `404` in fixture causing fallback table reads — lower on hosted PG) |
-| Idle Realtime channels per customer tab | `2` (`inbox` + unscoped `public:execution_logs`) | **`1` org-scoped** | `inbox_changes:${orgId}` + `user_id`-scoped `execution_logs` (deferred Medium #5) |
-| Global fonts loaded on `/dashboard` | **9 families** | `<= 3 families` | **2 dashboard families (`Geist`, `Geist_Mono`)**; 6 editorial fonts `preload: false` |
-| Phase 5.1 PGlite 1m/2m/5m scheduler benchmark | — | Maintain 1m gated | **`4/4 PASS`** (`idleHeartbeatWritesPerDay: 96`, `pgNetHttpPostsPerDayIdle: 97`) |
-| Production build size/routes | `322` static | No regression | **`324/324` static/SSG + dynamic + Proxy** |
+| **5m Visible Idle** (`/dashboard?section=overview`) | Polling risk | **`0` HTTP / `0` DB** | **`0` HTTP API / `0` DB ops / `0` unchanged writes** (`30` WS reconnects to missing local `/realtime/v1/websocket`) |
+| **5m Hidden Idle** (`visibilityState='hidden'`) | Polling risk | **`0` HTTP / `0` DB** | **`0` HTTP API / `0` DB ops / `0` unchanged writes** (`30` WS reconnects) |
+| **25s Hidden Conversations** | `10s` offline poll | **`0` HTTP / `0` DB** | **`0` HTTP API / `0` DB ops** (`4` WS reconnects) |
+| Workspace switch full page reload | `100%` (`reload()`) | **`0` reloads** | **`0` reloads** (`USD`/`INR` `200`/`200`, `4` API reqs, `28` DB ops) |
+| Initial `/dashboard` load | `6,040 ms` (M26.1) | Improve / track | **`3,466 ms`**, `20` API reqs (`2×` on 6 hydration endpoints), `125` fixture DB ops |
+| Static JS chunks (`.next/static/chunks`) | Unmeasured | Track | **`446` JS files, `5.96 MiB` total**; largest `app/page-*.js` (`782 KB`) |
+| Idle Realtime channels per customer tab | `2` (unscoped) | Scoped + guarded | `inbox_changes:${orgId}` + `execution_logs:${userId}` (`realtime-verification.ts` **`10/10 PASS`**) |
+| Global fonts loaded on `/dashboard` | **9 families** | `<= 3 families` | **2 dashboard families (`Geist`, `Geist_Mono`)**; `workforceMonoFont = "Geist Mono"` verified |
+| Phase 5.1 PGlite 1m/2m/5m scheduler benchmark | — | Maintain 1m gated | **`4/4 PASS`** |
 
-## 3. Ongoing Phase 5.1 Incident Honesty
-- Quiet 24h DB observation (`T_obs0 = 2026-12-23T12:15:32Z`, reviewable `>= 2026-12-24T17:45:32+05:30`) was **never disturbed** by M26.1.
-- Ongoing `+7.17 GiB/day` active temp IO is tracked separately under Phase 5.1.
-- **Never** claim hosted latency or Disk IO improvements solely from local PGlite measurements; re-benchmark live `hnd1` only after M27 owner approval & M28 release.
+## 3. Ongoing Phase 5.1 Incident Honesty (`t-obs24`, `30.421h`)
+- Scheduler gate **verified live** (`-93.2%` idle HTTP dispatches, `-87.5%` heartbeats, `0` rollbacks, `1` disk block read).
+- Active **`6.52 GiB/day` temp IO** (`+8.26 GiB`, `99.95%` unattributed) remains **`CONDITIONAL / OPEN`** under Phase 5.1.

@@ -1,30 +1,31 @@
-# Acceptance Matrix & Weighted Scoring Rubric — Phase 6 (M26.1)
+# Acceptance Matrix & Weighted Scoring Rubric — Phase 6 (M26.2 Final Local RC)
 
 Target: Evidence-supported **`>= 9.7 / 10`** (never `10/10`).
-Current M26.1 local checkpoint score (honest, uninflated): **`9.4 / 10` — `M26_1_LOCAL_HARDENED_PASS_STOPPED_AT_M27`**.
+Current M26.2 local RC score (honest, uninflated): **`9.5 / 10` — `M26_2_FINAL_LOCAL_RC_READY_STOPPED_AT_M27`**.
 
 ### Evidence Tiers Separated Honestly
-- **Local Implementation & Static Quality:** `~9.6 / 10` (`lint` 0/608, `code-reviewer` `PASS` 0C/0H, `build` 324/324, `scan:secrets` 0/2,415)
-- **Local Runtime (Isolated PGlite + Playwright):** **`9.4 / 10`** (`14/14` API/E2E, `52` screenshots, `0` overflow, `0` page errors, `idle5s` `0`/`0`, `nonAdminNotifCheck` & `workspaceSwitchCheck` PASS; final 6 targeted security/micro-UI edits verified by `code-reviewer`, `lint`, unit suites, `build`, and `test:seo:build` rather than a 3rd screenshot pass)
-- **Hosted Production (`starx-flow.runs-on.dev`):** **UNVERIFIED / PENDING M27–M28** (zero mutations, deploys, or queries executed during M26.1)
-- **External Providers (Meta, Gemini, NVIDIA, Resend, Creem):** **UNVERIFIED / `₹0` SPEND** (deliberately skipped in local M26.1)
+- **Local Implementation & Static Quality:** `~9.6 / 10` (`lint` 0/608, `code-reviewer` `PASS` **`0C/0H/0M/5L`**, `scan:secrets` 0/2,425)
+- **Local Runtime (Isolated PGlite + 3rd Playwright + 10m Idle):** **`9.5 / 10`** (`14/14` API/E2E, `10/10` Realtime mock harness, **`56` captures** visually inspected, `0` overflow, `0` page errors, `0` non-WS console errors, `10m` visible+hidden idle = **`0` HTTP / `0` DB ops**, `nonAdminNotifCheck` & `workspaceSwitchCheck` PASS)
+- **Phase 5.1 Hosted Observation (`t-obs24`, `30.421h`):** **`CONDITIONAL`** (scheduler **`-93.2%`** idle dispatches / **`-87.5%`** heartbeats / `0` rollbacks / `1` disk block read; **temp IO `6.52 GiB/day` unattributed**)
+- **Hosted Production (`starx-flow.runs-on.dev`) & Live Realtime:** **UNVERIFIED / PENDING M27–M28**
+- **External Providers (Meta, Gemini, NVIDIA, Resend, Creem):** **UNVERIFIED / `₹0` SPEND**
 
-| Category | Weight | Score | Evidence / Remaining Gap |
-|---|---:|---:|---|
-| Functional completeness (M03–M21) | 20% | 9.5/10 | All 14 customer domains wired in shared shell; 19 hardcoded `€` displays fixed to workspace currency across CRM/Analytics/Search/QuickActions; Autopilot tabs wrapped; stale `"14 database tables"` copy replaced; Voice AI sim gated off (D-603) |
-| Cross-module integration (M13) | 15% | 9.3/10 | Entity-ID deep links + `starx:workspace-changed` listeners everywhere; 5 business E2E scenarios (`A–E`) persisted in PGlite (`14/14` PASS); `INR`/`USD` rapid switch verified (`200`/`200`, zero deadlock). Real Realtime websockets are mocked/404 in local fixture |
-| Customer UX & design consistency (M03–M04) | 15% | 9.5/10 | Single `src/app/dashboard/layout.tsx` (`Geist`/`Geist_Mono`), 0 violations / 608 UI files, canonical `--sx-sidebar-clearance-*` (`276px`/`92px`), single `h1`, `1280×720` topbar squeeze & mobile FAB overlap fixed; 52 Playwright screenshots inspected |
-| Security & tenant isolation (M24) | 15% | 9.5/10 | `code-reviewer` **`PASS` (0 Critical, 0 High)**; `agentStore`/`businessStore`/`authStore` (`fetchWorkflows`, `updateChannelConnection`)/`voiceStore` hardened; `channels/connect` checks all 4 WhatsApp DB write errors & returns `503` unconfigured; `agents/memories` validates `leadId` in org AND personal scope; `voice/simulate` `403 FEATURE_DISABLED` / `FORBIDDEN`; `test:security` `40/40`, `scan:secrets` `0/2,415`. Deferred Medium #5: browser reads + `user_id`-scoped `execution_logs` Realtime |
-| Performance & resource efficiency (M22) | 10% | 9.3/10 | `idle5s` = `0` API / `0` DB ops; `lastHydratedUserId` dedupe + removed redundant `broadcastEntitlementsRefresh()`; 6 editorial fonts `preload: false`; Phase 5.1 PGlite suite `4/4 PASS`. Initial load before dedupe was 20 API / 125 DB ops locally; hosted `hnd1` + Phase 5.1 `+7.17 GiB/day` temp IO observation remain external |
-| AI execution reliability (M07, M14–M15) | 10% | 9.2/10 | Single `AutopilotAssistant` mount, `⌘J`, forged cross-tenant `activeContext` blocked (`E2E-E`); `ActionRegistry`/`ProactiveInsightsEngine` throw on DB error (`error-propagation.test.ts` PASS); `FAULT-1` marks `partial` with zero SQL leaks; Autopilot `25/25`, Workforce `13/13`, Connect `16/16`. Live Gemini/NVIDIA skipped locally |
-| Responsive design & accessibility (M23) | 5% | 9.2/10 | `0` horizontal overflow across `1440×900`, `1280×720`, `768×1024`, `390×844`, `360×740`, `0` page errors, Escape closes NotificationBell, `nonAdminNotifCheck` PASS, AA badge contrast. Physical Safari/VoiceOver/NVDA sweep pending hosted QA |
-| Automated verification (M25) | 5% | 9.4/10 | `lint`, `test-phase6` `11/11`, `error-propagation`, `voice-isolation`, `test:schema` `4/4`, `test:integrity` `10/10`, `test:security` `40/40`, `phase51` `4/4`, `workforce` `13/13`, `autopilot` `25/25`, `connect` `16/16`, `scan:secrets`, `build` `324/324`, `test:seo:build` `28/28` + `546` `.next/` artifacts, clean-copy PGlite + Playwright `14/14` & `52` captures |
-| Documentation & recovery readiness (M26–M28) | 5% | 9.5/10 | 27 docs + `evidence/m26.1/` + `execution-state.json` synced, `code-reviewer` `PASS`, clean local commits, `0` DB migrations, Phase 5.1 observation preserved |
-| **Weighted Total** | **100%** | **9.4 / 10** | **Local hardened PASS; remains below `9.7` release bar until hosted M28, external providers, and deferred browser-read follow-up close.** |
+| Category | Weight | Score | Weighted | Evidence / Remaining Gap |
+|---|---:|---:|---:|---|
+| Functional completeness (M03–M21) | 20% | 9.5/10 | 1.90 | All 14 domains in shared shell; USD/INR/EUR workspace currency; Autopilot 12 tabs wrapped; Low #10 error alerts; Geist Mono (`font-mono`) loaded; Voice AI sim gated off (D-603) |
+| Cross-module integration (M13) | 15% | 9.4/10 | 1.41 | `realtime-verification.ts` **`10/10 PASS`** + `executionLogsSubGen` zombie-channel fix; `14/14` E2E (`A–E`); `INR`/`USD` rapid switch `200`/`200`. Live `wss://` Supabase Realtime pending M28 |
+| Customer UX & design consistency (M03–M04) | 15% | 9.6/10 | 1.44 | 3rd Playwright pass (`56` PNGs) visually inspected: crisp light mode, `1280×720` topbar, `360×740` mobile FAB cleared, `276px`/`92px` clearance, Geist Mono confirmed on `/dashboard/workforce` |
+| Security & tenant isolation (M24) | 15% | 9.6/10 | 1.44 | `code-reviewer` **`PASS` (`0C/0H/0M/5L`)**; Medium #5 & Low #8 closed (`organization_members` check on `preferredOrgId`, explicit `connected_channels` select, `executionLogsSubGen` teardown); `test:security` `40/40`, `scan:secrets` `0/2,425`. Residual note: single multi-workspace owner sees own `user_id`-scoped `connected_channels`/`execution_logs` across workspaces until optional future migration |
+| Performance & resource efficiency (M22) | 10% | 9.4/10 | 0.94 | **10m idle (`5m` visible + `5m` hidden + `25s` hidden Conversations) = `0` HTTP / `0` DB ops / `0` writes**; `loadMs` `6040 → 3466ms`; `446` JS chunks (`5.96 MiB`). Phase 5.1 `t-obs24` **`CONDITIONAL`** (`6.52 GiB/day` temp IO open) + `2×` initial hydration on 6 endpoints noted |
+| AI execution reliability (M07, M14–M15) | 10% | 9.2/10 | 0.92 | Single `AutopilotAssistant`, `⌘J`, forged context blocked (`E2E-E`), `error-propagation` PASS, `FAULT-1` `partial`, Autopilot `25/25`, Workforce `13/13`, Connect `16/16`. Live Gemini/NVIDIA skipped locally |
+| Responsive design & accessibility (M23) | 5% | 9.2/10 | 0.46 | `0` overflow across 5 viewports, `0` page errors, `0` unnamed buttons, `0` unlabeled inputs, `1` `h1`, `0` heading skips, `0` dup IDs, `0` dark contrast issues. Open polish: `businessOsLight` `59` muted labels `3.89–4.46:1` (dark fallback caveat on translucent parents), `mobile390` `10` controls `< 36px` height, physical Safari/screen-reader sweep |
+| Automated verification (M25) | 5% | 9.6/10 | 0.48 | Full suite green + `realtime-verification.ts` `10/10` + 3rd Playwright `56` captures + `10m` idle + repo-root `build` & `test:seo:build` |
+| Documentation & recovery readiness (M26–M28) | 5% | 9.6/10 | 0.48 | [`M27_OWNER_APPROVAL_PACKAGE.md`](./M27_OWNER_APPROVAL_PACKAGE.md), Phase 5.1 `t-obs24` synced, `0` DB migrations, clean linear ancestry to `0058e54`, rollback `dpl_6RmTuvvxRPNvhjvbKNkkigpxGLRY` |
+| **Weighted Total** | **100%** | — | **9.47 → 9.5 / 10** | **Local RC PASS; remains below `9.7` until Phase 5.1 temp IO, M28 hosted/Realtime, and external provider checks close.** |
 
 ## Unconditional Blockers Status
-- Critical/High security vulnerabilities or secret leaks: **CLEAR (`code-reviewer` 0C/0H, `scan:secrets` 0/2,415)**
-- Cross-tenant data leaks in audited routes & stores: **CLEAR (`TENANT-1`, `SEARCH-1`, `E2E-E`, org+personal `leadId` ownership check)**
+- Critical/High/Medium security defects or secret leaks: **CLEAR (`code-reviewer` `0C/0H/0M`, `scan:secrets` 0/2,425)**
+- Cross-tenant data leaks in audited routes & stores: **CLEAR (`TENANT-1`, `SEARCH-1`, `E2E-E`, `ORG-1..3`, `leadId` ownership check)**
 - Unauthorized AI/tool execution bypassing gateway: **CLEAR (`Autopilot` 25/25, `Workforce` 13/13, `Connect` 16/16)**
 - Commercial entitlement/quota bypass or unapproved price changes: **CLEAR**
-- Disturbance of Phase 5.1 production observation: **CLEAR (`0` prod mutations/deploys/queries, `₹0` spend)**
+- Phase 5.1 Disk IO incident closure: **`CONDITIONAL` (`6.52 GiB/day` unattributed temp IO — see Phase 5.1 diagnostic plan before M27 prod release!)**

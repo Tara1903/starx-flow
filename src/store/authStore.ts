@@ -10,6 +10,10 @@ import { VOICE_AI_SIMULATION_ENABLED } from '../lib/featureFlags';
 
 let executionLogsChannel: ReturnType<typeof supabase.channel> | null = null;
 let executionLogsUserId: string | null = null;
+let executionLogsSubGen = 0;
+let channelsFetchGen = 0;
+let logsFetchGen = 0;
+let chartFetchGen = 0;
 
 /* ──────────────────────────────────────────────
    TYPES
@@ -486,6 +490,10 @@ async function applyAuthenticatedSession(session: { user?: any } | null, generat
 }
 function clearSignedOutSession() {
   sessionGeneration++;
+  executionLogsSubGen++;
+  channelsFetchGen++;
+  logsFetchGen++;
+  chartFetchGen++;
   lastHydratedUserId = null;
   if (executionLogsChannel) {
     try {
@@ -1137,14 +1145,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   /* ─── FETCH CHANNELS ─── */
+  // Remains browser-side because connected_channels is strictly user-owned
+  // (RLS: auth.uid() = user_id) and stores only masked connection metadata;
+  // all mutations route through /api/integrations/channels/connect.
   fetchChannels: async () => {
     const user = get().user;
     if (!user || !isSupabaseConfigured) return;
+    const myGen = ++channelsFetchGen;
 
     try {
       const { data, error } = await supabase
         .from('connected_channels')
-        .select('*')
+        .select('id, channel_key, is_connected, credentials, last_synced')
         .eq('user_id', user.id);
 
       if (error) {
@@ -1152,8 +1164,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         return;
       }
 
-      if (data) {
-        if (get().user?.id !== user.id) return;
+      if (data && myGen === channelsFetchGen && get().user?.id === user.id) {
         set({ connectedChannels: data.map(dbRowToChannel) });
       }
     } catch (e) {
@@ -1349,6 +1360,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   /* ─── UNSUBSCRIBE LOGS CHANNEL ─── */
   unsubscribeLogsChannel: () => {
+    executionLogsSubGen++;
+    channelsFetchGen++;
+    logsFetchGen++;
+    chartFetchGen++;
     if (executionLogsChannel) {
       try {
         void supabase.removeChannel(executionLogsChannel);
@@ -1361,22 +1376,28 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   /* ─── FETCH & SUBSCRIBE TO LOGS ─── */
+  // execution_logs has no organization_id column; it is strictly user-owned
+  // (RLS: auth.uid() = user_id). Mutations route through POST /api/dashboard/logs.
   fetchLogs: async () => {
     const user = get().user;
     if (!user || !isSupabaseConfigured) return;
+    const myGen = ++logsFetchGen;
+    const targetUserId = user.id;
 
     try {
       // 1. Fetch recent logs
       const { data, error } = await supabase
         .from('execution_logs')
         .select('id, timestamp, type, channel, message')
-        .eq('user_id', user.id)
+        .eq('user_id', targetUserId)
         .order('timestamp', { ascending: false })
         .limit(50);
 
+      if (myGen !== logsFetchGen || get().user?.id !== targetUserId) return;
+
       if (error) {
         console.error('[StarX] Fetch logs error:', error);
-      } else if (data && get().user?.id === user.id) {
+      } else if (data) {
         const dbLogs: SimulationLog[] = data.reverse().map(row => ({
           id: row.id,
           timestamp: new Date(row.timestamp).toLocaleTimeString(),
@@ -1388,7 +1409,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
 
       // 2. Subscribe to new logs via user-scoped Realtime channel (replace any previous subscription)
-      if (executionLogsChannel && executionLogsUserId === user.id) {
+      if (typeof window === 'undefined') return;
+      if (executionLogsChannel && executionLogsUserId === targetUserId) {
         return;
       }
       if (executionLogsChannel) {
@@ -1396,7 +1418,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         executionLogsChannel = null;
         executionLogsUserId = null;
       }
-      const targetUserId = user.id;
+      const subGen = ++executionLogsSubGen;
       executionLogsUserId = targetUserId;
       executionLogsChannel = supabase
         .channel(`execution_logs:${targetUserId}`)
@@ -1404,8 +1426,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           'postgres_changes',
           { event: 'INSERT', schema: 'public', table: 'execution_logs', filter: `user_id=eq.${targetUserId}` },
           (payload) => {
-            if (get().user?.id !== targetUserId) return;
+            if (subGen !== executionLogsSubGen || get().user?.id !== targetUserId) return;
             const row = payload.new;
+            if (!row || !row.id) return;
             const newLog: SimulationLog = {
               id: row.id,
               timestamp: new Date(row.timestamp).toLocaleTimeString(),
@@ -1413,9 +1436,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
               channel: row.channel,
               message: row.message,
             };
-            set((state) => ({
-              logs: [...state.logs.slice(-49), newLog], // Keep last 50
-            }));
+            set((state) => {
+              if (state.logs.some((item) => item.id === newLog.id)) return state;
+              return { logs: [...state.logs.slice(-49), newLog] }; // Keep last 50
+            });
           }
         )
         .subscribe();
@@ -1429,6 +1453,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   fetchChartData: async () => {
     const user = get().user;
     if (!user || !isSupabaseConfigured) return;
+    const myGen = ++chartFetchGen;
+    const targetUserId = user.id;
 
     try {
       const sevenDaysAgo = new Date();
@@ -1437,16 +1463,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const { data, error } = await supabase
         .from('execution_logs')
         .select('timestamp')
-        .eq('user_id', user.id)
+        .eq('user_id', targetUserId)
         .eq('type', 'success')
         .gte('timestamp', sevenDaysAgo.toISOString());
+
+      if (myGen !== chartFetchGen || get().user?.id !== targetUserId) return;
 
       if (error) {
         console.error('[StarX] Fetch chart data error:', error);
         return;
       }
 
-      if (data && get().user?.id === user.id) {
+      if (data) {
         // Initialize an array for the last 7 days
         const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         const aggregated: { day: string; value: number }[] = [];

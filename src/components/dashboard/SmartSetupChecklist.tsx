@@ -33,6 +33,7 @@ export function SmartSetupChecklist() {
   const [checklist, setChecklist] = useState<SmartChecklistState | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyStepId, setBusyStepId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(true);
 
   const reqGenRef = React.useRef(0);
@@ -76,6 +77,7 @@ export function SmartSetupChecklist() {
     stepId?: string
   ) => {
     setBusyStepId(stepId || action);
+    setActionError(null);
     const res = await crmFetch<{ success: boolean; checklist?: SmartChecklistState }>(
       "/api/onboarding/checklist",
       {
@@ -85,6 +87,8 @@ export function SmartSetupChecklist() {
     );
     if (res.ok && res.data?.checklist) {
       setChecklist(res.data.checklist);
+    } else {
+      setActionError(res.error || "Could not update checklist. Please try again.");
     }
     setBusyStepId(null);
   };
@@ -144,6 +148,12 @@ export function SmartSetupChecklist() {
           className="h-full rounded-full bg-action-hover transition-all duration-300"
         />
       </div>
+
+      {actionError && (
+        <div role="alert" className={cn(CONSOLE_SUBCARD, "p-2.5 text-xs text-state-error-ink")}>
+          {actionError}
+        </div>
+      )}
 
       {expanded && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">

@@ -130,21 +130,41 @@ export default function CustomerConnectPage() {
   }
 
   async function revokeKey(id: string) {
-    await fetch('/api/connect/keys', {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id }),
-    });
-    await loadAll();
+    setNotice('');
+    try {
+      const res = await fetch('/api/connect/keys', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      });
+      const j = await res.json().catch(() => null);
+      if (!res.ok || (j && j.ok === false)) {
+        setNotice(j?.error?.message || 'Could not revoke API key.');
+        return;
+      }
+      await loadAll();
+    } catch {
+      setNotice('Network error while revoking API key.');
+    }
   }
 
   async function revokeGrant(grantId: string) {
-    await fetch('/api/connect/grants', {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ grantId }),
-    });
-    await loadAll();
+    setNotice('');
+    try {
+      const res = await fetch('/api/connect/grants', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ grantId }),
+      });
+      const j = await res.json().catch(() => null);
+      if (!res.ok || (j && j.ok === false)) {
+        setNotice(j?.error?.message || 'Could not revoke client authorization.');
+        return;
+      }
+      await loadAll();
+    } catch {
+      setNotice('Network error while revoking client authorization.');
+    }
   }
 
   function copy(id: string, text: string) {
@@ -216,7 +236,10 @@ export default function CustomerConnectPage() {
             <button
               key={id}
               type="button"
-              onClick={() => setTab(id)}
+              onClick={() => {
+                setTab(id);
+                setNotice('');
+              }}
               className={`rounded-lg px-3.5 py-2 text-sm font-medium cursor-pointer transition-colors ${
                 tab === id
                   ? 'bg-action text-on-action'
@@ -227,6 +250,12 @@ export default function CustomerConnectPage() {
             </button>
           ))}
         </nav>
+
+        {notice && (
+          <div role="alert" className="rounded-lg border border-state-error/35 bg-state-error/10 px-3.5 py-2.5 text-xs text-state-error-ink">
+            {notice}
+          </div>
+        )}
 
         {tab === 'overview' && (
           <section className="grid gap-4 sm:grid-cols-3">
@@ -350,7 +379,6 @@ export default function CustomerConnectPage() {
                   </label>
                 ))}
               </div>
-              {notice && <p className="mt-3 text-xs text-state-error-ink">{notice}</p>}
               {revealedKey && (
                 <div className="mt-4 rounded-lg border border-state-warning/40 bg-state-warning/10 p-3 text-xs text-state-warning-ink">
                   <p className="flex items-center gap-1.5 font-semibold">

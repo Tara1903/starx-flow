@@ -90,32 +90,47 @@ export function WorkspaceIntelligencePanel() {
 
   const handleInsight = async (id: string, status: "resolved" | "dismissed") => {
     setBusyId(id);
+    setError(null);
     const res = await crmFetch(`/api/sxie/insights/${id}`, {
       method: "POST",
       body: JSON.stringify({ status }),
     });
     setBusyId(null);
-    if (res.ok) void load();
+    if (res.ok) {
+      void load();
+    } else {
+      setError(res.error || "Could not update insight. Please try again.");
+    }
   };
 
   const handleProposal = async (id: string, decision: "approved" | "rejected") => {
     setBusyId(id);
+    setError(null);
     const res = await crmFetch(`/api/sxie/learning/${id}/decision`, {
       method: "POST",
       body: JSON.stringify({ decision }),
     });
     setBusyId(null);
-    if (res.ok) void load();
+    if (res.ok) {
+      void load();
+    } else {
+      setError(res.error || "Could not record proposal decision. Please try again.");
+    }
   };
 
   const handleApproval = async (planId: string, actionId: string, op: "approve_action" | "reject_action") => {
     setBusyId(actionId);
+    setError(null);
     const res = await crmFetch(`/api/sxie/plans/${planId}`, {
       method: "POST",
       body: JSON.stringify({ operation: op, actionId }),
     });
     setBusyId(null);
-    if (res.ok) void load();
+    if (res.ok) {
+      void load();
+    } else {
+      setError(res.error || "Could not process approval action. Please try again.");
+    }
   };
 
   const insights = data?.insights ?? [];
@@ -142,7 +157,7 @@ export function WorkspaceIntelligencePanel() {
         <p className="text-xs text-ink-muted">Loading workspace intelligence signals...</p>
       )}
       {!loading && error && (
-        <div className={cn(CONSOLE_SUBCARD, "p-3 flex items-center gap-2 text-xs text-ink-muted")}>
+        <div role="alert" className={cn(CONSOLE_SUBCARD, "p-3 flex items-center gap-2 text-xs text-state-warning-ink")}>
           <AlertCircle className="w-4 h-4 text-state-warning-ink shrink-0" />
           <span>{error}</span>
         </div>

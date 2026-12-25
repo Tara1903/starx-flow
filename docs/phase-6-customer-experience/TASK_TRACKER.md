@@ -29,6 +29,7 @@
 | M24 — Security & Commercial Verification | **PASS** | M26.1 | `test:security` `40/40`, `scan:secrets` `0/2,415`, `voice/simulate` `403 FEATURE_DISABLED` + `FORBIDDEN`, `agents/memories` personal+org `leadId` ownership check |
 | M25 — End-to-End Customer Acceptance | **PASS (local PGlite)** | M26.1 | `14/14` API & E2E scenarios (`A–E` Dental/Fabrication/Coaching/Restaurant/Service + `AUTH-1`/`VOICE-1`/`OVERVIEW-1`/`FAULT-1`/`NOTIF-1`/`SEARCH-1`/`TENANT-1`/`ONBOARD-1`/`CONNECT-1`) |
 | M26 — Independent Final Audit | **PASS** | M26.1 | `code-reviewer` returned **`PASS`** (`0` Critical, `0` High, `1` deferred Medium, `3` deferred Low) |
-| **M26.1 — Runtime Acceptance & Hardening** | **PASS (local)** | M26.1 commit | Honest score **`9.4 / 10`** (local runtime); hosted & external providers remain unverified pending M27/M28 |
-| M27 — Production Release Approval Gate | **STOPPED (awaiting owner)** | — | **NO merge to `main`, NO push, NO deploy.** Also review Phase 5.1 quiet 24h observation delta (`>= 2026-12-24 17:45:32 IST`) |
+| **M26.1 — Runtime Acceptance & Hardening** | **PASS (local)** | `e82f9e6` | Score **`9.4 / 10`** (local runtime); superseded by M26.2 |
+| **M26.2 — Final Local RC Closure** | **PASS (local)** | M26.2 commit | Closed Medium #5 + Low #8/#10/#11, `realtime-verification.ts` `10/10`, 3rd Playwright `56` captures, `10m` visible+hidden idle (`0` HTTP / `0` DB ops), Phase 5.1 `t-obs24` **`CONDITIONAL`**, `code-reviewer` **`0C/0H/0M/5L`**, [`M27_OWNER_APPROVAL_PACKAGE.md`](./M27_OWNER_APPROVAL_PACKAGE.md), score **`9.5 / 10`** |
+| M27 — Production Release Approval Gate | **STOPPED (awaiting owner)** | — | **NO merge to `main`, NO push, NO deploy.** Review [`M27_OWNER_APPROVAL_PACKAGE.md`](./M27_OWNER_APPROVAL_PACKAGE.md) & Phase 5.1 `6.52 GiB/day` temp-IO diagnostic plan |
 | M28 — Controlled Production Verification | **PENDING** | — | Blocked on M27 owner approval |
