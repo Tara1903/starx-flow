@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { isSupabaseConfigured } from '../lib/supabase';
+import { crmFetch } from '../lib/crm/crmApi';
 import { useAuthStore } from './authStore';
 
 /* ──────────────────────────────────────────────
@@ -208,13 +209,13 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
         return;
       }
 
-      const { data, error } = await supabase
-        .from('onboarding_progress')
-        .select('*')
-        .eq('user_id', user.id)
-        .maybeSingle();
+      const res = await crmFetch<{ success: boolean; progress: Record<string, any> | null }>(
+        '/api/onboarding',
+        { cache: 'no-store' }
+      );
+      const data = res.ok ? res.data?.progress : null;
 
-      if (error) {
+      if (!res.ok) {
         console.warn('[StarX Onboarding] Could not load saved setup progress.');
       } else if (data) {
         const completedSteps: string[] = data.completed_steps || [];
@@ -277,14 +278,11 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
       const user = useAuthStore.getState().user;
       if (!user) return;
       saveToLocalStorage({ ...get(), ...newState } as any, user.id);
-      const { error } = await supabase.from('onboarding_progress').upsert({
-        user_id: user.id,
-        completed_steps: newCompleted,
-        current_step: stepId,
-        last_active_step: stepId,
-        last_active_at: new Date().toISOString(),
-      }, { onConflict: 'user_id', defaultToNull: false });
-      if (error) throw error;
+      const res = await crmFetch('/api/onboarding', {
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'complete_step', stepId, completedSteps: newCompleted }),
+      });
+      if (!res.ok) throw new Error(res.error || 'Failed to sync completed step');
     } catch (e) {
       console.warn('[StarX Onboarding] completeStep DB sync failed:', e);
     }
@@ -309,14 +307,11 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
       const user = useAuthStore.getState().user;
       if (!user) return;
       saveToLocalStorage({ ...get(), ...newState } as any, user.id);
-      const { error } = await supabase.from('onboarding_progress').upsert({
-        user_id: user.id,
-        skipped_steps: newSkipped,
-        current_step: stepId,
-        last_active_step: stepId,
-        last_active_at: new Date().toISOString(),
-      }, { onConflict: 'user_id', defaultToNull: false });
-      if (error) throw error;
+      const res = await crmFetch('/api/onboarding', {
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'skip_step', stepId, skippedSteps: newSkipped }),
+      });
+      if (!res.ok) throw new Error(res.error || 'Failed to sync skipped step');
     } catch (e) {
       console.warn('[StarX Onboarding] skipStep DB sync failed:', e);
     }
@@ -338,13 +333,11 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
       const user = useAuthStore.getState().user;
       if (!user) return;
       saveToLocalStorage({ ...get(), ...newState } as any, user.id);
-      const { error } = await supabase.from('onboarding_progress').upsert({
-        user_id: user.id,
-        current_step: stepId,
-        last_active_step: stepId,
-        last_active_at: new Date().toISOString(),
-      }, { onConflict: 'user_id', defaultToNull: false });
-      if (error) throw error;
+      const res = await crmFetch('/api/onboarding', {
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'set_current_step', stepId }),
+      });
+      if (!res.ok) throw new Error(res.error || 'Failed to sync current step');
     } catch (e) {
       console.warn('[StarX Onboarding] setCurrentStep DB sync failed:', e);
     }
@@ -367,16 +360,11 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
       const user = useAuthStore.getState().user;
       if (!user) return;
 
-      const { error } = await supabase.from('onboarding_progress').upsert({
-        user_id: user.id,
-        ai_business_name: aiConfig.businessName,
-        ai_tone: aiConfig.tone,
-        ai_faqs: aiConfig.faqs,
-        ai_response_style: aiConfig.responseStyle,
-        ai_business_hours: aiConfig.businessHours,
-        ai_handoff_rules: aiConfig.handoffRules,
-      }, { onConflict: 'user_id', defaultToNull: false });
-      if (error) throw error;
+      const res = await crmFetch('/api/onboarding', {
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'save_ai_config', aiConfig }),
+      });
+      if (!res.ok) throw new Error(res.error || 'Failed to save AI config');
     } catch (e) {
       console.warn('[StarX Onboarding] saveAIConfig DB sync failed:', e);
     }
@@ -397,12 +385,11 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
       if (!user) return;
       saveToLocalStorage({ ...get(), testResults: newResults } as any, user.id);
 
-      const updateField = `test_${channel}_sent`;
-      const { error } = await supabase.from('onboarding_progress').upsert({
-        user_id: user.id,
-        [updateField]: true
-      }, { onConflict: 'user_id', defaultToNull: false });
-      if (error) throw error;
+      const res = await crmFetch('/api/onboarding', {
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'mark_test_sent', channel }),
+      });
+      if (!res.ok) throw new Error(res.error || 'Failed to record test send');
     } catch (e) {
       console.warn('[StarX Onboarding] markTestSent DB sync failed:', e);
     }
@@ -412,18 +399,11 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
     const user = useAuthStore.getState().user;
     if (!user) throw new Error('Sign in to complete setup.');
     if (isSupabaseConfigured) {
-      const [{ error }, _progressSync] = await Promise.all([
-        supabase.from('profiles').update({ onboarding_complete: true }).eq('id', user.id),
-        supabase.from('onboarding_progress').upsert(
-          {
-            user_id: user.id,
-            is_complete: true,
-            last_active_at: new Date().toISOString(),
-          },
-          { onConflict: 'user_id', defaultToNull: false }
-        ),
-      ]);
-      if (error) throw new Error('Could not save setup. Please try again.');
+      const res = await crmFetch('/api/onboarding', {
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'complete_onboarding' }),
+      });
+      if (!res.ok) throw new Error(res.error || 'Could not save setup. Please try again.');
     }
     if (useAuthStore.getState().user?.id !== user.id) return;
     set({ isComplete: true });

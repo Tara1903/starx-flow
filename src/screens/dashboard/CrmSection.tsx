@@ -57,6 +57,7 @@ import {
 } from '@/lib/consoleSurface';
 import { cn } from '@/lib/utils';
 import { crmFetch, resolveClientOrganizationId } from '@/lib/crm/crmApi';
+import { useOptionalWorkspaceContext } from '@/components/workspace/WorkspaceContextProvider';
 
 interface SavedFilterView {
   id: string;
@@ -152,6 +153,10 @@ export function CrmSection() {
   } = useCrmStore();
 
   const user = useAuthStore((s) => s.user);
+  const wsCtx = useOptionalWorkspaceContext();
+  const currencyCode = wsCtx?.locale.currency || 'USD';
+  const fmtMoney = (n: number) =>
+    wsCtx ? wsCtx.formatWorkspaceCurrency(Math.round(n)) : `$${Math.round(n).toLocaleString()}`;
   const isAdmin = useAdminStore((s) => s.isAdmin);
   const [finderScope, setFinderScope] = useState<{ userId: string; workspaceId: string } | null>(null);
   const finderUserId = user?.id;
@@ -208,17 +213,27 @@ export function CrmSection() {
   });
 
   useEffect(() => {
-    if (user?.id || isAdmin) {
-      void fetchLeads();
-      void fetchSequences();
-      crmFetch<{ success: boolean; filters?: SavedFilterView[] }>('/api/crm/filters', { cache: 'no-store' })
-        .then((res) => {
-          if (res.ok && Array.isArray(res.data?.filters)) {
-            setSavedFilters(res.data.filters);
-          }
-        })
-        .catch(() => {});
-    }
+    const loadCrm = () => {
+      if (user?.id || isAdmin) {
+        void fetchLeads();
+        void fetchSequences();
+        crmFetch<{ success: boolean; filters?: SavedFilterView[] }>('/api/crm/filters', { cache: 'no-store' })
+          .then((res) => {
+            if (res.ok && Array.isArray(res.data?.filters)) {
+              setSavedFilters(res.data.filters);
+            }
+          })
+          .catch(() => {});
+      }
+    };
+    loadCrm();
+    const onWorkspaceChanged = () => {
+      setSavedFilters([]);
+      setDuplicateClusters([]);
+      loadCrm();
+    };
+    window.addEventListener('starx:workspace-changed', onWorkspaceChanged);
+    return () => window.removeEventListener('starx:workspace-changed', onWorkspaceChanged);
   }, [user?.id, isAdmin, fetchLeads, fetchSequences]);
 
   useEffect(() => {
@@ -911,7 +926,7 @@ export function CrmSection() {
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-secondary">
                     <span className="truncate">{lead.phone || lead.email || lead.source || 'Direct'}</span>
                     <span className="font-mono text-ink">
-                      €{Math.round(Number(lead.deal_value || 0)).toLocaleString()}
+                      {fmtMoney(Number(lead.deal_value || 0))}
                     </span>
                   </div>
                 </button>
@@ -983,7 +998,7 @@ export function CrmSection() {
                         </span>
                       </td>
                       <td className="py-3 px-4 font-medium text-ink">
-                        €{Math.round(Number(lead.deal_value || 0)).toLocaleString()}
+                        {fmtMoney(Number(lead.deal_value || 0))}
                       </td>
                       <td className="py-3 px-4">
                         <span className={lead.score >= 70 ? CONSOLE_BADGE_LIVE : CONSOLE_BADGE_MUTED}>
@@ -1152,7 +1167,7 @@ export function CrmSection() {
               />
             </div>
             <div>
-              <label className="block text-xs text-ink-secondary mb-1">Expected deal value (€)</label>
+              <label className="block text-xs text-ink-secondary mb-1">Expected deal value ({currencyCode})</label>
               <input
                 type="number"
                 min={0}
@@ -1258,7 +1273,7 @@ export function CrmSection() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-ink-secondary mb-1">Deal value (€)</label>
+              <label className="block text-xs text-ink-secondary mb-1">Deal value ({currencyCode})</label>
               <input
                 type="number"
                 min={0}

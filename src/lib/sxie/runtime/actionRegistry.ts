@@ -133,7 +133,10 @@ export class ActionRegistry {
       .select('id,plan_id,correlation_id,action_name,risk_tier,idempotency_key,input_digest,status,approval_status,created_at')
       .eq('organization_id', organizationId).eq('status', 'awaiting_approval')
       .gt('approval_expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(50);
-    if (error || !data) return [];
+    if (error) {
+      throw new Error(`Failed to load pending approvals: ${error.message || 'database error'}`);
+    }
+    if (!Array.isArray(data)) return [];
     return data.map(row => ({
       id: row.id, organizationId, planId: row.plan_id, correlationId: row.correlation_id,
       actionName: row.action_name, riskTier: row.risk_tier, idempotencyKey: row.idempotency_key, inputDigest: row.input_digest,

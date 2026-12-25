@@ -2,7 +2,27 @@ import crypto from 'crypto';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const resolvedOrgCache = new Map<string, string>();
+const ORG_CACHE_TTL_MS = 5 * 60 * 1000;
+const ORG_CACHE_MAX_ENTRIES = 500;
+const resolvedOrgCache = new Map<string, { id: string; expiresAt: number }>();
+
+function getCachedOrg(key: string): string | null {
+  const entry = resolvedOrgCache.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    resolvedOrgCache.delete(key);
+    return null;
+  }
+  return entry.id;
+}
+
+function setCachedOrg(key: string, id: string): void {
+  if (resolvedOrgCache.size >= ORG_CACHE_MAX_ENTRIES) {
+    const oldestKey = resolvedOrgCache.keys().next().value;
+    if (oldestKey) resolvedOrgCache.delete(oldestKey);
+  }
+  resolvedOrgCache.set(key, { id, expiresAt: Date.now() + ORG_CACHE_TTL_MS });
+}
 
 /** Checks whether a string is a valid UUID v1-v5 identifier. */
 export function isValidUuid(value?: string | null): value is string {
@@ -27,19 +47,34 @@ export async function lookupExistingOrganizationId(
   }
 
   const cacheKey = `${userId}:${preferredOrgId || ''}`;
-  const cached = resolvedOrgCache.get(cacheKey);
+  const cached = getCachedOrg(cacheKey);
   if (cached) return cached;
 
   try {
     if (isValidUuid(preferredOrgId)) {
-      const { data: org } = await supabaseAdmin
-        .from('organizations')
-        .select('id')
-        .eq('id', preferredOrgId)
-        .maybeSingle();
-      if (org?.id) {
-        resolvedOrgCache.set(cacheKey, org.id);
-        return org.id;
+      if (preferredOrgId === userId) {
+        // Anonymous public widget callers (chat/config, chat GET/POST) pass (orgId, orgId).
+        const { data: org } = await supabaseAdmin
+          .from('organizations')
+          .select('id')
+          .eq('id', preferredOrgId)
+          .maybeSingle();
+        if (org?.id) {
+          setCachedOrg(cacheKey, org.id);
+          return org.id;
+        }
+      } else {
+        // Authenticated callers must hold membership in preferredOrgId (defense-in-depth).
+        const { data: verifiedMembership } = await supabaseAdmin
+          .from('organization_members')
+          .select('organization_id')
+          .eq('organization_id', preferredOrgId)
+          .eq('user_id', userId)
+          .maybeSingle();
+        if (verifiedMembership?.organization_id) {
+          setCachedOrg(cacheKey, verifiedMembership.organization_id);
+          return verifiedMembership.organization_id;
+        }
       }
     }
 
@@ -47,11 +82,15 @@ export async function lookupExistingOrganizationId(
       .from('organization_members')
       .select('organization_id')
       .eq('user_id', userId)
+      .order('created_at', { ascending: true })
       .limit(1)
       .maybeSingle();
 
     if (membership?.organization_id) {
-      resolvedOrgCache.set(cacheKey, membership.organization_id);
+      // Do not cache fallback own org under an unauthorized preferredOrgId key.
+      if (!preferredOrgId || preferredOrgId === userId || membership.organization_id === preferredOrgId) {
+        setCachedOrg(cacheKey, membership.organization_id);
+      }
       return membership.organization_id;
     }
   } catch {
@@ -129,7 +168,7 @@ export async function resolveValidOrganizationId(
           { organization_id: orgId, user_id: userId, role: 'owner' },
           { onConflict: 'organization_id,user_id' }
         );
-      resolvedOrgCache.set(cacheKey, orgId);
+      setCachedOrg(cacheKey, orgId);
       return orgId;
     }
   } catch (err: any) {

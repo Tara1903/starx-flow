@@ -33,28 +33,51 @@ export function SmartSetupChecklist() {
   const [checklist, setChecklist] = useState<SmartChecklistState | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyStepId, setBusyStepId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(true);
 
-  const loadChecklist = async () => {
+  const reqGenRef = React.useRef(0);
+  const abortRef = React.useRef<AbortController | null>(null);
+
+  const loadChecklist = React.useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const myGen = ++reqGenRef.current;
+
     const res = await crmFetch<{ success: boolean; checklist?: SmartChecklistState }>(
       "/api/onboarding/checklist",
-      { cache: "no-store" }
+      { cache: "no-store", signal: controller.signal }
     );
+    if (myGen !== reqGenRef.current || controller.signal.aborted) return;
     if (res.ok && res.data?.checklist) {
       setChecklist(res.data.checklist);
+    } else {
+      setChecklist(null);
     }
     setLoading(false);
-  };
+  }, []);
 
   useEffect(() => {
     void loadChecklist();
-  }, []);
+    const onWorkspaceChanged = () => {
+      setChecklist(null);
+      setLoading(true);
+      void loadChecklist();
+    };
+    window.addEventListener("starx:workspace-changed", onWorkspaceChanged);
+    return () => {
+      abortRef.current?.abort();
+      window.removeEventListener("starx:workspace-changed", onWorkspaceChanged);
+    };
+  }, [loadChecklist]);
 
   const handleAction = async (
     action: "skip_step" | "unskip_step" | "dismiss_checklist" | "reopen_checklist",
     stepId?: string
   ) => {
     setBusyStepId(stepId || action);
+    setActionError(null);
     const res = await crmFetch<{ success: boolean; checklist?: SmartChecklistState }>(
       "/api/onboarding/checklist",
       {
@@ -64,6 +87,8 @@ export function SmartSetupChecklist() {
     );
     if (res.ok && res.data?.checklist) {
       setChecklist(res.data.checklist);
+    } else {
+      setActionError(res.error || "Could not update checklist. Please try again.");
     }
     setBusyStepId(null);
   };
@@ -99,7 +124,7 @@ export function SmartSetupChecklist() {
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className={CONSOLE_BTN_GHOST}
+            className={cn(CONSOLE_BTN_GHOST, "min-w-[36px] min-h-[36px] sm:min-w-8 sm:min-h-8 inline-flex items-center justify-center p-0")}
             aria-label={expanded ? "Collapse checklist" : "Expand checklist"}
           >
             {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -108,7 +133,7 @@ export function SmartSetupChecklist() {
             type="button"
             onClick={() => void handleAction("dismiss_checklist")}
             disabled={busyStepId !== null}
-            className={CONSOLE_BTN_GHOST}
+            className={cn(CONSOLE_BTN_GHOST, "min-w-[36px] min-h-[36px] sm:min-w-8 sm:min-h-8 inline-flex items-center justify-center p-0")}
             title="Dismiss checklist (reopen anytime in Settings)"
             aria-label="Dismiss checklist"
           >
@@ -123,6 +148,12 @@ export function SmartSetupChecklist() {
           className="h-full rounded-full bg-action-hover transition-all duration-300"
         />
       </div>
+
+      {actionError && (
+        <div role="alert" className={cn(CONSOLE_SUBCARD, "p-2.5 text-xs text-state-error-ink")}>
+          {actionError}
+        </div>
+      )}
 
       {expanded && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -144,7 +175,7 @@ export function SmartSetupChecklist() {
                   ) : isSkipped ? (
                     <SkipForward className="w-4 h-4 text-ink-muted shrink-0 mt-0.5" />
                   ) : (
-                    <Circle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+                    <Circle className="w-4 h-4 text-state-warning-ink shrink-0 mt-0.5" />
                   )}
                   <div className="min-w-0 space-y-1 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -156,7 +187,7 @@ export function SmartSetupChecklist() {
                     </div>
                     <p className="text-[11px] text-ink-muted leading-snug">{step.description}</p>
                     {step.externalNote && (
-                      <p className="text-[10px] text-amber-300/90 leading-snug">{step.externalNote}</p>
+                      <p className="text-[10px] text-state-warning-ink/90 leading-snug">{step.externalNote}</p>
                     )}
                   </div>
                 </div>
@@ -167,7 +198,7 @@ export function SmartSetupChecklist() {
                       type="button"
                       disabled={busyStepId !== null}
                       onClick={() => void handleAction("unskip_step", step.id)}
-                      className="text-[11px] text-ink-secondary hover:text-ink underline cursor-pointer"
+                      className="inline-flex items-center min-h-[32px] px-1 -ml-1 text-[11px] text-ink-secondary hover:text-ink underline cursor-pointer"
                     >
                       Restore step
                     </button>
@@ -176,7 +207,7 @@ export function SmartSetupChecklist() {
                       type="button"
                       disabled={busyStepId !== null}
                       onClick={() => void handleAction("skip_step", step.id)}
-                      className="text-[11px] text-ink-muted hover:text-ink cursor-pointer"
+                      className="inline-flex items-center min-h-[32px] px-1 -ml-1 text-[11px] text-ink-muted hover:text-ink cursor-pointer"
                     >
                       Skip for now
                     </button>
@@ -187,7 +218,7 @@ export function SmartSetupChecklist() {
                   <button
                     type="button"
                     onClick={() => handleNavigate(step)}
-                    className={cn(CONSOLE_BTN_SECONDARY, "px-2.5 py-1 text-[11px]")}
+                    className={cn(CONSOLE_BTN_SECONDARY, "min-h-[36px] sm:min-h-0 px-2.5 py-1.5 sm:py-1 text-[11px]")}
                   >
                     <span>{step.ctaLabel}</span>
                     <ArrowRight className="w-3 h-3" />

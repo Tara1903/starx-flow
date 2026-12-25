@@ -970,7 +970,7 @@
   },
   "starxAgenticWorkforceV1Checkpoint": {
     "date": "2026-12-21",
-    "state": "MILESTONE_22_STOPPED_FOR_MIGRATION_3_REPLACEMENT_HASH_APPROVAL",
+    "state": "PHASE_4_RECONCILED_IN_PHASE_5_LEDGER_74",
     "branch": "feat/starx-agentic-workforce-v1",
     "baseCommit": "bf357d8",
     "productionBaseline": "1f794e79ba2269e3059c1c6f21bf756a14c005a5",
@@ -1111,7 +1111,7 @@
   },
   "phase51ResourceEfficiencyCheckpoint": {
     "date": "2026-12-23",
-    "state": "M03_M15_LOCAL_COMPLETE_AWAITING_M16_PROD_APPROVAL",
+    "state": "PHASE_5_1_DEPLOYED_24H_OBSERVATION_ACTIVE",
     "branch": "feat/phase-5.1-resource-efficiency",
     "branchedFrom": "7c94e0a",
     "liveMainSha": "5b620fce003f9ff8025da722b8d91c918fb3c3b0",
@@ -1249,5 +1249,65 @@
     "next": "Obtain provider attribution and verify integrated Phase 6 lifecycle before owner review",
     "productionMutations": 0,
     "additionalInr": 0
+  },
+  "phase6CustomerExperienceCheckpoint": {
+    "state": "M26_3_FINAL_LOCAL_RC_STOPPED_AT_M27",
+    "date": "2026-12-25",
+    "branch": "feat/phase-6-customer-experience",
+    "authorizedScope": "M03_M26_3_LOCAL_ONLY_STOP_AT_M27",
+    "ownerDecisions": {
+      "D-601": "APPROVED_OPTION_A_GEIST_DASHBOARD_SCOPE_MARKETING_FONTS",
+      "D-602": "APPROVED_MODIFIED_KEEP_BUSINESS_OS_OVERVIEW_AND_AUTOPILOT_DISTINCT",
+      "D-603": "APPROVED_OPTION_B_HIDE_SIMULATION_VOICE_BEHIND_FEATURE_FLAG",
+      "D-604": "APPROVED_OPTION_A_WORKFORCE_CANONICAL_ROUTE",
+      "D-605": "APPROVED_MODIFIED_LOCAL_ONLY_PRESERVE_PHASE51_OBS_WINDOW",
+      "D-606": "APPROVED_LIMITED_STALE_STATES_AND_COMMAND_DUPLICATE_MOUNT"
+    },
+    "m03CheckpointCommit": "813eb86",
+    "m26CheckpointCommit": "b543979",
+    "m261CheckpointCommit": "e82f9e6",
+    "m262CheckpointCommit": "f217fc0",
+    "productionMutations": 0,
+    "productionDeploys": 0,
+    "migrationsAdded": 0,
+    "additionalExpenditureINR": 0,
+    "baselineLocalMainCommit": "47c01f5c79c10d52d81a48c6abc0b9ef8d39ebfb",
+    "baselineLiveProductionCommit": "0058e549035d4c0c5f3b8f7c0bd27b8030fe59b1",
+    "baselineDeploymentId": "dpl_6RmTuvvxRPNvhjvbKNkkigpxGLRY",
+    "baselineVercelRegion": "hnd1",
+    "baselineSupabaseRegion": "ap-northeast-1",
+    "baselineHostedLedgerCount": 80,
+    "parallelCodexWorktreeUntouched": "C:\\Web Apps\\starx-flow-phase52 (feat/phase-5.2-deep-resource-optimization)",
+    "verificationResults": {
+      "lintUiFiles": 608,
+      "lintViolations": 0,
+      "realtimeVerificationHarness": "12/12 PASS (ORG-1..3, RT-INBOX-1..5, RT-LOGS-1..2, RT-BACKOFF-1, AUTH-CH-1)",
+      "phase6Checks": "11/11 PASS",
+      "schemaContracts": "4/4 PASS (25 tables, 17 RPCs, 120 migrations, 905 src, 195 tests)",
+      "integrityTests": "10/10 PASS",
+      "securityTests": "40/40 PASS",
+      "secretScan": "0/2437 files",
+      "buildStaticPages": 324,
+      "seoBuildTests": "28/28 PASS (1019 src + 546 .next artifacts)",
+      "m263IsolatedApiAndE2E": "14/14 PASS",
+      "m263ContrastAndPerf": "lightContrastFails 59->0 (186/186), connectLight 0/60, initialDashboard 20->14 API (-30%) & 125->101 DB (-19.2%), wsBackoff 12->6 in 120s (-50%), 0 overflow, 0 pageErrors, 0 non-404 console errors",
+      "m263JsDelivery": "446 build files (5.96 MiB) across 324 routes; dashboard loaded wire-encoded 428-507 KiB (hasThreeOrWebglChunk: false)",
+      "independentCodeReview": "PASS (0 Critical, 0 High, 0 Medium, 4 optional Low notes)"
+    },
+    "openItemsBeforeM27Approval": [
+      "Phase 5.1/5.2 temp-IO investigation (tracked independently by Codex in starx-flow-phase52)",
+      "Hosted verification pending M28 (live Supabase Realtime wss://, synthetic auth smoke, NEXT_PUBLIC_ENABLE_VOICE_SIMULATION unset/false)",
+      "Optional future schema proposal: additive organization_id on connected_channels & execution_logs (documented in PHASE_5_2_HANDOFF_AND_ISOLATION_PROPOSAL.md)"
+    ],
+    "ownerDecisionsPending": [
+      "M27 authorization: hold for Phase 5.2.1 temp-IO findings (recommended) OR authorize merge/deploy of feat/phase-6-customer-experience to main"
+    ],
+    "evidenceDirectory": "docs/phase-6-customer-experience/evidence/m26.3/",
+    "approvalPackage": "docs/phase-6-customer-experience/M27_OWNER_APPROVAL_PACKAGE.md",
+    "handoffDoc": "docs/phase-6-customer-experience/PHASE_5_2_HANDOFF_AND_ISOLATION_PROPOSAL.md",
+    "evidenceScoreOutOfTen": 9.5,
+    "targetScoreOutOfTen": 9.7,
+    "docsDirectory": "docs/phase-6-customer-experience/",
+    "docsCount": 29
   }
 }

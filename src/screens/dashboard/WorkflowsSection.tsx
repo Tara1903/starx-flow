@@ -59,6 +59,12 @@ export function WorkflowsSection() {
   useEffect(() => {
     void fetchWorkflows();
     void fetchTemplates();
+    const onWorkspaceChanged = () => {
+      void fetchWorkflows();
+      void fetchTemplates();
+    };
+    window.addEventListener("starx:workspace-changed", onWorkspaceChanged);
+    return () => window.removeEventListener("starx:workspace-changed", onWorkspaceChanged);
   }, [fetchWorkflows, fetchTemplates]);
 
   const workflows = wsWorkflows;

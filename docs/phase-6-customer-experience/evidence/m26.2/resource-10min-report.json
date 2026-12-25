@@ -1,0 +1,71 @@
+{
+  "startedAt": "2026-12-24T18:59:12.111Z",
+  "completedAt": "2026-12-24T19:09:45.176Z",
+  "environment": "isolated-local-pglite-no-prod",
+  "totalIdleMinutes": 10,
+  "visibleOverview": {
+    "elapsedMs": 300014,
+    "elapsedMinutes": 5,
+    "totalRequests": 30,
+    "overviewCalls": 0,
+    "authCalls": 0,
+    "entitlementCalls": 0,
+    "writeCalls": 30,
+    "wsAttempts": 30,
+    "byPath": {
+      "ws://127.0.0.1:3252/realtime/v1/websocket": 30
+    },
+    "duplicates": {
+      "ws://127.0.0.1:3252/realtime/v1/websocket": 30
+    },
+    "dbOps": 0,
+    "dbByOp": {},
+    "unchangedWrites": 0
+  },
+  "hiddenOverview": {
+    "elapsedMs": 300005,
+    "elapsedMinutes": 5,
+    "totalRequests": 30,
+    "overviewCalls": 0,
+    "authCalls": 0,
+    "entitlementCalls": 0,
+    "writeCalls": 30,
+    "wsAttempts": 30,
+    "byPath": {
+      "ws://127.0.0.1:3252/realtime/v1/websocket": 30
+    },
+    "duplicates": {
+      "ws://127.0.0.1:3252/realtime/v1/websocket": 30
+    },
+    "dbOps": 0,
+    "dbByOp": {},
+    "unchangedWrites": 0
+  },
+  "conversationsHidden25s": {
+    "elapsedMs": 25000,
+    "totalRequests": 4,
+    "overviewCalls": 0,
+    "authCalls": 0,
+    "entitlementCalls": 0,
+    "writeCalls": 4,
+    "wsAttempts": 4,
+    "byPath": {
+      "ws://127.0.0.1:3252/realtime/v1/websocket": 4
+    },
+    "duplicates": {
+      "ws://127.0.0.1:3252/realtime/v1/websocket": 4
+    },
+    "dbOps": 0,
+    "dbByOp": {}
+  },
+  "bundleSizes": {
+    "jsFiles": 446,
+    "totalJsBytes": 6253375,
+    "totalJsMiB": 5.96,
+    "largestChunk": {
+      "file": "app\\page-17622a3a89a2bbdb.js",
+      "bytes": 782003
+    }
+  },
+  "phase51ComparisonNote": "Phase 5.1 T-07 targets: 0 hidden-tab presence/polling requests, 10s/30s adaptive inbox fallback when Realtime offline, 0 idle DB writes. Local fixture lacks /realtime/v1/websocket, so WS reconnect attempts occur unless hosted Supabase Realtime is connected."
+}

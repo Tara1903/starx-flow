@@ -8,6 +8,14 @@ const chatSchema = z.object({
   message: z.string().trim().min(1).max(4000),
   conversationId: z.string().uuid().optional(),
   currentRoute: z.string().max(180).optional(),
+  activeContext: z
+    .object({
+      route: z.string().max(180),
+      module: z.string().max(64).optional(),
+      selectedEntityType: z.enum(['lead', 'conversation', 'appointment', 'order', 'task', 'knowledge', 'workflow', 'agent']).optional(),
+      selectedEntityId: z.string().uuid().optional(),
+    })
+    .optional(),
   stream: z.boolean().optional(),
   requestedCapability: z
     .object({
@@ -40,6 +48,12 @@ export async function POST(req: Request) {
   }
 
   const ctx = buildWorkspaceAutopilotContext(auth.session, req);
+  // Keep client-supplied route/module hints bounded and non-authoritative;
+  // server-side tools always re-fetch data strictly scoped to ctx.organizationId.
+  const effectiveRoute = parsed.data.activeContext?.route || parsed.data.currentRoute;
+  const contextLabel = parsed.data.activeContext?.module
+    ? `${effectiveRoute || '/dashboard'} [module=${parsed.data.activeContext.module}]`
+    : effectiveRoute;
   const wantsStream = Boolean(parsed.data.stream || req.headers.get('accept')?.includes('text/event-stream'));
 
   if (!wantsStream) {
@@ -47,7 +61,7 @@ export async function POST(req: Request) {
       ctx,
       message: parsed.data.message,
       conversationId: parsed.data.conversationId,
-      currentRoute: parsed.data.currentRoute,
+      currentRoute: contextLabel,
       requestedCapability: parsed.data.requestedCapability,
     });
     return NextResponse.json({ ok: true, data: result }, { headers: { 'Cache-Control': 'no-store' } });
@@ -68,7 +82,7 @@ export async function POST(req: Request) {
           ctx,
           message: parsed.data.message,
           conversationId: parsed.data.conversationId,
-          currentRoute: parsed.data.currentRoute,
+          currentRoute: contextLabel,
           requestedCapability: parsed.data.requestedCapability,
           signal: req.signal,
           onDelta: (chunk) => send('delta', chunk),

@@ -35,14 +35,14 @@ export function GlassToggle({
               htmlFor={id}
               className={cn(
                 "text-xs sm:text-sm font-semibold block",
-                disabled ? "text-zinc-500 cursor-not-allowed" : "text-white cursor-pointer"
+                disabled ? "text-ink-disabled cursor-not-allowed" : "text-ink cursor-pointer"
               )}
             >
               {label}
             </label>
           )}
           {description && (
-            <p className="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">
+            <p className="text-[11px] text-ink-muted mt-0.5 leading-relaxed">
               {description}
             </p>
           )}
@@ -59,20 +59,20 @@ export function GlassToggle({
           if (!disabled) onChange(!checked);
         }}
         className={cn(
-          "relative inline-flex h-7 w-12 flex-shrink-0 items-center rounded-full border p-0.5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70",
+          "relative inline-flex h-7 w-12 flex-shrink-0 items-center rounded-full border p-0.5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-selected/80",
           disabled
-            ? "opacity-50 cursor-not-allowed bg-white/[0.04] border-white/10"
+            ? "opacity-50 cursor-not-allowed bg-raised border-divider"
             : checked
-            ? "bg-emerald-500/85 border-emerald-300/60 shadow-[0_0_16px_rgba(16,185,129,0.4)] cursor-pointer"
-            : "bg-white/[0.08] border-white/15 hover:border-white/30 cursor-pointer"
+            ? "bg-action border-selected cursor-pointer"
+            : "bg-raised border-control-border hover:border-selected/60 cursor-pointer"
         )}
       >
         <motion.span
           layout
           transition={prefersReduced ? { duration: 0.01 } : navPillSpring}
           className={cn(
-            "inline-block h-5 w-5 rounded-full shadow-md",
-            checked ? "ml-auto bg-white" : "mr-auto bg-zinc-300"
+            "inline-block h-5 w-5 rounded-full shadow-sm",
+            checked ? "ml-auto bg-on-action" : "mr-auto bg-ink-secondary"
           )}
         />
       </button>

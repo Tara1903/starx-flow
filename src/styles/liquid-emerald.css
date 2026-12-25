@@ -90,23 +90,23 @@ html:not(.dark) {
   --sx-border-strong: #DDE3E9;
   --sx-control-border: #CBD3DC;
   --sx-text: #111827;
-  --sx-text-secondary: #64748B;
+  --sx-text-secondary: #475569;
   --sx-text-support: #334155;
-  --sx-text-muted: #6E7A8A;
+  --sx-text-muted: #526071;
   --sx-text-disabled: #94A3B8;
 
   --sx-action: #087F5B;
-  --sx-hover: #099268;
-  --sx-selected: #087F5B;
+  --sx-hover: #06634A;
+  --sx-selected: #06634A;
   --sx-selected-surface: #DDF4EA;
   --sx-on-action: #FFFFFF;
-  --sx-premium: #087F5B;
-  --sx-integration: #0284C7;
-  --sx-focus: #087F5B;
+  --sx-premium: #06634A;
+  --sx-integration: #0369A1;
+  --sx-focus: #06634A;
 
-  --sx-success-text: #087F5B;
-  --sx-warning-text: #B45309;
-  --sx-error-text: #DC2626;
+  --sx-success-text: #06634A;
+  --sx-warning-text: #92400E;
+  --sx-error-text: #B91C1C;
   --sx-info-text: #0369A1;
 
   --sx-surface-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.04);

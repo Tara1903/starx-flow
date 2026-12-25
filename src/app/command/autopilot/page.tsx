@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { commandFetch, useCommandSession } from "@/components/command/CommandContext";
-import { AutopilotAssistant } from "@/components/autopilot/AutopilotAssistant";
 
 type CommandTab =
   | "overview"
@@ -482,8 +481,6 @@ export default function CommandAutopilotPage() {
           </div>
         </div>
       )}
-
-      <AutopilotAssistant scope="platform" currentRoute="/command/autopilot" />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import {
   CONSOLE_PANEL,
   CONSOLE_SUBCARD,
 } from '@/lib/consoleSurface';
+import { useOptionalWorkspaceContext } from '@/components/workspace/WorkspaceContextProvider';
 import { cn } from '@/lib/utils';
 
 interface CrmAnalyticsViewProps {
@@ -16,6 +17,9 @@ interface CrmAnalyticsViewProps {
 }
 
 export function CrmAnalyticsView({ analytics }: CrmAnalyticsViewProps) {
+  const wsCtx = useOptionalWorkspaceContext();
+  const fmtMoney = (n: number) =>
+    wsCtx ? wsCtx.formatWorkspaceCurrency(Math.round(n)) : `$${Math.round(n).toLocaleString()}`;
   if (!analytics) {
     return (
       <div className={cn(CONSOLE_PANEL, 'py-12 text-center')}>
@@ -37,10 +41,10 @@ export function CrmAnalyticsView({ analytics }: CrmAnalyticsViewProps) {
             <DollarSign className="w-3.5 h-3.5 text-action-hover" />
           </div>
           <p className="text-2xl font-semibold text-ink mt-2">
-            €{Math.round(analytics.weightedPipelineValue).toLocaleString()}
+            {fmtMoney(analytics.weightedPipelineValue)}
           </p>
           <p className="text-[11px] text-ink-secondary mt-1">
-            Gross pipeline: €{Math.round(analytics.totalPipelineValue).toLocaleString()}
+            Gross pipeline: {fmtMoney(analytics.totalPipelineValue)}
           </p>
         </div>
 
@@ -50,7 +54,7 @@ export function CrmAnalyticsView({ analytics }: CrmAnalyticsViewProps) {
             <Award className="w-3.5 h-3.5 text-selected" />
           </div>
           <p className="text-2xl font-semibold text-selected mt-2">
-            €{Math.round(analytics.wonRevenue).toLocaleString()}
+            {fmtMoney(analytics.wonRevenue)}
           </p>
           <p className="text-[11px] text-ink-secondary mt-1">
             {analytics.wonDealsCount} won · {analytics.lostDealsCount} lost
@@ -105,9 +109,9 @@ export function CrmAnalyticsView({ analytics }: CrmAnalyticsViewProps) {
                   </div>
                   <div className="flex items-center gap-4 text-ink-secondary">
                     <span>{stage.count} records</span>
-                    <span>€{Math.round(stage.value).toLocaleString()} gross</span>
+                    <span>{fmtMoney(stage.value)} gross</span>
                     <span className="text-action-hover">
-                      €{Math.round(stage.weightedValue).toLocaleString()} weighted
+                      {fmtMoney(stage.weightedValue)} weighted
                     </span>
                   </div>
                 </div>
@@ -148,7 +152,7 @@ export function CrmAnalyticsView({ analytics }: CrmAnalyticsViewProps) {
                     </p>
                   </div>
                   <span className="font-medium text-ink">
-                    €{Math.round(src.totalValue).toLocaleString()}
+                    {fmtMoney(src.totalValue)}
                   </span>
                 </div>
               ))
@@ -173,11 +177,11 @@ export function CrmAnalyticsView({ analytics }: CrmAnalyticsViewProps) {
                   <div>
                     <p className="font-medium text-ink">{owner.ownerName}</p>
                     <p className="text-[11px] text-ink-muted">
-                      {owner.dealsCount} deals · €{Math.round(owner.pipelineValue).toLocaleString()} active
+                      {owner.dealsCount} deals · {fmtMoney(owner.pipelineValue)} active
                     </p>
                   </div>
                   <span className={CONSOLE_BADGE_LIVE}>
-                    €{Math.round(owner.wonRevenue).toLocaleString()} won
+                    {fmtMoney(owner.wonRevenue)} won
                   </span>
                 </div>
               ))

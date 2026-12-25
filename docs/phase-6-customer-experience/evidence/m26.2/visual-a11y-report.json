@@ -1,0 +1,765 @@
+{
+  "captures": [
+    {
+      "view": "business-os",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "file": "business-os-1440x900-dark.png"
+    },
+    {
+      "view": "business-os",
+      "viewport": "1440x900",
+      "theme": "light",
+      "file": "business-os-1440x900-light.png"
+    },
+    {
+      "view": "inbox",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "file": "inbox-1440x900-dark.png"
+    },
+    {
+      "view": "inbox",
+      "viewport": "1440x900",
+      "theme": "light",
+      "file": "inbox-1440x900-light.png"
+    },
+    {
+      "view": "crm",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "file": "crm-1440x900-dark.png"
+    },
+    {
+      "view": "crm",
+      "viewport": "1440x900",
+      "theme": "light",
+      "file": "crm-1440x900-light.png"
+    },
+    {
+      "view": "calendar",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "file": "calendar-1440x900-dark.png"
+    },
+    {
+      "view": "calendar",
+      "viewport": "1440x900",
+      "theme": "light",
+      "file": "calendar-1440x900-light.png"
+    },
+    {
+      "view": "orders",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "file": "orders-1440x900-dark.png"
+    },
+    {
+      "view": "orders",
+      "viewport": "1440x900",
+      "theme": "light",
+      "file": "orders-1440x900-light.png"
+    },
+    {
+      "view": "tasks",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "file": "tasks-1440x900-dark.png"
+    },
+    {
+      "view": "tasks",
+      "viewport": "1440x900",
+      "theme": "light",
+      "file": "tasks-1440x900-light.png"
+    },
+    {
+      "view": "workforce",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "file": "workforce-1440x900-dark.png"
+    },
+    {
+      "view": "workforce",
+      "viewport": "1440x900",
+      "theme": "light",
+      "file": "workforce-1440x900-light.png"
+    },
+    {
+      "view": "autopilot",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "file": "autopilot-1440x900-dark.png"
+    },
+    {
+      "view": "autopilot",
+      "viewport": "1440x900",
+      "theme": "light",
+      "file": "autopilot-1440x900-light.png"
+    },
+    {
+      "view": "automation",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "file": "automation-1440x900-dark.png"
+    },
+    {
+      "view": "automation",
+      "viewport": "1440x900",
+      "theme": "light",
+      "file": "automation-1440x900-light.png"
+    },
+    {
+      "view": "knowledge",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "file": "knowledge-1440x900-dark.png"
+    },
+    {
+      "view": "knowledge",
+      "viewport": "1440x900",
+      "theme": "light",
+      "file": "knowledge-1440x900-light.png"
+    },
+    {
+      "view": "analytics",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "file": "analytics-1440x900-dark.png"
+    },
+    {
+      "view": "analytics",
+      "viewport": "1440x900",
+      "theme": "light",
+      "file": "analytics-1440x900-light.png"
+    },
+    {
+      "view": "connect",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "file": "connect-1440x900-dark.png"
+    },
+    {
+      "view": "connect",
+      "viewport": "1440x900",
+      "theme": "light",
+      "file": "connect-1440x900-light.png"
+    },
+    {
+      "view": "integrations",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "file": "integrations-1440x900-dark.png"
+    },
+    {
+      "view": "integrations",
+      "viewport": "1440x900",
+      "theme": "light",
+      "file": "integrations-1440x900-light.png"
+    },
+    {
+      "view": "settings",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "file": "settings-1440x900-dark.png"
+    },
+    {
+      "view": "settings",
+      "viewport": "1440x900",
+      "theme": "light",
+      "file": "settings-1440x900-light.png"
+    },
+    {
+      "view": "billing",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "file": "billing-1440x900-dark.png"
+    },
+    {
+      "view": "billing",
+      "viewport": "1440x900",
+      "theme": "light",
+      "file": "billing-1440x900-light.png"
+    },
+    {
+      "view": "onboarding",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "file": "onboarding-1440x900-dark.png"
+    },
+    {
+      "view": "onboarding",
+      "viewport": "1440x900",
+      "theme": "light",
+      "file": "onboarding-1440x900-light.png"
+    },
+    {
+      "view": "overlay-notifications",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "file": "overlay-notifications-1440x900-dark.png"
+    },
+    {
+      "view": "overlay-notifications",
+      "viewport": "1440x900",
+      "theme": "light",
+      "file": "overlay-notifications-1440x900-light.png"
+    },
+    {
+      "view": "overlay-search",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "file": "overlay-search-1440x900-dark.png"
+    },
+    {
+      "view": "overlay-assistant",
+      "viewport": "1440x900",
+      "theme": "dark",
+      "file": "overlay-assistant-1440x900-dark.png"
+    },
+    {
+      "view": "business-os",
+      "viewport": "1280x720",
+      "file": "business-os-1280x720.png"
+    },
+    {
+      "view": "inbox",
+      "viewport": "1280x720",
+      "file": "inbox-1280x720.png"
+    },
+    {
+      "view": "workforce",
+      "viewport": "1280x720",
+      "file": "workforce-1280x720.png"
+    },
+    {
+      "view": "autopilot",
+      "viewport": "1280x720",
+      "file": "autopilot-1280x720.png"
+    },
+    {
+      "view": "connect",
+      "viewport": "1280x720",
+      "file": "connect-1280x720.png"
+    },
+    {
+      "view": "business-os",
+      "viewport": "768x1024",
+      "file": "business-os-768x1024.png"
+    },
+    {
+      "view": "inbox",
+      "viewport": "768x1024",
+      "file": "inbox-768x1024.png"
+    },
+    {
+      "view": "workforce",
+      "viewport": "768x1024",
+      "file": "workforce-768x1024.png"
+    },
+    {
+      "view": "autopilot",
+      "viewport": "768x1024",
+      "file": "autopilot-768x1024.png"
+    },
+    {
+      "view": "connect",
+      "viewport": "768x1024",
+      "file": "connect-768x1024.png"
+    },
+    {
+      "view": "business-os",
+      "viewport": "390x844",
+      "file": "business-os-390x844.png"
+    },
+    {
+      "view": "inbox",
+      "viewport": "390x844",
+      "file": "inbox-390x844.png"
+    },
+    {
+      "view": "workforce",
+      "viewport": "390x844",
+      "file": "workforce-390x844.png"
+    },
+    {
+      "view": "autopilot",
+      "viewport": "390x844",
+      "file": "autopilot-390x844.png"
+    },
+    {
+      "view": "connect",
+      "viewport": "390x844",
+      "file": "connect-390x844.png"
+    },
+    {
+      "view": "business-os",
+      "viewport": "360x740",
+      "file": "business-os-360x740.png"
+    },
+    {
+      "view": "inbox",
+      "viewport": "360x740",
+      "file": "inbox-360x740.png"
+    },
+    {
+      "view": "workforce",
+      "viewport": "360x740",
+      "file": "workforce-360x740.png"
+    },
+    {
+      "view": "autopilot",
+      "viewport": "360x740",
+      "file": "autopilot-360x740.png"
+    },
+    {
+      "view": "connect",
+      "viewport": "360x740",
+      "file": "connect-360x740.png"
+    }
+  ],
+  "overflowFailures": [],
+  "consoleErrors": [
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=overview",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=overview",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=overview",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=overview",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=overview",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=overview",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=conversations",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=conversations",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=conversations",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=conversations",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=crm",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=crm",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=calendar",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=calendar",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=orders",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=workflows",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=workflows",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=analytics",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=analytics",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=analytics",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard/connect",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=settings",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=settings",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=settings",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=settings",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=settings",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=settings",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=overview",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=overview",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=overview",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    },
+    {
+      "url": "http://127.0.0.1:3253/dashboard?section=overview",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3252/realtime/v1/websocket?apikey=local-m262-anon&vsn=2.0.0' failed: Error during WebSocket handshake: Unexpected response code: 404"
+    }
+  ],
+  "wsConsoleErrorsCount": 31,
+  "nonWsConsoleErrors": [],
+  "pageErrors": [],
+  "layoutChecks": {
+    "desktopInitialClearance": {
+      "className": "flex-1 h-[100dvh] overflow-y-auto console-scroll flex flex-col min-w-0 transition-[padding] duration-200 relative z-10 pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0 dashboard-content-expanded",
+      "paddingLeft": "276px"
+    },
+    "desktopCollapsedClearance": "92px",
+    "workforceMonoFont": "\"Geist Mono\", \"Geist Mono Fallback\", ui-monospace, SFMono-Regular, monospace"
+  },
+  "a11yChecks": {
+    "businessOsDark": {
+      "totalButtons": 77,
+      "unnamedButtons": 0,
+      "unlabeledInputs": 0,
+      "missingAlt": 0,
+      "landmarks": {
+        "nav": 3,
+        "main": 2,
+        "header": 1
+      },
+      "h1Count": 1,
+      "headingSkips": 0,
+      "duplicateIds": [],
+      "checkedContrast": 123,
+      "lowContrastCount": 0,
+      "lowContrastSamples": [],
+      "smallTouchTargets": [],
+      "hasSkipOrMain": true
+    },
+    "businessOsLight": {
+      "totalButtons": 77,
+      "unnamedButtons": 0,
+      "unlabeledInputs": 0,
+      "missingAlt": 0,
+      "landmarks": {
+        "nav": 3,
+        "main": 2,
+        "header": 1
+      },
+      "h1Count": 1,
+      "headingSkips": 0,
+      "duplicateIds": [],
+      "checkedContrast": 123,
+      "lowContrastCount": 59,
+      "lowContrastSamples": [
+        {
+          "tag": "SPAN",
+          "text": "Pro",
+          "ratio": 4.46,
+          "threshold": 4.5
+        },
+        {
+          "tag": "SPAN",
+          "text": "BrightSmile Dental Clinic",
+          "ratio": 3.89,
+          "threshold": 4.5
+        },
+        {
+          "tag": "SPAN",
+          "text": "Primary",
+          "ratio": 3.89,
+          "threshold": 4.5
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Business OS",
+          "ratio": 4.34,
+          "threshold": 4.5
+        },
+        {
+          "tag": "SPAN",
+          "text": "Business OS",
+          "ratio": 4.34,
+          "threshold": 4.5
+        },
+        {
+          "tag": "SPAN",
+          "text": "Operations",
+          "ratio": 3.89,
+          "threshold": 4.5
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Inbox",
+          "ratio": 4.24,
+          "threshold": 4.5
+        },
+        {
+          "tag": "SPAN",
+          "text": "Inbox",
+          "ratio": 4.24,
+          "threshold": 4.5
+        }
+      ],
+      "smallTouchTargets": [],
+      "hasSkipOrMain": true
+    },
+    "workforce": {
+      "totalButtons": 49,
+      "unnamedButtons": 0,
+      "unlabeledInputs": 0,
+      "missingAlt": 0,
+      "landmarks": {
+        "nav": 4,
+        "main": 2,
+        "header": 1
+      },
+      "h1Count": 1,
+      "headingSkips": 0,
+      "duplicateIds": [],
+      "checkedContrast": 121,
+      "lowContrastCount": 0,
+      "lowContrastSamples": [],
+      "smallTouchTargets": [],
+      "hasSkipOrMain": true
+    },
+    "autopilot": {
+      "totalButtons": 45,
+      "unnamedButtons": 0,
+      "unlabeledInputs": 0,
+      "missingAlt": 0,
+      "landmarks": {
+        "nav": 4,
+        "main": 2,
+        "header": 1
+      },
+      "h1Count": 1,
+      "headingSkips": 0,
+      "duplicateIds": [],
+      "checkedContrast": 116,
+      "lowContrastCount": 0,
+      "lowContrastSamples": [],
+      "smallTouchTargets": [],
+      "hasSkipOrMain": true
+    },
+    "connect": {
+      "totalButtons": 34,
+      "unnamedButtons": 0,
+      "unlabeledInputs": 0,
+      "missingAlt": 0,
+      "landmarks": {
+        "nav": 4,
+        "main": 2,
+        "header": 2
+      },
+      "h1Count": 1,
+      "headingSkips": 0,
+      "duplicateIds": [],
+      "checkedContrast": 79,
+      "lowContrastCount": 0,
+      "lowContrastSamples": [],
+      "smallTouchTargets": [],
+      "hasSkipOrMain": true
+    },
+    "notificationEscapeClosed": true,
+    "searchOverlayTested": true,
+    "mobile390BusinessOs": {
+      "totalButtons": 77,
+      "unnamedButtons": 0,
+      "unlabeledInputs": 0,
+      "missingAlt": 0,
+      "landmarks": {
+        "nav": 3,
+        "main": 2,
+        "header": 1
+      },
+      "h1Count": 1,
+      "headingSkips": 0,
+      "duplicateIds": [],
+      "checkedContrast": 70,
+      "lowContrastCount": 0,
+      "lowContrastSamples": [],
+      "smallTouchTargets": [
+        {
+          "text": "Open command center search (Ct",
+          "w": 36,
+          "h": 32
+        },
+        {
+          "text": "Toggle StarX Intelligence assi",
+          "w": 36,
+          "h": 32
+        },
+        {
+          "text": "Notifications (4 unread)",
+          "w": 32,
+          "h": 32
+        },
+        {
+          "text": "Switch appearance mode (Dark a",
+          "w": 32,
+          "h": 32
+        },
+        {
+          "text": "Account menu",
+          "w": 32,
+          "h": 32
+        },
+        {
+          "text": "Collapse checklist",
+          "w": 38,
+          "h": 30
+        },
+        {
+          "text": "Dismiss checklist",
+          "w": 38,
+          "h": 30
+        },
+        {
+          "text": "Configure profile",
+          "w": 126,
+          "h": 27
+        },
+        {
+          "text": "Open Knowledge Base",
+          "w": 156,
+          "h": 27
+        },
+        {
+          "text": "Skip for now",
+          "w": 63,
+          "h": 17
+        }
+      ],
+      "hasSkipOrMain": true
+    }
+  },
+  "nonAdminNotifCheck": {
+    "markAllHiddenForStaff": true,
+    "itemVisible": true,
+    "navigated": true,
+    "finalUrl": "http://127.0.0.1:3253/dashboard/autopilot"
+  },
+  "workspaceSwitchCheck": {
+    "s1": 200,
+    "currencyB": "INR",
+    "s2": 200,
+    "currencyA": "USD",
+    "apiRequests": 4,
+    "dbOps": 28
+  },
+  "resourceMetrics": {
+    "initialDashboard": {
+      "loadMs": 3466,
+      "apiRequests": 20,
+      "apiBreakdown": {
+        "/api/workflows": 2,
+        "/api/agents": 2,
+        "/api/agents/memories": 2,
+        "/api/business/memories": 2,
+        "/api/business/goals": 2,
+        "/api/team/workspaces": 2,
+        "/api/entitlements": 1,
+        "/api/notifications": 1,
+        "/api/conversations": 1,
+        "/api/onboarding/checklist": 1,
+        "/api/sxie/overview": 1,
+        "/api/ai/activity": 1,
+        "/api/integrations/health": 1,
+        "/api/dashboard/overview": 1
+      },
+      "dbOps": 125,
+      "dbBreakdown": {
+        "GET profiles": 3,
+        "GET connected_channels": 2,
+        "GET execution_logs": 4,
+        "GET organization_members": 20,
+        "GET workflows": 3,
+        "GET agents": 3,
+        "GET agent_memories": 2,
+        "GET business_memories": 2,
+        "GET business_goals": 2,
+        "GET organizations": 13,
+        "GET ai_intelligence_traces": 3,
+        "POST rpc/get_organization_entitlements_snapshot": 5,
+        "GET subscriptions": 6,
+        "GET subscription_addons": 6,
+        "GET entitlement_overrides": 5,
+        "GET internal_business_entitlements": 5,
+        "GET ai_credit_reservations": 1,
+        "GET usage_ledger": 1,
+        "HEAD leads": 2,
+        "POST rpc/get_usage_period_totals": 1,
+        "POST rpc/get_billed_ai_period_totals": 1,
+        "POST rpc/get_billed_ai_reservation_totals": 1,
+        "HEAD tasks": 2,
+        "HEAD workflows": 2,
+        "HEAD organization_members": 1,
+        "GET connected_accounts": 2,
+        "HEAD appointments": 2,
+        "HEAD orders": 2,
+        "GET sxie_action_executions": 3,
+        "GET workspace_insights": 3,
+        "GET autopilot_notifications": 1,
+        "GET conversations": 2,
+        "GET workspace_setup_state": 1,
+        "GET business_receptionist_profiles": 1,
+        "GET workspace_knowledge_conflicts": 1,
+        "GET learning_proposals": 1,
+        "POST rpc/sxie_booking_demand_series": 1,
+        "GET receptionist_jobs": 1,
+        "GET usage_records": 1,
+        "HEAD conversations": 1,
+        "HEAD knowledge_documents": 2,
+        "HEAD workspace_knowledge_gaps": 1,
+        "HEAD ai_intelligence_traces": 1,
+        "HEAD connected_accounts": 1,
+        "HEAD connected_channels": 1
+      }
+    },
+    "idle5s": {
+      "apiRequests": 0,
+      "dbOps": 0
+    }
+  },
+  "bundleNote": "All console errors are recorded without suppression; WS 404 errors arise from the local PGlite fixture lacking /realtime/v1/websocket."
+}

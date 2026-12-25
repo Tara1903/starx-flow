@@ -32,10 +32,12 @@ const uiFiles = [
   ...walkFiles(path.join(ROOT, 'src', 'components'), ['.ts', '.tsx']),
   ...walkFiles(path.join(ROOT, 'src', 'screens'), ['.ts', '.tsx']),
   ...walkFiles(path.join(ROOT, 'src', 'app'), ['.ts', '.tsx', '.css']),
+  ...walkFiles(path.join(ROOT, 'src', 'styles'), ['.css']),
 ];
 
 const LEGACY_HEX_RE =
   /bg-\[#0c0c0c\]|bg-\[#0f0f0f\]|bg-\[#111\]|bg-\[#0a0a0a\]|bg-\[#050505\]|bg-\[#101214\]|bg-\[#141414\]|stroke-\[#0c0c0c\]/;
+const OPERATIONAL_DARK_HEX_RE = /#060f0c|#09120f|#0c2419|#0a1c15/i;
 const HEAVY_BLUR_RE = /blur-\[(1[0-9]{2}|[2-9][0-9]{2})px\]/;
 
 const ALLOWED_SCOPED_CURSOR_FILE = 'src/cursor/cursor.css';
@@ -66,6 +68,20 @@ for (const file of uiFiles) {
       });
     }
 
+    // Rule 2b: Zero hardcoded dark-only hex surfaces in operational UI primitives/dashboard
+    if (
+      (r.startsWith('src/components/ui/') ||
+        r.startsWith('src/components/dashboard/') ||
+        r.startsWith('src/app/dashboard/')) &&
+      OPERATIONAL_DARK_HEX_RE.test(line)
+    ) {
+      failures.push({
+        rule: 'semantic-operational-surface-tokens',
+        file: `${r}:${lineNum}`,
+        detail: `Found hardcoded dark-only hex in operational UI: ${line.trim()}`,
+      });
+    }
+
     // Rule 3: Zero heavy DOM gaussian blur blobs (>=100px) — use CSS radial-gradient instead
     if ((r.startsWith('src/components/') || r.startsWith('src/screens/')) && HEAVY_BLUR_RE.test(line)) {
       failures.push({
@@ -86,26 +102,36 @@ for (const file of uiFiles) {
   });
 }
 
-// Rule 5: globals.css backdrop-filter rules must pair -webkit-backdrop-filter and include focus/motion/tabular tokens
+// Rule 5: operational CSS backdrop-filter rules must pair -webkit-backdrop-filter and include focus/motion/tabular tokens
+for (const cssRel of [
+  'src/app/globals.css',
+  'src/styles/liquid-emerald.css',
+  'src/styles/spatial-foundations.css',
+  'src/styles/spatial-glass.css',
+]) {
+  const cssPath = path.join(ROOT, cssRel);
+  const cssText = fs.readFileSync(cssPath, 'utf8');
+  const cssLines = cssText.split(/\r?\n/);
+
+  cssLines.forEach((line, idx) => {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('backdrop-filter:')) {
+      const windowSlice = cssLines
+        .slice(Math.max(0, idx - 2), Math.min(cssLines.length, idx + 3))
+        .join('\n');
+      if (!windowSlice.includes('-webkit-backdrop-filter:')) {
+        failures.push({
+          rule: 'safari-css-backdrop-parity',
+          file: `${cssRel}:${idx + 1}`,
+          detail: 'CSS rule sets backdrop-filter without adjacent -webkit-backdrop-filter.',
+        });
+      }
+    }
+  });
+}
+
 const globalsPath = path.join(ROOT, 'src', 'app', 'globals.css');
 const globalsCss = fs.readFileSync(globalsPath, 'utf8');
-const globalsLines = globalsCss.split(/\r?\n/);
-
-globalsLines.forEach((line, idx) => {
-  const trimmed = line.trim();
-  if (trimmed.startsWith('backdrop-filter:')) {
-    const windowSlice = globalsLines
-      .slice(Math.max(0, idx - 2), Math.min(globalsLines.length, idx + 3))
-      .join('\n');
-    if (!windowSlice.includes('-webkit-backdrop-filter:')) {
-      failures.push({
-        rule: 'safari-css-backdrop-parity',
-        file: `src/app/globals.css:${idx + 1}`,
-        detail: 'CSS rule sets backdrop-filter without adjacent -webkit-backdrop-filter.',
-      });
-    }
-  }
-});
 
 for (const requiredToken of [':focus-visible', 'prefers-reduced-motion', '.tabular-nums', '.bg-noise-subtle']) {
   if (!globalsCss.includes(requiredToken)) {

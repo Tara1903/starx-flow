@@ -40,6 +40,7 @@ import {
 } from '@/lib/consoleSurface';
 import { crmFetch } from '@/lib/crm/crmApi';
 import { useAuthStore } from '@/store/authStore';
+import { useOptionalWorkspaceContext } from '@/components/workspace/WorkspaceContextProvider';
 import { cn } from '@/lib/utils';
 
 type DrawerTab = 'timeline' | 'messages' | 'bookings' | 'tasks' | 'sequences' | 'profile';
@@ -86,6 +87,12 @@ export function CrmLeadDrawer({
 }: CrmLeadDrawerProps) {
   const currentUser = useAuthStore((s) => s.user);
   const [mounted, setMounted] = useState(false);
+  const wsCtx = useOptionalWorkspaceContext();
+  const currencyCode = wsCtx?.locale.currency || 'USD';
+  const fmtMoney = (n: number, decimals = false) =>
+    wsCtx
+      ? wsCtx.formatWorkspaceCurrency(decimals ? n : Math.round(n))
+      : `$${decimals ? n.toFixed(2) : Math.round(n).toLocaleString()}`;
   const [tab, setTab] = useState<DrawerTab>('timeline');
   const [actionBusy, setActionBusy] = useState(false);
   const [banner, setBanner] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -306,7 +313,7 @@ export function CrmLeadDrawer({
                 </select>
 
                 <span className={CONSOLE_BADGE_MUTED}>
-                  €{Math.round(Number(lead.deal_value || 0)).toLocaleString()} value
+                  {fmtMoney(Number(lead.deal_value || 0))} value
                 </span>
                 <button
                   type="button"
@@ -656,7 +663,7 @@ export function CrmLeadDrawer({
                             <p className="text-ink-secondary">{new Date(ord.created_at).toLocaleDateString()}</p>
                           </div>
                         </div>
-                        <span className={CONSOLE_BADGE_LIVE}>€{Number(ord.total_amount || 0).toFixed(2)}</span>
+                        <span className={CONSOLE_BADGE_LIVE}>{fmtMoney(Number(ord.total_amount || 0), true)}</span>
                       </div>
                     ))}
                   </div>
@@ -881,7 +888,7 @@ export function CrmLeadDrawer({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] text-ink-secondary mb-1">Deal value (€)</label>
+                        <label className="block text-[11px] text-ink-secondary mb-1">Deal value ({currencyCode})</label>
                         <input
                           type="number"
                           min={0}

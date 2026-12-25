@@ -49,7 +49,6 @@ interface WhatsAppVerifySnapshot {
 }
 
 export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationModalProps) {
-  const updateChannelConnection = useAuthStore((s) => s.updateChannelConnection);
   const connectedChannels = useAuthStore((s) => s.connectedChannels);
   const fetchChannels = useAuthStore((s) => s.fetchChannels);
 
@@ -203,19 +202,16 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
       return;
     }
 
-    if (channelKey && ['SMS', 'Reviews', 'Web'].includes(channelKey)) {
-      await crmFetch('/api/integrations/channels/connect', {
-        method: 'POST',
-        body: JSON.stringify({ channelKey, credentials: formData }),
-      });
-    }
-
-    const { error: submitError } = await updateChannelConnection(channelKey, true, formData);
+    const res = await crmFetch('/api/integrations/channels/connect', {
+      method: 'POST',
+      body: JSON.stringify({ channelKey, credentials: formData }),
+    });
     setLoading(false);
 
-    if (submitError) {
-      setError(submitError);
+    if (!res.ok) {
+      setError(res.error || 'Failed to save integration credentials.');
     } else {
+      await fetchChannels();
       setSuccess(true);
       setTimeout(() => {
         onClose();
@@ -288,19 +284,16 @@ export function IntegrationModal({ channelKey, isOpen, onClose }: IntegrationMod
     setLoading(true);
     setError(null);
 
-    if (channelKey && ['SMS', 'Reviews', 'Web', 'WhatsApp'].includes(channelKey)) {
-      await crmFetch('/api/integrations/channels/connect', {
-        method: 'POST',
-        body: JSON.stringify({ channelKey, credentials: {}, disconnect: true }),
-      });
-    }
-
-    const { error: disconnectError } = await updateChannelConnection(channelKey, false, {});
+    const res = await crmFetch('/api/integrations/channels/connect', {
+      method: 'POST',
+      body: JSON.stringify({ channelKey, credentials: {}, disconnect: true }),
+    });
     setLoading(false);
 
-    if (disconnectError) {
-      setError(disconnectError);
+    if (!res.ok) {
+      setError(res.error || `Failed to disconnect ${channelKey}.`);
     } else {
+      await fetchChannels();
       setSuccess(true);
       setTimeout(() => {
         onClose();

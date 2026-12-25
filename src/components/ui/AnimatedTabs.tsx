@@ -42,7 +42,7 @@ export function AnimatedTabs<T extends string = string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex flex-wrap items-center gap-1 rounded-full bg-white/[0.03] border border-white/[0.08] p-1",
+        "inline-flex flex-wrap items-center gap-1 rounded-full bg-raised/70 border border-divider p-1",
         className,
       )}
     >
@@ -56,16 +56,16 @@ export function AnimatedTabs<T extends string = string>({
             aria-selected={isActive}
             onClick={() => onChange(tab.id)}
             className={cn(
-              "relative inline-flex items-center gap-1.5 rounded-full font-medium transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70",
+              "relative inline-flex items-center gap-1.5 rounded-full font-medium transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-selected/75",
               size === "sm" ? "px-3 py-1.5 text-xs" : "px-4 py-2 text-xs sm:text-sm",
-              isActive ? "text-emerald-300" : "text-zinc-400 hover:text-white",
+              isActive ? "text-selected" : "text-ink-secondary hover:text-ink",
             )}
           >
             {isActive && (
               <motion.span
                 layoutId={prefersReduced ? undefined : layoutId}
                 transition={navPillSpring}
-                className="absolute inset-0 rounded-full bg-emerald-500/16 border border-emerald-400/40 -z-10"
+                className="absolute inset-0 rounded-full bg-selected-surface border border-action/40 -z-10"
               />
             )}
             {tab.icon && <span className="shrink-0">{tab.icon}</span>}
@@ -73,10 +73,10 @@ export function AnimatedTabs<T extends string = string>({
             {tab.badge !== undefined && (
               <span
                 className={cn(
-                  "px-1.5 py-0.5 rounded-full text-[10px] font-semibold leading-none",
+                  "px-1.5 py-0.5 rounded-full text-[10px] font-semibold leading-none tabular-nums",
                   isActive
-                    ? "bg-emerald-400/20 text-emerald-200"
-                    : "bg-white/[0.06] text-zinc-400",
+                    ? "bg-action/20 text-selected"
+                    : "bg-surface text-ink-secondary border border-divider",
                 )}
               >
                 {tab.badge}

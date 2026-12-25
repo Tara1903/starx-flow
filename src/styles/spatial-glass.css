@@ -155,25 +155,7 @@
   overflow-x: hidden;
 }
 
-.glass-panel {
-  position: relative;
-  background:
-    radial-gradient(ellipse 110% 80% at 50% -20%, color-mix(in srgb, var(--frosted-silver) 9.28%, transparent) 0%, transparent 60%),
-    radial-gradient(ellipse 85% 65% at 50% 40%, color-mix(in srgb, var(--sx-raised) 28%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 62%, transparent) 60%, color-mix(in srgb, var(--sx-canvas-alt) 82%, transparent) 100%),
-    linear-gradient(155deg, color-mix(in srgb, var(--sx-raised) 38%, transparent) 0%, color-mix(in srgb, var(--sx-canvas-alt) 55%, transparent) 55%, color-mix(in srgb, var(--sx-canvas) 76%, transparent) 100%);
-  border: 1px solid color-mix(in srgb, var(--frosted-silver) 8.12%, transparent);
-  -webkit-backdrop-filter: var(--glass-vibrancy-frost);
-  backdrop-filter: var(--glass-vibrancy-frost);
-  box-shadow:
-    0 18px 48px -8px rgba(0, 0, 0, 0.82),
-    inset 0 1.5px 1px 0 color-mix(in srgb, var(--frosted-silver) 46.4%, transparent),
-    inset 1.5px 2px 2px -0.5px color-mix(in srgb, var(--frosted-silver) 27.84%, transparent),
-    inset 2.5px 1.5px 6px -1px color-mix(in srgb, var(--metallic-emerald) 11.6%, transparent),
-    inset -2.5px -2.5px 6px -1px rgba(0, 0, 0, 0.80),
-    inset 0 0 24px 3px color-mix(in srgb, var(--sx-canvas) 72%, transparent);
-  border-radius: 1.25rem;
-  overflow: hidden;
-}
+/* Canonical .glass-panel definition lives in src/app/globals.css. */
 
 .glass-panel-hover {
   transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
@@ -279,14 +261,4 @@
   }
 }
 
-/* ==========================================================================
-   DASHBOARD CONTENT CLEARANCE FOR FIXED SIDEBAR DOCK
-   ========================================================================== */
-@media (min-width: 768px) {
-  .dashboard-content-collapsed {
-    padding-left: 96px !important;
-  }
-  .dashboard-content-expanded {
-    padding-left: 304px !important;
-  }
-}
+/* Dashboard sidebar dock clearance lives canonically in globals.css (--sx-sidebar-clearance-*) */

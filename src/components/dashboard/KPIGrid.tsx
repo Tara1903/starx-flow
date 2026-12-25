@@ -4,6 +4,7 @@ import React, { useEffect, useState, memo, useMemo } from "react";
 import { useReducedMotion } from "motion/react";
 import { Zap, Activity, Clock, DollarSign } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
+import { useOptionalWorkspaceContext } from "../workspace/WorkspaceContextProvider";
 import { CONSOLE_PANEL } from "../../lib/consoleSurface";
 import { cn } from "../../lib/utils";
 
@@ -85,6 +86,9 @@ const KPICard = memo(function KPICard({
 
 export function KPIGrid() {
   const workflows = useAuthStore((s) => s.workflows);
+  const workspaceCtx = useOptionalWorkspaceContext();
+  const currency = workspaceCtx?.locale.currency || "USD";
+  const currencySymbol = currency === "EUR" ? "€" : currency === "GBP" ? "£" : currency === "INR" ? "₹" : "$";
 
   const { totalCount, activeRunning, totalExecutions, totalHoursSaved, estimatedRevenue } =
     useMemo(() => {
@@ -120,15 +124,15 @@ export function KPIGrid() {
         numericValue={totalHoursSaved}
         decimals={1}
         suffix="h"
-        comparison="Calculated from automated runs"
+        comparison="Estimated from automated runs"
       />
       <KPICard
         icon={DollarSign}
         label="Estimated value saved"
         numericValue={estimatedRevenue}
-        prefix="€"
+        prefix={currencySymbol}
         highlight={estimatedRevenue > 0}
-        comparison="Based on €55/hr operator baseline"
+        comparison={`Based on ${currencySymbol}55/hr operator baseline`}
       />
     </div>
   );
