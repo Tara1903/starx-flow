@@ -62,10 +62,9 @@ function rowToWorkflowDto(row: Record<string, any>) {
 }
 
 export function buildWorkflowScopeFilter(userId: string, orgId: string): string {
-  if (isValidUuid(orgId) && orgId !== userId) {
-    return `organization_id.eq.${orgId},and(organization_id.is.null,user_id.eq.${userId})`;
-  }
-  return `organization_id.eq.${orgId},and(organization_id.is.null,user_id.eq.${userId})`;
+  return orgId === userId
+    ? `and(organization_id.is.null,user_id.eq.${userId})`
+    : `organization_id.eq.${orgId}`;
 }
 
 export async function GET(req: NextRequest) {
@@ -94,18 +93,6 @@ export async function GET(req: NextRequest) {
     }
 
     const { data, error } = await query;
-    if (error && /column .* does not exist/i.test(error.message || '')) {
-      const legacy = await supabaseAdmin
-        .from('workflows')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false })
-        .limit(100);
-      return NextResponse.json({
-        success: true,
-        workflows: (legacy.data || []).map(rowToWorkflowDto),
-      });
-    }
     if (error) throw error;
 
     return NextResponse.json({
@@ -191,21 +178,18 @@ export async function POST(req: NextRequest) {
 
     const extendedPayload = {
       ...basePayload,
-      organization_id: isValidUuid(orgId) ? orgId : null,
+      organization_id: orgId === userId ? null : orgId,
       template_id: parsed.data.templateId ?? null,
       industry_id: parsed.data.industryId ?? null,
       updated_at: new Date().toISOString(),
     };
 
-    let { data, error } = await supabaseAdmin
+    const { data, error } = await supabaseAdmin
       .from('workflows')
       .insert(extendedPayload)
       .select('*')
       .single();
 
-    if (error && /column .* does not exist/i.test(error.message || '')) {
-      ({ data, error } = await supabaseAdmin.from('workflows').insert(basePayload).select('*').single());
-    }
     if (error || !data) throw error || new Error('Workflow insert failed');
 
     return NextResponse.json({ success: true, workflow: rowToWorkflowDto(data) }, { status: 201 });

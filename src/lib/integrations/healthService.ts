@@ -237,8 +237,8 @@ export class IntegrationHealthService {
     probe?: boolean;
   }): Promise<WorkspaceIntegrationHealthReport> {
     const resolvedOrg =
-      (await lookupExistingOrganizationId(params.userId || '', params.organizationId)) ||
       params.organizationId ||
+      (await lookupExistingOrganizationId(params.userId || '')) ||
       params.userId ||
       'preview';
 

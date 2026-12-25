@@ -4,6 +4,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { runSchedulerRetention } from '@/lib/jobs/schedulerRetention';
 import crypto from 'crypto';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
 import {
@@ -537,24 +538,7 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
           })
         : Promise.resolve({ skipped: true, degraded: false, reason: 'not_due', workspacesScanned: 0, workspaceDetections: 0, platformDetections: 0, errors: [] }),
       isSupabaseAdminConfigured && activeSubsystems.dailyMaintenance && retentionEnabled
-        ? measure('scheduler-retention', async () => {
-            const [cronRes, rcptRes] = await Promise.all([
-              supabaseAdmin.rpc('purge_old_cron_run_details', { p_retain_days: 7, p_limit: 1000 }),
-              supabaseAdmin.rpc('purge_old_scheduler_dispatch_receipts', { p_retain_days: 14, p_limit: 1000 }),
-            ]);
-            if (cronRes.error || rcptRes.error) {
-              console.error('[Cron] scheduler-retention failed', {
-                dispatchId,
-                cronErr: cronRes.error?.code,
-                rcptErr: rcptRes.error?.code,
-              });
-            }
-            return {
-              pruned: !cronRes.error && !rcptRes.error,
-              cronDeleted: Number(cronRes.data || 0),
-              receiptsDeleted: Number(rcptRes.data || 0),
-            };
-          }).catch((err: unknown) => {
+        ? measure('scheduler-retention', () => runSchedulerRetention(deadlineMs)).catch((err: unknown) => {
             console.error('[Cron] scheduler-retention exception', { dispatchId, err: err instanceof Error ? err.message : 'unknown' });
             return { pruned: false, cronDeleted: 0, receiptsDeleted: 0 };
           })
@@ -587,6 +571,9 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
         { status: 503 }
       );
     }
+    if (retentionEnabled && activeSubsystems.dailyMaintenance && !schedRetention.pruned) {
+      console.error('[Cron] Scheduler retention incomplete, retry at next daily maintenance', { dispatchId });
+    }
     const success =
       summary.success &&
       (!isSupabaseAdminConfigured || knowledgeProjection.available) &&
@@ -604,7 +591,8 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
       aiReconcile: activeSubsystems.aiReconcile,
       sxieSweep: activeSubsystems.sxieSweep && !('skipped' in sxieBackground && sxieBackground.skipped) && sxieBackground.eventsFailed === 0,
       autopilot: activeSubsystems.autopilot && !autopilotProactive.skipped && !autopilotProactive.degraded,
-      dailyMaintenance: activeSubsystems.dailyMaintenance && keyMaintOk && (!retentionEnabled || Boolean(schedRetention.pruned)),
+      // A failed optional prune must not repeatedly trigger unrelated daily work.
+      dailyMaintenance: activeSubsystems.dailyMaintenance && keyMaintOk,
       retentionPruned: Boolean(schedRetention.pruned),
     };
     if (!await acknowledge(success, summary, completedSubsystems)) {

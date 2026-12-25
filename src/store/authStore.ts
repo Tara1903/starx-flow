@@ -10,7 +10,9 @@ import { VOICE_AI_SIMULATION_ENABLED } from '../lib/featureFlags';
 
 let executionLogsChannel: ReturnType<typeof supabase.channel> | null = null;
 let executionLogsUserId: string | null = null;
+let executionLogsOrgId: string | null = null;
 let executionLogsSubGen = 0;
+let workflowsFetchGen = 0;
 let channelsFetchGen = 0;
 let logsFetchGen = 0;
 let chartFetchGen = 0;
@@ -188,20 +190,20 @@ interface AuthState {
   completePasswordReset: (newPassword: string) => Promise<{ error: string | null }>;
 
   // Workflows
-  fetchWorkflows: () => Promise<void>;
+  fetchWorkflows: (organizationId?: string) => Promise<void>;
   toggleWorkflow: (id: string) => Promise<void>;
   updateWorkflowPrompt: (id: string, prompt: string, tone: Workflow['aiTone']) => Promise<void>;
   addWorkflow: (workflow: Omit<Workflow, 'id' | 'executionsCount' | 'successRate' | 'savedHours'>) => Promise<void>;
   updateWorkflow: (id: string, updates: Partial<Workflow>, expectedVersion?: number) => Promise<void>;
 
   // Channels
-  fetchChannels: () => Promise<void>;
+  fetchChannels: (organizationId?: string) => Promise<void>;
   updateChannelConnection: (channelKey: string, isConnected: boolean, credentials?: Record<string, string>) => Promise<{ error: string | null }>;
 
   // Logs
-  fetchLogs: () => Promise<void>;
+  fetchLogs: (organizationId: string) => Promise<void>;
   unsubscribeLogsChannel: () => void;
-  fetchChartData: () => Promise<void>;
+  fetchChartData: (organizationId: string) => Promise<void>;
   addLog: (type: SimulationLog['type'], channel: string, message: string) => void;
   clearLogs: () => void;
 
@@ -462,10 +464,10 @@ async function applyAuthenticatedSession(session: { user?: any } | null, generat
 
       lastHydratedUserId = profile.id;
       const state = useAuthStore.getState();
-      state.fetchWorkflows().catch(console.error);
-      state.fetchChannels().catch(console.error);
-      state.fetchLogs().catch(console.error);
-      state.fetchChartData().catch(console.error);
+
+
+
+
       useAgentStore.getState().fetchAgents().catch(console.error);
       useAgentStore.getState().fetchMemories().catch(console.error);
       if (VOICE_AI_SIMULATION_ENABLED) {
@@ -511,6 +513,7 @@ async function applyAuthenticatedSession(session: { user?: any } | null, generat
 function clearSignedOutSession() {
   sessionGeneration++;
   executionLogsSubGen++;
+  workflowsFetchGen++;
   channelsFetchGen++;
   logsFetchGen++;
   chartFetchGen++;
@@ -525,6 +528,7 @@ function clearSignedOutSession() {
     }
     executionLogsChannel = null;
     executionLogsUserId = null;
+    executionLogsOrgId = null;
   }
   // Clear potentially cached onboarding state to avoid cross-account contamination
   try {
@@ -707,10 +711,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         });
 
         // Trigger background data sync
-        get().fetchWorkflows().catch(console.error);
-        get().fetchChannels().catch(console.error);
-        get().fetchLogs().catch(console.error);
-        get().fetchChartData().catch(console.error);
+
+
+
+
         useAgentStore.getState().fetchAgents().catch(console.error);
         useAgentStore.getState().fetchMemories().catch(console.error);
         if (VOICE_AI_SIMULATION_ENABLED) {
@@ -946,10 +950,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         }
 
         // Fetch background data without blocking UI
-        get().fetchWorkflows().catch(console.error);
-        get().fetchChannels().catch(console.error);
-        get().fetchLogs().catch(console.error);
-        get().fetchChartData().catch(console.error);
+
+
+
+
       }
 
       return { error: null };
@@ -1128,20 +1132,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   /* ─── FETCH WORKFLOWS ─── */
-  fetchWorkflows: async () => {
+  fetchWorkflows: async (organizationId) => {
     const user = get().user;
     if (!user || !isSupabaseConfigured) return;
 
     try {
+      const myGen = ++workflowsFetchGen;
       const res = await crmFetch<{ success: boolean; workflows?: Workflow[] }>('/api/workflows', {
         cache: 'no-store',
+        headers: organizationId ? { 'x-organization-id': organizationId } : {},
       });
       if (!res.ok || !Array.isArray(res.data?.workflows)) {
         if (res.error) console.error('[StarX] Fetch workflows error:', res.error);
         return;
       }
 
-      if (get().user?.id !== user.id) return;
+      if (myGen !== workflowsFetchGen || get().user?.id !== user.id) return;
       const workflows = res.data.workflows;
       const currentSelectedId = get().selectedWorkflowId;
       const preservedSelectedId =
@@ -1153,15 +1159,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({
         workflows,
         selectedWorkflowId: preservedSelectedId,
-        logs: [
-          {
-            id: `log-loaded-${Date.now()}`,
-            timestamp: new Date().toLocaleTimeString(),
-            type: 'system',
-            channel: 'System',
-            message: `Loaded ${workflows.length} workflow nodes. ${workflows.filter(w => w.isActive).length} active.`,
-          },
-        ],
       });
     } catch (e) {
       console.error('[StarX] Fetch workflows exception:', e);
@@ -1169,31 +1166,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   /* ─── FETCH CHANNELS ─── */
-  // Remains browser-side because connected_channels is strictly user-owned
-  // (RLS: auth.uid() = user_id) and stores only masked connection metadata;
-  // all mutations route through /api/integrations/channels/connect.
-  fetchChannels: async () => {
+  fetchChannels: async (organizationId) => {
     const user = get().user;
     if (!user || !isSupabaseConfigured) return;
     const myGen = ++channelsFetchGen;
-
-    try {
-      const { data, error } = await supabase
-        .from('connected_channels')
-        .select('id, channel_key, is_connected, credentials, last_synced')
-        .eq('user_id', user.id);
-
-      if (error) {
-        console.error('[StarX] Fetch channels error:', error);
-        return;
-      }
-
-      if (data && myGen === channelsFetchGen && get().user?.id === user.id) {
-        set({ connectedChannels: data.map(dbRowToChannel) });
-      }
-    } catch (e) {
-      console.error('[StarX] Fetch channels exception:', e);
+    const result = await crmFetch<{ organizationId: string; channels: Record<string, unknown>[] }>(
+      '/api/integrations/channels/connect',
+      { cache: 'no-store', headers: organizationId ? { 'x-organization-id': organizationId } : {} }
+    );
+    if (myGen !== channelsFetchGen || get().user?.id !== user.id) return;
+    if (!result.ok || !result.data || (organizationId && result.data.organizationId !== organizationId)) {
+      set({ connectedChannels: [] });
+      return;
     }
+    set({ connectedChannels: result.data.channels.map(dbRowToChannel) });
   },
 
   /* ─── UPDATE CHANNEL CONNECTION ─── */
@@ -1385,6 +1371,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   /* ─── UNSUBSCRIBE LOGS CHANNEL ─── */
   unsubscribeLogsChannel: () => {
     executionLogsSubGen++;
+    workflowsFetchGen++;
     channelsFetchGen++;
     logsFetchGen++;
     chartFetchGen++;
@@ -1396,13 +1383,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
       executionLogsChannel = null;
       executionLogsUserId = null;
+      executionLogsOrgId = null;
     }
   },
 
   /* ─── FETCH & SUBSCRIBE TO LOGS ─── */
-  // execution_logs has no organization_id column; it is strictly user-owned
-  // (RLS: auth.uid() = user_id). Mutations route through POST /api/dashboard/logs.
-  fetchLogs: async () => {
+  fetchLogs: async (organizationId) => {
     const user = get().user;
     if (!user || !isSupabaseConfigured) return;
     const myGen = ++logsFetchGen;
@@ -1414,6 +1400,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         .from('execution_logs')
         .select('id, timestamp, type, channel, message')
         .eq('user_id', targetUserId)
+        .eq('organization_id', organizationId)
         .order('timestamp', { ascending: false })
         .limit(50);
 
@@ -1434,25 +1421,27 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       // 2. Subscribe to new logs via user-scoped Realtime channel (replace any previous subscription)
       if (typeof window === 'undefined') return;
-      if (executionLogsChannel && executionLogsUserId === targetUserId) {
+      if (executionLogsChannel && executionLogsUserId === targetUserId && executionLogsOrgId === organizationId) {
         return;
       }
       if (executionLogsChannel) {
         void supabase.removeChannel(executionLogsChannel);
         executionLogsChannel = null;
         executionLogsUserId = null;
+        executionLogsOrgId = null;
       }
       const subGen = ++executionLogsSubGen;
       executionLogsUserId = targetUserId;
+      executionLogsOrgId = organizationId;
       executionLogsChannel = supabase
-        .channel(`execution_logs:${targetUserId}`)
+        .channel(`execution_logs:${targetUserId}:${organizationId}`)
         .on(
           'postgres_changes',
-          { event: 'INSERT', schema: 'public', table: 'execution_logs', filter: `user_id=eq.${targetUserId}` },
+          { event: 'INSERT', schema: 'public', table: 'execution_logs', filter: `organization_id=eq.${organizationId}` },
           (payload) => {
             if (subGen !== executionLogsSubGen || get().user?.id !== targetUserId) return;
             const row = payload.new;
-            if (!row || !row.id) return;
+            if (!row || !row.id || row.user_id !== targetUserId || row.organization_id !== organizationId) return;
             const newLog: SimulationLog = {
               id: row.id,
               timestamp: new Date(row.timestamp).toLocaleTimeString(),
@@ -1474,7 +1463,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   /* ─── FETCH CHART DATA ─── */
-  fetchChartData: async () => {
+  fetchChartData: async (organizationId) => {
     const user = get().user;
     if (!user || !isSupabaseConfigured) return;
     const myGen = ++chartFetchGen;
@@ -1488,6 +1477,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         .from('execution_logs')
         .select('timestamp')
         .eq('user_id', targetUserId)
+        .eq('organization_id', organizationId)
         .eq('type', 'success')
         .gte('timestamp', sevenDaysAgo.toISOString());
 

@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
-  const { organizationId, user } = auth.session;
+  const { organizationId } = auth.session;
   if (!isSupabaseAdminConfigured) {
     return NextResponse.json({ connected: false });
   }
@@ -43,28 +43,6 @@ export async function GET(req: NextRequest) {
       accountName: account.account_name,
       ...(account.metadata?.pageEngagement ? { pageEngagement: account.metadata.pageEngagement } : {}),
     });
-  }
-
-  if (isValidUuid(user.id)) {
-    const { data: channel } = await supabaseAdmin
-      .from('connected_channels')
-      .select('is_connected, credentials')
-      .eq('user_id', user.id)
-      .eq('channel_key', 'Messenger')
-      .eq('is_connected', true)
-      .maybeSingle();
-
-    if (channel?.is_connected) {
-      const creds = (channel.credentials || {}) as Record<string, any>;
-      const pageId = creds.page_id || creds.pageId || 'connected';
-      return NextResponse.json({
-        connected: true,
-        pageId,
-        pageName: creds.page_name || creds.pageName || 'Facebook Messenger',
-        accountName: creds.page_name || creds.pageName || 'Facebook Messenger',
-        ...(creds.pageEngagement ? { pageEngagement: creds.pageEngagement } : {}),
-      });
-    }
   }
 
   return NextResponse.json({ connected: false });

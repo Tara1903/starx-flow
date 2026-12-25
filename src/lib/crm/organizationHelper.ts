@@ -47,8 +47,12 @@ export async function lookupExistingOrganizationId(
   }
 
   const cacheKey = `${userId}:${preferredOrgId || ''}`;
-  const cached = getCachedOrg(cacheKey);
-  if (cached) return cached;
+  // An authenticated workspace selection must survive membership revocation.
+  // Cache only public widget resolution, which has no membership assertion.
+  if (preferredOrgId === userId) {
+    const cached = getCachedOrg(cacheKey);
+    if (cached) return cached;
+  }
 
   try {
     if (isValidUuid(preferredOrgId)) {
@@ -72,9 +76,9 @@ export async function lookupExistingOrganizationId(
           .eq('user_id', userId)
           .maybeSingle();
         if (verifiedMembership?.organization_id) {
-          setCachedOrg(cacheKey, verifiedMembership.organization_id);
           return verifiedMembership.organization_id;
         }
+        return null;
       }
     }
 
@@ -114,9 +118,8 @@ export async function resolveValidOrganizationId(
 
   const cacheKey = `${userId}:${preferredOrgId || ''}`;
   const existing = await lookupExistingOrganizationId(userId, preferredOrgId);
-  if (existing) {
-    return existing;
-  }
+  if (existing) return existing;
+  if (preferredOrgId && preferredOrgId !== userId) return null;
 
   try {
 

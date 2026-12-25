@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { CredentialEncryption } from '@/lib/security/encryption';
-import { isValidUuid, resolveValidOrganizationId } from '@/lib/crm/organizationHelper';
+import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 import { enforceEntitlement } from '@/lib/entitlements/enforceEntitlement';
 import {
@@ -19,6 +19,44 @@ const ChannelConnectSchema = z
     disconnect: z.boolean().optional().default(false),
   })
   .strict();
+
+// Only the workspace-owned account establishes connection status. Never expose
+// encrypted credentials or arbitrary metadata to the browser.
+export async function GET(req: NextRequest) {
+  const auth = await authenticateStaffRequest(req);
+  if (!auth.authenticated) {
+    return apiErrorResponse(auth.status, auth.status === 403 ? 'FORBIDDEN' : 'UNAUTHORIZED', auth.error);
+  }
+  const { organizationId } = auth.session;
+  if (!isSupabaseAdminConfigured || !isValidUuid(organizationId)) {
+    return apiErrorResponse(503, 'DATABASE_UNAVAILABLE', 'Channel storage is unavailable.');
+  }
+  const labels: Record<string, string> = {
+    whatsapp: 'WhatsApp', instagram: 'Instagram', messenger: 'Messenger',
+    sms: 'SMS', reviews: 'Reviews', web: 'Web',
+  };
+  const { data, error } = await supabaseAdmin.from('connected_accounts')
+    .select('id, provider, status, metadata, updated_at')
+    .eq('organization_id', organizationId)
+    .in('provider', Object.keys(labels));
+  if (error) return apiErrorResponse(503, 'DATABASE_UNAVAILABLE', 'Channel status is unavailable.');
+  const channels = (data || []).map(account => {
+    const metadata = account.metadata || {};
+    const credentials = Object.fromEntries([
+      'phone_number_id', 'twilio_phone', 'waba_id', 'domain', 'display_phone_number',
+      'verified_name', 'username', 'page_id', 'ig_account_id', 'mode', 'autonomous_ai_enabled',
+    ].filter(key => typeof metadata[key] === 'string' || typeof metadata[key] === 'boolean')
+      .map(key => [key, metadata[key]]));
+    return {
+      id: account.id,
+      channel_key: labels[account.provider],
+      is_connected: account.status === 'connected',
+      credentials,
+      last_synced: account.updated_at,
+    };
+  });
+  return NextResponse.json({ organizationId, channels }, { headers: { 'Cache-Control': 'private, no-store' } });
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -43,10 +81,7 @@ export async function POST(req: NextRequest) {
     }
 
     const userId = auth.session.user.id;
-    const orgId =
-      (await resolveValidOrganizationId(userId, auth.session.organizationId)) ||
-      auth.session.organizationId ||
-      userId;
+    const orgId = auth.session.organizationId;
 
     const providerKey = channelKey.toLowerCase();
 

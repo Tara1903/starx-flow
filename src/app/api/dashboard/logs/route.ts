@@ -48,6 +48,7 @@ export async function POST(req: NextRequest) {
       .from('execution_logs')
       .insert({
         user_id: userId,
+        organization_id: auth.session.memberships?.some(m => m.organization_id === orgId) ? orgId : null,
         type: parsed.data.type,
         channel: parsed.data.channel,
         message: parsed.data.message,

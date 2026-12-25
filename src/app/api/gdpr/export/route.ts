@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const [profile, leads, convos, appointments, tasks, workflows, orders, consentLogs, intakeRequests, logs, sxieMemories] =
+    const [profile, leads, convos, appointments, tasks, workflows, orders, consentLogs, intakeRequests, logs, scopedLogs, sxieMemories] =
       await Promise.all([
         supabaseAdmin.from('profiles').select('*').eq('id', userId).maybeSingle(),
         scopeOrg
@@ -77,16 +77,20 @@ export async function GET(request: NextRequest) {
               .eq('organization_id', scopeOrg)
               .limit(1000)
           : Promise.resolve({ data: [] as any[], error: null }),
-        // Legacy execution logs have no workspace column. Export only workflow-attributed logs.
+        // Legacy records require a verified workflow link. New records carry scope directly.
         scopeOrg
-          ? supabaseAdmin.from('execution_logs').select('*, workflows!inner(organization_id)').eq('workflows.organization_id', scopeOrg).limit(500)
-          : supabaseAdmin.from('execution_logs').select('*, workflows!inner(organization_id)').eq('user_id', userId).eq('workflows.user_id', userId).is('workflows.organization_id', null).limit(500),
+          ? supabaseAdmin.from('execution_logs').select('*, workflows!inner(organization_id)').eq('workflows.organization_id', scopeOrg).is('organization_id', null).limit(500)
+          : supabaseAdmin.from('execution_logs').select('*, workflows!inner(organization_id)').eq('user_id', userId).eq('workflows.user_id', userId).is('workflows.organization_id', null).is('organization_id', null).limit(500),
+        scopeOrg
+          ? supabaseAdmin.from('execution_logs').select('id, type, channel, message, timestamp, workflow_id')
+              .eq('organization_id', scopeOrg).order('timestamp', { ascending: false }).limit(500)
+          : Promise.resolve({ data: [], error: null }),
         scopeOrg
           ? supabaseAdmin.from('sxie_memories').select('id, tier, lead_id, memory_key, content, confidence, source_ref, expires_at, created_at').eq('organization_id', scopeOrg).is('invalidated_at', null).limit(500)
           : Promise.resolve({ data: [] as any[], error: null }),
       ]);
 
-    if ([profile, leads, convos, appointments, tasks, workflows, orders, consentLogs, intakeRequests, logs, sxieMemories].some(result => result.error)) {
+    if ([profile, leads, convos, appointments, tasks, workflows, orders, consentLogs, intakeRequests, logs, scopedLogs, sxieMemories].some(result => result.error)) {
       return NextResponse.json({ error: 'The export could not read all required records. Try again.' }, { status: 503 });
     }
 
@@ -112,7 +116,10 @@ export async function GET(request: NextRequest) {
       orders: orders.data || [],
       consent_logs: (consentLogs.data || []).map(({ leads: _scope, ...consent }) => consent),
       intake_requests: intakeRequests.data || [],
-      execution_logs: (logs.data || []).map(({ workflows: _scope, ...log }) => log),
+      execution_logs: [
+        ...(scopedLogs.data || []),
+        ...(logs.data || []).map(({ workflows: _scope, ...log }) => log),
+      ].slice(0, 500),
       sxie_memories: sxieMemories.data || [],
     };
 

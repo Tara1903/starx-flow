@@ -244,6 +244,14 @@ try {
   page.on('websocket', (ws) => {
     if (recordBackoff) wsTimestamps.push({ url: ws.url().split('?')[0], ts: Date.now() });
   });
+  report.http404 = {};
+  page.on('response', response => {
+    if (response.status() !== 404) return;
+    const path = new URL(response.url()).pathname;
+    const rpc = path.match(/^\/rest\/v1\/rpc\/([a-z_0-9]+)$/i);
+    const key = rpc ? 'rpc/' + rpc[1] : path === '/realtime/v1/websocket' ? 'realtime' : 'other';
+    report.http404[key] = (report.http404[key] || 0) + 1;
+  });
   page.on('console', (msg) => {
     if (msg.type() !== 'error') return;
     const txt = msg.text();

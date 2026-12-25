@@ -515,6 +515,7 @@ export function createInitialTables() {
         {
           id: '74000000-0000-4000-8000-000000000001',
           user_id: USERS.owner.id,
+          organization_id: ORG_A_ID,
           workflow_id: IDS.wfDental,
           type: 'success',
           channel: 'WhatsApp',
@@ -702,7 +703,12 @@ export function createInitialTables() {
     ['autopilot_detection_events', []],
     ['autopilot_action_executions', []],
     ['autopilot_waitlist_entries', []],
-    ['connected_accounts', []],
+    ['connected_accounts', [{
+      id: '75000000-0000-4000-8000-000000000002', organization_id: ORG_A_ID,
+      user_id: USERS.owner.id, provider: 'whatsapp', status: 'connected',
+      metadata: { phone_number_id: '100200300400', mode: 'test', access_token: 'fixture-private' },
+      updated_at: recentIso,
+    }]],
     ['usage_records', []],
     ['ai_credit_reservations', []],
   ]);
@@ -744,6 +750,32 @@ export async function startFixture(port = FIXTURE_PORT) {
   }
 
   const tables = createInitialTables();
+  // Exercise the real Phase 5.1 snapshot function over synthetic billing rows.
+  await db.exec(`
+    CREATE TABLE organizations(id uuid primary key, status text, plan text, settings jsonb);
+    CREATE TABLE organization_members(organization_id uuid, user_id uuid, role text);
+    CREATE TABLE subscriptions(organization_id uuid, plan_id text, selected_platform text, status text,
+      trial_ends_at timestamptz, grace_period_ends_at timestamptz, current_period_end timestamptz,
+      is_reviewer_exempt boolean, updated_at timestamptz);
+    CREATE TABLE subscription_addons(organization_id uuid, addon_id text, kind text, resource text,
+      remaining_quantity int, expires_at timestamptz, status text);
+    CREATE TABLE entitlement_overrides(organization_id uuid, resource text, override_value int,
+      expires_at timestamptz, revoked_at timestamptz);
+    CREATE TABLE internal_business_entitlements(organization_id uuid, plan_equivalent text,
+      is_non_revenue boolean, status text, track_internal_usage boolean);
+  `);
+  const snapshotSql = await readFile('supabase/migrations/20261223060000_phase51_connect_and_entitlements_atomic.sql', 'utf8');
+  await db.exec(snapshotSql.slice(0, snapshotSql.indexOf('$$;', snapshotSql.indexOf('CREATE OR REPLACE FUNCTION public.get_organization_entitlements_snapshot')) + 3));
+  for (const org of tables.get('organizations')) {
+    await db.query('INSERT INTO organizations VALUES ($1,$2,$3,$4)', [org.id, 'active', org.plan, org.settings]);
+  }
+  for (const member of tables.get('organization_members')) {
+    await db.query('INSERT INTO organization_members VALUES ($1,$2,$3)', [member.organization_id, member.user_id, member.role]);
+  }
+  for (const sub of tables.get('subscriptions')) {
+    await db.query('INSERT INTO subscriptions(organization_id,plan_id,status,current_period_end,updated_at) VALUES ($1,$2,$3,$4,$5)',
+      [sub.organization_id, sub.plan_id, sub.status, sub.current_period_end, sub.updated_at]);
+  }
   const requests = [];
   const failures = new Set();
   const delays = new Map();
@@ -881,7 +913,8 @@ export async function startFixture(port = FIXTURE_PORT) {
     if (table.startsWith('rpc/')) {
       const rpcName = table.slice(4);
       if (rpcName === 'get_organization_entitlements_snapshot') {
-        return send(404, { code: 'PGRST202', message: 'not implemented in fixture' });
+        const result = await db.query('SELECT public.get_organization_entitlements_snapshot($1) AS snapshot', [body.p_organization_id]);
+        return send(200, result.rows[0].snapshot);
       }
       if (rpcName === 'sxie_booking_demand_series') {
         return send(200, [{ day: '2026-12-20', bookings: 2 }, { day: '2026-12-21', bookings: 4 }]);

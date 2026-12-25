@@ -22,8 +22,12 @@ try {
     const table = url.pathname.split('/').at(-1);
     if (table === 'profiles') return Response.json({ id: user });
     if (table === 'execution_logs') {
+      if (url.searchParams.get('organization_id') === 'eq.' + workspace) {
+        assert.equal(exportScope, workspace);
+        return Response.json([{ id: 'direct-log' }]);
+      }
       assert.equal(url.searchParams.get('select'), '*,workflows!inner(organization_id)');
-      assert.equal(url.searchParams.has('organization_id'), false);
+      assert.equal(url.searchParams.get('organization_id'), 'is.null');
       assert.equal(url.searchParams.get('workflows.organization_id'), exportScope === workspace ? 'eq.' + workspace : 'is.null');
       if (exportScope === user) {
         assert.equal(url.searchParams.get('user_id'), 'eq.' + user);
@@ -39,7 +43,7 @@ try {
   assert.equal(response.status, 200);
   const data = await response.json();
   assert.equal(data.organization_id, workspace);
-  assert.deepEqual(data.execution_logs, [{ id: 'scoped-log' }]);
+  assert.deepEqual(data.execution_logs, [{ id: 'direct-log' }, { id: 'scoped-log' }]);
   assert.deepEqual(data.conversations[0].messages, [{ content: 'public' }]);
   failMemories = true;
   assert.equal((await request()).status, 503);

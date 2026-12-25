@@ -140,11 +140,20 @@ export function WorkspaceContextProvider({ children }: { children: React.ReactNo
         selectionRequired = Boolean(scopeResult.data.selectionRequired);
         setScope(scopeResult.data);
         if (resolvedOrgId && !selectionRequired) {
+          const dashboard = useAuthStore.getState();
+          void dashboard.fetchWorkflows(resolvedOrgId);
+          void dashboard.fetchChannels(resolvedOrgId);
+          void dashboard.fetchLogs(resolvedOrgId);
+          void dashboard.fetchChartData(resolvedOrgId);
           await fetchEntitlementsInternal(gen, signal);
         } else {
+          resetAllTenantStores({ preserveActiveSection: true });
           setEntitlements(null);
         }
       } else if (!signal.aborted) {
+        resetAllTenantStores({ preserveActiveSection: true });
+        setScope(null);
+        setEntitlements(null);
         setError(scopeResult.error || 'Could not verify your workspace. Try again.');
       }
 

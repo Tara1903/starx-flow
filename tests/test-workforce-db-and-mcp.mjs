@@ -1,5 +1,5 @@
 /**
- * StarX Agentic Workforce V1 — Real 120-Migration PGlite DB + Real Remote Streamable-HTTP MCP Server Test
+ * StarX Agentic Workforce V1 — Real 122-Migration PGlite DB + Real Remote Streamable-HTTP MCP Server Test
  * Verifies:
  *  - All 4 Workforce migrations RLS, column-level secret hiding, zero anon/PUBLIC grants
  *  - D-05 atomic provisioning, grandfathering, PostgREST spoof block, concurrent cap enforcement
@@ -23,11 +23,11 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { z } from 'zod';
 
 async function runDbChecks() {
-  console.log('=== 1. Real 120-Migration PGlite Workforce DB Verification ===');
+  console.log('=== 1. Real 122-Migration PGlite Workforce DB Verification ===');
   const db = new PGlite({ extensions: { btree_gist } });
   const directory = new URL('../supabase/migrations/', import.meta.url);
   const files = (await readdir(directory)).filter((f) => f.endsWith('.sql')).sort();
-  // Exact migration count + explicit allowlist of the 6 Phase 5 and 5.1 additive migrations (never silently accept unexpected SQL!)
+  // Exact migration count + explicit allowlist of the 8 Phase 5, 5.1 and 5.2.2 additive migrations (never silently accept unexpected SQL!)
   const expectedPhase5 = [
     '20261223010000_connect_v1_oauth_and_clients.sql',
     '20261223020000_connect_v1_onboarding_and_trials.sql',
@@ -35,8 +35,10 @@ async function runDbChecks() {
     '20261223040000_phase51_scheduler_gate_and_retention.sql',
     '20261223050000_phase51_write_amp_and_insights.sql',
     '20261223060000_phase51_connect_and_entitlements_atomic.sql',
+    '20261225010000_phase522_scheduler_retention.sql',
+    '20261225020000_phase522_execution_log_scope.sql',
   ];
-  assert.equal(files.length, 120, `Expected exact 120 migrations (114 baseline + 3 Phase 5 Connect + 3 Phase 5.1), found ${files.length}`);
+  assert.equal(files.length, 122, `Expected exact 122 migrations (114 baseline + 3 Phase 5 Connect + 3 Phase 5.1 + 2 Phase 5.2.2), found ${files.length}`);
   for (const name of expectedPhase5) {
     assert.ok(files.includes(name), `Missing expected Phase 5 migration: ${name}`);
   }

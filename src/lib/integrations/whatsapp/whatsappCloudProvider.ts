@@ -234,7 +234,7 @@ export class WhatsAppCloudProvider {
 
   /**
    * Resolves workspace credentials cleanly from connected_accounts (AES-256 encrypted) first,
-   * then connected_channels, then environment fallback (respecting strict workspace isolation).
+   * then environment fallback (respecting strict workspace isolation).
    */
   static async resolveWorkspaceCredentials(params: {
     organizationId?: string | null;
@@ -260,7 +260,8 @@ export class WhatsAppCloudProvider {
           accRow = data;
         }
 
-        if (!accRow && organizationId && isValidUuid(organizationId)) {
+        if (accRow && organizationId && accRow.organization_id !== organizationId) return null;
+        if (!accRow && !phoneNumberId && organizationId && isValidUuid(organizationId)) {
           const { data } = await supabaseAdmin
             .from('connected_accounts')
             .select('organization_id, user_id, status, account_identifier, account_name, encrypted_credentials, token_expires_at, metadata')
@@ -272,7 +273,7 @@ export class WhatsAppCloudProvider {
           accRow = data;
         }
 
-        if (!accRow && userId && isValidUuid(userId)) {
+        if (!accRow && !phoneNumberId && !organizationId && userId && isValidUuid(userId)) {
           const resolvedOrg = await resolveValidOrganizationId(userId, organizationId);
           if (resolvedOrg && isValidUuid(resolvedOrg)) {
             const { data } = await supabaseAdmin
@@ -318,54 +319,7 @@ export class WhatsAppCloudProvider {
           }
         }
 
-        // 2. Fallback to legacy connected_channels row ONLY when scoped by phoneNumberId, userId, or organizationId
-        if (phoneNumberId || (userId && isValidUuid(userId)) || (organizationId && isValidUuid(organizationId))) {
-          let chQuery = supabaseAdmin
-            .from('connected_channels')
-            .select('user_id, credentials, last_synced')
-            .eq('channel_key', 'WhatsApp')
-            .eq('is_connected', true);
-
-          if (phoneNumberId) {
-            chQuery = chQuery.eq('credentials->>phone_number_id', phoneNumberId);
-          } else if (userId && isValidUuid(userId)) {
-            chQuery = chQuery.eq('user_id', userId);
-          } else if (organizationId && isValidUuid(organizationId)) {
-            const { data: members } = await supabaseAdmin
-              .from('organization_members')
-              .select('user_id')
-              .eq('organization_id', organizationId);
-            const memberIds = (members || []).map((m: { user_id: string }) => m.user_id);
-            if (memberIds.length > 0) {
-              chQuery = chQuery.in('user_id', memberIds);
-            } else {
-              chQuery = chQuery.eq('user_id', organizationId);
-            }
-          }
-
-          const { data: chRows } = await chQuery.order('last_synced', { ascending: false }).limit(1);
-          const ch = chRows?.[0];
-          if (ch?.credentials?.phone_number_id && !isPlaceholderCredential(ch.credentials.access_token)) {
-            const resolvedOrg =
-              organizationId && isValidUuid(organizationId)
-                ? organizationId
-                : await resolveValidOrganizationId(ch.user_id, null);
-
-            return {
-              organizationId: resolvedOrg || null,
-              userId: ch.user_id,
-              phoneNumberId: String(ch.credentials.phone_number_id).trim(),
-              wabaId: (ch.credentials.waba_id as string) || envCreds.wabaId || null,
-              accessToken: String(ch.credentials.access_token).trim(),
-              displayPhoneNumber: (ch.credentials.display_phone_number as string) || null,
-              verifiedName: (ch.credentials.verified_name as string) || null,
-              mode: ch.credentials.mode === 'production' ? 'production' : 'test',
-              autonomousAiEnabled: ch.credentials.autonomous_ai_enabled === true,
-              source: 'connected_channels',
-              tokenExpiresAt: null,
-            };
-          }
-        }
+        // Legacy user-only rows cannot establish ownership of a workspace.
       } catch (err: any) {
         console.warn('[WhatsAppCloudProvider] DB credential lookup warning:', err?.message);
       }
@@ -396,8 +350,7 @@ export class WhatsAppCloudProvider {
 
           if (ownerAcc) {
             const matchesCallerOrg = callerOrgId && ownerAcc.organization_id === callerOrgId;
-            const matchesCallerUser = userId && ownerAcc.user_id === userId;
-            if (!matchesCallerOrg && !matchesCallerUser) {
+            if (!matchesCallerOrg) {
               return null;
             }
           }
@@ -470,24 +423,6 @@ export class WhatsAppCloudProvider {
         };
       }
 
-      // 2. Fallback lookup: legacy connected_channels
-      const { data: chRows } = await supabaseAdmin
-        .from('connected_channels')
-        .select('user_id, credentials')
-        .eq('channel_key', 'WhatsApp')
-        .eq('is_connected', true)
-        .eq('credentials->>phone_number_id', phoneNumberId)
-        .limit(1);
-
-      if (chRows?.[0]?.user_id) {
-        const uid = chRows[0].user_id;
-        const orgId = await resolveValidOrganizationId(uid, null);
-        return {
-          userId: uid,
-          organizationId: orgId || null,
-          autonomousAiEnabled: chRows[0].credentials?.autonomous_ai_enabled === true || envCreds.autonomousAiEnabled,
-        };
-      }
     }
 
     return {

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
-import { isValidUuid, lookupExistingOrganizationId } from '@/lib/crm/organizationHelper';
+import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { ActionRegistry } from '@/lib/sxie/runtime/actionRegistry';
 import { ProactiveInsightsEngine } from '@/lib/sxie/intelligence/proactiveInsightsEngine';
 import { apiErrorResponse, internalErrorResponse } from '@/lib/security/apiError';
@@ -41,9 +41,7 @@ export async function GET(req: NextRequest) {
     }
 
     const userId = auth.session.user.id;
-    const orgId =
-      (await lookupExistingOrganizationId(userId, auth.session.organizationId)) ||
-      auth.session.organizationId;
+    const orgId = auth.session.organizationId;
 
     if (!isSupabaseAdminConfigured || !isValidUuid(orgId)) {
       return NextResponse.json(

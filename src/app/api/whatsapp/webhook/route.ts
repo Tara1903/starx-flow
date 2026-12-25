@@ -493,6 +493,7 @@ export async function POST(request: Request) {
           if (isSupabaseAdminConfigured && ws.userId && isValidUuid(ws.userId)) {
             await supabaseAdmin.from('execution_logs').insert({
               user_id: ws.userId,
+              organization_id: ws.organizationId || null,
               type: 'system',
               channel: 'WhatsApp',
               message: `[Outbound Delivery Failed] ${String(sendErr?.message || 'Error').slice(0, 300)}`,

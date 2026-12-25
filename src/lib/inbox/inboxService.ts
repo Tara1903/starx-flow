@@ -298,14 +298,18 @@ export class InboxService {
     };
 
     // Update in-memory thread, hydrating from DB if running in a fresh serverless worker
-    let cached = durableOperationId ? undefined : this.inMemoryConversations.get(conversationId);
+    const workspaceId = options.organizationId || userId;
+    let cached = isSupabaseAdminConfigured ? undefined : this.inMemoryConversations.get(conversationId);
+    if (cached && !conversationInWorkspace(cached, userId, workspaceId)) {
+      throw new Error('Conversation is unavailable in this workspace.');
+    }
     if (!cached && isValidUuid(conversationId)) {
       try {
         let conversation = client
           .from('conversations')
           .select('*')
           .eq('id', conversationId);
-        if (durableOperationId) conversation = conversation.eq('organization_id', options.organizationId!);
+        if (isSupabaseAdminConfigured) conversation = conversation.or(leadWorkspaceFilter(workspaceId, userId));
         const { data: dbConvo } = await conversation.maybeSingle();
         if (dbConvo) {
           cached = { ...(dbConvo as any), messages: [] };
@@ -316,7 +320,7 @@ export class InboxService {
       }
     }
     if (!cached) {
-      if (durableOperationId) throw new Error('Governed message conversation is unavailable.');
+      if (isSupabaseAdminConfigured) throw new Error('Conversation is unavailable in this workspace.');
       const newConvo: Conversation & { messages: Message[]; priority?: string } = {
         id: conversationId,
         user_id: userId,
@@ -374,7 +378,7 @@ export class InboxService {
               updated_at: timestamp,
             })
             .eq('id', conversationId);
-          if (durableOperationId) update = update.eq('organization_id', options.organizationId!);
+          if (isSupabaseAdminConfigured) update = update.or(leadWorkspaceFilter(workspaceId, userId));
           const { error: updateError } = await update;
           if (updateError) throw new Error('Could not update conversation');
         }
@@ -403,7 +407,7 @@ export class InboxService {
             .eq('lead_id', (cached as any).lead_id)
             .eq('channel', String(cached.channel || '').toLowerCase())
             .limit(1);
-          if (durableOperationId) identity = identity.eq('organization_id', options.organizationId!);
+          if (isSupabaseAdminConfigured) identity = identity.eq('organization_id', workspaceId);
           const { data: ident } = await identity.maybeSingle();
           if (ident?.external_user_id) {
             recipient = ident.external_user_id;

@@ -1,5 +1,5 @@
 /**
- * StarX Connect V1 — Full 120-Migration PGlite PostgreSQL Replay & Concurrency Test
+ * StarX Connect V1 — Full 122-Migration PGlite PostgreSQL Replay & Concurrency Test
  * Verifies RLS, zero anon/auth grants, append-only security events, atomic auth code
  * consume, refresh token rotation + family reuse revocation, trial anti-abuse race,
  * developer key cap race, atomic DB rate limit, and default-disabled kill switches!
@@ -23,8 +23,10 @@ const EXPECTED_PHASE5_HASHES = {
   '20261223040000_phase51_scheduler_gate_and_retention.sql': 'E48013FCF459FAA4F3D5DE3F53A990D24615B6DCF5BAF3B18FAE97D6F362CE0F',
   '20261223050000_phase51_write_amp_and_insights.sql': 'F486C4FE11E75D3C2CE70CD2F2942971FF97529D8DF58BFB47B8CB3F6CA5E010',
   '20261223060000_phase51_connect_and_entitlements_atomic.sql': 'CCD4DF0C44292E7DC92DB2DF74748FEE248A9FF80CBA66C5D864D3B9905F88B4',
+  '20261225010000_phase522_scheduler_retention.sql': 'F92B643FAA5C0916BFBD594093846E640EDCD20BB6489804C0B0A8E7A03438A9',
+  '20261225020000_phase522_execution_log_scope.sql': 'F0D829FDAEF0D74DB6A9E01AA99FD12D0D79E88FFC1DE67D04F0DD7C562FFE89',
 };
-assert.equal(files.length, 120, `Expected exact 120 migrations (114 baseline + 3 Phase 5 + 3 Phase 5.1), saw ${files.length}`);
+assert.equal(files.length, 122, `Expected exact 122 migrations (114 baseline + 3 Phase 5 + 3 Phase 5.1 + 2 Phase 5.2.2), saw ${files.length}`);
 for (const [name, expectedHash] of Object.entries(EXPECTED_PHASE5_HASHES)) {
   assert.ok(files.includes(name), `Missing Phase 5 migration ${name}`);
   const actualHash = crypto.createHash('sha256').update(fs.readFileSync(path.join(migDir, name), 'utf8').replace(/\r\n/g, '\n')).digest('hex').toUpperCase();
@@ -57,7 +59,7 @@ for (const f of files) {
   applied++;
 }
 console.log(`Replayed migrations (total files=${files.length}, clean=${applied})`);
-assert.equal(files.length, 120, `Expected exact 120 migrations, saw ${files.length}`);
+assert.equal(files.length, 122, `Expected exact 122 migrations, saw ${files.length}`);
 // Verify every Phase 5 SECURITY DEFINER RPC enforces SET search_path = '' (hardened)
 const spCheck = await db.query(`
   SELECT p.proname, p.proconfig
@@ -69,7 +71,7 @@ assert.equal(spCheck.rows.length, 5);
 for (const row of spCheck.rows) {
   assert.ok(Array.isArray(row.proconfig) && row.proconfig.some((c) => c === 'search_path=""' || c === 'search_path='), `Missing empty search_path on ${row.proname}: ${JSON.stringify(row.proconfig)}`);
 }
-console.log('  PASS [0] Exact 120 migrations, SHA-256 allowlist, and empty search_path on 5/5 Connect RPCs');
+console.log('  PASS [0] Exact 122 migrations, SHA-256 allowlist, and empty search_path on 5/5 Connect RPCs');
 
 // 1. Verify RLS on all 11 new connect_* tables (exact allowlist, plus inspect any pre-existing connect_* tables)
 const newConnectTables = [
@@ -195,5 +197,5 @@ await assert.rejects(() =>
 );
 console.log('  PASS [7] Trial race (1/4), key cap race (2/4), DB rate limit (5/8), unique attribution');
 
-console.log('\nALL 7/7 Connect V1 PGlite 120-migration checks PASSED!');
+console.log('\nALL 7/7 Connect V1 PGlite 122-migration checks PASSED!');
 await db.close();

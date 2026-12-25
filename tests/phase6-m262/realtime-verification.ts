@@ -242,6 +242,13 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
       { status: 200, headers: { 'Content-Type': 'application/json' } }
     );
   }
+  if (url.includes('/api/integrations/channels/connect')) {
+    const snapshot = [...channelsRows];
+    if (deferChannelsQueue.length) {
+      await new Promise<void>(resolve => { deferChannelsQueue[deferChannelsQueue.length - 1] = resolve; });
+    }
+    return Response.json({ organizationId: ORG_A, channels: snapshot });
+  }
   if (url.includes('/api/conversations')) {
     inboxFetchCount++;
     return new Response(JSON.stringify({ conversations: [], activities: [] }), {
@@ -265,12 +272,12 @@ try {
   try {
     await check('ORG-1', 'lookupExistingOrganizationId blocks unauthorized preferredOrgId for authenticated user', async () => {
       const resolved = await lookupExistingOrganizationId(USER_A, ORG_B);
-      assert.equal(resolved, ORG_A, 'Must reject ORG_B and fall back to USER_A own org');
+      assert.equal(resolved, null, 'An unauthorized selection must not redirect a write to another workspace');
       const sawMembershipCheck = adminQueries.some(
         (q) => q.table === 'organization_members' && q.filters.organization_id === ORG_B && q.filters.user_id === USER_A
       );
       assert.ok(sawMembershipCheck, 'Must query organization_members for preferredOrgId');
-      return 'ORG_B rejected, fell back to ORG_A';
+      return 'ORG_B rejected without fallback';
     });
 
     await check('ORG-2', 'lookupExistingOrganizationId preserves public widget lookup (orgId === userId)', async () => {
@@ -351,30 +358,32 @@ try {
   });
 
   // 3. authStore execution_logs Realtime + generation guards
-  await check('RT-LOGS-1', 'execution_logs subscribes with user filter, dedupes INSERTs, guards teardown', async () => {
+  await check('RT-LOGS-1', 'execution_logs subscribes with workspace filter, dedupes INSERTs, guards teardown', async () => {
     channels.length = 0;
     removedTopics.length = 0;
     useAuthStore.setState({ user: { id: USER_A, name: 'Owner', email: 'a@test.local', businessName: 'A', businessType: 'Dental', role: 'owner', onboardingComplete: true }, isLoggedIn: true, logs: [] });
 
-    await useAuthStore.getState().fetchLogs();
-    await useAuthStore.getState().fetchLogs(); // duplicate call
+    await useAuthStore.getState().fetchLogs(ORG_A);
+    await useAuthStore.getState().fetchLogs(ORG_A); // duplicate call
     assert.equal(channels.length, 1, 'Duplicate fetchLogs must keep single channel');
-    assert.equal(channels[0].topic, `execution_logs:${USER_A}`);
-    assert.equal(channels[0].config[0].filter.filter, `user_id=eq.${USER_A}`);
+    assert.equal(channels[0].topic, `execution_logs:${USER_A}:${ORG_A}`);
+    assert.equal(channels[0].config[0].filter.filter, `organization_id=eq.${ORG_A}`);
 
     // Duplicate INSERT with existing id should be ignored
     const insertCb = channels[0].config[0].cb;
-    insertCb({ new: { id: 'log-1', timestamp: '2026-12-24T12:00:00Z', type: 'success', channel: 'WhatsApp', message: 'Duplicate' } });
+    insertCb({ new: { organization_id: ORG_A, user_id: USER_A, id: 'log-1', timestamp: '2026-12-24T12:00:00Z', type: 'success', channel: 'WhatsApp', message: 'Duplicate' } });
     assert.equal(useAuthStore.getState().logs.length, 1, 'Duplicate log id must be deduped');
 
+    insertCb({ new: { id: 'other-org', organization_id: ORG_B, user_id: USER_A } });
+    assert.equal(useAuthStore.getState().logs.length, 1, 'Same user, different workspace must be ignored');
     // Fresh INSERT should append
-    insertCb({ new: { id: 'log-2', timestamp: '2026-12-24T12:01:00Z', type: 'info', channel: 'Web', message: 'Fresh' } });
+    insertCb({ new: { organization_id: ORG_A, user_id: USER_A, id: 'log-2', timestamp: '2026-12-24T12:01:00Z', type: 'info', channel: 'Web', message: 'Fresh' } });
     assert.equal(useAuthStore.getState().logs.length, 2, 'New log row must append');
 
     // Teardown ignores late INSERT
     useAuthStore.getState().unsubscribeLogsChannel();
     assert.equal(channels[0].removed, true);
-    insertCb({ new: { id: 'log-3', timestamp: '2026-12-24T12:02:00Z', type: 'info', channel: 'Web', message: 'Late' } });
+    insertCb({ new: { organization_id: ORG_A, user_id: USER_A, id: 'log-3', timestamp: '2026-12-24T12:02:00Z', type: 'info', channel: 'Web', message: 'Late' } });
     assert.equal(useAuthStore.getState().logs.length, 2, 'Post-teardown INSERT must be ignored');
     return 'single channel, dedupe PASS, post-teardown ignored';
   });
@@ -385,7 +394,7 @@ try {
     deferNextExecLogsSelect = () => {
       releaseSelect = () => undefined;
     };
-    const p = useAuthStore.getState().fetchLogs();
+    const p = useAuthStore.getState().fetchLogs(ORG_A);
     const resolveFn = deferNextExecLogsSelect;
     deferNextExecLogsSelect = null;
     // Trigger workspace switch / sign-out teardown BEFORE SELECT resolves
@@ -397,21 +406,48 @@ try {
     return '0 zombie channels opened';
   });
 
-  await check('AUTH-CH-1', 'fetchChannels uses narrow explicit select (no select *) & guards stale responses', async () => {
+  await check('AUTH-CH-1', 'fetchChannels uses workspace API & guards stale responses', async () => {
     browserQueries.length = 0;
     deferChannelsQueue = [() => undefined, () => undefined];
-    const p1 = useAuthStore.getState().fetchChannels();
+    const p1 = useAuthStore.getState().fetchChannels(ORG_A);
+    await wait(0);
     const releaseFirst = deferChannelsQueue[1];
     channelsRows = [{ id: 'ch-fresh', channel_key: 'Instagram', is_connected: true, credentials: {}, last_synced: null }];
     deferChannelsQueue = [];
-    await useAuthStore.getState().fetchChannels();
+    await useAuthStore.getState().fetchChannels(ORG_A);
     releaseFirst();
     await p1;
 
-    const q = browserQueries.find((x) => x.table === 'connected_channels');
-    assert.ok(q && q.selected && !q.selected.includes('*'), `Expected explicit column select, got ${q?.selected}`);
+    assert.equal(browserQueries.some(x => x.table === 'connected_channels'), false);
     assert.equal(useAuthStore.getState().connectedChannels[0]?.id, 'ch-fresh', 'Stale channels response must not overwrite fresh state');
-    return `select="${q.selected}", stale ignored`;
+    await useAuthStore.getState().fetchChannels(ORG_B);
+    assert.equal(useAuthStore.getState().connectedChannels.length, 0, 'Mismatched workspace cannot populate state');
+    return 'workspace-scoped API, stale and mismatched responses ignored';
+  });
+
+  await check('AUTH-WF-522', 'Workspace teardown invalidates stale workflow responses', async () => {
+    const previousFetch = globalThis.fetch;
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    globalThis.fetch = async (input, init) => {
+      if (String(input).includes('/api/workflows')) {
+        const selected = new Headers(init?.headers).get('x-organization-id');
+        if (selected === ORG_A) await pending;
+        return Response.json({ success: true, workflows: [{ id: selected }] });
+      }
+      return previousFetch(input, init);
+    };
+    try {
+      const stale = useAuthStore.getState().fetchWorkflows(ORG_A);
+      await wait(0);
+      useAuthStore.getState().unsubscribeLogsChannel();
+      await useAuthStore.getState().fetchWorkflows(ORG_B);
+      release();
+      await stale;
+      assert.equal(useAuthStore.getState().workflows[0]?.id, ORG_B);
+    } finally {
+      globalThis.fetch = previousFetch;
+    }
   });
 
   await check('RT-BACKOFF-1', 'Realtime reconnectAfterMs applies bounded 1s..60s progressive backoff', async () => {
@@ -450,7 +486,7 @@ try {
   for (const item of activeIntervals) realClearInterval(item.id);
 }
 
-const outDir = path.join(process.cwd(), 'docs', 'phase-6-customer-experience', 'evidence', 'm26.2');
+const outDir = process.env.M262_EVIDENCE_DIR || path.join(process.cwd(), 'docs', 'phase-6-customer-experience', 'evidence', 'm26.2');
 await mkdir(outDir, { recursive: true });
 const passed = results.filter((r) => r.status === 'PASS').length;
 const failed = results.filter((r) => r.status === 'FAIL').length;

@@ -122,6 +122,7 @@ export async function GET(req: NextRequest) {
         ? supabaseAdmin
             .from('execution_logs')
             .select('id, type, channel, message, timestamp')
+            .is('organization_id', null)
             .eq('user_id', userId)
             .order('timestamp', { ascending: false })
             .limit(30)

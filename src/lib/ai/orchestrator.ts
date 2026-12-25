@@ -94,8 +94,12 @@ export class AIOrchestrator {
     aiResponse: AgentExecutionResult;
   }> {
     const { userId, channel, senderPhone, senderEmail, senderName, messageText, roleOverride } = event;
-    const dbOrgId = await resolveValidOrganizationId(userId, event.organizationId || event.metadata?.organizationId);
-    const effectiveOrgId = dbOrgId || event.organizationId || event.metadata?.organizationId || null;
+    const requestedOrg = event.organizationId || event.metadata?.organizationId;
+    const dbOrgId = await resolveValidOrganizationId(userId, requestedOrg);
+    if (isSupabaseAdminConfigured && isValidUuid(userId) && requestedOrg && dbOrgId !== requestedOrg) {
+      throw new Error('Workspace membership could not be verified.');
+    }
+    const effectiveOrgId = dbOrgId || requestedOrg || null;
 
     const isWebChannel = channel === 'Web';
     const voluntaryCapture = event.metadata?.voluntaryLeadCapture as
@@ -115,6 +119,27 @@ export class AIOrchestrator {
 
     const anonymousWeb = isWebChannel && !hasVoluntaryIdentity;
     const unauthenticatedWebSurface = isWebChannel && Boolean(event.metadata?.sessionId || requireExplicitConsent);
+
+    // Verify supplied identifiers before resolving identity or writing customer data.
+    let directConversation = null;
+    if (isSupabaseAdminConfigured && isValidUuid(userId) && !anonymousWeb && !unauthenticatedWebSurface) {
+      if (event.conversationId) {
+        const query = supabaseAdmin.from('conversations')
+          .select('id, status, control_mode, unread_count').eq('id', event.conversationId);
+        const { data, error } = await (dbOrgId
+          ? query.eq('organization_id', dbOrgId)
+          : query.eq('user_id', userId).is('organization_id', null)).maybeSingle();
+        if (error || !data) throw new Error('Conversation not available in this workspace.');
+        directConversation = data;
+      }
+      if (event.leadId) {
+        const query = supabaseAdmin.from('leads').select('id').eq('id', event.leadId);
+        const { data, error } = await (dbOrgId
+          ? query.eq('organization_id', dbOrgId)
+          : query.eq('user_id', userId).is('organization_id', null)).maybeSingle();
+        if (error || !data) throw new Error('Lead not available in this workspace.');
+      }
+    }
 
     // 1. Cross-Channel Customer Identity Resolution
     let leadId: string | null = anonymousWeb ? null : event.leadId || null;
@@ -153,7 +178,8 @@ export class AIOrchestrator {
     if (extractedEmailMatch && !resolvedEmail) {
       resolvedEmail = extractedEmailMatch[0].toLowerCase();
       if (isValidUuid(userId) && isValidUuid(leadId)) {
-        await supabaseAdmin.from('leads').update({ email: resolvedEmail }).eq('id', leadId);
+        const update = supabaseAdmin.from('leads').update({ email: resolvedEmail }).eq('id', leadId);
+        await (dbOrgId ? update.eq('organization_id', dbOrgId) : update.eq('user_id', userId).is('organization_id', null));
       }
     }
 
@@ -162,15 +188,9 @@ export class AIOrchestrator {
     let activeConvo: any = null;
 
     if (event.conversationId && !anonymousWeb && !unauthenticatedWebSurface) {
-      const { data: directConvo } = await supabaseAdmin
-        .from('conversations')
-        .select('id, status, control_mode, unread_count')
-        .eq('id', event.conversationId)
-        .maybeSingle();
-
-      if (directConvo) {
-        activeConvo = directConvo;
-      } else if (this.inMemoryConversations.has(event.conversationId)) {
+      if (directConversation) {
+        activeConvo = directConversation;
+      } else if (!isSupabaseAdminConfigured && this.inMemoryConversations.has(event.conversationId)) {
         activeConvo = this.inMemoryConversations.get(event.conversationId);
       } else {
         conversationId = event.conversationId;
@@ -193,7 +213,7 @@ export class AIOrchestrator {
           .maybeSingle();
         if (guestConvo) activeConvo = guestConvo;
       }
-      if (!activeConvo) {
+      if (!activeConvo && !isSupabaseAdminConfigured) {
         const inMemGuest = Array.from(this.inMemoryConversations.values()).find(
           (c) => (c as any).sessionId === sessionIdKey
         );
@@ -222,7 +242,7 @@ export class AIOrchestrator {
         .limit(1)
         .maybeSingle();
 
-      const inMemConvo = leadId
+      const inMemConvo = !isSupabaseAdminConfigured && leadId
         ? Array.from(this.inMemoryConversations.values()).find((c) => c.leadId === leadId)
         : undefined;
       activeConvo = existingConvo || inMemConvo;
@@ -326,6 +346,7 @@ export class AIOrchestrator {
     }
 
     if (!conversationId) {
+      if (isSupabaseAdminConfigured && isValidUuid(userId)) throw new Error('Could not start a conversation.');
       conversationId = (!anonymousWeb && event.conversationId) || newUuid();
     }
 
@@ -859,7 +880,8 @@ export class AIOrchestrator {
               last_contact_at: new Date().toISOString(),
               updated_at: new Date().toISOString(),
             })
-            .eq('id', leadId);
+            .eq('id', leadId)
+            .eq('organization_id', effectiveOrgId);
         } catch {
           // Non-blocking summary update
         }
@@ -893,6 +915,7 @@ export class AIOrchestrator {
 
     await supabaseAdmin.from('execution_logs').insert({
       user_id: userId,
+      organization_id: dbOrgId,
       type: 'ai_reply',
       channel,
       message: `[Agent: ${selectedRole} Â· ${aiResult.provider}] Responded to ${senderName}. Handoff: ${aiResult.requiresHumanHandoff}`,

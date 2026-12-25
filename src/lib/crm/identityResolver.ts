@@ -619,7 +619,7 @@ export class IdentityResolver {
 
     return Array.from(this.inMemoryLeads.values()).filter(
       (lead) =>
-        (lead.user_id === userId || lead.organization_id === tenantId) &&
+        (lead.organization_id === tenantId || (tenantId === userId && !lead.organization_id && lead.user_id === userId)) &&
         (!Array.isArray(lead.tags) || !lead.tags.includes('merged-archive'))
     );
   }
@@ -633,7 +633,7 @@ export class IdentityResolver {
     organizationId?: string | null
   ): Promise<DuplicateMatch[]> {
     const workspaceLeads = await this.loadWorkspaceLeadsForDedup(userId, organizationId);
-    const target = workspaceLeads.find((l) => l.id === leadId) || this.inMemoryLeads.get(leadId);
+    const target = workspaceLeads.find((l) => l.id === leadId);
     if (!target) return [];
 
     const matches: DuplicateMatch[] = [];
@@ -793,7 +793,7 @@ export class IdentityResolver {
     const targetOrg = targetLead.organization_id || targetLead.user_id;
     const sourceOrg = sourceLead.organization_id || sourceLead.user_id;
 
-    if (targetOrg !== sourceOrg || (targetLead.user_id !== userId && targetLead.organization_id !== tenantId)) {
+    if (targetOrg !== sourceOrg || targetOrg !== tenantId) {
       return {
         success: false,
         targetLeadId,

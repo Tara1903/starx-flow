@@ -389,7 +389,10 @@ try {
       }
       if (url.pathname === '/rest/v1/organization_members') {
         assert.equal(url.searchParams.get('organization_id'), 'eq.' + org);
-        reply([{ user_id: actor }]);
+        if (url.searchParams.has('user_id')) {
+          assert.equal(url.searchParams.get('user_id'), 'eq.' + actor);
+        }
+        reply([{ user_id: actor, organization_id: org }]);
         return;
       }
       if (url.pathname === '/rest/v1/workflows') {

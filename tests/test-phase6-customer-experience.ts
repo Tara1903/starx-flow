@@ -137,7 +137,8 @@ check('Canonical schema tables and columns used across Phase 6 APIs and stores',
   assert.ok(!search.includes('trigger_type'));
   assert.ok(!search.includes('€'));
   const authStore = read('src/store/authStore.ts');
-  const fetchLogsBlock = authStore.slice(authStore.indexOf('fetchLogs: async () =>'));
+  const fetchLogsBlock = authStore.slice(authStore.indexOf('fetchLogs: async (organizationId) =>'));
+  assert.ok(fetchLogsBlock.includes(".eq('organization_id', organizationId)"));
   assert.ok(!fetchLogsBlock.includes("order('created_at'") && fetchLogsBlock.includes("order('timestamp'"));
 });
 

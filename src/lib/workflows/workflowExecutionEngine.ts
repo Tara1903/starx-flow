@@ -1,5 +1,5 @@
 import { supabaseAdmin, isSupabaseAdminConfigured } from '../supabaseAdmin';
-import { isValidUuid, lookupExistingOrganizationId } from '../crm/organizationHelper';
+import { isValidUuid } from '../crm/organizationHelper';
 import { BusinessProfileService, BusinessReceptionistProfile } from '../ai/businessProfileService';
 import { DocumentParser } from '../rag/documentParser';
 import { resolveTaskWorkspace } from '../tasks/taskWorkspace';
@@ -111,16 +111,12 @@ export class WorkflowExecutionEngine {
 
     try {
       const verifiedOrgId = await resolveTaskWorkspace(input.userId, input.organizationId);
-      const orgId =
-        verifiedOrgId ||
-        (isValidUuid(input.organizationId) ? input.organizationId : null);
+      if (input.organizationId && verifiedOrgId !== input.organizationId) return empty;
+      const orgId = verifiedOrgId;
 
-      const scopeFilter =
-        orgId && isValidUuid(input.userId) && orgId !== input.userId
-          ? `organization_id.eq.${orgId},and(user_id.eq.${input.userId},organization_id.is.null)`
-          : orgId
-            ? `organization_id.eq.${orgId},user_id.eq.${orgId}`
-            : `user_id.eq.${input.userId}`;
+      const scopeFilter = orgId
+        ? `organization_id.eq.${orgId}`
+        : `and(user_id.eq.${input.userId},organization_id.is.null)`;
 
       const { data: workflows } = await supabaseAdmin
         .from('workflows')

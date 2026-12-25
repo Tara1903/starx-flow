@@ -12,7 +12,7 @@ import { IdentityResolver } from '../../crm/identityResolver';
 import { InboxService } from '../../inbox/inboxService';
 import { AIOrchestrator } from '../../ai/orchestrator';
 import { CredentialEncryption } from '../../security/encryption';
-import { isValidUuid, resolveValidOrganizationId } from '../../crm/organizationHelper';
+import { isValidUuid } from '../../crm/organizationHelper';
 import { getWhatsAppGraphVersion } from '../whatsapp/whatsappCloudProvider';
 import {
   assertNoDevMetaTokenInProduction,
@@ -270,38 +270,6 @@ export class InstagramAdapter {
             undefined;
         }
 
-        // Unified channel table lookup strictly scoped to this workspace's verified members (never cross-tenant)
-        if (!pageAccessToken) {
-          assertNoDevMetaTokenInProduction();
-          let allowedUserIds: string[] = [];
-          if (isValidUuid(organizationId)) {
-            const { data: members } = await client
-              .from('organization_members')
-              .select('user_id')
-              .eq('organization_id', organizationId);
-            allowedUserIds = Array.from(
-              new Set([organizationId, ...(members || []).map((m: { user_id: string }) => m.user_id)])
-            );
-          }
-
-          if (allowedUserIds.length > 0) {
-            const { data: igChannels } = await client
-              .from('connected_channels')
-              .select('user_id, credentials, last_synced')
-              .eq('channel_key', 'Instagram')
-              .eq('is_connected', true)
-              .in('user_id', allowedUserIds)
-              .order('last_synced', { ascending: false })
-              .limit(1);
-
-            const matchedChannel = igChannels?.[0];
-            if (matchedChannel?.credentials) {
-              pageAccessToken = matchedChannel.credentials.access_token || undefined;
-              accountIdForSend =
-                matchedChannel.credentials.page_id || matchedChannel.credentials.ig_account_id || undefined;
-            }
-          }
-        }
       } catch {
         // Fallback
       }
@@ -538,35 +506,6 @@ export class InstagramAdapter {
                 resolvedOrgId = undefined;
               }
 
-              // Fallback lookup on connected_channels (written by /setup/instagram, /api/meta/callback, and Admin Cell)
-              if (!resolvedOrgId && distinctAccountOrgs.length === 0) {
-                const { data: igChannels } = await client
-                  .from('connected_channels')
-                  .select('user_id, credentials')
-                  .eq('channel_key', 'Instagram')
-                  .eq('is_connected', true);
-
-                const matchedChannels = (igChannels || []).filter((ch: any) => {
-                  const igId = ch.credentials?.ig_account_id;
-                  const pgId = ch.credentials?.page_id;
-                  return candidateAccountIds.some((cid) => igId === cid || pgId === cid);
-                });
-
-                const distinctChannelUsers = Array.from(
-                  new Set(matchedChannels.map((ch: any) => ch.user_id).filter(Boolean))
-                );
-                if (distinctChannelUsers.length === 1) {
-                  const chUserId = distinctChannelUsers[0];
-                  resolvedUserId = chUserId;
-                  resolvedOrgId = isValidUuid(chUserId)
-                    ? (await resolveValidOrganizationId(chUserId)) || chUserId
-                    : chUserId;
-                } else if (distinctChannelUsers.length > 1) {
-                  console.warn(
-                    `[InstagramAdapter] Ambiguous connected_channels mapping for ${candidateAccountIds.join(',')}. Routing rejected.`
-                  );
-                }
-              }
             } catch {
               // Handled
             }
@@ -598,7 +537,7 @@ export class InstagramAdapter {
                   targetAccountId,
                   senderIgsid,
                   messageId,
-                  reason: 'Meta Page ID or Instagram Account ID does not match any registered connected_accounts or connected_channels record',
+                  reason: 'Meta Page ID or Instagram Account ID does not match any registered connected_accounts record',
                 },
               });
             } catch {

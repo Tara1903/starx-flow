@@ -346,6 +346,47 @@ await test('CONNECT-1', 'Connect keys/grants isolated per workspace; Instagram m
   assert.ok(!JSON.stringify(gC.json || {}).includes('cursor-local'), 'Tenant 2 must not see Org A grant');
 });
 
+await test('SCOPE-522', 'Same-user workspace channels, logs and revoked membership', async () => {
+  const path = '/api/integrations/channels/connect';
+  const a = await api(path, { orgId: ORG_A_ID });
+  const b = await api(path, { orgId: ORG_B_ID });
+  assert.equal(a.status, 200);
+  assert.equal(b.status, 200);
+  assert.equal(a.json.organizationId, ORG_A_ID);
+  assert.equal(a.json.channels[0].channel_key, 'WhatsApp');
+  assert.equal(a.json.channels[0].credentials.access_token, undefined);
+  assert.deepEqual(b.json.channels, []);
+  const crossLead = await api('/api/conversations', {
+    method: 'POST', orgId: ORG_B_ID, body: { leadId: IDS.leadDental, channel: 'Web', customerName: 'Wrong scope' },
+  });
+  assert.equal(crossLead.status, 404);
+  const siblingWorkflow = await api('/api/workflows/' + IDS.wfDental, {
+    method: 'PATCH', orgId: ORG_B_ID, body: { name: 'Wrong scope', expectedVersion: 0 },
+  });
+  assert.equal(siblingWorkflow.status, 404);
+  const log = await api('/api/dashboard/logs', {
+    method: 'POST', orgId: ORG_B_ID, body: { type: 'info', channel: 'Web', message: 'Scoped fixture' },
+  });
+  assert.equal(log.status, 201);
+  const read = await fetch(FIXTURE_URL + '/__fixture/table?name=execution_logs');
+  const { rows } = await read.json();
+  assert.equal(rows.find(row => row.id === log.json.log.id).organization_id, ORG_B_ID);
+  const membershipUrl = FIXTURE_URL + '/rest/v1/organization_members?user_id=eq.' + USERS.owner.id + '&organization_id=eq.' + ORG_B_ID;
+  const removed = await fetch(membershipUrl, { method: 'DELETE' });
+  assert.equal(removed.status, 200);
+  try {
+    assert.equal((await api(path, { orgId: ORG_B_ID })).status, 403);
+    assert.equal((await api('/api/dashboard/logs', {
+      method: 'POST', orgId: ORG_B_ID, body: { type: 'info', channel: 'Web', message: 'Revoked' },
+    })).status, 403);
+    assert.equal((await api(path, { orgId: ORG_A_ID })).status, 200);
+  } finally {
+    await fetch(FIXTURE_URL + '/rest/v1/organization_members', {
+      method: 'POST', body: JSON.stringify({ user_id: USERS.owner.id, organization_id: ORG_B_ID, role: 'owner' }),
+    });
+  }
+});
+
 const passed = results.filter((r) => r.status === 'PASS').length;
 const failed = results.filter((r) => r.status === 'FAIL').length;
 await writeFile(

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { InboxService } from '@/lib/inbox/inboxService';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
@@ -47,6 +48,19 @@ export async function POST(req: NextRequest) {
         { error: 'Missing required parameters: customerName, channel' },
         { status: 400 }
       );
+    }
+
+    if (leadId) {
+      if (typeof leadId !== 'string' || !isValidUuid(leadId)) {
+        return NextResponse.json({ error: 'Invalid lead ID' }, { status: 400 });
+      }
+      const { organizationId, user } = auth.session;
+      const lead = supabaseAdmin.from('leads').select('id').eq('id', leadId);
+      const { data, error: leadError } = await (organizationId === user.id
+        ? lead.eq('user_id', user.id).is('organization_id', null)
+        : lead.eq('organization_id', organizationId)).maybeSingle();
+      if (leadError) return NextResponse.json({ error: 'Lead verification unavailable' }, { status: 503 });
+      if (!data) return NextResponse.json({ error: 'Lead not found in selected workspace' }, { status: 404 });
     }
 
     const { data: convo, error } = await supabaseAdmin

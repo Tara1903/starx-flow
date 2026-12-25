@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { startFixture, FIXTURE_PORT, APP_PORT } from '../phase6-m261/fixture.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const evidenceDir = path.join(root, 'docs', 'phase-6-customer-experience', 'evidence', 'm26.3');
+const evidenceDir = process.env.M263_EVIDENCE_DIR || path.join(root, 'docs', 'phase-6-customer-experience', 'evidence', 'm26.3');
 await mkdir(evidenceDir, { recursive: true });
 
 const buildDir = await mkdtemp(path.join(tmpdir(), 'starx-m263-build-'));
