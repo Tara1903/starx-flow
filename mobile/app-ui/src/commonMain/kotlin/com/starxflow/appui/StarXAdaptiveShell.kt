@@ -1,11 +1,15 @@
 package com.starxflow.appui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
@@ -125,6 +130,10 @@ fun StarXAdaptiveBusinessOsShell(
     var reducedMotion by remember { mutableStateOf(initialReducedMotion) }
     var highContrast by remember { mutableStateOf(initialHighContrast) }
     var busyPattern by remember { mutableStateOf(initialBusyPattern) }
+
+    // Synchronize host-driven navigation / benchmark / Android onNewIntent deep links (H4!)
+    LaunchedEffect(initialDestination) { destination = initialDestination }
+    LaunchedEffect(initialBusyPattern) { busyPattern = initialBusyPattern }
     var sidebarCollapsed by remember { mutableStateOf(false) }
     var showCommandPalette by remember { mutableStateOf(false) }
     var showMoreSheet by remember { mutableStateOf(false) }
@@ -211,7 +220,7 @@ fun StarXAdaptiveBusinessOsShell(
                             }
                             val sidebarW by animateDpAsState(
                                 targetValue = sidebarTargetW,
-                                animationSpec = if (reducedMotion) spring(stiffness = Spring.StiffnessHigh) else spring(dampingRatio = 0.84f, stiffness = 360f),
+                                animationSpec = if (reducedMotion) snap() else spring(dampingRatio = 0.84f, stiffness = 360f),
                                 label = "sidebarW"
                             )
                             StarXGlassSurface(
@@ -225,7 +234,6 @@ fun StarXAdaptiveBusinessOsShell(
                                     destinations = visibleDestinations,
                                     selected = destination,
                                     compactRail = isRail || sidebarCollapsed,
-                                    widthClassLabel = "Business OS",
                                     onSelect = { destination = it },
                                     onToggleCollapse = if (!isRail) ({ sidebarCollapsed = !sidebarCollapsed }) else null
                                 )
@@ -245,35 +253,38 @@ fun StarXAdaptiveBusinessOsShell(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                         if (isCompact) StarXBrandMark(Modifier.size(22.dp))
-                                        Column {
-                                            Text(destination.label, color = colors.textPrimary, fontSize = if (isCompact) 15.sp else 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                            if (!isCompact) {
-                                                Text(snapshot.activeWorkspaceName, color = colors.textSecondary, fontSize = 11.sp, maxLines = 1)
-                                            }
-                                        }
+                                        Text(
+                                            text = if (isCompact) destination.label else "${snapshot.activeWorkspaceName}  /  ${destination.label}",
+                                            color = colors.textPrimary,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        // Search / Command Palette Trigger (Ctrl+K)
+                                        // Search / Command Palette Trigger (48dp on touch classes!)
                                         Box(
                                             modifier = Modifier
-                                                .heightIn(min = StarXSpacing.minDesktopTarget)
+                                                .heightIn(min = if (isCompact || isRail) StarXSpacing.minTouchTarget else StarXSpacing.minDesktopTarget)
                                                 .clip(RoundedCornerShape(StarXRadii.capsule))
-                                                .background(colors.elevatedSurface.copy(alpha = 0.88f))
+                                                .background(colors.elevatedSurface.copy(alpha = 0.90f))
                                                 .border(1.dp, colors.hairline, RoundedCornerShape(StarXRadii.capsule))
                                                 .clickable { showCommandPalette = true }
-                                                .padding(horizontal = if (isCompact) 10.dp else 14.dp, vertical = 6.dp)
+                                                .padding(horizontal = if (isCompact) 14.dp else 14.dp, vertical = 6.dp)
                                                 .semantics { contentDescription = "Open global search and command palette" },
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                Icon(Icons.Default.Search, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(15.dp))
-                                                if (!isCompact) Text("Search • Ctrl+K", color = colors.textSecondary, fontSize = 12.sp)
+                                                Icon(Icons.Default.Search, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(16.dp))
+                                                if (!isCompact && !isRail) Text("Search • Ctrl+K", color = colors.textSecondary, fontSize = 12.sp)
+                                                else if (isRail) Text("Search", color = colors.textSecondary, fontSize = 12.sp)
                                             }
                                         }
                                         IconButton(onClick = { destination = StarXDestination.NOTIFICATIONS }) {
@@ -309,7 +320,7 @@ fun StarXAdaptiveBusinessOsShell(
                             ) {
                                 when (destination) {
                                     StarXDestination.DASHBOARD -> BusinessOsDashboardScreen(snapshot, actions, { destination = it }, isCompact)
-                                    StarXDestination.INBOX -> UnifiedInboxScreen(snapshot, actions, isDualPane)
+                                    StarXDestination.INBOX -> UnifiedInboxScreen(snapshot, actions, isDualPane, isCompact || isRail)
                                     StarXDestination.CRM -> CrmScreen(snapshot, actions, isDualPane)
                                     StarXDestination.CALENDAR -> CalendarScreen(snapshot, actions)
                                     StarXDestination.ORDERS -> OrdersAndBillingScreen(snapshot, actions, isDualPane)
@@ -356,14 +367,14 @@ fun StarXAdaptiveBusinessOsShell(
                                 modifier = Modifier.width(268.dp).fillMaxHeight()
                             ) {
                                 Column(
-                                    modifier = Modifier.fillMaxSize().padding(18.dp),
+                                    modifier = Modifier.fillMaxSize().padding(16.dp),
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     Text("Workspace Context", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                     Text(snapshot.activeWorkspaceName, color = colors.textSecondary, fontSize = 12.sp)
                                     StarXStatusBadge(
-                                        label = "Tier: ${qualityController.effectiveTier.label}",
-                                        tone = StarXStatusTone.INFO
+                                        label = "${snapshot.planName.replaceFirstChar { it.uppercase() }} Plan",
+                                        tone = StarXStatusTone.SUCCESS
                                     )
                                     if (snapshot.workspaces.size > 1) {
                                         Text("Switch Workspace", color = colors.textMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
@@ -373,15 +384,24 @@ fun StarXAdaptiveBusinessOsShell(
                                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.sm))
                                                     .background(if (active) colors.accent.copy(alpha = 0.2f) else Color.Transparent)
                                                     .clickable { actions.onSelectWorkspace(ws.id) }
-                                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                                                    .padding(horizontal = 12.dp, vertical = 8.dp)
                                             ) {
                                                 Text(ws.name, color = if (active) colors.accentOnSurface else colors.textSecondary, fontSize = 12.sp)
                                             }
                                         }
                                     }
+                                    HorizontalDivider(color = colors.hairline.copy(alpha = 0.6f))
+                                    Text("Quick Status", color = colors.textMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("Unread alerts: ${snapshot.unreadNotifications}", color = colors.textSecondary, fontSize = 12.sp)
+                                    Text("Pending approvals: ${snapshot.autopilotApprovals.size}", color = colors.textSecondary, fontSize = 12.sp)
+                                    Text(
+                                        if (snapshot.queuedOutboxCount == 0) "All changes synced"
+                                        else "${snapshot.queuedOutboxCount} ${if (snapshot.queuedOutboxCount == 1) "change" else "changes"} pending sync",
+                                        color = colors.textSecondary,
+                                        fontSize = 12.sp
+                                    )
                                     Spacer(Modifier.weight(1f))
-                                    Text("Billing: Creem (system browser)", color = colors.textMuted, fontSize = 11.sp)
-                                    Text("Outbox queued: ${snapshot.queuedOutboxCount}", color = colors.textMuted, fontSize = 11.sp)
+                                    Text("Billing managed via Creem", color = colors.textMuted, fontSize = 11.sp)
                                 }
                             }
                         }
@@ -417,7 +437,7 @@ fun StarXAdaptiveBusinessOsShell(
                                         verticalArrangement = Arrangement.Center
                                     ) {
                                         Icon(item.icon, contentDescription = item.label, tint = if (active) colors.accentOnSurface else colors.textSecondary, modifier = Modifier.size(19.dp))
-                                        Text(item.shortLabel, color = if (active) colors.accentOnSurface else colors.textSecondary, fontSize = 10.sp, maxLines = 1)
+                                        Text(item.shortLabel, color = if (active) colors.accentOnSurface else colors.textSecondary, fontSize = 11.sp, maxLines = 1)
                                     }
                                 }
                                 Column(
@@ -430,14 +450,18 @@ fun StarXAdaptiveBusinessOsShell(
                                     verticalArrangement = Arrangement.Center
                                 ) {
                                     Icon(Icons.Default.MoreHoriz, contentDescription = "More destinations", tint = colors.textSecondary, modifier = Modifier.size(19.dp))
-                                    Text("More", color = colors.textSecondary, fontSize = 10.sp)
+                                    Text("More", color = colors.textSecondary, fontSize = 11.sp)
                                 }
                             }
                         }
                     }
 
                     // Expandable More Sheet for Compact Mobile
-                    AnimatedVisibility(visible = showMoreSheet, enter = fadeIn(), exit = fadeOut()) {
+                    AnimatedVisibility(
+                        visible = showMoreSheet,
+                        enter = if (reducedMotion) EnterTransition.None else fadeIn(),
+                        exit = if (reducedMotion) ExitTransition.None else fadeOut()
+                    ) {
                         Box(
                             modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)).clickable { showMoreSheet = false },
                             contentAlignment = Alignment.BottomCenter
@@ -471,7 +495,11 @@ fun StarXAdaptiveBusinessOsShell(
                     }
 
                     // Global Search & Command Palette Overlay (`Ctrl+K` / `Cmd+K`)
-                    AnimatedVisibility(visible = showCommandPalette, enter = fadeIn(), exit = fadeOut()) {
+                    AnimatedVisibility(
+                        visible = showCommandPalette,
+                        enter = if (reducedMotion) EnterTransition.None else fadeIn(),
+                        exit = if (reducedMotion) ExitTransition.None else fadeOut()
+                    ) {
                         StarXCommandPaletteOverlay(
                             destinations = visibleDestinations,
                             snapshot = snapshot,
@@ -494,81 +522,107 @@ private fun StarXSidebarContent(
     destinations: List<StarXDestination>,
     selected: StarXDestination,
     compactRail: Boolean,
-    widthClassLabel: String,
     onSelect: (StarXDestination) -> Unit,
     onToggleCollapse: (() -> Unit)?
 ) {
     val colors = LocalStarXLiquidColors.current
+    val mainDestinations = destinations.filter { it.group != StarXNavGroup.SYSTEM }
+    val systemDestinations = destinations.filter { it.group == StarXNavGroup.SYSTEM }
+
     Column(
-        modifier = Modifier.fillMaxSize().padding(if (compactRail) 8.dp else 12.dp).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        modifier = Modifier.fillMaxSize().padding(if (compactRail) 8.dp else 12.dp),
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
-            horizontalArrangement = if (compactRail) Arrangement.Center else Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StarXBrandMark(Modifier.size(24.dp))
-                if (!compactRail) {
-                    Column {
-                        Text("StarX Flow", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Text(widthClassLabel, color = colors.textMuted, fontSize = 10.sp)
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+                horizontalArrangement = if (compactRail) Arrangement.Center else Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StarXBrandMark(Modifier.size(24.dp))
+                    if (!compactRail) {
+                        Column {
+                            Text("StarX Flow", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text("Business OS", color = colors.textSecondary, fontSize = 11.sp)
+                        }
+                    }
+                }
+                if (!compactRail && onToggleCollapse != null) {
+                    IconButton(onClick = onToggleCollapse, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Default.Menu, contentDescription = "Collapse sidebar", tint = colors.textSecondary, modifier = Modifier.size(16.dp))
                     }
                 }
             }
-            if (!compactRail && onToggleCollapse != null) {
-                IconButton(onClick = onToggleCollapse, modifier = Modifier.size(30.dp)) {
-                    Icon(Icons.Default.Menu, contentDescription = "Collapse sidebar", tint = colors.textSecondary, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.height(4.dp))
+            Column(
+                modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                StarXNavGroup.entries.filter { it != StarXNavGroup.SYSTEM }.forEach { grp ->
+                    val items = mainDestinations.filter { it.group == grp }
+                    if (items.isEmpty()) return@forEach
+                    if (!compactRail) {
+                        Text(
+                            grp.label.uppercase(),
+                            color = colors.textMuted,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(start = 10.dp, top = 6.dp, bottom = 2.dp)
+                        )
+                    }
+                    items.forEach { item ->
+                        StarXSidebarItemRow(item, selected == item, compactRail) { onSelect(item) }
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(4.dp))
-        StarXNavGroup.entries.forEach { grp ->
-            val items = destinations.filter { it.group == grp }
-            if (items.isEmpty()) return@forEach
-            if (!compactRail) {
-                Text(
-                    grp.label.uppercase(),
-                    color = colors.textMuted,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(start = 10.dp, top = 5.dp, bottom = 1.dp)
-                )
+        // Sticky SYSTEM footer ensures Settings & Devices / Design Lab are ALWAYS reachable at 900px!
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            HorizontalDivider(color = colors.hairline.copy(alpha = 0.7f), modifier = Modifier.padding(vertical = 4.dp))
+            systemDestinations.forEach { item ->
+                StarXSidebarItemRow(item, selected == item, compactRail) { onSelect(item) }
             }
-            items.forEach { item ->
-                val active = selected == item
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 34.dp)
-                        .clip(RoundedCornerShape(StarXRadii.md))
-                        .background(if (active) colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.14f) else Color.Transparent)
-                        .border(1.dp, if (active) colors.accent.copy(alpha = 0.42f) else Color.Transparent, RoundedCornerShape(StarXRadii.md))
-                        .clickable { onSelect(item) }
-                        .padding(horizontal = if (compactRail) 0.dp else 10.dp, vertical = 5.dp)
-                        .semantics { contentDescription = item.label },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = if (compactRail) Arrangement.Center else Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        item.icon,
-                        contentDescription = null,
-                        tint = if (active) colors.accentOnSurface else colors.textSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    if (!compactRail) {
-                        Text(
-                            item.label,
-                            color = if (active) colors.accentOnSurface else colors.textPrimary,
-                            fontSize = 13.sp,
-                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
+        }
+    }
+}
+
+@Composable
+private fun StarXSidebarItemRow(
+    item: StarXDestination,
+    active: Boolean,
+    compactRail: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = LocalStarXLiquidColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = if (compactRail) 48.dp else 32.dp)
+            .clip(RoundedCornerShape(StarXRadii.md))
+            .background(if (active) colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.14f) else Color.Transparent)
+            .border(1.dp, if (active) colors.accent.copy(alpha = 0.42f) else Color.Transparent, RoundedCornerShape(StarXRadii.md))
+            .clickable(onClick = onClick)
+            .padding(horizontal = if (compactRail) 0.dp else 10.dp, vertical = 4.dp)
+            .semantics { contentDescription = item.label },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (compactRail) Arrangement.Center else Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(
+            item.icon,
+            contentDescription = null,
+            tint = if (active) colors.accentOnSurface else colors.textSecondary,
+            modifier = Modifier.size(18.dp)
+        )
+        if (!compactRail) {
+            Text(
+                item.label,
+                color = if (active) colors.accentOnSurface else colors.textPrimary,
+                fontSize = 13.sp,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -591,7 +645,7 @@ private fun StarXCommandPaletteOverlay(
             variant = StarXLiquidVariant.FROSTED,
             shape = RoundedCornerShape(StarXRadii.xl),
             cornerRadiusDp = StarXRadii.xl,
-            modifier = Modifier.width(560.dp).clickable(enabled = false) {}
+            modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().clickable(enabled = false) {}
         ) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(

@@ -29,18 +29,25 @@ import com.starxflow.designsystem.tokens.StarXLiquidVariant
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.Image as SkImage
 import org.jetbrains.skia.ImageFilter
+import org.jetbrains.skia.Matrix33
 import org.jetbrains.skia.Paint
 import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
+import org.jetbrains.skia.SamplingMode
+import org.jetbrains.skia.Shader as SkShader
 import org.jetbrains.skia.Surface
 
 /**
- * Cached live backdrop pair (sharp + soft blurred) published by the Desktop window backdrop canvas
- * ONLY when size/theme/scene invalidates — zero continuous idle re-blurring!
+ * Cached live backdrop pair (sharp + blurred) WITH pre-built Skia `Shader` handles!
+ * Downsamples `soft` to 1/4 res (16x smaller VRAM footprint) with linear Matrix33 scaling,
+ * and caches `sharp` + `sharpShader` + `softShader` ONCE per resize/theme/scene change
+ * (ZERO per-frame `makeShader()` allocations or texture re-uploads!).
  */
 data class DesktopBackdropImages(
     val sharp: SkImage,
     val soft: SkImage,
+    val sharpShader: SkShader,
+    val softShader: SkShader,
     val widthPx: Int,
     val heightPx: Int
 )
@@ -49,21 +56,24 @@ val LocalDesktopBackdropImages = compositionLocalOf<DesktopBackdropImages?> { nu
 
 /**
  * Generates an emerald/cyan/amber spatial backdrop scene pair cached until dimensions or mode change.
- * Feeds true pixel-space refraction into every floating `StarXGlassSurface` across Desktop windows.
+ * When `busyPattern` is false, renders sharp at 1/2 resolution (indistinguishable for smooth ambient orbs,
+ * 4x faster upload). When `busyPattern` is true, renders full resolution so stripes stay razor sharp!
  */
 fun buildDesktopSpatialBackdrop(widthPx: Int, heightPx: Int, isDark: Boolean, busyPattern: Boolean = false): DesktopBackdropImages {
     val w = widthPx.coerceAtLeast(64)
     val h = heightPx.coerceAtLeast(64)
-    val surf = Surface.makeRasterN32Premul(w, h)
+    val sharpScale = if (busyPattern) 1f else 0.5f
+    val rw = (w * sharpScale).toInt().coerceAtLeast(64)
+    val rh = (h * sharpScale).toInt().coerceAtLeast(64)
+
+    val surf = Surface.makeRasterN32Premul(rw, rh)
     val c = surf.canvas
-    if (isDark) {
-        c.clear(org.jetbrains.skia.Color.makeRGB(7, 10, 9))
-    } else {
-        c.clear(org.jetbrains.skia.Color.makeRGB(242, 246, 244))
-    }
+    c.clear(
+        if (isDark) org.jetbrains.skia.Color.makeRGB(7, 10, 9)
+        else org.jetbrains.skia.Color.makeRGB(242, 246, 244)
+    )
     val paint = Paint().apply { isAntiAlias = true }
 
-    // Organic chromatic ambient fields (emerald, spatial cyan, teal, subtle amber warmth)
     val orbs = if (isDark) {
         listOf(
             Triple(0.14f, 0.22f, org.jetbrains.skia.Color.makeARGB(96, 16, 185, 129)),
@@ -79,11 +89,11 @@ fun buildDesktopSpatialBackdrop(widthPx: Int, heightPx: Int, isDark: Boolean, bu
             Triple(0.76f, 0.78f, org.jetbrains.skia.Color.makeARGB(48, 245, 158, 11))
         )
     }
-    val maxR = maxOf(w, h) * 0.52f
+    val maxR = maxOf(rw, rh) * 0.52f
     for ((fx, fy, col) in orbs) {
-        paint.shader = org.jetbrains.skia.Shader.makeRadialGradient(
-            x = w * fx,
-            y = h * fy,
+        paint.shader = SkShader.makeRadialGradient(
+            x = rw * fx,
+            y = rh * fy,
             r = maxR,
             colors = intArrayOf(col, org.jetbrains.skia.Color.makeARGB(0, 0, 0, 0))
         )
@@ -100,42 +110,54 @@ fun buildDesktopSpatialBackdrop(widthPx: Int, heightPx: Int, isDark: Boolean, bu
         )
         var i = 0
         var x = -20f
-        while (x < w + 60f) {
+        while (x < rw + 60f) {
             paint.color = barColors[i % barColors.size]
-            c.drawRect(org.jetbrains.skia.Rect.makeXYWH(x, 0f, 30f, h.toFloat()), paint)
+            c.drawRect(org.jetbrains.skia.Rect.makeXYWH(x, 0f, 30f, rh.toFloat()), paint)
             x += 82f
             i++
         }
     }
 
     val sharp = surf.makeImageSnapshot()
+        val sharpShader = sharp.makeShader(
+            FilterTileMode.CLAMP,
+            FilterTileMode.CLAMP,
+            SamplingMode.LINEAR,
+            if (sharpScale != 1f) Matrix33.makeScale(w.toFloat() / rw.toFloat(), h.toFloat() / rh.toFloat()) else null
+        )
 
-    // Half-resolution Gaussian blur pass for fast GPU refraction core sampling
-    val softW = (w / 2).coerceAtLeast(32)
-    val softH = (h / 2).coerceAtLeast(32)
-    val softSurf = Surface.makeRasterN32Premul(softW, softH)
-    val blurPaint = Paint().apply {
-        imageFilter = ImageFilter.makeBlur(10f, 10f, FilterTileMode.CLAMP)
-    }
-    softSurf.canvas.drawImageRect(
-        sharp,
-        org.jetbrains.skia.Rect.makeWH(w.toFloat(), h.toFloat()),
-        org.jetbrains.skia.Rect.makeWH(softW.toFloat(), softH.toFloat()),
-        org.jetbrains.skia.SamplingMode.LINEAR,
-        blurPaint,
-        false
-    )
-    // Upscale back to full coordinate space via a thin wrapper or let shader sample soft at scaled matrix
-    val fullSoftSurf = Surface.makeRasterN32Premul(w, h)
-    fullSoftSurf.canvas.drawImageRect(
-        softSurf.makeImageSnapshot(),
-        org.jetbrains.skia.Rect.makeWH(softW.toFloat(), softH.toFloat()),
-        org.jetbrains.skia.Rect.makeWH(w.toFloat(), h.toFloat()),
-        org.jetbrains.skia.SamplingMode.LINEAR,
-        null,
-        false
-    )
-    return DesktopBackdropImages(sharp = sharp, soft = fullSoftSurf.makeImageSnapshot(), widthPx = w, heightPx = h)
+        val softW = (w / 4).coerceAtLeast(32)
+        val softH = (h / 4).coerceAtLeast(32)
+        val soft = Surface.makeRasterN32Premul(softW, softH).use { softSurf ->
+            ImageFilter.makeBlur(4.5f, 4.5f, FilterTileMode.CLAMP).use { blurFilter ->
+                Paint().apply { imageFilter = blurFilter }.use { blurPaint ->
+                    softSurf.canvas.drawImageRect(
+                        sharp,
+                        org.jetbrains.skia.Rect.makeWH(rw.toFloat(), rh.toFloat()),
+                        org.jetbrains.skia.Rect.makeWH(softW.toFloat(), softH.toFloat()),
+                        SamplingMode.LINEAR,
+                        blurPaint,
+                        false
+                    )
+                }
+            }
+            softSurf.makeImageSnapshot()
+        }
+        val softShader = soft.makeShader(
+            FilterTileMode.CLAMP,
+            FilterTileMode.CLAMP,
+            SamplingMode.LINEAR,
+            Matrix33.makeScale(w.toFloat() / softW.toFloat(), h.toFloat() / softH.toFloat())
+        )
+
+        return DesktopBackdropImages(
+            sharp = sharp,
+            soft = soft,
+            sharpShader = sharpShader,
+            softShader = softShader,
+            widthPx = w,
+            heightPx = h
+        )
 }
 
 private val desktopBackdropEffect: RuntimeEffect? by lazy {
@@ -173,10 +195,10 @@ private val desktopFallbackEffect: RuntimeEffect? by lazy {
 actual fun currentOpticalBackendInfo(): OpticalBackendInfo =
     if (desktopBackdropEffect != null) {
         OpticalBackendInfo(
-            backendName = "Skia SKSL Live Backdrop Refraction",
+            backendName = "Skia SKSL Live Backdrop Refraction (cached shader)",
             supportsLiveRefraction = true,
             supportsBackdropBlur = true,
-            minApiNote = "JVM Skiko (Windows/Linux/macOS GPU/CPU)"
+            minApiNote = "JVM Skiko (Windows/Linux/macOS)"
         )
     } else {
         OpticalBackendInfo(
@@ -207,16 +229,18 @@ actual fun StarXGlassSurface(
     val density = LocalDensity.current
     val cornerRadiusPx = with(density) { cornerRadiusDp.toPx() }
 
-    if (env.reducedTransparency || variant == StarXLiquidVariant.SOLID || !env.qualityTier.supportsRefraction) {
+    if (env.reducedTransparency || env.highContrast || variant == StarXLiquidVariant.SOLID || !env.qualityTier.supportsRefraction) {
         StarXFallbackGlassSurface(modifier, variant, shape, borderWidth, lightAngle, content)
         return
     }
 
     var size by remember { mutableStateOf(IntSize.Zero) }
     var originInRoot by remember { mutableStateOf(Offset.Zero) }
-    val rim = Brush.linearGradient(
-        colors = listOf(colors.glassRimHighlight, colors.accent.copy(alpha = 0.28f), colors.glassRimShadow)
-    )
+    val rim = remember(colors.glassRimHighlight, colors.accent, colors.glassRimShadow) {
+        Brush.linearGradient(
+            colors = listOf(colors.glassRimHighlight, colors.accent.copy(alpha = 0.28f), colors.glassRimShadow)
+        )
+    }
     val variantMode = when (variant) {
         StarXLiquidVariant.CLEAR -> 1f
         StarXLiquidVariant.TINTED -> 2f
@@ -224,48 +248,59 @@ actual fun StarXGlassSurface(
         else -> 0f
     }
 
+    val cachedSkShaderAndBrush = remember(
+        backdrop, size, originInRoot, cornerRadiusPx, lightAngle,
+        refractionStrength, morphProgress, colors.isDark, variantMode
+    ) {
+        val shader = if (size.width <= 0 || size.height <= 0) null
+        else if (effect != null && backdrop != null) {
+            RuntimeShaderBuilder(effect).apply {
+                child("backdrop", backdrop.sharpShader)
+                child("backdropSoft", backdrop.softShader)
+                uniform("surfaceOrigin", originInRoot.x, originInRoot.y)
+                uniform("surfaceSize", size.width.toFloat(), size.height.toFloat())
+                uniform("cornerRadius", cornerRadiusPx)
+                uniform("lightPos", lightAngle.x, lightAngle.y)
+                uniform("refractionStrength", refractionStrength.coerceIn(0f, 2f))
+                uniform("morphProgress", morphProgress.coerceIn(0f, 1f))
+                uniform("isDark", if (colors.isDark) 1f else 0f)
+                uniform("variantMode", variantMode)
+            }.use { it.makeShader() }
+        } else if (fallbackEff != null) {
+            RuntimeShaderBuilder(fallbackEff).apply {
+                uniform("resolution", size.width.toFloat(), size.height.toFloat())
+                uniform("lightPos", lightAngle.x, lightAngle.y)
+                uniform("refractionStrength", refractionStrength.coerceIn(0f, 2f))
+                uniform("isDark", if (colors.isDark) 1f else 0f)
+            }.use { it.makeShader() }
+        } else null
+        shader?.let { it to ShaderBrush(it) }
+    }
+    androidx.compose.runtime.DisposableEffect(cachedSkShaderAndBrush) {
+        val handle = cachedSkShaderAndBrush?.first
+        onDispose { handle?.close() }
+    }
+
     Box(
         modifier = modifier
             .onGloballyPositioned { coords ->
-                size = coords.size
-                originInRoot = coords.positionInRoot()
+                if (size != coords.size) size = coords.size
+                val nextOrigin = coords.positionInRoot()
+                if (originInRoot != nextOrigin) originInRoot = nextOrigin
             }
             .clip(shape)
             .border(borderWidth, rim, shape)
     ) {
-        // Separated optical backdrop layer — NEVER blurs or distorts foreground children
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .drawWithContent {
-                    if (size.width > 0 && size.height > 0) {
-                        if (effect != null && backdrop != null) {
-                            val builder = RuntimeShaderBuilder(effect).apply {
-                                child("backdrop", backdrop.sharp.makeShader())
-                                child("backdropSoft", backdrop.soft.makeShader())
-                                uniform("surfaceOrigin", originInRoot.x, originInRoot.y)
-                                uniform("surfaceSize", size.width.toFloat(), size.height.toFloat())
-                                uniform("cornerRadius", cornerRadiusPx)
-                                uniform("lightPos", lightAngle.x, lightAngle.y)
-                                uniform("refractionStrength", refractionStrength.coerceIn(0f, 2f))
-                                uniform("morphProgress", morphProgress.coerceIn(0f, 1f))
-                                uniform("isDark", if (colors.isDark) 1f else 0f)
-                                uniform("variantMode", variantMode)
-                            }
-                            drawRect(brush = ShaderBrush(builder.makeShader()))
-                        } else if (fallbackEff != null) {
-                            val builder = RuntimeShaderBuilder(fallbackEff).apply {
-                                uniform("resolution", size.width.toFloat(), size.height.toFloat())
-                                uniform("lightPos", lightAngle.x, lightAngle.y)
-                                uniform("refractionStrength", refractionStrength.coerceIn(0f, 2f))
-                                uniform("isDark", if (colors.isDark) 1f else 0f)
-                            }
-                            drawRect(brush = ShaderBrush(builder.makeShader()))
-                        }
-                    }
+                    val brush = cachedSkShaderAndBrush?.second
+                    if (brush != null) drawRect(brush = brush)
+                    drawContent()
                 }
                 .background(
-                    if (variant == StarXLiquidVariant.TINTED) colors.accent.copy(alpha = 0.08f)
+                    if (variant == StarXLiquidVariant.TINTED) colors.accent.copy(alpha = 0.10f)
                     else Color.Transparent
                 )
         )

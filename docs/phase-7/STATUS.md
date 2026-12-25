@@ -1,20 +1,8 @@
-# Phase 7 Status
+# StarX Flow Phase 7 — Status
 
-- **Current Milestone:** **M30 Handover Checkpoint (Foundation, M01, M02, M03 SKSL, Security Repairs & Packaging Done; Runtime/Vertical Wave Open)**
-- **Worktree:** `C:/Web Apps/starx-flow-phase7` (`feat/phase-7-native-kmp`)
-- **Base Commit:** `9f1aadc592efb6b0af9498e040a8841b8be266b6` | **M00:** `466107b` | **Baseline/Audit:** `5033994` | **M01:** `3d865b5`
-- **Spend:** `₹0` | **Production Mutations:** `0` | **Host Free RAM:** `2.23 / 15.69 GB`
+**Current State:** **M30 Handover Submitted — Awaiting Owner Decision** (do NOT merge, push, or mutate production).  
+**Branch:** `feat/phase-7-native-kmp` · Worktree: `C:\Web Apps\starx-flow-phase7`  
+**Honest Scores:** Non-Apple Verifiable `8.4 / 10` (provisional, below `9.7/10` target due to unexecuted hardware/AVD/WSL2/PG17-replay/re-audit items) · Apple Source-Readiness `7.0 / 10` (deferred, no macOS host).
 
-| Range | Honest Readiness Status |
-|---|---|
-| **M00** (Audit, planning, worktree, docs) | **APPROVED (`D-701`–`D-708`, `466107b` / `5033994`)** |
-| **M01** (Additive backend contracts, local migration, PG17 & route tests) | **DONE — local-verified (`3d865b5`: `125/125` PG17, `187/187` OTP, `40/40` sec, `0` secrets)** |
-| **M02** (KMP foundation: JDK 17, `minSdk = 29`, `:design-system`, `:desktopApp`, `:wearApp`, `:tvApp`, zero hardcoded `Constants.kt` secrets, `OtpValidator`) | **Build-verified (`composeApp`, `wearApp`, `tvApp`, `desktopApp`, `:shared`, `:design-system`)** |
-| **M03** (StarX Liquid Design System + Glass Engine + optical prototype) | **Desktop SKSL raster visually verified** (`desktop-m03-refraction-comparison.png`); **GPU frame timing & Android AVD AGSL screenshot pending** |
-| **M04–M08** (Shell, Auth, Security, DataStore, Realtime, Contracts) | **Core libs & tests verified (`21/21` KMP tests; Keystore AES-256-GCM; alpha `security-crypto` removed; iOS CF leaks fixed; `RealtimeSignalController`; `StarXPreferencesStore`; M01 client methods)**. Full Room KMP schema migration, DPAPI/Secret Service vault, PKCE S256 browser flow & 5-width-class shell adoption inside `:composeApp` still pending |
-| **M09–M21** (Business OS verticals) | **Partial** — 12 legacy screens present in `:composeApp`; new Phase 7 verticals (`Autopilot`, `Knowledge`, `Connect`, `Creem Billing`, `Command`) + StarX Liquid restyle pending |
-| **M22–M23** (Android / Wear / TV / Desktop / ChromeOS) | **Build-verified** debug APKs (`composeApp`, `wearApp`, `tvApp`) + Desktop JVM compile/capture. AVD launch, `jpackage` `.msi`/`.exe`, Linux `.deb`, Samsung S22, TCL TV & ChromeOS hardware tests pending |
-| **M24** (iPhone, iPad, macOS, Apple Watch, Apple TV) | **`source-ready only`** (`iosApp`, `PrivacyInfo.xcprivacy`, `watchos`, `tvos`, `macos` SwiftUI sources created; native Xcode compile/signing/runtime deferred) |
-| **M25–M30** (Isolated CI, security/perf audit, packaging, handover) | **Independent review completed (`505f4eaa`: 0C/2H/8M/6L → H1/H2 + M1/M2/M7/M8 + L1–L6 patched & re-verified; `23/23` KMP, `187/187` OTP, `40/40` sec, `4/4` schema, `0/2,596` secrets)**. Honest provisional score **`7.4/10`** (verified cohort; Apple **`5.0/10` source-ready**). See `M30_ACCEPTANCE_SCORECARD.md`. |
-
-**Note on Acceptance Target (`9.7/10`):** Not yet claimed — see `M30_ACCEPTANCE_SCORECARD.md` for exact remaining runtime/AVD/DPAPI/vertical items before production authorization.
+- **Completed Locally:** Additive contracts v1.1 + security closure SQL, Room KMP 2.7.2 + schema `2.json` + DataStore 1.1.7, Windows DPAPI + macOS Keychain stdin + OS CSPRNG PKCE S256, StarX Liquid cached SKSL/AGSL glass engine, shared `:app-ui` 5-width-class shell with all 14 Business OS verticals, Wear OS/Android TV real pairing, Apple source-ready Swift/Info.plist/entitlements/XCTest suite, 4-SHA pinned CI (`persist-credentials: false`), all 4 rebuilt binaries (`composeApp-debug.apk`, `wearApp-debug.apk`, `tvApp-debug.apk`, `StarXFlow.exe`), 9/9 v3 Light/Dark screenshots visually inspected, `2,641`-file secret scan PASS, independent `code-reviewer` + `gsd-ui-auditor` runs completed & priority findings remediated.
+- **Frozen Worktrees Untouched:** `starx-flow`, `starx-flow-phase52`, `starx-flow-phase52-phase6`, `starx-flow-phase53`, `starx-flow-redesign`.

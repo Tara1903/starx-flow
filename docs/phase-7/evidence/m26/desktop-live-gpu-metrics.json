@@ -1,0 +1,18 @@
+{
+  "platform": "Windows JVM Compose Desktop (live AWT/Skiko hardware window)",
+  "osName": "Windows 11",
+  "javaVersion": "17.0.20",
+  "skikoRenderApi": "auto-hardware",
+  "backend": "Skia SKSL Live Backdrop Refraction (cached shader)",
+  "coldStartupToFirstFramesMs": 11606.05,
+  "dashboardSamples": 22,
+  "dashboardAvgMs": 37.69,
+  "dashboardP95Ms": 82.50,
+  "dashboardEstimatedFps": 26,
+  "designLabStressSamples": 22,
+  "designLabStressAvgMs": 38.10,
+  "designLabStressP95Ms": 74.57,
+  "designLabStressEstimatedFps": 26,
+  "jvmHeapUsedMb": 33.45,
+  "note": "Measured in live visible hardware window using withFrameNanos after caching Skia backdrop shaders & 1/4-res blur."
+}

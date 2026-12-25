@@ -27,13 +27,17 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -422,9 +426,50 @@ fun SettingsDevicesScreen(
     val env = LocalStarXLiquidEnvironment.current
     var pairingCode by remember { mutableStateOf("") }
     var showPairingConsent by remember { mutableStateOf(false) }
+    var pendingRevokeDeviceId by remember { mutableStateOf<String?>(null) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        StarXSectionHeader("Settings, Team & Devices", "Workspace: ${snapshot.activeWorkspaceName} • Role: ${snapshot.userRole} • Plan: ${snapshot.planName}")
+    val switchColors = SwitchDefaults.colors(
+        checkedThumbColor = colors.onAccent,
+        checkedTrackColor = colors.accent,
+        uncheckedThumbColor = colors.textSecondary,
+        uncheckedTrackColor = colors.elevatedSurface,
+        uncheckedBorderColor = colors.hairline
+    )
+
+    if (pendingRevokeDeviceId != null) {
+        AlertDialog(
+            onDismissRequest = { pendingRevokeDeviceId = null },
+            containerColor = colors.elevatedSurface,
+            title = { Text("Revoke device access?", color = colors.textPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "Device ${pendingRevokeDeviceId} will immediately lose access to ${snapshot.activeWorkspaceName} and must re-authenticate to reconnect.",
+                    color = colors.textSecondary,
+                    fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        actions.onRevokeDevice(pendingRevokeDeviceId!!, false)
+                        pendingRevokeDeviceId = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.statusError, contentColor = colors.onAccent)
+                ) { Text("Revoke device") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRevokeDeviceId = null }) {
+                    Text("Cancel", color = colors.textSecondary)
+                }
+            }
+        )
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        StarXSectionHeader(
+            "Settings, Team & Devices",
+            "${snapshot.activeWorkspaceName} • ${snapshot.userRole.replaceFirstChar { it.uppercase() }} • ${snapshot.planName.replaceFirstChar { it.uppercase() }} Plan"
+        )
 
         // Appearance & Accessibility (persisted via DataStore)
         Column(
@@ -432,24 +477,29 @@ fun SettingsDevicesScreen(
                 .border(1.dp, colors.hairline, RoundedCornerShape(StarXRadii.lg)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Appearance & Accessibility", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Appearance & Accessibility", color = colors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Theme", color = colors.textSecondary, fontSize = 12.sp, modifier = Modifier.width(88.dp))
                 StarXLiquidThemeMode.entries.forEach { m ->
                     StarXChip(m.name.lowercase().replaceFirstChar { it.uppercase() }, themeMode == m, { onChangeTheme(m) })
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Visual quality", color = colors.textSecondary, fontSize = 12.sp, modifier = Modifier.width(88.dp))
                 StarXQualityTier.entries.forEach { t ->
                     StarXChip(t.label, env.qualityTier == t, { onChangeQualityCap(t) })
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Reduced Transparency (Solid high-contrast surfaces)", color = colors.textSecondary, fontSize = 13.sp)
-                Switch(checked = env.reducedTransparency, onCheckedChange = onToggleReducedTransparency)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Reduced Motion (Disable spring morph animations)", color = colors.textSecondary, fontSize = 13.sp)
-                Switch(checked = env.reducedMotion, onCheckedChange = onToggleReducedMotion)
+            HorizontalDivider(color = colors.hairline.copy(alpha = 0.6f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Switch(checked = env.reducedTransparency, onCheckedChange = onToggleReducedTransparency, colors = switchColors)
+                    Text("Reduced Transparency (opaque surfaces)", color = colors.textSecondary, fontSize = 13.sp)
+                }
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Switch(checked = env.reducedMotion, onCheckedChange = onToggleReducedMotion, colors = switchColors)
+                    Text("Reduced Motion (disable spring morphs)", color = colors.textSecondary, fontSize = 13.sp)
+                }
             }
         }
 
@@ -461,21 +511,22 @@ fun SettingsDevicesScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.Link, contentDescription = null, tint = colors.accentOnSurface)
-                Text("Pair Display TV or Watch", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text("Pair Display TV or Watch", color = colors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
-            Text("Admin/Owner consent required. TV displays receive read-only workspace aggregates (tv_display_readonly scope).", color = colors.textSecondary, fontSize = 12.sp)
+            Text("Admin or Owner approval required. TV displays receive read-only workspace totals.", color = colors.textSecondary, fontSize = 12.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = pairingCode,
-                    onValueChange = { pairingCode = it.uppercase().take(12) },
-                    label = { Text("8-char pairing code") },
+                    onValueChange = { pairingCode = it.uppercase().filter { c -> c.isLetterOrDigit() }.take(8) },
+                    label = { Text("8-character pairing code") },
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
                 Button(
-                    onClick = { if (pairingCode.length >= 6) showPairingConsent = true },
+                    onClick = { if (pairingCode.length == 8) showPairingConsent = true },
+                    enabled = pairingCode.length == 8,
                     colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent)
-                ) { Text("Review & Approve") }
+                ) { Text("Approve challenge") }
             }
             if (showPairingConsent) {
                 Column(
@@ -484,7 +535,7 @@ fun SettingsDevicesScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text("Confirm device pairing scope", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Code `$pairingCode` will pair to workspace **${snapshot.activeWorkspaceName}**. You can revoke access at any time below.", color = colors.textSecondary, fontSize = 12.sp)
+                    Text("Code $pairingCode will grant read-only telemetry access to ${snapshot.activeWorkspaceName}. You can revoke access at any time below.", color = colors.textSecondary, fontSize = 12.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(
                             onClick = {
@@ -493,8 +544,37 @@ fun SettingsDevicesScreen(
                                 pairingCode = ""
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent)
-                        ) { Text("Confirm Pair") }
+                        ) { Text("Confirm pair") }
                         OutlinedButton(onClick = { showPairingConsent = false }) { Text("Cancel") }
+                    }
+                }
+            }
+        }
+
+        // Team Members (real snapshot.teamMembers section matching heading!)
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.lg)).background(colors.elevatedSurface)
+                .border(1.dp, colors.hairline, RoundedCornerShape(StarXRadii.lg)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("Team Members", color = colors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            when (val tm = snapshot.teamMembers) {
+                StarXViewState.Loading -> StarXStateLoadingBanner("Loading team…")
+                is StarXViewState.Error -> StarXErrorBanner(tm.message)
+                is StarXViewState.Empty -> Text("No additional team members.", color = colors.textMuted, fontSize = 12.sp)
+                is StarXViewState.Gated -> StarXGatedBanner(tm.title, tm.reason)
+                is StarXViewState.Populated -> tm.data.forEach { m ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.contentSurface)
+                            .border(1.dp, colors.hairline, RoundedCornerShape(StarXRadii.md)).padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(m.fullName ?: m.email.orEmpty(), color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(m.email.orEmpty(), color = colors.textSecondary, fontSize = 11.sp)
+                        }
+                        StarXStatusBadge(m.role.replaceFirstChar { it.uppercase() }, StarXStatusTone.INFO)
                     }
                 }
             }
@@ -508,7 +588,7 @@ fun SettingsDevicesScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.Devices, contentDescription = null, tint = colors.accentOnSurface)
-                Text("Active Devices & Remote Revocation", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text("Active Devices & Remote Revocation", color = colors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
             when (val st = snapshot.devices) {
                 StarXViewState.Loading -> StarXStateLoadingBanner("Loading paired devices…")
@@ -516,6 +596,17 @@ fun SettingsDevicesScreen(
                 is StarXViewState.Empty -> Text("No registered devices.", color = colors.textMuted, fontSize = 12.sp)
                 is StarXViewState.Gated -> StarXGatedBanner(st.title, st.reason)
                 is StarXViewState.Populated -> st.data.forEach { dev ->
+                    val friendlyScope = when (dev.scope) {
+                        "full_os" -> "Full access"
+                        "tv_display_readonly" -> "Read-only TV"
+                        "watch_companion" -> "Watch companion"
+                        else -> dev.scope
+                    }
+                    val friendlyPlatform = when (dev.platform) {
+                        "android_tv" -> "Android TV"
+                        "wear_os" -> "Wear OS"
+                        else -> dev.platform.replaceFirstChar { it.uppercase() }
+                    }
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.contentSurface)
                             .border(1.dp, colors.hairline, RoundedCornerShape(StarXRadii.md)).padding(12.dp),
@@ -524,11 +615,11 @@ fun SettingsDevicesScreen(
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(dev.deviceLabel ?: dev.deviceId, color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Text("${dev.platform} • ${dev.scope} • Last seen: ${dev.lastSeenAt ?: "—"}", color = colors.textMuted, fontSize = 11.sp)
+                            Text("$friendlyPlatform • $friendlyScope • Last seen: ${dev.lastSeenAt ?: "—"}", color = colors.textMuted, fontSize = 11.sp)
                         }
                         if (dev.revokedAt == null) {
-                            OutlinedButton(onClick = { actions.onRevokeDevice(dev.deviceId, false) }) {
-                                Text("Revoke", color = colors.statusError, fontSize = 12.sp)
+                            OutlinedButton(onClick = { pendingRevokeDeviceId = dev.deviceId }) {
+                                Text("Revoke device", color = colors.statusError, fontSize = 12.sp)
                             }
                         } else {
                             StarXStatusBadge("Revoked", StarXStatusTone.ERROR)

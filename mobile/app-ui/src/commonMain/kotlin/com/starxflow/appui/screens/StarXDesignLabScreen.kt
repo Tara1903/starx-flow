@@ -18,11 +18,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -92,7 +96,7 @@ fun StarXDesignLabScreen(
     ) {
         StarXSectionHeader(
             title = "StarX Liquid Design Lab",
-            subtitle = "Non-production optical verification • ${backend.backendName} (${backend.minApiNote})",
+            subtitle = "Non-production optical verification • ${backend.backendName} • ${backend.minApiNote}",
             trailing = {
                 StarXStatusBadge(
                     label = if (backend.supportsLiveRefraction) "Live Refraction" else "Fallback Active",
@@ -114,13 +118,12 @@ fun StarXDesignLabScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("Adaptive Quality HUD", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                val hud = if (quality != null) {
+                val hud = if (quality != null && quality.avgFrameMs > 0.01f) {
                     "Tier: ${quality.effectiveTier.label} (cap ${quality.userCapTier.label}) • " +
                         "Avg: ${formatFloat(quality.avgFrameMs, 2)}ms • P95: ${formatFloat(quality.p95FrameMs, 2)}ms • " +
-                        "Est FPS: ${quality.estimatedFps} • Step-downs: ${quality.stepDownCount} • " +
-                        "Idle: ${if (quality.idleSuspended) "Suspended (0 loop)" else "Active"}"
+                        "Est FPS: ${quality.estimatedFps} • Step-downs: ${quality.stepDownCount}"
                 } else {
-                    "Tier: ${env.qualityTier.label} • Adaptive monitor unbound"
+                    "Tier: ${env.qualityTier.label} • Idle — zero background render loop active"
                 }
                 Text(hud, color = colors.textSecondary, fontSize = 12.sp, style = TextStyle(fontFeatureSettings = "tnum"))
             }
@@ -154,7 +157,7 @@ fun StarXDesignLabScreen(
                     StarXChip(tier.label, selected = env.qualityTier == tier, onClick = { onChangeQualityCap(tier) })
                 }
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ToggleRow("Reduced Transparency", env.reducedTransparency, onToggleReducedTransparency, Modifier.weight(1f))
                 ToggleRow("Reduced Motion", env.reducedMotion, onToggleReducedMotion, Modifier.weight(1f))
                 ToggleRow("High Contrast", env.highContrast, onToggleHighContrast, Modifier.weight(1f))
@@ -172,9 +175,7 @@ fun StarXDesignLabScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(StarXRadii.xl))
-                .background(
-                    if (colors.isDark) Color(0xFF0A110E) else Color(0xFFE7EFEA)
-                )
+                .background(Color.Transparent)
                 .border(1.dp, colors.hairline, RoundedCornerShape(StarXRadii.xl))
                 .padding(18.dp)
         ) {
@@ -209,16 +210,24 @@ fun StarXDesignLabScreen(
                                 modifier = Modifier.fillMaxSize().padding(16.dp),
                                 verticalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(
-                                    variant.name,
-                                    color = StarXBrandPalette.Emerald400.takeIf { colors.isDark } ?: StarXBrandPalette.Emerald800,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(StarXRadii.capsule))
+                                        .background(colors.contentSurface.copy(alpha = 0.84f))
+                                        .border(1.dp, colors.hairline.copy(alpha = 0.6f), RoundedCornerShape(StarXRadii.capsule))
+                                        .padding(horizontal = 10.dp, vertical = 3.dp)
+                                ) {
+                                    Text(
+                                        variant.name,
+                                        color = colors.accentOnSurface,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(desc, color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                     Text(
-                                        "€48,920 • 99.4%",
+                                        "EUR 48,920 • 99.4%",
                                         color = colors.textSecondary,
                                         fontSize = 11.sp,
                                         style = TextStyle(fontFeatureSettings = "tnum")
@@ -237,21 +246,60 @@ fun StarXDesignLabScreen(
 @Composable
 private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalStarXLiquidColors.current
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = colors.textSecondary, fontSize = 11.sp)
-        Switch(checked = checked, onCheckedChange = onChange)
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(StarXRadii.md))
+            .background(colors.contentSurface)
+            .border(1.dp, colors.hairline, RoundedCornerShape(StarXRadii.md))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, color = colors.textPrimary, fontSize = 12.sp, maxLines = 1)
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = colors.onAccent,
+                checkedTrackColor = colors.accent,
+                uncheckedThumbColor = colors.textSecondary,
+                uncheckedTrackColor = colors.elevatedSurface,
+                uncheckedBorderColor = colors.hairline
+            )
+        )
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SliderRow(label: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalStarXLiquidColors.current
     Column(modifier = modifier) {
-        Text("$label: ${formatFloat(value, 2)}", color = colors.textSecondary, fontSize = 11.sp, style = TextStyle(fontFeatureSettings = "tnum"))
+        Text("$label: ${formatFloat(value, 2)}", color = colors.textSecondary, fontSize = 12.sp, style = TextStyle(fontFeatureSettings = "tnum"))
         Slider(
             value = value,
             onValueChange = onChange,
             valueRange = range,
+            thumb = {
+                Box(
+                    Modifier
+                        .size(16.dp)
+                        .clip(CircleShape)
+                        .background(colors.accent)
+                        .border(2.dp, colors.contentSurface, CircleShape)
+                )
+            },
+            track = { sliderState ->
+                SliderDefaults.Track(
+                    sliderState = sliderState,
+                    colors = SliderDefaults.colors(
+                        activeTrackColor = colors.accent,
+                        inactiveTrackColor = colors.hairline
+                    ),
+                    drawStopIndicator = null,
+                    thumbTrackGapSize = 0.dp
+                )
+            },
             colors = SliderDefaults.colors(
                 thumbColor = colors.accent,
                 activeTrackColor = colors.accent,

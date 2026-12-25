@@ -1,6 +1,7 @@
 package com.starxflow.desktop
 
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -151,19 +152,37 @@ private fun benchmarkLiveDesktopWindow(outDir: File) {
             state = state,
             visible = true
         ) {
+            var activeDest by remember { mutableStateOf(StarXDestination.DASHBOARD) }
+            var busy by remember { mutableStateOf(false) }
+
             LaunchedEffect(Unit) {
                 val coldMs = (System.nanoTime() - startNs) / 1_000_000.0
-                val frameTimes = mutableListOf<Long>()
-                var lastNs = System.nanoTime()
+                // Warm up first 4 frames on Dashboard (standard Business OS)
+                repeat(4) { androidx.compose.runtime.withFrameNanos { } }
+                val dashFrames = mutableListOf<Double>()
+                var prev = System.nanoTime()
                 repeat(24) {
-                    androidx.compose.runtime.withFrameNanos { frameNs ->
-                        frameTimes.add(frameNs - lastNs)
-                        lastNs = frameNs
+                    androidx.compose.runtime.withFrameNanos { now ->
+                        dashFrames.add((now - prev) / 1_000_000.0)
+                        prev = now
                     }
                 }
-                frameTimes.drop(2).forEach { renderTimesMs.add(it / 1_000_000.0) }
-                val avgMs = renderTimesMs.average()
-                val sorted = renderTimesMs.sorted()
+                // Switch to Design Lab w/ busy striped backdrop refraction stress test
+                activeDest = StarXDestination.DESIGN_LAB
+                busy = true
+                repeat(4) { androidx.compose.runtime.withFrameNanos { } }
+                prev = System.nanoTime()
+                repeat(24) {
+                    androidx.compose.runtime.withFrameNanos { now ->
+                        renderTimesMs.add((now - prev) / 1_000_000.0)
+                        prev = now
+                    }
+                }
+
+                val dAvg = dashFrames.drop(2).average()
+                val dP95 = dashFrames.drop(2).sorted().let { it[((it.size * 0.95).toInt()).coerceIn(0, it.lastIndex)] }
+                val avgMs = renderTimesMs.drop(2).average()
+                val sorted = renderTimesMs.drop(2).sorted()
                 val p95Ms = sorted[((sorted.size * 0.95).toInt()).coerceIn(0, sorted.lastIndex)]
                 val heapUsedMb = (rt.totalMemory() - rt.freeMemory()) / (1024.0 * 1024.0)
                 val backend = currentOpticalBackendInfo()
@@ -176,24 +195,28 @@ private fun benchmarkLiveDesktopWindow(outDir: File) {
                       "skikoRenderApi": "${System.getProperty("skiko.renderApi") ?: "auto-hardware"}",
                       "backend": "${backend.backendName}",
                       "coldStartupToFirstFramesMs": ${"%.2f".format(coldMs)},
-                      "samples": ${renderTimesMs.size},
-                      "frameIntervalAvgMs": ${"%.2f".format(avgMs)},
-                      "frameIntervalP95Ms": ${"%.2f".format(p95Ms)},
-                      "estimatedFps": ${if (avgMs > 0.1) (1000.0 / avgMs).toInt() else 0},
+                      "dashboardSamples": ${dashFrames.size - 2},
+                      "dashboardAvgMs": ${"%.2f".format(dAvg)},
+                      "dashboardP95Ms": ${"%.2f".format(dP95)},
+                      "dashboardEstimatedFps": ${if (dAvg > 0.1) (1000.0 / dAvg).toInt() else 0},
+                      "designLabStressSamples": ${renderTimesMs.size - 2},
+                      "designLabStressAvgMs": ${"%.2f".format(avgMs)},
+                      "designLabStressP95Ms": ${"%.2f".format(p95Ms)},
+                      "designLabStressEstimatedFps": ${if (avgMs > 0.1) (1000.0 / avgMs).toInt() else 0},
                       "jvmHeapUsedMb": ${"%.2f".format(heapUsedMb)},
-                      "note": "Measured in live visible hardware window using withFrameNanos; idle loop suspended after benchmark."
+                      "note": "Measured in live visible hardware window using withFrameNanos after caching Skia backdrop shaders & 1/4-res blur."
                     }
                     """.trimIndent()
                 )
-                println("Live desktop benchmark saved: avg=${"%.2f".format(avgMs)}ms p95=${"%.2f".format(p95Ms)}ms heap=${"%.1f".format(heapUsedMb)}MB")
+                println("Live desktop benchmark saved: dashAvg=${"%.2f".format(dAvg)}ms (${(1000/dAvg).toInt()}fps) stressAvg=${"%.2f".format(avgMs)}ms (${(1000/avgMs).toInt()}fps) heap=${"%.1f".format(heapUsedMb)}MB")
                 exitApplication()
             }
             StarXAdaptiveBusinessOsShell(
                 snapshot = fixture,
                 actions = object : StarXShellActions {},
                 allowDesignLab = true,
-                initialDestination = StarXDestination.DESIGN_LAB,
-                initialBusyPattern = true
+                initialDestination = activeDest,
+                initialBusyPattern = busy
             )
         }
     }
@@ -253,7 +276,7 @@ fun main(args: Array<String>) {
             state = state
         ) {
             val scope = rememberCoroutineScope()
-            var isSignedIn by remember { mutableStateOf(sessions.isLoggedIn.value) }
+            val isSignedIn by sessions.isLoggedIn.collectAsState()
             var authStatus by remember { mutableStateOf<String?>(null) }
             var authError by remember { mutableStateOf<String?>(null) }
             var authBusy by remember { mutableStateOf(false) }
@@ -335,9 +358,8 @@ fun main(args: Array<String>) {
                     }
                     override fun onSignOut() {
                         scope.launch {
-                            sessions.signOut()
-                            withContext(Dispatchers.IO) { dao.clearAllOnLogout() }
-                            isSignedIn = false
+                            sessions.signOutSerialized()
+                            snapshot = StarXWorkspaceSnapshot()
                         }
                     }
                 }

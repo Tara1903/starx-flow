@@ -11,7 +11,6 @@ object RoomOutboxPolicy {
     val ALLOWLISTED_ENTITY_TYPES: Set<String> = setOf(
         "task",
         "lead",
-        "inbox_draft",
         "insight",
         "conflict"
     )
@@ -222,11 +221,13 @@ class LegacySqlDelightToRoomMigrator(
         val outboxRows = q.selectPendingMutationsForScope(userId, orgKey).executeAsList()
         var importedOutbox = 0
         for (m in outboxRows) {
-            val mappedState = when (m.status.uppercase()) {
-                "SYNCED" -> "sent"
-                "SYNCING" -> "queued" // Process-death recovery!
-                "FAILED" -> "failed"
-                "REJECTED" -> "rejected"
+            val mappedState = when {
+                !RoomOutboxPolicy.isQueueable(m.entityType) -> "rejected"
+                m.status.uppercase() == "SYNCED" -> "sent"
+                m.status.uppercase() == "SYNCING" -> "queued" // Process-death recovery!
+                m.status.uppercase() == "CONFLICTED" -> "conflicted"
+                m.status.uppercase() == "FAILED" -> "failed"
+                m.status.uppercase() == "REJECTED" -> "rejected"
                 else -> "queued"
             }
             val inserted = dao.insertOutboxIfAbsent(

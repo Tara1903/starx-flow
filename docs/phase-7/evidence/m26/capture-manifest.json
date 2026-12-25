@@ -1,16 +1,16 @@
     {
       "renderer": "ImageComposeScene (CPU software raster for visual verification — NOT GPU fps)",
-      "backend": "Skia SKSL Live Backdrop Refraction",
+      "backend": "Skia SKSL Live Backdrop Refraction (cached shader)",
       "liveRefractionShader": true,
       "shots": [
-        {"file":"desktop-1440x900-dark.png","width":1440,"height":900,"theme":"DARK","destination":"DASHBOARD","cpuRasterMs":12230.74,"bytes":168952},
-{"file":"desktop-1440x900-light.png","width":1440,"height":900,"theme":"LIGHT","destination":"DASHBOARD","cpuRasterMs":8318.51,"bytes":143836},
-{"file":"desktop-1920x1080-dark.png","width":1920,"height":1080,"theme":"DARK","destination":"DASHBOARD","cpuRasterMs":15445.45,"bytes":247237},
-{"file":"tablet-840x900-dark.png","width":840,"height":900,"theme":"DARK","destination":"INBOX","cpuRasterMs":5308.90,"bytes":118506},
-{"file":"phone-390x844-dark.png","width":390,"height":844,"theme":"DARK","destination":"DASHBOARD","cpuRasterMs":2431.95,"bytes":68656},
-{"file":"phone-390x844-light.png","width":390,"height":844,"theme":"LIGHT","destination":"DASHBOARD","cpuRasterMs":2416.93,"bytes":60814},
-{"file":"design-lab-1440x900-dark.png","width":1440,"height":900,"theme":"DARK","destination":"DESIGN_LAB","cpuRasterMs":11187.59,"bytes":270382},
-{"file":"design-lab-1440x900-light.png","width":1440,"height":900,"theme":"LIGHT","destination":"DESIGN_LAB","cpuRasterMs":11132.37,"bytes":218790},
-{"file":"settings-devices-1440x900-dark.png","width":1440,"height":900,"theme":"DARK","destination":"SETTINGS","cpuRasterMs":8239.53,"bytes":167433}
+        {"file":"desktop-1440x900-dark.png","width":1440,"height":900,"theme":"DARK","destination":"DASHBOARD","cpuRasterMs":13539.14,"bytes":154426},
+{"file":"desktop-1440x900-light.png","width":1440,"height":900,"theme":"LIGHT","destination":"DASHBOARD","cpuRasterMs":7218.11,"bytes":149133},
+{"file":"desktop-1920x1080-dark.png","width":1920,"height":1080,"theme":"DARK","destination":"DASHBOARD","cpuRasterMs":12224.90,"bytes":227900},
+{"file":"tablet-840x900-dark.png","width":840,"height":900,"theme":"DARK","destination":"INBOX","cpuRasterMs":4037.08,"bytes":108145},
+{"file":"phone-390x844-dark.png","width":390,"height":844,"theme":"DARK","destination":"DASHBOARD","cpuRasterMs":1805.27,"bytes":63737},
+{"file":"phone-390x844-light.png","width":390,"height":844,"theme":"LIGHT","destination":"DASHBOARD","cpuRasterMs":1705.60,"bytes":61278},
+{"file":"design-lab-1440x900-dark.png","width":1440,"height":900,"theme":"DARK","destination":"DESIGN_LAB","cpuRasterMs":13015.93,"bytes":248823},
+{"file":"design-lab-1440x900-light.png","width":1440,"height":900,"theme":"LIGHT","destination":"DESIGN_LAB","cpuRasterMs":12054.71,"bytes":243751},
+{"file":"settings-devices-1440x900-dark.png","width":1440,"height":900,"theme":"DARK","destination":"SETTINGS","cpuRasterMs":6258.28,"bytes":152496}
       ]
     }

@@ -135,11 +135,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Atomic conditional update prevents SELECT-then-upsert TOCTOU race with concurrent revoke (M5)
+    // Scope update strictly to (user_id, organization_id, device_id) so switching orgs never moves/hides revocations (H5)
     const { data: updated, error: updateErr } = await supabaseAdmin
       .from('native_device_sessions')
       .update({
-        organization_id: orgId,
         platform: parsed.data.platform,
         device_label: label,
         app_version: parsed.data.appVersion || null,
@@ -148,6 +147,7 @@ export async function POST(req: NextRequest) {
         updated_at: nowIso,
       })
       .eq('user_id', auth.session.user.id)
+      .eq('organization_id', orgId)
       .eq('device_id', parsed.data.deviceId)
       .is('revoked_at', null)
       .select('id, device_id, platform, scope, organization_id, last_seen_at')
@@ -176,6 +176,18 @@ export async function POST(req: NextRequest) {
         .single();
 
       if (insertErr?.code === '23505') {
+        const { data: existingRow } = await supabaseAdmin
+          .from('native_device_sessions')
+          .select('organization_id, revoked_at')
+          .eq('user_id', auth.session.user.id)
+          .eq('device_id', parsed.data.deviceId)
+          .maybeSingle();
+        if (existingRow && existingRow.organization_id !== orgId && !existingRow.revoked_at) {
+          return NextResponse.json(
+            { error: 'This device ID is already registered to another workspace.', code: 'DEVICE_ORG_CONFLICT' },
+            { status: 409 }
+          );
+        }
         return NextResponse.json(
           { error: 'This device session has been remotely revoked.', code: 'DEVICE_REVOKED' },
           { status: 403 }

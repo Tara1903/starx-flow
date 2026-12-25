@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -106,10 +107,10 @@ fun StarXStatusBadge(
 ) {
     val colors = LocalStarXLiquidColors.current
     val (fg, bg) = when (tone) {
-        StarXStatusTone.SUCCESS -> colors.statusSuccess to colors.statusSuccess.copy(alpha = if (colors.isDark) 0.16f else 0.12f)
-        StarXStatusTone.WARNING -> colors.statusWarning to colors.statusWarning.copy(alpha = if (colors.isDark) 0.16f else 0.12f)
-        StarXStatusTone.ERROR -> colors.statusError to colors.statusError.copy(alpha = if (colors.isDark) 0.16f else 0.12f)
-        StarXStatusTone.INFO -> colors.statusInfo to colors.statusInfo.copy(alpha = if (colors.isDark) 0.16f else 0.12f)
+        StarXStatusTone.SUCCESS -> colors.statusSuccess to colors.statusSuccess.copy(alpha = if (colors.isDark) 0.18f else 0.08f)
+        StarXStatusTone.WARNING -> colors.statusWarning to colors.statusWarning.copy(alpha = if (colors.isDark) 0.18f else 0.08f)
+        StarXStatusTone.ERROR -> colors.statusError to colors.statusError.copy(alpha = if (colors.isDark) 0.18f else 0.08f)
+        StarXStatusTone.INFO -> colors.statusInfo to colors.statusInfo.copy(alpha = if (colors.isDark) 0.18f else 0.08f)
         StarXStatusTone.NEUTRAL -> colors.textSecondary to colors.elevatedSurface
     }
     Row(
@@ -228,7 +229,7 @@ fun StarXAccessibleBarChart(
                     val x = idx * slotWidth + (slotWidth - barW) / 2f
                     val y = size.height - 2f - h
                     drawRoundRect(
-                        color = if (idx == values.lastIndex) barColor else barColor.copy(alpha = 0.65f),
+                        color = if (idx == values.lastIndex) barColor else barColor.copy(alpha = 0.86f),
                         topLeft = Offset(x, y),
                         size = Size(barW, h),
                         cornerRadius = CornerRadius(6f, 6f)
@@ -240,7 +241,7 @@ fun StarXAccessibleBarChart(
                     Text(
                         text = lbl,
                         color = colors.textMuted,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         maxLines = 1,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f)
@@ -265,7 +266,7 @@ fun StarXSectionHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, color = colors.textPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             if (!subtitle.isNullOrBlank()) {
                 Text(subtitle, color = colors.textSecondary, fontSize = 12.sp)
             }
@@ -358,22 +359,25 @@ fun StarXErrorBanner(
 @Composable
 fun StarXOfflineBanner(
     cachedLabel: String = "Showing cached snapshot",
-    queuedMutations: Int = 0
+    queuedMutations: Int = 0,
+    isOffline: Boolean = true
 ) {
     val colors = LocalStarXLiquidColors.current
+    val tint = if (isOffline) colors.statusWarning else colors.statusInfo
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(StarXRadii.md))
-            .background(colors.statusWarning.copy(alpha = if (colors.isDark) 0.14f else 0.10f))
-            .border(1.dp, colors.statusWarning.copy(alpha = 0.38f), RoundedCornerShape(StarXRadii.md))
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .background(tint.copy(alpha = if (colors.isDark) 0.14f else 0.08f))
+            .border(1.dp, tint.copy(alpha = 0.36f), RoundedCornerShape(StarXRadii.md))
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Icon(Icons.Default.CloudOff, contentDescription = null, tint = colors.statusWarning, modifier = Modifier.size(16.dp))
+        Icon(if (isOffline) Icons.Default.CloudOff else Icons.Default.Sync, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+        val changeWord = if (queuedMutations == 1) "change" else "changes"
         Text(
-            text = if (queuedMutations > 0) "$cachedLabel • $queuedMutations queued safe update(s)" else cachedLabel,
+            text = if (queuedMutations > 0) "$cachedLabel • $queuedMutations $changeWord pending sync" else cachedLabel,
             color = colors.textPrimary,
             fontSize = 12.sp
         )

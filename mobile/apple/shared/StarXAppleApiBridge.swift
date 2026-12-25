@@ -68,6 +68,7 @@ public enum StarXKeychain {
         ]
         let updateStatus = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
         if updateStatus == errSecSuccess { return true }
+        guard updateStatus == errSecItemNotFound else { return false }
         var insert = query
         attributes.forEach { insert[$0.key] = $0.value }
         return SecItemAdd(insert as CFDictionary, nil) == errSecSuccess
@@ -119,7 +120,9 @@ public actor StarXPairingClient {
             "pairingScope": scope
         ]
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (data, _) = try await session.data(for: req)
+        let (data, response) = try await session.data(for: req)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200...299).contains(status) else { throw URLError(.badServerResponse) }
         return try JSONDecoder().decode(StarXPairingInitResponse.self, from: data)
     }
 
@@ -128,7 +131,9 @@ public actor StarXPairingClient {
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try JSONSerialization.data(withJSONObject: ["action": "exchange", "deviceCode": deviceCode])
-        let (data, _) = try await session.data(for: req)
+        let (data, response) = try await session.data(for: req)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200...299).contains(status) || status == 202 else { throw URLError(.badServerResponse) }
         return try JSONDecoder().decode(StarXPairingExchangeResponse.self, from: data)
     }
 

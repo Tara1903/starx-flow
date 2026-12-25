@@ -3,6 +3,7 @@ package com.starxflow.appui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,12 +22,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -186,7 +187,7 @@ fun BusinessOsDashboardScreen(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         StarXSectionHeader(
             title = "Business OS",
-            subtitle = "${snapshot.activeWorkspaceName} • Role: ${snapshot.userRole} • Plan: ${snapshot.planName.uppercase()}",
+            subtitle = "${snapshot.activeWorkspaceName} • ${snapshot.userRole.replaceFirstChar { it.uppercase() }} • ${snapshot.planName.replaceFirstChar { it.uppercase() }} Plan",
             trailing = {
                 StarXStatusBadge(
                     label = if (snapshot.isOffline) "Offline Cache" else "Live",
@@ -196,8 +197,9 @@ fun BusinessOsDashboardScreen(
         )
         if (snapshot.isOffline || snapshot.queuedOutboxCount > 0) {
             StarXOfflineBanner(
-                cachedLabel = if (snapshot.isOffline) "Offline mode — cached workspace active" else "Online with pending safe sync",
-                queuedMutations = snapshot.queuedOutboxCount
+                cachedLabel = if (snapshot.isOffline) "Offline — cached workspace active" else "Online",
+                queuedMutations = snapshot.queuedOutboxCount,
+                isOffline = snapshot.isOffline
             )
         }
         when (val st = snapshot.dashboard) {
@@ -210,7 +212,7 @@ fun BusinessOsDashboardScreen(
                 val cur = d.revenueCurrency ?: "Mixed"
                 if (isCompact) {
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        StarXKpiTile("Paid Revenue", "$cur ${formatDecimal(d.totalRevenue, 0)}", subtitle = "Verified", compact = true, modifier = Modifier.weight(1f).fillMaxHeight())
+                        StarXKpiTile("Paid Revenue", "$cur ${formatDecimal(d.totalRevenue, 0)}", deltaLabel = "Verified", deltaPositive = true, compact = true, modifier = Modifier.weight(1f).fillMaxHeight())
                         StarXKpiTile("Active Leads", d.activeLeadsCount.toString(), subtitle = "CRM pipeline", compact = true, modifier = Modifier.weight(1f).fillMaxHeight())
                     }
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -219,7 +221,7 @@ fun BusinessOsDashboardScreen(
                     }
                 } else {
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        StarXKpiTile("Paid Revenue", "$cur ${formatDecimal(d.totalRevenue, 0)}", subtitle = "SQL-aggregated", deltaLabel = "Verified", deltaPositive = true, modifier = Modifier.weight(1f).fillMaxHeight())
+                        StarXKpiTile("Paid Revenue", "$cur ${formatDecimal(d.totalRevenue, 0)}", subtitle = "Verified total", deltaLabel = "Verified", deltaPositive = true, modifier = Modifier.weight(1f).fillMaxHeight())
                         StarXKpiTile("Active Leads", d.activeLeadsCount.toString(), subtitle = "CRM pipeline", modifier = Modifier.weight(1f).fillMaxHeight())
                         StarXKpiTile("Upcoming Bookings", d.upcomingBookingsCount.toString(), subtitle = "Next 7 days", modifier = Modifier.weight(1f).fillMaxHeight())
                         StarXKpiTile("AI Fleet Active", d.activeAgentsCount.toString(), subtitle = "${formatDecimal(d.conversionRate, 1)}% conv.", deltaLabel = "Online", deltaPositive = true, modifier = Modifier.weight(1f).fillMaxHeight())
@@ -253,7 +255,12 @@ fun BusinessOsDashboardScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 d.channelDistribution.forEachIndexed { idx, ch ->
                                     val barFrac = (ch.count.toFloat() / maxChCount.toFloat()).coerceIn(0.06f, 1f)
-                                    val barColor = if (idx == 0) colors.accent else if (idx == 1) colors.statusInfo else colors.accent.copy(alpha = 0.62f)
+                                    val barColor = when (idx) {
+                                        0 -> colors.accent
+                                        1 -> colors.accent.copy(alpha = 0.84f)
+                                        2 -> colors.accent.copy(alpha = 0.68f)
+                                        else -> colors.accent.copy(alpha = 0.54f)
+                                    }
                                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                             Text(ch.channel, color = colors.textSecondary, fontSize = 12.sp)
@@ -306,7 +313,7 @@ fun BusinessOsDashboardScreen(
 }
 
 @Composable
-fun UnifiedInboxScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions, isDualPane: Boolean) {
+fun UnifiedInboxScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions, isDualPane: Boolean, isTouchTarget: Boolean = false) {
     val colors = LocalStarXLiquidColors.current
     var channelFilter by remember { mutableStateOf("All") }
     var selectedId by remember { mutableStateOf<String?>(null) }
@@ -314,9 +321,14 @@ fun UnifiedInboxScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActi
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         StarXSectionHeader("Unified Inbox", "WhatsApp, Instagram, Web Chat & Email with AI/Human handoff")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("All", "WhatsApp", "Instagram", "Web", "Email").forEach { ch ->
-                StarXChip(ch, channelFilter == ch, { channelFilter = ch })
+                StarXChip(
+                    label = ch,
+                    selected = channelFilter == ch,
+                    onClick = { channelFilter = ch },
+                    minHeight = if (isTouchTarget) StarXSpacing.minTouchTarget else StarXSpacing.minDesktopTarget
+                )
             }
         }
         when (val st = snapshot.conversations) {
@@ -366,7 +378,7 @@ fun UnifiedInboxScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActi
                                         .border(1.dp, colors.hairline, RoundedCornerShape(StarXRadii.md)).padding(12.dp)
                                 ) {
                                     Column {
-                                        Text("${msg.role.uppercase()} • ${msg.createdAt}", color = colors.textMuted, fontSize = 10.sp)
+                                        Text("${msg.role.uppercase()} • ${msg.createdAt}", color = colors.textMuted, fontSize = 11.sp)
                                         Text(msg.content, color = colors.textPrimary, fontSize = 13.sp)
                                     }
                                 }
@@ -388,7 +400,7 @@ fun UnifiedInboxScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActi
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent)
                                 ) {
-                                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Save draft", modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.Save, contentDescription = "Save reply draft", modifier = Modifier.size(16.dp))
                                 }
                             }
                         }

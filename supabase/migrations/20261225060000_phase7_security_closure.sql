@@ -224,12 +224,12 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'reason', 'too_many_attempts', 'attemptsRemaining', 0);
   END IF;
 
-  -- Constant-time byte comparison of SHA-256/HMAC-SHA256 hex digests
-  IF char_length(v_row.otp_hash) <> char_length(p_otp_hash) THEN
+  -- Constant-time byte comparison of SHA-256/HMAC-SHA256 hex digests (octet_length safe!)
+  v_a := convert_to(lower(v_row.otp_hash), 'UTF8');
+  v_b := convert_to(lower(p_otp_hash), 'UTF8');
+  IF octet_length(v_a) <> octet_length(v_b) OR octet_length(v_a) <> 64 THEN
     v_diff := 1;
   ELSE
-    v_a := convert_to(lower(v_row.otp_hash), 'UTF8');
-    v_b := convert_to(lower(p_otp_hash), 'UTF8');
     FOR v_i IN 0..(octet_length(v_a) - 1) LOOP
       v_diff := v_diff | (get_byte(v_a, v_i) # get_byte(v_b, v_i));
     END LOOP;
@@ -298,27 +298,29 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'reason', 'incomplete_pairing');
   END IF;
 
-  -- Check if the paired device session has been remotely revoked
-  SELECT d.revoked_at INTO v_device_revoked
-  FROM public.native_device_sessions d
-  WHERE d.user_id = v_row.approved_by
-    AND d.device_id = v_row.device_id;
-
-  IF v_device_revoked IS NOT NULL THEN
+  -- Check if the paired device session in this exact workspace has been remotely revoked (H5)
+  IF EXISTS (
+    SELECT 1 FROM public.native_device_sessions d
+    WHERE d.user_id = v_row.approved_by
+      AND d.organization_id = v_row.organization_id
+      AND d.device_id = v_row.device_id
+      AND d.revoked_at IS NOT NULL
+  ) THEN
     RETURN jsonb_build_object('ok', false, 'reason', 'device_revoked');
   END IF;
 
-  -- Also fail closed if approver is no longer a member of the organization
+  -- Fail closed if approver is no longer an active owner/admin of the organization (M7)
   IF NOT EXISTS (
     SELECT 1 FROM public.organization_members m
     WHERE m.organization_id = v_row.organization_id
       AND m.user_id = v_row.approved_by
+      AND m.role IN ('owner', 'admin')
   ) THEN
     RETURN jsonb_build_object('ok', false, 'reason', 'membership_revoked');
   END IF;
 
-  -- Paired TV/Watch tokens carry a 30-day rolling lifetime from exchange (revoked anytime)
-  IF v_row.exchanged_at IS NOT NULL AND v_row.exchanged_at <= v_now - INTERVAL '30 days' THEN
+  -- Paired TV/Watch tokens carry a fixed 30-day TTL from exchange (fail-closed if exchanged_at NULL)
+  IF v_row.exchanged_at IS NULL OR v_row.exchanged_at <= v_now - INTERVAL '30 days' THEN
     RETURN jsonb_build_object('ok', false, 'reason', 'expired');
   END IF;
 

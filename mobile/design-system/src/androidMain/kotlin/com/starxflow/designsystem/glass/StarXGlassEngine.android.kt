@@ -30,9 +30,9 @@ import com.starxflow.designsystem.tokens.StarXLiquidVariant
 
 actual fun currentOpticalBackendInfo(): OpticalBackendInfo = when {
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> OpticalBackendInfo(
-        backendName = "Android AGSL RuntimeShader (separated backdrop)",
-        supportsLiveRefraction = true,
-        supportsBackdropBlur = true,
+        backendName = "Android AGSL Optical Shader Overlay (API 33+)",
+        supportsLiveRefraction = false,
+        supportsBackdropBlur = false,
         minApiNote = "API ${Build.VERSION.SDK_INT} (>= 33)"
     )
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> OpticalBackendInfo(
@@ -69,7 +69,7 @@ actual fun StarXGlassSurface(
     val colors = LocalStarXLiquidColors.current
     val env = LocalStarXLiquidEnvironment.current
 
-    if (env.reducedTransparency || variant == StarXLiquidVariant.SOLID || !env.qualityTier.supportsBlur) {
+    if (env.reducedTransparency || env.highContrast || variant == StarXLiquidVariant.SOLID || !env.qualityTier.supportsBlur) {
         StarXFallbackGlassSurface(modifier, variant, shape, borderWidth, lightAngle, content)
         return
     }

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -119,7 +120,7 @@ fun StarXAndroidLiquidApp(
 
     if (!prefsLoaded) return
 
-    var isSignedIn by remember { mutableStateOf(sessions.isLoggedIn.value) }
+    val isSignedIn by sessions.isLoggedIn.collectAsState()
     var authStatus by remember { mutableStateOf<String?>(null) }
     var authError by remember { mutableStateOf<String?>(null) }
     var authBusy by remember { mutableStateOf(false) }
@@ -255,9 +256,9 @@ fun StarXAndroidLiquidApp(
             }
             override fun onSignOut() {
                 scope.launch {
-                    sessions.signOut()
+                    sessions.signOutSerialized()
                     withContext(Dispatchers.IO) { dao.clearAllOnLogout() }
-                    isSignedIn = false
+                    snapshot = StarXWorkspaceSnapshot()
                 }
             }
         }

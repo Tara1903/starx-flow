@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.starxflow.designsystem.theme.LocalStarXLiquidColors
 
@@ -28,14 +29,27 @@ actual fun StarXBackdropContainer(
             buildDesktopSpatialBackdrop(size.width, size.height, colors.isDark, busyPattern)
         } else null
     }
+    androidx.compose.runtime.DisposableEffect(backdropImages) {
+        val owned = backdropImages
+        onDispose {
+            owned?.sharpShader?.close()
+            owned?.softShader?.close()
+            owned?.sharp?.close()
+            owned?.soft?.close()
+        }
+    }
     val composeBg = remember(backdropImages) {
         backdropImages?.sharp?.toComposeImageBitmap()
     }
 
     Box(modifier = modifier.onSizeChanged { size = it }) {
-        if (composeBg != null) {
+        if (composeBg != null && backdropImages != null) {
             Canvas(modifier = Modifier.matchParentSize()) {
-                drawImage(composeBg)
+                drawImage(
+                    image = composeBg,
+                    dstOffset = IntOffset.Zero,
+                    dstSize = IntSize(size.width, size.height)
+                )
             }
         }
         CompositionLocalProvider(LocalDesktopBackdropImages provides backdropImages) {

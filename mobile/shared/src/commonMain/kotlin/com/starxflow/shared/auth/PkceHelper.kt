@@ -2,11 +2,11 @@ package com.starxflow.shared.auth
 
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
-import kotlin.random.Random
 
 /**
  * Pure Kotlin Multiplatform PKCE S256 & OAuth state helper (M05 — system browser only, zero embedded WebView).
- * Verifies exact SHA-256 -> base64url (no padding) code challenge derivation.
+ * Uses OS-backed CSPRNG (`SecureRandom` on JVM/Android, `SecRandomCopyBytes` on iOS/Apple) with
+ * rejection sampling for zero modulo bias (H2)!
  */
 @OptIn(ExperimentalEncodingApi::class)
 object PkceHelper {
@@ -14,15 +14,24 @@ object PkceHelper {
 
     fun generateCodeVerifier(length: Int = 64): String {
         val safeLen = length.coerceIn(43, 128)
-        return buildString(safeLen) {
-            repeat(safeLen) {
-                append(urlAlphabet[Random.nextInt(urlAlphabet.length)])
+        val out = CharArray(safeLen)
+        var filled = 0
+        // 66-char alphabet: reject bytes >= 198 (66 * 3) to eliminate modulo bias
+        val limit = (256 / urlAlphabet.length) * urlAlphabet.length
+        while (filled < safeLen) {
+            val chunk = platformSecureRandomBytes(safeLen - filled + 16)
+            for (b in chunk) {
+                val u = b.toInt() and 0xFF
+                if (u < limit && filled < safeLen) {
+                    out[filled++] = urlAlphabet[u % urlAlphabet.length]
+                }
             }
         }
+        return out.concatToString()
     }
 
     fun generateState(): String =
-        Base64.UrlSafe.encode(Random.nextBytes(24)).trimEnd('=')
+        Base64.UrlSafe.encode(platformSecureRandomBytes(32)).trimEnd('=')
 
     fun sha256CodeChallenge(verifier: String): String {
         val digest = platformSha256(verifier.encodeToByteArray())
@@ -61,3 +70,4 @@ object PkceHelper {
 }
 
 internal expect fun platformSha256(input: ByteArray): ByteArray
+internal expect fun platformSecureRandomBytes(size: Int): ByteArray

@@ -163,16 +163,24 @@ export async function authenticateStaffRequest(
       ? 'owner'
       : membership?.role === 'admin' ? 'admin' : 'agent';
 
-    // 4. Optional native device revocation gate (M5 — fail-closed when device is revoked)
+    // 4. Native device revocation gate (H5 — fail-closed on BOTH revoked device AND DB lookup errors)
     const claimedDeviceId = req.headers.get('x-device-id')?.trim();
     if (claimedDeviceId && claimedDeviceId.length >= 8 && claimedDeviceId.length <= 128) {
       const { data: deviceSession, error: devErr } = await supabaseAdmin
         .from('native_device_sessions')
         .select('revoked_at')
         .eq('user_id', user.id)
+        .eq('organization_id', targetOrg)
         .eq('device_id', claimedDeviceId)
         .maybeSingle();
-      if (!devErr && deviceSession?.revoked_at) {
+      if (devErr) {
+        return {
+          authenticated: false,
+          status: 403,
+          error: 'Forbidden: Could not verify device session status.',
+        };
+      }
+      if (deviceSession?.revoked_at) {
         return {
           authenticated: false,
           status: 403,

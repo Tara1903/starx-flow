@@ -2,12 +2,17 @@ package com.starxflow.designsystem.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.starxflow.designsystem.tokens.StarXDarkColors
 import com.starxflow.designsystem.tokens.StarXLightColors
 import com.starxflow.designsystem.tokens.StarXQualityTier
@@ -30,9 +35,17 @@ data class StarXLiquidEnvironment(
 val LocalStarXLiquidColors = staticCompositionLocalOf<StarXSemanticColors> { StarXDarkColors }
 val LocalStarXLiquidEnvironment = staticCompositionLocalOf { StarXLiquidEnvironment() }
 
+private val StarXTypography = Typography(
+    headlineSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp),
+    titleMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+    bodyMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 13.sp, fontWeight = FontWeight.Normal),
+    labelMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 12.sp, fontWeight = FontWeight.Medium),
+    labelSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+)
+
 /**
- * Wraps both StarX Liquid semantic locals AND Material3 colorScheme so zero default
- * Material violet/purple ever leaks into Switches, Sliders, OutlinedButtons, or TextFields.
+ * Overrides ALL Material 3 surface container slots (including `surfaceContainerHighest`,
+ * which powers unchecked Switch tracks!) so ZERO Material lavender/purple ever leaks anywhere.
  */
 @Composable
 fun StarXLiquidTheme(
@@ -50,7 +63,7 @@ fun StarXLiquidTheme(
         darkColorScheme(
             primary = colors.accent,
             onPrimary = colors.onAccent,
-            primaryContainer = colors.accent.copy(alpha = 0.20f),
+            primaryContainer = colors.accent.copy(alpha = 0.22f),
             onPrimaryContainer = colors.accentOnSurface,
             secondary = colors.accentOnSurface,
             onSecondary = colors.onAccent,
@@ -62,6 +75,11 @@ fun StarXLiquidTheme(
             onSurface = colors.textPrimary,
             surfaceVariant = colors.elevatedSurface,
             onSurfaceVariant = colors.textSecondary,
+            surfaceContainerLowest = colors.canvas,
+            surfaceContainerLow = colors.contentSurface,
+            surfaceContainer = colors.elevatedSurface,
+            surfaceContainerHigh = colors.elevatedSurface,
+            surfaceContainerHighest = colors.hairline,
             outline = colors.hairline,
             outlineVariant = colors.hairline,
             error = colors.statusError
@@ -82,13 +100,18 @@ fun StarXLiquidTheme(
             onSurface = colors.textPrimary,
             surfaceVariant = colors.elevatedSurface,
             onSurfaceVariant = colors.textSecondary,
+            surfaceContainerLowest = colors.contentSurface,
+            surfaceContainerLow = colors.canvas,
+            surfaceContainer = colors.elevatedSurface,
+            surfaceContainerHigh = colors.elevatedSurface,
+            surfaceContainerHighest = colors.hairline,
             outline = colors.hairline,
             outlineVariant = colors.hairline,
             error = colors.statusError
         )
     }
 
-    MaterialTheme(colorScheme = m3Scheme) {
+    MaterialTheme(colorScheme = m3Scheme, typography = StarXTypography) {
         CompositionLocalProvider(
             LocalStarXLiquidColors provides colors,
             LocalStarXLiquidEnvironment provides environment,

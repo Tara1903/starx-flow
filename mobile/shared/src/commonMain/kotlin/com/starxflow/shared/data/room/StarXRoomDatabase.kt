@@ -321,11 +321,14 @@ interface StarXRoomDao {
     @Query("SELECT * FROM room_outbox_mutations WHERE userId = :userId AND organizationId = :organizationId ORDER BY createdAtEpochMs ASC")
     suspend fun listOutbox(userId: String, organizationId: String): List<RoomOutboxMutationEntity>
 
-    @Query("SELECT * FROM room_outbox_mutations WHERE userId = :userId AND organizationId = :organizationId AND state IN ('queued','failed','sending') AND nextRetryAtEpochMs <= :nowEpochMs AND attempts < 5 ORDER BY createdAtEpochMs ASC")
+    @Query("SELECT * FROM room_outbox_mutations WHERE userId = :userId AND organizationId = :organizationId AND state IN ('queued','failed') AND nextRetryAtEpochMs <= :nowEpochMs AND attempts < 5 ORDER BY createdAtEpochMs ASC")
     suspend fun listDueOutbox(userId: String, organizationId: String, nowEpochMs: Long): List<RoomOutboxMutationEntity>
 
-    @Query("UPDATE room_outbox_mutations SET state = 'queued', updatedAtEpochMs = :nowEpochMs WHERE userId = :userId AND organizationId = :organizationId AND state = 'sending'")
-    suspend fun recoverStuckSendingMutations(userId: String, organizationId: String, nowEpochMs: Long): Int
+    @Query("DELETE FROM room_outbox_mutations WHERE userId = :userId AND organizationId = :organizationId AND state IN ('sent','rejected') AND updatedAtEpochMs < :cutoffEpochMs")
+    suspend fun pruneCompletedOutbox(userId: String, organizationId: String, cutoffEpochMs: Long): Int
+
+    @Query("UPDATE room_outbox_mutations SET state = 'queued', updatedAtEpochMs = :nowEpochMs WHERE userId = :userId AND organizationId = :organizationId AND state = 'sending' AND updatedAtEpochMs < :staleBeforeEpochMs")
+    suspend fun recoverStuckSendingMutations(userId: String, organizationId: String, nowEpochMs: Long, staleBeforeEpochMs: Long = nowEpochMs - 120_000L): Int
 
     @Query("UPDATE room_outbox_mutations SET state = :state, attempts = :attempts, nextRetryAtEpochMs = :nextRetryAtEpochMs, lastError = :lastError, updatedAtEpochMs = :updatedAtEpochMs WHERE userId = :userId AND organizationId = :organizationId AND id = :id")
     suspend fun updateOutboxState(

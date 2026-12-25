@@ -63,7 +63,11 @@ actual class SecureStorage(
                     "icacls.exe", path.toAbsolutePath().toString(),
                     "/inheritance:r", "/grant:r", perm
                 ).redirectErrorStream(true).start()
-                proc.waitFor(5, TimeUnit.SECONDS)
+                proc.inputStream.bufferedReader(Charsets.UTF_8).readText()
+                val ok = proc.waitFor(5, TimeUnit.SECONDS) && proc.exitValue() == 0
+                if (!ok) {
+                    System.err.println("[StarX Vault] Warning: icacls ACL tightening exited non-zero for ${path.fileName}")
+                }
             }
         } else {
             val mode = if (isDirectory) "rwx------" else "rw-------"
@@ -76,9 +80,25 @@ actual class SecureStorage(
     private fun ensureDir() {
         if (!Files.exists(vaultDir)) {
             Files.createDirectories(vaultDir)
-            restrictOwnerOnly(vaultDir, isDirectory = true)
         }
+        restrictOwnerOnly(vaultDir, isDirectory = true)
     }
+
+    private fun runExitOk(command: List<String>, inputText: String? = null): Boolean = runCatching {
+        val proc = ProcessBuilder(command).redirectErrorStream(true).start()
+        if (inputText != null) {
+            proc.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(inputText) }
+        } else {
+            proc.outputStream.close()
+        }
+        proc.inputStream.bufferedReader(Charsets.UTF_8).readText()
+        val finished = proc.waitFor(10, TimeUnit.SECONDS)
+        if (!finished) {
+            proc.destroyForcibly()
+            return false
+        }
+        proc.exitValue() == 0
+    }.getOrDefault(false)
 
     private fun runStdinStdout(command: List<String>, inputText: String? = null): String? = runCatching {
         val proc = ProcessBuilder(command).redirectErrorStream(false).start()
@@ -173,10 +193,11 @@ actual class SecureStorage(
             error("Windows DPAPI protection unavailable — refusing to persist plaintext vault key.")
         }
         if (isMac) {
-            val ok = runStdinStdout(
-                listOf("/usr/bin/security", "add-generic-password", "-U", "-s", "com.starxflow.desktop.vault", "-a", vaultDir.toAbsolutePath().toString(), "-w", rawB64)
-            )
-            if (ok != null) {
+            // Pass secret via `/usr/bin/security -i` stdin ONLY (never CLI args `-w` visible in `ps`) — H1!
+            val acct = vaultDir.toAbsolutePath().toString().replace("\\", "\\\\").replace("\"", "\\\"")
+            val script = "add-generic-password -U -s \"com.starxflow.desktop.vault\" -a \"$acct\" -w \"$rawB64\"\n"
+            val ok = runExitOk(listOf("/usr/bin/security", "-i"), script)
+            if (ok) {
                 runCatching { Files.deleteIfExists(legacyKeyFile) }
                 protectionTier = DesktopVaultProtectionTier.MACOS_KEYCHAIN
                 return
@@ -284,16 +305,30 @@ actual class SecureStorage(
     actual fun putString(key: String, value: String) {
         synchronized(lock) {
             loadIfNeeded()
+            if (loadFailed) error("Vault is corrupted/locked — refusing to overwrite existing encrypted store.")
+            val prev = cache[key]
             cache[key] = value
-            persist()
+            try {
+                persist()
+            } catch (t: Throwable) {
+                if (prev == null) cache.remove(key) else cache[key] = prev
+                throw t
+            }
         }
     }
 
     actual fun remove(key: String) {
         synchronized(lock) {
             loadIfNeeded()
-            cache.remove(key)
-            persist()
+            if (loadFailed) error("Vault is corrupted/locked — refusing to overwrite existing encrypted store.")
+            val had = cache.containsKey(key)
+            val prev = cache.remove(key)
+            try {
+                persist()
+            } catch (t: Throwable) {
+                if (had && prev != null) cache[key] = prev
+                throw t
+            }
         }
     }
 

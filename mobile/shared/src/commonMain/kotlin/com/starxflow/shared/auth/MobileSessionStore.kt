@@ -97,7 +97,10 @@ class MobileSessionStore internal constructor(
         loggedIn.value = true
     }
 
+    private var sessionEpoch = 0L
+
     internal fun clear() {
+        sessionEpoch++
         unpublish()
         try {
             persistence.clear()
@@ -105,6 +108,8 @@ class MobileSessionStore internal constructor(
             clearOfflineCache()
         }
     }
+
+    suspend fun signOutSerialized() = lock.withLock { clear() }
 
     fun signOut() = clear()
 

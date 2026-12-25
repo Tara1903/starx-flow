@@ -68,17 +68,21 @@ export function _getMemoryOtpForTesting(email: string): string | undefined {
 /**
  * Computes a secure HMAC-SHA256 hash of the normalized 8-character OTP and email.
  */
-function hashOtp(code: string, email: string): string {
+function resolveOtpHmacSecret(): string {
   const secret =
+    process.env.OTP_HMAC_SECRET ||
     process.env.ENCRYPTION_KEY ||
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.RESEND_API_KEY ||
     (process.env.NODE_ENV !== 'production' ? 'starx-otp-dev-salt-key' : '');
 
   if (!secret) {
     throw new Error('CRITICAL SECURITY CONFIGURATION ERROR: OTP HMAC secret is not configured in production.');
   }
+  return secret;
+}
 
+function hashOtp(code: string, email: string): string {
+  const secret = resolveOtpHmacSecret();
   const normalized = code.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
   const normalizedEmail = email.trim().toLowerCase();
   return crypto.createHmac('sha256', secret).update(`${normalized}:${normalizedEmail}`).digest('hex');
@@ -94,15 +98,8 @@ function timingSafeHexEqual(a: string, b: string): boolean {
 }
 
 function hashRateLimitKey(scope: 'email' | 'ip', value: string): string {
-  const secret =
-    process.env.ENCRYPTION_KEY ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.RESEND_API_KEY ||
-    (process.env.NODE_ENV !== 'production' ? 'starx-otp-dev-salt-key' : '');
+  const secret = resolveOtpHmacSecret();
   const normalized = value.trim().toLowerCase();
-  if (!secret) {
-    return crypto.createHash('sha256').update(`${scope}:${normalized}`).digest('hex');
-  }
   return crypto.createHmac('sha256', secret).update(`${scope}:${normalized}`).digest('hex');
 }
 
@@ -264,10 +261,23 @@ export async function sendEightCharOtp(params: {
       });
       if (insertErr) {
         console.warn('[StarX OTP] DB insert error:', insertErr.code || insertErr.message);
+        if (process.env.NODE_ENV === 'production') {
+          memoryOtpStore.delete(email);
+          return {
+            success: false,
+            error: 'Verification service temporarily unavailable. Please try again shortly.',
+          };
+        }
       }
     } catch (err: any) {
-      // Non-blocking in dev environments where migration might not have executed yet
-      console.warn('[StarX OTP] DB persistence notice (fallback in memory):', err?.message);
+      console.warn('[StarX OTP] DB persistence notice:', err?.message);
+      if (process.env.NODE_ENV === 'production') {
+        memoryOtpStore.delete(email);
+        return {
+          success: false,
+          error: 'Verification service temporarily unavailable. Please try again shortly.',
+        };
+      }
     }
   }
 
@@ -463,12 +473,18 @@ export async function verifyEightCharOtp(params: {
         }
       }
     } catch (dbErr: any) {
-      console.warn('[StarX OTP] DB verify notice, falling back to memory store:', dbErr?.message);
+      console.warn('[StarX OTP] DB verify error:', dbErr?.message);
+      if (process.env.NODE_ENV === 'production') {
+        return {
+          success: false,
+          error: 'Verification service temporarily unavailable. Please try again shortly.',
+        };
+      }
     }
   }
 
-  // Check memory store only if DB wasn't authoritative for this check
-  if (!matched && (!dbCheckedSuccessfully || isDevTestValid)) {
+  // Check memory store strictly outside production (or when Supabase Admin is unconfigured in local dev)
+  if (!matched && process.env.NODE_ENV !== 'production' && (!dbCheckedSuccessfully || isDevTestValid)) {
     if (!matched) {
       const memoryRecord = memoryOtpStore.get(email);
       if (!memoryRecord || memoryRecord.consumed) {
@@ -535,13 +551,16 @@ export async function verifyEightCharOtp(params: {
         },
       });
 
-      if (!linkErr && linkData) {
-        tokenHash = linkData.properties?.hashed_token;
-        emailOtp = linkData.properties?.email_otp;
-        if (linkData.user) {
-          userId = linkData.user.id;
-        }
+      if (linkErr || !linkData?.user || !linkData.properties?.hashed_token) {
+        console.warn('[StarX OTP] generateLink failed:', linkErr?.message || 'missing hashed_token');
+        return {
+          success: false,
+          error: 'Could not finalize account sign-in. Please request a fresh verification code.',
+        };
       }
+      tokenHash = linkData.properties.hashed_token;
+      emailOtp = linkData.properties.email_otp;
+      userId = linkData.user.id;
 
       // 2. Fetch or initialize profile
       const { data: existingProfile } = await supabaseAdmin
@@ -575,7 +594,11 @@ export async function verifyEightCharOtp(params: {
         profileData = createdProfile || newProfile;
       }
     } catch (authErr: any) {
-      console.warn('[StarX OTP] Supabase user provisioning notice:', authErr?.message);
+      console.warn('[StarX OTP] Supabase user provisioning error:', authErr?.message);
+      return {
+        success: false,
+        error: 'Could not finalize account sign-in. Please try again shortly.',
+      };
     }
   }
 

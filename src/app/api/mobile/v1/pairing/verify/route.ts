@@ -39,10 +39,13 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const { data: metrics } = await supabaseAdmin.rpc('get_workspace_analytics_summary', {
+    const { data: metrics, error: metricsErr } = await supabaseAdmin.rpc('get_workspace_analytics_summary', {
       p_org_id: data.organizationId,
       p_user_id: null,
     });
+    if (metricsErr) {
+      return NextResponse.json({ error: 'Workspace telemetry temporarily unavailable.' }, { status: 503 });
+    }
 
     // Privacy-safe aggregate-only payload (zero customer PII on 10-ft TVs!)
     return NextResponse.json({

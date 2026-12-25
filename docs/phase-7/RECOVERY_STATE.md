@@ -1,19 +1,15 @@
-# Phase 7 Recovery State
+# StarX Flow Phase 7 — Recovery State
 
-- **Active Worktree:** `C:/Web Apps/starx-flow-phase7`
+- **Worktree:** `C:\Web Apps\starx-flow-phase7`
 - **Branch:** `feat/phase-7-native-kmp`
 - **Base Commit:** `9f1aadc592efb6b0af9498e040a8841b8be266b6`
-- **Committed Checkpoints:**
-  - `466107b` — M00 planning & discovery
-  - `5033994` — Approved `D-701`–`D-708` baseline + `LEGACY_MOBILE_AUDIT.md` + `UPSTREAM_DEPENDENCY_MANIFEST.md`
-  - `3d865b5` — M01 additive contracts (`20261225050000_phase7_native_contracts.sql`, SHA-256 `EA209AB02654DC8E1D40E31C9BA101B9ECEEB364D9A26722B5171B22A1125594`, local-only)
-  - `eb94e6c` — M02 multi-target KMP + M03 Desktop SKSL SDF gate + M05–M08 core libs + M24 Apple source-ready + isolated CI
-  - Next commit: Review fixes (`H1/H2/M1/M2/M4/M5/M6/M7/M8/L1–L6`), `StarXFlow.exe` bundle checksum, and `M30_ACCEPTANCE_SCORECARD.md` (provisional `7.4/10` verified cohort, Apple `5.0/10` source-ready).
-- **Other Worktrees (Untouched):** `starx-flow` (`5e86bec`), `starx-flow-phase52` (`1103c2f`), `starx-flow-phase52-phase6` (`4562128`), `starx-flow-phase53` (`9f1aadc`), `starx-flow-redesign` (`1429071`).
-- **Node junction:** `C:\Web Apps\starx-flow-phase7\node_modules` → `C:\Web Apps\starx-flow-phase53\node_modules` (gitignored, saves disk).
-- **Host Limits:** `JAVA_HOME = C:\Program Files\Microsoft\jdk-17.0.20.8-hotspot`, `ANDROID_HOME = C:\Users\taras\AppData\Local\Android\Sdk`, `FreeGB = 2.23 / 15.69 GB` (too tight to boot `Pixel_10_Pro_XL` AVD alongside heavy desktop apps; close browsers/apps before booting emulator or use physical Samsung S22 / TCL Android TV!).
-- **Exact Next Steps on Resume:**
-  1. Complete **Room KMP** composite `(userId, organizationId)` migration (`D-703`) + **DataStore** wiring + **DPAPI / Secret Service** Desktop vault + **PKCE S256** system-browser OAuth.
-  2. Adopt **StarX Liquid** 5-width-class shell (`:design-system`) across `:composeApp` and wire missing verticals (`Autopilot`, `Knowledge`, `Connect`, `Creem Billing`, `Command`).
-  3. Capture live GPU Desktop timings + `Pixel_10_Pro_XL` AVD AGSL screenshot (once RAM >= 4 GB) and/or Samsung S22 + TCL TV hardware runs.
-  4. Build `jpackage` Windows `.msi`/`.exe` + Linux WSL2 `.deb` packages, run M25–M29 independent `code-reviewer`/`security-auditor` pass, then compile final M30 scorecard and stop for owner release approval.
+- **Key Checkpoints:** `466107b` (M00) → `5033994` (D-701–D-708) → `3d865b5` (M01) → `eb94e6c` (M02–M08/M24) → `b354767` (review 1) → `f9ee89a` (security closure + DPAPI + PKCE) → `12802fd` (Room KMP 2.7.2 + DataStore) → `f230804` (StarX Liquid + `:app-ui` + Wear/TV + Apple + pinned CI) → **HEAD M30 closure commit (pending immediately after this file)**
+- **Local-only Migrations (NOT applied to prod):**
+  - `20261225050000_phase7_native_contracts.sql` (`EA209AB02654DC8E1D40E31C9BA101B9ECEEB364D9A26722B5171B22A1125594`)
+  - `20261225060000_phase7_security_closure.sql` (`0E9232681E4E57301E8EB5EA1D33517F16C28E197892BA5102833427EDBE3007`)
+- **Next Recommended Action (Owner / Follow-up):**
+  1. Re-run PG 17.12 replay on updated `20261225060000_phase7_security_closure.sql` (`LOCALAPPDATA=C:\Users\taras\AppData\Local\Temp\starx522-51d4ba1c0e4a4bf89fd95140b6608cdb`).
+  2. Close remaining minor code-review polish items (`M5` token refresh sharing in `StarXVerticalsApiClient`, `M6` durable pairing rate-limit RPC, `M9` single cancellable pairing job on Watch/TV, Android real backdrop `GraphicsLayer` capture, full PKCE loopback exchange).
+  3. Run fresh `code-reviewer` + `gsd-ui-auditor` re-pass against v3 screenshots (`docs/phase-7/evidence/m26/`).
+  4. When host RAM permits (`>= 4 GB` free) or physical Android/Wear/TV/Chromebook devices connect, capture live device runtime & `gfxinfo` framestats; run WSL2 `StarX-SXIE-Verify` Linux `.deb` package build.
+  5. Keep Apple targets `source-ready only` until macOS/Xcode access is available.

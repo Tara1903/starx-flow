@@ -43,9 +43,9 @@ class RoomKmpPersistenceTest {
             assertEquals(42L, dao.getSyncCursor("u1", "org-a"))
             assertNull(dao.getSyncCursor("u1", "org-b"))
 
-            // Outbox allowlist policy strictly rejects billing, GDPR, high-risk approvals
+            // Outbox allowlist policy strictly matches server `/sync` contract (`task`, `lead`, `insight`, `conflict`)
             assertTrue(RoomOutboxPolicy.isQueueable("task"))
-            assertTrue(RoomOutboxPolicy.isQueueable("inbox_draft"))
+            assertFalse(RoomOutboxPolicy.isQueueable("inbox_draft"))
             assertFalse(RoomOutboxPolicy.isQueueable("billing"))
             assertFalse(RoomOutboxPolicy.isQueueable("creem"))
             assertFalse(RoomOutboxPolicy.isQueueable("gdpr_delete"))
@@ -61,7 +61,7 @@ class RoomKmpPersistenceTest {
             )
             assertTrue(dao.insertOutboxIfAbsent(mut) > 0L)
             assertEquals(-1L, dao.insertOutboxIfAbsent(mut)) // duplicate idempotencyKey ignored!
-            assertEquals(1, dao.recoverStuckSendingMutations("u1", "org-a", nowEpochMs = 5000L))
+            assertEquals(1, dao.recoverStuckSendingMutations("u1", "org-a", nowEpochMs = 5000L, staleBeforeEpochMs = 5000L))
             assertEquals(1, dao.listDueOutbox("u1", "org-a", nowEpochMs = 5000L).size)
             assertEquals(2_000L, RoomOutboxPolicy.nextBackoffMs(1))
             assertEquals(120_000L, RoomOutboxPolicy.nextBackoffMs(9))
@@ -99,7 +99,8 @@ class RoomKmpPersistenceTest {
             q.insertOrReplaceMessage("msg-1", "cv-1", "inbound", "user", "Need appointment", "delivered", 0, "2026-12-25T10:00:00Z")
             q.insertOrReplaceTask("tk-1", "u1", "org-a", null, "l-1", null, null, "Confirm slot", null, "pending", "high", null, "2026-12-25T09:00:00Z", "2026-12-25T10:00:00Z")
             q.insertOrReplaceDashboardMetrics("u1", "org-a", 4250.5, 14, 5, 3, "2026-12-25T10:00:00Z")
-            q.upsertPendingMutation("mut-1", "idem-leg-1", "u1", "org-a", "task_status", "tk-1", """{"status":"completed"}""", "SYNCING", 1, null, 100L, 100L)
+            q.upsertPendingMutation("mut-1", "idem-leg-1", "u1", "org-a", "task", "tk-1", """{"status":"completed"}""", "SYNCING", 1, null, 100L, 100L)
+            q.upsertPendingMutation("mut-2", "idem-leg-2", "u1", "org-a", "billing", "b-1", """{"action":"upgrade"}""", "PENDING", 0, null, 101L, 101L)
 
             val roomPath = tempDir.resolve("migrated.db")
             val roomDb = DesktopRoomDatabaseFactory.build(roomPath)
@@ -108,9 +109,11 @@ class RoomKmpPersistenceTest {
             assertEquals(1, summary.conversations)
             assertEquals(1, summary.messages)
             assertEquals(1, summary.tasks)
-            assertEquals(1, summary.outbox)
+            assertEquals(2, summary.outbox)
             assertEquals(1, summary.metrics)
-            assertEquals("queued", roomDb.starXDao().listOutbox("u1", "org-a").first().state) // SYNCING -> queued recovery!
+            val outboxById = roomDb.starXDao().listOutbox("u1", "org-a").associateBy { it.id }
+            assertEquals("queued", outboxById["mut-1"]?.state) // SYNCING -> queued recovery!
+            assertEquals("rejected", outboxById["mut-2"]?.state) // Forbidden billing rejected (H7)!
             assertEquals(0, roomDb.starXDao().getLeads("u1", "org-b").size)
             roomDb.close()
 

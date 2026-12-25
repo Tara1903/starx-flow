@@ -43,7 +43,7 @@ object StarXLiquidShaderSource {
             float2 p = fragCoord - center;
             float effRadius = clamp(cornerRadius + morphProgress * 6.0, 2.0, min(halfSize.x, halfSize.y));
             float d = sdRoundBox(p, halfSize, effRadius);
-            float bezelWidth = clamp(min(halfSize.x, halfSize.y) * 0.62, 18.0, 48.0);
+            float bezelWidth = clamp(min(halfSize.x, halfSize.y) * 0.34, 12.0, 24.0);
             float bezel = smoothstep(-bezelWidth, 0.0, d);
             float2 grad = normalize(p + float2(0.0001));
 
@@ -66,13 +66,13 @@ object StarXLiquidShaderSource {
             float spec = pow(max(0.0, 1.0 - dLight * 1.55), 3.3);
             float fresnel = pow(bezel, 2.2);
 
-            half3 baseTint = mix(half3(0.975, 0.988, 0.982), half3(0.055, 0.088, 0.074), isDark);
-            half3 emeraldTint = mix(half3(0.84, 0.96, 0.91), half3(0.04, 0.24, 0.16), isDark);
-            half3 tint = mix(baseTint, emeraldTint, variantMode == 2.0 ? 0.55 : 0.0);
+            half3 baseTint = mix(half3(0.925, 0.948, 0.938), half3(0.052, 0.082, 0.068), isDark);
+            half3 emeraldTint = mix(half3(0.66, 0.88, 0.78), half3(0.03, 0.28, 0.19), isDark);
+            half3 tint = mix(baseTint, emeraldTint, variantMode == 2.0 ? 0.68 : 0.0);
 
-            // Preserve readability over busy backdrops: clear lets more through, frosted holds firm
-            float coreMix = variantMode == 1.0 ? 0.34 : (variantMode == 3.0 ? 0.56 : 0.68);
-            float rimMix = variantMode == 1.0 ? 0.12 : 0.24;
+            // Preserve readability & material separation in both Light and Dark modes
+            float coreMix = variantMode == 1.0 ? 0.24 : (variantMode == 3.0 ? 0.50 : 0.66);
+            float rimMix = variantMode == 1.0 ? 0.12 : 0.28;
             half3 result = mix(refracted, tint, mix(coreMix, rimMix, bezel));
 
             // Subtle emerald-cyan caustic rim band
@@ -80,8 +80,8 @@ object StarXLiquidShaderSource {
             half3 caustic = mix(half3(0.06, 0.72, 0.50), half3(0.05, 0.65, 0.91), causticPhase);
             result = mix(result, caustic, fresnel * 0.14 * refractionStrength);
 
-            float specWeight = isDark > 0.5 ? 0.17 : 0.34;
-            float rimWeight = isDark > 0.5 ? 0.22 : 0.38;
+            float specWeight = isDark > 0.5 ? 0.12 : 0.14;
+            float rimWeight = isDark > 0.5 ? 0.16 : 0.16;
             result += half3(0.90, 1.0, 0.95) * (spec * specWeight + fresnel * rimWeight);
 
             return half4(clamp(result, 0.0, 1.0), 1.0);
