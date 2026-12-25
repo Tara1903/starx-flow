@@ -9,15 +9,41 @@ import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 const USER_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const PAIRING_TTL_MS = 5 * 60 * 1000;
 
+// Bounded expired-entry-evicting IP/user throttle (M4 — never wipes active buckets)
+const pairingBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function checkPairingThrottle(key: string, maxRequests: number, windowMs: number): boolean {
+  const now = Date.now();
+  if (pairingBuckets.size > 1000) {
+    for (const [k, entry] of pairingBuckets) {
+      if (entry.resetAt <= now) pairingBuckets.delete(k);
+    }
+  }
+  const existing = pairingBuckets.get(key);
+  if (!existing || existing.resetAt <= now) {
+    pairingBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  if (existing.count >= maxRequests) return false;
+  existing.count += 1;
+  return true;
+}
+
+function resolveTrustedIp(req: NextRequest): string {
+  const vercelIp = req.headers.get('x-vercel-forwarded-for')?.split(',').pop()?.trim();
+  const realIp = req.headers.get('x-real-ip')?.trim();
+  const forwarded = req.headers.get('x-forwarded-for')?.split(',').pop()?.trim();
+  return vercelIp || realIp || forwarded || '127.0.0.1';
+}
+
 function sha256Hex(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
 
 function generateUserCode(): string {
-  const bytes = crypto.randomBytes(8);
   let raw = '';
   for (let i = 0; i < 8; i++) {
-    raw += USER_CODE_ALPHABET[bytes[i] % USER_CODE_ALPHABET.length];
+    raw += USER_CODE_ALPHABET[crypto.randomInt(0, USER_CODE_ALPHABET.length)];
   }
   return `${raw.slice(0, 4)}-${raw.slice(4)}`;
 }
@@ -30,6 +56,12 @@ const PairingActionSchema = z.discriminatedUnion('action', [
       deviceLabel: z.string().trim().max(120).optional(),
       platform: z.enum(['android_tv', 'tvos', 'wear_os', 'watchos']),
       pairingScope: z.enum(['tv_display_readonly', 'watch_companion']),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal('preview'),
+      userCode: z.string().trim().min(8).max(12),
     })
     .strict(),
   z
@@ -68,44 +100,73 @@ export async function POST(req: NextRequest) {
     }
 
     const input = parsed.data;
+    const ip = resolveTrustedIp(req);
 
     if (input.action === 'init') {
-      // Unauthenticated device-code initiation for TV/Watch — zero PII, read-only or companion scope only
-      const deviceCode = crypto.randomBytes(32).toString('base64url');
-      const userCode = generateUserCode();
-      const normalizedUserCode = userCode.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-      const expiresAt = new Date(Date.now() + PAIRING_TTL_MS).toISOString();
-
-      const { data, error } = await supabaseAdmin
-        .from('native_pairing_codes')
-        .insert({
-          code_hash: sha256Hex(deviceCode),
-          user_code_hash: sha256Hex(normalizedUserCode),
-          pairing_scope: input.pairingScope,
-          device_id: input.deviceId,
-          device_label: input.deviceLabel?.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 120) || null,
-          platform: input.platform,
-          expires_at: expiresAt,
-        })
-        .select('id, pairing_scope, expires_at')
-        .single();
-
-      if (error) {
-        return NextResponse.json({ error: 'Could not start device pairing.' }, { status: 503 });
+      const expectedScope =
+        input.platform === 'android_tv' || input.platform === 'tvos'
+          ? 'tv_display_readonly'
+          : 'watch_companion';
+      if (input.pairingScope !== expectedScope) {
+        return NextResponse.json(
+          { error: 'Pairing scope does not match device platform.' },
+          { status: 400 }
+        );
       }
 
-      return NextResponse.json({
-        success: true,
-        pairingId: data.id,
-        deviceCode,
-        userCode,
-        pairingScope: data.pairing_scope,
-        expiresAt: data.expires_at,
-        intervalSeconds: 5,
-      });
+      if (!checkPairingThrottle(`init:${ip}`, 10, 5 * 60 * 1000)) {
+        return NextResponse.json(
+          { error: 'Too many pairing requests from this network.' },
+          { status: 429, headers: { 'Retry-After': '60' } }
+        );
+      }
+
+      const deviceCode = crypto.randomBytes(32).toString('base64url');
+      const expiresAt = new Date(Date.now() + PAIRING_TTL_MS).toISOString();
+      const safeLabel = input.deviceLabel?.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 120) || null;
+
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const userCode = generateUserCode();
+        const normalizedUserCode = userCode.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+        const { data, error } = await supabaseAdmin
+          .from('native_pairing_codes')
+          .insert({
+            code_hash: sha256Hex(deviceCode),
+            user_code_hash: sha256Hex(normalizedUserCode),
+            pairing_scope: input.pairingScope,
+            device_id: input.deviceId,
+            device_label: safeLabel,
+            platform: input.platform,
+            expires_at: expiresAt,
+          })
+          .select('id, pairing_scope, expires_at')
+          .single();
+
+        if (!error && data) {
+          return NextResponse.json({
+            success: true,
+            pairingId: data.id,
+            deviceCode,
+            userCode,
+            pairingScope: data.pairing_scope,
+            expiresAt: data.expires_at,
+            intervalSeconds: 5,
+          });
+        }
+        if (error?.code !== '23505') break;
+      }
+
+      return NextResponse.json({ error: 'Could not start device pairing.' }, { status: 503 });
     }
 
     if (input.action === 'exchange') {
+      if (!checkPairingThrottle(`ex:${ip}`, 40, 5 * 60 * 1000)) {
+        return NextResponse.json(
+          { error: 'Pairing poll rate exceeded.' },
+          { status: 429, headers: { 'Retry-After': '15' } }
+        );
+      }
+
       const pairingToken = `stx_pair_${crypto.randomBytes(32).toString('base64url')}`;
       const { data, error } = await supabaseAdmin.rpc('exchange_native_pairing_code', {
         p_code_hash: sha256Hex(input.deviceCode),
@@ -123,10 +184,7 @@ export async function POST(req: NextRequest) {
             : data.reason === 'expired' || data.reason === 'already_exchanged' || data.reason === 'revoked'
               ? 409
               : 404;
-        return NextResponse.json(
-          { success: false, reason: data.reason },
-          { status }
-        );
+        return NextResponse.json({ success: false, reason: data.reason }, { status });
       }
 
       return NextResponse.json({
@@ -136,13 +194,14 @@ export async function POST(req: NextRequest) {
         organizationId: data.organizationId,
         deviceId: data.deviceId,
         platform: data.platform,
-        // Single-use scoped token returned once (DB stores SHA-256 hash only)
         pairingToken,
       });
     }
 
-    // Approve & Revoke strictly require authenticated staff session + active workspace membership
-    const auth = await authenticateStaffRequest(req);
+    // preview, approve & revoke require authenticated staff session + active workspace membership + admin/owner RBAC (H2)
+    const auth = await authenticateStaffRequest(req, {
+      requiredRole: input.action === 'preview' ? 'agent' : 'admin',
+    });
     if (!auth.authenticated) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
@@ -151,10 +210,40 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Active workspace membership required.' }, { status: 403 });
     }
 
-    if (input.action === 'approve') {
+    if (input.action === 'preview' || input.action === 'approve') {
+      if (!checkPairingThrottle(`consent:${user.id}`, 10, 5 * 60 * 1000)) {
+        return NextResponse.json(
+          { error: 'Too many pairing code attempts. Please wait before trying again.' },
+          { status: 429, headers: { 'Retry-After': '60' } }
+        );
+      }
       const normalized = input.userCode.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
       if (normalized.length !== 8) {
         return NextResponse.json({ error: 'Pairing code must be 8 characters.' }, { status: 400 });
+      }
+
+      if (input.action === 'preview') {
+        const { data: pending, error: prevErr } = await supabaseAdmin
+          .from('native_pairing_codes')
+          .select('device_label, platform, pairing_scope, status, expires_at')
+          .eq('user_code_hash', sha256Hex(normalized))
+          .eq('status', 'pending')
+          .gt('expires_at', new Date().toISOString())
+          .maybeSingle();
+
+        if (prevErr) {
+          return NextResponse.json({ error: 'Could not look up pairing code.' }, { status: 503 });
+        }
+        if (!pending) {
+          return NextResponse.json({ error: 'Pairing code not found or expired.' }, { status: 404 });
+        }
+        return NextResponse.json({
+          success: true,
+          deviceLabel: pending.device_label,
+          platform: pending.platform,
+          pairingScope: pending.pairing_scope,
+          expiresAt: pending.expires_at,
+        });
       }
 
       const { data, error } = await supabaseAdmin.rpc('approve_native_pairing_code', {
@@ -183,7 +272,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // action === 'revoke'
+    // action === 'revoke' (admin/owner already enforced above; org-scoped strictly)
     const nowIso = new Date().toISOString();
     const { data, error } = await supabaseAdmin
       .from('native_pairing_codes')

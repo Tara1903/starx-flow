@@ -345,7 +345,7 @@ class MobileApiContractsAndSyncTest {
 
     @Test
     fun sqlDelightSchemaMigratesLegacyV1InstallsWithoutDuplicateColumns() {
-        assertEquals(2L, StarXMigratingSchema.version)
+        assertEquals(3L, StarXMigratingSchema.version)
 
         val legacyColumns = mutableMapOf(
             "CachedLead" to mutableListOf("id", "userId", "organizationId"),
@@ -401,13 +401,14 @@ class MobileApiContractsAndSyncTest {
             }
         }
 
-        StarXMigratingSchema.migrate(recordingDriver, 1L, 2L)
+        StarXMigratingSchema.migrate(recordingDriver, 1L, 3L)
 
         assertTrue(executedSql.any { it.contains("CREATE TABLE IF NOT EXISTS CachedTask") })
         assertTrue(executedSql.any { it.contains("CREATE TABLE IF NOT EXISTS PendingMutation") })
         assertTrue(executedSql.any { it == "ALTER TABLE CachedAgent ADD COLUMN organizationId TEXT;" })
         assertTrue(executedSql.any { it == "ALTER TABLE CachedWorkflow ADD COLUMN organizationId TEXT;" })
         assertTrue(executedSql.any { it == "ALTER TABLE CachedDashboardMetrics ADD COLUMN organizationId TEXT;" })
+        assertTrue(executedSql.any { it.contains("CREATE TABLE CachedDashboardMetrics_v2") })
         assertFalse(executedSql.any { it == "ALTER TABLE CachedLead ADD COLUMN organizationId TEXT;" })
     }
 }

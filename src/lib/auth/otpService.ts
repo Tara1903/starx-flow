@@ -28,15 +28,32 @@ const ipRateLimits = new Map<string, { count: number; resetAt: number }>();
 const OTP_COOLDOWN_MS = 30 * 1000;
 const MAX_TRACKED_ENTRIES = 2000;
 
+function evictExpiredMemoryEntries(now: number) {
+  if (sendRateLimits.size > MAX_TRACKED_ENTRIES) {
+    for (const [k, v] of sendRateLimits) {
+      if (v.resetAt <= now && now - v.lastSentAt >= OTP_COOLDOWN_MS) sendRateLimits.delete(k);
+    }
+  }
+  if (ipRateLimits.size > MAX_TRACKED_ENTRIES) {
+    for (const [k, v] of ipRateLimits) {
+      if (v.resetAt <= now) ipRateLimits.delete(k);
+    }
+  }
+  if (memoryOtpStore.size > MAX_TRACKED_ENTRIES) {
+    for (const [k, v] of memoryOtpStore) {
+      if (v.expiresAt <= now || v.consumed) memoryOtpStore.delete(k);
+    }
+  }
+}
+
 /**
  * Generates a cryptographically secure 8-character unambiguous alphanumeric OTP.
  * Alphabet excludes 0, O, 1, I, L (31^8 entropy space).
  */
 export function generateEightCharOtp(): string {
-  const bytes = crypto.randomBytes(OTP_LENGTH);
   let code = '';
   for (let i = 0; i < OTP_LENGTH; i++) {
-    code += OTP_CHARSET[bytes[i] % OTP_CHARSET.length];
+    code += OTP_CHARSET[crypto.randomInt(0, OTP_CHARSET.length)];
   }
   return code;
 }
@@ -129,7 +146,17 @@ export async function sendEightCharOtp(params: {
         p_max_ip: 15,
         p_window_s: 300,
       });
-      if (!rlErr && rlData && typeof rlData === 'object') {
+      if (rlErr) {
+        console.warn('[StarX OTP] Durable rate-limit RPC error:', rlErr.code || rlErr.message);
+        const rpcMissing = rlErr.code === '42883' || rlErr.code === 'PGRST202';
+        if (!rpcMissing && process.env.NODE_ENV === 'production') {
+          return {
+            success: false,
+            code: 'DELIVERY_FAILED',
+            error: 'Verification service temporarily unavailable. Please try again shortly.',
+          };
+        }
+      } else if (rlData && typeof rlData === 'object') {
         dbRateLimitApplied = true;
         if (!rlData.allowed) {
           const retryAfterSeconds = Math.max(1, Number(rlData.retryAfterSeconds) || 30);
@@ -153,9 +180,7 @@ export async function sendEightCharOtp(params: {
   }
 
   if (!dbRateLimitApplied) {
-    if (sendRateLimits.size > MAX_TRACKED_ENTRIES) sendRateLimits.clear();
-    if (ipRateLimits.size > MAX_TRACKED_ENTRIES) ipRateLimits.clear();
-    if (memoryOtpStore.size > MAX_TRACKED_ENTRIES) memoryOtpStore.clear();
+    evictExpiredMemoryEntries(now);
 
     if (params.ipAddress) {
       const ipLimit = ipRateLimits.get(params.ipAddress);
@@ -228,7 +253,7 @@ export async function sendEightCharOtp(params: {
   // 2. Persist to database if Supabase Admin is configured
   if (isSupabaseAdminConfigured) {
     try {
-      await supabaseAdmin.from('auth_otps').insert({
+      const { error: insertErr } = await supabaseAdmin.from('auth_otps').insert({
         email,
         otp_hash: codeHash,
         metadata: params.metadata || {},
@@ -237,6 +262,9 @@ export async function sendEightCharOtp(params: {
         expires_at: expiresAt.toISOString(),
         created_at: new Date().toISOString(),
       });
+      if (insertErr) {
+        console.warn('[StarX OTP] DB insert error:', insertErr.code || insertErr.message);
+      }
     } catch (err: any) {
       // Non-blocking in dev environments where migration might not have executed yet
       console.warn('[StarX OTP] DB persistence notice (fallback in memory):', err?.message);

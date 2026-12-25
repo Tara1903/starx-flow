@@ -170,7 +170,12 @@ class AgentRepositoryImpl(
         val result = apiClient.updateAgent(agentId, isActive)
         if (result is StarXResult.Success && result.data) {
             val saved = sessions.inScope(scope) {
-                database.starXDatabaseQueries.updateAgentStatus(if (isActive) 1L else 0L, agentId)
+                database.starXDatabaseQueries.updateAgentStatus(
+                    isActive = if (isActive) 1L else 0L,
+                    id = agentId,
+                    userId = scope.userId,
+                    organizationId = scope.organizationId
+                )
             }
             if (saved == null) return StarXResult.Error("Your active session changed.", statusCode = 401)
         } else if (result is StarXResult.Error && offlineSyncManager?.isRetryableError(result) == true) {

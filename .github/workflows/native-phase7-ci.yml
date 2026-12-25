@@ -18,6 +18,7 @@ jobs:
   desktop-and-shared:
     name: Shared & Design System Tests (JVM 17)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: mobile
@@ -33,6 +34,7 @@ jobs:
   android-debug:
     name: Android Phone, Wear OS & TV Debug Builds
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: mobile

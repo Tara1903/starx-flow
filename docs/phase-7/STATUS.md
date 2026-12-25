@@ -1,6 +1,6 @@
 # Phase 7 Status
 
-- **Current Milestone:** **M02–M08 Core Checkpoint Verified — Continuing M04–M30 Closure**
+- **Current Milestone:** **M30 Handover Checkpoint (Foundation, M01, M02, M03 SKSL, Security Repairs & Packaging Done; Runtime/Vertical Wave Open)**
 - **Worktree:** `C:/Web Apps/starx-flow-phase7` (`feat/phase-7-native-kmp`)
 - **Base Commit:** `9f1aadc592efb6b0af9498e040a8841b8be266b6` | **M00:** `466107b` | **Baseline/Audit:** `5033994` | **M01:** `3d865b5`
 - **Spend:** `₹0` | **Production Mutations:** `0` | **Host Free RAM:** `2.23 / 15.69 GB`
@@ -15,6 +15,6 @@
 | **M09–M21** (Business OS verticals) | **Partial** — 12 legacy screens present in `:composeApp`; new Phase 7 verticals (`Autopilot`, `Knowledge`, `Connect`, `Creem Billing`, `Command`) + StarX Liquid restyle pending |
 | **M22–M23** (Android / Wear / TV / Desktop / ChromeOS) | **Build-verified** debug APKs (`composeApp`, `wearApp`, `tvApp`) + Desktop JVM compile/capture. AVD launch, `jpackage` `.msi`/`.exe`, Linux `.deb`, Samsung S22, TCL TV & ChromeOS hardware tests pending |
 | **M24** (iPhone, iPad, macOS, Apple Watch, Apple TV) | **`source-ready only`** (`iosApp`, `PrivacyInfo.xcprivacy`, `watchos`, `tvos`, `macos` SwiftUI sources created; native Xcode compile/signing/runtime deferred) |
-| **M25–M30** (Isolated CI, security/perf audit, packaging, handover) | Isolated `.github/workflows/native-phase7-ci.yml` created; secret scan `0/2,563`; full AVD E2E/perf/jank benchmarks & final independent audit/M30 scorecard pending |
+| **M25–M30** (Isolated CI, security/perf audit, packaging, handover) | **Independent review completed (`505f4eaa`: 0C/2H/8M/6L → H1/H2 + M1/M2/M7/M8 + L1–L6 patched & re-verified; `23/23` KMP, `187/187` OTP, `40/40` sec, `4/4` schema, `0/2,596` secrets)**. Honest provisional score **`7.4/10`** (verified cohort; Apple **`5.0/10` source-ready**). See `M30_ACCEPTANCE_SCORECARD.md`. |
 
-**Note on Acceptance Target (`9.7/10`):** Not yet claimed — Android/Windows runtime E2E, Room KMP migration, `jpackage` installers, GPU/AVD shader proof, and independent review remain before M30 handover.
+**Note on Acceptance Target (`9.7/10`):** Not yet claimed — see `M30_ACCEPTANCE_SCORECARD.md` for exact remaining runtime/AVD/DPAPI/vertical items before production authorization.

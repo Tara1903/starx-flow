@@ -7,9 +7,42 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 
 const NONCE_TTL_MS = 2 * 60 * 1000;
+const MAX_PENDING_PER_SCOPE = 10;
 
 function sha256Hex(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
+}
+
+/**
+ * Authoritative server-side risk classification for watch approvals (H1).
+ * NEVER trust a client-supplied riskClass! Unknown or sensitive action refs fail closed to 'high'
+ * (forcing phone/desktop verification instead of watch approval).
+ */
+async function resolveAuthoritativeRiskClass(params: {
+  organizationId: string;
+  actionRef: string;
+}): Promise<'low' | 'medium' | 'high' | 'critical'> {
+  const ref = params.actionRef.trim();
+  const lowAllowlist = /^(lead\.ack|task\.ack|notification\.ack):[A-Za-z0-9_-]{1,80}$/;
+  const mediumAllowlist = /^(appointment\.confirm|inbox\.snooze):[A-Za-z0-9_-]{1,80}$/;
+
+  if (lowAllowlist.test(ref)) return 'low';
+  if (mediumAllowlist.test(ref)) return 'medium';
+
+  if (isValidUuid(ref)) {
+    const { data } = await supabaseAdmin
+      .from('sxie_action_executions')
+      .select('risk_class')
+      .eq('id', ref)
+      .eq('organization_id', params.organizationId)
+      .maybeSingle();
+    if (data?.risk_class === 'low' || data?.risk_class === 'medium' || data?.risk_class === 'high' || data?.risk_class === 'critical') {
+      return data.risk_class;
+    }
+  }
+
+  // Fail closed: any unrecognized action reference requires phone/desktop handoff for approval
+  return 'high';
 }
 
 const WatchApprovalSchema = z.discriminatedUnion('action', [
@@ -18,7 +51,6 @@ const WatchApprovalSchema = z.discriminatedUnion('action', [
       action: z.literal('issue'),
       deviceId: z.string().trim().min(8).max(128),
       actionRef: z.string().trim().min(1).max(160),
-      riskClass: z.enum(['low', 'medium', 'high', 'critical']),
     })
     .strict(),
   z
@@ -42,7 +74,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Watch approval service unavailable.' }, { status: 503 });
     }
 
-    const { user, organizationId, memberships } = auth.session;
+    const { user, organizationId, memberships, role } = auth.session;
     if (!isValidUuid(organizationId) || !memberships?.some((m) => m.organization_id === organizationId)) {
       return NextResponse.json({ error: 'Active workspace membership required.' }, { status: 403 });
     }
@@ -57,7 +89,54 @@ export async function POST(req: NextRequest) {
     }
 
     const input = parsed.data;
+
+    // Verify target device is registered, non-revoked, bound to this user+org, and scoped watch_companion (M5)
+    const { data: device, error: devErr } = await supabaseAdmin
+      .from('native_device_sessions')
+      .select('id, scope, revoked_at')
+      .eq('user_id', user.id)
+      .eq('organization_id', organizationId)
+      .eq('device_id', input.deviceId)
+      .maybeSingle();
+
+    if (devErr) {
+      return NextResponse.json({ error: 'Could not verify watch device session.' }, { status: 503 });
+    }
+    if (!device || device.revoked_at || device.scope !== 'watch_companion') {
+      return NextResponse.json(
+        { error: 'An active registered watch companion device is required.', code: 'WATCH_DEVICE_REQUIRED' },
+        { status: 403 }
+      );
+    }
+
     if (input.action === 'issue') {
+      if (role !== 'owner' && role !== 'admin') {
+        return NextResponse.json(
+          { error: 'Admin or owner role required to issue watch approval challenges.' },
+          { status: 403 }
+        );
+      }
+
+      const { count: pendingCount } = await supabaseAdmin
+        .from('watch_approval_nonces')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('organization_id', organizationId)
+        .eq('status', 'pending')
+        .gt('expires_at', new Date().toISOString());
+
+      if ((pendingCount ?? 0) >= MAX_PENDING_PER_SCOPE) {
+        return NextResponse.json(
+          { error: 'Too many pending watch approvals. Resolve existing challenges first.' },
+          { status: 429, headers: { 'Retry-After': '30' } }
+        );
+      }
+
+      const riskClass = await resolveAuthoritativeRiskClass({
+        organizationId,
+        actionRef: input.actionRef,
+      });
+
       const nonce = crypto.randomBytes(32).toString('base64url');
       const expiresAt = new Date(Date.now() + NONCE_TTL_MS).toISOString();
 
@@ -69,7 +148,7 @@ export async function POST(req: NextRequest) {
           organization_id: organizationId,
           device_id: input.deviceId,
           action_ref: input.actionRef,
-          risk_class: input.riskClass,
+          risk_class: riskClass,
           expires_at: expiresAt,
         })
         .select('id, risk_class, expires_at')

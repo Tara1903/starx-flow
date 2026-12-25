@@ -147,7 +147,12 @@ class OrdersRepositoryImpl(
             is StarXResult.Success -> {
                 val updated = res.data.toDomain()
                 sessions.inScope(scope) {
-                    database.starXDatabaseQueries.updateOrderStatus(updated.status, updated.id)
+                    database.starXDatabaseQueries.updateOrderStatus(
+                        status = updated.status,
+                        id = updated.id,
+                        userId = scope.userId,
+                        organizationId = scope.organizationId
+                    )
                 }
                 StarXResult.Success(updated)
             }

@@ -113,7 +113,12 @@ class WorkflowRepositoryImpl(
         val result = apiClient.updateWorkflow(workflowId, isActive)
         if (result is StarXResult.Success && result.data) {
             val saved = sessions.inScope(scope) {
-                database.starXDatabaseQueries.updateWorkflowStatus(if (isActive) 1L else 0L, workflowId)
+                database.starXDatabaseQueries.updateWorkflowStatus(
+                    isActive = if (isActive) 1L else 0L,
+                    id = workflowId,
+                    userId = scope.userId,
+                    organizationId = scope.organizationId
+                )
             }
             if (saved == null) return StarXResult.Error("Your active session changed.", statusCode = 401)
         } else if (result is StarXResult.Error && offlineSyncManager?.isRetryableError(result) == true) {

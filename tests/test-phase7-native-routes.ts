@@ -59,13 +59,39 @@ async function main() {
   const pairRes = await pairingPost(reqBase('http://localhost:3000/api/mobile/v1/pairing', { action: 'approve', userCode: 'AB23CD45' }));
   assert.ok(pairRes.status === 401 || pairRes.status === 503, `Unexpected pairing approve status ${pairRes.status}`);
 
-  // 4. Cross-org session spoofing check via serverAuth header guard
+  // 4. H1 regression: watch approval issue MUST reject client-supplied riskClass (strict schema)
   setTestStaffSession({
     user: { id: '11111111-1111-4111-8111-111111111111', email: 'a@p7.invalid' },
     organizationId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     memberships: [{ organization_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', role: 'owner' }],
     role: 'owner',
   });
+  const watchClientRisk = await watchPost(
+    reqBase('http://localhost:3000/api/mobile/v1/watch/approvals', {
+      action: 'issue',
+      deviceId: 'watch-001',
+      actionRef: 'billing.refund:99',
+      riskClass: 'low',
+    })
+  );
+  // Backend unconfigured returns 503 before body parse, configured returns 400 rejecting riskClass
+  assert.ok(watchClientRisk.status === 400 || watchClientRisk.status === 503, `Unexpected watch status ${watchClientRisk.status}`);
+
+  // 5. M1 regression: OTP send rejects prototype/unknown purpose and non-string metadata
+  const badPurpose = await otpSendPost(
+    reqBase('http://localhost:3000/api/auth/otp/send', { email: 'm1@p7.invalid', purpose: '__proto__' })
+  );
+  assert.equal(badPurpose.status, 400, 'Invalid OTP purpose must be rejected 400');
+  const badMeta = await otpSendPost(
+    reqBase('http://localhost:3000/api/auth/otp/send', {
+      email: 'm1@p7.invalid',
+      purpose: 'login',
+      metadata: { owner_name: 12345 },
+    })
+  );
+  assert.equal(badMeta.status, 400, 'Non-string metadata.owner_name must be rejected 400');
+
+  // 6. Cross-org session spoofing check via serverAuth header guard
   const spoofReq = new NextRequest('http://localhost:3000/api/mobile/v1/devices', {
     method: 'GET',
     headers: { 'X-Organization-ID': 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' },

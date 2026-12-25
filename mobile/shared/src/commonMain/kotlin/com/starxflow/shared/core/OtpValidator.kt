@@ -8,7 +8,7 @@ object OtpValidator {
     private val allowedChars = Constants.OTP_CHARSET.toSet()
 
     fun normalize(raw: String): String =
-        raw.filter { it.isLetterOrDigit() }.uppercase()
+        raw.filter { it in '0'..'9' || it in 'A'..'Z' || it in 'a'..'z' }.uppercase()
 
     fun isValid(raw: String): Boolean {
         val normalized = normalize(raw)

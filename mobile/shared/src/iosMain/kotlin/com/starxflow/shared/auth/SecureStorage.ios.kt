@@ -86,7 +86,7 @@ actual class SecureStorage {
                 val status = SecItemCopyMatching(query, result.ptr)
                 if (status == errSecSuccess) {
                     val data = CFBridgingRelease(result.value) as? NSData
-                    resultStr = data?.let { NSString.create(it, NSUTF8StringEncoding) as String }
+                    resultStr = data?.let { NSString.create(it, NSUTF8StringEncoding) as? String }
                 }
             }
         }
@@ -94,23 +94,45 @@ actual class SecureStorage {
     }
 
     actual fun putString(key: String, value: String) {
-        remove(key)
-        val data = (value as NSString).dataUsingEncoding(NSUTF8StringEncoding) ?: return
-        withQuery(key = key, data = data, includeAccessible = true) { query ->
-            val status = SecItemAdd(query, null)
-            check(status == errSecSuccess) { "Keychain write failed (OSStatus=$status)" }
+        val data = (value as NSString).dataUsingEncoding(NSUTF8StringEncoding)
+            ?: error("Keychain UTF-8 encoding failed")
+        // Update atomically first before deleting so write errors cannot wipe an existing token (L2)
+        withQuery(key = key) { matchQuery ->
+            val attrs = CFDictionaryCreateMutable(null, 0, null, null)
+            val dataRef = CFBridgingRetain(data)
+            try {
+                CFDictionarySetValue(attrs, kSecValueData, dataRef)
+                val updStatus = platform.Security.SecItemUpdate(matchQuery, attrs)
+                if (updStatus == platform.Security.errSecItemNotFound) {
+                    withQuery(key = key, data = data, includeAccessible = true) { addQuery ->
+                        val addStatus = SecItemAdd(addQuery, null)
+                        check(addStatus == errSecSuccess) { "Keychain write failed (OSStatus=$addStatus)" }
+                    }
+                } else {
+                    check(updStatus == errSecSuccess) { "Keychain update failed (OSStatus=$updStatus)" }
+                }
+            } finally {
+                if (dataRef != null) CFRelease(dataRef)
+                if (attrs != null) CFRelease(attrs)
+            }
         }
     }
 
     actual fun remove(key: String) {
         withQuery(key = key) { query ->
-            SecItemDelete(query)
+            val status = SecItemDelete(query)
+            check(status == errSecSuccess || status == platform.Security.errSecItemNotFound) {
+                "Keychain remove failed (OSStatus=$status)"
+            }
         }
     }
 
     actual fun clearAll() {
         withQuery { query ->
-            SecItemDelete(query)
+            val status = SecItemDelete(query)
+            check(status == errSecSuccess || status == platform.Security.errSecItemNotFound) {
+                "Keychain clear failed (OSStatus=$status)"
+            }
         }
     }
 }

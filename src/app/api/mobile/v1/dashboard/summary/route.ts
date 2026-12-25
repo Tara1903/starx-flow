@@ -111,6 +111,9 @@ export async function GET(req: NextRequest) {
         organizationScoped ? activeLeadsQuery.eq('organization_id', tenantId) : activeLeadsQuery.eq('user_id', userId).is('organization_id', null),
         organizationScoped ? convertedLeadsQuery.eq('organization_id', tenantId) : convertedLeadsQuery.eq('user_id', userId).is('organization_id', null),
       ]);
+      if (activeCntRes.error || convCntRes.error) {
+        return NextResponse.json({ error: 'Could not load dashboard metrics. Please try again.' }, { status: 503 });
+      }
       activeLeadsCount = Number(activeCntRes.count ?? totalLeadsCount);
       convertedLeadsCount = Number(convCntRes.count ?? 0);
     }
@@ -185,7 +188,14 @@ export async function GET(req: NextRequest) {
       lastMessageAt: c.last_message_at
     }));
 
-    const entitlements = await loadOrganizationEntitlements(tenantId);
+    let entitlements: Awaited<ReturnType<typeof loadOrganizationEntitlements>> | null = null;
+    if (organizationScoped) {
+      try {
+        entitlements = await loadOrganizationEntitlements(tenantId);
+      } catch {
+        return NextResponse.json({ error: 'Could not verify workspace entitlements. Please try again.' }, { status: 503 });
+      }
+    }
 
     return NextResponse.json({
       success: true,

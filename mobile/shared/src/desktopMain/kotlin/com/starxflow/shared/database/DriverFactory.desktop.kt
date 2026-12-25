@@ -1,10 +1,12 @@
 package com.starxflow.shared.database
 
+import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
+import java.nio.file.attribute.PosixFilePermissions
 
 actual class DriverFactory(
     private val databasePath: Path = defaultDatabasePath()
@@ -13,11 +15,27 @@ actual class DriverFactory(
         val parent = databasePath.parent
         if (parent != null && !Files.exists(parent)) {
             Files.createDirectories(parent)
+            runCatching { Files.setPosixFilePermissions(parent, PosixFilePermissions.fromString("rwx------")) }
         }
         val existed = Files.exists(databasePath)
         val driver = JdbcSqliteDriver("jdbc:sqlite:${databasePath.toAbsolutePath()}")
         if (!existed) {
             StarXMigratingSchema.create(driver)
+            driver.execute(null, "PRAGMA user_version = ${StarXMigratingSchema.version};", 0)
+            runCatching { Files.setPosixFilePermissions(databasePath, PosixFilePermissions.fromString("rw-------")) }
+        } else {
+            val currentVersion = driver.executeQuery(
+                identifier = null,
+                sql = "PRAGMA user_version;",
+                mapper = { cursor ->
+                    QueryResult.Value(if (cursor.next().value) (cursor.getLong(0) ?: 0L) else 0L)
+                },
+                parameters = 0
+            ).value
+            if (currentVersion < StarXMigratingSchema.version) {
+                StarXMigratingSchema.migrate(driver, currentVersion, StarXMigratingSchema.version)
+                driver.execute(null, "PRAGMA user_version = ${StarXMigratingSchema.version};", 0)
+            }
         }
         return driver
     }

@@ -26,10 +26,14 @@ data class StarXEnvConfig(
     val allowDesignLab: Boolean = environment != StarXEnvironment.PROD
 ) {
     val isConfigured: Boolean
-        get() = apiBaseUrl.isNotBlank() && supabaseUrl.isNotBlank() && supabaseAnonKey.isNotBlank()
+        get() = apiBaseUrl.isNotBlank() &&
+            supabaseUrl.isNotBlank() &&
+            supabaseAnonKey.isNotBlank() &&
+            (environment != StarXEnvironment.PROD || (apiBaseUrl.startsWith("https://") && supabaseUrl.startsWith("https://")))
 }
 
 object EnvironmentConfig {
+    @kotlin.concurrent.Volatile
     private var overrideConfig: StarXEnvConfig? = null
 
     val current: StarXEnvConfig

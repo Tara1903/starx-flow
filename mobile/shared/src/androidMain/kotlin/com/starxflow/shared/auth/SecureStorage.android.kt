@@ -27,6 +27,7 @@ actual class SecureStorage(private val context: Context) {
         context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
     }
 
+    @Synchronized
     private fun getOrCreateKey(): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (ks.getKey(keyAlias, null) as? SecretKey)?.let { return it }
@@ -44,9 +45,10 @@ actual class SecureStorage(private val context: Context) {
         }
     }
 
-    private fun encrypt(plainText: String): String {
+    private fun encrypt(key: String, plainText: String): String {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+        cipher.updateAAD(key.toByteArray(Charsets.UTF_8))
         val iv = cipher.iv
         val cipherText = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
         val packed = ByteArray(iv.size + cipherText.size)
@@ -55,34 +57,35 @@ actual class SecureStorage(private val context: Context) {
         return Base64.encodeToString(packed, Base64.NO_WRAP)
     }
 
-    private fun decrypt(encoded: String): String? = runCatching {
+    private fun decrypt(key: String, encoded: String): String? = runCatching {
         val packed = Base64.decode(encoded, Base64.NO_WRAP)
         if (packed.size <= ivLengthBytes) return null
         val iv = packed.copyOfRange(0, ivLengthBytes)
         val cipherText = packed.copyOfRange(ivLengthBytes, packed.size)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(gcmTagLengthBits, iv))
+        cipher.updateAAD(key.toByteArray(Charsets.UTF_8))
         String(cipher.doFinal(cipherText), Charsets.UTF_8)
     }.getOrNull()
 
     actual fun getString(key: String): String? {
         val raw = prefs.getString(key, null) ?: return null
-        return decrypt(raw)
+        return decrypt(key, raw)
     }
 
     actual fun putString(key: String, value: String) {
-        val encrypted = encrypt(value)
-        prefs.edit().putString(key, encrypted).apply()
+        val encrypted = encrypt(key, value)
+        check(prefs.edit().putString(key, encrypted).commit()) { "SecureStorage write failed to persist." }
     }
 
     actual fun remove(key: String) {
-        prefs.edit().remove(key).apply()
+        prefs.edit().remove(key).commit()
     }
 
     actual fun clearAll() {
-        prefs.edit().clear().apply()
+        prefs.edit().clear().commit()
         runCatching {
-            context.getSharedPreferences(legacyPrefsName, Context.MODE_PRIVATE).edit().clear().apply()
+            context.getSharedPreferences(legacyPrefsName, Context.MODE_PRIVATE).edit().clear().commit()
         }
     }
 }

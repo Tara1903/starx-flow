@@ -121,25 +121,46 @@ export async function POST(req: NextRequest) {
       ? parsed.data.deviceLabel.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 120)
       : null;
 
-    // Preserve explicit revocation state so a revoked device cannot silently re-activate itself
-    const { data: existing } = await supabaseAdmin
-      .from('native_device_sessions')
-      .select('id, revoked_at')
-      .eq('user_id', auth.session.user.id)
-      .eq('device_id', parsed.data.deviceId)
-      .maybeSingle();
-
-    if (existing?.revoked_at) {
+    const expectedScope =
+      parsed.data.platform === 'android_tv' || parsed.data.platform === 'tvos'
+        ? 'tv_display_readonly'
+        : parsed.data.platform === 'wear_os' || parsed.data.platform === 'watchos'
+          ? 'watch_companion'
+          : 'full_os';
+    if (parsed.data.scope !== expectedScope) {
       return NextResponse.json(
-        { error: 'This device session has been remotely revoked. Sign in again to re-enroll.', code: 'DEVICE_REVOKED' },
-        { status: 403 }
+        { error: 'Device scope does not match platform class.' },
+        { status: 400 }
       );
     }
 
-    const { data, error } = await supabaseAdmin
+    // Atomic conditional update prevents SELECT-then-upsert TOCTOU race with concurrent revoke (M5)
+    const { data: updated, error: updateErr } = await supabaseAdmin
       .from('native_device_sessions')
-      .upsert(
-        {
+      .update({
+        organization_id: orgId,
+        platform: parsed.data.platform,
+        device_label: label,
+        app_version: parsed.data.appVersion || null,
+        scope: parsed.data.scope,
+        last_seen_at: nowIso,
+        updated_at: nowIso,
+      })
+      .eq('user_id', auth.session.user.id)
+      .eq('device_id', parsed.data.deviceId)
+      .is('revoked_at', null)
+      .select('id, device_id, platform, scope, organization_id, last_seen_at')
+      .maybeSingle();
+
+    if (updateErr) {
+      return NextResponse.json({ error: 'Could not update device session.' }, { status: 503 });
+    }
+
+    let data = updated;
+    if (!data) {
+      const { data: inserted, error: insertErr } = await supabaseAdmin
+        .from('native_device_sessions')
+        .insert({
           user_id: auth.session.user.id,
           organization_id: orgId,
           device_id: parsed.data.deviceId,
@@ -149,14 +170,20 @@ export async function POST(req: NextRequest) {
           scope: parsed.data.scope,
           last_seen_at: nowIso,
           updated_at: nowIso,
-        },
-        { onConflict: 'user_id,device_id' }
-      )
-      .select('id, device_id, platform, scope, organization_id, last_seen_at')
-      .single();
+        })
+        .select('id, device_id, platform, scope, organization_id, last_seen_at')
+        .single();
 
-    if (error) {
-      return NextResponse.json({ error: 'Could not register device session.' }, { status: 503 });
+      if (insertErr?.code === '23505') {
+        return NextResponse.json(
+          { error: 'This device session has been remotely revoked.', code: 'DEVICE_REVOKED' },
+          { status: 403 }
+        );
+      }
+      if (insertErr || !inserted) {
+        return NextResponse.json({ error: 'Could not register device session.' }, { status: 503 });
+      }
+      data = inserted;
     }
 
     return NextResponse.json({
@@ -197,6 +224,10 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
+    const orgId =
+      isValidUuid(auth.session.organizationId) && auth.session.organizationId !== auth.session.user.id
+        ? auth.session.organizationId
+        : null;
     const nowIso = new Date().toISOString();
     let query = supabaseAdmin
       .from('native_device_sessions')
@@ -207,6 +238,9 @@ export async function DELETE(req: NextRequest) {
       })
       .eq('user_id', auth.session.user.id)
       .is('revoked_at', null);
+
+    // Scope DELETE strictly to active workspace matching GET (M5)
+    query = orgId ? query.eq('organization_id', orgId) : query.is('organization_id', null);
 
     if (parsed.data.deviceId) {
       query = query.eq('device_id', parsed.data.deviceId);
