@@ -44,7 +44,9 @@ try {
     if (loseAcknowledgement) throw new Error('Lost acknowledgement');
     return { data: true };
   }) as typeof supabaseAdmin.rpc;
-  globalThis.fetch = async (_, request) => {
+  globalThis.fetch = async (url, request) => {
+    assert.equal(new URL(String(url)).pathname, '/v1beta/models/gemini-embedding-001:embedContent');
+    assert.equal(JSON.parse(String(request?.body)).outputDimensionality, 768);
     attempts.push(JSON.parse(String(request?.body)).content.parts[0].text);
     if (failFirst && attempts.length === 1) {
       await new Promise(resolve => setTimeout(resolve, 30));
@@ -78,27 +80,86 @@ try {
   const start = performance.now();
   const partial = await prepare(org);
   assert.ok(performance.now() - start >= 30);
-  assert.equal(attempts.length, 12);
-  assert.equal(partial[0].embedding, null);
-  assert.ok(partial[1].embedding);
+  assert.equal(attempts.length, 1);
+  assert.ok(partial.every(c => c.embedding === null));
+  assert.equal(settlements.at(-1), 'fallback');
   deny = true;
   const denied = await prepare(other);
   assert.ok(denied.every(c => c.embedding === null));
-  assert.equal(attempts.length, 12);
+  assert.equal(attempts.length, 1);
   assert.equal(settlements.length, 5);
   deny = false;
   denyAttempt = true;
   const blocked = await prepare(org);
   assert.ok(blocked.every(c => c.embedding === null));
-  assert.equal(attempts.length, 12);
+  assert.equal(attempts.length, 1);
   assert.equal(settlements.at(-1), 'fallback');
 
   denyAttempt = false;
   loseAcknowledgement = true;
   const acknowledged = await prepare(other);
   assert.ok(acknowledged[0].embedding);
-  assert.equal(attempts.length, 13);
+  assert.equal(attempts.length, 2);
   assert.equal(settlements.at(-1), 'completed');
+  loseAcknowledgement = false;
+  failFirst = false;
+  // Use 10 or 12 eligible chunks so each duplication ratio is exact. The
+  // shared 120-character overlap preserves real splitText boundaries.
+  const profiles = [[10, 0], [10, 1], [12, 3], [12, 6], [10, 9], [12, 11]];
+  for (const [total, duplicates] of profiles) {
+    const unique = total - duplicates;
+    const overlap = 'a'.repeat(120);
+    const blocks = Array.from({ length: total }, (_, i) =>
+      String.fromCharCode(65 + i % unique).repeat(560) + overlap);
+    const document = overlap + blocks.join('');
+    const expected = MultiTenantRAG.splitText(document);
+    assert.equal(expected.length, total);
+    attempts.length = 0;
+    const previousDispatches = dispatches.size;
+    const previousAdmissions = admissions.length;
+    const previousSettlements = settlements.length;
+    const result = await prepare(org, document);
+    assert.equal(attempts.length, unique);
+    assert.equal(dispatches.size - previousDispatches, unique);
+    assert.equal(admissions.length - previousAdmissions, 1);
+    assert.equal(settlements.length - previousSettlements, 1);
+    assert.deepEqual(attempts, [...new Set(expected.map(c => 'Fixture\n' + c.content))]);
+    assert.deepEqual(result.map(c => c.content), expected.map(c => c.content));
+    assert.ok(result.every(c => c.embedding?.length === 768));
+    console.log(JSON.stringify({ total, duplicates, calls: attempts.length, accountingRpcs: 2 + 2 * unique }));
+    if (duplicates === 6) {
+      attempts.length = 0;
+      failFirst = true;
+      const mixed = await prepare(org, document);
+      assert.equal(attempts.length, unique);
+      assert.deepEqual(mixed.map(c => c.embedding === null), expected.map(c => c.content === expected[0].content));
+      assert.equal(settlements.at(-1), 'completed');
+      failFirst = false;
+    }
+  }
+  attempts.length = 0;
+  const originalProvider = globalThis.fetch;
+  globalThis.fetch = async (_, request) => {
+    attempts.push('timeout');
+    await new Promise<void>((resolve, reject) => {
+      // AbortSignal.timeout alone does not keep the Node event loop alive.
+      const guard = setTimeout(() => reject(new Error('Missing provider timeout')), 4000);
+      request?.signal?.addEventListener('abort', () => {
+        clearTimeout(guard);
+        resolve();
+      }, { once: true });
+    });
+    throw new DOMException('Timeout', 'TimeoutError');
+  };
+  const timeoutStart = performance.now();
+  const timedOut = await prepare(org);
+  const elapsedMs = performance.now() - timeoutStart;
+  assert.ok(elapsedMs >= 2400 && elapsedMs < 4000);
+  assert.equal(attempts.length, 1);
+  assert.ok(timedOut.every(c => c.embedding === null));
+  assert.equal(settlements.at(-1), 'fallback');
+  console.log(JSON.stringify({ timeoutMs: elapsedMs, attempts: attempts.length }));
+  globalThis.fetch = originalProvider;
   console.log('PASS document-local reuse, distinct inputs, tenant isolation, admission and failed-provider recovery');
 } finally {
   supabaseAdmin.rpc = originalRpc;
