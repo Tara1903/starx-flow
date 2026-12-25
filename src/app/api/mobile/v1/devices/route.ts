@@ -35,6 +35,7 @@ const RevokeDeviceSchema = z
   .object({
     deviceId: z.string().trim().min(8).max(128).optional(),
     allExceptDeviceId: z.string().trim().min(8).max(128).optional(),
+    revokeAuthSession: z.boolean().optional().default(false),
   })
   .strict()
   .refine((v) => Boolean(v.deviceId || v.allExceptDeviceId), {
@@ -253,9 +254,19 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'Could not revoke device session.' }, { status: 503 });
     }
 
+    let authSessionRevoked = false;
+    if (parsed.data.revokeAuthSession) {
+      const bearer = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
+      if (bearer && typeof supabaseAdmin.auth.admin.signOut === 'function') {
+        const { error: signOutErr } = await supabaseAdmin.auth.admin.signOut(bearer, 'global');
+        authSessionRevoked = !signOutErr;
+      }
+    }
+
     return NextResponse.json({
       success: true,
       revokedCount: (data || []).length,
+      authSessionRevoked,
     });
   } catch (err: unknown) {
     return NextResponse.json(

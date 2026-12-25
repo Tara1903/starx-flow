@@ -28,7 +28,8 @@ export async function GET(req: NextRequest) {
     const ordersQuery = supabaseAdmin
       .from('orders')
       .select('total_amount, payment_status, currency, created_at')
-      .eq('payment_status', 'paid');
+      .eq('payment_status', 'paid')
+      .gte('created_at', sevenDaysAgoIso);
     const leadsTrendQuery = supabaseAdmin
       .from('leads')
       .select('id, status, created_at')
@@ -48,8 +49,8 @@ export async function GET(req: NextRequest) {
       .from('agents')
       .select('id, is_active, lifecycle_state');
 
-    // Parallel fetch: reuse get_workspace_analytics_summary RPC (Phase 5.3) + org-scoped workforce agents (Phase 4)
-    const [ordersRes, leadsTrendRes, apptsRes, agentsRes, convosRes, analyticsRpcRes] = await Promise.all([
+    // Parallel fetch: reuse SQL analytics + paid revenue aggregate RPCs (exact past 1k rows, bounded trend queries)
+    const [ordersRes, leadsTrendRes, apptsRes, agentsRes, convosRes, analyticsRpcRes, revenueRpcRes] = await Promise.all([
       organizationScoped ? ordersQuery.eq('organization_id', tenantId) : ordersQuery.eq('user_id', userId).is('organization_id', null),
       organizationScoped ? leadsTrendQuery.eq('organization_id', tenantId) : leadsTrendQuery.eq('user_id', userId).is('organization_id', null),
       organizationScoped ? apptsQuery.eq('organization_id', tenantId) : apptsQuery.eq('user_id', userId).is('organization_id', null),
@@ -61,6 +62,10 @@ export async function GET(req: NextRequest) {
         p_org_id: organizationScoped ? tenantId : null,
         p_user_id: userId,
         p_now: now.toISOString(),
+      }),
+      supabaseAdmin.rpc('get_workspace_paid_revenue_summary', {
+        p_org_id: organizationScoped ? tenantId : null,
+        p_user_id: userId,
       }),
     ]);
 
@@ -76,7 +81,20 @@ export async function GET(req: NextRequest) {
           })
         : null;
 
-    const { paidOrders, revenueByCurrency, revenueCurrency, totalRevenue } = summarizePaidOrderAmounts(ordersRes.data || []);
+    const trendPaidOrders = summarizePaidOrderAmounts(ordersRes.data || []).paidOrders;
+    const sqlRev =
+      !revenueRpcRes.error && revenueRpcRes.data && typeof revenueRpcRes.data === 'object'
+        ? (revenueRpcRes.data as {
+            revenueByCurrency?: Array<{ currency: string; amount: number }>;
+            revenueCurrency?: string | null;
+            totalRevenue?: number;
+          })
+        : null;
+    const fallbackRev = summarizePaidOrderAmounts(ordersRes.data || []);
+    const revenueByCurrency = sqlRev?.revenueByCurrency ?? fallbackRev.revenueByCurrency;
+    const revenueCurrency = sqlRev ? (sqlRev.revenueCurrency ?? null) : fallbackRev.revenueCurrency;
+    const totalRevenue = sqlRev ? Number(sqlRev.totalRevenue ?? 0) : fallbackRev.totalRevenue;
+    const paidOrders = trendPaidOrders;
 
     let trendLeads = leadsTrendRes.data || [];
     let totalLeadsCount = Number(analyticsSummary?.revenueAndCrm?.totalLeads ?? 0);

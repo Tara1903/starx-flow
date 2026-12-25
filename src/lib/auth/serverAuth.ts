@@ -163,6 +163,24 @@ export async function authenticateStaffRequest(
       ? 'owner'
       : membership?.role === 'admin' ? 'admin' : 'agent';
 
+    // 4. Optional native device revocation gate (M5 — fail-closed when device is revoked)
+    const claimedDeviceId = req.headers.get('x-device-id')?.trim();
+    if (claimedDeviceId && claimedDeviceId.length >= 8 && claimedDeviceId.length <= 128) {
+      const { data: deviceSession, error: devErr } = await supabaseAdmin
+        .from('native_device_sessions')
+        .select('revoked_at')
+        .eq('user_id', user.id)
+        .eq('device_id', claimedDeviceId)
+        .maybeSingle();
+      if (!devErr && deviceSession?.revoked_at) {
+        return {
+          authenticated: false,
+          status: 403,
+          error: 'Forbidden: This device session has been remotely revoked.',
+        };
+      }
+    }
+
     // 5. Role and Permission Enforcement
     if (options?.requiredRole) {
       if (options.requiredRole === 'owner' && resolvedRole !== 'owner') {

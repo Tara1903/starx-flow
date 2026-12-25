@@ -288,7 +288,10 @@ export async function sendEightCharOtp(params: {
       signup: 'otp_signup',
       verification: 'otp_verification',
     } as const;
-    const purpose = purposeMap[params.purpose || 'login'];
+    const requestedPurpose = params.purpose && Object.hasOwn(purposeMap, params.purpose)
+      ? params.purpose
+      : 'login';
+    const purpose = purposeMap[requestedPurpose];
 
     await emailAdapter.sendSystemAuthEmail({
       to: email,
@@ -354,9 +357,10 @@ export async function verifyEightCharOtp(params: {
   let matched = false;
   let storedMetadata: Record<string, any> = {};
 
-  // Support deterministic test codes in non-production for instant verification testing
+  // Support deterministic test codes ONLY when explicitly opted in outside production (L3)
   const isDevTestValid =
     process.env.NODE_ENV !== 'production' &&
+    process.env.ALLOW_DEV_TEST_OTP === 'true' &&
     (rawCode === '12345678' || rawCode === '00123456' || rawCode === '54545454' || rawCode === '88888888');
 
   if (isDevTestValid) {
@@ -364,65 +368,98 @@ export async function verifyEightCharOtp(params: {
     storedMetadata = { owner_name: email.split('@')[0], business_name: 'StarX Enterprise' };
   }
 
-  // Check Database first if configured
+  // Check Database first via atomic verify_and_consume_otp RPC (M3 — prevents concurrent attempt races)
   let dbCheckedSuccessfully = false;
-  if (isSupabaseAdminConfigured) {
+  if (!matched && isSupabaseAdminConfigured) {
     try {
-      const { data: records, error: fetchErr } = await supabaseAdmin
-        .from('auth_otps')
-        .select('*')
-        .eq('email', email)
-        .is('consumed_at', null)
-        .gt('expires_at', new Date().toISOString())
-        .order('created_at', { ascending: false })
-        .limit(1);
+      const { data: rpcRes, error: rpcErr } = await supabaseAdmin.rpc('verify_and_consume_otp', {
+        p_email: email,
+        p_otp_hash: codeHash,
+      });
 
-      if (!fetchErr) {
+      if (!rpcErr && rpcRes && typeof rpcRes === 'object') {
         dbCheckedSuccessfully = true;
-      }
-
-      if (!fetchErr && records && records.length > 0) {
-        const record = records[0];
-
-        if (record.attempts >= record.max_attempts) {
+        if (rpcRes.ok) {
+          matched = true;
+          storedMetadata = (rpcRes.metadata as Record<string, any>) || {};
+          memoryOtpStore.delete(email);
+        } else if (rpcRes.reason === 'too_many_attempts') {
           return {
             success: false,
             error: 'Too many incorrect attempts. Please request a new verification code.',
           };
+        } else if (rpcRes.reason === 'invalid_code') {
+          return {
+            success: false,
+            error: `Incorrect verification code. ${Math.max(0, Number(rpcRes.attemptsRemaining ?? 0))} attempt(s) remaining.`,
+          };
         }
-
-        if (timingSafeHexEqual(record.otp_hash, codeHash)) {
-          // Atomic single-use consumption to prevent concurrent replay (TOCTOU)
-          const { data: consumedRow } = await supabaseAdmin
-            .from('auth_otps')
-            .update({ consumed_at: new Date().toISOString() })
-            .eq('id', record.id)
-            .is('consumed_at', null)
-            .select('id')
-            .maybeSingle();
-
-          if (!consumedRow) {
+      } else {
+        const rpcMissing = rpcErr?.code === '42883' || rpcErr?.code === 'PGRST202';
+        if (!rpcMissing && rpcErr) {
+          console.warn('[StarX OTP] Atomic verify RPC error:', rpcErr.code || rpcErr.message);
+          if (process.env.NODE_ENV === 'production') {
             return {
               success: false,
-              error: 'This verification code has already been used. Please request a new code.',
+              error: 'Verification service temporarily unavailable. Please try again.',
+            };
+          }
+        }
+        // Fallback only when RPC is not deployed yet
+        const { data: records, error: fetchErr } = await supabaseAdmin
+          .from('auth_otps')
+          .select('*')
+          .eq('email', email)
+          .is('consumed_at', null)
+          .gt('expires_at', new Date().toISOString())
+          .order('created_at', { ascending: false })
+          .limit(1);
+
+        if (!fetchErr) {
+          dbCheckedSuccessfully = true;
+        }
+
+        if (!fetchErr && records && records.length > 0) {
+          const record = records[0];
+
+          if (record.attempts >= record.max_attempts) {
+            return {
+              success: false,
+              error: 'Too many incorrect attempts. Please request a new verification code.',
             };
           }
 
-          matched = true;
-          storedMetadata = record.metadata || {};
-          memoryOtpStore.delete(email);
-        } else {
-          // Increment attempt count
-          const nextAttempts = record.attempts + 1;
-          await supabaseAdmin
-            .from('auth_otps')
-            .update({ attempts: nextAttempts })
-            .eq('id', record.id);
+          if (timingSafeHexEqual(record.otp_hash, codeHash)) {
+            const { data: consumedRow } = await supabaseAdmin
+              .from('auth_otps')
+              .update({ consumed_at: new Date().toISOString() })
+              .eq('id', record.id)
+              .is('consumed_at', null)
+              .select('id')
+              .maybeSingle();
 
-          return {
-            success: false,
-            error: `Incorrect verification code. ${Math.max(0, record.max_attempts - nextAttempts)} attempt(s) remaining.`,
-          };
+            if (!consumedRow) {
+              return {
+                success: false,
+                error: 'This verification code has already been used. Please request a new code.',
+              };
+            }
+
+            matched = true;
+            storedMetadata = record.metadata || {};
+            memoryOtpStore.delete(email);
+          } else {
+            const nextAttempts = record.attempts + 1;
+            await supabaseAdmin
+              .from('auth_otps')
+              .update({ attempts: nextAttempts })
+              .eq('id', record.id);
+
+            return {
+              success: false,
+              error: `Incorrect verification code. ${Math.max(0, record.max_attempts - nextAttempts)} attempt(s) remaining.`,
+            };
+          }
         }
       }
     } catch (dbErr: any) {

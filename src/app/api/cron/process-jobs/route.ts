@@ -562,6 +562,20 @@ async function handleCronExecution(request: Request): Promise<NextResponse> {
             } catch (err) {
               console.warn('[Cron] presence-retention exception', { dispatchId, err: err instanceof Error ? err.message : 'unknown' });
             }
+            // Bounded Phase 7 native OTP/pairing/watch TTL cleanup (M4, non-fatal if migration pending)
+            try {
+              const remainingMs = deadlineMs - Date.now() - 1000;
+              if (remainingMs > 0) {
+                const { error: p7Err } = await supabaseAdmin
+                  .rpc('prune_expired_native_phase7_records', { p_grace_seconds: 3600, p_limit: 1000 })
+                  .abortSignal(AbortSignal.timeout(Math.min(remainingMs, 2000)));
+                if (p7Err && p7Err.code !== 'PGRST202' && p7Err.code !== '42883') {
+                  console.warn('[Cron] phase7-retention failed', { dispatchId, code: p7Err.code });
+                }
+              }
+            } catch (err) {
+              console.warn('[Cron] phase7-retention exception', { dispatchId, err: err instanceof Error ? err.message : 'unknown' });
+            }
             return ret;
           })
         : Promise.resolve({ pruned: false, cronDeleted: 0, receiptsDeleted: 0 }),
