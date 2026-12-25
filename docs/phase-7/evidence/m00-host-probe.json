@@ -1,0 +1,31 @@
+{
+  "capturedAt": "2026-12-25T20:15:00+05:30",
+  "os": "Microsoft Windows 11 Pro Insider Preview 10.0.26340",
+  "cpu": "13th Gen Intel(R) Core(TM) i7-1355U (10 cores / 12 threads)",
+  "ramTotalGB": 15.69,
+  "ramFreeAtProbeGB": 1.93,
+  "diskCFreeGB": 51.73,
+  "diskCUsedGB": 402.75,
+  "javaHome": "C:\\Program Files\\Microsoft\\jdk-17.0.20.8-hotspot\\",
+  "javaOnPath": "OpenJDK Temurin-25.0.5+8 (WARNING: JDK 25 mismatch vs AGP 8.5.2 / Kotlin 2.0.21)",
+  "androidHomeEnvSet": false,
+  "androidSdkPath": "C:\\Users\\taras\\AppData\\Local\\Android\\Sdk",
+  "androidPlatforms": ["android-35", "android-36"],
+  "androidBuildTools": ["34.0.0", "36.0.0"],
+  "androidSystemImages": ["android-36"],
+  "avds": ["Pixel_10_Pro_XL"],
+  "connectedPhysicalDevices": [],
+  "wslDistros": [{"name": "StarX-SXIE-Verify", "state": "Stopped", "version": 2}],
+  "installedDesignSkills": [
+    "frontend-design",
+    "design-system-starter",
+    "design-taste-frontend",
+    "accessibility",
+    "apple-design",
+    "android-cicd",
+    "worktree-guide",
+    "gsd-ui-phase",
+    "gsd-ui-review"
+  ],
+  "missingNamedSkills": ["ui-ux-pro-max"]
+}
