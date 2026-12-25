@@ -1,6 +1,6 @@
 # 00 — Phase 7 Requirements & Locked Scope
 
-**Owner:** Tara Singh | **Date:** 25 December 2026 (IST) | **Gate:** M00 Planning (awaiting explicit owner approval before M01–M30)  
+**Owner:** Tara Singh | **Date:** 25 December 2026 (IST) | **Gate:** M00 **APPROVED** (`D-701`–`D-708`, 2026-12-25) — M01–M29 authorized; STOP at M30  
 **Target Acceptance:** Evidence-supported **9.7/10** (never `10/10`, never fabricated) | **Budget:** **₹0** incremental dev/distribution wherever feasible
 
 ## 1. Mission

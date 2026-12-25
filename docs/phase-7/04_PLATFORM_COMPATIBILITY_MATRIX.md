@@ -2,7 +2,7 @@
 
 | # | Device Category | UI / Host Tech | Proposed Min OS | Arch Priority | Local Host Capability | M00 Status |
 |---|---|---|---|---|---|---|
-| 1 | Android Phone | Compose Multiplatform | API 29 (confirm ADR-003 vs existing 26) | ARM64 | SDK `35`/`36`, AVD `Pixel_10_Pro_XL` (S22 candidate offline) | Existing v1.0.1 (`mobile/`) — Phase 7 not started |
+| 1 | Android Phone | Compose Multiplatform | API 29 (`D-704`) | ARM64 | SDK `35`/`36`, AVD `Pixel_10_Pro_XL` (S22 candidate offline) | Existing v1.0.1 (`mobile/`) — M01 starting |
 | 2 | Android Tablet | Same Android app (adaptive) | API 29 | ARM64 | Need tablet AVD/system-image download | Planned (M22) |
 | 3 | Android Foldable | Same Android app (posture) | API 29 | ARM64 | Need foldable AVD | Planned (M22) |
 | 4 | Chromebook | Adaptive Android runtime | ChromeOS Android 11+/13+ | x86_64/ARM64 | Resizable emulator only; **real ChromeOS device missing** | Planned (M23, hardware-dependent) |
@@ -21,7 +21,7 @@
 |---|---|---|
 | Android 13+ (API 33+) | `AGSL RuntimeShader` + `RenderEffect` | Balanced Canvas layered glass |
 | Android 12 (API 31–32) | `RenderEffect` blur + edge Fresnel/specular shader layer | Balanced Canvas layered glass |
-| Android 8–11 (API 26–30) | Layered Compose Canvas glass (explicitly NOT labelled volumetric refraction) | Efficiency solid readable surface |
+| Android 10–11 (API 29–30) | Layered Compose Canvas glass (explicitly NOT labelled volumetric refraction) | Efficiency solid readable surface |
 | Windows / Linux / macOS | Skia `RuntimeEffect` (SKSL) verified in M03 prototype | Efficiency solid / lightweight translucent surface |
 | iOS / iPadOS / tvOS / watchOS | Skia/SKSL or native SwiftUI/Metal (source-ready plan only) | Reduced-transparency solid material |
 | Wear OS / Android TV | Efficiency/Balanced battery- & 10-ft-friendly materials | Solid high-contrast surfaces |

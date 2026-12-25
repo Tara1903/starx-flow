@@ -11,6 +11,7 @@ Original **StarX Liquid** optical system preserving StarX Flow's brand logo (`pu
 - **Reserved for interactive layers:** floating navigation bar/rail, segmented controls, command palette, toolbars, context menus, focus indicators. Dense tables, inbox transcripts, CRM forms, invoices, and analytics use **stable readable content surfaces**.
 - **Material variants:** `Clear`, `Tinted`, `Frosted`, `Solid`, `Spatial`.
 - **Quality tiers (adaptive with thermal/battery/jank hysteresis):** `Ultra` (full AGSL/SKSL refraction + Fresnel + dispersion + specular), `High`, `Balanced`, `Efficiency` (lightweight translucent/solid for Wear/TV/low-end). Reduced transparency forces solid legible material; reduced motion disables decorative springs.
+- **Billing MoR Alignment (`D-705`):** All subscription/upgrade surfaces use **Creem** checkout (system browser only); Polar is permanently retired (`HTTP 410`).
 - **Hard M03 Gate (Before Broad UI Rollout):** Build bounded optical prototype on **Android (`Pixel_10_Pro_XL` AVD / S22 if available)** and **Windows Compose Desktop** proving live refraction/displacement, moving specular highlights, optical thickness, clipping, and readable contrast vs blur-only baseline — with captured screenshots/video and frame timings. Apple Metal/SKSL source plan only.
 
 ## 4. Typography, Iconography, Layout & Motion

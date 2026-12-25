@@ -10,7 +10,7 @@
 | **`C:/Web Apps/starx-flow-phase7`** | **`feat/phase-7-native-kmp`** | **`9f1aadc` (+ M00 docs)** | **Isolated Phase 7 planning worktree** |
 | `origin/main` | `main` (`47c01f5` ahead 1) | `0058e54` | Live production baseline (`hnd1`, ledger `80`, Phase 5.1) |
 
-> **Owner confirmation needed:** Confirm branching Phase 7 from `9f1aadc` (latest locally verified Phase 5.2+6+5.3 codebase, zero prod mutations) vs `origin/main` (`0058e54`, which lacks Phase 6/5.2.2/5.3 APIs such as `get_workspace_analytics_summary`, `upsert_conversation_presence_if_stale`, and `connected_channels.organization_id`).
+> **Approved (`D-701`, 2026-12-25):** Branch Phase 7 from **`9f1aadc592efb6b0af9498e040a8841b8be266b6`** (`feat/phase-5.3-disk-io-efficiency`). Track subsequent accepted Phase 5.2/5.3/6 changes via `UPSTREAM_DEPENDENCY_MANIFEST.md`.
 
 ## 2. Docs Path Collision Found
 - `docs/phase7/` already contains **14 unrelated November 2026 GTM/launch docs** (`01_PHASE7_LAUNCH_READINESS_GATE.md`..`14_PHASE7_FINAL_ACCEPTANCE_REPORT.md`, referencing Polar & `d5c3577`).
