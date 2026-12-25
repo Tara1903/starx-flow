@@ -329,13 +329,35 @@ try {
     const tag = await switcher.evaluate((el) => el.tagName);
     if (tag === 'SELECT') {
       const options = await switcher.locator('option').allTextContents();
+      const beforeA = await page.locator('h1').first().textContent().catch(() => '');
       await switcher.selectOption({ index: 1 });
-      await page.waitForTimeout(800);
+      await page.waitForFunction(
+        (prev) => {
+          const el = document.querySelector('h1');
+          return el && el.textContent && el.textContent.trim() !== prev.trim();
+        },
+        beforeA || '',
+        { timeout: 8000 }
+      ).catch(() => undefined);
+      await page.waitForTimeout(250);
       const afterB = await page.locator('h1').first().textContent().catch(() => '');
       await switcher.selectOption({ index: 0 });
-      await page.waitForTimeout(800);
+      await page.waitForFunction(
+        (expected) => {
+          const el = document.querySelector('h1');
+          return el && el.textContent && el.textContent.trim() === expected.trim();
+        },
+        options[0] || '',
+        { timeout: 8000 }
+      ).catch(() => undefined);
+      await page.waitForTimeout(250);
       const afterA = await page.locator('h1').first().textContent().catch(() => '');
-      report.uiWorkspaceSwitch = { tested: true, control: 'SELECT', options, afterB, afterA };
+      const switched = Boolean(
+        options.length >= 2 &&
+        afterB?.trim() === options[1]?.trim() &&
+        afterA?.trim() === options[0]?.trim()
+      );
+      report.uiWorkspaceSwitch = { tested: true, control: 'SELECT', options, beforeA, afterB, afterA, switched };
     } else {
       await switcher.click();
       await page.waitForTimeout(300);
@@ -409,7 +431,13 @@ console.log(
   `M26.3 Verify complete: init=${report.initialDashboard.loadMs}ms (${report.initialDashboard.apiRequests} API, ${report.initialDashboard.dbOps} DB), ` +
     `lightContrastFails=${report.contrast.businessOsLight?.failCount}, darkContrastFails=${report.contrast.businessOsDark?.failCount}, ` +
     `mobile390 below24=${report.mobileTargets.businessOs390?.below24Count} below36=${report.mobileTargets.businessOs390?.below36Count}, ` +
+    `uiSwitch=${report.uiWorkspaceSwitch?.switched ?? 'n/a'} (${report.uiWorkspaceSwitch?.afterB ?? ''} -> ${report.uiWorkspaceSwitch?.afterA ?? ''}), ` +
     `wsBackoff=${report.realtimeBackoff.wsReconnectAttempts} in ${BACKOFF_MS / 1000}s, ` +
     `overflow=${report.overflowFailures.length}, pageErrors=${report.pageErrors.length}, nonWsOther=${report.consoleSummary.otherConsoleErrors + report.consoleSummary.other404Errors}`
 );
-process.exitCode = report.overflowFailures.length > 0 || report.pageErrors.length > 0 ? 1 : 0;
+process.exitCode =
+  report.overflowFailures.length > 0 ||
+  report.pageErrors.length > 0 ||
+  (report.uiWorkspaceSwitch?.control === 'SELECT' && report.uiWorkspaceSwitch?.switched === false)
+    ? 1
+    : 0;

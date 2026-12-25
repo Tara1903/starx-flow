@@ -173,7 +173,7 @@ export function OverviewSection({
           </h2>
           <Link
             href="/dashboard/autopilot"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-selected hover:underline"
+            className="inline-flex items-center gap-1.5 min-h-[24px] text-xs font-medium text-selected hover:underline"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>Open Autopilot objectives &amp; recovery</span>
@@ -221,7 +221,7 @@ export function OverviewSection({
             </span>
             <Link
               href="/dashboard/autopilot?tab=approvals"
-              className="font-semibold underline underline-offset-2"
+              className="inline-flex items-center min-h-[24px] font-semibold underline underline-offset-2"
             >
               Review queue
             </Link>

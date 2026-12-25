@@ -95,8 +95,10 @@ export function ActivityFeed() {
   const [loading, setLoading] = useState(true);
   const [modeFilter, setModeFilter] = useState<"all" | "live" | "sandbox" | "proposed" | "failed">("all");
   const [search, setSearch] = useState("");
+  const fetchGenRef = React.useRef(0);
 
   const loadActivity = useCallback(async () => {
+    const myGen = ++fetchGenRef.current;
     setLoading(true);
     try {
       const res = await crmFetch<{
@@ -104,17 +106,21 @@ export function ActivityFeed() {
         entries: AIActivityEntry[];
         summary: ActivitySummary;
       }>("/api/ai/activity", { cache: "no-store" });
+      if (myGen !== fetchGenRef.current) return;
       if (res.ok && Array.isArray(res.data?.entries)) {
         setEntries(res.data.entries);
         setSummary(res.data.summary);
       }
     } finally {
-      setLoading(false);
+      if (myGen === fetchGenRef.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void loadActivity();
+    const onSwitch = () => void loadActivity();
+    window.addEventListener("starx:workspace-changed", onSwitch);
+    return () => window.removeEventListener("starx:workspace-changed", onSwitch);
   }, [loadActivity]);
 
   const mergedEntries: AIActivityEntry[] = [
@@ -228,7 +234,7 @@ export function ActivityFeed() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search AI turns, tools, models, or channels"
-          className={cn(CONSOLE_INPUT, "bg-transparent border-none text-xs w-full py-0.5")}
+          className={cn(CONSOLE_INPUT, "bg-transparent border-none text-xs w-full min-h-[28px] py-1")}
         />
       </div>
 

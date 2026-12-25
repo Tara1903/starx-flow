@@ -169,7 +169,7 @@ export function QuickActions({ onNewWorkflowClick }: QuickActionsProps) {
               setCrmTab("pipeline");
               setActiveSection("crm");
             }}
-            className="text-[11px] font-medium text-action-hover hover:text-selected cursor-pointer"
+            className="inline-flex items-center min-h-[24px] text-[11px] font-medium text-action-hover hover:text-selected cursor-pointer"
           >
             Open CRM Hub
           </button>

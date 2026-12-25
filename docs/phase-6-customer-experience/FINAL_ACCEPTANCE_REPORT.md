@@ -38,3 +38,11 @@
 2. **Real A11y Polish Items:** `businessOsLight` muted/sidebar labels (`3.89–4.46:1`, translucent parent fallback caveat) and `mobile390BusinessOs` `10` controls `< 36px` height.
 3. **5 Non-Blocking `code-reviewer` Low Notes:** `visual-a11y.mjs:250` 404 filter wording, `visual-a11y.mjs:111` light-mode fallback bg, `visual-a11y.mjs:429` API-vs-UI workspace switch test, `connect/page.tsx:114` `createKey()` `try/catch`, `organizationHelper.ts` 5m TTL revocation note & cache key note.
 4. **External / Hosted:** Hosted Supabase Realtime `wss://`, physical mobile Safari/VoiceOver/NVDA, Meta App Review, live Gemini/NVIDIA/Resend/Creem checks, and WAF/edge rate limiting before unrestricted public launch.
+
+## 5. Final Local Closure on Integrated Descendant (`feat/phase-5.3-disk-io-efficiency`)
+- **Active workspace heading bug fixed:** `WelcomeHeader.tsx` now resolves the active workspace name from `WorkspaceContextProvider` instead of stale `user.businessName`. Verified end-to-end in Playwright (`uiSwitch=true`: `BrightSmile Dental Clinic -> Apex Steel Fabrication -> BrightSmile Dental Clinic`).
+- **Workspace-switch refresh guards added:** `ChannelHealth.tsx` and `ActivityFeed.tsx` now subscribe to `starx:workspace-changed` with fetch-generation guards.
+- **WCAG 2.2 AA 2.5.8 target size (`>=24px`) closed on `390×844`:** Fixed `"Open Autopilot objectives & recovery"`, `"Review queue"` (`OverviewSection.tsx`), `"Open CRM Hub"` (`QuickActions.tsx`), channel filter pills (`ChannelDistribution.tsx`), and the activity search input (`ActivityFeed.tsx`). Result: `mobile390 below24Count=1` (only exempt `sr-only` `"Skip to main content"` link remains).
+- **Evidence:** `docs/phase-6-customer-experience/evidence/m26.3-final/m263-verification-report.json` (`15/15` API/E2E, `lightContrastFails=0/187`, `darkContrastFails=0/187`, `connectLight=0/60`, `wsBackoff=6/120s`, `overflow=0`, `pageErrors=0`, `init=4057ms`, `15` API / `85` DB ops) + **`52/52`** CI/5.2/6/5.3 checks.
+- **Meta status update (2026-12-25):** Meta App Review cleared & publicly published; prod onboarding, Advanced Access verification, webhooks, and E2E messaging remain unverified.
+- **Release status:** **Local Complete — HOLD awaiting explicit owner authorization for production migration, merge, deploy, and M28 hosted verification.**
