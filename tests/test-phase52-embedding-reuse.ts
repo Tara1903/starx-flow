@@ -25,16 +25,22 @@ const dispatches = new Map<string, string>();
 
 try {
   supabaseAdmin.rpc = (async (name: string, args: Record<string, string>) => {
+    if (name === 'search_knowledge_chunks_fts') {
+      assert.equal(args.p_org_id, org);
+      assert.equal(args.p_user_id, actor);
+      return { data: [] };
+    }
+    assert.equal(args.p_actor_id, actor);
     if (name === 'admit_knowledge_embedding') {
       admissions.push(args.p_organization_id);
       operations.set(args.p_operation_id, args.p_organization_id);
       return { data: deny ? 'denied' : 'admitted' };
     }
+    assert.equal(operations.get(args.p_operation_id), args.p_organization_id);
     if (name === 'settle_billed_ai_turn') {
       settlements.push(args.p_outcome);
       return { data: 'settled' };
     }
-    assert.equal(operations.get(args.p_operation_id), args.p_organization_id);
     if (name === 'begin_billed_ai_attempt') {
       dispatches.set(args.p_attempt_id, args.p_operation_id);
       return { data: !denyAttempt };
@@ -135,16 +141,36 @@ try {
       assert.deepEqual(mixed.map(c => c.embedding === null), expected.map(c => c.content === expected[0].content));
       assert.equal(settlements.at(-1), 'completed');
       failFirst = false;
+      const provider = globalThis.fetch;
+      globalThis.fetch = async (url, request) => {
+        const target = new URL(String(url));
+        if (target.pathname !== '/rest/v1/knowledge_chunks') return provider(url, request);
+        assert.equal(target.searchParams.get('organization_id'), 'eq.' + org);
+        assert.equal(target.searchParams.get('knowledge_documents.organization_id'), 'eq.' + org);
+        return Response.json(mixed.map(chunk => ({
+          id: String(chunk.chunkIndex),
+          document_id: 'fixture-doc',
+          chunk_content: chunk.content,
+          embedding: chunk.embedding && { model: 'gemini-embedding-001', values: chunk.embedding },
+          knowledge_documents: { id: 'fixture-doc', title: 'Fixture' },
+        })));
+      };
+      const query = 'A'.repeat(32);
+      const retrieval = await MultiTenantRAG.retrieveContext({ organizationId: org, userId: actor, query });
+      assert.ok(retrieval.matches.some(match => match.content === expected[0].content));
+      globalThis.fetch = provider;
     }
   }
   attempts.length = 0;
   const originalProvider = globalThis.fetch;
+  let aborted = false;
   globalThis.fetch = async (_, request) => {
     attempts.push('timeout');
     await new Promise<void>((resolve, reject) => {
       // AbortSignal.timeout alone does not keep the Node event loop alive.
       const guard = setTimeout(() => reject(new Error('Missing provider timeout')), 4000);
       request?.signal?.addEventListener('abort', () => {
+        aborted = request.signal?.aborted === true;
         clearTimeout(guard);
         resolve();
       }, { once: true });
@@ -154,6 +180,7 @@ try {
   const timeoutStart = performance.now();
   const timedOut = await prepare(org);
   const elapsedMs = performance.now() - timeoutStart;
+  assert.ok(aborted);
   assert.ok(elapsedMs >= 2400 && elapsedMs < 4000);
   assert.equal(attempts.length, 1);
   assert.ok(timedOut.every(c => c.embedding === null));
