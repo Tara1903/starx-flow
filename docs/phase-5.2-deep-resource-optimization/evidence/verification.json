@@ -142,5 +142,58 @@
       "sxieV2AvgTokens": 145,
       "contextAssemblyAvgMs": 0.038
     }
+  },
+  "localWorkflow": {
+    "host": "Windows, Node 26.4.0",
+    "installFlags": [
+      "--no-audit",
+      "--no-fund"
+    ],
+    "steps": [
+      "npm ci 0",
+      "npm run scan:secrets 0",
+      "npm run lint 0",
+      "npm run test:seo 0",
+      "npm run test:integrity 0",
+      "npm run test:security 0",
+      "npm run test:schema 0",
+      "node --import tsx tests/test-android-download.ts 0",
+      "node ./node_modules/tsx/dist/cli.mjs tests/test-release-auth-containment.ts 0",
+      "node ./node_modules/tsx/dist/cli.mjs tests/real-postgres-verification.ts 0",
+      "node --import tsx tests/test-atomic-appointment-reservation.ts 0",
+      "node --import tsx tests/test-booking-deposit-containment.ts 0",
+      "node --import tsx tests/test-public-booking-schedule.ts 0",
+      "node --import tsx tests/test-resend-staff-intake.ts 0",
+      "node --import tsx tests/test-job-batch-recovery.ts 0",
+      "node --import tsx tests/test-job-lease-recovery.ts 0",
+      "node --import tsx tests/test-fleet-execution-entitlements.ts 0",
+      "node --import tsx tests/test-fleet-enqueue-boundary.ts 0",
+      "node --import tsx tests/test-fleet-durable-db.ts 0",
+      "node --import tsx tests/test-direct-ai-entitlements.ts 0",
+      "node --import tsx tests/test-ai-turn-provider-settlement.ts 0",
+      "node --import tsx tests/test-nvidia-lightning-routing.ts 0",
+      "node --import tsx tests/test-whatsapp-voice-persistence.mjs 0",
+      "node --import tsx tests/test-creem-billing.ts 0",
+      "node --import tsx tests/test-creem-webhooks-and-lifecycle.ts 0",
+      "node --import tsx tests/test-billing-entitlements.ts 0",
+      "node --import tsx tests/test-creem-compliance.ts 0",
+      "node --import tsx tests/test-scoped-usage-totals.ts 0",
+      "node --import tsx tests/test-durable-usage-events.ts 0",
+      "node --import tsx tests/test-team-invitation-seats.ts 0",
+      "node --import tsx tests/test-backend-commercial-multiworkspace-rbac.ts 0",
+      "node --import tsx tests/test-product-intelligence-upgrade.ts 0",
+      "node --import tsx tests/test-database-security-remediation.ts 0",
+      "node --import tsx tests/test-post-quantum-hybrid-auth.ts 0",
+      "node --import tsx tests/commercial-architecture.test.mjs 0",
+      "node --import tsx tests/commercial-db-pglite.test.mjs 0",
+      "node --import tsx tests/test-sxie-api-contracts.ts 0",
+      "node tests/test-migration-replay.mjs 0",
+      "node --import tsx tests/test-workspace-analytics.ts 0",
+      "node --import tsx tests/test-gdpr-export-scope.ts 0",
+      "node tests/test-scheduler-due-workspace-priority.mjs 0",
+      "node --import tsx tests/test-orchestrator-usage.ts 0",
+      "npm run build 0",
+      "npm run test:seo:build 0"
+    ]
   }
 }

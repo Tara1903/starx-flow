@@ -214,10 +214,10 @@
       "name": "Verification",
       "status": "partial",
       "evidence": "evidence/verification.json",
-      "verification": "Targeted and named gates passed after repair",
-      "limitation": "Full CI pending",
-      "next": "Run full gate on integrated tree",
-      "checkpoint": "add3c57",
+      "verification": "44 local workflow commands passed and supplemental fixtures passed",
+      "limitation": "Windows local run, hosted CI and Phase 6 integration pending",
+      "next": "Rerun on integrated branch after owner approval",
+      "checkpoint": "aaa490c plus verification follow-up",
       "changedFiles": [
         "evidence/verification.json",
         "tests/test-connect-db-pglite.mjs",
@@ -228,12 +228,12 @@
     {
       "id": "M16",
       "name": "Review",
-      "status": "partial",
+      "status": "documented",
       "evidence": "evidence/independent-review.md",
       "verification": "Independent review, correction and re-review passed with Medium and Low residual risks",
       "limitation": "Production failure latency and manual regression coverage",
       "next": "Repeat review after Phase 6 integration",
-      "checkpoint": "phase52 evidence and acceptance commit",
+      "checkpoint": "aaa490c",
       "changedFiles": [
         "evidence/independent-review.md"
       ]
@@ -251,5 +251,9 @@
         "RELEASE_RUNBOOK.md"
       ]
     }
-  ]
+  ],
+  "localScores": {
+    "implementation": 7.25,
+    "runtime": 6.25
+  }
 }

@@ -14,3 +14,19 @@
 | Additional spend | VERIFIED | ₹0 |
 
 Local implementation and runtime acceptance are partial. Production acceptance is pending M18. Provider acceptance is blocked by missing attribution. The 9.7 target is unmet. No combined production score.
+
+## Local evidence scores
+
+These are engineering judgments out of ten. The implementation column rates the code and investigation. The runtime column rates demonstrated fixture behavior. Scores reflect remaining gaps, especially missing dominant attribution and integrated behavior.
+
+| Category | Weight | Implementation | Runtime | Limitation |
+|---|---:|---:|---:|---|
+| Root cause | 25% | 6 | 5 | Dominant source unknown |
+| Database and scheduler | 20% | 7 | 6 | Observer fixed, active workload incomplete |
+| Application and intelligence | 15% | 7 | 6 | Duplicate-heavy fixture and isolated browser |
+| Security and durability | 15% | 9 | 8 | Integrated revocation pending |
+| Performance and scalability | 10% | 6 | 5 | Limited workload mix |
+| Functional regression | 10% | 9 | 8 | Full local checks, combined branch pending |
+| Documentation and recovery | 5% | 9 | 8 | Provider and rollout steps pending |
+
+Weighted local implementation 7.25/10. Weighted local runtime 6.25/10. No production or provider score.

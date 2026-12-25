@@ -19,6 +19,6 @@ See execution-state.json for evidence, changed files, limitations and checkpoint
 | M12 Scale | partial | Five local profiles, PostgreSQL and mocks | Test burst and recovery at scale |
 | M13 Security | partial | TCP and security suites passed | Replay revocation and tenant switching |
 | M14 Acceptance | documented | Targets classified | Reassess after evidence |
-| M15 Verification | partial | Targeted and named gates passed after repair | Run full gate on integrated tree |
-| M16 Review | partial | Independent review and targeted retest | Review revised tests and evidence |
+| M15 Verification | partial | All 44 local workflow commands passed | Run full gate on integrated tree |
+| M16 Review | documented | Two independent reviews and targeted retest | Review after Phase 6 integration |
 | M17 Release | documented | Candidate and rollback documented | Request owner review after blockers |
