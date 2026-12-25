@@ -7,7 +7,9 @@
 
 ## 1. Candidate Identity & Git Ancestry
 - **Branch:** `feat/phase-6-customer-experience` (local only)
-- **Prior Protected Checkpoints:** `463798e` → `813eb86` → `b543979` → `e82f9e6` → `f217fc0` → **M26.3 checkpoint** (HEAD after commit; parent `f217fc0`)
+- **Frozen Accepted Runtime Candidate SHA:** **`a4b682f82dda8c6106a9769fae0c370847302c81`** (`a4b682f`)
+- **Freeze & Handoff Record:** [`M26_3_FINAL_CANDIDATE_FREEZE.md`](./M26_3_FINAL_CANDIDATE_FREEZE.md) *(corrects attribution of the `16` browser `404` entries vs server-side `get_organization_entitlements_snapshot` fixture `404 PGRST202`, documents WCAG 2.2 SC 2.5.8 status of the 5 visible small mobile controls, and locks M28 requirements)*
+- **Prior Protected Checkpoints:** `463798e` → `813eb86` → `b543979` → `e82f9e6` → `f217fc0` → **`a4b682f`**
 - **Live Production Baseline (`origin/main`):** `0058e549035d4c0c5f3b8f7c0bd27b8030fe59b1` (`dpl_6RmTuvvxRPNvhjvbKNkkigpxGLRY`, Tokyo `hnd1`)
 - **Merge Base (`HEAD` ↔ `origin/main`):** `0058e549035d4c0c5f3b8f7c0bd27b8030fe59b1` (exact clean linear ancestry; **122 files** changed prior to M26.2 + 8 surgical `src/` edits + `tests/phase6-m262/` + evidence/docs in M26.2)
 - **Database Migrations Added:** **`0`** (`git diff --name-only origin/main...HEAD -- supabase/migrations/` is empty; hosted ledger stays **`80`**)
@@ -34,7 +36,7 @@
 | `npm run scan:secrets` | **PASS** (`0` secrets / `2,437` files) |
 | `npm run test:seo` | **PASS** (`28/28`) |
 | `npm run build` + `npm run test:seo:build` | **PASS** (`324/324` static/SSG pages + dynamic + Proxy; `28/28` SEO + `1,019` src + `546` `.next/` artifacts) |
-| Clean-copy PGlite + Playwright (`tests/phase6-m263/run.mjs`) | **PASS** (`14/14` API/E2E, **`lightContrastFails: 0/186`**, **`connectLight: 0/60`**, `14` API / `101` DB, `wsBackoff: 6/120s`, `0` overflow, `0` page errors, `21` WS 404, `16` fixture RPC 404, `0` other console errors) |
+| Clean-copy PGlite + Playwright (`tests/phase6-m263/run.mjs`) | **PASS** (`14/14` API/E2E, **`lightContrastFails: 0/186`**, **`connectLight: 0/60`**, `14` API / `101` DB, `wsBackoff: 6/120s`, `0` overflow, `0` page errors, `21` WS 404, `16` unattributed browser 404s, `0` other console errors — see [`M26_3_FINAL_CANDIDATE_FREEZE.md`](./M26_3_FINAL_CANDIDATE_FREEZE.md) §3) |
 | Independent `code-reviewer` | **PASS** (**`0` Critical, `0` High, `0` Medium**, `4` optional Low notes) |
 
 ## 4. Phase 5.1 Elapsed Production Observation (`t-obs0 → t-obs24` = **`CONDITIONAL`**)
@@ -51,7 +53,7 @@
 - **Initial Dashboard Waterfall:** **`20 → 14` API calls (`-30%`, `1×` every endpoint)** and **`125 → 101` fixture DB ops (`-19.2%`)** (`loadMs` `5,094 ms` cold single-run; warm `domContentLoadedMs: 40 ms`, `loadEventMs: 85 ms`).
 - **Realtime Backoff:** **`6` WS reconnects in `120s`** (vs `12` before = **`-50%`**, gaps `3.7s → 4.6s → 8.0s → 12.6s → 32.2s`), **`0` HTTP API / `0` DB ops**.
 - **UI Workspace Switcher:** `<select>` showed `["BrightSmile Dental Clinic", "Apex Steel Fabrication"]` and switched cleanly. (Stronger assertion on displayed currency/value noted as Low polish.)
-- **Console Breakdown (un-suppressed):** `21` WS 404s (missing local `/realtime/v1/websocket`), `0` favicon errors, `16` HTTP 404s from fixture-missing RPC stubs, **`0` JS console errors**, **`0` page errors**.
+- **Console Breakdown (un-suppressed):** `21` WS 404s (missing local `/realtime/v1/websocket`), `0` favicon errors (URL not inspected in `msg.text()`), `16` unattributed browser HTTP `404` entries (URL not logged in M26.3 JSON; server-side `get_organization_entitlements_snapshot` `404 PGRST202` is separate — see [`M26_3_FINAL_CANDIDATE_FREEZE.md`](./M26_3_FINAL_CANDIDATE_FREEZE.md) §3), **`0` JS console errors**, **`0` page errors**.
 
 ## 6. Environment, CI/CD, Rollback & M28 Hosted Verification Plan
 - **Required Env Requirement (D-603):** **`NEXT_PUBLIC_ENABLE_VOICE_SIMULATION` must remain UNSET or `false` in Production.** Preserve all existing production env vars (`CONNECT_*`, `WEB_CHAT_SESSION_SECRET`, `SCHEDULER_RETENTION_ENABLED=false`).

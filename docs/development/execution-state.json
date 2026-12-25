@@ -1230,10 +1230,11 @@
     }
   },
   "phase6CustomerExperienceCheckpoint": {
-    "state": "M26_3_FINAL_LOCAL_RC_STOPPED_AT_M27",
+    "state": "PHASE_6_FINAL_CANDIDATE_FROZEN_AT_M27",
     "date": "2026-12-25",
     "branch": "feat/phase-6-customer-experience",
-    "authorizedScope": "M03_M26_3_LOCAL_ONLY_STOP_AT_M27",
+    "frozenRuntimeCandidateCommit": "a4b682f82dda8c6106a9769fae0c370847302c81",
+    "authorizedScope": "FROZEN_LOCAL_M27_AWAITING_PHASE_5_2_INTEGRATION",
     "ownerDecisions": {
       "D-601": "APPROVED_OPTION_A_GEIST_DASHBOARD_SCOPE_MARKETING_FONTS",
       "D-602": "APPROVED_MODIFIED_KEEP_BUSINESS_OS_OVERVIEW_AND_AUTOPILOT_DISTINCT",
@@ -1283,10 +1284,11 @@
     ],
     "evidenceDirectory": "docs/phase-6-customer-experience/evidence/m26.3/",
     "approvalPackage": "docs/phase-6-customer-experience/M27_OWNER_APPROVAL_PACKAGE.md",
+    "freezeRecord": "docs/phase-6-customer-experience/M26_3_FINAL_CANDIDATE_FREEZE.md",
     "handoffDoc": "docs/phase-6-customer-experience/PHASE_5_2_HANDOFF_AND_ISOLATION_PROPOSAL.md",
     "evidenceScoreOutOfTen": 9.5,
     "targetScoreOutOfTen": 9.7,
     "docsDirectory": "docs/phase-6-customer-experience/",
-    "docsCount": 29
+    "docsCount": 30
   }
 }
