@@ -7,18 +7,17 @@
 - **ZERO** `window.location.reload()` on workspace switch.
 - **ZERO** eager internal probes (`GET /api/sales/v1/capabilities?probe=1` removed).
 
-## 2. Measured Local Runtime vs. Targets (`tests/phase6-m262/run.mjs`)
-| Metric | Pre-Phase 6 Baseline | Target Budget | M26.2 Local Measured Result |
+## 2. Measured Local Runtime vs. Targets (`tests/phase6-m263/run.mjs` & `m26.2`)
+| Metric | M26.2 Baseline | Target Budget | M26.3 Local Measured Result |
 |---|---|---|---|
-| **5m Visible Idle** (`/dashboard?section=overview`) | Polling risk | **`0` HTTP / `0` DB** | **`0` HTTP API / `0` DB ops / `0` unchanged writes** (`30` WS reconnects to missing local `/realtime/v1/websocket`) |
-| **5m Hidden Idle** (`visibilityState='hidden'`) | Polling risk | **`0` HTTP / `0` DB** | **`0` HTTP API / `0` DB ops / `0` unchanged writes** (`30` WS reconnects) |
-| **25s Hidden Conversations** | `10s` offline poll | **`0` HTTP / `0` DB** | **`0` HTTP API / `0` DB ops** (`4` WS reconnects) |
-| Workspace switch full page reload | `100%` (`reload()`) | **`0` reloads** | **`0` reloads** (`USD`/`INR` `200`/`200`, `4` API reqs, `28` DB ops) |
-| Initial `/dashboard` load | `6,040 ms` (M26.1) | Improve / track | **`3,466 ms`**, `20` API reqs (`2×` on 6 hydration endpoints), `125` fixture DB ops |
-| Static JS chunks (`.next/static/chunks`) | Unmeasured | Track | **`446` JS files, `5.96 MiB` total**; largest `app/page-*.js` (`782 KB`) |
-| Idle Realtime channels per customer tab | `2` (unscoped) | Scoped + guarded | `inbox_changes:${orgId}` + `execution_logs:${userId}` (`realtime-verification.ts` **`10/10 PASS`**) |
-| Global fonts loaded on `/dashboard` | **9 families** | `<= 3 families` | **2 dashboard families (`Geist`, `Geist_Mono`)**; `workforceMonoFont = "Geist Mono"` verified |
-| Phase 5.1 PGlite 1m/2m/5m scheduler benchmark | — | Maintain 1m gated | **`4/4 PASS`** |
+| Initial `/dashboard` API requests | `20` (`2×` on 6 endpoints) | Zero duplicates | **`14` (`-30.0%`, `1×` every endpoint!)** |
+| Initial `/dashboard` fixture DB ops | `125` | Reduce fan-out | **`101` (`-19.2%`)** (`organization_members 20→14`, `organizations 13→10`, remaining handed off to Phase 5.2) |
+| Realtime WS reconnect backoff (`120s`) | `12` (`10s` flat) | Bounded backoff | **`6` (`-50.0%`, `1→2→5→10→30→60s` cap)**, `0` HTTP / `0` DB ops |
+| **5m Visible / 5m Hidden / 25s Hidden Conv.** | — | **`0` HTTP / `0` DB** | **`0` HTTP API / `0` DB ops / `0` unchanged writes** (M26.2 10m baseline) |
+| Route-loaded JS (`encodedKiB` / `decodedKiB`) | `446` build files total (`5.96 MiB` all 324 routes) | No WebGL leak | `businessOs` `441.5 / 1,496.4 KiB` (`42` scripts), `autopilot` `428.0 / 1,450.5 KiB` (`40`), `workforce` `501.3 / 1,724.0 KiB` (`45`), `connect` `506.7 / 1,741.8 KiB` (`46`); **`hasThreeOrWebglChunk: false`** on all 4 |
+| Light-mode composited AA contrast | `59` failures | **`0` failures** | **`0/186` Business OS light, `0/60` Connect light** |
+| Mobile `390×844` topbar/checklist targets | `10` `< 36px` | Comfortable targets | Topbar & checklist bumped to `36×36px` / `32px`; `5` visible inline/checkbox `< 24px` remain documented |
+| Phase 5.1/5.2 Coordination | — | Do not duplicate | Handed off in [`PHASE_5_2_HANDOFF_AND_ISOLATION_PROPOSAL.md`](./PHASE_5_2_HANDOFF_AND_ISOLATION_PROPOSAL.md) |
 
 ## 3. Ongoing Phase 5.1 Incident Honesty (`t-obs24`, `30.421h`)
 - Scheduler gate **verified live** (`-93.2%` idle HTTP dispatches, `-87.5%` heartbeats, `0` rollbacks, `1` disk block read).

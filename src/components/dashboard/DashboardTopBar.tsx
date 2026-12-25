@@ -304,7 +304,7 @@ export function DashboardTopBar({ onNewWorkflowClick }: DashboardTopBarProps) {
           type="button"
           onClick={openCommandCenter}
           aria-label="Open command center search (Ctrl+K)"
-          className="inline-flex items-center gap-2 px-2.5 h-8 rounded-lg bg-surface hover:bg-raised border border-divider text-xs font-medium text-ink-secondary hover:text-ink transition-colors duration-150 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 px-2.5 h-9 min-w-[36px] sm:h-8 sm:min-w-8 rounded-lg bg-surface hover:bg-raised border border-divider text-xs font-medium text-ink-secondary hover:text-ink transition-colors duration-150 cursor-pointer"
         >
           <Search className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.65} />
           <span className="hidden xl:inline">Search</span>
@@ -330,7 +330,7 @@ export function DashboardTopBar({ onNewWorkflowClick }: DashboardTopBarProps) {
           onClick={() => window.dispatchEvent(new CustomEvent(ASSISTANT_TOGGLE_EVENT))}
           aria-label="Toggle StarX Intelligence assistant (Ctrl+J)"
           data-testid="topbar-assistant-toggle"
-          className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg bg-selected-surface border border-action/30 text-xs font-medium text-selected hover:bg-action/20 transition-colors cursor-pointer"
+          className="inline-flex items-center justify-center gap-1.5 px-2.5 h-9 min-w-[36px] sm:h-8 sm:min-w-8 rounded-lg bg-selected-surface border border-action/30 text-xs font-medium text-selected hover:bg-action/20 transition-colors cursor-pointer"
         >
           <Sparkles className="w-3.5 h-3.5" strokeWidth={1.7} />
           <span className="hidden xl:inline">Assistant</span>
@@ -379,7 +379,7 @@ export function DashboardTopBar({ onNewWorkflowClick }: DashboardTopBarProps) {
         <button
           type="button"
           onClick={cycleThemeMode}
-          className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-surface hover:bg-raised border border-divider text-ink-secondary hover:text-ink transition-colors duration-150 cursor-pointer"
+          className="inline-flex items-center justify-center w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-surface hover:bg-raised border border-divider text-ink-secondary hover:text-ink transition-colors duration-150 cursor-pointer"
           title={`Appearance: ${themeLabel} (click to switch)`}
           aria-label={`Switch appearance mode (${themeLabel})`}
           data-testid="workspace-theme-toggle"
@@ -398,7 +398,7 @@ export function DashboardTopBar({ onNewWorkflowClick }: DashboardTopBarProps) {
             aria-expanded={profileOpen}
             aria-haspopup="menu"
             data-testid="topbar-profile-btn"
-            className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-raised hover:bg-divider border border-divider text-[11px] font-semibold text-ink transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-raised hover:bg-divider border border-divider text-[11px] font-semibold text-ink transition-colors cursor-pointer"
           >
             {initials}
           </button>

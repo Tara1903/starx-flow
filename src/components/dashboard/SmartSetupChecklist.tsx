@@ -124,7 +124,7 @@ export function SmartSetupChecklist() {
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className={CONSOLE_BTN_GHOST}
+            className={cn(CONSOLE_BTN_GHOST, "min-w-[36px] min-h-[36px] sm:min-w-8 sm:min-h-8 inline-flex items-center justify-center p-0")}
             aria-label={expanded ? "Collapse checklist" : "Expand checklist"}
           >
             {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -133,7 +133,7 @@ export function SmartSetupChecklist() {
             type="button"
             onClick={() => void handleAction("dismiss_checklist")}
             disabled={busyStepId !== null}
-            className={CONSOLE_BTN_GHOST}
+            className={cn(CONSOLE_BTN_GHOST, "min-w-[36px] min-h-[36px] sm:min-w-8 sm:min-h-8 inline-flex items-center justify-center p-0")}
             title="Dismiss checklist (reopen anytime in Settings)"
             aria-label="Dismiss checklist"
           >
@@ -198,7 +198,7 @@ export function SmartSetupChecklist() {
                       type="button"
                       disabled={busyStepId !== null}
                       onClick={() => void handleAction("unskip_step", step.id)}
-                      className="text-[11px] text-ink-secondary hover:text-ink underline cursor-pointer"
+                      className="inline-flex items-center min-h-[32px] px-1 -ml-1 text-[11px] text-ink-secondary hover:text-ink underline cursor-pointer"
                     >
                       Restore step
                     </button>
@@ -207,7 +207,7 @@ export function SmartSetupChecklist() {
                       type="button"
                       disabled={busyStepId !== null}
                       onClick={() => void handleAction("skip_step", step.id)}
-                      className="text-[11px] text-ink-muted hover:text-ink cursor-pointer"
+                      className="inline-flex items-center min-h-[32px] px-1 -ml-1 text-[11px] text-ink-muted hover:text-ink cursor-pointer"
                     >
                       Skip for now
                     </button>
@@ -218,7 +218,7 @@ export function SmartSetupChecklist() {
                   <button
                     type="button"
                     onClick={() => handleNavigate(step)}
-                    className={cn(CONSOLE_BTN_SECONDARY, "px-2.5 py-1 text-[11px]")}
+                    className={cn(CONSOLE_BTN_SECONDARY, "min-h-[36px] sm:min-h-0 px-2.5 py-1.5 sm:py-1 text-[11px]")}
                   >
                     <span>{step.ctaLabel}</span>
                     <ArrowRight className="w-3 h-3" />

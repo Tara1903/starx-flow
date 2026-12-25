@@ -405,88 +405,108 @@ function readOAuthParamsFromWindow(): { hasCallbackToken: boolean; oauthError: s
 }
 
 let lastHydratedUserId: string | null = null;
+let hydratingUserId: string | null = null;
+let hydratingPromise: Promise<boolean> | null = null;
 
 async function applyAuthenticatedSession(session: { user?: any } | null, generation: number): Promise<boolean> {
   if (!session?.user) return false;
+  const targetId = String(session.user.id);
   if (
-    lastHydratedUserId === session.user.id &&
+    lastHydratedUserId === targetId &&
     useAuthStore.getState().isLoggedIn &&
-    useAuthStore.getState().user?.id === session.user.id
+    useAuthStore.getState().user?.id === targetId
   ) {
     return true;
   }
-  syncAccessTokenCookie().catch(() => {});
-
-  let profile: any = null;
-  for (let i = 0; i < 3; i++) {
-    const { data } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', session.user.id)
-      .single();
-
-    if (data) {
-      profile = data;
-      break;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 400));
+  if (hydratingUserId === targetId && hydratingPromise) {
+    return hydratingPromise;
   }
 
-  if (generation !== sessionGeneration) return false;
+  hydratingUserId = targetId;
+  const run = (async (): Promise<boolean> => {
+    syncAccessTokenCookie().catch(() => {});
 
-  if (profile) {
-    const onboardingComplete = !!profile.onboarding_complete;
+    let profile: any = null;
+    for (let i = 0; i < 3; i++) {
+      const { data } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', targetId)
+        .single();
+
+      if (data) {
+        profile = data;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+
+    if (generation !== sessionGeneration) return false;
+
+    if (profile) {
+      const onboardingComplete = !!profile.onboarding_complete;
+      useAuthStore.setState({
+        isLoggedIn: true,
+        isLoading: false,
+        oauthError: null,
+        user: {
+          id: profile.id,
+          name: profile.owner_name,
+          email: profile.email || session.user.email || '',
+          businessName: profile.business_name,
+          businessType: profile.business_type,
+          role: profile.role,
+          onboardingComplete,
+        },
+      });
+
+      lastHydratedUserId = profile.id;
+      const state = useAuthStore.getState();
+      state.fetchWorkflows().catch(console.error);
+      state.fetchChannels().catch(console.error);
+      state.fetchLogs().catch(console.error);
+      state.fetchChartData().catch(console.error);
+      useAgentStore.getState().fetchAgents().catch(console.error);
+      useAgentStore.getState().fetchMemories().catch(console.error);
+      if (VOICE_AI_SIMULATION_ENABLED) {
+        useVoiceStore.getState().fetchCalls().catch(console.error);
+      }
+      useBusinessStore.getState().fetchBusinessMemories().catch(console.error);
+      useBusinessStore.getState().fetchBusinessGoals().catch(console.error);
+      return true;
+    }
+
+    const metaName =
+      session.user.user_metadata?.full_name ||
+      session.user.user_metadata?.name ||
+      session.user.user_metadata?.owner_name ||
+      'User';
     useAuthStore.setState({
       isLoggedIn: true,
       isLoading: false,
       oauthError: null,
       user: {
-        id: profile.id,
-        name: profile.owner_name,
-        email: profile.email || session.user.email || '',
-        businessName: profile.business_name,
-        businessType: profile.business_type,
-        role: profile.role,
-        onboardingComplete,
+        id: targetId,
+        name: String(metaName),
+        email: session.user.email || '',
+        businessName: 'My Business',
+        businessType: 'Other',
+        role: 'owner',
+        onboardingComplete: false,
       },
     });
-
-    lastHydratedUserId = profile.id;
-    const state = useAuthStore.getState();
-    state.fetchWorkflows().catch(console.error);
-    state.fetchChannels().catch(console.error);
-    state.fetchLogs().catch(console.error);
-    state.fetchChartData().catch(console.error);
-    useAgentStore.getState().fetchAgents().catch(console.error);
-    useAgentStore.getState().fetchMemories().catch(console.error);
-    if (VOICE_AI_SIMULATION_ENABLED) {
-      useVoiceStore.getState().fetchCalls().catch(console.error);
-    }
-    useBusinessStore.getState().fetchBusinessMemories().catch(console.error);
-    useBusinessStore.getState().fetchBusinessGoals().catch(console.error);
     return true;
-  }
+  })();
 
-  const metaName =
-    session.user.user_metadata?.full_name ||
-    session.user.user_metadata?.name ||
-    session.user.user_metadata?.owner_name ||
-    'User';
-  useAuthStore.setState({
-    isLoggedIn: true,
-    isLoading: false,
-    oauthError: null,
-    user: {
-      id: session.user.id,
-      name: String(metaName),
-      email: session.user.email || '',
-      businessName: 'My Business',
-      businessType: 'Other',
-      role: 'owner',
-      onboardingComplete: false,
-    },
-  });
-  return true;
+  hydratingPromise = run;
+  try {
+    return await run;
+  } finally {
+    if (hydratingPromise === run) {
+      hydratingPromise = null;
+      hydratingUserId = null;
+    }
+  }
 }
 function clearSignedOutSession() {
   sessionGeneration++;
@@ -495,6 +515,8 @@ function clearSignedOutSession() {
   logsFetchGen++;
   chartFetchGen++;
   lastHydratedUserId = null;
+  hydratingUserId = null;
+  hydratingPromise = null;
   if (executionLogsChannel) {
     try {
       void supabase.removeChannel(executionLogsChannel);
@@ -1060,6 +1082,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   /* ─── LOGOUT ─── */
   logout: async () => {
     lastHydratedUserId = null;
+  hydratingUserId = null;
+  hydratingPromise = null;
     if (isSupabaseConfigured) {
       await supabase.auth.signOut();
     }

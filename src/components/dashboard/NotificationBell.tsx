@@ -131,7 +131,7 @@ export function NotificationBell() {
         aria-expanded={open}
         aria-haspopup="dialog"
         data-testid="topbar-notifications-btn"
-        className="relative inline-flex items-center justify-center w-8 h-8 rounded-lg bg-surface hover:bg-raised border border-divider text-ink-secondary hover:text-ink transition-colors cursor-pointer"
+        className="relative inline-flex items-center justify-center w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-surface hover:bg-raised border border-divider text-ink-secondary hover:text-ink transition-colors cursor-pointer"
       >
         <Bell className="w-3.5 h-3.5" strokeWidth={1.65} />
         {unreadCount > 0 && (

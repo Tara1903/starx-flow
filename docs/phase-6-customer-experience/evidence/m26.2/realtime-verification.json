@@ -1,11 +1,11 @@
 {
-  "timestamp": "2026-12-24T18:49:50.380Z",
+  "timestamp": "2026-12-25T12:03:20.576Z",
   "mode": "isolated-mock-harness",
   "hostedSupabaseRealtimeStatus": "PENDING_M28_HOSTED_VERIFICATION",
   "localPlaywrightWsNote": "21 WS 404 errors in isolated Playwright runs originate from local PGlite fixture lacking /realtime/v1/websocket; console errors are NOT suppressed.",
   "summary": {
-    "total": 10,
-    "passed": 10,
+    "total": 12,
+    "passed": 12,
     "failed": 0
   },
   "results": [
@@ -68,6 +68,18 @@
       "name": "fetchChannels uses narrow explicit select (no select *) & guards stale responses",
       "status": "PASS",
       "detail": "select=\"id, channel_key, is_connected, credentials, last_synced\", stale ignored"
+    },
+    {
+      "id": "RT-BACKOFF-1",
+      "name": "Realtime reconnectAfterMs applies bounded 1s..60s progressive backoff",
+      "status": "PASS",
+      "detail": "1000->2000->5000->10000->30000->60000->60000->60000"
+    },
+    {
+      "id": "RT-INBOX-5",
+      "name": "subscribeToInbox(orgId) skips duplicate /api/team/workspaces lookup",
+      "status": "PASS",
+      "detail": "0 workspace lookups, 1 org-scoped channel"
     }
   ]
 }

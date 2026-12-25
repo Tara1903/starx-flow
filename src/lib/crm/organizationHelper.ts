@@ -87,7 +87,10 @@ export async function lookupExistingOrganizationId(
       .maybeSingle();
 
     if (membership?.organization_id) {
-      setCachedOrg(cacheKey, membership.organization_id);
+      // Do not cache fallback own org under an unauthorized preferredOrgId key.
+      if (!preferredOrgId || preferredOrgId === userId || membership.organization_id === preferredOrgId) {
+        setCachedOrg(cacheKey, membership.organization_id);
+      }
       return membership.organization_id;
     }
   } catch {

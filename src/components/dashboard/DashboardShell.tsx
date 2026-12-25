@@ -100,7 +100,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
       return;
     }
     void fetchInboxData();
-    subscribeToInbox();
+    subscribeToInbox(scope.organizationId);
     return () => {
       unsubscribeFromInbox();
     };

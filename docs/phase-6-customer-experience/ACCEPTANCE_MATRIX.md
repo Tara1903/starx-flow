@@ -1,12 +1,12 @@
-# Acceptance Matrix & Weighted Scoring Rubric — Phase 6 (M26.2 Final Local RC)
+# Acceptance Matrix & Weighted Scoring Rubric — Phase 6 (M26.3 Final Local RC)
 
 Target: Evidence-supported **`>= 9.7 / 10`** (never `10/10`).
-Current M26.2 local RC score (honest, uninflated): **`9.5 / 10` — `M26_2_FINAL_LOCAL_RC_READY_STOPPED_AT_M27`**.
+Current M26.3 local RC score (honest, uninflated): **`9.5 / 10` — `M26_3_FINAL_LOCAL_RC_STOPPED_AT_M27`**.
 
 ### Evidence Tiers Separated Honestly
-- **Local Implementation & Static Quality:** `~9.6 / 10` (`lint` 0/608, `code-reviewer` `PASS` **`0C/0H/0M/5L`**, `scan:secrets` 0/2,425)
-- **Local Runtime (Isolated PGlite + 3rd Playwright + 10m Idle):** **`9.5 / 10`** (`14/14` API/E2E, `10/10` Realtime mock harness, **`56` captures** visually inspected, `0` overflow, `0` page errors, `0` non-WS console errors, `10m` visible+hidden idle = **`0` HTTP / `0` DB ops**, `nonAdminNotifCheck` & `workspaceSwitchCheck` PASS)
-- **Phase 5.1 Hosted Observation (`t-obs24`, `30.421h`):** **`CONDITIONAL`** (scheduler **`-93.2%`** idle dispatches / **`-87.5%`** heartbeats / `0` rollbacks / `1` disk block read; **temp IO `6.52 GiB/day` unattributed**)
+- **Local Implementation & Static Quality:** `~9.6 / 10` (`lint` 0/608, `code-reviewer` `PASS` **`0C/0H/0M/4L`**, `scan:secrets` 0/2,437, `build` 324/324, `test:seo:build` 28/28 + 546 `.next/` artifacts)
+- **Local Runtime (Isolated PGlite + Playwright):** **`9.5 / 10`** (`14/14` API/E2E, `12/12` Realtime mock harness, **`lightContrastFails: 0/186`**, `connectLight: 0/60`, **`20→14` API (`-30%`) / `125→101` DB (`-19.2%`)**, **`wsBackoff: 12→6` / `120s` (`-50%`)**, `0` overflow, `0` page errors, `0` non-404 JS console errors; M26.2 10m idle baseline = `0` HTTP / `0` DB ops)
+- **Phase 5.1/5.2 Hosted IO Investigation:** **`CONDITIONAL`** (tracked independently by Codex in `starx-flow-phase52`, untouched by M26.3)
 - **Hosted Production (`starx-flow.runs-on.dev`) & Live Realtime:** **UNVERIFIED / PENDING M27–M28**
 - **External Providers (Meta, Gemini, NVIDIA, Resend, Creem):** **UNVERIFIED / `₹0` SPEND**
 

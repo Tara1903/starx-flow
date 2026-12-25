@@ -138,7 +138,7 @@ interface DashboardState {
   
   // Realtime & DB
   fetchInboxData: () => Promise<void>;
-  subscribeToInbox: () => void;
+  subscribeToInbox: (organizationId?: string | null) => void;
   unsubscribeFromInbox: () => void;
 }
 
@@ -490,7 +490,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     }
   },
 
-  subscribeToInbox: () => {
+  subscribeToInbox: (organizationId?: string | null) => {
     if (get().subscriptionActive) return;
     const user = useAuthStore.getState().user;
     if (!user) return;
@@ -566,11 +566,15 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     set({ subscriptionActive: true });
 
     if (isSupabaseConfigured && typeof window !== 'undefined') {
-      void resolveClientOrganizationId(user.id)
-        .then((orgId) => attachTenantChannel(orgId))
-        .catch(() => {
-          // Keep safe visibility-guarded polling active without opening unfiltered channels
-        });
+      if (organizationId && UUID_RE.test(organizationId)) {
+        attachTenantChannel(organizationId);
+      } else {
+        void resolveClientOrganizationId(user.id)
+          .then((orgId) => attachTenantChannel(orgId))
+          .catch(() => {
+            // Keep safe visibility-guarded polling active without opening unfiltered channels
+          });
+      }
     }
   },
 

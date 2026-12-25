@@ -66,7 +66,7 @@ globalThis.clearInterval = ((id: ReturnType<typeof setInterval>) => {
   return realClearInterval(id);
 }) as typeof clearInterval;
 
-const { supabase } = await import('../../src/lib/supabase.ts');
+const { supabase, realtimeReconnectAfterMs } = await import('../../src/lib/supabase.ts');
 const { supabaseAdmin } = await import('../../src/lib/supabaseAdmin.ts');
 const { lookupExistingOrganizationId } = await import('../../src/lib/crm/organizationHelper.ts');
 const { useAuthStore } = await import('../../src/store/authStore.ts');
@@ -412,6 +412,33 @@ try {
     assert.ok(q && q.selected && !q.selected.includes('*'), `Expected explicit column select, got ${q?.selected}`);
     assert.equal(useAuthStore.getState().connectedChannels[0]?.id, 'ch-fresh', 'Stale channels response must not overwrite fresh state');
     return `select="${q.selected}", stale ignored`;
+  });
+
+  await check('RT-BACKOFF-1', 'Realtime reconnectAfterMs applies bounded 1s..60s progressive backoff', async () => {
+    const seq = [1, 2, 3, 4, 5, 6, 10, 50].map((t) => realtimeReconnectAfterMs(t));
+    assert.deepEqual(seq, [1000, 2000, 5000, 10000, 30000, 60000, 60000, 60000]);
+    return seq.join('->');
+  });
+
+  await check('RT-INBOX-5', 'subscribeToInbox(orgId) skips duplicate /api/team/workspaces lookup', async () => {
+    let wsCalls = 0;
+    const prevFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      if (String(input).includes('/api/team/workspaces')) wsCalls++;
+      return prevFetch(input);
+    }) as typeof fetch;
+    channels.length = 0;
+    try {
+      useDashboardStore.getState().subscribeToInbox(ORG_A);
+      await wait(30);
+      assert.equal(wsCalls, 0, 'Must skip /api/team/workspaces when orgId is already verified');
+      assert.equal(channels.length, 1);
+      assert.equal(channels[0].topic, `inbox_changes:${ORG_A}`);
+      return '0 workspace lookups, 1 org-scoped channel';
+    } finally {
+      useDashboardStore.getState().unsubscribeFromInbox();
+      globalThis.fetch = prevFetch;
+    }
   });
 } finally {
   useDashboardStore.getState().unsubscribeFromInbox();

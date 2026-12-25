@@ -114,19 +114,23 @@ export default function CustomerConnectPage() {
   async function createKey() {
     setNotice('');
     setRevealedKey('');
-    const res = await fetch('/api/connect/keys', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: newKeyName, scopes: newKeyScopes, expiresInDays: 90 }),
-    });
-    const j = await res.json().catch(() => null);
-    if (!res.ok || !j?.ok) {
-      setNotice(j?.error?.message || 'Could not create API key.');
-      return;
+    try {
+      const res = await fetch('/api/connect/keys', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: newKeyName, scopes: newKeyScopes, expiresInDays: 90 }),
+      });
+      const j = await res.json().catch(() => null);
+      if (!res.ok || !j?.ok) {
+        setNotice(j?.error?.message || 'Could not create API key.');
+        return;
+      }
+      setRevealedKey(String(j.data.apiKey));
+      setNewKeyName('');
+      await loadAll();
+    } catch {
+      setNotice('Network error while creating API key.');
     }
-    setRevealedKey(String(j.data.apiKey));
-    setNewKeyName('');
-    await loadAll();
   }
 
   async function revokeKey(id: string) {
