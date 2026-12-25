@@ -554,6 +554,7 @@ function clearSignedOutSession() {
     workflows: [],
     connectedChannels: [],
     logs: [],
+    chartData: [],
     selectedWorkflowId: null,
   });
   import('./adminStore').then(({ useAdminStore }) => useAdminStore.getState().logoutAdmin());
@@ -1142,12 +1143,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         cache: 'no-store',
         headers: organizationId ? { 'x-organization-id': organizationId } : {},
       });
+      if (myGen !== workflowsFetchGen || get().user?.id !== user.id) return;
       if (!res.ok || !Array.isArray(res.data?.workflows)) {
         if (res.error) console.error('[StarX] Fetch workflows error:', res.error);
+        set({ workflows: [], selectedWorkflowId: null });
         return;
       }
-
-      if (myGen !== workflowsFetchGen || get().user?.id !== user.id) return;
       const workflows = res.data.workflows;
       const currentSelectedId = get().selectedWorkflowId;
       const preservedSelectedId =
@@ -1391,6 +1392,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   fetchLogs: async (organizationId) => {
     const user = get().user;
     if (!user || !isSupabaseConfigured) return;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(organizationId)) {
+      set({ logs: [] });
+      return;
+    }
     const myGen = ++logsFetchGen;
     const targetUserId = user.id;
 
@@ -1408,6 +1413,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       if (error) {
         console.error('[StarX] Fetch logs error:', error);
+        set({ logs: [] });
+        return;
       } else if (data) {
         const dbLogs: SimulationLog[] = data.reverse().map(row => ({
           id: row.id,
@@ -1485,6 +1492,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       if (error) {
         console.error('[StarX] Fetch chart data error:', error);
+        set({ chartData: [] });
         return;
       }
 

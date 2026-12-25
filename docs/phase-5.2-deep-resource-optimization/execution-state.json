@@ -278,5 +278,32 @@
       "runtime": 6.95
     },
     "spendInr": 0
+  },
+  "phase522": {
+    "branch": "feat/phase-5.2-phase-6-integration",
+    "mergeBase": "a88b5fc9197a77b63a8cb00689379608d7896eae",
+    "frozenPhase6": "5e86bec",
+    "frozenPhase6Runtime": "a4b682f82dda8c6106a9769fae0c370847302c81",
+    "phase521": "1103c2f8d5f30de09717b194c7ae3f9365c8c8e3",
+    "migrations": [
+      "20261225010000_phase522_scheduler_retention.sql",
+      "20261225020000_phase522_execution_log_scope.sql"
+    ],
+    "totalLocalMigrations": 122,
+    "hostedMigrationLedger": 80,
+    "status": "HOLD",
+    "incident": "OPEN_UNATTRIBUTED",
+    "approval": "M18 not granted",
+    "independentReview": "PASS (0C/0H, 2 residual Medium)",
+    "evidence": [
+      "evidence/phase522-verification.json",
+      "evidence/phase522-phase6-runtime.json",
+      "evidence/independent-review.md"
+    ],
+    "localScores": {
+      "implementation": 8.3,
+      "runtime": 7.6
+    },
+    "spendInr": 0
   }
 }

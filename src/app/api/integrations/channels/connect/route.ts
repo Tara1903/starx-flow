@@ -20,6 +20,29 @@ const ChannelConnectSchema = z
   })
   .strict();
 
+const ALLOWED_CHANNEL_METADATA_KEYS = [
+  'phone_number_id', 'twilio_phone', 'waba_id', 'domain', 'display_phone_number',
+  'verified_name', 'username', 'page_id', 'ig_account_id', 'mode', 'autonomous_ai_enabled',
+] as const;
+
+function sanitizeChannelMetadata(raw: unknown): Record<string, string | boolean> {
+  const metadata = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const normalized: Record<string, unknown> = {
+    ...metadata,
+    ...(metadata.page_id === undefined && typeof metadata.pageId === 'string'
+      ? { page_id: metadata.pageId }
+      : {}),
+    ...(metadata.ig_account_id === undefined && typeof metadata.igAccountId === 'string'
+      ? { ig_account_id: metadata.igAccountId }
+      : {}),
+  };
+  return Object.fromEntries(
+    ALLOWED_CHANNEL_METADATA_KEYS
+      .filter((key) => typeof normalized[key] === 'string' || typeof normalized[key] === 'boolean')
+      .map((key) => [key, normalized[key] as string | boolean])
+  );
+}
+
 // Only the workspace-owned account establishes connection status. Never expose
 // encrypted credentials or arbitrary metadata to the browser.
 export async function GET(req: NextRequest) {
@@ -40,21 +63,13 @@ export async function GET(req: NextRequest) {
     .eq('organization_id', organizationId)
     .in('provider', Object.keys(labels));
   if (error) return apiErrorResponse(503, 'DATABASE_UNAVAILABLE', 'Channel status is unavailable.');
-  const channels = (data || []).map(account => {
-    const metadata = account.metadata || {};
-    const credentials = Object.fromEntries([
-      'phone_number_id', 'twilio_phone', 'waba_id', 'domain', 'display_phone_number',
-      'verified_name', 'username', 'page_id', 'ig_account_id', 'mode', 'autonomous_ai_enabled',
-    ].filter(key => typeof metadata[key] === 'string' || typeof metadata[key] === 'boolean')
-      .map(key => [key, metadata[key]]));
-    return {
-      id: account.id,
-      channel_key: labels[account.provider],
-      is_connected: account.status === 'connected',
-      credentials,
-      last_synced: account.updated_at,
-    };
-  });
+  const channels = (data || []).map(account => ({
+    id: account.id,
+    channel_key: labels[account.provider],
+    is_connected: account.status === 'connected',
+    credentials: sanitizeChannelMetadata(account.metadata),
+    last_synced: account.updated_at,
+  }));
   return NextResponse.json({ organizationId, channels }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
@@ -85,11 +100,15 @@ export async function POST(req: NextRequest) {
 
     const providerKey = channelKey.toLowerCase();
 
-    if (!disconnect && (channelKey === 'WhatsApp' || channelKey === 'Web')) {
+    if (!disconnect) {
       const entCheck = await enforceEntitlement({
         organizationId: orgId,
         userId,
-        channel: channelKey === 'WhatsApp' ? 'whatsapp' : 'web_chat',
+        ...(channelKey === 'WhatsApp'
+          ? { channel: 'whatsapp' as const }
+          : channelKey === 'Web'
+            ? { channel: 'web_chat' as const }
+            : {}),
         category: 'db_writes_per_min',
         requireWriteAccess: true,
       });
@@ -142,7 +161,13 @@ export async function POST(req: NextRequest) {
       if (disconnect) {
         const { error: accErr } = await supabaseAdmin
           .from('connected_accounts')
-          .update({ status: 'disconnected', updated_at: new Date().toISOString() })
+          .update({
+            status: 'disconnected',
+            encrypted_credentials: '',
+            token_expires_at: null,
+            metadata: { disconnectedAt: new Date().toISOString() },
+            updated_at: new Date().toISOString(),
+          })
           .eq('organization_id', orgId)
           .eq('provider', providerKey);
         if (accErr) throw accErr;
@@ -187,16 +212,23 @@ export async function POST(req: NextRequest) {
           const prevMeta = (existingAcc.metadata && typeof existingAcc.metadata === 'object'
             ? existingAcc.metadata
             : {}) as Record<string, any>;
+          const effectiveMode =
+            strCreds.mode === 'production' || strCreds.mode === 'test'
+              ? strCreds.mode
+              : prevMeta.mode === 'production'
+                ? 'production'
+                : 'test';
           const nextMeta = {
             ...prevMeta,
             autonomous_ai_enabled: autonomousAiEnabled,
-            mode: requestedMode,
+            mode: effectiveMode,
             updatedAt: new Date().toISOString(),
           };
           const { error: waToggleErr } = await supabaseAdmin
             .from('connected_accounts')
             .update({ metadata: nextMeta, updated_at: new Date().toISOString() })
-            .eq('id', existingAcc.id);
+            .eq('id', existingAcc.id)
+            .eq('organization_id', orgId);
           if (waToggleErr) throw waToggleErr;
 
           if (isValidUuid(userId)) {
@@ -213,7 +245,7 @@ export async function POST(req: NextRequest) {
                   token_masked: prevMeta.token_masked || null,
                   has_access_token: true,
                   connection_type: 'meta_cloud_api',
-                  mode: requestedMode,
+                  mode: effectiveMode,
                   autonomous_ai_enabled: autonomousAiEnabled,
                   updated_at: new Date().toISOString(),
                 },
@@ -229,7 +261,7 @@ export async function POST(req: NextRequest) {
             connected: true,
             channelKey,
             encryptedAtRest: true,
-            metadata: nextMeta,
+            metadata: sanitizeChannelMetadata(nextMeta),
           });
         }
 
@@ -242,7 +274,7 @@ export async function POST(req: NextRequest) {
           .from('connected_accounts')
           .select('organization_id')
           .eq('provider', 'whatsapp')
-          .eq('status', 'connected')
+          .in('status', ['connected', 'expired'])
           .eq('account_identifier', phoneNumberId)
           .neq('organization_id', orgId)
           .limit(1)
@@ -357,7 +389,7 @@ export async function POST(req: NextRequest) {
           connected: true,
           channelKey,
           encryptedAtRest: true,
-          metadata: accountMeta,
+          metadata: sanitizeChannelMetadata(accountMeta),
         });
       }
 

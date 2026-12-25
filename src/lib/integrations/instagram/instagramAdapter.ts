@@ -472,15 +472,43 @@ export class InstagramAdapter {
           if (isSupabaseAdminConfigured) {
             try {
               const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-              const { data: accounts } = await client
-                .from('connected_accounts')
-                .select('organization_id, user_id, account_identifier, metadata')
-                .eq('provider', 'instagram')
-                .eq('status', 'connected');
+              const numericIds = candidateAccountIds.filter((id) => /^\d+$/.test(id));
+              let accounts: any[] = [];
+              if (numericIds.length > 0) {
+                const orFilter = [
+                  ...numericIds.map((id) => `account_identifier.eq.${id}`),
+                  ...numericIds.map((id) => `metadata->>pageId.eq.${id}`),
+                  ...numericIds.map((id) => `metadata->>igAccountId.eq.${id}`),
+                  ...numericIds.map((id) => `metadata->>page_id.eq.${id}`),
+                  ...numericIds.map((id) => `metadata->>ig_account_id.eq.${id}`),
+                ].join(',');
+                const { data: directRows } = await client
+                  .from('connected_accounts')
+                  .select('organization_id, user_id, account_identifier, metadata')
+                  .eq('provider', 'instagram')
+                  .eq('status', 'connected')
+                  .or(orFilter)
+                  .limit(10);
+                accounts = directRows || [];
+                if (accounts.length === 0) {
+                  const secondaryResults = await Promise.all(
+                    numericIds.map((cid) =>
+                      client
+                        .from('connected_accounts')
+                        .select('organization_id, user_id, account_identifier, metadata')
+                        .eq('provider', 'instagram')
+                        .eq('status', 'connected')
+                        .contains('metadata', { secondaryAccountIds: [cid] })
+                        .limit(5)
+                    )
+                  );
+                  accounts = secondaryResults.flatMap((res) => res.data || []);
+                }
+              }
 
-              const matchedAccounts = (accounts || []).filter((acc: any) => {
-                const metaPageId = acc.metadata?.pageId;
-                const metaIgId = acc.metadata?.igAccountId;
+              const matchedAccounts = accounts.filter((acc: any) => {
+                const metaPageId = acc.metadata?.pageId || acc.metadata?.page_id;
+                const metaIgId = acc.metadata?.igAccountId || acc.metadata?.ig_account_id;
                 const secondaryIds = Array.isArray(acc.metadata?.secondaryAccountIds)
                   ? acc.metadata.secondaryAccountIds.map((id: any) => String(id))
                   : [];

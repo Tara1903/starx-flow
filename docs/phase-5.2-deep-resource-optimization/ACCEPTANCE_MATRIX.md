@@ -44,3 +44,17 @@ Weighted local implementation 7.25/10. Weighted local runtime 6.25/10. No produc
 | Documentation and recovery | 5% | 9 | 8 | Provider request and recoverable checkpoints |
 
 Weighted implementation 7.95/10. Weighted runtime 6.95/10. These judgment scores measure local evidence, with no production or provider score. Root-cause attribution remains partial. The 9.7 goal is unmet. M18 is unauthorized.
+
+## Phase 5.2.2 weighted local assessment (integrated branch)
+
+| Category | Weight | Implementation | Runtime | Basis |
+|---|---:|---:|---:|---|
+| Root cause | 25% | 7 | 6 | Dominant production temp-IO source still unattributed |
+| Database and scheduler | 20% | 9 | 8 | Bounded 42-day retention drain, accurate `pruned`, `execution_logs` RLS, 122-migration PG17 TCP replay |
+| Application and intelligence | 15% | 9 | 8 | RAG 429 recovery (`recallAt1: 1`), `85` DB ops initial `/dashboard`, `SCOPE-522` |
+| Security and durability | 15% | 9 | 9 | WhatsApp/Instagram/entitlements/RLS fixes, `private.is_personal_workflow`, re-review `PASS` (`0C/0H`), `13/13` Realtime/guard |
+| Performance and scalability | 10% | 7 | 6 | Production equivalence pending |
+| Functional regression | 10% | 9 | 9 | `15/15` API/E2E, `324/324` build, `28/28` SEO, full targeted suites + `40/44` baseline CI on `138225e` |
+| Documentation and recovery | 5% | 9 | 9 | Exact migration hashes, review trail, and recoverable checkpoint |
+
+Weighted local implementation **8.30/10**. Weighted local runtime **7.60/10**. Residual Medium notes: `enforceEntitlement.ts:224-227` (invalid UUID with omitted `requireConfirmedRead`), `instagramAdapter.ts:493-506` (`secondaryAccountIds` union + ambiguity in-memory fallback), plus legacy `connected_channels` dual-write cleanup tracked for additive migration. Production/provider acceptance remains **HOLD / UNMET** (no combined production score; M18 unauthorized).

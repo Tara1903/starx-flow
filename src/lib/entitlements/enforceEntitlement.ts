@@ -281,7 +281,7 @@ export async function loadOrganizationEntitlements(
       .eq('is_non_revenue', true)
       .maybeSingle(),
   ]);
-  if (options?.requireConfirmedRead && (subError || addonError || overrideError)) {
+  if (effectiveRequireConfirmed && (subError || addonError || overrideError)) {
     throw new Error('Workspace entitlement could not be verified.');
   }
 
@@ -343,10 +343,11 @@ export async function enforceEntitlement(
   let entitlements: EffectiveEntitlements;
   try {
     entitlements = await loadOrganizationEntitlements(opts.organizationId, {
-      requireConfirmedRead: Boolean(opts.requireConfirmedRead && (isSupabaseAdminConfigured || process.env.NODE_ENV === 'production')),
+      requireConfirmedRead: opts.requireConfirmedRead,
     });
   } catch (error) {
-    if (!opts.requireConfirmedRead) throw error;
+    const failClosed = opts.requireConfirmedRead ?? (isSupabaseAdminConfigured && process.env.NODE_ENV === 'production');
+    if (!failClosed) throw error;
     return { allowed: false, response: NextResponse.json(
       { code: 'ENTITLEMENT_UNAVAILABLE', error: 'Workspace entitlement could not be verified.' },
       { status: 503 },

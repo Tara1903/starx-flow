@@ -57,11 +57,12 @@ try {
     const start = batches.length;
     const result = await runSchedulerRetention(Date.now() + 20000);
     const count = batches.length - start;
-    assert.ok(result.pruned && count <= 3 && result.cronDeleted <= 3000);
-    assert.equal(result.receiptsDeleted, day === 1 ? 1 : 0);
-    assert.equal(batches.slice(start).filter(b => b.include).length, 1);
     const remaining = previous.cron - 3;
     if (remaining === 0 && !cleared) cleared = day;
+    assert.ok(count <= 3 && result.cronDeleted <= 3000);
+    assert.equal(result.pruned, remaining === 0);
+    assert.equal(result.receiptsDeleted, day === 1 ? 1 : 0);
+    assert.equal(batches.slice(start).filter(b => b.include).length, 1);
     if (day > cleared && cleared) assert.equal(count, 2);
     total += result.cronDeleted;
     const wal = batches.slice(start).reduce((sum, b) => sum + b.wal, 0);

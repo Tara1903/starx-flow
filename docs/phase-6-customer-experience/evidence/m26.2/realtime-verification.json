@@ -1,11 +1,11 @@
 {
-  "timestamp": "2026-12-25T12:03:20.576Z",
+  "timestamp": "2026-12-25T13:04:21.113Z",
   "mode": "isolated-mock-harness",
   "hostedSupabaseRealtimeStatus": "PENDING_M28_HOSTED_VERIFICATION",
   "localPlaywrightWsNote": "21 WS 404 errors in isolated Playwright runs originate from local PGlite fixture lacking /realtime/v1/websocket; console errors are NOT suppressed.",
   "summary": {
-    "total": 12,
-    "passed": 12,
+    "total": 13,
+    "passed": 13,
     "failed": 0
   },
   "results": [
@@ -13,7 +13,7 @@
       "id": "ORG-1",
       "name": "lookupExistingOrganizationId blocks unauthorized preferredOrgId for authenticated user",
       "status": "PASS",
-      "detail": "ORG_B rejected, fell back to ORG_A"
+      "detail": "ORG_B rejected without fallback"
     },
     {
       "id": "ORG-2",
@@ -53,7 +53,7 @@
     },
     {
       "id": "RT-LOGS-1",
-      "name": "execution_logs subscribes with user filter, dedupes INSERTs, guards teardown",
+      "name": "execution_logs subscribes with workspace filter, dedupes INSERTs, guards teardown",
       "status": "PASS",
       "detail": "single channel, dedupe PASS, post-teardown ignored"
     },
@@ -65,9 +65,14 @@
     },
     {
       "id": "AUTH-CH-1",
-      "name": "fetchChannels uses narrow explicit select (no select *) & guards stale responses",
+      "name": "fetchChannels uses workspace API & guards stale responses",
       "status": "PASS",
-      "detail": "select=\"id, channel_key, is_connected, credentials, last_synced\", stale ignored"
+      "detail": "workspace-scoped API, stale and mismatched responses ignored"
+    },
+    {
+      "id": "AUTH-WF-522",
+      "name": "Workspace teardown invalidates stale workflow responses",
+      "status": "PASS"
     },
     {
       "id": "RT-BACKOFF-1",

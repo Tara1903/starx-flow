@@ -11,3 +11,13 @@ Run node --import tsx tests/test-phase52-embedding-reuse.ts in the isolated fixt
 ## Phase 5.2.1 superseding candidate
 
 Candidate 1305691fe38b5afb5e43a569e823ba7af3a514d9 includes the runtime change 627837cc722eb4e9c971a8ab2a3211bacb29e126 and the corrected regression test. Compare fbab912..1305691. No additional migration, environment or pipeline change. Before review, verify the new lexical fallback against representative semantic recall, confirm the combined Phase 6 lifecycle and receive backend attribution. The owner has withheld M18 authorization. The existing rollback and observation plan remains conditional.
+
+## Phase 5.2.2 integrated candidate (HOLD)
+
+Superseding integrated local candidate lives on `feat/phase-5.2-phase-6-integration` `HEAD` (check `git log -n 1`), descending from `a88b5fc` (frozen Phase 6 `5e86bec` + Phase 5.2.1 `1103c2f`).
+
+Two **local additive migrations** (NOT applied to production; hosted ledger remains `80`; require explicit owner authorization before production apply):
+- `supabase/migrations/20261225010000_phase522_scheduler_retention.sql` — SHA-256 `F92B643FAA5C0916BFBD594093846E640EDCD20BB6489804C0B0A8E7A03438A9`
+- `supabase/migrations/20261225020000_phase522_execution_log_scope.sql` — SHA-256 `F195AE7D9EF6A7748D4D294E8C74D294E9C6AFBA9BEA428F4`
+
+Note before any future rollout: verify no active production tenant relies exclusively on legacy `connected_channels` rows (legacy fallback lookups were removed from WhatsApp/Instagram runtime paths for strict workspace isolation), obtain sanitized provider temp-file attribution (`SUPPORT_REQUEST.md`), keep `NEXT_PUBLIC_ENABLE_VOICE_SIMULATION` unset/`false` (D-603), and review the 2 residual Medium notes in `evidence/independent-review.md`. Production remains **HOLD**.

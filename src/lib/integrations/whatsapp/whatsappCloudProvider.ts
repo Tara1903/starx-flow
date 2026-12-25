@@ -7,7 +7,7 @@
 
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { CredentialEncryption } from '@/lib/security/encryption';
-import { isValidUuid, resolveValidOrganizationId } from '@/lib/crm/organizationHelper';
+import { isValidUuid, lookupExistingOrganizationId } from '@/lib/crm/organizationHelper';
 import {
   assertNoDevMetaTokenInProduction,
   isMetaGlobalEnvFallbackAllowed,
@@ -249,18 +249,34 @@ export class WhatsAppCloudProvider {
         // 1. Query encrypted connected_accounts
         let accRow: any = null;
         if (phoneNumberId) {
-          const { data } = await supabaseAdmin
+          let phoneQuery = supabaseAdmin
             .from('connected_accounts')
             .select('organization_id, user_id, status, account_identifier, account_name, encrypted_credentials, token_expires_at, metadata')
             .eq('provider', 'whatsapp')
             .eq('account_identifier', phoneNumberId)
-            .in('status', ['connected', 'expired'])
-            .limit(1)
-            .maybeSingle();
+            .in('status', ['connected', 'expired']);
+          if (organizationId && isValidUuid(organizationId)) {
+            phoneQuery = phoneQuery.eq('organization_id', organizationId);
+          }
+          const { data } = await phoneQuery.limit(1).maybeSingle();
           accRow = data;
+          if (accRow) {
+            if (organizationId) {
+              if (accRow.organization_id !== organizationId) return null;
+            } else if (userId && isValidUuid(userId) && accRow.organization_id) {
+              const { data: member } = await supabaseAdmin
+                .from('organization_members')
+                .select('organization_id')
+                .eq('organization_id', accRow.organization_id)
+                .eq('user_id', userId)
+                .maybeSingle();
+              if (!member?.organization_id) return null;
+            } else {
+              return null;
+            }
+          }
         }
 
-        if (accRow && organizationId && accRow.organization_id !== organizationId) return null;
         if (!accRow && !phoneNumberId && organizationId && isValidUuid(organizationId)) {
           const { data } = await supabaseAdmin
             .from('connected_accounts')
@@ -274,7 +290,7 @@ export class WhatsAppCloudProvider {
         }
 
         if (!accRow && !phoneNumberId && !organizationId && userId && isValidUuid(userId)) {
-          const resolvedOrg = await resolveValidOrganizationId(userId, organizationId);
+          const resolvedOrg = await lookupExistingOrganizationId(userId, organizationId);
           if (resolvedOrg && isValidUuid(resolvedOrg)) {
             const { data } = await supabaseAdmin
               .from('connected_accounts')
@@ -307,7 +323,7 @@ export class WhatsAppCloudProvider {
               organizationId: accRow.organization_id || organizationId || null,
               userId: accRow.user_id || userId || null,
               phoneNumberId: resolvedPhoneId,
-              wabaId: (decrypted.waba_id || meta.waba_id || envCreds.wabaId || null) as string | null,
+              wabaId: (decrypted.waba_id || meta.waba_id || null) as string | null,
               accessToken: resolvedToken,
               displayPhoneNumber: (meta.display_phone_number as string) || null,
               verifiedName: (meta.verified_name as string) || null,
@@ -336,7 +352,7 @@ export class WhatsAppCloudProvider {
         if (isSupabaseAdminConfigured && (organizationId || userId)) {
           let callerOrgId = organizationId && isValidUuid(organizationId) ? organizationId : null;
           if (!callerOrgId && userId && isValidUuid(userId)) {
-            callerOrgId = await resolveValidOrganizationId(userId, null);
+            callerOrgId = await lookupExistingOrganizationId(userId, null);
           }
 
           const { data: ownerAcc } = await supabaseAdmin
@@ -394,15 +410,27 @@ export class WhatsAppCloudProvider {
     }
 
     if (phoneNumberId) {
-      // 1. Primary lookup: encrypted connected_accounts
-      const { data: acc } = await supabaseAdmin
+      // 1. Primary lookup: encrypted connected_accounts (reject ambiguous multi-org matches)
+      const { data: accs } = await supabaseAdmin
         .from('connected_accounts')
         .select('organization_id, user_id, metadata')
         .eq('provider', 'whatsapp')
         .eq('status', 'connected')
         .eq('account_identifier', phoneNumberId)
-        .limit(1)
-        .maybeSingle();
+        .limit(2);
+
+      const distinctOrgs = Array.from(
+        new Set((accs || []).map((row) => row.organization_id).filter(Boolean))
+      );
+      if (distinctOrgs.length > 1) {
+        console.warn('[WhatsAppCloudProvider] Ambiguous phone_number_id mapping across organizations; webhook rejected.');
+        return {
+          userId: null,
+          organizationId: null,
+          autonomousAiEnabled: false,
+        };
+      }
+      const acc = accs?.[0] || null;
 
       if (acc) {
         let userId = acc.user_id || null;
@@ -419,7 +447,7 @@ export class WhatsAppCloudProvider {
         return {
           userId,
           organizationId: acc.organization_id || null,
-          autonomousAiEnabled: meta.autonomous_ai_enabled === true || envCreds.autonomousAiEnabled,
+          autonomousAiEnabled: meta.autonomous_ai_enabled === true,
         };
       }
 
@@ -428,7 +456,7 @@ export class WhatsAppCloudProvider {
     return {
       userId: null,
       organizationId: null,
-      autonomousAiEnabled: envCreds.autonomousAiEnabled,
+      autonomousAiEnabled: false,
     };
   }
 

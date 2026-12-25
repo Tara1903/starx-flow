@@ -80,7 +80,15 @@ async function main() {
   const voiceRequest = () => new NextRequest('http://localhost/api/voice/simulate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message: 'Synthetic request' }) });
   const sandboxRequest = () => new NextRequest('http://localhost/api/ai/sandbox', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message: 'Synthetic request', enableTools: false }) });
   const suggestRequest = () => new NextRequest('http://localhost/api/conversations/33333333-3333-4333-8333-333333333333/suggest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  const previousVoiceFlag = process.env.NEXT_PUBLIC_ENABLE_VOICE_SIMULATION;
   try {
+    // Verify D-603 default-off containment before exercising enabled voice entitlements.
+    delete process.env.NEXT_PUBLIC_ENABLE_VOICE_SIMULATION;
+    const voiceDisabled = await voice.POST(voiceRequest());
+    assert.equal(voiceDisabled.status, 403);
+    assert.equal((await voiceDisabled.json()).error?.code, 'FEATURE_DISABLED');
+    assert.equal(providerCalls, 0, 'disabled voice simulator must not invoke AI');
+    process.env.NEXT_PUBLIC_ENABLE_VOICE_SIMULATION = 'true';
     const voiceExpired = await voice.POST(voiceRequest());
     const suggestExpired = await suggest.POST(suggestRequest(), { params: Promise.resolve({ id: '33333333-3333-4333-8333-333333333333' }) });
     assert.equal(voiceExpired.status, 403);
@@ -143,6 +151,8 @@ async function main() {
     assert.equal((await wallet.GET(walletRequest)).status, 503);
     console.log('PASS: direct AI entry points block expired or unverifiable workspaces and allow active fixture sessions');
   } finally {
+    if (previousVoiceFlag === undefined) delete process.env.NEXT_PUBLIC_ENABLE_VOICE_SIMULATION;
+    else process.env.NEXT_PUBLIC_ENABLE_VOICE_SIMULATION = previousVoiceFlag;
     setTestStaffSession(null);
     (supabaseAdmin as any).from = previousFrom;
     (supabaseAdmin as any).rpc = previousRpc;

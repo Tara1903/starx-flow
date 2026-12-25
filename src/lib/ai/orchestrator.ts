@@ -121,7 +121,7 @@ export class AIOrchestrator {
     const unauthenticatedWebSurface = isWebChannel && Boolean(event.metadata?.sessionId || requireExplicitConsent);
 
     // Verify supplied identifiers before resolving identity or writing customer data.
-    let directConversation = null;
+    let directConversation: { id: any; status: any; control_mode: any; unread_count: any } | null = null;
     if (isSupabaseAdminConfigured && isValidUuid(userId) && !anonymousWeb && !unauthenticatedWebSurface) {
       if (event.conversationId) {
         const query = supabaseAdmin.from('conversations')
@@ -752,7 +752,7 @@ export class AIOrchestrator {
         const d = execution.result.data;
         try {
           await ReceptionistJobScheduler.scheduleAppointmentReminder({
-            organizationId: event.organizationId || userId,
+            organizationId: dbOrgId || userId,
             appointmentId: d.appointmentId,
             customerName: d.customerName || senderName,
             customerPhone: senderPhone || null,
@@ -873,15 +873,17 @@ export class AIOrchestrator {
       if (isValidUuid(leadId) && messageText.trim().length >= 16) {
         try {
           const conciseIntent = `[${channel} ${selectedRole}] Latest inquiry: "${messageText.trim().slice(0, 140)}"${aiResult.requiresHumanHandoff ? ' (Human follow-up requested)' : ''}`;
-          await supabaseAdmin
+          const summaryUpdate = supabaseAdmin
             .from('leads')
             .update({
               ai_summary: conciseIntent,
               last_contact_at: new Date().toISOString(),
               updated_at: new Date().toISOString(),
             })
-            .eq('id', leadId)
-            .eq('organization_id', effectiveOrgId);
+            .eq('id', leadId);
+          await (dbOrgId
+            ? summaryUpdate.eq('organization_id', dbOrgId)
+            : summaryUpdate.eq('user_id', userId).is('organization_id', null));
         } catch {
           // Non-blocking summary update
         }
@@ -918,14 +920,13 @@ export class AIOrchestrator {
       organization_id: dbOrgId,
       type: 'ai_reply',
       channel,
-      message: `[Agent: ${selectedRole} Â· ${aiResult.provider}] Responded to ${senderName}. Handoff: ${aiResult.requiresHumanHandoff}`,
+      message: `[Agent: ${selectedRole} · ${aiResult.provider}] Responded to ${senderName}. Handoff: ${aiResult.requiresHumanHandoff}`,
     });
 
     if (
       (channel === 'WhatsApp' || channel === 'Instagram') &&
       isValidUuid(userId) &&
-      (effectiveOrgId === '215ae89e-80bc-40f8-89e4-5dfd1254ddbe' ||
-        userId === '230a2984-8c0b-489f-abda-b31fbcddf742')
+      effectiveOrgId === '215ae89e-80bc-40f8-89e4-5dfd1254ddbe'
     ) {
       await this.syncAdminDemoLead({
         channel,

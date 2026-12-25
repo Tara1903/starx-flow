@@ -71,6 +71,7 @@ export function WorkspaceContextProvider({ children }: { children: React.ReactNo
   const switchGenRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const switchAbortRef = useRef<AbortController | null>(null);
+  const refreshAbortRef = useRef<AbortController | null>(null);
   const userIdRef = useRef<string | undefined>(userId);
   userIdRef.current = userId;
 
@@ -168,8 +169,11 @@ export function WorkspaceContextProvider({ children }: { children: React.ReactNo
   useEffect(() => {
     if (authLoading) return;
     if (!isLoggedIn || !userId) {
+      generationRef.current += 1;
+      switchGenRef.current += 1;
       abortRef.current?.abort();
       switchAbortRef.current?.abort();
+      refreshAbortRef.current?.abort();
       setScope(null);
       setEntitlements(null);
       setSwitching(false);
@@ -180,18 +184,26 @@ export function WorkspaceContextProvider({ children }: { children: React.ReactNo
     }
     void loadWorkspaceAndEntitlements();
     return () => {
+      generationRef.current += 1;
+      switchGenRef.current += 1;
       abortRef.current?.abort();
       switchAbortRef.current?.abort();
+      refreshAbortRef.current?.abort();
     };
   }, [authLoading, isLoggedIn, userId, loadWorkspaceAndEntitlements]);
 
   useEffect(() => {
     const handler = () => {
+      refreshAbortRef.current?.abort();
       const controller = new AbortController();
+      refreshAbortRef.current = controller;
       void fetchEntitlementsInternal(generationRef.current, controller.signal);
     };
     window.addEventListener('starx:entitlements-refresh', handler);
-    return () => window.removeEventListener('starx:entitlements-refresh', handler);
+    return () => {
+      window.removeEventListener('starx:entitlements-refresh', handler);
+      refreshAbortRef.current?.abort();
+    };
   }, [fetchEntitlementsInternal]);
 
   const switchWorkspace = useCallback(
@@ -347,16 +359,23 @@ export function WorkspaceContextProvider({ children }: { children: React.ReactNo
     [locale.currency]
   );
 
+  const scopedEntitlements =
+    entitlements &&
+    activeScope?.organizationId &&
+    entitlements.entitlements?.organizationId === activeScope.organizationId
+      ? entitlements
+      : null;
+
   const value = useMemo<WorkspaceContextValue>(
     () => ({
       scope: activeScope,
-      entitlements,
+      entitlements: scopedEntitlements,
       loading,
       switching,
       creating,
       error,
       workspaceGeneration,
-      isReadOnly: Boolean(entitlements?.entitlements?.isReadOnly),
+      isReadOnly: Boolean(scopedEntitlements?.entitlements?.isReadOnly),
       canManageBilling: Boolean(
         activeScope?.organizationId &&
           activeScope.organizationId !== userId &&
@@ -367,8 +386,12 @@ export function WorkspaceContextProvider({ children }: { children: React.ReactNo
       refreshWorkspace: async () => {
         await loadWorkspaceAndEntitlements();
       },
-      refreshEntitlements: () =>
-        fetchEntitlementsInternal(generationRef.current, new AbortController().signal),
+      refreshEntitlements: () => {
+        refreshAbortRef.current?.abort();
+        const controller = new AbortController();
+        refreshAbortRef.current = controller;
+        return fetchEntitlementsInternal(generationRef.current, controller.signal);
+      },
       switchWorkspace,
       createWorkspace,
       getAbortSignal: () => abortRef.current?.signal,
@@ -379,7 +402,6 @@ export function WorkspaceContextProvider({ children }: { children: React.ReactNo
       activeScope,
       createWorkspace,
       creating,
-      entitlements,
       error,
       fetchEntitlementsInternal,
       formatWorkspaceCurrency,
@@ -387,6 +409,7 @@ export function WorkspaceContextProvider({ children }: { children: React.ReactNo
       loadWorkspaceAndEntitlements,
       loading,
       locale,
+      scopedEntitlements,
       switchWorkspace,
       switching,
       userId,
