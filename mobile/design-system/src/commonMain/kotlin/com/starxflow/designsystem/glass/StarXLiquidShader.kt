@@ -47,19 +47,24 @@ object StarXLiquidShaderSource {
             float bezel = smoothstep(-bezelWidth, 0.0, d);
             float2 grad = normalize(p + float2(0.0001));
 
-            // Edge-localized RGB chromatic refraction sampled at true window backdrop coordinates
+            // Edge-localized RGB chromatic refraction sampled at true window backdrop coordinates.
+            // Fast interior path skips 5 extra texture lookups where bezel == 0 (identical visuals, lower GPU BW).
             float2 winCoord = surfaceOrigin + fragCoord;
-            float shift = pow(bezel, 1.45) * 10.5 * refractionStrength;
-            half4 coreR = backdropSoft.eval(winCoord + grad * shift * 1.14);
-            half4 coreG = backdropSoft.eval(winCoord + grad * shift * 0.94);
-            half4 coreB = backdropSoft.eval(winCoord + grad * shift * 0.74);
-            half4 edgeR = backdrop.eval(winCoord + grad * shift * 1.24);
-            half4 edgeG = backdrop.eval(winCoord + grad * shift * 0.98);
-            half4 edgeB = backdrop.eval(winCoord + grad * shift * 0.70);
-
-            half3 softSample = half3(coreR.r, coreG.g, coreB.b);
-            half3 crispRim = half3(edgeR.r, edgeG.g, edgeB.b);
-            half3 refracted = mix(softSample, crispRim, pow(bezel, 1.25) * 0.72);
+            half3 refracted;
+            if (bezel <= 0.002) {
+                refracted = backdropSoft.eval(winCoord).rgb;
+            } else {
+                float shift = pow(bezel, 1.45) * 10.5 * refractionStrength;
+                half4 coreR = backdropSoft.eval(winCoord + grad * shift * 1.14);
+                half4 coreG = backdropSoft.eval(winCoord + grad * shift * 0.94);
+                half4 coreB = backdropSoft.eval(winCoord + grad * shift * 0.74);
+                half4 edgeR = backdrop.eval(winCoord + grad * shift * 1.24);
+                half4 edgeG = backdrop.eval(winCoord + grad * shift * 0.98);
+                half4 edgeB = backdrop.eval(winCoord + grad * shift * 0.70);
+                half3 softSample = half3(coreR.r, coreG.g, coreB.b);
+                half3 crispRim = half3(edgeR.r, edgeG.g, edgeB.b);
+                refracted = mix(softSample, crispRim, pow(bezel, 1.25) * 0.72);
+            }
 
             float2 uv = fragCoord / max(surfaceSize, float2(1.0));
             float dLight = length(uv - lightPos);
@@ -207,8 +212,18 @@ class StarXAdaptiveQualityController(
 }
 
 /**
+ * Mutable draw-phase pointer-light holder. Writing [value] during pointer moves ONLY invalidates
+ * draw blocks that read it — ZERO full-shell or glass-card recompositions!
+ */
+@Stable
+class StarXPointerLightState(initial: Offset = Offset(0.24f, 0.16f)) {
+    var value by mutableStateOf(initial)
+}
+
+/**
  * Pointer-light composition local allowing a floating functional layer to share
  * subtle directional specular sheen without triggering full-tree recompositions.
  */
 val LocalStarXPointerLight = compositionLocalOf { Offset(0.25f, 0.18f) }
+val LocalStarXPointerLightState = compositionLocalOf<StarXPointerLightState?> { null }
 val LocalStarXQualityController = compositionLocalOf<StarXAdaptiveQualityController?> { null }

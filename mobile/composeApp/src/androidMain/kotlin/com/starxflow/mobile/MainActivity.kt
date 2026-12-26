@@ -12,7 +12,12 @@ import com.starxflow.shared.auth.SecureStorage
 import com.starxflow.shared.core.EnvironmentConfig
 import com.starxflow.shared.core.StarXEnvConfig
 import com.starxflow.shared.core.StarXEnvironment
+import com.starxflow.shared.data.preferences.StarXPreferencesStore
+import com.starxflow.shared.data.preferences.createAndroidPreferencesDataStore
+import com.starxflow.shared.data.room.AndroidRoomDatabaseFactory
+import com.starxflow.shared.data.room.StarXRoomDatabase
 import com.starxflow.shared.database.DriverFactory
+import java.util.UUID
 import com.starxflow.shared.di.sharedModule
 import com.starxflow.shared.security.AppCheckTokenProvider
 import com.starxflow.shared.telemetry.RemoteConfigProvider
@@ -54,7 +59,15 @@ class MainActivity : ComponentActivity() {
                     sharedModule,
                     module {
                         single { DriverFactory(processContext) }
-                        single { SecureStorage(processContext) }
+                        single {
+                            SecureStorage(processContext).also { store ->
+                                if (store.getString("native_device_id") == null) {
+                                    store.putString("native_device_id", "and-${UUID.randomUUID()}")
+                                }
+                            }
+                        }
+                        single<StarXRoomDatabase> { AndroidRoomDatabaseFactory.build(processContext) }
+                        single { StarXPreferencesStore(createAndroidPreferencesDataStore(processContext)) }
                         single<AppCheckTokenProvider> { AndroidAppCheckTokenProvider(processContext) }
                         single<StarXTelemetry> {
                             AndroidStarXTelemetry(
@@ -78,11 +91,16 @@ class MainActivity : ComponentActivity() {
         startupTrace.putAttribute("app_version", BuildConfig.VERSION_NAME)
 
         val previewFixture = BuildConfig.DEBUG && intent?.getBooleanExtra("starx_preview_fixture", false) == true
+        val previewBusy = previewFixture && intent?.getBooleanExtra("starx_busy_pattern", false) == true
         setContent {
             StarXAndroidLiquidApp(
                 context = applicationContext,
                 initialRouteTab = initialRouteTab,
-                showShowcasePreview = previewFixture
+                initialRouteWorkspace = initialRouteWorkspace,
+                initialRouteEntityId = initialRouteEntityId,
+                initialRouteEventType = initialRouteEventType,
+                showShowcasePreview = previewFixture,
+                initialBusyPattern = previewBusy
             )
         }
 
@@ -96,7 +114,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIncomingIntent(intent: Intent?) {
-        initialRouteTab = AndroidNotificationBridge.extractSafeRouteTab(intent)
+        val debugDest = if (BuildConfig.DEBUG) intent?.getStringExtra("starx_initial_dest") else null
+        initialRouteTab = debugDest ?: AndroidNotificationBridge.extractSafeRouteTab(intent)
         initialRouteWorkspace = intent?.getStringExtra(AndroidNotificationBridge.EXTRA_WORKSPACE_ID)
         initialRouteEntityId = AndroidNotificationBridge.extractSafeEntityId(intent)
         initialRouteEventType = intent?.getStringExtra(AndroidNotificationBridge.EXTRA_EVENT_TYPE)

@@ -37,3 +37,60 @@ internal fun formatGroupedInt(value: Long): String {
 
 internal fun formatFloat(value: Float, decimals: Int = 2): String =
     formatDecimal(value.toDouble(), decimals)
+
+internal fun formatEnumLabel(raw: String): String = when (raw.lowercase()) {
+    "web_chat", "web" -> "Web Chat"
+    "whatsapp" -> "WhatsApp"
+    "instagram" -> "Instagram"
+    "email" -> "Email"
+    "sms" -> "SMS"
+    "sop" -> "SOP"
+    "faq" -> "FAQ"
+    "followup" -> "Follow-up"
+    "claude-desktop-mcp" -> "Claude Desktop MCP"
+    "vscode-assistant" -> "VS Code Assistant"
+    "ai" -> "AI Assistant"
+    "user" -> "Customer"
+    "system" -> "Internal Note"
+    "human" -> "Human"
+    "full_os" -> "Full access"
+    "tv_display_readonly" -> "Read-only TV"
+    "watch_companion" -> "Watch companion"
+    "android_tv" -> "Android TV"
+    "wear_os" -> "Wear OS"
+    else -> raw.replace('_', ' ').replace('-', ' ')
+        .split(' ')
+        .filter { it.isNotBlank() }
+        .joinToString(" ") { part -> part.replaceFirstChar { it.uppercase() } }
+}
+
+internal fun formatInvoiceCode(rawId: String): String {
+    val clean = rawId.trim()
+    val match = Regex("^inv[_-]?(\\d+)$", RegexOption.IGNORE_CASE).matchEntire(clean)
+    return if (match != null) {
+        "INV-${match.groupValues[1].padStart(4, '0')}"
+    } else clean.uppercase()
+}
+
+internal fun formatScopeLabel(scope: String): String = when (scope.lowercase()) {
+    "leads:read" -> "Read leads"
+    "leads:write" -> "Manage leads"
+    "calendar:read" -> "Read calendar"
+    "calendar:write" -> "Manage bookings"
+    "knowledge:read" -> "Read knowledge"
+    "knowledge:write" -> "Edit knowledge"
+    "inbox:read" -> "Read conversations"
+    "inbox:write" -> "Reply in inbox"
+    "orders:read" -> "Read orders"
+    "tasks:read" -> "Read tasks"
+    "tasks:write" -> "Manage tasks"
+    else -> formatEnumLabel(scope.replace(':', ' '))
+}
+
+internal fun planRank(planId: String): Int = when (planId.lowercase()) {
+    "free", "trial" -> 0
+    "starter" -> 1
+    "growth" -> 2
+    "pro", "enterprise" -> 3
+    else -> 1
+}

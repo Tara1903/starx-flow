@@ -19,6 +19,7 @@ struct StarXWatchCompanionView: View {
     @State private var userCode: String?
     @State private var status = "Ready • Companion"
     @State private var summary = "Pair via iPhone Settings → Devices"
+    @State private var pairingTask: Task<Void, Never>?
 
     var body: some View {
         VStack(spacing: 8) {
@@ -35,7 +36,8 @@ struct StarXWatchCompanionView: View {
 
             if token == nil {
                 Button("Pair Watch") {
-                    Task { await startPairing() }
+                    pairingTask?.cancel()
+                    pairingTask = Task { await startPairing() }
                 }
                 .buttonStyle(.borderedProminent)
             } else {
@@ -53,7 +55,10 @@ struct StarXWatchCompanionView: View {
         do {
             status = "Requesting code…"
             let deviceId = StarXKeychain.read(key: "watch_device_id") ?? UUID().uuidString
-            _ = StarXKeychain.save(key: "watch_device_id", value: deviceId)
+            guard StarXKeychain.save(key: "watch_device_id", value: deviceId) else {
+                status = "Keychain storage error"
+                return
+            }
             let initRes = try await client.initPairing(
                 deviceId: deviceId,
                 label: "Apple Watch",
@@ -61,37 +66,54 @@ struct StarXWatchCompanionView: View {
                 scope: "watch_companion"
             )
             userCode = initRes.userCode
-            guard let deviceCode = initRes.deviceCode else { return }
+            guard let deviceCode = initRes.deviceCode else {
+                userCode = nil
+                status = "Invalid pairing response"
+                return
+            }
             status = "Approve on iPhone"
             let interval = UInt64(max(initRes.intervalSeconds ?? 5, 5)) * 1_000_000_000
             for _ in 0..<18 {
                 try await Task.sleep(nanoseconds: interval)
                 let ex = try await client.exchange(deviceCode: deviceCode)
                 if let tok = ex.pairingToken, !tok.isEmpty {
-                    _ = StarXKeychain.save(key: "watch_pairing_token", value: tok)
+                    guard StarXKeychain.save(key: "watch_pairing_token", value: tok) else {
+                        userCode = nil
+                        status = "Keychain save failed"
+                        return
+                    }
                     token = tok
                     userCode = nil
                     await refreshTelemetry()
                     return
                 }
             }
+            userCode = nil
             status = "Code expired"
+        } catch is CancellationError {
+            return
         } catch {
-            status = "Offline • Retry"
+            userCode = nil
+            status = "Expired or offline • Retry"
         }
     }
 
     private func refreshTelemetry() async {
         guard let tok = token else { return }
-        if let (code, resp) = try? await client.verify(pairingToken: tok) {
+        do {
+            let (code, resp) = try await client.verify(pairingToken: tok)
             if code == 401 || code == 403 {
                 StarXKeychain.delete(key: "watch_pairing_token")
                 token = nil
                 status = "Revoked • Re-pair"
-            } else if let m = resp?.displayMetrics {
+            } else if (200...299).contains(code), let m = resp?.displayMetrics {
                 status = "Paired • Read-Only"
                 summary = "\(m.openTasks) tasks • \(m.upcomingBookings) bookings"
+            } else if !(200...299).contains(code) {
+                status = "Server error (HTTP \(code))"
             }
+        } catch {
+            status = "Offline • Retry later"
         }
     }
 }

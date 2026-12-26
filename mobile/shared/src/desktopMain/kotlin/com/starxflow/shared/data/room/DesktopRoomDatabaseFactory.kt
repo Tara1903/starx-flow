@@ -34,10 +34,64 @@ object DesktopRoomDatabaseFactory {
             restrictDirOwnerOnly(parent)
         }
         return Room.databaseBuilder<StarXRoomDatabase>(name = dbPath.toAbsolutePath().toString())
-            .addMigrations(StarXRoomMigrations.MIGRATION_1_2)
+            .addMigrations(StarXRoomMigrations.MIGRATION_1_2, StarXRoomMigrations.MIGRATION_2_3)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
             .build()
+    }
+
+    /**
+     * Opens the database and probes readability BEFORE handing the file to Room (avoids Windows
+     * file-lock retention when SQLite rejects corrupt headers). Automatically quarantines corrupt
+     * DB + `-wal`/`-shm` sidecars and recreates a clean database on failure.
+     */
+    suspend fun openWithRecovery(dbPath: Path = defaultPath()): StarXRoomDatabase {
+        if (Files.exists(dbPath) && Files.size(dbPath) > 0L) {
+            val looksValid = isReadableSqliteFile(dbPath)
+            if (!looksValid) {
+                return quarantineCorruptAndRecreate(dbPath)
+            }
+        }
+        val candidate = build(dbPath)
+        return try {
+            candidate.starXDao().getSyncCursor("__probe__", "__probe__")
+            candidate
+        } catch (_: Exception) {
+            runCatching { candidate.close() }
+            quarantineCorruptAndRecreate(dbPath)
+        }
+    }
+
+    private fun isReadableSqliteFile(dbPath: Path): Boolean {
+        val headerOk = runCatching {
+            val expected = "SQLite format 3\u0000".encodeToByteArray()
+            val buf = ByteArray(16)
+            Files.newInputStream(dbPath).use { stream ->
+                var read = 0
+                while (read < 16) {
+                    val n = stream.read(buf, read, 16 - read)
+                    if (n <= 0) return@runCatching false
+                    read += n
+                }
+            }
+            buf.contentEquals(expected)
+        }.getOrDefault(false)
+        if (!headerOk) return false
+
+        val conn = runCatching { BundledSQLiteDriver().open(dbPath.toAbsolutePath().toString()) }.getOrNull()
+            ?: return false
+        return try {
+            val stmt = conn.prepare("PRAGMA quick_check(1)")
+            try {
+                stmt.step() && stmt.getText(0).equals("ok", ignoreCase = true)
+            } finally {
+                stmt.close()
+            }
+        } catch (_: Exception) {
+            false
+        } finally {
+            runCatching { conn.close() }
+        }
     }
 
     /**

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -54,6 +56,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
+import kotlin.math.roundToLong
 import com.starxflow.designsystem.theme.LocalStarXLiquidColors
 import com.starxflow.designsystem.tokens.StarXBrandPalette
 import com.starxflow.designsystem.tokens.StarXRadii
@@ -134,7 +138,22 @@ fun StarXStatusBadge(
 enum class StarXStatusTone { SUCCESS, WARNING, ERROR, INFO, NEUTRAL }
 
 /**
- * Opaque precision KPI tile with tabular numerals (`tnum`) and non-color-only trend delta.
+ * High-contrast primary button colors with WCAG AA disabled state (replaces washed-out Material default).
+ */
+@Composable
+fun starXPrimaryButtonColors(): ButtonColors {
+    val colors = LocalStarXLiquidColors.current
+    return ButtonDefaults.buttonColors(
+        containerColor = colors.accent,
+        contentColor = colors.onAccent,
+        disabledContainerColor = colors.elevatedSurface,
+        disabledContentColor = colors.textMuted
+    )
+}
+
+/**
+ * Opaque precision KPI tile with tabular numerals (`tnum`) and semantically accurate badges
+ * (trend arrows ONLY when `deltaIsTrend = true`; status badges show clean icon or status dot).
  */
 @Composable
 fun StarXKpiTile(
@@ -143,6 +162,9 @@ fun StarXKpiTile(
     subtitle: String? = null,
     deltaLabel: String? = null,
     deltaPositive: Boolean? = null,
+    deltaIsTrend: Boolean = true,
+    statusTone: StarXStatusTone? = null,
+    statusIcon: ImageVector? = null,
     modifier: Modifier = Modifier,
     compact: Boolean = false
 ) {
@@ -170,11 +192,15 @@ fun StarXKpiTile(
         }
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (deltaLabel != null && deltaPositive != null) {
+            if (deltaLabel != null && (deltaPositive != null || statusTone != null)) {
+                val resolvedTone = statusTone ?: if (deltaPositive == true) StarXStatusTone.SUCCESS else StarXStatusTone.WARNING
+                val resolvedIcon = if (deltaIsTrend && deltaPositive != null) {
+                    if (deltaPositive) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown
+                } else statusIcon
                 StarXStatusBadge(
                     label = deltaLabel,
-                    tone = if (deltaPositive) StarXStatusTone.SUCCESS else StarXStatusTone.WARNING,
-                    icon = if (deltaPositive) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown
+                    tone = resolvedTone,
+                    icon = resolvedIcon
                 )
             }
             if (!subtitle.isNullOrBlank()) {
@@ -184,8 +210,21 @@ fun StarXKpiTile(
     }
 }
 
+private fun formatAxisLabel(v: Double): String {
+    val rounded = v.roundToLong()
+    val a = abs(rounded)
+    return when {
+        a >= 1_000_000L -> "${(rounded / 100_000L) / 10.0}M"
+        a >= 1_000L -> {
+            val k = (rounded / 100L) / 10.0
+            if (k % 1.0 == 0.0) "${k.toLong()}k" else "${k}k"
+        }
+        else -> rounded.toString()
+    }
+}
+
 /**
- * Accessible Canvas bar chart with tabular summary legend and screen-reader description.
+ * Accessible Canvas bar chart with Y-axis reference scale, bar value labels, and screen-reader description.
  */
 @Composable
 fun StarXAccessibleBarChart(
@@ -205,7 +244,7 @@ fun StarXAccessibleBarChart(
             .border(1.dp, colors.hairline, RoundedCornerShape(StarXRadii.lg))
             .padding(16.dp)
             .semantics(mergeDescendants = true) { contentDescription = "$title. $summaryDescription" },
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -216,27 +255,57 @@ fun StarXAccessibleBarChart(
                 Text("No activity recorded yet.", color = colors.textMuted, fontSize = 12.sp)
             }
         } else {
-            Canvas(modifier = Modifier.fillMaxWidth().height(height)) {
-                val count = values.size
-                val slotWidth = size.width / count.toFloat()
-                val barW = (slotWidth * 0.56f).coerceIn(10f, 44f)
-                val gridColor = colors.hairline
-                drawLine(gridColor, Offset(0f, size.height - 2f), Offset(size.width, size.height - 2f), strokeWidth = 1.5f)
-                drawLine(gridColor.copy(alpha = 0.5f), Offset(0f, size.height * 0.5f), Offset(size.width, size.height * 0.5f), strokeWidth = 1f)
-                values.forEachIndexed { idx, (_, v) ->
-                    val frac = (v / maxVal).toFloat().coerceIn(0.04f, 1f)
-                    val h = (size.height - 12f) * frac
-                    val x = idx * slotWidth + (slotWidth - barW) / 2f
-                    val y = size.height - 2f - h
-                    drawRoundRect(
-                        color = if (idx == values.lastIndex) barColor else barColor.copy(alpha = 0.86f),
-                        topLeft = Offset(x, y),
-                        size = Size(barW, h),
-                        cornerRadius = CornerRadius(6f, 6f)
-                    )
+            // Compact tabular bar values above each column for instant scannability
+            if (values.size <= 8) {
+                Row(Modifier.fillMaxWidth().padding(start = 38.dp)) {
+                    values.forEach { (_, v) ->
+                        Text(
+                            text = formatAxisLabel(v),
+                            color = colors.textSecondary,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            textAlign = TextAlign.Center,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
-            Row(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                // Y-axis reference labels
+                Column(
+                    modifier = Modifier.width(34.dp).height(height),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    horizontalAlignment = Alignment.End
+                ) {
+                    Text(formatAxisLabel(maxVal), color = colors.textMuted, fontSize = 10.sp, style = TextStyle(fontFeatureSettings = "tnum"))
+                    Text(formatAxisLabel(maxVal * 0.5), color = colors.textMuted, fontSize = 10.sp, style = TextStyle(fontFeatureSettings = "tnum"))
+                    Text("0", color = colors.textMuted, fontSize = 10.sp, style = TextStyle(fontFeatureSettings = "tnum"))
+                }
+                Spacer(Modifier.width(4.dp))
+                Canvas(modifier = Modifier.weight(1f).height(height)) {
+                    val count = values.size
+                    val slotWidth = size.width / count.toFloat()
+                    val barW = (slotWidth * 0.56f).coerceIn(10f, 44f)
+                    val gridColor = colors.hairline
+                    drawLine(gridColor.copy(alpha = 0.45f), Offset(0f, 4f), Offset(size.width, 4f), strokeWidth = 1f)
+                    drawLine(gridColor, Offset(0f, size.height - 2f), Offset(size.width, size.height - 2f), strokeWidth = 1.5f)
+                    drawLine(gridColor.copy(alpha = 0.5f), Offset(0f, size.height * 0.5f), Offset(size.width, size.height * 0.5f), strokeWidth = 1f)
+                    values.forEachIndexed { idx, (_, v) ->
+                        val frac = (v / maxVal).toFloat().coerceIn(0.04f, 1f)
+                        val h = (size.height - 10f) * frac
+                        val x = idx * slotWidth + (slotWidth - barW) / 2f
+                        val y = size.height - 2f - h
+                        drawRoundRect(
+                            color = if (idx == values.lastIndex) barColor else barColor.copy(alpha = 0.84f),
+                            topLeft = Offset(x, y),
+                            size = Size(barW, h),
+                            cornerRadius = CornerRadius(6f, 6f)
+                        )
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(start = 38.dp)) {
                 values.take(7).forEach { (lbl, _) ->
                     Text(
                         text = lbl,
@@ -278,19 +347,76 @@ fun StarXSectionHeader(
 @Composable
 fun StarXStateLoadingBanner(label: String = "Loading workspace data…") {
     val colors = LocalStarXLiquidColors.current
-    Row(
+    val skelFill = colors.hairline.copy(alpha = if (colors.isDark) 0.72f else 0.65f)
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(StarXRadii.lg))
-            .background(colors.elevatedSurface)
-            .border(1.dp, colors.hairline, RoundedCornerShape(StarXRadii.lg))
-            .padding(24.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = colors.accent)
-        Text(label, color = colors.textSecondary, fontSize = 13.sp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(StarXRadii.lg))
+                .background(colors.elevatedSurface)
+                .border(1.dp, colors.hairline, RoundedCornerShape(StarXRadii.lg))
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            CircularProgressIndicator(
+                progress = { 0.32f },
+                modifier = Modifier.size(22.dp),
+                strokeWidth = 2.5.dp,
+                color = colors.accent,
+                trackColor = colors.hairline,
+                strokeCap = StrokeCap.Round
+            )
+            Text(label, color = colors.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        }
+        // Skeleton KPI row
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            repeat(4) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(StarXRadii.lg))
+                        .background(colors.elevatedSurface)
+                        .border(1.dp, colors.hairline, RoundedCornerShape(StarXRadii.lg))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(Modifier.fillMaxWidth(0.55f).height(10.dp).clip(RoundedCornerShape(4.dp)).background(skelFill))
+                    Box(Modifier.fillMaxWidth(0.72f).height(22.dp).clip(RoundedCornerShape(6.dp)).background(skelFill))
+                    Box(Modifier.fillMaxWidth(0.42f).height(12.dp).clip(RoundedCornerShape(4.dp)).background(skelFill))
+                }
+            }
+        }
+        // Skeleton chart + rows panel
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(
+                Modifier.weight(1.4f).height(190.dp)
+                    .clip(RoundedCornerShape(StarXRadii.lg))
+                    .background(colors.elevatedSurface)
+                    .border(1.dp, colors.hairline, RoundedCornerShape(StarXRadii.lg))
+                    .padding(16.dp)
+            ) {
+                Box(Modifier.fillMaxWidth(0.32f).height(12.dp).clip(RoundedCornerShape(4.dp)).background(skelFill))
+            }
+            Column(
+                Modifier.weight(1f).height(190.dp)
+                    .clip(RoundedCornerShape(StarXRadii.lg))
+                    .background(colors.elevatedSurface)
+                    .border(1.dp, colors.hairline, RoundedCornerShape(StarXRadii.lg))
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(Modifier.fillMaxWidth(0.38f).height(12.dp).clip(RoundedCornerShape(4.dp)).background(skelFill))
+                repeat(4) {
+                    Box(Modifier.fillMaxWidth().height(16.dp).clip(RoundedCornerShape(4.dp)).background(skelFill))
+                }
+            }
+        }
     }
 }
 
@@ -360,7 +486,9 @@ fun StarXErrorBanner(
 fun StarXOfflineBanner(
     cachedLabel: String = "Showing cached snapshot",
     queuedMutations: Int = 0,
-    isOffline: Boolean = true
+    isOffline: Boolean = true,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
 ) {
     val colors = LocalStarXLiquidColors.current
     val tint = if (isOffline) colors.statusWarning else colors.statusInfo
@@ -379,8 +507,17 @@ fun StarXOfflineBanner(
         Text(
             text = if (queuedMutations > 0) "$cachedLabel • $queuedMutations $changeWord pending sync" else cachedLabel,
             color = colors.textPrimary,
-            fontSize = 12.sp
+            fontSize = 12.sp,
+            modifier = Modifier.weight(1f)
         )
+        if (actionLabel != null && onAction != null) {
+            OutlinedButton(
+                onClick = onAction,
+                modifier = Modifier.heightIn(min = StarXSpacing.minDesktopTarget)
+            ) {
+                Text(actionLabel, color = colors.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+            }
+        }
     }
 }
 
@@ -430,6 +567,7 @@ fun StarXChip(
     val colors = LocalStarXLiquidColors.current
     Box(
         modifier = modifier
+            .widthIn(min = 48.dp)
             .heightIn(min = minHeight)
             .clip(RoundedCornerShape(StarXRadii.capsule))
             .background(if (selected) colors.accent else colors.elevatedSurface)

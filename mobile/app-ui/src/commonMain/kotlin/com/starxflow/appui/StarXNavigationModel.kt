@@ -27,6 +27,7 @@ import com.starxflow.shared.data.network.ConnectGrantDto
 import com.starxflow.shared.data.network.GlobalSearchItemDto
 import com.starxflow.shared.data.network.KnowledgeDocumentsResponse
 import com.starxflow.shared.data.network.NativeDeviceSessionDto
+import com.starxflow.shared.data.network.PairingPreviewResponse
 import com.starxflow.shared.data.network.SxieOverviewResponse
 import com.starxflow.shared.data.network.TeamMemberDto
 import com.starxflow.shared.domain.model.Agent
@@ -115,6 +116,7 @@ data class StarXWorkspaceSnapshot(
     val connectGrants: StarXViewState<List<ConnectGrantDto>> = StarXViewState.Loading,
     val teamMembers: StarXViewState<List<TeamMemberDto>> = StarXViewState.Loading,
     val devices: StarXViewState<List<NativeDeviceSessionDto>> = StarXViewState.Loading,
+    val pairingPreview: PairingPreviewResponse? = null,
     val searchResults: List<GlobalSearchItemDto> = emptyList(),
     val sandboxReply: String? = null,
     val sandboxBusy: Boolean = false,
@@ -129,13 +131,24 @@ interface StarXShellActions {
     fun onSelectWorkspace(orgId: String) {}
     fun onSelectConversation(conversationId: String) {}
     fun onSaveInboxDraft(conversationId: String, draft: String) {}
+    fun onSendMessage(conversationId: String, content: String) {}
+    fun onUpdateControlMode(conversationId: String, mode: String) {}
+    fun onCreateLead(name: String, email: String?, phone: String?) {}
+    fun onUpdateLeadStatus(leadId: String, status: String) {}
+    fun onCreateTask(title: String, priority: String) {}
     fun onToggleTaskStatus(task: TaskItem) {}
+    fun onToggleAgent(agent: Agent) {}
+    fun onToggleWorkflow(workflow: Workflow) {}
+    fun onDecideAutopilotApproval(approvalId: String, decision: String) {}
+    fun onRevokeConnectGrant(grantId: String) {}
     fun onRunPlayground(prompt: String) {}
     fun onSearchGlobal(query: String) {}
     fun onOpenExternalBrowser(url: String) {}
     fun onOpenCreemCheckout(planId: String, billingCycle: String) {}
     fun onOpenBillingPortal() {}
     fun onRevokeDevice(deviceId: String, revokeAuthSession: Boolean) {}
+    fun onPreviewPairing(userCode: String) {}
+    fun onClearPairingPreview() {}
     fun onApprovePairingCode(userCode: String) {}
     fun onRequestGdprExport() {}
     fun onSignOut() {}
@@ -159,14 +172,14 @@ object StarXVisualFixture {
         ),
         isOffline = false,
         queuedOutboxCount = 2,
-        unreadNotifications = 4,
+        unreadNotifications = 2,
         dashboard = StarXViewState.Populated(
             DashboardSummary(
                 totalRevenue = 48920.0,
                 revenueCurrency = "EUR",
                 activeLeadsCount = 142,
                 upcomingBookingsCount = 28,
-                activeAgentsCount = 6,
+                activeAgentsCount = 2,
                 conversionRate = 24.8,
                 revenueTrend = listOf(
                     com.starxflow.shared.domain.model.TrendPoint("Mon", 5400.0),
@@ -259,7 +272,7 @@ object StarXVisualFixture {
             AutopilotApprovalDto("ap2", "Export patient CRM segment to archive", "pending", "high", "42m ago")
         ),
         sxieOverview = StarXViewState.Populated(
-            SxieOverviewResponse(ok = true, conflictsCount = 1, openInsightsCount = 5, pendingApprovalsCount = 2, learningProposalsCount = 3)
+            SxieOverviewResponse.fromCounts(ok = true, conflictsCount = 1, openInsightsCount = 5, pendingApprovalsCount = 2, learningProposalsCount = 3)
         ),
         knowledge = StarXViewState.Populated(
             KnowledgeDocumentsResponse(

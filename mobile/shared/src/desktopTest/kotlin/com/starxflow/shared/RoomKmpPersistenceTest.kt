@@ -51,7 +51,7 @@ class RoomKmpPersistenceTest {
             assertFalse(RoomOutboxPolicy.isQueueable("gdpr_delete"))
             assertFalse(RoomOutboxPolicy.isQueueable("high_risk_approval"))
 
-            // Idempotency & process-death recovery (`sending` -> `queued`)
+            // Idempotency & cross-user isolation (v3 composite PK/UNIQUE on userId, organizationId, id/idempotencyKey)
             val mut = RoomOutboxMutationEntity(
                 id = "m-1", idempotencyKey = "idem-1", userId = "u1", organizationId = "org-a",
                 entityType = "task", entityId = "t-1", operation = "upsert",
@@ -60,7 +60,8 @@ class RoomKmpPersistenceTest {
                 lastError = null, createdAtEpochMs = 1L, updatedAtEpochMs = 1L
             )
             assertTrue(dao.insertOutboxIfAbsent(mut) > 0L)
-            assertEquals(-1L, dao.insertOutboxIfAbsent(mut)) // duplicate idempotencyKey ignored!
+            assertEquals(-1L, dao.insertOutboxIfAbsent(mut)) // duplicate within same workspace ignored!
+            assertTrue(dao.insertOutboxIfAbsent(mut.copy(userId = "u2", organizationId = "org-b")) > 0L) // cross-tenant allowed!
             assertEquals(1, dao.recoverStuckSendingMutations("u1", "org-a", nowEpochMs = 5000L, staleBeforeEpochMs = 5000L))
             assertEquals(1, dao.listDueOutbox("u1", "org-a", nowEpochMs = 5000L).size)
             assertEquals(2_000L, RoomOutboxPolicy.nextBackoffMs(1))
@@ -117,11 +118,12 @@ class RoomKmpPersistenceTest {
             assertEquals(0, roomDb.starXDao().getLeads("u1", "org-b").size)
             roomDb.close()
 
-            // Corruption recovery: quarantines corrupt file & recreates fresh readable DB
+            // Automatic corruption recovery via openWithRecovery quarantines corrupt file & recreates fresh readable DB
             val corruptPath = tempDir.resolve("corrupt.db")
             Files.writeString(corruptPath, "CORRUPT_HEADER_BYTES", Charsets.UTF_8)
-            val fresh = DesktopRoomDatabaseFactory.quarantineCorruptAndRecreate(corruptPath, timestamp = 12345L)
-            assertTrue(Files.exists(tempDir.resolve("corrupt.db.corrupt.12345")))
+            val fresh = DesktopRoomDatabaseFactory.openWithRecovery(corruptPath)
+            val backups = tempDir.toFile().listFiles()?.filter { it.name.startsWith("corrupt.db.corrupt.") }.orEmpty()
+            assertTrue(backups.isNotEmpty(), "openWithRecovery must quarantine corrupt database")
             fresh.starXDao().upsertMetrics(RoomDashboardMetricsEntity("u1", "org-a", 10.0, "EUR", 1, 0, 0, 0.0, 1L))
             assertEquals(10.0, fresh.starXDao().getMetrics("u1", "org-a")?.totalRevenue)
             fresh.close()

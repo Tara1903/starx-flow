@@ -1,0 +1,16 @@
+# StarX Flow Companion (Wear OS / Android TV) R8 Rules
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.Annotations**
+-keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
+-keepclasseswithmembers class kotlinx.serialization.json.** { kotlinx.serialization.KSerializer serializer(...); }
+-keep,includedescriptorclasses class com.starxflow.shared.**$$serializer { *; }
+-keepclassmembers class com.starxflow.shared.** { *** Companion; }
+-keepclasseswithmembers class com.starxflow.shared.** { kotlinx.serialization.KSerializer serializer(...); }
+-keep class com.starxflow.shared.data.network.** { *; }
+-keep class com.starxflow.shared.auth.** { *; }
+-keepclassmembers class io.ktor.** { *; }
+-dontwarn io.ktor.**
+-dontwarn kotlinx.atomicfu.**
+-dontwarn org.slf4j.**
+-dontwarn androidx.room.**
+-dontwarn androidx.sqlite.**

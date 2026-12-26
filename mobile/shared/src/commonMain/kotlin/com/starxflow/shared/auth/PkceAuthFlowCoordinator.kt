@@ -1,0 +1,189 @@
+package com.starxflow.shared.auth
+
+import kotlinx.datetime.Clock
+
+data class PendingPkceAuthorization(
+    val state: String,
+    val codeVerifier: String,
+    val codeChallenge: String,
+    val redirectUri: String,
+    val authorizeUrl: String,
+    val expiresAtEpochMs: Long
+)
+
+sealed interface PkceCallbackResult {
+    data class Verified(
+        val code: String,
+        val state: String,
+        val codeVerifier: String,
+        val redirectUri: String
+    ) : PkceCallbackResult
+
+    data class Rejected(val reason: String) : PkceCallbackResult
+}
+
+/**
+ * Pure KMP coordinator enforcing PKCE S256 redirect security (M05 — system browser only, zero WebViews):
+ * - High-entropy CSPRNG state + verifier via [PkceHelper].
+ * - Strict TTL expiration (default 10 minutes).
+ * - Exact redirect URI match (`scheme`, `authority`, `path`).
+ * - Constant-time `state` comparison.
+ * - Single-use replay rejection.
+ */
+class PkceAuthFlowCoordinator(
+    private val nowMs: () -> Long = { Clock.System.now().toEpochMilliseconds() }
+) {
+    private data class StoredTx(
+        val state: String,
+        val codeVerifier: String,
+        val redirectUri: String,
+        val expiresAtEpochMs: Long,
+        var consumed: Boolean = false
+    )
+
+    private val pending = mutableMapOf<String, StoredTx>()
+
+    fun begin(
+        authorizeEndpoint: String,
+        clientId: String,
+        redirectUri: String,
+        scope: String = "openid profile email",
+        ttlMs: Long = DEFAULT_TTL_MS
+    ): PendingPkceAuthorization {
+        require(authorizeEndpoint.startsWith("https://")) { "Authorize endpoint must use HTTPS." }
+        require(isAllowedRedirectUri(redirectUri)) { "Redirect URI must be loopback HTTP or app-link HTTPS/starxflow scheme." }
+        pruneExpired(nowMs())
+
+        val verifier = PkceHelper.generateCodeVerifier()
+        val challenge = PkceHelper.sha256CodeChallenge(verifier)
+        val state = PkceHelper.generateState()
+        val expiresAt = nowMs() + ttlMs.coerceIn(60_000L, 900_000L)
+        val url = PkceHelper.buildAuthorizeUrl(
+            authorizeEndpoint = authorizeEndpoint,
+            clientId = clientId,
+            redirectUri = redirectUri,
+            scope = scope,
+            state = state,
+            codeChallenge = challenge
+        )
+        pending[state] = StoredTx(
+            state = state,
+            codeVerifier = verifier,
+            redirectUri = redirectUri,
+            expiresAtEpochMs = expiresAt
+        )
+        return PendingPkceAuthorization(
+            state = state,
+            codeVerifier = verifier,
+            codeChallenge = challenge,
+            redirectUri = redirectUri,
+            authorizeUrl = url,
+            expiresAtEpochMs = expiresAt
+        )
+    }
+
+    fun validateAndConsumeCallback(callbackUri: String): PkceCallbackResult {
+        val now = nowMs()
+        val base = callbackUri.substringBefore('?').substringBefore('#')
+        val query = callbackUri.substringAfter('?', "").substringBefore('#')
+        val params = parseQueryParams(query)
+
+        val returnedError = params["error"]
+        if (!returnedError.isNullOrBlank()) {
+            params["state"]?.let { pending.remove(it) }
+            return PkceCallbackResult.Rejected("Authorization cancelled or denied: $returnedError")
+        }
+
+        val state = params["state"]?.takeIf { it.isNotBlank() }
+            ?: return PkceCallbackResult.Rejected("Missing OAuth state parameter.")
+        val code = params["code"]?.takeIf { it.isNotBlank() }
+            ?: return PkceCallbackResult.Rejected("Missing authorization code.")
+
+        val tx = pending.entries.firstOrNull { constantTimeEquals(it.key, state) }?.value
+            ?: return PkceCallbackResult.Rejected("Unknown or expired OAuth state.")
+
+        if (tx.consumed) {
+            return PkceCallbackResult.Rejected("OAuth callback state was already consumed (replay blocked).")
+        }
+        if (now > tx.expiresAtEpochMs) {
+            pending.remove(tx.state)
+            return PkceCallbackResult.Rejected("Authorization request expired. Please start sign-in again.")
+        }
+        if (!constantTimeEquals(base.trimEnd('/'), tx.redirectUri.trimEnd('/'))) {
+            return PkceCallbackResult.Rejected("Redirect URI did not match the initiated authorization request.")
+        }
+
+        tx.consumed = true
+        return PkceCallbackResult.Verified(
+            code = code,
+            state = tx.state,
+            codeVerifier = tx.codeVerifier,
+            redirectUri = tx.redirectUri
+        )
+    }
+
+    private fun pruneExpired(now: Long) {
+        val expired = pending.filterValues { now > it.expiresAtEpochMs }.keys.toList()
+        expired.forEach { pending.remove(it) }
+    }
+
+    private fun isAllowedRedirectUri(uri: String): Boolean =
+        uri.startsWith("http://127.0.0.1:") ||
+            uri.startsWith("http://[::1]:") ||
+            uri.startsWith("starxflow://") ||
+            uri.startsWith("https://")
+
+    private fun parseQueryParams(query: String): Map<String, String> {
+        if (query.isBlank()) return emptyMap()
+        val out = linkedMapOf<String, String>()
+        for (pair in query.split('&')) {
+            if (pair.isBlank()) continue
+            val eq = pair.indexOf('=')
+            val rawK = if (eq >= 0) pair.substring(0, eq) else pair
+            val rawV = if (eq >= 0) pair.substring(eq + 1) else ""
+            out[percentDecode(rawK)] = percentDecode(rawV)
+        }
+        return out
+    }
+
+    private fun percentDecode(input: String): String {
+        val out = ByteArray(input.length)
+        var n = 0
+        var i = 0
+        while (i < input.length) {
+            val ch = input[i]
+            if (ch == '%' && i + 2 < input.length) {
+                val hex = input.substring(i + 1, i + 3).toIntOrNull(16)
+                if (hex != null) {
+                    out[n++] = hex.toByte()
+                    i += 3
+                    continue
+                }
+            } else if (ch == '+') {
+                out[n++] = ' '.code.toByte()
+                i++
+                continue
+            }
+            val bytes = ch.toString().encodeToByteArray()
+            bytes.copyInto(out, destinationOffset = n)
+            n += bytes.size
+            i++
+        }
+        return out.decodeToString(startIndex = 0, endIndex = n)
+    }
+
+    private fun constantTimeEquals(a: String, b: String): Boolean {
+        val ab = a.encodeToByteArray()
+        val bb = b.encodeToByteArray()
+        if (ab.size != bb.size) return false
+        var diff = 0
+        for (i in ab.indices) {
+            diff = diff or (ab[i].toInt() xor bb[i].toInt())
+        }
+        return diff == 0
+    }
+
+    companion object {
+        const val DEFAULT_TTL_MS: Long = 10 * 60 * 1000L
+    }
+}

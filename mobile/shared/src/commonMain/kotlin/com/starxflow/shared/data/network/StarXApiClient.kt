@@ -18,8 +18,10 @@ import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.HttpSend
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.plugin
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -54,7 +56,8 @@ class StarXApiClient(
     private val supabaseAnonKey: String = EnvironmentConfig.current.supabaseAnonKey,
     engine: HttpClientEngine? = null,
     private val appCheckProvider: AppCheckTokenProvider = NoOpAppCheckTokenProvider,
-    private val telemetry: StarXTelemetry = NoOpStarXTelemetry()
+    private val telemetry: StarXTelemetry = NoOpStarXTelemetry(),
+    private val deviceIdProvider: () -> String? = { null }
 ) {
     @OptIn(ExperimentalSerializationApi::class)
     private val json = Json {
@@ -64,7 +67,16 @@ class StarXApiClient(
         explicitNulls = false
     }
 
-    private val httpClient = engine?.let { HttpClient(it) { configure() } } ?: HttpClient { configure() }
+    private val httpClient = (engine?.let { HttpClient(it) { configure() } } ?: HttpClient { configure() }).also { client ->
+        // Attach X-Device-ID uniformly to every authenticated request so revocation checks never depend on per-method plumbing.
+        client.plugin(HttpSend).intercept { request ->
+            val deviceId = currentDeviceId()
+            if (deviceId != null && request.headers.contains("Authorization") && !request.headers.contains("X-Device-ID")) {
+                request.headers.append("X-Device-ID", deviceId)
+            }
+            execute(request)
+        }
+    }
 
     private fun HttpClientConfig<*>.configure() {
         install(ContentNegotiation) {
@@ -77,38 +89,15 @@ class StarXApiClient(
         }
     }
 
-    private suspend fun getAuthToken(): String? {
-        val original = sessions.current() ?: return null
-        val now = Clock.System.now().epochSeconds
-        val active = if (original.credentials.expiresAt <= now + 30) {
-            refreshActiveSession(original)
-                ?: original.takeIf { sessions.current() === original && it.credentials.expiresAt > now }
-                ?: return null
-        } else {
-            original
-        }
-        return active.credentials.accessToken.takeIf { active.scope === original.scope && sessions.current()?.scope === active.scope }
-    }
+    val tokenProvider: StarXTokenProvider = StarXTokenProvider(
+        sessions = sessions,
+        deviceIdProvider = deviceIdProvider,
+        renewer = { stored -> renewSession(stored) }
+    )
 
-    private suspend fun refreshActiveSession(previous: ActiveSession): ActiveSession? = sessions.serialized {
-        val active = sessions.current() ?: return@serialized null
-        if (active.scope !== previous.scope) return@serialized null
-        if (active !== previous) return@serialized active
+    private fun currentDeviceId(): String? = tokenProvider.currentDeviceId()
 
-        when (val renewed = renewSession(active.credentials)) {
-            is StarXResult.Success -> {
-                sessions.activate(renewed.data)
-                sessions.current()
-            }
-            is StarXResult.Error -> {
-                if (renewed.statusCode in setOf(400, 401, 403)) {
-                    sessions.clear()
-                }
-                null
-            }
-            StarXResult.Loading -> null
-        }
-    }
+    private suspend fun getAuthToken(): String? = tokenProvider.getAuthToken()
 
     suspend fun previewAgentReply(message: String): StarXResult<AgentPreviewResponse> {
         val prompt = message.trim()
@@ -209,75 +198,156 @@ class StarXApiClient(
 
     /* ─── PHASE 7 NATIVE CONTRACTS (v1.1) ─── */
 
-    suspend fun getMobileContracts(): StarXResult<MobileContractsResponse> = runCatching {
+    suspend fun getMobileContracts(): StarXResult<MobileContractsResponse> = try {
         val response = httpClient.get("$baseUrl/api/mobile/v1/contracts")
         if (response.status.isSuccess()) {
             StarXResult.Success(response.body<MobileContractsResponse>())
         } else {
             StarXResult.Error("Could not load API contract metadata.", statusCode = response.status.value)
         }
-    }.getOrElse { StarXResult.Error("Could not reach StarX Flow contracts.", it) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        StarXResult.Error("Could not reach StarX Flow contracts.", e)
+    }
 
     suspend fun listDeviceSessions(): StarXResult<List<NativeDeviceSessionDto>> {
-        val scope = sessions.current()?.scope ?: return StarXResult.Error("Sign in required.", statusCode = 401)
-        val token = getAuthToken() ?: return StarXResult.Error("Session expired.", statusCode = 401)
-        return runCatching {
+        val auth = tokenProvider.acquireAuthContext() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
+        return try {
             val response = httpClient.get("$baseUrl/api/mobile/v1/devices") {
-                header("Authorization", "Bearer $token")
-                header("X-Organization-ID", scope.organizationId)
+                header("Authorization", "Bearer ${auth.accessToken}")
+                header("X-Organization-ID", auth.scope.organizationId)
+                auth.deviceId?.let { header("X-Device-ID", it) }
             }
+            if (!tokenProvider.isScopeActive(auth.scope)) return StarXResult.Error("Your active workspace changed.", statusCode = 401)
             if (response.status.isSuccess()) {
                 StarXResult.Success(response.body<NativeDeviceListResponse>().devices)
             } else {
                 StarXResult.Error("Could not load active devices.", statusCode = response.status.value)
             }
-        }.getOrElse { StarXResult.Error("Network error while loading devices.", it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error("Network error while loading devices.", e)
+        }
     }
 
     suspend fun registerDeviceSession(req: RegisterDeviceRequest): StarXResult<Unit> {
-        val scope = sessions.current()?.scope ?: return StarXResult.Error("Sign in required.", statusCode = 401)
-        val token = getAuthToken() ?: return StarXResult.Error("Session expired.", statusCode = 401)
-        return runCatching {
+        val auth = tokenProvider.acquireAuthContext() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
+        return try {
             val response = httpClient.post("$baseUrl/api/mobile/v1/devices") {
                 contentType(ContentType.Application.Json)
-                header("Authorization", "Bearer $token")
-                header("X-Organization-ID", scope.organizationId)
+                header("Authorization", "Bearer ${auth.accessToken}")
+                header("X-Organization-ID", auth.scope.organizationId)
+                header("X-Device-ID", req.deviceId)
                 setBody(req)
             }
+            if (!tokenProvider.isScopeActive(auth.scope)) return StarXResult.Error("Your active workspace changed.", statusCode = 401)
             when {
                 response.status.isSuccess() -> StarXResult.Success(Unit)
                 response.status.value == 403 -> StarXResult.Error("This device was remotely revoked. Sign in again.", statusCode = 403)
                 else -> StarXResult.Error("Could not register device session.", statusCode = response.status.value)
             }
-        }.getOrElse { StarXResult.Error("Network error while registering device.", it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error("Network error while registering device.", e)
+        }
     }
 
-    suspend fun initPairing(req: PairingInitRequest): StarXResult<PairingInitResponse> = runCatching {
+    suspend fun revokeDeviceSession(
+        deviceId: String? = null,
+        allExceptDeviceId: String? = null,
+        revokeAuthSession: Boolean = false
+    ): StarXResult<RevokeDeviceResponse> {
+        val auth = tokenProvider.acquireAuthContext() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
+        return try {
+            val response = httpClient.delete("$baseUrl/api/mobile/v1/devices") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer ${auth.accessToken}")
+                header("X-Organization-ID", auth.scope.organizationId)
+                auth.deviceId?.let { header("X-Device-ID", it) }
+                setBody(
+                    RevokeDeviceRequest(
+                        deviceId = deviceId,
+                        allExceptDeviceId = allExceptDeviceId,
+                        revokeAuthSession = revokeAuthSession
+                    )
+                )
+            }
+            if (!tokenProvider.isScopeActive(auth.scope)) return StarXResult.Error("Your active workspace changed.", statusCode = 401)
+            if (response.status.isSuccess()) {
+                StarXResult.Success(response.body<RevokeDeviceResponse>())
+            } else {
+                StarXResult.Error("Could not revoke device session.", statusCode = response.status.value)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error("Network error revoking device.", e)
+        }
+    }
+
+    suspend fun initPairing(req: PairingInitRequest): StarXResult<PairingInitResponse> = try {
         val response = httpClient.post("$baseUrl/api/mobile/v1/pairing") {
             contentType(ContentType.Application.Json)
             setBody(req)
         }
         if (response.status.isSuccess()) StarXResult.Success(response.body<PairingInitResponse>())
         else StarXResult.Error("Could not start pairing.", statusCode = response.status.value)
-    }.getOrElse { StarXResult.Error("Network error starting pairing.", it) }
-
-    suspend fun approvePairing(userCode: String): StarXResult<Unit> {
-        val scope = sessions.current()?.scope ?: return StarXResult.Error("Sign in required.", statusCode = 401)
-        val token = getAuthToken() ?: return StarXResult.Error("Session expired.", statusCode = 401)
-        val clean = OtpValidator.normalize(userCode)
-        return runCatching {
-            val response = httpClient.post("$baseUrl/api/mobile/v1/pairing") {
-                contentType(ContentType.Application.Json)
-                header("Authorization", "Bearer $token")
-                header("X-Organization-ID", scope.organizationId)
-                setBody(PairingApproveRequest(userCode = clean))
-            }
-            if (response.status.isSuccess()) StarXResult.Success(Unit)
-            else StarXResult.Error("Pairing code invalid, expired, or already used.", statusCode = response.status.value)
-        }.getOrElse { StarXResult.Error("Network error approving pairing.", it) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        StarXResult.Error("Network error starting pairing.", e)
     }
 
-    suspend fun exchangePairing(deviceCode: String): StarXResult<PairingExchangeResponse> = runCatching {
+    suspend fun previewPairing(userCode: String): StarXResult<PairingPreviewResponse> {
+        val auth = tokenProvider.acquireAuthContext() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
+        val clean = OtpValidator.normalize(userCode)
+        return try {
+            val response = httpClient.post("$baseUrl/api/mobile/v1/pairing") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer ${auth.accessToken}")
+                header("X-Organization-ID", auth.scope.organizationId)
+                auth.deviceId?.let { header("X-Device-ID", it) }
+                setBody(PairingPreviewRequest(userCode = clean))
+            }
+            if (!tokenProvider.isScopeActive(auth.scope)) return StarXResult.Error("Your active workspace changed.", statusCode = 401)
+            if (response.status.isSuccess()) {
+                StarXResult.Success(response.body<PairingPreviewResponse>())
+            } else {
+                val errBody = runCatching { response.body<PairingPreviewResponse>() }.getOrNull()
+                StarXResult.Error(errBody?.error ?: "Pairing code not found or expired.", statusCode = response.status.value)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error("Network error looking up pairing code.", e)
+        }
+    }
+
+    suspend fun approvePairing(userCode: String): StarXResult<Unit> {
+        val auth = tokenProvider.acquireAuthContext() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
+        val clean = OtpValidator.normalize(userCode)
+        return try {
+            val response = httpClient.post("$baseUrl/api/mobile/v1/pairing") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer ${auth.accessToken}")
+                header("X-Organization-ID", auth.scope.organizationId)
+                auth.deviceId?.let { header("X-Device-ID", it) }
+                setBody(PairingApproveRequest(userCode = clean))
+            }
+            if (!tokenProvider.isScopeActive(auth.scope)) return StarXResult.Error("Your active workspace changed.", statusCode = 401)
+            if (response.status.isSuccess()) StarXResult.Success(Unit)
+            else StarXResult.Error("Pairing code invalid, expired, or already used.", statusCode = response.status.value)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error("Network error approving pairing.", e)
+        }
+    }
+
+    suspend fun exchangePairing(deviceCode: String): StarXResult<PairingExchangeResponse> = try {
         val response = httpClient.post("$baseUrl/api/mobile/v1/pairing") {
             contentType(ContentType.Application.Json)
             setBody(PairingExchangeRequest(deviceCode = deviceCode))
@@ -287,18 +357,23 @@ class StarXApiClient(
         } else {
             StarXResult.Error("Pairing expired or already exchanged.", statusCode = response.status.value)
         }
-    }.getOrElse { StarXResult.Error("Network error exchanging pairing code.", it) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        StarXResult.Error("Network error exchanging pairing code.", e)
+    }
 
     suspend fun decideWatchApproval(req: WatchApprovalDecideRequest): StarXResult<WatchApprovalDecideResponse> {
-        val scope = sessions.current()?.scope ?: return StarXResult.Error("Sign in required.", statusCode = 401)
-        val token = getAuthToken() ?: return StarXResult.Error("Session expired.", statusCode = 401)
-        return runCatching {
+        val auth = tokenProvider.acquireAuthContext() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
+        return try {
             val response = httpClient.post("$baseUrl/api/mobile/v1/watch/approvals") {
                 contentType(ContentType.Application.Json)
-                header("Authorization", "Bearer $token")
-                header("X-Organization-ID", scope.organizationId)
+                header("Authorization", "Bearer ${auth.accessToken}")
+                header("X-Organization-ID", auth.scope.organizationId)
+                header("X-Device-ID", req.deviceId)
                 setBody(req)
             }
+            if (!tokenProvider.isScopeActive(auth.scope)) return StarXResult.Error("Your active workspace changed.", statusCode = 401)
             val parsed: WatchApprovalDecideResponse? = runCatching { response.body<WatchApprovalDecideResponse>() }.getOrNull()
             when {
                 response.status.isSuccess() && parsed != null -> StarXResult.Success(parsed)
@@ -308,7 +383,11 @@ class StarXApiClient(
                 )
                 else -> StarXResult.Error(parsed?.reason ?: "Approval could not be verified.", statusCode = response.status.value)
             }
-        }.getOrElse { StarXResult.Error("Network error processing watch approval.", it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error("Network error processing watch approval.", e)
+        }
     }
 
     suspend fun exchangeTokenHashForSession(tokenHash: String): StarXResult<SupabaseTokenResponse> {
@@ -318,7 +397,7 @@ class StarXApiClient(
                 header("apikey", supabaseAnonKey)
                 setBody(mapOf(
                     "token_hash" to tokenHash,
-                    "type" to "email"
+                    "type" to "magiclink"
                 ))
             }
             if (response.status.isSuccess()) {
@@ -327,9 +406,37 @@ class StarXApiClient(
             } else {
                 StarXResult.Error("Failed to synchronize Supabase session", statusCode = response.status.value)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             StarXResult.Error(e.message ?: "Failed to establish secure session", e)
         }
+    }
+
+    /**
+     * Completes first-party OTP sign-in end-to-end: exchanges the magiclink `tokenHash`,
+     * verifies workspace membership against `/api/settings/profile`, and activates the
+     * encrypted session inside the serialized session store lock.
+     */
+    suspend fun completeOtpSignIn(
+        tokenHash: String,
+        userId: String,
+        onboardingComplete: Boolean
+    ): StarXResult<User> {
+        val tokens = when (val ex = exchangeTokenHashForSession(tokenHash)) {
+            is StarXResult.Success -> ex.data
+            is StarXResult.Error -> return ex
+            StarXResult.Loading -> return StarXResult.Loading
+        }
+        val verified = when (val v = verifySession(tokens, userId, onboardingComplete)) {
+            is StarXResult.Success -> v.data
+            is StarXResult.Error -> return v
+            StarXResult.Loading -> return StarXResult.Loading
+        }
+        sessions.serialized {
+            sessions.activate(verified)
+        }
+        return StarXResult.Success(verified.user)
     }
 
     /* â”€â”€â”€ UNIFIED INBOX (CONVERSATIONS & MESSAGES) â”€â”€â”€ */
@@ -826,6 +933,7 @@ class StarXApiClient(
                 val response = httpClient.get("$baseUrl/api/mobile/v1/dashboard/summary") {
                     header("Authorization", "Bearer $token")
                     header("x-organization-id", scope.organizationId)
+                    currentDeviceId()?.let { header("X-Device-ID", it) }
                     appCheckToken?.let { header("X-Firebase-AppCheck", it) }
                 }
                 if (response.status.isSuccess()) {

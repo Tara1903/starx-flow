@@ -19,9 +19,11 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 /* ── Real Backend Contract DTOs (M13, M15, M16, M18, M20, M21) ── */
 
@@ -60,9 +62,24 @@ data class AutopilotApprovalDto(
 )
 
 @Serializable
+data class AutopilotApprovalsData(
+    val approvals: List<AutopilotApprovalDto> = emptyList(),
+    val unavailable: Boolean = false
+)
+
+@Serializable
 data class AutopilotApprovalsEnvelope(
     val ok: Boolean = false,
-    val approvals: List<AutopilotApprovalDto> = emptyList()
+    val data: AutopilotApprovalsData? = null,
+    val approvals: List<AutopilotApprovalDto> = emptyList(),
+    val error: String? = null
+)
+
+@Serializable
+data class AutopilotApprovalDecisionRequest(
+    val approvalId: String,
+    val decision: String,
+    val note: String? = null
 )
 
 @Serializable
@@ -86,12 +103,42 @@ data class KnowledgeDocumentsResponse(
 @Serializable
 data class SxieOverviewResponse(
     val ok: Boolean = true,
-    val conflictsCount: Int = 0,
-    val openInsightsCount: Int = 0,
-    val pendingApprovalsCount: Int = 0,
-    val learningProposalsCount: Int = 0,
+    val success: Boolean = true,
+    val status: String = "ok",
+    val openConflicts: List<JsonElement> = emptyList(),
+    val insights: List<JsonElement> = emptyList(),
+    val learningProposals: List<JsonElement> = emptyList(),
+    val pendingApprovals: List<JsonElement> = emptyList(),
+    @SerialName("conflictsCount") private val legacyConflictsCount: Int? = null,
+    @SerialName("openInsightsCount") private val legacyOpenInsightsCount: Int? = null,
+    @SerialName("pendingApprovalsCount") private val legacyPendingApprovalsCount: Int? = null,
+    @SerialName("learningProposalsCount") private val legacyLearningProposalsCount: Int? = null,
     val unavailableSources: List<String> = emptyList()
-)
+) {
+    val conflictsCount: Int get() = legacyConflictsCount ?: openConflicts.size
+    val openInsightsCount: Int get() = legacyOpenInsightsCount ?: insights.size
+    val pendingApprovalsCount: Int get() = legacyPendingApprovalsCount ?: pendingApprovals.size
+    val learningProposalsCount: Int get() = legacyLearningProposalsCount ?: learningProposals.size
+
+    companion object {
+        fun fromCounts(
+            ok: Boolean = true,
+            conflictsCount: Int = 0,
+            openInsightsCount: Int = 0,
+            pendingApprovalsCount: Int = 0,
+            learningProposalsCount: Int = 0,
+            unavailableSources: List<String> = emptyList()
+        ) = SxieOverviewResponse(
+            ok = ok,
+            success = ok,
+            legacyConflictsCount = conflictsCount,
+            legacyOpenInsightsCount = openInsightsCount,
+            legacyPendingApprovalsCount = pendingApprovalsCount,
+            legacyLearningProposalsCount = learningProposalsCount,
+            unavailableSources = unavailableSources
+        )
+    }
+}
 
 @Serializable
 data class ConnectGrantDto(
@@ -104,9 +151,30 @@ data class ConnectGrantDto(
 )
 
 @Serializable
+data class ConnectGrantsData(
+    val grants: List<ConnectGrantDto> = emptyList()
+)
+
+@Serializable
 data class ConnectGrantsEnvelope(
     val ok: Boolean = true,
+    val data: ConnectGrantsData? = null,
     val grants: List<ConnectGrantDto> = emptyList()
+)
+
+@Serializable
+data class RevokeConnectGrantRequest(
+    val grantId: String,
+    val reason: String? = null
+)
+
+@Serializable
+data class CreateAutopilotObjectiveRequest(
+    val name: String,
+    val naturalGoal: String? = null,
+    val targetValue: Double? = null,
+    val unit: String? = null,
+    val autonomyLevel: Int = 2
 )
 
 @Serializable
@@ -178,6 +246,7 @@ class StarXVerticalsApiClient(
     private val sessions: MobileSessionStore,
     private val baseUrl: String = EnvironmentConfig.current.apiBaseUrl,
     private val deviceIdProvider: () -> String? = { null },
+    private val tokenProvider: StarXTokenProvider? = null,
     engine: HttpClientEngine? = null
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -186,10 +255,15 @@ class StarXVerticalsApiClient(
         install(HttpTimeout) { requestTimeoutMillis = 12_000; connectTimeoutMillis = 6_000 }
     }
 
-    private fun authHeaders(): Pair<String, String>? {
+    private suspend fun acquireAuth(): StarXAuthContext? {
+        if (tokenProvider != null) return tokenProvider.acquireAuthContext()
         val active = sessions.current() ?: return null
-        return active.credentials.accessToken to active.scope.organizationId
+        val deviceId = deviceIdProvider()?.takeIf { it.length in 8..128 }
+        return StarXAuthContext(active.credentials.accessToken, active.scope, deviceId)
     }
+
+    private fun isScopeActive(auth: StarXAuthContext): Boolean =
+        tokenProvider?.isScopeActive(auth.scope) ?: (sessions.current()?.scope === auth.scope)
 
     suspend fun getAutopilotObjectives(): StarXResult<List<AutopilotObjectiveDto>> = runAuthedGet(
         path = "/api/autopilot/objectives",
@@ -202,7 +276,52 @@ class StarXVerticalsApiClient(
         path = "/api/autopilot/approvals",
         errorLabel = "Could not load Autopilot approvals."
     ) { body ->
-        body.body<AutopilotApprovalsEnvelope>().approvals
+        val env = body.body<AutopilotApprovalsEnvelope>()
+        env.data?.approvals ?: env.approvals
+    }
+
+    suspend fun decideAutopilotApproval(
+        approvalId: String,
+        decision: String,
+        note: String? = null
+    ): StarXResult<Unit> {
+        val auth = acquireAuth() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
+        return try {
+            val res = httpClient.post("$baseUrl/api/autopilot/approvals") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer ${auth.accessToken}")
+                header("X-Organization-ID", auth.scope.organizationId)
+                auth.deviceId?.let { header("X-Device-ID", it) }
+                setBody(AutopilotApprovalDecisionRequest(approvalId = approvalId, decision = decision, note = note))
+            }
+            if (!isScopeActive(auth)) return StarXResult.Error("Your active workspace changed.", statusCode = 401)
+            if (res.status.isSuccess()) StarXResult.Success(Unit)
+            else StarXResult.Error("Could not submit approval decision (${res.status.value}).", statusCode = res.status.value)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error("Network error submitting approval decision.", e)
+        }
+    }
+
+    suspend fun createAutopilotObjective(req: CreateAutopilotObjectiveRequest): StarXResult<Unit> {
+        val auth = acquireAuth() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
+        return try {
+            val res = httpClient.post("$baseUrl/api/autopilot/objectives") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer ${auth.accessToken}")
+                header("X-Organization-ID", auth.scope.organizationId)
+                auth.deviceId?.let { header("X-Device-ID", it) }
+                setBody(req)
+            }
+            if (!isScopeActive(auth)) return StarXResult.Error("Your active workspace changed.", statusCode = 401)
+            if (res.status.isSuccess()) StarXResult.Success(Unit)
+            else StarXResult.Error("Could not create objective (${res.status.value}).", statusCode = res.status.value)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error("Network error creating objective.", e)
+        }
     }
 
     suspend fun getKnowledgeDocuments(): StarXResult<KnowledgeDocumentsResponse> = runAuthedGet(
@@ -223,7 +342,28 @@ class StarXVerticalsApiClient(
         path = "/api/connect/grants",
         errorLabel = "Could not load StarX Connect OAuth grants."
     ) { body ->
-        body.body<ConnectGrantsEnvelope>().grants
+        val env = body.body<ConnectGrantsEnvelope>()
+        env.data?.grants ?: env.grants
+    }
+
+    suspend fun revokeConnectGrant(grantId: String, reason: String? = null): StarXResult<Unit> {
+        val auth = acquireAuth() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
+        return try {
+            val res = httpClient.delete("$baseUrl/api/connect/grants") {
+                contentType(ContentType.Application.Json)
+                header("Authorization", "Bearer ${auth.accessToken}")
+                header("X-Organization-ID", auth.scope.organizationId)
+                auth.deviceId?.let { header("X-Device-ID", it) }
+                setBody(RevokeConnectGrantRequest(grantId = grantId, reason = reason))
+            }
+            if (!isScopeActive(auth)) return StarXResult.Error("Your active workspace changed.", statusCode = 401)
+            if (res.status.isSuccess()) StarXResult.Success(Unit)
+            else StarXResult.Error("Could not revoke OAuth grant (${res.status.value}).", statusCode = res.status.value)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error("Network error revoking OAuth grant.", e)
+        }
     }
 
     suspend fun getTeamMembers(): StarXResult<List<TeamMemberDto>> = runAuthedGet(
@@ -241,64 +381,79 @@ class StarXVerticalsApiClient(
     }
 
     suspend fun createCreemCheckoutUrl(request: BillingCheckoutRequest): StarXResult<String> {
-        val (token, orgId) = authHeaders() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
-        return runCatching {
+        val auth = acquireAuth() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
+        return try {
             val res = httpClient.post("$baseUrl/api/billing/checkout") {
                 contentType(ContentType.Application.Json)
-                header("Authorization", "Bearer $token")
-                header("X-Organization-ID", orgId)
-                deviceIdProvider()?.let { header("X-Device-ID", it) }
+                header("Authorization", "Bearer ${auth.accessToken}")
+                header("X-Organization-ID", auth.scope.organizationId)
+                auth.deviceId?.let { header("X-Device-ID", it) }
                 setBody(request)
             }
+            if (!isScopeActive(auth)) return StarXResult.Error("Your active workspace changed.", statusCode = 401)
             val body = res.body<BillingUrlResponse>()
             val url = body.checkoutUrl ?: body.url
-            if (res.status.isSuccess() && !url.isNullOrBlank() && url.startsWith("https://")) {
+            if (res.status.isSuccess() && !url.isNullOrBlank() && isAllowedStarXExternalUrl(url)) {
                 StarXResult.Success(url)
             } else {
                 StarXResult.Error(body.error ?: "Could not open Creem checkout.", statusCode = res.status.value)
             }
-        }.getOrElse { StarXResult.Error("Network error opening checkout.", it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error("Network error opening checkout.", e)
+        }
     }
 
     suspend fun createBillingPortalUrl(): StarXResult<String> {
-        val (token, orgId) = authHeaders() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
-        return runCatching {
+        val auth = acquireAuth() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
+        return try {
             val res = httpClient.post("$baseUrl/api/billing/portal") {
-                header("Authorization", "Bearer $token")
-                header("X-Organization-ID", orgId)
-                deviceIdProvider()?.let { header("X-Device-ID", it) }
+                header("Authorization", "Bearer ${auth.accessToken}")
+                header("X-Organization-ID", auth.scope.organizationId)
+                auth.deviceId?.let { header("X-Device-ID", it) }
             }
+            if (!isScopeActive(auth)) return StarXResult.Error("Your active workspace changed.", statusCode = 401)
             val body = res.body<BillingUrlResponse>()
             val url = body.url ?: body.checkoutUrl
-            if (res.status.isSuccess() && !url.isNullOrBlank() && url.startsWith("https://")) {
+            if (res.status.isSuccess() && !url.isNullOrBlank() && isAllowedStarXExternalUrl(url)) {
                 StarXResult.Success(url)
             } else {
                 StarXResult.Error(body.error ?: "Could not open billing portal.", statusCode = res.status.value)
             }
-        }.getOrElse { StarXResult.Error("Network error opening billing portal.", it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error("Network error opening billing portal.", e)
+        }
     }
 
     suspend fun searchGlobal(query: String): StarXResult<List<GlobalSearchItemDto>> {
         val q = query.trim()
         if (q.length < 2) return StarXResult.Success(emptyList())
-        val (token, orgId) = authHeaders() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
-        return runCatching {
+        val auth = acquireAuth() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
+        return try {
             val res = httpClient.get("$baseUrl/api/search") {
                 parameter("q", q)
-                header("Authorization", "Bearer $token")
-                header("X-Organization-ID", orgId)
-                deviceIdProvider()?.let { header("X-Device-ID", it) }
+                header("Authorization", "Bearer ${auth.accessToken}")
+                header("X-Organization-ID", auth.scope.organizationId)
+                auth.deviceId?.let { header("X-Device-ID", it) }
             }
+            if (!isScopeActive(auth)) return StarXResult.Error("Your active workspace changed.", statusCode = 401)
             if (res.status.isSuccess()) StarXResult.Success(res.body<GlobalSearchResponse>().results)
             else StarXResult.Error("Global search failed.", statusCode = res.status.value)
-        }.getOrElse { StarXResult.Error("Network error searching workspace.", it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error("Network error searching workspace.", e)
+        }
     }
 
     suspend fun verifyPairingToken(pairingToken: String): StarXResult<PairingVerifyResponse> {
         if (!pairingToken.startsWith("stx_pair_")) {
             return StarXResult.Error("Invalid pairing token format.", statusCode = 401)
         }
-        return runCatching {
+        return try {
             val res = httpClient.get("$baseUrl/api/mobile/v1/pairing/verify") {
                 header("Authorization", "Bearer $pairingToken")
             }
@@ -308,7 +463,11 @@ class StarXVerticalsApiClient(
                 val errBody = runCatching { res.body<PairingVerifyResponse>() }.getOrNull()
                 StarXResult.Error(errBody?.reason ?: "Pairing revoked or expired.", statusCode = res.status.value)
             }
-        }.getOrElse { StarXResult.Error("Network error verifying pairing.", it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error("Network error verifying pairing.", e)
+        }
     }
 
     private suspend inline fun <T> runAuthedGet(
@@ -316,15 +475,20 @@ class StarXVerticalsApiClient(
         errorLabel: String,
         parser: (io.ktor.client.statement.HttpResponse) -> T
     ): StarXResult<T> {
-        val (token, orgId) = authHeaders() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
-        return runCatching {
+        val auth = acquireAuth() ?: return StarXResult.Error("Sign in required.", statusCode = 401)
+        return try {
             val res = httpClient.get("$baseUrl$path") {
-                header("Authorization", "Bearer $token")
-                header("X-Organization-ID", orgId)
-                deviceIdProvider()?.let { header("X-Device-ID", it) }
+                header("Authorization", "Bearer ${auth.accessToken}")
+                header("X-Organization-ID", auth.scope.organizationId)
+                auth.deviceId?.let { header("X-Device-ID", it) }
             }
+            if (!isScopeActive(auth)) return StarXResult.Error("Your active workspace changed.", statusCode = 401)
             if (res.status.isSuccess()) StarXResult.Success(parser(res))
             else StarXResult.Error(errorLabel, statusCode = res.status.value)
-        }.getOrElse { StarXResult.Error(errorLabel, it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            StarXResult.Error(errorLabel, e)
+        }
     }
 }

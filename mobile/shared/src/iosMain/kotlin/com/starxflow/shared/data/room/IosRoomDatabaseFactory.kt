@@ -32,7 +32,7 @@ object IosRoomDatabaseFactory {
         NSURL.fileURLWithPath(dbDir).setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)
         val dbPath = "$dbDir/$dbName"
         return Room.databaseBuilder<StarXRoomDatabase>(name = dbPath)
-            .addMigrations(StarXRoomMigrations.MIGRATION_1_2)
+            .addMigrations(StarXRoomMigrations.MIGRATION_1_2, StarXRoomMigrations.MIGRATION_2_3)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.Default)
             .build()

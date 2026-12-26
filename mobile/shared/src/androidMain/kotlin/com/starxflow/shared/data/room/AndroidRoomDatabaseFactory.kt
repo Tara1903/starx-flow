@@ -12,7 +12,7 @@ object AndroidRoomDatabaseFactory {
             context = context.applicationContext,
             name = dbFile.absolutePath
         )
-            .addMigrations(StarXRoomMigrations.MIGRATION_1_2)
+            .addMigrations(StarXRoomMigrations.MIGRATION_1_2, StarXRoomMigrations.MIGRATION_2_3)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
             .build()

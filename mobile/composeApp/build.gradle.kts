@@ -143,6 +143,18 @@ android {
         }
     }
 
+    val enableAbiSplits = project.hasProperty("starx.abiSplits")
+    if (enableAbiSplits) {
+        splits {
+            abi {
+                isEnable = true
+                reset()
+                include("arm64-v8a", "armeabi-v7a", "x86_64")
+                isUniversalApk = false
+            }
+        }
+    }
+
     buildTypes {
         getByName("release") {
             isMinifyEnabled = true

@@ -39,9 +39,13 @@ import com.starxflow.shared.data.network.StarXApiClient
 import com.starxflow.shared.data.network.StarXVerticalsApiClient
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 
 class WearMainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -73,6 +77,7 @@ fun StarXWearCompanionScreen(
     verticalsClient: StarXVerticalsApiClient
 ) {
     val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
     val deviceId = remember {
         secureStorage.getString("wear_device_id") ?: "wear-${UUID.randomUUID()}".also {
             secureStorage.putString("wear_device_id", it)
@@ -82,25 +87,32 @@ fun StarXWearCompanionScreen(
     var userCode by remember { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf(if (pairingToken != null) "Paired • Checking status…" else "Unpaired • Watch Companion") }
     var kpiSummary by remember { mutableStateOf("Pair via phone Settings → Devices") }
+    var pairingJob by remember { mutableStateOf<Job?>(null) }
 
-    LaunchedEffect(pairingToken) {
+    LaunchedEffect(pairingToken, lifecycleOwner) {
         val tok = pairingToken ?: return@LaunchedEffect
-        when (val r = withContext(Dispatchers.IO) { verticalsClient.verifyPairingToken(tok) }) {
-            is StarXResult.Success -> {
-                val m = r.data.displayMetrics
-                status = "Paired • Read-Only Sync"
-                kpiSummary = if (m != null) "${m.openTasks} tasks • ${m.upcomingBookings} bookings" else "Connected"
-            }
-            is StarXResult.Error -> {
-                if (r.statusCode in setOf(401, 403)) {
-                    secureStorage.remove("wear_pairing_token")
-                    pairingToken = null
-                    status = "Pairing revoked • Re-pair"
-                } else {
-                    status = "Offline • Retry later"
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                when (val r = withContext(Dispatchers.IO) { verticalsClient.verifyPairingToken(tok) }) {
+                    is StarXResult.Success -> {
+                        val m = r.data.displayMetrics
+                        status = "Paired • Read-Only Sync"
+                        kpiSummary = if (m != null) "${m.openTasks} tasks • ${m.upcomingBookings} bookings" else "Connected"
+                    }
+                    is StarXResult.Error -> {
+                        if (r.statusCode in setOf(401, 403)) {
+                            secureStorage.remove("wear_pairing_token")
+                            pairingToken = null
+                            status = "Pairing revoked • Re-pair"
+                            break
+                        } else {
+                            status = "Offline • Retry later"
+                        }
+                    }
+                    StarXResult.Loading -> Unit
                 }
+                delay(60_000L)
             }
-            StarXResult.Loading -> Unit
         }
     }
 
@@ -121,8 +133,10 @@ fun StarXWearCompanionScreen(
         if (pairingToken == null) {
             Button(
                 onClick = {
-                    scope.launch {
+                    pairingJob?.cancel()
+                    pairingJob = scope.launch {
                         status = "Requesting code…"
+                        userCode = null
                         when (val init = withContext(Dispatchers.IO) {
                             apiClient.initPairing(
                                 PairingInitRequest(
@@ -140,18 +154,33 @@ fun StarXWearCompanionScreen(
                                 status = "Approve on phone"
                                 repeat(18) {
                                     delay((init.data.intervalSeconds.coerceAtLeast(5)) * 1000L)
-                                    val ex = withContext(Dispatchers.IO) { apiClient.exchangePairing(devCode) }
-                                    if (ex is StarXResult.Success && !ex.data.pairingToken.isNullOrBlank()) {
-                                        val tok = ex.data.pairingToken!!
-                                        secureStorage.putString("wear_pairing_token", tok)
-                                        pairingToken = tok
-                                        userCode = null
-                                        return@launch
+                                    when (val ex = withContext(Dispatchers.IO) { apiClient.exchangePairing(devCode) }) {
+                                        is StarXResult.Success -> {
+                                            if (!ex.data.pairingToken.isNullOrBlank()) {
+                                                val tok = ex.data.pairingToken!!
+                                                secureStorage.putString("wear_pairing_token", tok)
+                                                pairingToken = tok
+                                                userCode = null
+                                                return@launch
+                                            }
+                                        }
+                                        is StarXResult.Error -> {
+                                            if (ex.statusCode in setOf(404, 409)) {
+                                                userCode = null
+                                                status = "Code expired or revoked • Retry"
+                                                return@launch
+                                            }
+                                        }
+                                        StarXResult.Loading -> Unit
                                     }
                                 }
+                                userCode = null
                                 status = "Code expired • Retry"
                             }
-                            is StarXResult.Error -> status = "Offline • ${EnvironmentConfig.current.environment.key}"
+                            is StarXResult.Error -> {
+                                userCode = null
+                                status = "Offline • ${EnvironmentConfig.current.environment.key}"
+                            }
                             StarXResult.Loading -> Unit
                         }
                     }

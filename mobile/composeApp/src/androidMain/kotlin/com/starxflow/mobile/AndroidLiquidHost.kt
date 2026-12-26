@@ -26,12 +26,13 @@ import com.starxflow.shared.core.EnvironmentConfig
 import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.data.network.StarXApiClient
 import com.starxflow.shared.data.network.StarXVerticalsApiClient
+import com.starxflow.shared.data.network.isAllowedStarXExternalUrl
 import com.starxflow.shared.data.preferences.StarXPreferencesStore
-import com.starxflow.shared.data.preferences.createAndroidPreferencesDataStore
-import com.starxflow.shared.data.room.AndroidRoomDatabaseFactory
+import com.starxflow.shared.data.room.StarXRoomDatabase
 import com.starxflow.shared.data.room.clearAllOnLogout
 import com.starxflow.shared.domain.model.TaskItem
 import com.starxflow.shared.domain.repository.AgentRepository
+import com.starxflow.shared.domain.repository.AuthRepository
 import com.starxflow.shared.domain.repository.CalendarRepository
 import com.starxflow.shared.domain.repository.CrmRepository
 import com.starxflow.shared.domain.repository.DashboardRepository
@@ -46,7 +47,7 @@ import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 
 private fun openSystemBrowser(context: Context, url: String) {
-    if (!url.startsWith("https://")) return
+    if (!isAllowedStarXExternalUrl(url)) return
     runCatching {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -55,7 +56,7 @@ private fun openSystemBrowser(context: Context, url: String) {
     }
 }
 
-private fun mapInitialDestination(routeTab: String?): StarXDestination = when (routeTab?.lowercase()) {
+private fun mapInitialDestination(routeTab: String?, allowDesignLab: Boolean = false): StarXDestination = when (routeTab?.lowercase()) {
     "inbox" -> StarXDestination.INBOX
     "crm", "leads" -> StarXDestination.CRM
     "calendar" -> StarXDestination.CALENDAR
@@ -67,6 +68,7 @@ private fun mapInitialDestination(routeTab: String?): StarXDestination = when (r
     "analytics" -> StarXDestination.ANALYTICS
     "automation", "flows" -> StarXDestination.AUTOMATION
     "playground" -> StarXDestination.PLAYGROUND
+    "design_lab" -> if (allowDesignLab) StarXDestination.DESIGN_LAB else StarXDestination.DASHBOARD
     else -> StarXDestination.DASHBOARD
 }
 
@@ -79,10 +81,18 @@ private fun mapInitialDestination(routeTab: String?): StarXDestination = when (r
 fun StarXAndroidLiquidApp(
     context: Context,
     initialRouteTab: String? = null,
-    showShowcasePreview: Boolean = false
+    initialRouteWorkspace: String? = null,
+    initialRouteEntityId: String? = null,
+    initialRouteEventType: String? = null,
+    showShowcasePreview: Boolean = false,
+    initialBusyPattern: Boolean = false
 ) {
     val sessions: MobileSessionStore = koinInject()
+    val authRepo: AuthRepository = koinInject()
     val apiClient: StarXApiClient = koinInject()
+    val verticalsClient: StarXVerticalsApiClient = koinInject()
+    val roomDb: StarXRoomDatabase = koinInject()
+    val prefs: StarXPreferencesStore = koinInject()
     val dashboardRepo: DashboardRepository = koinInject()
     val inboxRepo: InboxRepository = koinInject()
     val crmRepo: CrmRepository = koinInject()
@@ -92,10 +102,7 @@ fun StarXAndroidLiquidApp(
     val agentRepo: AgentRepository = koinInject()
     val workflowRepo: WorkflowRepository = koinInject()
 
-    val verticalsClient = remember { StarXVerticalsApiClient(sessions = sessions) }
-    val roomDb = remember { AndroidRoomDatabaseFactory.build(context) }
     val dao = remember(roomDb) { roomDb.starXDao() }
-    val prefs = remember { StarXPreferencesStore(createAndroidPreferencesDataStore(context)) }
     val scope = rememberCoroutineScope()
 
     var initialTheme by remember { mutableStateOf(StarXLiquidThemeMode.DARK) }
@@ -131,6 +138,13 @@ fun StarXAndroidLiquidApp(
             if (showcaseEnabled) StarXVisualFixture.sampleSnapshot()
             else StarXWorkspaceSnapshot()
         )
+    }
+
+    // Clear in-memory UI snapshot whenever session clears (forced 401/403 revocation, account switch, or logout!)
+    LaunchedEffect(isSignedIn) {
+        if (!isSignedIn && !showcaseEnabled) {
+            snapshot = StarXWorkspaceSnapshot()
+        }
     }
 
     fun refreshVertical(dest: StarXDestination) {
@@ -226,14 +240,227 @@ fun StarXAndroidLiquidApp(
         }
     }
 
+    LaunchedEffect(initialRouteWorkspace, initialRouteEntityId, initialRouteEventType, isSignedIn) {
+        if (!isSignedIn || initialRouteWorkspace.isNullOrBlank()) return@LaunchedEffect
+        val currentOrg = sessions.currentUser.value?.organizationId
+        if (!currentOrg.equals(initialRouteWorkspace, ignoreCase = true)) {
+            val workspaces = withContext(Dispatchers.IO) { apiClient.listWorkspaces() }
+            if (workspaces is StarXResult.Success) {
+                val target = workspaces.data.firstOrNull { it.id.equals(initialRouteWorkspace, ignoreCase = true) }
+                if (target != null) {
+                    withContext(Dispatchers.IO) { apiClient.switchWorkspace(target) }
+                }
+            }
+        }
+        refreshVertical(mapInitialDestination(initialRouteTab))
+    }
+
     val actions = remember {
         object : StarXShellActions {
             override fun onRefresh(destination: StarXDestination) = refreshVertical(destination)
             override fun onOpenExternalBrowser(url: String) = openSystemBrowser(context, url)
+            override fun onSelectWorkspace(orgId: String) {
+                scope.launch {
+                    val wsList = withContext(Dispatchers.IO) { apiClient.listWorkspaces() }
+                    if (wsList is StarXResult.Success) {
+                        val target = wsList.data.firstOrNull { it.id == orgId } ?: return@launch
+                        when (val sw = withContext(Dispatchers.IO) { apiClient.switchWorkspace(target) }) {
+                            is StarXResult.Success -> {
+                                // Clear previous workspace's in-memory slices immediately before refreshing the new workspace.
+                                snapshot = StarXWorkspaceSnapshot(
+                                    userEmail = sessions.currentUser.value?.email.orEmpty(),
+                                    activeOrgId = target.id,
+                                    activeWorkspaceName = target.name,
+                                    userRole = target.role,
+                                    lastActionFeedback = "Switched to ${target.name}"
+                                )
+                                refreshVertical(StarXDestination.DASHBOARD)
+                            }
+                            is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = sw.message)
+                            StarXResult.Loading -> Unit
+                        }
+                    }
+                }
+            }
+            override fun onSelectConversation(conversationId: String) {
+                scope.launch {
+                    when (val r = withContext(Dispatchers.IO) { inboxRepo.getMessages(conversationId).first() }) {
+                        is StarXResult.Success -> snapshot = snapshot.copy(selectedConversationMessages = r.data)
+                        is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                        StarXResult.Loading -> Unit
+                    }
+                }
+            }
+            override fun onSaveInboxDraft(conversationId: String, draft: String) {
+                scope.launch(Dispatchers.IO) {
+                    val u = sessions.currentUser.value ?: return@launch
+                    dao.upsertMessage(
+                        com.starxflow.shared.data.room.RoomMessageEntity(
+                            id = "draft-${System.currentTimeMillis()}",
+                            userId = u.id,
+                            organizationId = u.organizationId.orEmpty(),
+                            conversationId = conversationId,
+                            direction = "outbound",
+                            role = "human",
+                            content = draft,
+                            status = "draft",
+                            isInternal = true,
+                            isDraft = true,
+                            createdAt = "Draft"
+                        )
+                    )
+                    snapshot = snapshot.copy(lastActionFeedback = "Draft saved locally.")
+                }
+            }
+            override fun onSendMessage(conversationId: String, content: String) {
+                scope.launch {
+                    when (val r = withContext(Dispatchers.IO) { apiClient.postMessage(conversationId, content) }) {
+                        is StarXResult.Success -> {
+                            snapshot = snapshot.copy(lastActionFeedback = "Reply sent.")
+                            onSelectConversation(conversationId)
+                        }
+                        is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                        StarXResult.Loading -> Unit
+                    }
+                }
+            }
+            override fun onUpdateControlMode(conversationId: String, mode: String) {
+                scope.launch {
+                    when (val r = withContext(Dispatchers.IO) { apiClient.updateConversation(conversationId, controlMode = mode) }) {
+                        is StarXResult.Success -> {
+                            snapshot = snapshot.copy(lastActionFeedback = "Control mode set to $mode.")
+                            refreshVertical(StarXDestination.INBOX)
+                        }
+                        is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                        StarXResult.Loading -> Unit
+                    }
+                }
+            }
+            override fun onCreateLead(name: String, email: String?, phone: String?) {
+                scope.launch {
+                    when (val r = withContext(Dispatchers.IO) {
+                        apiClient.createLead(com.starxflow.shared.data.network.CreateLeadRequest(name = name, email = email, phone = phone))
+                    }) {
+                        is StarXResult.Success -> {
+                            snapshot = snapshot.copy(lastActionFeedback = "Lead added: $name")
+                            refreshVertical(StarXDestination.CRM)
+                        }
+                        is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                        StarXResult.Loading -> Unit
+                    }
+                }
+            }
+            override fun onUpdateLeadStatus(leadId: String, status: String) {
+                scope.launch {
+                    when (val r = withContext(Dispatchers.IO) { apiClient.updateLeadStatus(leadId, status) }) {
+                        is StarXResult.Success -> {
+                            snapshot = snapshot.copy(lastActionFeedback = "Lead moved to $status.")
+                            refreshVertical(StarXDestination.CRM)
+                        }
+                        is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                        StarXResult.Loading -> Unit
+                    }
+                }
+            }
+            override fun onCreateTask(title: String, priority: String) {
+                scope.launch {
+                    when (val r = withContext(Dispatchers.IO) {
+                        apiClient.createTask(com.starxflow.shared.data.network.CreateTaskRequest(title = title, description = null, priority = priority))
+                    }) {
+                        is StarXResult.Success -> {
+                            snapshot = snapshot.copy(lastActionFeedback = "Task created.")
+                            refreshVertical(StarXDestination.TASKS)
+                        }
+                        is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                        StarXResult.Loading -> Unit
+                    }
+                }
+            }
+            override fun onToggleTaskStatus(task: TaskItem) {
+                val next = if (task.status == "completed") "todo" else "completed"
+                scope.launch {
+                    when (val r = withContext(Dispatchers.IO) { tasksRepo.updateTaskStatus(task.id, next) }) {
+                        is StarXResult.Success -> refreshVertical(StarXDestination.TASKS)
+                        is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                        StarXResult.Loading -> Unit
+                    }
+                }
+            }
+            override fun onToggleAgent(agent: com.starxflow.shared.domain.model.Agent) {
+                scope.launch {
+                    when (val r = withContext(Dispatchers.IO) { apiClient.updateAgent(agent.id, !agent.isActive) }) {
+                        is StarXResult.Success -> {
+                            snapshot = snapshot.copy(lastActionFeedback = "${agent.name} ${if (!agent.isActive) "activated" else "paused"}.")
+                            refreshVertical(StarXDestination.WORKFORCE)
+                        }
+                        is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                        StarXResult.Loading -> Unit
+                    }
+                }
+            }
+            override fun onToggleWorkflow(workflow: com.starxflow.shared.domain.model.Workflow) {
+                scope.launch {
+                    when (val r = withContext(Dispatchers.IO) { apiClient.updateWorkflow(workflow.id, !workflow.isActive) }) {
+                        is StarXResult.Success -> {
+                            snapshot = snapshot.copy(lastActionFeedback = "${workflow.name} updated.")
+                            refreshVertical(StarXDestination.AUTOMATION)
+                        }
+                        is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                        StarXResult.Loading -> Unit
+                    }
+                }
+            }
+            override fun onDecideAutopilotApproval(approvalId: String, decision: String) {
+                scope.launch {
+                    when (val r = withContext(Dispatchers.IO) { verticalsClient.decideAutopilotApproval(approvalId, decision) }) {
+                        is StarXResult.Success -> {
+                            snapshot = snapshot.copy(lastActionFeedback = "Approval $decision submitted.")
+                            refreshVertical(StarXDestination.AUTOPILOT)
+                        }
+                        is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                        StarXResult.Loading -> Unit
+                    }
+                }
+            }
+            override fun onRevokeConnectGrant(grantId: String) {
+                scope.launch {
+                    when (val r = withContext(Dispatchers.IO) { verticalsClient.revokeConnectGrant(grantId) }) {
+                        is StarXResult.Success -> {
+                            snapshot = snapshot.copy(lastActionFeedback = "OAuth grant revoked.")
+                            refreshVertical(StarXDestination.CONNECT)
+                        }
+                        is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                        StarXResult.Loading -> Unit
+                    }
+                }
+            }
+            override fun onRunPlayground(prompt: String) {
+                scope.launch {
+                    snapshot = snapshot.copy(sandboxBusy = true)
+                    when (val r = withContext(Dispatchers.IO) { apiClient.previewAgentReply(prompt) }) {
+                        is StarXResult.Success -> snapshot = snapshot.copy(sandboxBusy = false, sandboxReply = r.data.reply)
+                        is StarXResult.Error -> snapshot = snapshot.copy(sandboxBusy = false, lastActionFeedback = r.message)
+                        StarXResult.Loading -> Unit
+                    }
+                }
+            }
+            override fun onOpenCreemCheckout(planId: String, billingCycle: String) {
+                scope.launch {
+                    val req = com.starxflow.shared.data.network.BillingCheckoutRequest(planId = planId, billingCycle = billingCycle)
+                    when (val r = withContext(Dispatchers.IO) { verticalsClient.createCreemCheckoutUrl(req) }) {
+                        is StarXResult.Success -> openSystemBrowser(context, r.data)
+                        is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                        StarXResult.Loading -> Unit
+                    }
+                }
+            }
             override fun onOpenBillingPortal() {
                 scope.launch {
-                    val r = withContext(Dispatchers.IO) { verticalsClient.createBillingPortalUrl() }
-                    if (r is StarXResult.Success) openSystemBrowser(context, r.data)
+                    when (val r = withContext(Dispatchers.IO) { verticalsClient.createBillingPortalUrl() }) {
+                        is StarXResult.Success -> openSystemBrowser(context, r.data)
+                        is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                        StarXResult.Loading -> Unit
+                    }
                 }
             }
             override fun onSearchGlobal(query: String) {
@@ -242,24 +469,60 @@ fun StarXAndroidLiquidApp(
                     if (r is StarXResult.Success) snapshot = snapshot.copy(searchResults = r.data)
                 }
             }
-            override fun onToggleTaskStatus(task: TaskItem) {
-                val next = if (task.status == "completed") "todo" else "completed"
+            override fun onRevokeDevice(deviceId: String, revokeAuthSession: Boolean) {
                 scope.launch {
-                    withContext(Dispatchers.IO) { tasksRepo.updateTaskStatus(task.id, next) }
-                    refreshVertical(StarXDestination.TASKS)
+                    when (val r = withContext(Dispatchers.IO) { apiClient.revokeDeviceSession(deviceId = deviceId, revokeAuthSession = revokeAuthSession) }) {
+                        is StarXResult.Success -> {
+                            snapshot = snapshot.copy(lastActionFeedback = "Device $deviceId revoked.")
+                            refreshVertical(StarXDestination.SETTINGS)
+                        }
+                        is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                        StarXResult.Loading -> Unit
+                    }
                 }
+            }
+            override fun onPreviewPairing(userCode: String) {
+                scope.launch {
+                    when (val r = withContext(Dispatchers.IO) { apiClient.previewPairing(userCode) }) {
+                        is StarXResult.Success -> snapshot = snapshot.copy(pairingPreview = r.data)
+                        is StarXResult.Error -> snapshot = snapshot.copy(pairingPreview = null, lastActionFeedback = r.message)
+                        StarXResult.Loading -> Unit
+                    }
+                }
+            }
+            override fun onClearPairingPreview() {
+                snapshot = snapshot.copy(pairingPreview = null)
             }
             override fun onApprovePairingCode(userCode: String) {
                 scope.launch {
-                    withContext(Dispatchers.IO) { apiClient.approvePairing(userCode) }
+                    when (val r = withContext(Dispatchers.IO) { apiClient.approvePairing(userCode) }) {
+                        is StarXResult.Success -> snapshot = snapshot.copy(lastActionFeedback = "Device paired successfully.")
+                        is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                        StarXResult.Loading -> Unit
+                    }
+                }
+            }
+            override fun onRequestGdprExport() {
+                scope.launch {
+                    when (val r = withContext(Dispatchers.IO) { apiClient.exportGdprData() }) {
+                        is StarXResult.Success -> snapshot = snapshot.copy(lastActionFeedback = "GDPR archive ready (${r.data.leadsCount} leads, ${r.data.conversationsCount} chats).")
+                        is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                        StarXResult.Loading -> Unit
+                    }
                 }
             }
             override fun onSignOut() {
                 scope.launch {
-                    sessions.signOutSerialized()
-                    withContext(Dispatchers.IO) { dao.clearAllOnLogout() }
+                    withContext(Dispatchers.IO) {
+                        runCatching { authRepo.logout() }
+                        runCatching { dao.clearAllOnLogout() }
+                        runCatching { prefs.clearAllCursorsOnLogout() }
+                    }
                     snapshot = StarXWorkspaceSnapshot()
                 }
+            }
+            override fun onDismissFeedback() {
+                snapshot = snapshot.copy(lastActionFeedback = null)
             }
         }
     }
@@ -269,11 +532,12 @@ fun StarXAndroidLiquidApp(
             snapshot = snapshot,
             actions = actions,
             allowDesignLab = EnvironmentConfig.current.allowDesignLab,
-            initialDestination = mapInitialDestination(initialRouteTab),
+            initialDestination = mapInitialDestination(initialRouteTab, EnvironmentConfig.current.allowDesignLab),
             initialThemeMode = initialTheme,
             initialQualityCap = initialQuality,
             initialReducedTransparency = initialRT,
             initialReducedMotion = initialRM,
+            initialBusyPattern = showcaseEnabled && initialBusyPattern,
             onPersistPreferences = { t, q, rt, rm ->
                 scope.launch(Dispatchers.IO) {
                     prefs.setThemeMode(t.name.lowercase())
@@ -304,7 +568,24 @@ fun StarXAndroidLiquidApp(
                     scope.launch {
                         authBusy = true; authError = null
                         when (val r = withContext(Dispatchers.IO) { apiClient.verifyOtp(email, code) }) {
-                            is StarXResult.Success -> authStatus = "Verified! Complete session exchange via browser login."
+                            is StarXResult.Success -> {
+                                val th = r.data.tokenHash
+                                val uid = r.data.user?.id
+                                if (!th.isNullOrBlank() && !uid.isNullOrBlank() && EnvironmentConfig.current.supabaseUrl.isNotBlank()) {
+                                    when (val done = withContext(Dispatchers.IO) {
+                                        apiClient.completeOtpSignIn(th, uid, r.data.user?.onboardingComplete == true)
+                                    }) {
+                                        is StarXResult.Success -> {
+                                            authStatus = null
+                                            refreshVertical(StarXDestination.DASHBOARD)
+                                        }
+                                        is StarXResult.Error -> authError = done.message
+                                        StarXResult.Loading -> Unit
+                                    }
+                                } else {
+                                    authStatus = "Verified! Complete session exchange via browser login."
+                                }
+                            }
                             is StarXResult.Error -> authError = r.message
                             StarXResult.Loading -> Unit
                         }

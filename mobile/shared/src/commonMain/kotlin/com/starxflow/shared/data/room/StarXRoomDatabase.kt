@@ -11,6 +11,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
+import androidx.room.Transaction
 import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
@@ -190,13 +191,14 @@ data class RoomSyncCursorEntity(
 
 @Entity(
     tableName = "room_outbox_mutations",
+    primaryKeys = ["userId", "organizationId", "id"],
     indices = [
-        Index(value = ["idempotencyKey"], unique = true),
+        Index(value = ["userId", "organizationId", "idempotencyKey"], unique = true),
         Index(value = ["userId", "organizationId", "state", "nextRetryAtEpochMs"])
     ]
 )
 data class RoomOutboxMutationEntity(
-    @PrimaryKey val id: String,
+    val id: String,
     val idempotencyKey: String,
     val userId: String,
     val organizationId: String,
@@ -414,37 +416,45 @@ interface StarXRoomDao {
     suspend fun clearAllOutbox()
     @Query("DELETE FROM room_conflicts")
     suspend fun clearAllConflicts()
+
+    @Transaction
+    suspend fun purgeWorkspaceAtomic(userId: String, organizationId: String) {
+        purgeMessages(userId, organizationId)
+        purgeConversations(userId, organizationId)
+        purgeLeads(userId, organizationId)
+        purgeTasks(userId, organizationId)
+        purgeOrders(userId, organizationId)
+        purgeAppointments(userId, organizationId)
+        purgeAgents(userId, organizationId)
+        purgeWorkflows(userId, organizationId)
+        purgeMetrics(userId, organizationId)
+        purgeCursors(userId, organizationId)
+        purgeOutbox(userId, organizationId)
+        purgeConflicts(userId, organizationId)
+    }
+
+    @Transaction
+    suspend fun clearAllOnLogoutAtomic() {
+        clearAllMessages()
+        clearAllConversations()
+        clearAllLeads()
+        clearAllTasks()
+        clearAllOrders()
+        clearAllAppointments()
+        clearAllAgents()
+        clearAllWorkflows()
+        clearAllMetrics()
+        clearAllCursors()
+        clearAllOutbox()
+        clearAllConflicts()
+    }
 }
 
-suspend fun StarXRoomDao.purgeWorkspace(userId: String, organizationId: String) {
-    purgeMessages(userId, organizationId)
-    purgeConversations(userId, organizationId)
-    purgeLeads(userId, organizationId)
-    purgeTasks(userId, organizationId)
-    purgeOrders(userId, organizationId)
-    purgeAppointments(userId, organizationId)
-    purgeAgents(userId, organizationId)
-    purgeWorkflows(userId, organizationId)
-    purgeMetrics(userId, organizationId)
-    purgeCursors(userId, organizationId)
-    purgeOutbox(userId, organizationId)
-    purgeConflicts(userId, organizationId)
-}
+suspend fun StarXRoomDao.purgeWorkspace(userId: String, organizationId: String) =
+    purgeWorkspaceAtomic(userId, organizationId)
 
-suspend fun StarXRoomDao.clearAllOnLogout() {
-    clearAllMessages()
-    clearAllConversations()
-    clearAllLeads()
-    clearAllTasks()
-    clearAllOrders()
-    clearAllAppointments()
-    clearAllAgents()
-    clearAllWorkflows()
-    clearAllMetrics()
-    clearAllCursors()
-    clearAllOutbox()
-    clearAllConflicts()
-}
+suspend fun StarXRoomDao.clearAllOnLogout() =
+    clearAllOnLogoutAtomic()
 
 @Database(
     entities = [
@@ -461,7 +471,7 @@ suspend fun StarXRoomDao.clearAllOnLogout() {
         RoomOutboxMutationEntity::class,
         RoomConflictEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 @ConstructedBy(StarXRoomDatabaseConstructor::class)
@@ -481,6 +491,52 @@ object StarXRoomMigrations {
             connection.execSQL(
                 "CREATE INDEX IF NOT EXISTS index_room_outbox_mutations_userId_organizationId_state_nextRetryAtEpochMs " +
                     "ON room_outbox_mutations (userId, organizationId, state, nextRetryAtEpochMs)"
+            )
+        }
+    }
+
+    val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `room_outbox_mutations_v3` (
+                    `id` TEXT NOT NULL,
+                    `idempotencyKey` TEXT NOT NULL,
+                    `userId` TEXT NOT NULL,
+                    `organizationId` TEXT NOT NULL,
+                    `entityType` TEXT NOT NULL,
+                    `entityId` TEXT NOT NULL,
+                    `operation` TEXT NOT NULL,
+                    `payloadJson` TEXT NOT NULL,
+                    `expectedVersion` INTEGER,
+                    `state` TEXT NOT NULL,
+                    `attempts` INTEGER NOT NULL,
+                    `nextRetryAtEpochMs` INTEGER NOT NULL,
+                    `lastError` TEXT,
+                    `createdAtEpochMs` INTEGER NOT NULL,
+                    `updatedAtEpochMs` INTEGER NOT NULL,
+                    PRIMARY KEY(`userId`, `organizationId`, `id`)
+                )
+                """.trimIndent()
+            )
+            connection.execSQL(
+                """
+                INSERT OR IGNORE INTO `room_outbox_mutations_v3`
+                    (`id`, `idempotencyKey`, `userId`, `organizationId`, `entityType`, `entityId`, `operation`, `payloadJson`, `expectedVersion`, `state`, `attempts`, `nextRetryAtEpochMs`, `lastError`, `createdAtEpochMs`, `updatedAtEpochMs`)
+                SELECT
+                    `id`, `idempotencyKey`, `userId`, `organizationId`, `entityType`, `entityId`, `operation`, `payloadJson`, `expectedVersion`, `state`, `attempts`, `nextRetryAtEpochMs`, `lastError`, `createdAtEpochMs`, `updatedAtEpochMs`
+                FROM `room_outbox_mutations`
+                """.trimIndent()
+            )
+            connection.execSQL("DROP TABLE `room_outbox_mutations`")
+            connection.execSQL("ALTER TABLE `room_outbox_mutations_v3` RENAME TO `room_outbox_mutations`")
+            connection.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_room_outbox_mutations_userId_organizationId_idempotencyKey` " +
+                    "ON `room_outbox_mutations` (`userId`, `organizationId`, `idempotencyKey`)"
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_room_outbox_mutations_userId_organizationId_state_nextRetryAtEpochMs` " +
+                    "ON `room_outbox_mutations` (`userId`, `organizationId`, `state`, `nextRetryAtEpochMs`)"
             )
         }
     }

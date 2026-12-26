@@ -21,8 +21,11 @@ class StarXPreferencesStore(
     private val reducedTransparencyKey = booleanPreferencesKey("a11y_reduced_transparency")
     private val reducedMotionKey = booleanPreferencesKey("a11y_reduced_motion")
 
+    private fun encodeKeyPart(value: String): String =
+        value.encodeToByteArray().joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
+
     private fun syncCursorKey(userId: String, organizationId: String) =
-        longPreferencesKey("sync_cursor_${userId}_${organizationId}")
+        longPreferencesKey("sync_cursor_v2_${encodeKeyPart(userId)}_${encodeKeyPart(organizationId)}")
 
     val themeMode: Flow<String> = dataStore.data.map { it[themeModeKey] ?: "system" }
     val qualityTier: Flow<String> = dataStore.data.map { it[qualityTierKey] ?: "high" }
@@ -54,5 +57,12 @@ class StarXPreferencesStore(
 
     suspend fun clearWorkspaceCursor(userId: String, organizationId: String) {
         dataStore.edit { it.remove(syncCursorKey(userId, organizationId)) }
+    }
+
+    suspend fun clearAllCursorsOnLogout() {
+        dataStore.edit { prefs ->
+            val cursorKeys = prefs.asMap().keys.filter { it.name.startsWith("sync_cursor_") }
+            cursorKeys.forEach { prefs.remove(it) }
+        }
     }
 }

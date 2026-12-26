@@ -107,11 +107,40 @@ data class PairingExchangeResponse(
 )
 
 @Serializable
+data class PairingPreviewRequest(
+    val action: String = "preview",
+    val userCode: String
+)
+
+@Serializable
+data class PairingPreviewResponse(
+    val success: Boolean = false,
+    val deviceLabel: String? = null,
+    val platform: String? = null,
+    val pairingScope: String? = null,
+    val expiresAt: String? = null,
+    val error: String? = null
+)
+
+@Serializable
+data class RevokeDeviceRequest(
+    val deviceId: String? = null,
+    val allExceptDeviceId: String? = null,
+    val revokeAuthSession: Boolean = false
+)
+
+@Serializable
+data class RevokeDeviceResponse(
+    val success: Boolean = false,
+    val revokedCount: Int = 0,
+    val authSessionRevoked: Boolean = false
+)
+
+@Serializable
 data class WatchApprovalIssueRequest(
     val action: String = "issue",
     val deviceId: String,
-    val actionRef: String,
-    val riskClass: String
+    val actionRef: String
 )
 
 @Serializable

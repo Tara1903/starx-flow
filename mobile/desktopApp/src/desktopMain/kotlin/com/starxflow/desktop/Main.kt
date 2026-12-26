@@ -7,7 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -20,25 +22,44 @@ import com.starxflow.appui.StarXVisualFixture
 import com.starxflow.appui.StarXWorkspaceSnapshot
 import com.starxflow.appui.screens.StarXAuthScreen
 import com.starxflow.designsystem.components.StarXViewState
+import com.starxflow.designsystem.glass.DesktopBackdropTelemetry
+import com.starxflow.designsystem.glass.StarXPointerLightState
 import com.starxflow.designsystem.glass.currentOpticalBackendInfo
 import com.starxflow.designsystem.theme.StarXLiquidTheme
 import com.starxflow.designsystem.theme.StarXLiquidThemeMode
 import com.starxflow.designsystem.tokens.StarXQualityTier
+import com.starxflow.shared.auth.DesktopPkceLoopbackListener
 import com.starxflow.shared.auth.MobileSessionStore
+import com.starxflow.shared.auth.PkceAuthFlowCoordinator
+import com.starxflow.shared.auth.PkceCallbackResult
 import com.starxflow.shared.auth.SecureStorage
 import com.starxflow.shared.core.EnvironmentConfig
 import com.starxflow.shared.core.StarXEnvConfig
 import com.starxflow.shared.core.StarXEnvironment
 import com.starxflow.shared.core.StarXResult
+import com.starxflow.shared.data.network.BillingCheckoutRequest
+import com.starxflow.shared.data.network.CreateLeadRequest
+import com.starxflow.shared.data.network.CreateTaskRequest
 import com.starxflow.shared.data.network.StarXApiClient
 import com.starxflow.shared.data.network.StarXVerticalsApiClient
+import com.starxflow.shared.data.network.isAllowedStarXExternalUrl
+import com.starxflow.shared.data.repository.AuthRepositoryImpl
 import com.starxflow.shared.data.preferences.StarXPreferencesStore
 import com.starxflow.shared.data.preferences.createDesktopPreferencesDataStore
 import com.starxflow.shared.data.room.DesktopRoomDatabaseFactory
+import com.starxflow.shared.data.room.RoomMessageEntity
 import com.starxflow.shared.data.room.clearAllOnLogout
+import com.starxflow.shared.domain.model.Agent
+import com.starxflow.shared.domain.model.TaskItem
+import com.starxflow.shared.domain.model.Workflow
+import java.awt.Component
+import java.awt.Container
 import java.awt.Desktop
 import java.io.File
 import java.net.URI
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.sin
 import kotlin.system.exitProcess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -47,9 +68,10 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image as SkImage
+import org.jetbrains.skiko.SkiaLayer
 
 private fun openSystemBrowser(url: String) {
-    if (!url.startsWith("https://")) return
+    if (!isAllowedStarXExternalUrl(url)) return
     runCatching {
         if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
             Desktop.getDesktop().browse(URI(url))
@@ -57,10 +79,45 @@ private fun openSystemBrowser(url: String) {
     }
 }
 
+private fun detectSkiaRenderApi(component: Component?): String {
+    if (component == null) return "unknown"
+    if (component is SkiaLayer) {
+        return runCatching { component.renderApi.name }.getOrDefault("unknown")
+    }
+    if (component is Container) {
+        for (child in component.components) {
+            val found = detectSkiaRenderApi(child)
+            if (found != "unknown") return found
+        }
+    }
+    return "unknown"
+}
+
+private fun queryProcessRssMb(): Double = runCatching {
+    val pid = ProcessHandle.current().pid()
+    val isWin = System.getProperty("os.name").lowercase().contains("win")
+    if (isWin) {
+        val p = ProcessBuilder("powershell.exe", "-NoProfile", "-Command", "(Get-Process -Id $pid).WorkingSet64")
+            .redirectErrorStream(true).start()
+        val bytes = p.inputStream.bufferedReader().readText().trim().toLongOrNull() ?: 0L
+        p.waitFor()
+        bytes / (1024.0 * 1024.0)
+    } else {
+        val status = File("/proc/self/status").readLines()
+        val kb = status.firstOrNull { it.startsWith("VmRSS:") }?.split(Regex("\\s+"))?.getOrNull(1)?.toDoubleOrNull() ?: 0.0
+        kb / 1024.0
+    }
+}.getOrDefault(0.0)
+
+private fun percentile(sorted: List<Double>, p: Double): Double {
+    if (sorted.isEmpty()) return 0.0
+    val idx = ((sorted.size - 1) * p).toInt().coerceIn(0, sorted.lastIndex)
+    return sorted[idx]
+}
+
 /**
- * Offscreen Compose Skia multi-viewport screenshot capture (Light & Dark, 390/840/1440/1920,
- * Design Lab live refraction over busy striped backdrop, Settings/Devices/Pairing Consent).
- * Explicitly tagged as CPU software raster (`ImageComposeScene`) — NEVER labeled as GPU fps!
+ * Full multi-vertical, multi-viewport, state-matrix offscreen Compose Skia capture (`ImageComposeScene`).
+ * Explicitly tagged as CPU software raster for visual verification — NEVER reported as GPU fps!
  */
 private fun captureRedesignedAppScreenshots(outDir: File) {
     outDir.mkdirs()
@@ -71,47 +128,112 @@ private fun captureRedesignedAppScreenshots(outDir: File) {
         val fileName: String,
         val width: Int,
         val height: Int,
-        val destination: StarXDestination,
-        val theme: StarXLiquidThemeMode,
-        val busyPattern: Boolean = false
+        val destination: StarXDestination? = StarXDestination.DASHBOARD,
+        val theme: StarXLiquidThemeMode = StarXLiquidThemeMode.DARK,
+        val busyPattern: Boolean = false,
+        val showPalette: Boolean = false,
+        val showMore: Boolean = false,
+        val snapshotOverride: StarXWorkspaceSnapshot = fixture,
+        val authMode: Boolean = false,
+        val lightOverride: Offset = Offset(0.24f, 0.16f)
     )
 
+    val loadingSnap = fixture.copy(dashboard = StarXViewState.Loading)
+    val emptySnap = fixture.copy(leads = StarXViewState.Empty("No leads yet", "Connect a channel or add your first lead."))
+    val errorSnap = fixture.copy(orders = StarXViewState.Error("Could not reach orders API (HTTP 503)."))
+    val gatedSnap = fixture.copy(
+        planName = "starter",
+        autopilotApprovals = emptyList(),
+        autopilotObjectives = StarXViewState.Gated("Autopilot Pro", "Upgrade to the Pro plan to enable autonomous objectives.", "Upgrade to Pro")
+    )
+    val offlineSnap = fixture.copy(isOffline = true, queuedOutboxCount = 3)
+
     val shots = listOf(
+        // Primary viewports & themes
         Shot("desktop-1440x900-dark.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
         Shot("desktop-1440x900-light.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.LIGHT),
         Shot("desktop-1920x1080-dark.png", 1920, 1080, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
+        Shot("medium-700x900-dark.png", 700, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
+        Shot("foldable-673x841-dark.png", 673, 841, StarXDestination.INBOX, StarXLiquidThemeMode.DARK),
         Shot("tablet-840x900-dark.png", 840, 900, StarXDestination.INBOX, StarXLiquidThemeMode.DARK),
         Shot("phone-390x844-dark.png", 390, 844, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
         Shot("phone-390x844-light.png", 390, 844, StarXDestination.DASHBOARD, StarXLiquidThemeMode.LIGHT),
+
+        // ALL remaining Business OS verticals (14+)
+        Shot("vertical-crm-1440x900-dark.png", 1440, 900, StarXDestination.CRM),
+        Shot("vertical-calendar-1440x900-dark.png", 1440, 900, StarXDestination.CALENDAR),
+        Shot("vertical-orders-1440x900-dark.png", 1440, 900, StarXDestination.ORDERS),
+        Shot("vertical-tasks-1440x900-dark.png", 1440, 900, StarXDestination.TASKS),
+        Shot("vertical-workforce-1440x900-dark.png", 1440, 900, StarXDestination.WORKFORCE),
+        Shot("vertical-autopilot-1440x900-dark.png", 1440, 900, StarXDestination.AUTOPILOT),
+        Shot("vertical-sxie-1440x900-dark.png", 1440, 900, StarXDestination.SXIE),
+        Shot("vertical-knowledge-1440x900-dark.png", 1440, 900, StarXDestination.KNOWLEDGE),
+        Shot("vertical-playground-1440x900-dark.png", 1440, 900, StarXDestination.PLAYGROUND),
+        Shot("vertical-automation-1440x900-dark.png", 1440, 900, StarXDestination.AUTOMATION),
+        Shot("vertical-connect-1440x900-dark.png", 1440, 900, StarXDestination.CONNECT),
+        Shot("vertical-analytics-1440x900-dark.png", 1440, 900, StarXDestination.ANALYTICS),
+        Shot("vertical-notifications-1440x900-dark.png", 1440, 900, StarXDestination.NOTIFICATIONS),
+        Shot("settings-devices-1440x900-dark.png", 1440, 900, StarXDestination.SETTINGS),
+        Shot("settings-devices-1440x900-light.png", 1440, 900, StarXDestination.SETTINGS, StarXLiquidThemeMode.LIGHT),
+
+        // Overlays & Auth
+        Shot("overlay-command-palette-dark.png", 1440, 900, StarXDestination.DASHBOARD, showPalette = true),
+        Shot("overlay-compact-more-dark.png", 390, 844, StarXDestination.DASHBOARD, showMore = true),
+        Shot("auth-screen-1440x900-dark.png", 1440, 900, destination = null, authMode = true, theme = StarXLiquidThemeMode.DARK),
+        Shot("auth-screen-390x844-light.png", 390, 844, destination = null, authMode = true, theme = StarXLiquidThemeMode.LIGHT),
+
+        // Design Lab & Refraction Strip (pointer specular sweep!)
         Shot("design-lab-1440x900-dark.png", 1440, 900, StarXDestination.DESIGN_LAB, StarXLiquidThemeMode.DARK, busyPattern = true),
         Shot("design-lab-1440x900-light.png", 1440, 900, StarXDestination.DESIGN_LAB, StarXLiquidThemeMode.LIGHT, busyPattern = true),
-        Shot("settings-devices-1440x900-dark.png", 1440, 900, StarXDestination.SETTINGS, StarXLiquidThemeMode.DARK)
+        Shot("strip-light-0.png", 1440, 900, StarXDestination.DESIGN_LAB, busyPattern = true, lightOverride = Offset(0.10f, 0.15f)),
+        Shot("strip-light-1.png", 1440, 900, StarXDestination.DESIGN_LAB, busyPattern = true, lightOverride = Offset(0.42f, 0.25f)),
+        Shot("strip-light-2.png", 1440, 900, StarXDestination.DESIGN_LAB, busyPattern = true, lightOverride = Offset(0.76f, 0.35f)),
+        Shot("strip-light-3.png", 1440, 900, StarXDestination.DESIGN_LAB, busyPattern = true, lightOverride = Offset(0.92f, 0.65f)),
+
+        // State Matrix: Loading / Empty / Error / Gated / Offline
+        Shot("state-loading-dark.png", 1440, 900, StarXDestination.DASHBOARD, snapshotOverride = loadingSnap),
+        Shot("state-empty-dark.png", 1440, 900, StarXDestination.CRM, snapshotOverride = emptySnap),
+        Shot("state-error-dark.png", 1440, 900, StarXDestination.ORDERS, snapshotOverride = errorSnap),
+        Shot("state-gated-dark.png", 1440, 900, StarXDestination.AUTOPILOT, snapshotOverride = gatedSnap),
+        Shot("state-offline-dark.png", 1440, 900, StarXDestination.DASHBOARD, snapshotOverride = offlineSnap)
     )
 
     val metricsLines = mutableListOf<String>()
     for (s in shots) {
         val t0 = System.nanoTime()
         val scene = ImageComposeScene(width = s.width, height = s.height, density = Density(1f)) {
-            StarXAdaptiveBusinessOsShell(
-                snapshot = fixture,
-                actions = noopActions,
-                allowDesignLab = true,
-                initialDestination = s.destination,
-                initialThemeMode = s.theme,
-                initialBusyPattern = s.busyPattern
-            )
+            if (s.authMode) {
+                StarXLiquidTheme(themeMode = s.theme) {
+                    StarXAuthScreen(
+                        statusMessage = "Enter your work email for an 8-character code.",
+                        onSendOtp = {},
+                        onVerifyOtp = { _, _ -> },
+                        onStartBrowserPkce = {}
+                    )
+                }
+            } else {
+                StarXAdaptiveBusinessOsShell(
+                    snapshot = s.snapshotOverride,
+                    actions = noopActions,
+                    allowDesignLab = true,
+                    initialDestination = s.destination ?: StarXDestination.DASHBOARD,
+                    initialThemeMode = s.theme,
+                    initialBusyPattern = s.busyPattern,
+                    initialShowCommandPalette = s.showPalette,
+                    initialShowMoreSheet = s.showMore,
+                    externalPointerLight = StarXPointerLightState(s.lightOverride),
+                    initialLightOverride = s.lightOverride
+                )
+            }
         }
         try {
-            // Two passes allow initial onSizeChanged/onGloballyPositioned backdrop capture to settle
             scene.render(0L)
             val img: SkImage = scene.render(16_666_666L)
             val pngBytes = img.encodeToData(EncodedImageFormat.PNG)?.bytes
-            if (pngBytes != null) {
-                File(outDir, s.fileName).writeBytes(pngBytes)
-            }
+            if (pngBytes != null) File(outDir, s.fileName).writeBytes(pngBytes)
             val elapsedMs = (System.nanoTime() - t0) / 1_000_000.0
             metricsLines.add(
-                """{"file":"${s.fileName}","width":${s.width},"height":${s.height},"theme":"${s.theme.name}","destination":"${s.destination.name}","cpuRasterMs":${"%.2f".format(elapsedMs)},"bytes":${pngBytes?.size ?: 0}}"""
+                """{"file":"${s.fileName}","width":${s.width},"height":${s.height},"theme":"${s.theme.name}","destination":"${if (s.authMode) "AUTH" else s.destination?.name}","cpuRasterMs":${"%.2f".format(elapsedMs)},"bytes":${pngBytes?.size ?: 0}}"""
             )
             println("Captured ${s.fileName} (${s.width}x${s.height}, ${"%.1f".format(elapsedMs)}ms CPU raster)")
         } finally {
@@ -126,6 +248,7 @@ private fun captureRedesignedAppScreenshots(outDir: File) {
           "renderer": "ImageComposeScene (CPU software raster for visual verification — NOT GPU fps)",
           "backend": "${backend.backendName}",
           "liveRefractionShader": ${backend.supportsLiveRefraction},
+          "shotCount": ${shots.size},
           "shots": [
             ${metricsLines.joinToString(",\n    ")}
           ]
@@ -135,126 +258,214 @@ private fun captureRedesignedAppScreenshots(outDir: File) {
 }
 
 /**
- * Benchmarks actual hardware Skiko Desktop window startup + live render time + memory.
+ * Controlled live hardware GPU benchmark (`--benchmark-profile <dir>` or `--benchmark-window <dir>`).
+ * Reads actual `SkiaLayer.renderApi`, measures 120+ steady-state frames for Dashboard AND Design Lab
+ * (with animated draw-phase pointer sweep), recomposition count, backdrop build ms, p50/p95/p99,
+ * dropped frames (>16.67ms), jank%, JVM heap, and OS Process RSS!
  */
-private fun benchmarkLiveDesktopWindow(outDir: File) {
+private fun benchmarkLiveDesktopWindow(outDir: File, label: String = "run") {
     outDir.mkdirs()
     val startNs = System.nanoTime()
     val fixture = StarXVisualFixture.sampleSnapshot()
     val rt = Runtime.getRuntime()
-    val renderTimesMs = mutableListOf<Double>()
+    val shellComposes = AtomicInteger(0)
 
     application {
         val state = rememberWindowState(width = 1440.dp, height = 900.dp)
         Window(
             onCloseRequest = ::exitApplication,
-            title = "StarX Flow — Live Hardware Benchmark",
+            title = "StarX Flow — Live Hardware Benchmark ($label)",
             state = state,
             visible = true
         ) {
             var activeDest by remember { mutableStateOf(StarXDestination.DASHBOARD) }
             var busy by remember { mutableStateOf(false) }
+            val pointerState = remember { StarXPointerLightState(Offset(0.24f, 0.16f)) }
 
             LaunchedEffect(Unit) {
                 val coldMs = (System.nanoTime() - startNs) / 1_000_000.0
-                // Warm up first 4 frames on Dashboard (standard Business OS)
-                repeat(4) { androidx.compose.runtime.withFrameNanos { } }
-                val dashFrames = mutableListOf<Double>()
+                repeat(8) { withFrameNanos { } }
+                val actualRenderApi = detectSkiaRenderApi(window)
+
+                // Phase 1: Dashboard steady-state (120 frames)
+                val dashFrames = ArrayList<Double>(128)
                 var prev = System.nanoTime()
-                repeat(24) {
-                    androidx.compose.runtime.withFrameNanos { now ->
+                repeat(120) { i ->
+                    // Subtle pointer sweep verifies ZERO recompositions during live specular updates!
+                    pointerState.value = Offset(
+                        (0.15f + 0.70f * ((sin(i * 0.09) + 1.0) * 0.5).toFloat()),
+                        (0.15f + 0.65f * ((sin(i * 0.05 + 1.1) + 1.0) * 0.5).toFloat())
+                    )
+                    withFrameNanos { now ->
                         dashFrames.add((now - prev) / 1_000_000.0)
                         prev = now
                     }
                 }
-                // Switch to Design Lab w/ busy striped backdrop refraction stress test
+                val dashComposesAfter = shellComposes.get()
+
+                // Phase 2: Design Lab busy striped refraction stress test (120 frames + pointer sweep)
+                val buildsBefore = DesktopBackdropTelemetry.buildCount
                 activeDest = StarXDestination.DESIGN_LAB
                 busy = true
-                repeat(4) { androidx.compose.runtime.withFrameNanos { } }
+                repeat(10) { withFrameNanos { } }
+                val stressBuildMs = DesktopBackdropTelemetry.lastBuildMs
+                val stressBuilds = DesktopBackdropTelemetry.buildCount - buildsBefore
+                val composesBeforeStressSweep = shellComposes.get()
+
+                val stressFrames = ArrayList<Double>(128)
                 prev = System.nanoTime()
-                repeat(24) {
-                    androidx.compose.runtime.withFrameNanos { now ->
-                        renderTimesMs.add((now - prev) / 1_000_000.0)
+                repeat(120) { i ->
+                    pointerState.value = Offset(
+                        (0.08f + 0.84f * ((sin(i * 0.11) + 1.0) * 0.5).toFloat()),
+                        (0.10f + 0.80f * ((sin(i * 0.07 + 0.6) + 1.0) * 0.5).toFloat())
+                    )
+                    withFrameNanos { now ->
+                        stressFrames.add((now - prev) / 1_000_000.0)
                         prev = now
                     }
                 }
+                val stressComposesDuringSweep = shellComposes.get() - composesBeforeStressSweep
 
-                val dAvg = dashFrames.drop(2).average()
-                val dP95 = dashFrames.drop(2).sorted().let { it[((it.size * 0.95).toInt()).coerceIn(0, it.lastIndex)] }
-                val avgMs = renderTimesMs.drop(2).average()
-                val sorted = renderTimesMs.drop(2).sorted()
-                val p95Ms = sorted[((sorted.size * 0.95).toInt()).coerceIn(0, sorted.lastIndex)]
+                val dSorted = dashFrames.drop(4).sorted()
+                val dAvg = dSorted.average()
+                val dDropped = dSorted.count { it > 16.67 }
+                val sSorted = stressFrames.drop(4).sorted()
+                val sAvg = sSorted.average()
+                val sDropped = sSorted.count { it > 16.67 }
                 val heapUsedMb = (rt.totalMemory() - rt.freeMemory()) / (1024.0 * 1024.0)
+                val rssMb = queryProcessRssMb()
                 val backend = currentOpticalBackendInfo()
-                File(outDir, "desktop-live-gpu-metrics.json").writeText(
-                    """
-                    {
-                      "platform": "Windows JVM Compose Desktop (live AWT/Skiko hardware window)",
-                      "osName": "${System.getProperty("os.name")}",
-                      "javaVersion": "${System.getProperty("java.version")}",
-                      "skikoRenderApi": "${System.getProperty("skiko.renderApi") ?: "auto-hardware"}",
-                      "backend": "${backend.backendName}",
-                      "coldStartupToFirstFramesMs": ${"%.2f".format(coldMs)},
-                      "dashboardSamples": ${dashFrames.size - 2},
-                      "dashboardAvgMs": ${"%.2f".format(dAvg)},
-                      "dashboardP95Ms": ${"%.2f".format(dP95)},
-                      "dashboardEstimatedFps": ${if (dAvg > 0.1) (1000.0 / dAvg).toInt() else 0},
-                      "designLabStressSamples": ${renderTimesMs.size - 2},
-                      "designLabStressAvgMs": ${"%.2f".format(avgMs)},
-                      "designLabStressP95Ms": ${"%.2f".format(p95Ms)},
-                      "designLabStressEstimatedFps": ${if (avgMs > 0.1) (1000.0 / avgMs).toInt() else 0},
-                      "jvmHeapUsedMb": ${"%.2f".format(heapUsedMb)},
-                      "note": "Measured in live visible hardware window using withFrameNanos after caching Skia backdrop shaders & 1/4-res blur."
-                    }
-                    """.trimIndent()
-                )
-                println("Live desktop benchmark saved: dashAvg=${"%.2f".format(dAvg)}ms (${(1000/dAvg).toInt()}fps) stressAvg=${"%.2f".format(avgMs)}ms (${(1000/avgMs).toInt()}fps) heap=${"%.1f".format(heapUsedMb)}MB")
+
+                val jsonText = """
+                {
+                  "label": "$label",
+                  "platform": "Windows JVM Compose Desktop (live AWT/Skiko hardware window)",
+                  "osName": "${System.getProperty("os.name")}",
+                  "javaVersion": "${System.getProperty("java.version")}",
+                  "skikoPropertyRenderApi": "${System.getProperty("skiko.renderApi") ?: "auto"}",
+                  "actualSkiaLayerRenderApi": "$actualRenderApi",
+                  "backend": "${backend.backendName}",
+                  "viewport": "1440x900",
+                  "coldStartupToFirstFramesMs": ${"%.2f".format(coldMs)},
+                  "backdropBuildMs": ${"%.2f".format(stressBuildMs)},
+                  "backdropRebuildsDuringStress": $stressBuilds,
+                  "dashboard": {
+                    "samples": ${dSorted.size},
+                    "avgMs": ${"%.2f".format(dAvg)},
+                    "p50Ms": ${"%.2f".format(percentile(dSorted, 0.50))},
+                    "p95Ms": ${"%.2f".format(percentile(dSorted, 0.95))},
+                    "p99Ms": ${"%.2f".format(percentile(dSorted, 0.99))},
+                    "droppedOver16_67ms": $dDropped,
+                    "jankPct": ${"%.2f".format(dDropped * 100.0 / dSorted.size.coerceAtLeast(1))},
+                    "estimatedFps": ${if (dAvg > 0.1) (1000.0 / dAvg).toInt() else 0},
+                    "totalShellCompositions": $dashComposesAfter
+                  },
+                  "designLabStress": {
+                    "samples": ${sSorted.size},
+                    "avgMs": ${"%.2f".format(sAvg)},
+                    "p50Ms": ${"%.2f".format(percentile(sSorted, 0.50))},
+                    "p95Ms": ${"%.2f".format(percentile(sSorted, 0.95))},
+                    "p99Ms": ${"%.2f".format(percentile(sSorted, 0.99))},
+                    "droppedOver16_67ms": $sDropped,
+                    "jankPct": ${"%.2f".format(sDropped * 100.0 / sSorted.size.coerceAtLeast(1))},
+                    "estimatedFps": ${if (sAvg > 0.1) (1000.0 / sAvg).toInt() else 0},
+                    "shellRecompositionsDuringPointerSweep": $stressComposesDuringSweep
+                  },
+                  "jvmHeapUsedMb": ${"%.2f".format(heapUsedMb)},
+                  "osProcessRssMb": ${"%.2f".format(rssMb)}
+                }
+                """.trimIndent()
+                File(outDir, "desktop-profile-$label.json").writeText(jsonText)
+                File(outDir, "desktop-live-gpu-metrics.json").writeText(jsonText)
+                println("BENCH[$label] renderApi=$actualRenderApi cold=${"%.0f".format(coldMs)}ms dashAvg=${"%.2f".format(dAvg)}ms(p95=${"%.2f".format(percentile(dSorted, 0.95))}ms,${(1000/dAvg).toInt()}fps) stressAvg=${"%.2f".format(sAvg)}ms(p95=${"%.2f".format(percentile(sSorted, 0.95))}ms,${(1000/sAvg).toInt()}fps) sweepRecomps=$stressComposesDuringSweep backdropBuild=${"%.2f".format(stressBuildMs)}ms heap=${"%.1f".format(heapUsedMb)}MB rss=${"%.1f".format(rssMb)}MB")
                 exitApplication()
             }
+
             StarXAdaptiveBusinessOsShell(
                 snapshot = fixture,
                 actions = object : StarXShellActions {},
                 allowDesignLab = true,
                 initialDestination = activeDest,
-                initialBusyPattern = busy
+                initialBusyPattern = busy,
+                externalPointerLight = pointerState,
+                onShellComposeTick = { shellComposes.incrementAndGet() }
             )
         }
     }
 }
 
 fun main(args: Array<String>) {
-    val env = StarXEnvironment.fromKey(System.getProperty("starx.env") ?: System.getenv("STARX_ENV"))
+    // Default packaged desktop builds to PROD (allowDesignLab = false, fixture/CLI capture flags disabled!).
+    val rawEnv = (System.getProperty("starx.env") ?: System.getenv("STARX_ENV"))?.takeIf { it.isNotBlank() } ?: "prod"
+    val env = StarXEnvironment.fromKey(rawEnv)
+    val devToolsEnabled = env != StarXEnvironment.PROD || System.getProperty("starx.devTools") == "true"
+    val rawApi = System.getProperty("starx.apiBaseUrl") ?: "https://starx-flow.runs-on.dev"
+    val rawSupa = System.getProperty("starx.supabaseUrl") ?: ""
+    val isSafeUrl: (String) -> Boolean = { u ->
+        u.isBlank() || u.startsWith("https://", ignoreCase = true) ||
+            (env == StarXEnvironment.DEV && (u.startsWith("http://127.0.0.1") || u.startsWith("http://localhost")))
+    }
+    val safeApi = rawApi.takeIf(isSafeUrl) ?: "https://starx-flow.runs-on.dev"
+    val safeSupa = rawSupa.takeIf(isSafeUrl) ?: ""
     EnvironmentConfig.configure(
         StarXEnvConfig(
             environment = env,
-            apiBaseUrl = System.getProperty("starx.apiBaseUrl") ?: "https://starx-flow.runs-on.dev",
-            supabaseUrl = System.getProperty("starx.supabaseUrl") ?: "",
+            apiBaseUrl = safeApi,
+            supabaseUrl = safeSupa,
             supabaseAnonKey = System.getProperty("starx.supabaseAnonKey") ?: "",
-            allowDesignLab = env != StarXEnvironment.PROD
+            allowDesignLab = devToolsEnabled && env != StarXEnvironment.PROD
         )
     )
 
-    val captureAppIdx = args.indexOf("--capture-app")
-    if (captureAppIdx >= 0 && captureAppIdx + 1 < args.size) {
-        captureRedesignedAppScreenshots(File(args[captureAppIdx + 1]))
-        exitProcess(0)
-    }
+    if (devToolsEnabled) {
+        val captureAppIdx = args.indexOf("--capture-app")
+        if (captureAppIdx >= 0 && captureAppIdx + 1 < args.size) {
+            captureRedesignedAppScreenshots(File(args[captureAppIdx + 1]))
+            exitProcess(0)
+        }
 
-    val benchIdx = args.indexOf("--benchmark-window")
-    if (benchIdx >= 0 && benchIdx + 1 < args.size) {
-        benchmarkLiveDesktopWindow(File(args[benchIdx + 1]))
-        exitProcess(0)
+        val profIdx = args.indexOf("--benchmark-profile")
+        if (profIdx >= 0 && profIdx + 1 < args.size) {
+            val label = args.getOrNull(profIdx + 2)?.takeIf { !it.startsWith("--") } ?: "run1"
+            benchmarkLiveDesktopWindow(File(args[profIdx + 1]), label)
+            exitProcess(0)
+        }
+
+        val benchIdx = args.indexOf("--benchmark-window")
+        if (benchIdx >= 0 && benchIdx + 1 < args.size) {
+            benchmarkLiveDesktopWindow(File(args[benchIdx + 1]), "window")
+            exitProcess(0)
+        }
     }
 
     val secureStorage = SecureStorage()
-    val roomDb = DesktopRoomDatabaseFactory.build()
+    if (secureStorage.getString("native_device_id") == null) {
+        secureStorage.putString("native_device_id", "win-${UUID.randomUUID()}")
+    }
+    val roomDb = runBlocking { DesktopRoomDatabaseFactory.openWithRecovery() }
     val dao = roomDb.starXDao()
     val prefs = StarXPreferencesStore(createDesktopPreferencesDataStore())
     val sessions = MobileSessionStore.createWithSecureStorage(secureStorage) {
-        runBlocking { dao.clearAllOnLogout() }
+        runBlocking {
+            dao.clearAllOnLogout()
+            prefs.clearAllCursorsOnLogout()
+        }
     }
-    val apiClient = StarXApiClient(sessions = sessions)
-    val verticalsClient = StarXVerticalsApiClient(sessions = sessions)
+    val apiClient = StarXApiClient(
+        sessions = sessions,
+        deviceIdProvider = { secureStorage.getString("native_device_id") }
+    )
+    val verticalsClient = StarXVerticalsApiClient(
+        sessions = sessions,
+        deviceIdProvider = { secureStorage.getString("native_device_id") },
+        tokenProvider = apiClient.tokenProvider
+    )
+    val authRepo = AuthRepositoryImpl(
+        apiClient = apiClient,
+        sessions = sessions,
+        secureStorage = secureStorage
+    )
+    val pkceCoordinator = PkceAuthFlowCoordinator()
 
     val savedThemeKey = runBlocking { prefs.themeMode.first() }
     val savedQualityKey = runBlocking { prefs.qualityTier.first() }
@@ -304,6 +515,12 @@ fun main(args: Array<String>) {
                 )
             }
 
+            LaunchedEffect(isSignedIn) {
+                if (!isSignedIn && !showShowcase) {
+                    snapshot = StarXWorkspaceSnapshot()
+                }
+            }
+
             fun refreshAll() {
                 if (!sessions.isLoggedIn.value) return
                 scope.launch {
@@ -314,6 +531,7 @@ fun main(args: Array<String>) {
                     val cg = withContext(Dispatchers.IO) { verticalsClient.getConnectGrants() }
                     val tm = withContext(Dispatchers.IO) { verticalsClient.getTeamMembers() }
                     val dv = withContext(Dispatchers.IO) { apiClient.listDeviceSessions() }
+                    val inv = withContext(Dispatchers.IO) { verticalsClient.getInvoices() }
                     snapshot = snapshot.copy(
                         userEmail = sessions.currentUser.value?.email.orEmpty(),
                         activeOrgId = sessions.currentUser.value?.organizationId.orEmpty(),
@@ -323,7 +541,8 @@ fun main(args: Array<String>) {
                         sxieOverview = if (sx is StarXResult.Success) StarXViewState.Populated(sx.data) else StarXViewState.Error("Could not load SXIE overview."),
                         connectGrants = if (cg is StarXResult.Success) StarXViewState.Populated(cg.data) else StarXViewState.Error("Could not load Connect grants."),
                         teamMembers = if (tm is StarXResult.Success) StarXViewState.Populated(tm.data) else StarXViewState.Error("Could not load team."),
-                        devices = if (dv is StarXResult.Success) StarXViewState.Populated(dv.data) else StarXViewState.Error("Could not load devices.")
+                        devices = if (dv is StarXResult.Success) StarXViewState.Populated(dv.data) else StarXViewState.Error("Could not load devices."),
+                        invoices = if (inv is StarXResult.Success) inv.data else snapshot.invoices
                     )
                 }
             }
@@ -332,6 +551,165 @@ fun main(args: Array<String>) {
                 object : StarXShellActions {
                     override fun onRefresh(destination: StarXDestination) = refreshAll()
                     override fun onOpenExternalBrowser(url: String) = openSystemBrowser(url)
+                    override fun onSelectWorkspace(orgId: String) {
+                        scope.launch {
+                            val list = withContext(Dispatchers.IO) { apiClient.listWorkspaces() }
+                            if (list is StarXResult.Success) {
+                                val target = list.data.firstOrNull { it.id == orgId } ?: return@launch
+                                when (val sw = withContext(Dispatchers.IO) { apiClient.switchWorkspace(target) }) {
+                                    is StarXResult.Success -> {
+                                        snapshot = StarXWorkspaceSnapshot(
+                                            userEmail = sessions.currentUser.value?.email.orEmpty(),
+                                            activeOrgId = target.id,
+                                            activeWorkspaceName = target.name,
+                                            userRole = target.role,
+                                            lastActionFeedback = "Switched to ${target.name}"
+                                        )
+                                        refreshAll()
+                                    }
+                                    is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = sw.message)
+                                    StarXResult.Loading -> Unit
+                                }
+                            }
+                        }
+                    }
+                    override fun onSaveInboxDraft(conversationId: String, draft: String) {
+                        scope.launch(Dispatchers.IO) {
+                            val u = sessions.currentUser.value ?: return@launch
+                            dao.upsertMessage(
+                                RoomMessageEntity(
+                                    id = "draft-${System.currentTimeMillis()}",
+                                    userId = u.id,
+                                    organizationId = u.organizationId.orEmpty(),
+                                    conversationId = conversationId,
+                                    direction = "outbound",
+                                    role = "human",
+                                    content = draft,
+                                    status = "draft",
+                                    isInternal = true,
+                                    isDraft = true,
+                                    createdAt = "Draft"
+                                )
+                            )
+                            snapshot = snapshot.copy(lastActionFeedback = "Draft saved locally.")
+                        }
+                    }
+                    override fun onSendMessage(conversationId: String, content: String) {
+                        scope.launch {
+                            when (val r = withContext(Dispatchers.IO) { apiClient.postMessage(conversationId, content) }) {
+                                is StarXResult.Success -> snapshot = snapshot.copy(lastActionFeedback = "Message dispatched.")
+                                is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                                StarXResult.Loading -> Unit
+                            }
+                        }
+                    }
+                    override fun onUpdateControlMode(conversationId: String, mode: String) {
+                        scope.launch {
+                            when (val r = withContext(Dispatchers.IO) { apiClient.updateConversation(conversationId, controlMode = mode) }) {
+                                is StarXResult.Success -> snapshot = snapshot.copy(lastActionFeedback = "Control mode updated to $mode.")
+                                is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                                StarXResult.Loading -> Unit
+                            }
+                        }
+                    }
+                    override fun onCreateLead(name: String, email: String?, phone: String?) {
+                        scope.launch {
+                            when (val r = withContext(Dispatchers.IO) { apiClient.createLead(CreateLeadRequest(name = name, email = email, phone = phone)) }) {
+                                is StarXResult.Success -> snapshot = snapshot.copy(lastActionFeedback = "Lead added: $name")
+                                is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                                StarXResult.Loading -> Unit
+                            }
+                        }
+                    }
+                    override fun onUpdateLeadStatus(leadId: String, status: String) {
+                        scope.launch {
+                            when (val r = withContext(Dispatchers.IO) { apiClient.updateLeadStatus(leadId, status) }) {
+                                is StarXResult.Success -> snapshot = snapshot.copy(lastActionFeedback = "Lead moved to $status.")
+                                is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                                StarXResult.Loading -> Unit
+                            }
+                        }
+                    }
+                    override fun onCreateTask(title: String, priority: String) {
+                        scope.launch {
+                            when (val r = withContext(Dispatchers.IO) { apiClient.createTask(CreateTaskRequest(title = title, description = null, priority = priority)) }) {
+                                is StarXResult.Success -> snapshot = snapshot.copy(lastActionFeedback = "Task created.")
+                                is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                                StarXResult.Loading -> Unit
+                            }
+                        }
+                    }
+                    override fun onToggleTaskStatus(task: TaskItem) {
+                        val next = if (task.status == "completed") "todo" else "completed"
+                        scope.launch {
+                            when (val r = withContext(Dispatchers.IO) { apiClient.updateTaskStatus(task.id, next) }) {
+                                is StarXResult.Success -> snapshot = snapshot.copy(lastActionFeedback = "Task marked $next.")
+                                is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                                StarXResult.Loading -> Unit
+                            }
+                        }
+                    }
+                    override fun onToggleAgent(agent: Agent) {
+                        scope.launch {
+                            when (val r = withContext(Dispatchers.IO) { apiClient.updateAgent(agent.id, !agent.isActive) }) {
+                                is StarXResult.Success -> snapshot = snapshot.copy(lastActionFeedback = "${agent.name} updated.")
+                                is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                                StarXResult.Loading -> Unit
+                            }
+                        }
+                    }
+                    override fun onToggleWorkflow(workflow: Workflow) {
+                        scope.launch {
+                            when (val r = withContext(Dispatchers.IO) { apiClient.updateWorkflow(workflow.id, !workflow.isActive) }) {
+                                is StarXResult.Success -> snapshot = snapshot.copy(lastActionFeedback = "${workflow.name} updated.")
+                                is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                                StarXResult.Loading -> Unit
+                            }
+                        }
+                    }
+                    override fun onDecideAutopilotApproval(approvalId: String, decision: String) {
+                        scope.launch {
+                            when (val r = withContext(Dispatchers.IO) { verticalsClient.decideAutopilotApproval(approvalId, decision) }) {
+                                is StarXResult.Success -> {
+                                    snapshot = snapshot.copy(lastActionFeedback = "Approval $decision submitted.")
+                                    refreshAll()
+                                }
+                                is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                                StarXResult.Loading -> Unit
+                            }
+                        }
+                    }
+                    override fun onRevokeConnectGrant(grantId: String) {
+                        scope.launch {
+                            when (val r = withContext(Dispatchers.IO) { verticalsClient.revokeConnectGrant(grantId) }) {
+                                is StarXResult.Success -> {
+                                    snapshot = snapshot.copy(lastActionFeedback = "Connect grant revoked.")
+                                    refreshAll()
+                                }
+                                is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                                StarXResult.Loading -> Unit
+                            }
+                        }
+                    }
+                    override fun onRunPlayground(prompt: String) {
+                        scope.launch {
+                            snapshot = snapshot.copy(sandboxBusy = true)
+                            when (val r = withContext(Dispatchers.IO) { apiClient.previewAgentReply(prompt) }) {
+                                is StarXResult.Success -> snapshot = snapshot.copy(sandboxBusy = false, sandboxReply = r.data.reply)
+                                is StarXResult.Error -> snapshot = snapshot.copy(sandboxBusy = false, lastActionFeedback = r.message)
+                                StarXResult.Loading -> Unit
+                            }
+                        }
+                    }
+                    override fun onOpenCreemCheckout(planId: String, billingCycle: String) {
+                        scope.launch {
+                            when (val r = withContext(Dispatchers.IO) { verticalsClient.createCreemCheckoutUrl(BillingCheckoutRequest(planId, billingCycle)) }) {
+                                is StarXResult.Success -> openSystemBrowser(r.data)
+                                is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                                StarXResult.Loading -> Unit
+                            }
+                        }
+                    }
                     override fun onOpenBillingPortal() {
                         scope.launch {
                             when (val r = withContext(Dispatchers.IO) { verticalsClient.createBillingPortalUrl() }) {
@@ -347,6 +725,30 @@ fun main(args: Array<String>) {
                             if (r is StarXResult.Success) snapshot = snapshot.copy(searchResults = r.data)
                         }
                     }
+                    override fun onRevokeDevice(deviceId: String, revokeAuthSession: Boolean) {
+                        scope.launch {
+                            when (val r = withContext(Dispatchers.IO) { apiClient.revokeDeviceSession(deviceId = deviceId, revokeAuthSession = revokeAuthSession) }) {
+                                is StarXResult.Success -> {
+                                    snapshot = snapshot.copy(lastActionFeedback = "Device $deviceId revoked.")
+                                    refreshAll()
+                                }
+                                is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                                StarXResult.Loading -> Unit
+                            }
+                        }
+                    }
+                    override fun onPreviewPairing(userCode: String) {
+                        scope.launch {
+                            when (val r = withContext(Dispatchers.IO) { apiClient.previewPairing(userCode) }) {
+                                is StarXResult.Success -> snapshot = snapshot.copy(pairingPreview = r.data)
+                                is StarXResult.Error -> snapshot = snapshot.copy(pairingPreview = null, lastActionFeedback = r.message)
+                                StarXResult.Loading -> Unit
+                            }
+                        }
+                    }
+                    override fun onClearPairingPreview() {
+                        snapshot = snapshot.copy(pairingPreview = null)
+                    }
                     override fun onApprovePairingCode(userCode: String) {
                         scope.launch {
                             when (val r = withContext(Dispatchers.IO) { apiClient.approvePairing(userCode) }) {
@@ -356,11 +758,25 @@ fun main(args: Array<String>) {
                             }
                         }
                     }
+                    override fun onRequestGdprExport() {
+                        scope.launch {
+                            when (val r = withContext(Dispatchers.IO) { apiClient.exportGdprData() }) {
+                                is StarXResult.Success -> snapshot = snapshot.copy(lastActionFeedback = "GDPR archive ready (${r.data.leadsCount} leads, ${r.data.conversationsCount} chats).")
+                                is StarXResult.Error -> snapshot = snapshot.copy(lastActionFeedback = r.message)
+                                StarXResult.Loading -> Unit
+                            }
+                        }
+                    }
                     override fun onSignOut() {
                         scope.launch {
-                            sessions.signOutSerialized()
+                            withContext(Dispatchers.IO) {
+                                runCatching { authRepo.logout() }
+                            }
                             snapshot = StarXWorkspaceSnapshot()
                         }
+                    }
+                    override fun onDismissFeedback() {
+                        snapshot = snapshot.copy(lastActionFeedback = null)
                     }
                 }
             }
@@ -405,7 +821,22 @@ fun main(args: Array<String>) {
                                 authBusy = true; authError = null
                                 when (val r = withContext(Dispatchers.IO) { apiClient.verifyOtp(email, code) }) {
                                     is StarXResult.Success -> {
-                                        authStatus = "Verified! Complete session exchange via PKCE browser login if Supabase anon key is omitted locally."
+                                        val tokenHash = r.data.tokenHash
+                                        val userId = r.data.user?.id
+                                        if (!tokenHash.isNullOrBlank() && !userId.isNullOrBlank() && EnvironmentConfig.current.supabaseUrl.isNotBlank()) {
+                                            when (val done = withContext(Dispatchers.IO) {
+                                                apiClient.completeOtpSignIn(tokenHash, userId, r.data.user?.onboardingComplete == true)
+                                            }) {
+                                                is StarXResult.Success -> {
+                                                    authStatus = null
+                                                    refreshAll()
+                                                }
+                                                is StarXResult.Error -> authError = done.message
+                                                StarXResult.Loading -> Unit
+                                            }
+                                        } else {
+                                            authStatus = "Verified! Complete session exchange via system-browser login."
+                                        }
                                     }
                                     is StarXResult.Error -> authError = r.message
                                     StarXResult.Loading -> Unit
@@ -414,7 +845,36 @@ fun main(args: Array<String>) {
                             }
                         },
                         onStartBrowserPkce = {
-                            openSystemBrowser("${EnvironmentConfig.current.apiBaseUrl}/login")
+                            val supaUrl = EnvironmentConfig.current.supabaseUrl
+                            if (supaUrl.startsWith("https://")) {
+                                scope.launch {
+                                    authBusy = true; authError = null
+                                    try {
+                                        DesktopPkceLoopbackListener().use { listener ->
+                                            val tx = pkceCoordinator.begin(
+                                                authorizeEndpoint = "$supaUrl/auth/v1/authorize",
+                                                clientId = "starx-desktop",
+                                                redirectUri = listener.redirectUri
+                                            )
+                                            authStatus = "Complete sign-in in your system browser…"
+                                            openSystemBrowser(tx.authorizeUrl)
+                                            val cb = withContext(Dispatchers.IO) { listener.awaitCallbackUri() }
+                                            if (cb == null) {
+                                                authError = "Browser sign-in timed out."
+                                            } else {
+                                                when (val res = pkceCoordinator.validateAndConsumeCallback(cb)) {
+                                                    is PkceCallbackResult.Verified -> authStatus = "PKCE callback verified (code received)."
+                                                    is PkceCallbackResult.Rejected -> authError = res.reason
+                                                }
+                                            }
+                                        }
+                                    } finally {
+                                        authBusy = false
+                                    }
+                                }
+                            } else {
+                                openSystemBrowser("${EnvironmentConfig.current.apiBaseUrl}/login")
+                            }
                         }
                     )
                 }

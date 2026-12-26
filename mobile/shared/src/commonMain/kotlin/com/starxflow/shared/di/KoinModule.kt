@@ -2,10 +2,16 @@ package com.starxflow.shared.di
 
 import com.starxflow.shared.auth.MobileSessionStore
 import com.starxflow.shared.auth.SecureSessionPersistence
+import com.starxflow.shared.auth.SecureStorage
 import org.koin.dsl.module
+import com.starxflow.shared.data.preferences.StarXPreferencesStore
+import com.starxflow.shared.data.room.StarXRoomDatabase
+import com.starxflow.shared.data.room.clearAllOnLogout
+import kotlinx.coroutines.runBlocking
 import com.starxflow.shared.database.DriverFactory
 import com.starxflow.shared.database.StarXDatabase
 import com.starxflow.shared.data.network.StarXApiClient
+import com.starxflow.shared.data.network.StarXVerticalsApiClient
 import com.starxflow.shared.data.notifications.MobileNotificationController
 import com.starxflow.shared.data.repository.AgentRepositoryImpl
 import com.starxflow.shared.data.repository.AuthRepositoryImpl
@@ -47,6 +53,14 @@ val sharedModule = module {
         val database: StarXDatabase = get()
         MobileSessionStore(SecureSessionPersistence(get())) {
             database.starXDatabaseQueries.clearOfflineCache()
+            val room = getOrNull<StarXRoomDatabase>()
+            val prefs = getOrNull<StarXPreferencesStore>()
+            if (room != null || prefs != null) {
+                runBlocking {
+                    runCatching { room?.starXDao()?.clearAllOnLogout() }
+                    runCatching { prefs?.clearAllCursorsOnLogout() }
+                }
+            }
         }
     }
 
@@ -55,10 +69,22 @@ val sharedModule = module {
     single<RemoteConfigProvider> { DefaultRemoteConfigProvider() }
 
     single {
+        val storage: SecureStorage = get()
         StarXApiClient(
             sessions = get(),
             appCheckProvider = getOrNull() ?: NoOpAppCheckTokenProvider,
-            telemetry = getOrNull() ?: NoOpStarXTelemetry()
+            telemetry = getOrNull() ?: NoOpStarXTelemetry(),
+            deviceIdProvider = { storage.getString("native_device_id") }
+        )
+    }
+
+    single {
+        val apiClient: StarXApiClient = get()
+        val storage: SecureStorage = get()
+        StarXVerticalsApiClient(
+            sessions = get(),
+            deviceIdProvider = { storage.getString("native_device_id") },
+            tokenProvider = apiClient.tokenProvider
         )
     }
 

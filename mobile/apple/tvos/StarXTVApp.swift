@@ -18,6 +18,7 @@ struct StarXTVDashboardView: View {
     @State private var userCode: String?
     @State private var metrics: StarXDisplayMetrics?
     @State private var status = "Awaiting pairing"
+    @State private var pairingTask: Task<Void, Never>?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 32) {
@@ -43,7 +44,8 @@ struct StarXTVDashboardView: View {
                 MetricTile(title: "Active Workflows", value: metrics.map { "\($0.activeWorkflows)" } ?? "—")
             }
             Button(token == nil ? "Generate Pairing Code" : "Re-pair Display") {
-                Task { await startPairing() }
+                pairingTask?.cancel()
+                pairingTask = Task { await startPairing() }
             }
         }
         .padding(56)
@@ -58,7 +60,10 @@ struct StarXTVDashboardView: View {
     private func startPairing() async {
         do {
             let deviceId = StarXKeychain.read(key: "tv_device_id") ?? UUID().uuidString
-            _ = StarXKeychain.save(key: "tv_device_id", value: deviceId)
+            guard StarXKeychain.save(key: "tv_device_id", value: deviceId) else {
+                status = "Keychain storage error"
+                return
+            }
             let initRes = try await client.initPairing(
                 deviceId: deviceId,
                 label: "Apple TV Display",
@@ -66,14 +71,22 @@ struct StarXTVDashboardView: View {
                 scope: "tv_display_readonly"
             )
             userCode = initRes.userCode
-            guard let deviceCode = initRes.deviceCode else { return }
+            guard let deviceCode = initRes.deviceCode else {
+                userCode = nil
+                status = "Invalid pairing response"
+                return
+            }
             status = "Approve on phone or desktop"
             let interval = UInt64(max(initRes.intervalSeconds ?? 5, 5)) * 1_000_000_000
             for _ in 0..<24 {
                 try await Task.sleep(nanoseconds: interval)
                 let ex = try await client.exchange(deviceCode: deviceCode)
                 if let tok = ex.pairingToken, !tok.isEmpty {
-                    _ = StarXKeychain.save(key: "tv_pairing_token", value: tok)
+                    guard StarXKeychain.save(key: "tv_pairing_token", value: tok) else {
+                        userCode = nil
+                        status = "Keychain save failed"
+                        return
+                    }
                     token = tok
                     userCode = nil
                     await pollMetrics()
@@ -82,23 +95,31 @@ struct StarXTVDashboardView: View {
             }
             userCode = nil
             status = "Code expired"
+        } catch is CancellationError {
+            return
         } catch {
-            status = "Connection error"
+            userCode = nil
+            status = "Pairing expired or connection error"
         }
     }
 
     private func pollMetrics() async {
         guard let tok = token else { return }
-        if let (code, resp) = try? await client.verify(pairingToken: tok) {
+        do {
+            let (code, resp) = try await client.verify(pairingToken: tok)
             if code == 401 || code == 403 {
                 StarXKeychain.delete(key: "tv_pairing_token")
                 token = nil
                 metrics = nil
                 status = "Revoked • Re-pair"
-            } else {
+            } else if (200...299).contains(code) {
                 metrics = resp?.displayMetrics
                 status = "Connected • Read-Only"
+            } else {
+                status = "Server error (HTTP \(code))"
             }
+        } catch {
+            status = "Offline • Reconnecting…"
         }
     }
 }

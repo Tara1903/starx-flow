@@ -44,9 +44,13 @@ import com.starxflow.shared.data.network.StarXVerticalsApiClient
 import com.starxflow.shared.data.network.TvDisplayMetricsDto
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 
 class TvMainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,6 +82,7 @@ fun StarXTvDashboardScreen(
     verticalsClient: StarXVerticalsApiClient
 ) {
     val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
     val deviceId = remember {
         secureStorage.getString("tv_device_id") ?: "tv-${UUID.randomUUID()}".also {
             secureStorage.putString("tv_device_id", it)
@@ -88,28 +93,31 @@ fun StarXTvDashboardScreen(
     var metrics by remember { mutableStateOf<TvDisplayMetricsDto?>(null) }
     var statusLabel by remember { mutableStateOf(if (pairingToken != null) "Paired • Live Telemetry" else "Awaiting Pairing") }
     var pairingHint by remember { mutableStateOf("Enter code in StarX Flow → Settings → Devices") }
+    var pairingJob by remember { mutableStateOf<Job?>(null) }
 
-    LaunchedEffect(pairingToken) {
+    LaunchedEffect(pairingToken, lifecycleOwner) {
         val tok = pairingToken ?: return@LaunchedEffect
-        while (true) {
-            when (val r = withContext(Dispatchers.IO) { verticalsClient.verifyPairingToken(tok) }) {
-                is StarXResult.Success -> {
-                    metrics = r.data.displayMetrics
-                    statusLabel = "Connected • Read-Only"
-                }
-                is StarXResult.Error -> {
-                    if (r.statusCode in setOf(401, 403)) {
-                        secureStorage.remove("tv_pairing_token")
-                        pairingToken = null
-                        metrics = null
-                        statusLabel = "Revoked • Re-pair"
-                        break
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                when (val r = withContext(Dispatchers.IO) { verticalsClient.verifyPairingToken(tok) }) {
+                    is StarXResult.Success -> {
+                        metrics = r.data.displayMetrics
+                        statusLabel = "Connected • Read-Only"
                     }
-                    statusLabel = "Reconnecting…"
+                    is StarXResult.Error -> {
+                        if (r.statusCode in setOf(401, 403)) {
+                            secureStorage.remove("tv_pairing_token")
+                            pairingToken = null
+                            metrics = null
+                            statusLabel = "Revoked • Re-pair"
+                            break
+                        }
+                        statusLabel = "Reconnecting…"
+                    }
+                    StarXResult.Loading -> Unit
                 }
-                StarXResult.Loading -> Unit
+                delay(30_000L)
             }
-            delay(30_000L)
         }
     }
 
@@ -151,7 +159,9 @@ fun StarXTvDashboardScreen(
             Text(pairingHint, color = StarXDarkColors.textSecondary, fontSize = 15.sp)
             Button(
                 onClick = {
-                    scope.launch {
+                    pairingJob?.cancel()
+                    pairingJob = scope.launch {
+                        activeUserCode = null
                         pairingHint = "Requesting 5-minute single-use code via /api/mobile/v1/pairing…"
                         when (val init = withContext(Dispatchers.IO) {
                             apiClient.initPairing(
@@ -169,20 +179,34 @@ fun StarXTvDashboardScreen(
                                 pairingHint = "Approve code ${init.data.userCode} on Phone or Desktop → Settings → Devices"
                                 repeat(24) {
                                     delay((init.data.intervalSeconds.coerceAtLeast(5)) * 1000L)
-                                    val ex = withContext(Dispatchers.IO) { apiClient.exchangePairing(devCode) }
-                                    if (ex is StarXResult.Success && !ex.data.pairingToken.isNullOrBlank()) {
-                                        val tok = ex.data.pairingToken!!
-                                        secureStorage.putString("tv_pairing_token", tok)
-                                        pairingToken = tok
-                                        activeUserCode = null
-                                        pairingHint = "Paired successfully. Polling aggregate telemetry every 30s."
-                                        return@launch
+                                    when (val ex = withContext(Dispatchers.IO) { apiClient.exchangePairing(devCode) }) {
+                                        is StarXResult.Success -> {
+                                            if (!ex.data.pairingToken.isNullOrBlank()) {
+                                                val tok = ex.data.pairingToken!!
+                                                secureStorage.putString("tv_pairing_token", tok)
+                                                pairingToken = tok
+                                                activeUserCode = null
+                                                pairingHint = "Paired successfully. Polling aggregate telemetry every 30s."
+                                                return@launch
+                                            }
+                                        }
+                                        is StarXResult.Error -> {
+                                            if (ex.statusCode in setOf(404, 409)) {
+                                                activeUserCode = null
+                                                pairingHint = "Pairing code expired or revoked. Generate a fresh code."
+                                                return@launch
+                                            }
+                                        }
+                                        StarXResult.Loading -> Unit
                                     }
                                 }
                                 activeUserCode = null
                                 pairingHint = "Code expired. Generate a fresh code."
                             }
-                            is StarXResult.Error -> pairingHint = "Could not reach StarX Flow backend: ${init.message}"
+                            is StarXResult.Error -> {
+                                activeUserCode = null
+                                pairingHint = "Could not reach StarX Flow backend: ${init.message}"
+                            }
                             StarXResult.Loading -> Unit
                         }
                     }
