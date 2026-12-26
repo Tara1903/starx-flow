@@ -2,9 +2,15 @@ package com.starxflow.designsystem
 
 import androidx.compose.ui.graphics.Color
 import com.starxflow.designsystem.glass.StarXAdaptiveQualityController
+import com.starxflow.designsystem.motion.StarXMotion
+import com.starxflow.designsystem.tokens.StarXAccentPreset
 import com.starxflow.designsystem.tokens.StarXDarkColors
+import com.starxflow.designsystem.tokens.StarXHighContrastDarkColors
+import com.starxflow.designsystem.tokens.StarXHighContrastLightColors
 import com.starxflow.designsystem.tokens.StarXLightColors
+import com.starxflow.designsystem.tokens.StarXOledColors
 import com.starxflow.designsystem.tokens.StarXQualityTier
+import com.starxflow.designsystem.tokens.StarXSemanticColors
 import com.starxflow.designsystem.tokens.StarXWidthClass
 import kotlin.math.pow
 import kotlin.test.Test
@@ -26,31 +32,53 @@ class StarXLiquidTokensTest {
         return (l1 + 0.05) / (l2 + 0.05)
     }
 
-    @Test
-    fun darkModeTextTokensMeetWcagAA() {
-        assertTrue(contrast(StarXDarkColors.textPrimary, StarXDarkColors.contentSurface) >= 7.0)
-        assertTrue(contrast(StarXDarkColors.textSecondary, StarXDarkColors.contentSurface) >= 4.5)
-        assertTrue(contrast(StarXDarkColors.textMuted, StarXDarkColors.contentSurface) >= 4.5)
-        assertTrue(contrast(StarXDarkColors.accentOnSurface, StarXDarkColors.contentSurface) >= 4.5)
-        assertTrue(contrast(StarXDarkColors.onAccent, StarXDarkColors.accent) >= 4.5)
+    private fun assertPaletteMeetsWcag(name: String, p: StarXSemanticColors, minText: Double = 4.5) {
+        val surfaces = listOf(p.canvas, p.contentSurface, p.elevatedSurface)
+        surfaces.forEachIndexed { idx, bg ->
+            assertTrue(contrast(p.textPrimary, bg) >= 7.0, "$name textPrimary on surface[$idx]")
+            assertTrue(contrast(p.textSecondary, bg) >= minText, "$name textSecondary on surface[$idx]")
+            assertTrue(contrast(p.textMuted, bg) >= minText, "$name textMuted on surface[$idx]")
+            assertTrue(contrast(p.accentOnSurface, bg) >= minText, "$name accentOnSurface on surface[$idx]")
+            assertTrue(contrast(p.statusSuccess, bg) >= minText, "$name statusSuccess on surface[$idx]")
+            assertTrue(contrast(p.statusWarning, bg) >= minText, "$name statusWarning on surface[$idx]")
+            assertTrue(contrast(p.statusError, bg) >= minText, "$name statusError on surface[$idx]")
+            assertTrue(contrast(p.statusInfo, bg) >= minText, "$name statusInfo on surface[$idx]")
+        }
+        assertTrue(contrast(p.onAccent, p.accent) >= minText, "$name onAccent on accent = ${contrast(p.onAccent, p.accent)}")
     }
 
     @Test
-    fun lightModeTextTokensMeetWcagAA() {
-        assertTrue(contrast(StarXLightColors.textPrimary, StarXLightColors.contentSurface) >= 7.0)
-        assertTrue(contrast(StarXLightColors.textSecondary, StarXLightColors.contentSurface) >= 4.5)
-        assertTrue(contrast(StarXLightColors.textMuted, StarXLightColors.contentSurface) >= 4.5)
-        assertTrue(contrast(StarXLightColors.accentOnSurface, StarXLightColors.contentSurface) >= 4.5)
-        assertTrue(contrast(StarXLightColors.onAccent, StarXLightColors.accent) >= 4.5)
+    fun allFiveConcretePalettesMeetWcagAAOrBetter() {
+        assertPaletteMeetsWcag("Dark", StarXDarkColors)
+        assertPaletteMeetsWcag("Light", StarXLightColors)
+        assertPaletteMeetsWcag("OLED", StarXOledColors)
+        assertPaletteMeetsWcag("HC Dark", StarXHighContrastDarkColors, 7.0)
+        assertPaletteMeetsWcag("HC Light", StarXHighContrastLightColors, 7.0)
     }
 
     @Test
-    fun adaptiveWidthClassesCoverAllFiveTiers() {
+    fun ownerApprovedCtaAndAdaptiveVioletRetained() {
+        assertEquals(Color(0xFF4ADEA5), StarXDarkColors.accent)
+        assertEquals(Color(0xFF04110B), StarXDarkColors.onAccent)
+        assertEquals(Color(0xFF067659), StarXLightColors.accent)
+        assertEquals(Color(0xFFFFFFFF), StarXLightColors.onAccent)
+        // D-L07: Violet remains available for opt-in personalization accents
+        val violetDark = StarXDarkColors.withAccent(StarXAccentPreset.VIOLET)
+        val violetLight = StarXLightColors.withAccent(StarXAccentPreset.VIOLET)
+        assertTrue(contrast(violetDark.onAccent, violetDark.accent) >= 4.5)
+        assertTrue(contrast(violetLight.onAccent, violetLight.accent) >= 4.5)
+    }
+
+    @Test
+    fun adaptiveWidthClassesAndMotionCapsHold() {
+        assertEquals(StarXWidthClass.ULTRA_COMPACT, StarXWidthClass.fromWidthDp(320))
         assertEquals(StarXWidthClass.COMPACT, StarXWidthClass.fromWidthDp(390))
         assertEquals(StarXWidthClass.MEDIUM, StarXWidthClass.fromWidthDp(700))
         assertEquals(StarXWidthClass.DUAL_PANE, StarXWidthClass.fromWidthDp(960))
         assertEquals(StarXWidthClass.EXPANDED, StarXWidthClass.fromWidthDp(1440))
         assertEquals(StarXWidthClass.DESKTOP_PRO, StarXWidthClass.fromWidthDp(1920))
+        assertEquals(1f, StarXMotion.dockIconScale(0f, enabled = false))
+        assertTrue(StarXMotion.dockIconScale(0f, enabled = true) <= 1.1201f)
     }
 
     @Test
@@ -59,20 +87,16 @@ class StarXLiquidTokensTest {
         assertTrue(controller.idleSuspended)
         assertEquals(StarXQualityTier.ULTRA, controller.effectiveTier)
 
-        // Sustained 32ms frames (full 18-frame window) trigger step-down from ULTRA -> HIGH
         repeat(18) { controller.recordFrameMs(32f) }
         assertEquals(StarXQualityTier.HIGH, controller.effectiveTier)
         assertEquals(1, controller.stepDownCount)
 
-        // Second clean window of 32ms frames steps HIGH -> BALANCED
         repeat(18) { controller.recordFrameMs(32f) }
         assertEquals(StarXQualityTier.BALANCED, controller.effectiveTier)
 
-        // Clean window of fast 6ms frames recovers one step back toward user cap
         repeat(18) { controller.recordFrameMs(6f) }
         assertEquals(StarXQualityTier.HIGH, controller.effectiveTier)
 
-        // Lowering user cap enforces hard ceiling
         controller.setUserCap(StarXQualityTier.EFFICIENCY)
         assertEquals(StarXQualityTier.EFFICIENCY, controller.effectiveTier)
         repeat(18) { controller.recordFrameMs(4f) }

@@ -146,8 +146,8 @@ fun starXPrimaryButtonColors(): ButtonColors {
     return ButtonDefaults.buttonColors(
         containerColor = colors.accent,
         contentColor = colors.onAccent,
-        disabledContainerColor = colors.elevatedSurface,
-        disabledContentColor = colors.textMuted
+        disabledContainerColor = colors.hoverSurface,
+        disabledContentColor = colors.textSecondary
     )
 }
 
@@ -567,13 +567,13 @@ fun StarXChip(
     val colors = LocalStarXLiquidColors.current
     Box(
         modifier = modifier
-            .widthIn(min = 48.dp)
+            .widthIn(min = 56.dp)
             .heightIn(min = minHeight)
             .clip(RoundedCornerShape(StarXRadii.capsule))
             .background(if (selected) colors.accent else colors.elevatedSurface)
             .border(1.dp, if (selected) colors.accent else colors.hairline, RoundedCornerShape(StarXRadii.capsule))
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(

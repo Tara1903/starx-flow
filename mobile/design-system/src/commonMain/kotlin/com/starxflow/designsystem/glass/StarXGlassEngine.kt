@@ -69,21 +69,22 @@ internal fun StarXFallbackGlassSurface(
 ) {
     val colors = LocalStarXLiquidColors.current
     val env = LocalStarXLiquidEnvironment.current
-    val solidFill = env.reducedTransparency || variant == StarXLiquidVariant.SOLID || env.qualityTier == StarXQualityTier.EFFICIENCY
+    val solidFill = env.reducedTransparency || env.highContrast || variant == StarXLiquidVariant.SOLID || variant == StarXLiquidVariant.ACCESSIBLE || env.qualityTier == StarXQualityTier.EFFICIENCY
 
     val fillColor = when {
         solidFill -> colors.elevatedSurface
+        variant == StarXLiquidVariant.SOFT -> colors.softSurfaceFill
         variant == StarXLiquidVariant.CLEAR -> colors.glassFillClear
-        variant == StarXLiquidVariant.TINTED -> colors.accent.copy(alpha = if (colors.isDark) 0.24f else 0.15f)
-        variant == StarXLiquidVariant.SPATIAL -> colors.glassFillRegular.copy(alpha = if (colors.isDark) 0.84f else 0.86f)
+        variant == StarXLiquidVariant.TINTED -> colors.accent.copy(alpha = if (colors.isDark) 0.20f else 0.12f)
+        variant == StarXLiquidVariant.SPATIAL -> colors.glassFillRegular.copy(alpha = if (colors.isDark) 0.86f else 0.88f)
         else -> colors.glassFillRegular
     }
 
-    val rimBrush = Brush.linearGradient(
+    val rimBrush = Brush.verticalGradient(
         colors = listOf(
-            if (env.highContrast) colors.textPrimary.copy(alpha = 0.72f) else colors.glassRimHighlight,
-            colors.accent.copy(alpha = if (variant == StarXLiquidVariant.TINTED) 0.45f else 0.16f),
-            colors.glassRimShadow
+            if (env.highContrast) colors.textPrimary else colors.glassRimHighlight,
+            if (env.highContrast) colors.hairline else colors.hairline.copy(alpha = if (colors.isDark) 0.42f else 0.56f),
+            if (env.highContrast) colors.textPrimary else colors.glassRimShadow
         )
     )
 

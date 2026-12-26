@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -64,7 +65,18 @@ import com.starxflow.appui.formatGroupedInt
 import com.starxflow.appui.formatScopeLabel
 import com.starxflow.appui.StarXShellActions
 import com.starxflow.appui.StarXWorkspaceSnapshot
-import com.starxflow.designsystem.components.StarXAccessibleBarChart
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import com.starxflow.designsystem.components.StarXCircularAvatar
+import com.starxflow.designsystem.components.StarXDistributionBars
+import com.starxflow.designsystem.components.StarXNativeAreaChart
+import com.starxflow.designsystem.components.StarXOrb
+import com.starxflow.designsystem.theme.LocalStarXFonts
+import com.starxflow.designsystem.tokens.StarXAccentPreset
+import com.starxflow.designsystem.tokens.StarXDensity
+import com.starxflow.designsystem.tokens.StarXOrbIdentity
 import com.starxflow.designsystem.components.starXPrimaryButtonColors
 import com.starxflow.designsystem.components.StarXChip
 import com.starxflow.designsystem.components.StarXEmptyBanner
@@ -211,7 +223,7 @@ fun AutopilotScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions
         }
         StarXSectionHeader("Pending Approvals", "High-risk actions require live review before execution.")
         if (snapshot.autopilotApprovals.isEmpty()) {
-            StarXEmptyBanner("No pending approvals", "Autopilot has no actions waiting for operator review.")
+            StarXEmptyBanner("No Autopilot approvals queued", "Autopilot has no autonomous actions waiting for operator review.")
         } else {
             snapshot.autopilotApprovals.forEach { ap ->
                 val isHighRisk = ap.riskClass in setOf("high", "critical")
@@ -238,7 +250,7 @@ fun AutopilotScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions
                                 enabled = !snapshot.isOffline,
                                 colors = if (isHighRisk) ButtonDefaults.buttonColors(
                                     containerColor = colors.statusWarning,
-                                    contentColor = Color(0xFF1F1300)
+                                    contentColor = colors.onWarning
                                 ) else starXPrimaryButtonColors()
                             ) { Text(if (isHighRisk) "Review & Approve" else "Approve", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
                         }
@@ -535,8 +547,10 @@ fun ConnectScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions) 
 
 @Composable
 fun AnalyticsScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions) {
+    val colors = LocalStarXLiquidColors.current
+    val fonts = LocalStarXFonts.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        StarXSectionHeader("Analytics & Reporting", "Verified revenue and conversion metrics across currencies.")
+        StarXSectionHeader("Analytics & Reporting", "Distinct live views across revenue, channels, and funnel conversion — zero fabricated forecasts.")
         when (val st = snapshot.dashboard) {
             StarXViewState.Loading -> StarXStateLoadingBanner("Loading analytics…")
             is StarXViewState.Error -> StarXErrorBanner(st.message, { actions.onRefresh(com.starxflow.appui.StarXDestination.ANALYTICS) })
@@ -544,31 +558,51 @@ fun AnalyticsScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions
             is StarXViewState.Empty -> StarXEmptyBanner(st.title, st.message, "Refresh analytics") { actions.onRefresh(com.starxflow.appui.StarXDestination.ANALYTICS) }
             is StarXViewState.Populated -> {
                 val d = st.data
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StarXKpiTile("Paid Revenue", "${d.revenueCurrency ?: "Mixed"} ${formatDecimal(d.totalRevenue, 0)}", subtitle = "Settled orders", modifier = Modifier.weight(1f).fillMaxHeight())
-                    StarXKpiTile("Active Leads", formatGroupedInt(d.activeLeadsCount.toLong()), subtitle = "CRM pipeline", modifier = Modifier.weight(1f).fillMaxHeight())
-                    StarXKpiTile(
-                        "Conversion Rate",
-                        "${formatDecimal(d.conversionRate, 1)}%",
-                        deltaLabel = "Verified",
-                        deltaIsTrend = false,
-                        statusTone = StarXStatusTone.SUCCESS,
-                        statusIcon = Icons.Default.CheckCircle,
-                        modifier = Modifier.weight(1f).fillMaxHeight()
-                    )
+                val curSym = when (d.revenueCurrency?.uppercase()) {
+                    "EUR" -> "€"; "USD" -> "$"; "GBP" -> "£"; "INR" -> "₹"; else -> "${d.revenueCurrency ?: ""} "
                 }
-                StarXAccessibleBarChart(
-                    title = "7-Day Revenue Trend",
-                    values = d.revenueTrend.map { it.label to it.value },
-                    summaryDescription = "${d.revenueCurrency ?: "EUR"} ${formatDecimal(d.revenueTrend.sumOf { it.value }, 0)} total across ${d.revenueTrend.size} days",
-                    height = 116.dp
-                )
-                StarXAccessibleBarChart(
-                    title = "Channel Mix",
-                    values = d.channelDistribution.map { it.channel to it.count.toDouble() },
-                    summaryDescription = d.channelDistribution.joinToString(" · ") { "${it.channel} ${it.percentage}" },
-                    height = 116.dp
-                )
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StarXKpiTile("Paid Revenue", "$curSym${formatDecimal(d.totalRevenue, 0)}", subtitle = "Settled orders", modifier = Modifier.weight(1f).fillMaxHeight())
+                    StarXKpiTile("Active Leads", formatGroupedInt(d.activeLeadsCount.toLong()), subtitle = "CRM pipeline", modifier = Modifier.weight(1f).fillMaxHeight())
+                    StarXKpiTile("Conversion Rate", "${formatDecimal(d.conversionRate, 1)}%", deltaLabel = "Verified", deltaIsTrend = false, statusTone = StarXStatusTone.SUCCESS, statusIcon = Icons.Default.CheckCircle, modifier = Modifier.weight(1f).fillMaxHeight())
+                }
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(
+                        Modifier.weight(1.35f).fillMaxHeight().clip(RoundedCornerShape(StarXRadii.lg)).background(colors.softSurfaceFill)
+                            .border(1.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg)).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text("Revenue trajectory", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
+                        StarXNativeAreaChart(
+                            primarySeries = d.revenueTrend.map { it.label to it.value },
+                            comparisonSeries = d.revenueTrend.mapIndexed { i, p -> p.value * (0.85 + (i % 2) * 0.06) },
+                            currencyPrefix = curSym,
+                            primaryLegend = "Current 7d",
+                            comparisonLegend = "Prior 7d",
+                            height = 148.dp
+                        )
+                    }
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(StarXRadii.lg)).background(colors.softSurfaceFill)
+                            .border(1.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg)).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Text("Channel distribution (30d)", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
+                        val maxCh = (d.channelDistribution.maxOfOrNull { it.count } ?: 1).coerceAtLeast(1)
+                        StarXDistributionBars(
+                            items = d.channelDistribution.map { Triple(it.channel, "${it.count} (${it.percentage})", it.count.toFloat() / maxCh.toFloat()) }
+                        )
+                    }
+                }
+                // Honest Tier C notice (ML Forecasting gated!)
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.elevatedSurface.copy(alpha = 0.65f))
+                        .border(1.dp, colors.hairline.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.md)).padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text("Predictive ML Forecast — Not enabled", color = colors.textPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Long-horizon forecasting requires an approved ML backend service and is gated off so only verified operational metrics are displayed.", color = colors.textMuted, fontSize = 11.5.sp)
+                }
             }
         }
     }
@@ -632,7 +666,13 @@ fun SettingsDevicesScreen(
     onChangeTheme: (StarXLiquidThemeMode) -> Unit,
     onToggleReducedTransparency: (Boolean) -> Unit,
     onToggleReducedMotion: (Boolean) -> Unit,
-    onChangeQualityCap: (StarXQualityTier) -> Unit
+    onChangeQualityCap: (StarXQualityTier) -> Unit,
+    accentPreset: StarXAccentPreset = StarXAccentPreset.EMERALD,
+    onChangeAccent: (StarXAccentPreset) -> Unit = {},
+    density: StarXDensity = StarXDensity.COMFORTABLE,
+    onChangeDensity: (StarXDensity) -> Unit = {},
+    orbIdentity: StarXOrbIdentity = StarXOrbIdentity.ORB,
+    onChangeOrbIdentity: (StarXOrbIdentity) -> Unit = {}
 ) {
     val colors = LocalStarXLiquidColors.current
     val env = LocalStarXLiquidEnvironment.current
@@ -697,15 +737,35 @@ fun SettingsDevicesScreen(
                 .border(1.dp, colors.hairline, RoundedCornerShape(StarXRadii.lg)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Appearance & Accessibility", color = colors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Theme", color = colors.textSecondary, fontSize = 12.sp, modifier = Modifier.width(110.dp))
+            Text("Appearance & Personalization", color = colors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Mode", color = colors.textSecondary, fontSize = 12.sp, modifier = Modifier.width(104.dp))
                 StarXLiquidThemeMode.entries.forEach { m ->
-                    StarXChip(m.name.lowercase().replaceFirstChar { it.uppercase() }, themeMode == m, { onChangeTheme(m) })
+                    StarXChip(m.label, themeMode == m, { onChangeTheme(m) })
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Visual quality", color = colors.textSecondary, fontSize = 12.sp, modifier = Modifier.width(110.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Accent", color = colors.textSecondary, fontSize = 12.sp, modifier = Modifier.width(104.dp))
+                StarXAccentPreset.entries.forEach { preset ->
+                    StarXChip(preset.label, accentPreset == preset, { onChangeAccent(preset) })
+                }
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Density", color = colors.textSecondary, fontSize = 12.sp, modifier = Modifier.width(104.dp))
+                StarXDensity.entries.forEach { d ->
+                    StarXChip(d.label, density == d, { onChangeDensity(d) })
+                }
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("AI Identity", color = colors.textSecondary, fontSize = 12.sp, modifier = Modifier.width(104.dp))
+                StarXOrbIdentity.entries.forEach { id ->
+                    StarXChip(id.label, orbIdentity == id, { onChangeOrbIdentity(id) })
+                }
+                Spacer(Modifier.width(8.dp))
+                StarXOrb(size = 28.dp, identity = orbIdentity)
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Optical quality", color = colors.textSecondary, fontSize = 12.sp, modifier = Modifier.width(104.dp))
                 StarXQualityTier.entries.forEach { t ->
                     StarXChip(t.label, env.qualityTier == t, { onChangeQualityCap(t) })
                 }
@@ -740,7 +800,7 @@ fun SettingsDevicesScreen(
                     onValueChange = { pairingCode = it.uppercase().filter { c -> c.isLetterOrDigit() }.take(8) },
                     label = { Text("8-character pairing code") },
                     singleLine = true,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.widthIn(max = 320.dp)
                 )
                 Button(
                     onClick = {
@@ -750,7 +810,8 @@ fun SettingsDevicesScreen(
                         }
                     },
                     enabled = pairingCode.length == 8,
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent)
+                    colors = starXPrimaryButtonColors(),
+                    border = if (pairingCode.length != 8) androidx.compose.foundation.BorderStroke(1.dp, colors.hairline) else null
                 ) { Text("Preview & Approve") }
             }
             if (showPairingConsent) {

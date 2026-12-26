@@ -22,33 +22,42 @@ struct StarXWatchCompanionView: View {
     @State private var pairingTask: Task<Void, Never>?
 
     var body: some View {
-        VStack(spacing: 8) {
-            Text("StarX Watch")
-                .font(.headline)
-                .foregroundStyle(Color(red: 0.20, green: 0.83, blue: 0.60))
-            Text(status)
-                .font(.caption2)
-                .multilineTextAlignment(.center)
-            Text(userCode.map { "Code: \($0)" } ?? summary)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+        ScrollView {
+            VStack(spacing: 8) {
+                Text("StarX")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Text(userCode ?? primaryMetricValue)
+                    .font(.system(size: userCode != nil ? 20 : 34, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(.primary)
+                Text(userCode != nil ? "Approve on iPhone" : "\(summary) · \(status)")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
 
-            if token == nil {
-                Button("Pair Watch") {
-                    pairingTask?.cancel()
-                    pairingTask = Task { await startPairing() }
+                if token == nil {
+                    Button("Pair Watch") {
+                        pairingTask?.cancel()
+                        pairingTask = Task { await startPairing() }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color(red: 0.29, green: 0.87, blue: 0.65))
+                    .foregroundStyle(Color(red: 0.02, green: 0.07, blue: 0.04))
+                } else {
+                    Button("Open on iPhone") {
+                        status = "High-risk actions require iPhone"
+                    }
+                    .buttonStyle(.bordered)
                 }
-                .buttonStyle(.borderedProminent)
-            } else {
-                Button("Open on iPhone") {
-                    status = "High-risk actions require iPhone"
-                }
-                .buttonStyle(.bordered)
             }
+            .padding()
         }
-        .padding()
+        .background(Color.black)
         .task { await refreshTelemetry() }
+    }
+
+    private var primaryMetricValue: String {
+        summary.split(separator: " ").first.map(String.init) ?? "—"
     }
 
     private func startPairing() async {

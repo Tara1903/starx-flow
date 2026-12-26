@@ -189,7 +189,7 @@ fun StarXDesignLabScreen(
                 ) {
                     Text("Theme", color = colors.textSecondary, fontSize = 12.sp, modifier = Modifier.width(if (isNarrow) 56.dp else 88.dp))
                     StarXLiquidThemeMode.entries.forEach { mode ->
-                        StarXChip(mode.name.lowercase().replaceFirstChar { it.uppercase() }, selected = themeMode == mode, onClick = { onChangeTheme(mode) })
+                        StarXChip(mode.label, selected = themeMode == mode, onClick = { onChangeTheme(mode) })
                     }
                 }
                 Row(
@@ -225,13 +225,14 @@ fun StarXDesignLabScreen(
                 }
             }
 
-            // Five-material showcase over high-contrast striped field
+            // Six vNext materials showcase over high-contrast striped field
             val materials = listOf(
-                StarXLiquidVariant.CLEAR to "Subtle bezel lens",
-                StarXLiquidVariant.TINTED to "Emerald brand tint",
-                StarXLiquidVariant.FROSTED to "Standard nav chrome",
-                StarXLiquidVariant.SPATIAL to "Elevated inspector",
-                StarXLiquidVariant.SOLID to "Accessible opaque"
+                StarXLiquidVariant.CLEAR to "High transmission lens",
+                StarXLiquidVariant.FROSTED to "Dock & reveal bar",
+                StarXLiquidVariant.SCULPTED to "AI orb & caustics",
+                StarXLiquidVariant.SOFT to "Calm matte Bento",
+                StarXLiquidVariant.SOLID to "Tables & threads",
+                StarXLiquidVariant.ACCESSIBLE to "High-contrast solid"
             )
             Box(
                 modifier = Modifier

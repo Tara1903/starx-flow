@@ -1,0 +1,39 @@
+{
+  "label": "liquid-v3",
+  "platform": "Windows JVM Compose Desktop (live AWT/Skiko hardware window)",
+  "osName": "Windows 11",
+  "javaVersion": "17.0.20",
+  "skikoPropertyRenderApi": "auto",
+  "actualSkiaLayerRenderApi": "DIRECT3D",
+  "backend": "Skia SKSL Live Backdrop Refraction (draw-phase cached)",
+  "viewport": "1440x900",
+  "coldStartupToFirstFramesMs": 1115.33,
+  "backdropBuildMs": 280.31,
+  "backdropRebuildsDuringStress": 1,
+  "dashboard": {
+    "samples": 116,
+    "avgMs": 16.66,
+    "p50Ms": 16.65,
+    "p95Ms": 18.42,
+    "p99Ms": 21.35,
+    "droppedOver20ms": 3,
+    "over16_67ms": 56,
+    "jankPct": 2.59,
+    "estimatedFps": 60,
+    "totalShellCompositions": 1
+  },
+  "designLabStress": {
+    "samples": 116,
+    "avgMs": 16.68,
+    "p50Ms": 16.64,
+    "p95Ms": 18.31,
+    "p99Ms": 19.73,
+    "droppedOver20ms": 2,
+    "over16_67ms": 57,
+    "jankPct": 1.72,
+    "estimatedFps": 59,
+    "shellRecompositionsDuringPointerSweep": 0
+  },
+  "jvmHeapUsedMb": 42.63,
+  "osProcessRssMb": 284.21
+}

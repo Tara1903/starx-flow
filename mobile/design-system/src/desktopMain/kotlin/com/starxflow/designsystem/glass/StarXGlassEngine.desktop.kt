@@ -62,7 +62,7 @@ val LocalDesktopBackdropContainer = compositionLocalOf<DesktopBackdropContainerS
  * Generates an emerald/cyan/amber spatial backdrop scene pair cached until dimensions or mode change.
  * Always disposes temporary offscreen surfaces cleanly (zero native leaks!).
  */
-fun buildDesktopSpatialBackdrop(widthPx: Int, heightPx: Int, isDark: Boolean, busyPattern: Boolean = false): DesktopBackdropImages {
+fun buildDesktopSpatialBackdrop(widthPx: Int, heightPx: Int, isDark: Boolean, busyPattern: Boolean = false, isOled: Boolean = false): DesktopBackdropImages {
     val w = widthPx.coerceAtLeast(64)
     val h = heightPx.coerceAtLeast(64)
     val sharpScale = if (busyPattern) 1f else 0.5f
@@ -71,30 +71,32 @@ fun buildDesktopSpatialBackdrop(widthPx: Int, heightPx: Int, isDark: Boolean, bu
     val softW = (w / 4).coerceAtLeast(32)
     val softH = (h / 4).coerceAtLeast(32)
 
-    // Render smooth radial orbs at 1/4 resolution (16x fewer CPU pixels: cuts build from ~2.3s to ~40ms!)
+    // Render calm obsidian/porcelain/OLED ambient depth pools at 1/4 res (NO green-washed chrome!)
     val orbLayer = Surface.makeRasterN32Premul(softW, softH).use { orbSurf ->
         val oc = orbSurf.canvas
         oc.clear(
-            if (isDark) org.jetbrains.skia.Color.makeRGB(7, 10, 9)
-            else org.jetbrains.skia.Color.makeRGB(242, 246, 244)
+            when {
+                isOled -> org.jetbrains.skia.Color.makeRGB(0, 0, 0)         // True pure #000000 OLED
+                isDark -> org.jetbrains.skia.Color.makeRGB(13, 16, 22)      // Neutral graphite #0D1016
+                else -> org.jetbrains.skia.Color.makeRGB(238, 243, 248)     // Cool porcelain #EEF3F8
+            }
         )
         Paint().apply { isAntiAlias = true }.use { paint ->
-            val orbs = if (isDark) {
-                listOf(
-                    Triple(0.14f, 0.22f, org.jetbrains.skia.Color.makeARGB(96, 16, 185, 129)),
-                    Triple(0.84f, 0.16f, org.jetbrains.skia.Color.makeARGB(78, 14, 165, 233)),
-                    Triple(0.28f, 0.86f, org.jetbrains.skia.Color.makeARGB(66, 20, 184, 166)),
-                    Triple(0.76f, 0.78f, org.jetbrains.skia.Color.makeARGB(54, 245, 158, 11))
+            // Ultra-restrained neutral ambient pools (NO cyan/mint wash; True OLED stays pure #000000!)
+            val orbs = when {
+                isOled -> emptyList()
+                isDark -> listOf(
+                    Triple(0.14f, 0.14f, org.jetbrains.skia.Color.makeARGB(22, 148, 163, 184)),
+                    Triple(0.86f, 0.20f, org.jetbrains.skia.Color.makeARGB(18, 100, 116, 139)),
+                    Triple(0.50f, 0.88f, org.jetbrains.skia.Color.makeARGB(16, 16, 185, 129))
                 )
-            } else {
-                listOf(
-                    Triple(0.14f, 0.22f, org.jetbrains.skia.Color.makeARGB(72, 16, 185, 129)),
-                    Triple(0.84f, 0.16f, org.jetbrains.skia.Color.makeARGB(64, 14, 165, 233)),
-                    Triple(0.28f, 0.86f, org.jetbrains.skia.Color.makeARGB(56, 20, 184, 166)),
-                    Triple(0.76f, 0.78f, org.jetbrains.skia.Color.makeARGB(48, 245, 158, 11))
+                else -> listOf(
+                    Triple(0.14f, 0.14f, org.jetbrains.skia.Color.makeARGB(18, 203, 213, 225)),
+                    Triple(0.86f, 0.20f, org.jetbrains.skia.Color.makeARGB(16, 148, 163, 184)),
+                    Triple(0.50f, 0.88f, org.jetbrains.skia.Color.makeARGB(14, 186, 230, 253))
                 )
             }
-            val maxR = maxOf(softW, softH) * 0.52f
+            val maxR = maxOf(softW, softH) * 0.50f
             for ((fx, fy, col) in orbs) {
                 SkShader.makeRadialGradient(
                     x = softW * fx,
@@ -184,7 +186,12 @@ fun buildDesktopSpatialBackdrop(widthPx: Int, heightPx: Int, isDark: Boolean, bu
 }
 
 private val desktopBackdropEffect: RuntimeEffect? by lazy {
-    runCatching { RuntimeEffect.makeForShader(StarXLiquidShaderSource.DESKTOP_BACKDROP_REFRACTION_SKSL) }.getOrNull()
+    try {
+        RuntimeEffect.makeForShader(StarXLiquidShaderSource.DESKTOP_BACKDROP_REFRACTION_SKSL)
+    } catch (t: Throwable) {
+        System.err.println("SKSL_COMPILE_ERROR: ${t.message}")
+        null
+    }
 }
 
 private val desktopSurfaceOnlySksl = """
@@ -201,13 +208,10 @@ private val desktopSurfaceOnlySksl = """
         float fresnel = pow(rim, 2.1);
         float dLight = length(uv - lightPos);
         float spec = pow(max(0.0, 1.0 - dLight * 1.55), 3.4);
-        float chroma = sin((uv.x + uv.y) * 9.0 + refractionStrength * 1.8) * 0.5 + 0.5;
-        half3 caustic = mix(half3(0.06, 0.72, 0.50), half3(0.05, 0.65, 0.91), chroma);
-        half3 base = mix(half3(0.98, 0.99, 0.99), half3(0.065, 0.10, 0.085), isDark);
-        half3 rgb = mix(base, caustic, fresnel * 0.24 * refractionStrength);
-        rgb += half3(1.0, 1.0, 1.0) * (spec * (isDark > 0.5 ? 0.18 : 0.34) + fresnel * 0.16);
-        float alpha = mix(isDark > 0.5 ? 0.78 : 0.80, isDark > 0.5 ? 0.92 : 0.94, fresnel);
-        return half4(clamp(rgb, 0.0, 1.0) * alpha, alpha);
+        half3 base = mix(half3(0.96, 0.975, 0.988), half3(0.086, 0.105, 0.136), half(isDark));
+        half3 rgb = base + half3(0.96, 0.98, 1.0) * half(spec * (isDark > 0.5 ? 0.14 : 0.24) + fresnel * 0.12);
+        half alpha = half(mix(0.84, 0.94, fresnel));
+        return half4(clamp(rgb, half3(0.0), half3(1.0)) * alpha, alpha);
     }
 """
 
@@ -361,27 +365,36 @@ actual fun StarXGlassSurface(
     val density = LocalDensity.current
     val cornerRadiusPx = with(density) { cornerRadiusDp.toPx() }
 
-    if (env.reducedTransparency || env.highContrast || variant == StarXLiquidVariant.SOLID || !env.qualityTier.supportsRefraction) {
+    if (env.reducedTransparency || env.highContrast || variant == StarXLiquidVariant.SOLID || variant == StarXLiquidVariant.SOFT || variant == StarXLiquidVariant.ACCESSIBLE || !env.qualityTier.supportsRefraction) {
         StarXFallbackGlassSurface(modifier, variant, shape, borderWidth, lightAngle, content)
         return
     }
 
     val cache = remember { DesktopGlassShaderCache(desktopBackdropEffect, desktopFallbackEffect) }
     DisposableEffect(cache) {
-        onDispose { cache.close() }
+        StarXOpticalBudgetTracker.activeFocalLayers++
+        onDispose {
+            StarXOpticalBudgetTracker.activeFocalLayers = (StarXOpticalBudgetTracker.activeFocalLayers - 1).coerceAtLeast(0)
+            cache.close()
+        }
     }
 
     // Stored in non-snapshot holder refs so onGloballyPositioned NEVER triggers recomposition!
     val layoutRef = remember { arrayOf<Any>(IntSize.Zero, Offset.Zero) }
-    val rim = remember(colors.glassRimHighlight, colors.accent, colors.glassRimShadow) {
-        Brush.linearGradient(
-            colors = listOf(colors.glassRimHighlight, colors.accent.copy(alpha = 0.28f), colors.glassRimShadow)
+    val rim = remember(colors.glassRimHighlight, colors.glassRimShadow, colors.isDark) {
+        Brush.verticalGradient(
+            colors = listOf(
+                colors.glassRimHighlight,
+                colors.hairline.copy(alpha = if (colors.isDark) 0.35f else 0.48f),
+                colors.glassRimShadow.copy(alpha = if (colors.isDark) 0.32f else 0.14f)
+            )
         )
     }
     val variantMode = when (variant) {
         StarXLiquidVariant.CLEAR -> 1f
         StarXLiquidVariant.TINTED -> 2f
         StarXLiquidVariant.SPATIAL -> 3f
+        StarXLiquidVariant.SCULPTED -> 4f
         else -> 0f
     }
 

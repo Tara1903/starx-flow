@@ -11,13 +11,15 @@ import androidx.compose.ui.geometry.Offset
 import com.starxflow.designsystem.tokens.StarXQualityTier
 
 /**
- * Shared single-source-of-truth SKSL/AGSL volumetric optical shader math.
- * Produces rounded-rectangle SDF lens displacement (`sdRoundBox`, eliminating square-corner creases),
- * edge-localized RGB chromatic dispersion, Fresnel rim glow, directional pointer-reactive specular sheen,
- * and frosted interior scrim that guarantees readable text contrast over busy high-contrast backdrops.
+ * Shared single-source-of-truth SKSL / AGSL volumetric optical shader math (StarX Liquid vNext).
  *
- * Notice: strictly applied to the BACKDROP layer behind functional chrome — foreground text/icons
- * inside `StarXGlassSurface` are NEVER warped, refracted, or blurred.
+ * Calibrated to owner normalized preferences (`100% transmission / 57% thickness / 70% refraction / 35% reflection`):
+ * - Neutral obsidian/quartz tinting (NO mint/cyan wash across chrome!).
+ * - Rounded-rectangle SDF (`sdRoundBox`) with smooth-union morph capability (`smin`).
+ * - Subtle outer-bevel RGB dispersion clamped conservatively (never rainbow fringe).
+ * - Soft grazing Fresnel specular rim (`alpha 0.22–0.32` dark, `0.36–0.48` light).
+ * - Stylized caustic luminance arc on `SCULPTED` orbs/focal pills (`variantMode == 4.0`).
+ * - Foreground glyphs ALWAYS composite AFTER optical displacement — 100% razor sharp!
  */
 object StarXLiquidShaderSource {
     const val DESKTOP_BACKDROP_REFRACTION_SKSL = """
@@ -30,66 +32,75 @@ object StarXLiquidShaderSource {
         uniform float refractionStrength;
         uniform float morphProgress;
         uniform float isDark;
-        uniform float variantMode; // 0 = frosted, 1 = clear, 2 = tinted, 3 = spatial
+        uniform float variantMode; // 0=frosted, 1=clear, 2=tinted, 3=spatial, 4=sculpted
 
         float sdRoundBox(float2 p, float2 b, float r) {
             float2 q = abs(p) - b + float2(r);
             return length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - r;
         }
 
+        float smin(float a, float b, float k) {
+            float h = clamp(0.5 + 0.5 * (b - a) / max(k, 0.0001), 0.0, 1.0);
+            return mix(b, a, h) - k * h * (1.0 - h);
+        }
+
         half4 main(float2 fragCoord) {
             float2 halfSize = max(surfaceSize, float2(2.0)) * 0.5;
-            float2 center = halfSize;
-            float2 p = fragCoord - center;
-            float effRadius = clamp(cornerRadius + morphProgress * 6.0, 2.0, min(halfSize.x, halfSize.y));
+            float2 p = fragCoord - halfSize;
+            float effRadius = clamp(cornerRadius + morphProgress * 5.0, 2.0, min(halfSize.x, halfSize.y));
             float d = sdRoundBox(p, halfSize, effRadius);
-            float bezelWidth = clamp(min(halfSize.x, halfSize.y) * 0.34, 12.0, 24.0);
+            if (morphProgress > 0.01) {
+                float dBlob = length(p) - min(halfSize.x, halfSize.y) * 0.92;
+                d = smin(d, dBlob, 10.0 * morphProgress);
+            }
+
+            float bezelWidth = clamp(min(halfSize.x, halfSize.y) * 0.34, 11.0, 22.0);
             float bezel = smoothstep(-bezelWidth, 0.0, d);
             float2 grad = normalize(p + float2(0.0001));
 
-            // Edge-localized RGB chromatic refraction sampled at true window backdrop coordinates.
-            // Fast interior path skips 5 extra texture lookups where bezel == 0 (identical visuals, lower GPU BW).
             float2 winCoord = surfaceOrigin + fragCoord;
             half3 refracted;
             if (bezel <= 0.002) {
                 refracted = backdropSoft.eval(winCoord).rgb;
             } else {
-                float shift = pow(bezel, 1.45) * 10.5 * refractionStrength;
-                half4 coreR = backdropSoft.eval(winCoord + grad * shift * 1.14);
-                half4 coreG = backdropSoft.eval(winCoord + grad * shift * 0.94);
-                half4 coreB = backdropSoft.eval(winCoord + grad * shift * 0.74);
-                half4 edgeR = backdrop.eval(winCoord + grad * shift * 1.24);
-                half4 edgeG = backdrop.eval(winCoord + grad * shift * 0.98);
-                half4 edgeB = backdrop.eval(winCoord + grad * shift * 0.70);
+                float shift = pow(bezel, 1.45) * 9.5 * refractionStrength;
+                half4 coreR = backdropSoft.eval(winCoord + grad * shift * 1.10);
+                half4 coreG = backdropSoft.eval(winCoord + grad * shift * 0.98);
+                half4 coreB = backdropSoft.eval(winCoord + grad * shift * 0.86);
+                half4 edgeR = backdrop.eval(winCoord + grad * shift * 1.16);
+                half4 edgeG = backdrop.eval(winCoord + grad * shift * 1.00);
+                half4 edgeB = backdrop.eval(winCoord + grad * shift * 0.84);
                 half3 softSample = half3(coreR.r, coreG.g, coreB.b);
                 half3 crispRim = half3(edgeR.r, edgeG.g, edgeB.b);
-                refracted = mix(softSample, crispRim, pow(bezel, 1.25) * 0.72);
+                refracted = mix(softSample, crispRim, half(pow(bezel, 1.3) * 0.72));
             }
 
             float2 uv = fragCoord / max(surfaceSize, float2(1.0));
             float dLight = length(uv - lightPos);
-            float spec = pow(max(0.0, 1.0 - dLight * 1.55), 3.3);
-            float fresnel = pow(bezel, 2.2);
+            float spec = pow(max(0.0, 1.0 - dLight * 1.55), 3.4);
+            float fresnel = pow(bezel, 2.3);
 
-            half3 baseTint = mix(half3(0.925, 0.948, 0.938), half3(0.052, 0.082, 0.068), isDark);
-            half3 emeraldTint = mix(half3(0.66, 0.88, 0.78), half3(0.03, 0.28, 0.19), isDark);
-            half3 tint = mix(baseTint, emeraldTint, variantMode == 2.0 ? 0.68 : 0.0);
+            // Calm neutral obsidian / cool porcelain quartz tints (NO green wash!)
+            half3 neutralTint = mix(half3(0.965, 0.976, 0.988), half3(0.086, 0.105, 0.136), half(isDark));
+            half3 accentTint = mix(half3(0.88, 0.94, 0.92), half3(0.05, 0.17, 0.14), half(isDark));
+            half accentMix = variantMode == 2.0 ? half(0.45) : half(0.0);
+            half3 tint = mix(neutralTint, accentTint, accentMix);
 
-            // Preserve readability & material separation in both Light and Dark modes
-            float coreMix = variantMode == 1.0 ? 0.24 : (variantMode == 3.0 ? 0.50 : 0.66);
-            float rimMix = variantMode == 1.0 ? 0.12 : 0.28;
-            half3 result = mix(refracted, tint, mix(coreMix, rimMix, bezel));
+            float coreMix = variantMode == 1.0 ? 0.24 : (variantMode == 4.0 ? 0.36 : (variantMode == 3.0 ? 0.56 : 0.74));
+            float rimMix = variantMode == 1.0 ? 0.12 : 0.30;
+            half3 result = mix(refracted, tint, half(mix(coreMix, rimMix, bezel)));
 
-            // Subtle emerald-cyan caustic rim band
-            float causticPhase = sin((uv.x * 5.0 + uv.y * 4.0) + morphProgress * 3.14159) * 0.5 + 0.5;
-            half3 caustic = mix(half3(0.06, 0.72, 0.50), half3(0.05, 0.65, 0.91), causticPhase);
-            result = mix(result, caustic, fresnel * 0.14 * refractionStrength);
+            // Subtle directional caustic arc reserved for Sculpted / edge highlight
+            float causticWeight = variantMode == 4.0 ? 0.18 : 0.05;
+            float causticPhase = sin((uv.x * 4.5 + uv.y * 3.8) + morphProgress * 3.14159) * 0.5 + 0.5;
+            half3 caustic = mix(half3(0.42, 0.80, 0.78), half3(0.56, 0.78, 0.98), half(causticPhase));
+            result = mix(result, caustic, half(fresnel * causticWeight * clamp(refractionStrength, 0.0, 1.5)));
 
-            float specWeight = isDark > 0.5 ? 0.12 : 0.14;
-            float rimWeight = isDark > 0.5 ? 0.16 : 0.16;
-            result += half3(0.90, 1.0, 0.95) * (spec * specWeight + fresnel * rimWeight);
+            float specWeight = isDark > 0.5 ? 0.12 : 0.18;
+            float rimWeight = isDark > 0.5 ? 0.16 : 0.22;
+            result += half3(0.96, 0.98, 1.0) * half(spec * specWeight + fresnel * rimWeight);
 
-            return half4(clamp(result, 0.0, 1.0), 1.0);
+            return half4(clamp(result, half3(0.0), half3(1.0)), half(1.0));
         }
     """
 
@@ -111,34 +122,40 @@ object StarXLiquidShaderSource {
             float2 p = fragCoord - halfSize;
             float r = min(cornerRadius, min(halfSize.x, halfSize.y));
             float d = sdRoundBox(p, halfSize, r);
-            float bezel = smoothstep(-40.0, 0.0, d);
+            float bezel = smoothstep(-32.0, 0.0, d);
             float2 normal = normalize(p + float2(0.0001));
 
-            float disp = pow(bezel, 1.45) * refractionStrength * 6.0;
+            float disp = pow(bezel, 1.45) * refractionStrength * 5.6;
             half4 refracted = half4(
-                content.eval(clamp(fragCoord + normal * disp * 1.16, float2(0.0), resolution)).r,
-                content.eval(clamp(fragCoord + normal * disp * 0.94, float2(0.0), resolution)).g,
-                content.eval(clamp(fragCoord + normal * disp * 0.72, float2(0.0), resolution)).b,
-                content.eval(clamp(fragCoord + normal * disp * 0.94, float2(0.0), resolution)).a
+                content.eval(clamp(fragCoord + normal * disp * 1.12, float2(0.0), resolution)).r,
+                content.eval(clamp(fragCoord + normal * disp * 1.00, float2(0.0), resolution)).g,
+                content.eval(clamp(fragCoord + normal * disp * 0.88, float2(0.0), resolution)).b,
+                content.eval(clamp(fragCoord + normal * disp * 1.00, float2(0.0), resolution)).a
             );
 
             float2 uv = fragCoord / max(resolution, float2(1.0));
             float dLight = length(uv - lightPos);
-            float spec = pow(max(0.0, 1.0 - dLight * 1.5), 3.2);
-            float fresnel = pow(bezel, 2.2);
+            float spec = pow(max(0.0, 1.0 - dLight * 1.5), 3.3);
+            float fresnel = pow(bezel, 2.3);
 
-            half3 tint = mix(half3(0.97, 0.99, 0.98), half3(0.055, 0.09, 0.075), isDark);
-            half3 result = mix(refracted.rgb, tint, mix(0.62, 0.22, bezel));
-            result += half3(0.86, 1.0, 0.94) * (spec * (isDark > 0.5 ? 0.16 : 0.30) + fresnel * 0.20);
+            half3 tint = mix(half3(0.965, 0.976, 0.988), half3(0.082, 0.102, 0.132), isDark);
+            half3 result = mix(refracted.rgb, tint, mix(0.64, 0.24, bezel));
+            result += half3(0.95, 0.97, 1.0) * (spec * (isDark > 0.5 ? 0.13 : 0.24) + fresnel * 0.16);
             return half4(clamp(result, 0.0, 1.0), 1.0);
         }
     """
 }
 
 /**
- * Adaptive quality controller (M03/M26) that monitors measured frame render durations
- * and automatically steps down optical quality under sustained frame pressure so Business OS
- * stays responsive on low/mid-tier hardware without background idle render loops.
+ * Tracks active concurrent focal optical surfaces (target cap: 2 per frame).
+ */
+object StarXOpticalBudgetTracker {
+    @Volatile var activeFocalLayers: Int = 0
+}
+
+/**
+ * Adaptive quality controller monitoring measured frame render durations.
+ * Automatically steps down under sustained frame pressure; pauses decorative rendering when idle.
  */
 @Stable
 class StarXAdaptiveQualityController(
@@ -164,12 +181,8 @@ class StarXAdaptiveQualityController(
 
     fun setUserCap(tier: StarXQualityTier) {
         userCapTier = tier
-        if (effectiveTier.ordinal < tier.ordinal) {
-            effectiveTier = tier
-        } else {
-            effectiveTier = tier
-            resetSamples()
-        }
+        effectiveTier = tier
+        resetSamples()
     }
 
     fun setIdle(idle: Boolean) {
@@ -190,12 +203,18 @@ class StarXAdaptiveQualityController(
         if (sampleCount >= 18) {
             when {
                 p95FrameMs > targetFrameBudgetMs * 1.45f && effectiveTier != StarXQualityTier.EFFICIENCY -> {
-                    effectiveTier = StarXQualityTier.entries[(effectiveTier.ordinal + 1).coerceAtMost(StarXQualityTier.entries.lastIndex)]
+                    effectiveTier = when (effectiveTier) {
+                        StarXQualityTier.ULTRA -> StarXQualityTier.HIGH
+                        StarXQualityTier.HIGH, StarXQualityTier.CUSTOM -> StarXQualityTier.BALANCED
+                        StarXQualityTier.BALANCED -> StarXQualityTier.EFFICIENCY
+                        StarXQualityTier.EFFICIENCY -> StarXQualityTier.EFFICIENCY
+                    }
                     stepDownCount++
                     resetSamples()
                 }
                 p95FrameMs < targetFrameBudgetMs * 0.72f && effectiveTier.ordinal > userCapTier.ordinal -> {
-                    effectiveTier = StarXQualityTier.entries[(effectiveTier.ordinal - 1).coerceAtLeast(userCapTier.ordinal)]
+                    val next = (effectiveTier.ordinal - 1).coerceAtLeast(userCapTier.ordinal)
+                    effectiveTier = StarXQualityTier.entries[next]
                     resetSamples()
                 }
             }
@@ -211,19 +230,11 @@ class StarXAdaptiveQualityController(
     }
 }
 
-/**
- * Mutable draw-phase pointer-light holder. Writing [value] during pointer moves ONLY invalidates
- * draw blocks that read it — ZERO full-shell or glass-card recompositions!
- */
 @Stable
 class StarXPointerLightState(initial: Offset = Offset(0.24f, 0.16f)) {
     var value by mutableStateOf(initial)
 }
 
-/**
- * Pointer-light composition local allowing a floating functional layer to share
- * subtle directional specular sheen without triggering full-tree recompositions.
- */
 val LocalStarXPointerLight = compositionLocalOf { Offset(0.25f, 0.18f) }
 val LocalStarXPointerLightState = compositionLocalOf<StarXPointerLightState?> { null }
 val LocalStarXQualityController = compositionLocalOf<StarXAdaptiveQualityController?> { null }

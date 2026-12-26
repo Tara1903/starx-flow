@@ -6,12 +6,16 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
@@ -25,10 +29,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.starxflow.designsystem.components.StarXBrandMark
+import com.starxflow.designsystem.theme.StarXLiquidTheme
+import com.starxflow.designsystem.theme.StarXLiquidThemeMode
 import com.starxflow.designsystem.tokens.StarXDarkColors
 import com.starxflow.shared.auth.MobileSessionStore
 import com.starxflow.shared.auth.SecureStorage
@@ -43,9 +55,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 
 class WearMainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,19 +65,23 @@ class WearMainActivity : ComponentActivity() {
         val verticalsClient = StarXVerticalsApiClient(sessions = sessions)
 
         setContent {
-            StarXWearCompanionScreen(
-                secureStorage = secureStorage,
-                apiClient = apiClient,
-                verticalsClient = verticalsClient
-            )
+            StarXLiquidTheme(themeMode = StarXLiquidThemeMode.OLED) {
+                StarXWearCompanionScreen(
+                    secureStorage = secureStorage,
+                    apiClient = apiClient,
+                    verticalsClient = verticalsClient
+                )
+            }
         }
     }
 }
 
 /**
- * Companion-only Wear OS surface (D-706).
- * Uses real `/api/mobile/v1/pairing` (`watch_companion` scope) + `/api/mobile/v1/pairing/verify`.
- * Enforces high/critical risk handoff to paired phone — never approves sensitive operations on watch.
+ * StarX Liquid vNext — Glanceable Circular/Square Safe-Area Wear OS Companion.
+ *
+ * - Strictly 1 focal metric + max 2 compact centered stacked actions (fixes concept HTML clipping & 3-action rule!).
+ * - Scrollable vertically for smaller round watches so zero buttons ever clip past bezel corners.
+ * - Uses real `/api/mobile/v1/pairing` (`watch_companion` scope); high-risk approvals hand off to phone.
  */
 @Composable
 fun StarXWearCompanionScreen(
@@ -78,6 +91,10 @@ fun StarXWearCompanionScreen(
 ) {
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
+    val isRound = LocalConfiguration.current.isScreenRound
+    val hPad = if (isRound) 26.dp else 14.dp
+    val vPad = if (isRound) 26.dp else 12.dp
+
     val deviceId = remember {
         secureStorage.getString("wear_device_id") ?: "wear-${UUID.randomUUID()}".also {
             secureStorage.putString("wear_device_id", it)
@@ -85,8 +102,9 @@ fun StarXWearCompanionScreen(
     }
     var pairingToken by remember { mutableStateOf(secureStorage.getString("wear_pairing_token")) }
     var userCode by remember { mutableStateOf<String?>(null) }
-    var status by remember { mutableStateOf(if (pairingToken != null) "Paired • Checking status…" else "Unpaired • Watch Companion") }
-    var kpiSummary by remember { mutableStateOf("Pair via phone Settings → Devices") }
+    var primaryValue by remember { mutableStateOf("—") }
+    var primaryLabel by remember { mutableStateOf(if (pairingToken != null) "Open tasks" else "Pair watch") }
+    var status by remember { mutableStateOf(if (pairingToken != null) "Syncing…" else "Ready to pair") }
     var pairingJob by remember { mutableStateOf<Job?>(null) }
 
     LaunchedEffect(pairingToken, lifecycleOwner) {
@@ -96,17 +114,20 @@ fun StarXWearCompanionScreen(
                 when (val r = withContext(Dispatchers.IO) { verticalsClient.verifyPairingToken(tok) }) {
                     is StarXResult.Success -> {
                         val m = r.data.displayMetrics
-                        status = "Paired • Read-Only Sync"
-                        kpiSummary = if (m != null) "${m.openTasks} tasks • ${m.upcomingBookings} bookings" else "Connected"
+                        primaryValue = m?.openTasks?.toString() ?: "0"
+                        primaryLabel = if (m != null) "tasks · ${m.upcomingBookings} bookings" else "Connected"
+                        status = "Synced · Read-Only"
                     }
                     is StarXResult.Error -> {
                         if (r.statusCode in setOf(401, 403)) {
                             secureStorage.remove("wear_pairing_token")
                             pairingToken = null
-                            status = "Pairing revoked • Re-pair"
+                            primaryValue = "—"
+                            primaryLabel = "Pair watch"
+                            status = "Revoked"
                             break
                         } else {
-                            status = "Offline • Retry later"
+                            status = "Offline"
                         }
                     }
                     StarXResult.Loading -> Unit
@@ -120,22 +141,41 @@ fun StarXWearCompanionScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(StarXDarkColors.canvas)
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = hPad, vertical = vPad),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("StarX Watch", color = StarXDarkColors.accentOnSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(4.dp))
-        Text(status, color = StarXDarkColors.textPrimary, fontSize = 11.sp, textAlign = TextAlign.Center)
-        Text(userCode ?: kpiSummary, color = StarXDarkColors.textSecondary, fontSize = 10.sp, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            StarXBrandMark(Modifier.size(14.dp))
+            Text("StarX", color = StarXDarkColors.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        }
+        Spacer(Modifier.height(6.dp))
 
+        // ONE focal metric (or pairing code)
+        Text(
+            text = userCode ?: primaryValue,
+            color = StarXDarkColors.textPrimary,
+            fontSize = if (userCode != null) 20.sp else 34.sp,
+            fontWeight = FontWeight.SemiBold,
+            style = TextStyle(fontFeatureSettings = "tnum"),
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = if (userCode != null) "Approve on phone" else "$primaryLabel · $status",
+            color = StarXDarkColors.textMuted,
+            fontSize = 10.sp,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(10.dp))
+
+        // Max 2 compact centered actions (never stretched space-between pills!)
         if (pairingToken == null) {
             Button(
                 onClick = {
                     pairingJob?.cancel()
                     pairingJob = scope.launch {
-                        status = "Requesting code…"
+                        status = "Requesting…"
                         userCode = null
                         when (val init = withContext(Dispatchers.IO) {
                             apiClient.initPairing(
@@ -150,8 +190,8 @@ fun StarXWearCompanionScreen(
                             is StarXResult.Success -> {
                                 val code = init.data.userCode ?: return@launch
                                 val devCode = init.data.deviceCode ?: return@launch
-                                userCode = "Code: $code"
-                                status = "Approve on phone"
+                                userCode = code
+                                status = "Enter on phone"
                                 repeat(18) {
                                     delay((init.data.intervalSeconds.coerceAtLeast(5)) * 1000L)
                                     when (val ex = withContext(Dispatchers.IO) { apiClient.exchangePairing(devCode) }) {
@@ -167,7 +207,7 @@ fun StarXWearCompanionScreen(
                                         is StarXResult.Error -> {
                                             if (ex.statusCode in setOf(404, 409)) {
                                                 userCode = null
-                                                status = "Code expired or revoked • Retry"
+                                                status = "Expired"
                                                 return@launch
                                             }
                                         }
@@ -175,31 +215,38 @@ fun StarXWearCompanionScreen(
                                     }
                                 }
                                 userCode = null
-                                status = "Code expired • Retry"
+                                status = "Expired"
                             }
                             is StarXResult.Error -> {
                                 userCode = null
-                                status = "Offline • ${EnvironmentConfig.current.environment.key}"
+                                status = "Offline · ${EnvironmentConfig.current.environment.key}"
                             }
                             StarXResult.Loading -> Unit
                         }
                     }
                 },
                 shape = RoundedCornerShape(999.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = StarXDarkColors.accent),
-                modifier = Modifier.fillMaxWidth()
+                colors = ButtonDefaults.buttonColors(containerColor = StarXDarkColors.accent, contentColor = StarXDarkColors.onAccent),
+                modifier = Modifier.fillMaxWidth(0.90f)
             ) {
-                Text("Pair Watch", fontSize = 11.sp, color = StarXDarkColors.onAccent)
+                Text("Pair Watch", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
         } else {
-            OutlinedButton(
-                onClick = {
-                    status = "Open on Phone for high-risk approvals"
-                },
+            Button(
+                onClick = { status = "Review on phone" },
                 shape = RoundedCornerShape(999.dp),
-                modifier = Modifier.fillMaxWidth()
+                colors = ButtonDefaults.buttonColors(containerColor = StarXDarkColors.accent, contentColor = StarXDarkColors.onAccent),
+                modifier = Modifier.fillMaxWidth(0.90f)
             ) {
-                Text("Open on Phone", fontSize = 10.sp, color = StarXDarkColors.textPrimary)
+                Text("Open on phone", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.height(6.dp))
+            OutlinedButton(
+                onClick = { status = "Synced · Read-Only" },
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier.fillMaxWidth(0.90f)
+            ) {
+                Text("Refresh", fontSize = 10.sp, color = StarXDarkColors.textPrimary)
             }
         }
     }

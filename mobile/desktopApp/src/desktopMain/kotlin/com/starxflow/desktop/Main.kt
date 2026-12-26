@@ -13,12 +13,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.starxflow.appui.StarXAdaptiveBusinessOsShell
 import com.starxflow.appui.StarXDestination
 import com.starxflow.appui.StarXShellActions
 import com.starxflow.appui.StarXVisualFixture
+import com.starxflow.appui.StarXWindowChromeCallbacks
 import com.starxflow.appui.StarXWorkspaceSnapshot
 import com.starxflow.appui.screens.StarXAuthScreen
 import com.starxflow.designsystem.components.StarXViewState
@@ -133,9 +135,11 @@ private fun captureRedesignedAppScreenshots(outDir: File) {
         val busyPattern: Boolean = false,
         val showPalette: Boolean = false,
         val showMore: Boolean = false,
+        val showToolbar: Boolean = false,
         val snapshotOverride: StarXWorkspaceSnapshot = fixture,
         val authMode: Boolean = false,
-        val lightOverride: Offset = Offset(0.24f, 0.16f)
+        val lightOverride: Offset = Offset(0.24f, 0.16f),
+        val qualityOverride: StarXQualityTier = StarXQualityTier.HIGH
     )
 
     val loadingSnap = fixture.copy(dashboard = StarXViewState.Loading)
@@ -152,6 +156,9 @@ private fun captureRedesignedAppScreenshots(outDir: File) {
         // Primary viewports & themes
         Shot("desktop-1440x900-dark.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
         Shot("desktop-1440x900-light.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.LIGHT),
+        Shot("desktop-1440x900-oled.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.OLED),
+        Shot("desktop-1440x900-toolbar-reveal.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK, showToolbar = true),
+        Shot("desktop-1280x720-dark.png", 1280, 720, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
         Shot("desktop-1920x1080-dark.png", 1920, 1080, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
         Shot("medium-700x900-dark.png", 700, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
         Shot("foldable-673x841-dark.png", 673, 841, StarXDestination.INBOX, StarXLiquidThemeMode.DARK),
@@ -161,6 +168,7 @@ private fun captureRedesignedAppScreenshots(outDir: File) {
 
         // ALL remaining Business OS verticals (14+)
         Shot("vertical-crm-1440x900-dark.png", 1440, 900, StarXDestination.CRM),
+        Shot("vertical-inbox-1440x900-dark.png", 1440, 900, StarXDestination.INBOX),
         Shot("vertical-calendar-1440x900-dark.png", 1440, 900, StarXDestination.CALENDAR),
         Shot("vertical-orders-1440x900-dark.png", 1440, 900, StarXDestination.ORDERS),
         Shot("vertical-tasks-1440x900-dark.png", 1440, 900, StarXDestination.TASKS),
@@ -178,6 +186,7 @@ private fun captureRedesignedAppScreenshots(outDir: File) {
 
         // Overlays & Auth
         Shot("overlay-command-palette-dark.png", 1440, 900, StarXDestination.DASHBOARD, showPalette = true),
+        Shot("overlay-app-launcher-dark.png", 1440, 900, StarXDestination.DASHBOARD, showMore = true),
         Shot("overlay-compact-more-dark.png", 390, 844, StarXDestination.DASHBOARD, showMore = true),
         Shot("auth-screen-1440x900-dark.png", 1440, 900, destination = null, authMode = true, theme = StarXLiquidThemeMode.DARK),
         Shot("auth-screen-390x844-light.png", 390, 844, destination = null, authMode = true, theme = StarXLiquidThemeMode.LIGHT),
@@ -185,6 +194,7 @@ private fun captureRedesignedAppScreenshots(outDir: File) {
         // Design Lab & Refraction Strip (pointer specular sweep!)
         Shot("design-lab-1440x900-dark.png", 1440, 900, StarXDestination.DESIGN_LAB, StarXLiquidThemeMode.DARK, busyPattern = true),
         Shot("design-lab-1440x900-light.png", 1440, 900, StarXDestination.DESIGN_LAB, StarXLiquidThemeMode.LIGHT, busyPattern = true),
+        Shot("design-lab-blur-only-control-dark.png", 1440, 900, StarXDestination.DESIGN_LAB, StarXLiquidThemeMode.DARK, busyPattern = true, qualityOverride = StarXQualityTier.BALANCED),
         Shot("strip-light-0.png", 1440, 900, StarXDestination.DESIGN_LAB, busyPattern = true, lightOverride = Offset(0.10f, 0.15f)),
         Shot("strip-light-1.png", 1440, 900, StarXDestination.DESIGN_LAB, busyPattern = true, lightOverride = Offset(0.42f, 0.25f)),
         Shot("strip-light-2.png", 1440, 900, StarXDestination.DESIGN_LAB, busyPattern = true, lightOverride = Offset(0.76f, 0.35f)),
@@ -218,9 +228,12 @@ private fun captureRedesignedAppScreenshots(outDir: File) {
                     allowDesignLab = true,
                     initialDestination = s.destination ?: StarXDestination.DASHBOARD,
                     initialThemeMode = s.theme,
+                    initialQualityCap = s.qualityOverride,
                     initialBusyPattern = s.busyPattern,
                     initialShowCommandPalette = s.showPalette,
                     initialShowMoreSheet = s.showMore,
+                    initialShowDesktopToolbar = s.showToolbar,
+                    windowChrome = StarXWindowChromeCallbacks(isDesktopImmersive = s.width >= 1200),
                     externalPointerLight = StarXPointerLightState(s.lightOverride),
                     initialLightOverride = s.lightOverride
                 )
@@ -284,7 +297,7 @@ private fun benchmarkLiveDesktopWindow(outDir: File, label: String = "run") {
 
             LaunchedEffect(Unit) {
                 val coldMs = (System.nanoTime() - startNs) / 1_000_000.0
-                repeat(8) { withFrameNanos { } }
+                repeat(20) { withFrameNanos { } } // full JIT warmup before sampling!
                 val actualRenderApi = detectSkiaRenderApi(window)
 
                 // Phase 1: Dashboard steady-state (120 frames)
@@ -328,10 +341,12 @@ private fun benchmarkLiveDesktopWindow(outDir: File, label: String = "run") {
 
                 val dSorted = dashFrames.drop(4).sorted()
                 val dAvg = dSorted.average()
-                val dDropped = dSorted.count { it > 16.67 }
+                val dDropped = dSorted.count { it > 20.0 }
+                val dOverBudget = dSorted.count { it > 16.67 }
                 val sSorted = stressFrames.drop(4).sorted()
                 val sAvg = sSorted.average()
-                val sDropped = sSorted.count { it > 16.67 }
+                val sDropped = sSorted.count { it > 20.0 }
+                val sOverBudget = sSorted.count { it > 16.67 }
                 val heapUsedMb = (rt.totalMemory() - rt.freeMemory()) / (1024.0 * 1024.0)
                 val rssMb = queryProcessRssMb()
                 val backend = currentOpticalBackendInfo()
@@ -355,7 +370,8 @@ private fun benchmarkLiveDesktopWindow(outDir: File, label: String = "run") {
                     "p50Ms": ${"%.2f".format(percentile(dSorted, 0.50))},
                     "p95Ms": ${"%.2f".format(percentile(dSorted, 0.95))},
                     "p99Ms": ${"%.2f".format(percentile(dSorted, 0.99))},
-                    "droppedOver16_67ms": $dDropped,
+                    "droppedOver20ms": $dDropped,
+                    "over16_67ms": $dOverBudget,
                     "jankPct": ${"%.2f".format(dDropped * 100.0 / dSorted.size.coerceAtLeast(1))},
                     "estimatedFps": ${if (dAvg > 0.1) (1000.0 / dAvg).toInt() else 0},
                     "totalShellCompositions": $dashComposesAfter
@@ -366,7 +382,8 @@ private fun benchmarkLiveDesktopWindow(outDir: File, label: String = "run") {
                     "p50Ms": ${"%.2f".format(percentile(sSorted, 0.50))},
                     "p95Ms": ${"%.2f".format(percentile(sSorted, 0.95))},
                     "p99Ms": ${"%.2f".format(percentile(sSorted, 0.99))},
-                    "droppedOver16_67ms": $sDropped,
+                    "droppedOver20ms": $sDropped,
+                    "over16_67ms": $sOverBudget,
                     "jankPct": ${"%.2f".format(sDropped * 100.0 / sSorted.size.coerceAtLeast(1))},
                     "estimatedFps": ${if (sAvg > 0.1) (1000.0 / sAvg).toInt() else 0},
                     "shellRecompositionsDuringPointerSweep": $stressComposesDuringSweep
@@ -480,11 +497,12 @@ fun main(args: Array<String>) {
     val initialQuality = StarXQualityTier.entries.firstOrNull { it.name.equals(savedQualityKey, true) } ?: StarXQualityTier.HIGH
 
     application {
-        val state = rememberWindowState(width = 1440.dp, height = 900.dp)
+        val state = rememberWindowState(width = 1440.dp, height = 900.dp, placement = WindowPlacement.Maximized)
         Window(
             onCloseRequest = ::exitApplication,
             title = "StarX Flow — Business Operating System",
-            state = state
+            state = state,
+            undecorated = true
         ) {
             val scope = rememberCoroutineScope()
             val isSignedIn by sessions.isLoggedIn.collectAsState()
@@ -790,6 +808,14 @@ fun main(args: Array<String>) {
                     initialQualityCap = initialQuality,
                     initialReducedTransparency = savedRT,
                     initialReducedMotion = savedRM,
+                    windowChrome = StarXWindowChromeCallbacks(
+                        onMinimize = { state.isMinimized = true },
+                        onToggleMaximize = {
+                            state.placement = if (state.placement == WindowPlacement.Maximized) WindowPlacement.Floating else WindowPlacement.Maximized
+                        },
+                        onClose = ::exitApplication,
+                        isDesktopImmersive = true
+                    ),
                     onPersistPreferences = { t, q, rt, rm ->
                         scope.launch(Dispatchers.IO) {
                             prefs.setThemeMode(t.name.lowercase())

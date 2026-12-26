@@ -24,18 +24,19 @@ struct StarXTVDashboardView: View {
         VStack(alignment: .leading, spacing: 32) {
             HStack {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("StarX Flow Live Display")
-                        .font(.largeTitle.bold())
-                    Text("Read-only aggregate telemetry • Zero customer PII • tvOS 16+")
+                    Text("StarX Mission Control")
+                        .font(.system(size: 44, weight: .semibold))
+                    Text("Read-only aggregate display · Zero customer PII · tvOS 16+")
                         .font(.title3)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(userCode.map { "CODE: \($0)" } ?? status)
                     .font(.title3.monospacedDigit().bold())
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    .foregroundStyle(Color(red: 0.29, green: 0.87, blue: 0.65))
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 14)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
             }
             HStack(spacing: 24) {
                 MetricTile(title: "Total Leads", value: metrics.map { "\($0.totalLeads)" } ?? "—")
@@ -49,6 +50,7 @@ struct StarXTVDashboardView: View {
             }
         }
         .padding(56)
+        .background(Color.black)
         .task {
             while !Task.isCancelled {
                 await pollMetrics()

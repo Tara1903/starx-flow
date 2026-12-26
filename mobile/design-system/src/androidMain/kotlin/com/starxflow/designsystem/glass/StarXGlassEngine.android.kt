@@ -48,7 +48,7 @@ object AndroidOpticalTierPolicy {
         highContrast: Boolean,
         variant: StarXLiquidVariant
     ): Tier = when {
-        reducedTransparency || highContrast || variant == StarXLiquidVariant.SOLID -> Tier.LAYERED_CANVAS_FALLBACK
+        reducedTransparency || highContrast || variant == StarXLiquidVariant.SOLID || variant == StarXLiquidVariant.SOFT || variant == StarXLiquidVariant.ACCESSIBLE -> Tier.LAYERED_CANVAS_FALLBACK
         sdkInt >= 33 && supportsRefraction -> Tier.AGSL_LIVE_REFRACTION
         sdkInt >= 31 && supportsBlur -> Tier.RENDER_EFFECT_BLUR
         else -> Tier.LAYERED_CANVAS_FALLBACK
@@ -127,9 +127,13 @@ actual fun StarXGlassSurface(
         else -> colors.glassFillRegular.copy(alpha = if (colors.isDark) 0.34f else 0.38f)
     }
 
-    val rim = remember(colors.glassRimHighlight, colors.accent, colors.glassRimShadow) {
-        Brush.linearGradient(
-            colors = listOf(colors.glassRimHighlight, colors.accent.copy(alpha = 0.24f), colors.glassRimShadow)
+    val rim = remember(colors.glassRimHighlight, colors.hairline, colors.glassRimShadow, colors.isDark) {
+        Brush.verticalGradient(
+            colors = listOf(
+                colors.glassRimHighlight,
+                colors.hairline.copy(alpha = if (colors.isDark) 0.34f else 0.45f),
+                colors.glassRimShadow.copy(alpha = if (colors.isDark) 0.28f else 0.14f)
+            )
         )
     }
 

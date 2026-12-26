@@ -41,10 +41,10 @@ actual fun StarXBackdropContainer(
     var size by remember { mutableStateOf(IntSize.Zero) }
     val originState = remember { mutableStateOf(Offset.Zero) }
 
-    val backdropImages = remember(size.width, size.height, colors.isDark, busyPattern) {
+    val backdropImages = remember(size.width, size.height, colors.isDark, colors.isOled, busyPattern) {
         if (size.width > 0 && size.height > 0) {
             val t0 = System.nanoTime()
-            val built = buildDesktopSpatialBackdrop(size.width, size.height, colors.isDark, busyPattern)
+            val built = buildDesktopSpatialBackdrop(size.width, size.height, colors.isDark, busyPattern, colors.isOled)
             DesktopBackdropTelemetry.lastBuildMs = (System.nanoTime() - t0) / 1_000_000.0
             DesktopBackdropTelemetry.buildCount++
             built

@@ -21,8 +21,12 @@
 | `gsd-ui-review` | `821` | **Primary** — independent 6-pillar visual audit (`gsd-ui-auditor` subagent) |
 | Additional verified globals | — | `canvas-design`, `figma-implement-design`, `motion-canvas`, `performance`, `performance-optimization`, `web-perf`, `generative_ui`, `ui-plugin-navigation` |
 
-## 3. Evaluated Third-Party Skill (Not Installed Automatically)
-- **`nextlevelbuilder/ui-ux-pro-max-skill`** (GitHub, MIT root license; `SECURITY.md` maintained; supports Antigravity `SKILL.md` + optional local Python search scripts): Not in Marketplace catalog; **deferred from auto-install** because we already have 9 verified design skills + the bespoke `starx-liquid-design` skill covering Compose Multiplatform natively. Owner may authorize pinning a specific commit into `.agents/skills/` if desired (zero CLI auto-install).
+## 3. Evaluated Third-Party Skill (D-L09 Technical Evaluation Complete)
+- **`nextlevelbuilder/ui-ux-pro-max-skill`** (GitHub):
+  - **License:** MIT (permissive, `₹0`).
+  - **Security:** Maintains `SECURITY.md`; primary search script runs locally via Python BM25 over bundled text/CSV data (no external vector DB required; optional companion hooks should always be audited before execution).
+  - **Antigravity Compatibility:** Compatible via `SKILL.md` in `.agents/skills/` or global skills dir.
+  - **Value Assessment:** Generic cross-stack web/Tailwind/React design-pattern lookup tables. **Decision: NOT installed**, because StarX Flow Phase 7 already has a bespoke authoritative blueprint, 18 specification docs, verified design tokens JSON, 9 global skills (incl. `frontend-design`, `design-system-starter`, `design-taste-frontend`, `apple-design`, `accessibility`), and `starx-liquid-design` tailored natively to Compose Multiplatform — adding zero supply-chain surface or duplication.
 
 ## 4. Available MCP Servers / Local Tooling
 - **21st.dev (`21st`), `uidiscovery`, `motionsites`, `StitchMCP`, `spline`:** Listed as lazy MCP servers in environment (free inspiration principles only; zero React code ported into KMP; zero paid credits assumed).
