@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { supabaseAdmin } from '../supabaseAdmin';
+import { deriveSessionKeyHash } from '../security/trustedClientIp';
 
 export interface AuthenticatedStaffSession {
   user: {
@@ -163,29 +164,48 @@ export async function authenticateStaffRequest(
       ? 'owner'
       : membership?.role === 'admin' ? 'admin' : 'agent';
 
-    // 4. Native device revocation gate (H5 — fail-closed on BOTH revoked device AND DB lookup errors)
-    const claimedDeviceId = req.headers.get('x-device-id')?.trim();
-    if (claimedDeviceId && claimedDeviceId.length >= 8 && claimedDeviceId.length <= 128) {
-      const { data: deviceSession, error: devErr } = await supabaseAdmin
-        .from('native_device_sessions')
-        .select('revoked_at')
-        .eq('user_id', user.id)
-        .eq('organization_id', targetOrg)
-        .eq('device_id', claimedDeviceId)
-        .maybeSingle();
-      if (devErr) {
+    // 4. Server-enforced session <-> device revocation gate (cannot be bypassed by omitting/spoofing x-device-id)
+    const claimedDeviceId = req.headers.get('x-device-id')?.trim() || null;
+    const validClaimed = claimedDeviceId && claimedDeviceId.length >= 8 && claimedDeviceId.length <= 128 ? claimedDeviceId : null;
+    const sessionKeyHash = deriveSessionKeyHash(token);
+    const deviceOrgId = isPersonalWorkspace ? null : targetOrg;
+    if (sessionKeyHash || validClaimed) {
+      const { data: bindCheck, error: bindErr } = await supabaseAdmin.rpc('check_native_session_device_status', {
+        p_session_key_hash: sessionKeyHash,
+        p_user_id: user.id,
+        p_organization_id: deviceOrgId,
+        p_claimed_device_id: validClaimed,
+      });
+      const rpcMissing = bindErr?.code === '42883' || bindErr?.code === 'PGRST202';
+      if (!bindErr && bindCheck && typeof bindCheck === 'object') {
+        if (!(bindCheck as { ok?: boolean }).ok) {
+          return {
+            authenticated: false,
+            status: 403,
+            error: 'Forbidden: This device session has been remotely revoked or mismatched.',
+          };
+        }
+      } else if (!rpcMissing && bindErr) {
         return {
           authenticated: false,
           status: 403,
           error: 'Forbidden: Could not verify device session status.',
         };
-      }
-      if (deviceSession?.revoked_at) {
-        return {
-          authenticated: false,
-          status: 403,
-          error: 'Forbidden: This device session has been remotely revoked.',
-        };
+      } else if (rpcMissing && validClaimed) {
+        let devQuery = supabaseAdmin
+          .from('native_device_sessions')
+          .select('revoked_at')
+          .eq('user_id', user.id)
+          .eq('device_id', validClaimed);
+        devQuery = deviceOrgId ? devQuery.eq('organization_id', deviceOrgId) : devQuery.is('organization_id', null);
+        const { data: deviceSession, error: devErr } = await devQuery.maybeSingle();
+        if (devErr || deviceSession?.revoked_at) {
+          return {
+            authenticated: false,
+            status: 403,
+            error: 'Forbidden: This device session has been remotely revoked.',
+          };
+        }
       }
     }
 

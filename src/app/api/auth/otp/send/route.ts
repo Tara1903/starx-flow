@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { sendEightCharOtp } from '@/lib/auth/otpService';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
+import { resolveTrustedClientIp } from '@/lib/security/trustedClientIp';
 
 const SendOtpBodySchema = z
   .object({
@@ -17,13 +18,6 @@ const SendOtpBodySchema = z
       .optional(),
   })
   .strict();
-
-function resolveTrustedClientIp(req: NextRequest): string {
-  const vercelIp = req.headers.get('x-vercel-forwarded-for')?.split(',').pop()?.trim();
-  const realIp = req.headers.get('x-real-ip')?.trim();
-  const forwarded = req.headers.get('x-forwarded-for')?.split(',').pop()?.trim();
-  return vercelIp || realIp || forwarded || '127.0.0.1';
-}
 
 export async function POST(req: NextRequest) {
   try {
@@ -46,7 +40,7 @@ export async function POST(req: NextRequest) {
 
     if (!result.success) {
       const isRateLimited = result.code === 'RATE_LIMITED';
-      const isUnavailable = result.code === 'DELIVERY_FAILED';
+      const isUnavailable = result.code === 'DELIVERY_FAILED' || result.code === 'SERVICE_UNAVAILABLE';
       const headers =
         isRateLimited && result.retryAfterSeconds
           ? { 'Retry-After': String(result.retryAfterSeconds) }

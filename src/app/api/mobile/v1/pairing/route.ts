@@ -5,14 +5,15 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
+import { resolveTrustedClientIp } from '@/lib/security/trustedClientIp';
 
 const USER_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const PAIRING_TTL_MS = 5 * 60 * 1000;
 
-// Bounded expired-entry-evicting IP/user throttle (M4 — never wipes active buckets)
+// Pre-migration / local-dev fallback only; durable Postgres RPC is authoritative once deployed
 const pairingBuckets = new Map<string, { count: number; resetAt: number }>();
 
-function checkPairingThrottle(key: string, maxRequests: number, windowMs: number): boolean {
+function checkMemoryPairingFallback(key: string, maxRequests: number, windowMs: number): boolean {
   const now = Date.now();
   if (pairingBuckets.size > 1000) {
     for (const [k, entry] of pairingBuckets) {
@@ -29,11 +30,31 @@ function checkPairingThrottle(key: string, maxRequests: number, windowMs: number
   return true;
 }
 
-function resolveTrustedIp(req: NextRequest): string {
-  const vercelIp = req.headers.get('x-vercel-forwarded-for')?.split(',').pop()?.trim();
-  const realIp = req.headers.get('x-real-ip')?.trim();
-  const forwarded = req.headers.get('x-forwarded-for')?.split(',').pop()?.trim();
-  return vercelIp || realIp || forwarded || '127.0.0.1';
+async function checkPairingThrottle(
+  bucket: string,
+  rawKey: string,
+  maxRequests: number,
+  windowSeconds: number
+): Promise<{ allowed: boolean; retryAfterSeconds: number; unavailable?: boolean }> {
+  const keyHash = sha256Hex(`${bucket}:${rawKey}`);
+  const { data, error } = await supabaseAdmin.rpc('check_and_record_native_rate_limit', {
+    p_bucket: bucket,
+    p_key_hash: keyHash,
+    p_max_requests: maxRequests,
+    p_window_s: windowSeconds,
+  });
+  if (!error && data && typeof data === 'object') {
+    return {
+      allowed: Boolean((data as { allowed?: boolean }).allowed),
+      retryAfterSeconds: Number((data as { retryAfterSeconds?: number }).retryAfterSeconds ?? 60),
+    };
+  }
+  const rpcMissing = error?.code === '42883' || error?.code === 'PGRST202';
+  if (!rpcMissing && process.env.NODE_ENV === 'production') {
+    return { allowed: false, retryAfterSeconds: 30, unavailable: true };
+  }
+  const ok = checkMemoryPairingFallback(`${bucket}:${keyHash}`, maxRequests, windowSeconds * 1000);
+  return { allowed: ok, retryAfterSeconds: ok ? 0 : 60 };
 }
 
 function sha256Hex(value: string): string {
@@ -100,7 +121,7 @@ export async function POST(req: NextRequest) {
     }
 
     const input = parsed.data;
-    const ip = resolveTrustedIp(req);
+    const ip = resolveTrustedClientIp(req);
 
     if (input.action === 'init') {
       const expectedScope =
@@ -114,10 +135,14 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (!checkPairingThrottle(`init:${ip}`, 10, 5 * 60 * 1000)) {
+      const rl = await checkPairingThrottle('pairing_init', ip, 10, 300);
+      if (rl.unavailable) {
+        return NextResponse.json({ error: 'Pairing service temporarily unavailable.' }, { status: 503 });
+      }
+      if (!rl.allowed) {
         return NextResponse.json(
           { error: 'Too many pairing requests from this network.' },
-          { status: 429, headers: { 'Retry-After': '60' } }
+          { status: 429, headers: { 'Retry-After': String(Math.max(rl.retryAfterSeconds, 60)) } }
         );
       }
 
@@ -160,10 +185,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (input.action === 'exchange') {
-      if (!checkPairingThrottle(`ex:${ip}`, 40, 5 * 60 * 1000)) {
+      const rl = await checkPairingThrottle('pairing_exchange', ip, 40, 300);
+      if (rl.unavailable) {
+        return NextResponse.json({ error: 'Pairing service temporarily unavailable.' }, { status: 503 });
+      }
+      if (!rl.allowed) {
         return NextResponse.json(
           { error: 'Pairing poll rate exceeded.' },
-          { status: 429, headers: { 'Retry-After': '15' } }
+          { status: 429, headers: { 'Retry-After': String(Math.max(rl.retryAfterSeconds, 15)) } }
         );
       }
 
@@ -211,10 +240,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (input.action === 'preview' || input.action === 'approve') {
-      if (!checkPairingThrottle(`consent:${user.id}`, 10, 5 * 60 * 1000)) {
+      const rl = await checkPairingThrottle('pairing_consent', user.id, 10, 300);
+      if (rl.unavailable) {
+        return NextResponse.json({ error: 'Pairing service temporarily unavailable.' }, { status: 503 });
+      }
+      if (!rl.allowed) {
         return NextResponse.json(
           { error: 'Too many pairing code attempts. Please wait before trying again.' },
-          { status: 429, headers: { 'Retry-After': '60' } }
+          { status: 429, headers: { 'Retry-After': String(Math.max(rl.retryAfterSeconds, 60)) } }
         );
       }
       const normalized = input.userCode.replace(/[^A-Za-z0-9]/g, '').toUpperCase();

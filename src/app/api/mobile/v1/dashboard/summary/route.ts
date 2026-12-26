@@ -218,6 +218,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       apiVersion: '1.1',
+      partial: Boolean(!sqlRev || !analyticsSummary),
+      revenueWindow: sqlRev ? 'all_time' : 'last_7_days_fallback',
       entitlements,
       analyticsSummary,
       summary: {

@@ -4,6 +4,7 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
+import { deriveSessionKeyHash } from '@/lib/security/trustedClientIp';
 
 const PlatformEnum = z.enum([
   'android_phone',
@@ -135,8 +136,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Scope update strictly to (user_id, organization_id, device_id) so switching orgs never moves/hides revocations (H5)
-    const { data: updated, error: updateErr } = await supabaseAdmin
+    // Scope update strictly to (user_id, organization_id, device_id) handling personal workspace NULL safely
+    let updateQuery = supabaseAdmin
       .from('native_device_sessions')
       .update({
         platform: parsed.data.platform,
@@ -147,9 +148,10 @@ export async function POST(req: NextRequest) {
         updated_at: nowIso,
       })
       .eq('user_id', auth.session.user.id)
-      .eq('organization_id', orgId)
       .eq('device_id', parsed.data.deviceId)
-      .is('revoked_at', null)
+      .is('revoked_at', null);
+    updateQuery = orgId ? updateQuery.eq('organization_id', orgId) : updateQuery.is('organization_id', null);
+    const { data: updated, error: updateErr } = await updateQuery
       .select('id, device_id, platform, scope, organization_id, last_seen_at')
       .maybeSingle();
 
@@ -199,8 +201,38 @@ export async function POST(req: NextRequest) {
       data = inserted;
     }
 
+    // Bind authenticated server session to this device_id so stripping/spoofing x-device-id cannot bypass revocation
+    const bearer = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
+    const sessionKeyHash = deriveSessionKeyHash(bearer);
+    let sessionBound = false;
+    if (sessionKeyHash) {
+      const { data: bindRes, error: bindErr } = await supabaseAdmin.rpc('bind_native_session_device', {
+        p_session_key_hash: sessionKeyHash,
+        p_user_id: auth.session.user.id,
+        p_organization_id: orgId,
+        p_device_id: data.device_id,
+      });
+      const rpcMissing = bindErr?.code === '42883' || bindErr?.code === 'PGRST202';
+      if (bindErr && !rpcMissing && process.env.NODE_ENV === 'production') {
+        return NextResponse.json(
+          { error: 'Could not bind device session securely.' },
+          { status: 503 }
+        );
+      }
+      if (!bindErr && bindRes && typeof bindRes === 'object') {
+        if (!(bindRes as { ok?: boolean }).ok) {
+          return NextResponse.json(
+            { error: 'Session is bound to a different or revoked device.', code: 'SESSION_DEVICE_BINDING_ERROR' },
+            { status: 403 }
+          );
+        }
+        sessionBound = true;
+      }
+    }
+
     return NextResponse.json({
       success: true,
+      sessionBound,
       device: {
         id: data.id,
         deviceId: data.device_id,
@@ -264,6 +296,23 @@ export async function DELETE(req: NextRequest) {
     const { data, error } = await query.select('device_id');
     if (error) {
       return NextResponse.json({ error: 'Could not revoke device session.' }, { status: 503 });
+    }
+
+    const revokedIds = (data || []).map((row) => row.device_id);
+    if (revokedIds.length > 0) {
+      const { error: bindRevokeErr } = await supabaseAdmin
+        .from('native_session_device_bindings')
+        .update({ revoked_at: nowIso })
+        .eq('user_id', auth.session.user.id)
+        .in('device_id', revokedIds)
+        .is('revoked_at', null);
+      const tableMissing = bindRevokeErr?.code === '42P01' || bindRevokeErr?.code === 'PGRST205';
+      if (bindRevokeErr && !tableMissing && process.env.NODE_ENV === 'production') {
+        return NextResponse.json(
+          { error: 'Device revoked, but session binding invalidation failed. Retry revocation.' },
+          { status: 503 }
+        );
+      }
     }
 
     let authSessionRevoked = false;

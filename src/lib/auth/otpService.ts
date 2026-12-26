@@ -119,7 +119,7 @@ export async function sendEightCharOtp(params: {
 }): Promise<{
   success: boolean;
   error?: string;
-  code?: 'INVALID_EMAIL' | 'RATE_LIMITED' | 'DELIVERY_FAILED';
+  code?: 'INVALID_EMAIL' | 'RATE_LIMITED' | 'DELIVERY_FAILED' | 'SERVICE_UNAVAILABLE';
   retryAfterSeconds?: number;
   expiresAt?: string;
 }> {
@@ -265,6 +265,7 @@ export async function sendEightCharOtp(params: {
           memoryOtpStore.delete(email);
           return {
             success: false,
+            code: 'SERVICE_UNAVAILABLE',
             error: 'Verification service temporarily unavailable. Please try again shortly.',
           };
         }
@@ -275,6 +276,7 @@ export async function sendEightCharOtp(params: {
         memoryOtpStore.delete(email);
         return {
           success: false,
+          code: 'SERVICE_UNAVAILABLE',
           error: 'Verification service temporarily unavailable. Please try again shortly.',
         };
       }
@@ -328,6 +330,7 @@ export async function sendEightCharOtp(params: {
 
 export interface VerifyOtpResult {
   success: boolean;
+  code?: 'INVALID_CODE' | 'EXPIRED' | 'LOCKED' | 'SERVICE_UNAVAILABLE';
   error?: string;
   user?: {
     id: string;
@@ -396,11 +399,13 @@ export async function verifyEightCharOtp(params: {
         } else if (rpcRes.reason === 'too_many_attempts') {
           return {
             success: false,
+            code: 'LOCKED',
             error: 'Too many incorrect attempts. Please request a new verification code.',
           };
         } else if (rpcRes.reason === 'invalid_code') {
           return {
             success: false,
+            code: 'INVALID_CODE',
             error: `Incorrect verification code. ${Math.max(0, Number(rpcRes.attemptsRemaining ?? 0))} attempt(s) remaining.`,
           };
         }
@@ -411,6 +416,7 @@ export async function verifyEightCharOtp(params: {
           if (process.env.NODE_ENV === 'production') {
             return {
               success: false,
+              code: 'SERVICE_UNAVAILABLE',
               error: 'Verification service temporarily unavailable. Please try again.',
             };
           }
@@ -477,6 +483,7 @@ export async function verifyEightCharOtp(params: {
       if (process.env.NODE_ENV === 'production') {
         return {
           success: false,
+          code: 'SERVICE_UNAVAILABLE',
           error: 'Verification service temporarily unavailable. Please try again shortly.',
         };
       }
@@ -498,6 +505,7 @@ export async function verifyEightCharOtp(params: {
         memoryOtpStore.delete(email);
         return {
           success: false,
+          code: 'EXPIRED',
           error: 'This verification code has expired. Please request a new code.',
         };
       }
@@ -506,6 +514,7 @@ export async function verifyEightCharOtp(params: {
         memoryOtpStore.delete(email);
         return {
           success: false,
+          code: 'LOCKED',
           error: 'Too many incorrect attempts. Please request a new verification code.',
         };
       }
@@ -514,6 +523,7 @@ export async function verifyEightCharOtp(params: {
         memoryRecord.attempts += 1;
         return {
           success: false,
+          code: 'INVALID_CODE',
           error: `Incorrect verification code. ${MAX_ATTEMPTS - memoryRecord.attempts} attempt(s) remaining.`,
         };
       }
@@ -555,6 +565,7 @@ export async function verifyEightCharOtp(params: {
         console.warn('[StarX OTP] generateLink failed:', linkErr?.message || 'missing hashed_token');
         return {
           success: false,
+          code: 'SERVICE_UNAVAILABLE',
           error: 'Could not finalize account sign-in. Please request a fresh verification code.',
         };
       }
