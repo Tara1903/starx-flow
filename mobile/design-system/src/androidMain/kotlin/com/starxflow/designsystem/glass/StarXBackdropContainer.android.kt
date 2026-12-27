@@ -21,13 +21,13 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.IntSize
 import com.starxflow.designsystem.theme.LocalStarXLiquidColors
-import com.starxflow.designsystem.tokens.StarXBrandPalette
+import com.starxflow.designsystem.theme.LocalStarXLiquidEnvironment
+import com.starxflow.designsystem.tokens.StarXWallpaperStyle
 
 /**
- * Holds a live Compose [GraphicsLayer] recording of the spatial backdrop scene
- * (ambient emerald/cyan/amber orbs + optional high-contrast stripes).
- * Consumed solely by the separated background optical layer inside [StarXGlassSurface]
- * so foreground text/icons never enter the refraction or blur pipeline (zero feedback loops!).
+ * Holds a live Compose [GraphicsLayer] recording of the StarX Liquid V5 spatial backdrop scene.
+ * Synced to neutral Obsidian / Cool Glacial Porcelain Light / pure `#000000` OLED!
+ * (Fixes stale pre-V4 cyan/amber orb wash on Android.)
  */
 class AndroidBackdropLayerState(
     val layer: GraphicsLayer,
@@ -44,6 +44,7 @@ actual fun StarXBackdropContainer(
     content: @Composable BoxScope.() -> Unit
 ) {
     val colors = LocalStarXLiquidColors.current
+    val env = LocalStarXLiquidEnvironment.current
     val backdropLayer = rememberGraphicsLayer()
     var originInRoot by remember { mutableStateOf(Offset.Zero) }
     var sizePx by remember { mutableStateOf(IntSize.Zero) }
@@ -64,32 +65,51 @@ actual fun StarXBackdropContainer(
                 if (sizePx != coords.size) sizePx = coords.size
             }
             .drawBehind {
-                // Record the actual spatial scene into the live GraphicsLayer so API 33+ AGSL
-                // RuntimeShader and API 31–32 RenderEffect sample REAL rendered pixels!
+                // Record calm V5 atmospheric depth scene ONLY when dimensions/mode change
                 backdropLayer.record {
                     drawRect(color = colors.canvas)
-                    val maxR = size.maxDimension * 0.56f
-                    val orbs = listOf(
-                        Triple(Offset(size.width * 0.14f, size.height * 0.22f), StarXBrandPalette.Emerald500, if (colors.isDark) 0.36f else 0.26f),
-                        Triple(Offset(size.width * 0.84f, size.height * 0.16f), StarXBrandPalette.SpatialCyan, if (colors.isDark) 0.30f else 0.22f),
-                        Triple(Offset(size.width * 0.28f, size.height * 0.86f), StarXBrandPalette.SpatialTeal, if (colors.isDark) 0.26f else 0.19f),
-                        Triple(Offset(size.width * 0.76f, size.height * 0.78f), StarXBrandPalette.SpatialAmber, if (colors.isDark) 0.21f else 0.16f)
-                    )
-                    for ((center, col, alpha) in orbs) {
-                        drawRect(
-                            brush = Brush.radialGradient(
-                                colors = listOf(col.copy(alpha = alpha), Color.Transparent),
-                                center = center,
-                                radius = maxR
-                            )
+                    if (!colors.isOled) {
+                        val intensity = (1f - env.wallpaperScrim * 0.55f).coerceIn(0.35f, 1.0f)
+                        if (env.wallpaperStyle != StarXWallpaperStyle.CALM_NEUTRAL) {
+                            val diag = if (colors.isDark) {
+                                listOf(
+                                    Color(0xFF182638).copy(alpha = 0.24f * intensity),
+                                    Color.Transparent,
+                                    Color(0xFF0C2420).copy(alpha = 0.18f * intensity)
+                                )
+                            } else {
+                                listOf(
+                                    Color(0xFFC4DAF2).copy(alpha = 0.48f * intensity),
+                                    Color.Transparent,
+                                    Color(0xFFC6E8DE).copy(alpha = 0.38f * intensity)
+                                )
+                            }
+                            drawRect(brush = Brush.linearGradient(diag, Offset.Zero, Offset(size.width, size.height)))
+                        }
+                        val maxR = size.maxDimension * 0.56f
+                        val orbs = if (colors.isDark) listOf(
+                            Triple(Offset(size.width * 0.10f, size.height * 0.12f), Color(0xFF3E76A8), 0.18f * intensity),
+                            Triple(Offset(size.width * 0.52f, size.height * 0.92f), Color(0xFF10A57A), 0.16f * intensity)
+                        ) else listOf(
+                            Triple(Offset(size.width * 0.10f, size.height * 0.12f), Color(0xFF8AC0F0), 0.44f * intensity),
+                            Triple(Offset(size.width * 0.52f, size.height * 0.92f), Color(0xFF84DAC0), 0.38f * intensity)
                         )
+                        for ((center, col, alpha) in orbs) {
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(col.copy(alpha = alpha), Color.Transparent),
+                                    center = center,
+                                    radius = maxR
+                                )
+                            )
+                        }
                     }
                     if (busyPattern) {
                         val barColors = listOf(
-                            StarXBrandPalette.Emerald500.copy(alpha = 0.50f),
-                            StarXBrandPalette.SpatialCyan.copy(alpha = 0.45f),
-                            StarXBrandPalette.SpatialAmber.copy(alpha = 0.42f),
-                            StarXBrandPalette.SpatialTeal.copy(alpha = 0.46f)
+                            Color(0xFF10B981).copy(alpha = 0.58f),
+                            Color(0xFF0EA5E9).copy(alpha = 0.54f),
+                            Color(0xFFF59E0B).copy(alpha = 0.50f),
+                            Color(0xFF14B8A6).copy(alpha = 0.54f)
                         )
                         var idx = 0
                         var x = -20f
@@ -99,7 +119,7 @@ actual fun StarXBackdropContainer(
                                 topLeft = Offset(x, 0f),
                                 size = androidx.compose.ui.geometry.Size(30f, size.height)
                             )
-                            x += 82f
+                            x += 78f
                             idx++
                         }
                     }

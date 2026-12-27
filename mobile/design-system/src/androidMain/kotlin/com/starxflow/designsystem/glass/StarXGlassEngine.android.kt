@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import com.starxflow.designsystem.theme.LocalStarXLiquidColors
 import com.starxflow.designsystem.theme.LocalStarXLiquidEnvironment
 import com.starxflow.designsystem.tokens.StarXLiquidVariant
@@ -137,6 +138,8 @@ actual fun StarXGlassSurface(
         )
     }
 
+    val effectiveRefraction = (refractionStrength * env.opticalParams.refraction / 0.70f * env.opticalParams.intensity).coerceIn(0f, 1.8f)
+
     val opticalBgModifier = when (tier) {
         AndroidOpticalTierPolicy.Tier.AGSL_LIVE_REFRACTION -> {
             val shader = remember { RuntimeShader(StarXLiquidShaderSource.ANDROID_AGSL_BACKDROP_SHADER) }
@@ -145,15 +148,15 @@ actual fun StarXGlassSurface(
                     val activeLight = pointerLightState?.value ?: lightAngle
                     shader.setFloatUniform("resolution", boxSize.width.toFloat(), boxSize.height.toFloat())
                     shader.setFloatUniform("lightPos", activeLight.x, activeLight.y)
-                    shader.setFloatUniform("refractionStrength", refractionStrength.coerceIn(0f, 2f))
-                    shader.setFloatUniform("cornerRadius", (radiusPx + morphProgress * 6f).coerceAtLeast(2f))
+                    shader.setFloatUniform("refractionStrength", effectiveRefraction)
+                    shader.setFloatUniform("cornerRadius", (radiusPx + morphProgress * 5f).coerceAtLeast(2f))
                     shader.setFloatUniform("isDark", if (colors.isDark) 1f else 0f)
                     renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
                 }
             }
         }
         AndroidOpticalTierPolicy.Tier.RENDER_EFFECT_BLUR -> Modifier.graphicsLayer {
-            val r = if (variant == StarXLiquidVariant.CLEAR) 12f else 22f
+            val r = if (variant == StarXLiquidVariant.CLEAR) 10f else 18f
             renderEffect = RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP).asComposeRenderEffect()
         }
         else -> Modifier
@@ -164,7 +167,7 @@ actual fun StarXGlassSurface(
             .onSizeChanged { if (boxSize != it) boxSize = it }
             .onGloballyPositioned { originInRootRef[0] = it.positionInRoot() }
             .clip(shape)
-            .border(borderWidth, rim, shape)
+            .border(borderWidth.coerceAtMost(0.5.dp), rim, shape)
     ) {
         // Separated optical layer sampling LIVE backdrop pixels (NEVER touches foreground children)
         Box(

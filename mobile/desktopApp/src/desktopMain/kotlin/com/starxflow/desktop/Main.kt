@@ -157,12 +157,24 @@ private fun captureRedesignedAppScreenshots(outDir: File) {
         Shot("desktop-1440x900-dark.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
         Shot("desktop-1440x900-light.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.LIGHT),
         Shot("desktop-1440x900-oled.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.OLED),
+        Shot("desktop-1440x900-hc-dark.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.HIGH_CONTRAST),
         Shot("desktop-1440x900-toolbar-reveal.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK, showToolbar = true),
         Shot("desktop-1280x720-dark.png", 1280, 720, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
         Shot("desktop-1920x1080-dark.png", 1920, 1080, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
+        // Complete 15-width adaptive sweep
+        Shot("width-320x640-dark.png", 320, 640, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
+        Shot("width-360x780-dark.png", 360, 780, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
+        Shot("width-600x900-dark.png", 600, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
         Shot("medium-700x900-dark.png", 700, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
         Shot("foldable-673x841-dark.png", 673, 841, StarXDestination.INBOX, StarXLiquidThemeMode.DARK),
+        Shot("width-839x900-dark.png", 839, 900, StarXDestination.INBOX, StarXLiquidThemeMode.DARK),
         Shot("tablet-840x900-dark.png", 840, 900, StarXDestination.INBOX, StarXLiquidThemeMode.DARK),
+        Shot("width-841x900-dark.png", 841, 900, StarXDestination.INBOX, StarXLiquidThemeMode.DARK),
+        Shot("width-900x768-dark.png", 900, 768, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
+        Shot("width-1024x768-dark.png", 1024, 768, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
+        Shot("width-1199x800-dark.png", 1199, 800, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
+        Shot("width-1200x800-dark.png", 1200, 800, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
+        Shot("width-1600x900-dark.png", 1600, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
         Shot("phone-390x844-dark.png", 390, 844, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
         Shot("phone-390x844-light.png", 390, 844, StarXDestination.DASHBOARD, StarXLiquidThemeMode.LIGHT),
 
@@ -497,13 +509,62 @@ fun main(args: Array<String>) {
     val initialQuality = StarXQualityTier.entries.firstOrNull { it.name.equals(savedQualityKey, true) } ?: StarXQualityTier.HIGH
 
     application {
-        val state = rememberWindowState(width = 1440.dp, height = 900.dp, placement = WindowPlacement.Maximized)
+        val savedGeom = remember { DesktopWindowGeometryStore.load() }
+        val state = rememberWindowState(
+            width = (savedGeom?.width ?: 1440).dp,
+            height = (savedGeom?.height ?: 900).dp,
+            placement = if (savedGeom?.maximized == false) WindowPlacement.Floating else WindowPlacement.Maximized
+        )
+        var showCompanionPip by remember { mutableStateOf(false) }
+        var mainVisible by remember { mutableStateOf(true) }
+
+        if (showCompanionPip) {
+            Window(
+                onCloseRequest = { showCompanionPip = false },
+                title = "StarX Intelligence Companion",
+                state = rememberWindowState(width = 380.dp, height = 460.dp),
+                undecorated = true,
+                alwaysOnTop = true
+            ) {
+                StarXLiquidTheme(themeMode = initialTheme) {
+                    com.starxflow.appui.screens.PlaygroundScreen(
+                        snapshot = if (System.getProperty("starx.previewFixture") == "true" && EnvironmentConfig.current.allowDesignLab) StarXVisualFixture.sampleSnapshot() else StarXWorkspaceSnapshot(),
+                        actions = object : StarXShellActions {}
+                    )
+                }
+            }
+        }
+
         Window(
-            onCloseRequest = ::exitApplication,
-            title = "StarX Flow — Business Operating System",
+            onCloseRequest = {
+                if (state.placement == WindowPlacement.Floating) {
+                    DesktopWindowGeometryStore.save(
+                        SavedWindowGeometry(
+                            x = state.position.x.value.toInt(),
+                            y = state.position.y.value.toInt(),
+                            width = state.size.width.value.toInt(),
+                            height = state.size.height.value.toInt(),
+                            maximized = false
+                        )
+                    )
+                } else {
+                    DesktopWindowGeometryStore.save(SavedWindowGeometry(0, 0, 1440, 900, true))
+                }
+                exitApplication()
+            },
+            title = "StarX Flow — AI Business Operating System",
             state = state,
+            visible = mainVisible,
             undecorated = true
         ) {
+            LaunchedEffect(window) {
+                Win32WindowChrome.enhanceBorderlessWindow(window)
+                Win32WindowChrome.installSystemTray(
+                    onShow = { mainVisible = true; state.isMinimized = false },
+                    onAskStarX = { showCompanionPip = true },
+                    onQuit = ::exitApplication
+                )
+            }
             val scope = rememberCoroutineScope()
             val isSignedIn by sessions.isLoggedIn.collectAsState()
             var authStatus by remember { mutableStateOf<String?>(null) }
@@ -814,6 +875,7 @@ fun main(args: Array<String>) {
                             state.placement = if (state.placement == WindowPlacement.Maximized) WindowPlacement.Floating else WindowPlacement.Maximized
                         },
                         onClose = ::exitApplication,
+                        onToggleCompanionWindow = { showCompanionPip = !showCompanionPip },
                         isDesktopImmersive = true
                     ),
                     onPersistPreferences = { t, q, rt, rm ->

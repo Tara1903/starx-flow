@@ -10,16 +10,21 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.starxflow.designsystem.resources.Res
-import com.starxflow.designsystem.resources.geist_mono
-import com.starxflow.designsystem.resources.geist_sans
-import com.starxflow.designsystem.resources.space_grotesk
+import com.starxflow.designsystem.resources.geist_mono_400
+import com.starxflow.designsystem.resources.geist_mono_500
+import com.starxflow.designsystem.resources.geist_sans_400
+import com.starxflow.designsystem.resources.geist_sans_500
+import com.starxflow.designsystem.resources.geist_sans_600
+import com.starxflow.designsystem.resources.geist_sans_700
+import com.starxflow.designsystem.resources.space_grotesk_400
+import com.starxflow.designsystem.resources.space_grotesk_500
+import com.starxflow.designsystem.resources.space_grotesk_600
+import com.starxflow.designsystem.resources.space_grotesk_700
 import com.starxflow.designsystem.tokens.StarXAccentPreset
 import com.starxflow.designsystem.tokens.StarXDarkColors
 import com.starxflow.designsystem.tokens.StarXDensity
@@ -38,7 +43,7 @@ import com.starxflow.designsystem.tokens.StarXWallpaperStyle
 import org.jetbrains.compose.resources.Font
 
 /**
- * All 8 approved StarX Liquid vNext appearance modes.
+ * All 8 approved StarX Liquid V5 appearance modes.
  * Precedence: Accessibility (`highContrast`, `reducedTransparency`, `reducedMotion`)
  * -> Per-workspace override -> Global selection -> Scheduled / System resolution.
  */
@@ -64,6 +69,7 @@ data class StarXLiquidEnvironment(
     val dockEdge: StarXDockEdge = StarXDockEdge.BOTTOM,
     val orbIdentity: StarXOrbIdentity = StarXOrbIdentity.ORB,
     val wallpaperStyle: StarXWallpaperStyle = StarXWallpaperStyle.AMBIENT_POOLS,
+    val wallpaperScrim: Float = 0.20f,
     val opticalParams: StarXOpticalParams = StarXOpticalParams(),
     val motionParams: StarXMotionParams = StarXMotionParams()
 )
@@ -79,25 +85,31 @@ val LocalStarXLiquidColors = staticCompositionLocalOf<StarXSemanticColors> { Sta
 val LocalStarXLiquidEnvironment = staticCompositionLocalOf { StarXLiquidEnvironment() }
 val LocalStarXFonts = staticCompositionLocalOf { StarXFontFamilies() }
 
+/**
+ * Loads distinct STATIC OFL TTF weight files (Geist Sans 400/500/600/700, Space Grotesk 400/500/600/700,
+ * Geist Mono 400/500). Fixes V4 bug where CMP 1.7.3 dropped `variationSettings` and rendered every weight
+ * identically at `wght=400`! Also shrinks font payload ~41% (280 KB vs 477 KB variable TTFs).
+ */
 @Composable
 private fun rememberStarXFontFamilies(): StarXFontFamilies {
-    val geistRegular = Font(Res.font.geist_sans, FontWeight.Normal)
-    val geistMedium = Font(Res.font.geist_sans, FontWeight.Medium)
-    val geistSemi = Font(Res.font.geist_sans, FontWeight.SemiBold)
-    val geistBold = Font(Res.font.geist_sans, FontWeight.Bold)
+    val g400 = Font(Res.font.geist_sans_400, FontWeight.Normal)
+    val g500 = Font(Res.font.geist_sans_500, FontWeight.Medium)
+    val g600 = Font(Res.font.geist_sans_600, FontWeight.SemiBold)
+    val g700 = Font(Res.font.geist_sans_700, FontWeight.Bold)
 
-    val spaceMedium = Font(Res.font.space_grotesk, FontWeight.Medium)
-    val spaceSemi = Font(Res.font.space_grotesk, FontWeight.SemiBold)
-    val spaceBold = Font(Res.font.space_grotesk, FontWeight.Bold)
+    val s400 = Font(Res.font.space_grotesk_400, FontWeight.Normal)
+    val s500 = Font(Res.font.space_grotesk_500, FontWeight.Medium)
+    val s600 = Font(Res.font.space_grotesk_600, FontWeight.SemiBold)
+    val s700 = Font(Res.font.space_grotesk_700, FontWeight.Bold)
 
-    val monoRegular = Font(Res.font.geist_mono, FontWeight.Normal)
-    val monoMedium = Font(Res.font.geist_mono, FontWeight.Medium)
+    val m400 = Font(Res.font.geist_mono_400, FontWeight.Normal)
+    val m500 = Font(Res.font.geist_mono_500, FontWeight.Medium)
 
-    return remember(geistRegular, spaceMedium, monoRegular) {
+    return remember(g400, g500, g600, g700, s400, s500, s600, s700, m400, m500) {
         StarXFontFamilies(
-            ui = FontFamily(geistRegular, geistMedium, geistSemi, geistBold),
-            display = FontFamily(spaceMedium, spaceSemi, spaceBold),
-            mono = FontFamily(monoRegular, monoMedium)
+            ui = FontFamily(g400, g500, g600, g700),
+            display = FontFamily(s400, s500, s600, s700),
+            mono = FontFamily(m400, m500)
         )
     }
 }
@@ -105,17 +117,17 @@ private fun rememberStarXFontFamilies(): StarXFontFamilies {
 private fun buildTypography(fonts: StarXFontFamilies): Typography = Typography(
     displayLarge = TextStyle(
         fontFamily = fonts.display,
-        fontSize = 42.sp,
-        lineHeight = 46.sp,
-        fontWeight = FontWeight.Medium,
-        letterSpacing = (42f * StarXTypographyTracking.displayEm).sp
+        fontSize = 44.sp,
+        lineHeight = 48.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (44f * StarXTypographyTracking.displayEm).sp
     ),
     displaySmall = TextStyle(
         fontFamily = fonts.display,
-        fontSize = 30.sp,
-        lineHeight = 34.sp,
-        fontWeight = FontWeight.Medium,
-        letterSpacing = (30f * StarXTypographyTracking.displayEm).sp
+        fontSize = 32.sp,
+        lineHeight = 36.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (32f * StarXTypographyTracking.displayEm).sp
     ),
     headlineLarge = TextStyle(
         fontFamily = fonts.display,
@@ -175,7 +187,7 @@ private fun buildTypography(fonts: StarXFontFamilies): Typography = Typography(
     ),
     labelSmall = TextStyle(
         fontFamily = fonts.ui,
-        fontSize = 11.sp,
+        fontSize = 11.5.sp,
         lineHeight = 15.sp,
         fontWeight = FontWeight.Medium,
         letterSpacing = 0.sp
@@ -183,7 +195,7 @@ private fun buildTypography(fonts: StarXFontFamilies): Typography = Typography(
 )
 
 /**
- * Deterministic StarX Liquid vNext Theme provider.
+ * Deterministic StarX Liquid V5 Theme provider.
  * Overrides ALL Material 3 `surfaceContainer*` slots so ZERO default Material lavender leaks into chrome.
  */
 @Composable

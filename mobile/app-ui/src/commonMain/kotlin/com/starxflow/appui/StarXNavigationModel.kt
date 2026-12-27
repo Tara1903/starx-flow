@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.starxflow.designsystem.components.StarXModuleIconPalette
+import com.starxflow.designsystem.components.StarXSculptedIconId
 import com.starxflow.designsystem.components.StarXViewState
 import com.starxflow.shared.data.network.AutopilotApprovalDto
 import com.starxflow.shared.data.network.AutopilotObjectiveDto
@@ -55,31 +56,32 @@ enum class StarXDestination(
     val icon: ImageVector,
     val group: StarXNavGroup,
     val iconPalette: StarXModuleIconPalette,
+    val sculptedIcon: StarXSculptedIconId,
     val primaryDock: Boolean = false,
     val desktopPinned: Boolean = false,
     val supportsDualPane: Boolean = false,
     val debugOnly: Boolean = false
 ) {
-    DASHBOARD("Business OS", "Home", Icons.Default.Dashboard, StarXNavGroup.OPERATIONS, StarXModuleIconPalette.EMERALD, primaryDock = true, desktopPinned = true),
-    INBOX("Unified Inbox", "Inbox", Icons.AutoMirrored.Filled.Chat, StarXNavGroup.OPERATIONS, StarXModuleIconPalette.OCEAN, primaryDock = true, desktopPinned = true, supportsDualPane = true),
-    CRM("Relationships", "CRM", Icons.Default.Group, StarXNavGroup.OPERATIONS, StarXModuleIconPalette.SLATE_TEAL, primaryDock = true, desktopPinned = true, supportsDualPane = true),
-    CALENDAR("Calendar", "Calendar", Icons.Default.CalendarToday, StarXNavGroup.OPERATIONS, StarXModuleIconPalette.COBALT, desktopPinned = true),
-    ORDERS("Orders & Billing", "Orders", Icons.Default.ShoppingBag, StarXNavGroup.OPERATIONS, StarXModuleIconPalette.GRAPHITE, supportsDualPane = true),
-    TASKS("Tasks", "Tasks", Icons.Default.TaskAlt, StarXNavGroup.OPERATIONS, StarXModuleIconPalette.TITANIUM),
+    DASHBOARD("Home", "Home", Icons.Default.Dashboard, StarXNavGroup.OPERATIONS, StarXModuleIconPalette.EMERALD, StarXSculptedIconId.HOME, primaryDock = true, desktopPinned = true),
+    INBOX("Inbox", "Inbox", Icons.AutoMirrored.Filled.Chat, StarXNavGroup.OPERATIONS, StarXModuleIconPalette.OCEAN, StarXSculptedIconId.INBOX, primaryDock = true, desktopPinned = true, supportsDualPane = true),
+    CRM("CRM", "CRM", Icons.Default.Group, StarXNavGroup.OPERATIONS, StarXModuleIconPalette.SLATE_TEAL, StarXSculptedIconId.CRM, primaryDock = true, desktopPinned = true, supportsDualPane = true),
+    CALENDAR("Calendar", "Calendar", Icons.Default.CalendarToday, StarXNavGroup.OPERATIONS, StarXModuleIconPalette.COBALT, StarXSculptedIconId.CALENDAR, desktopPinned = true),
+    ORDERS("Orders & Billing", "Orders", Icons.Default.ShoppingBag, StarXNavGroup.OPERATIONS, StarXModuleIconPalette.GRAPHITE, StarXSculptedIconId.ORDERS, supportsDualPane = true),
+    TASKS("Tasks", "Tasks", Icons.Default.TaskAlt, StarXNavGroup.OPERATIONS, StarXModuleIconPalette.TITANIUM, StarXSculptedIconId.TASKS),
 
-    WORKFORCE("AI Workforce", "Workforce", Icons.Default.SmartToy, StarXNavGroup.INTELLIGENCE, StarXModuleIconPalette.TITANIUM, desktopPinned = true, supportsDualPane = true),
-    AUTOPILOT("Autopilot", "Autopilot", Icons.Default.AutoAwesome, StarXNavGroup.INTELLIGENCE, StarXModuleIconPalette.EMERALD),
-    SXIE("Intelligence Engine", "SXIE", Icons.Default.Psychology, StarXNavGroup.INTELLIGENCE, StarXModuleIconPalette.OCEAN),
-    KNOWLEDGE("Knowledge Base", "Knowledge", Icons.AutoMirrored.Filled.MenuBook, StarXNavGroup.INTELLIGENCE, StarXModuleIconPalette.SLATE_TEAL, supportsDualPane = true),
-    PLAYGROUND("AI Playground", "Sandbox", Icons.Default.Science, StarXNavGroup.INTELLIGENCE, StarXModuleIconPalette.TITANIUM),
+    WORKFORCE("AI Workforce", "Workforce", Icons.Default.SmartToy, StarXNavGroup.INTELLIGENCE, StarXModuleIconPalette.TITANIUM, StarXSculptedIconId.WORKFORCE, desktopPinned = true, supportsDualPane = true),
+    AUTOPILOT("Autopilot", "Autopilot", Icons.Default.AutoAwesome, StarXNavGroup.INTELLIGENCE, StarXModuleIconPalette.EMERALD, StarXSculptedIconId.AUTOPILOT),
+    SXIE("Intelligence Engine", "SXIE", Icons.Default.Psychology, StarXNavGroup.INTELLIGENCE, StarXModuleIconPalette.OCEAN, StarXSculptedIconId.SXIE),
+    KNOWLEDGE("Knowledge", "Knowledge", Icons.AutoMirrored.Filled.MenuBook, StarXNavGroup.INTELLIGENCE, StarXModuleIconPalette.SLATE_TEAL, StarXSculptedIconId.KNOWLEDGE, supportsDualPane = true),
+    PLAYGROUND("StarX Intelligence", "Ask StarX", Icons.Default.Science, StarXNavGroup.INTELLIGENCE, StarXModuleIconPalette.TITANIUM, StarXSculptedIconId.INTELLIGENCE),
 
-    AUTOMATION("Automation", "Flows", Icons.Default.Bolt, StarXNavGroup.GROWTH, StarXModuleIconPalette.AMBER),
-    CONNECT("StarX Connect", "Connect", Icons.Default.Hub, StarXNavGroup.GROWTH, StarXModuleIconPalette.COBALT),
-    ANALYTICS("Analytics", "Analytics", Icons.Default.BarChart, StarXNavGroup.GROWTH, StarXModuleIconPalette.OCEAN, desktopPinned = true),
+    AUTOMATION("Automation", "Automation", Icons.Default.Bolt, StarXNavGroup.GROWTH, StarXModuleIconPalette.AMBER, StarXSculptedIconId.AUTOMATION),
+    CONNECT("Connect", "Connect", Icons.Default.Hub, StarXNavGroup.GROWTH, StarXModuleIconPalette.COBALT, StarXSculptedIconId.CONNECT),
+    ANALYTICS("Analytics", "Analytics", Icons.Default.BarChart, StarXNavGroup.GROWTH, StarXModuleIconPalette.OCEAN, StarXSculptedIconId.ANALYTICS, desktopPinned = true),
 
-    NOTIFICATIONS("Notifications", "Alerts", Icons.Default.Notifications, StarXNavGroup.SYSTEM, StarXModuleIconPalette.AMBER),
-    SETTINGS("Settings & Devices", "Settings", Icons.Default.Settings, StarXNavGroup.SYSTEM, StarXModuleIconPalette.GRAPHITE, desktopPinned = true),
-    DESIGN_LAB("Design Lab", "Lab", Icons.Default.Tune, StarXNavGroup.SYSTEM, StarXModuleIconPalette.TITANIUM, debugOnly = true);
+    NOTIFICATIONS("Notifications", "Alerts", Icons.Default.Notifications, StarXNavGroup.SYSTEM, StarXModuleIconPalette.AMBER, StarXSculptedIconId.ALERTS),
+    SETTINGS("Settings", "Settings", Icons.Default.Settings, StarXNavGroup.SYSTEM, StarXModuleIconPalette.GRAPHITE, StarXSculptedIconId.SETTINGS, desktopPinned = true),
+    DESIGN_LAB("Design Lab (Dev)", "Design Lab", Icons.Default.Tune, StarXNavGroup.SYSTEM, StarXModuleIconPalette.TITANIUM, StarXSculptedIconId.DESIGN_LAB, debugOnly = true);
 
     companion object {
         fun visibleDestinations(allowDesignLab: Boolean): List<StarXDestination> =

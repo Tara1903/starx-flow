@@ -47,7 +47,7 @@ expect fun StarXGlassSurface(
     variant: StarXLiquidVariant = StarXLiquidVariant.FROSTED,
     shape: Shape = RoundedCornerShape(StarXRadii.xl),
     cornerRadiusDp: Dp = StarXRadii.xl,
-    borderWidth: Dp = 1.dp,
+    borderWidth: Dp = 0.5.dp,
     lightAngle: Offset = Offset(0.25f, 0.15f),
     refractionStrength: Float = 1.0f,
     morphProgress: Float = 0f,

@@ -13,30 +13,30 @@ public struct StarXIOSRootView: View {
             if sizeClass == .regular {
                 NavigationSplitView {
                     List {
-                        Label("Business OS", systemImage: "square.grid.2x2")
-                        Label("Unified Inbox", systemImage: "bubble.left.and.bubble.right")
+                        Label("Home", systemImage: "square.grid.2x2")
+                        Label("Inbox", systemImage: "bubble.left.and.bubble.right")
                         Label("CRM", systemImage: "person.2")
-                        Label("AI Workforce", systemImage: "cpu")
-                        Label("Autopilot", systemImage: "sparkles")
-                        Label("Settings & Devices", systemImage: "gearshape")
+                        Label("Workforce", systemImage: "cpu")
+                        Label("Autopilot", systemImage: "location.north.circle")
+                        Label("Settings", systemImage: "gearshape")
                     }
                     .navigationTitle("StarX Flow")
                 } detail: {
-                    Text("Attach ComposeApp.framework (`MainViewController()`) inside Xcode workspace.")
+                    Text("Attach ComposeApp.framework (`MainViewController()`) inside Xcode workspace. Source-ready only; native Xcode runtime deferred.")
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.secondary)
                         .padding()
                 }
             } else {
                 TabView {
-                    Text("Business OS (ComposeApp.framework)").tabItem { Label("Home", systemImage: "square.grid.2x2") }
-                    Text("Unified Inbox").tabItem { Label("Inbox", systemImage: "bubble.left") }
+                    Text("Home (ComposeApp.framework)").tabItem { Label("Home", systemImage: "square.grid.2x2") }
+                    Text("Inbox").tabItem { Label("Inbox", systemImage: "bubble.left") }
                     Text("CRM").tabItem { Label("CRM", systemImage: "person.2") }
-                    Text("Workforce").tabItem { Label("AI", systemImage: "cpu") }
-                    Text("Settings & Devices").tabItem { Label("More", systemImage: "ellipsis.circle") }
+                    Text("Ask StarX").tabItem { Label("Ask StarX", systemImage: "circle.dotted") }
+                    Text("Apps").tabItem { Label("Apps", systemImage: "square.grid.3x3") }
                 }
             }
         }
-        .tint(Color(red: 0.06, green: 0.72, blue: 0.50))
+        .tint(Color(red: 0.024, green: 0.463, blue: 0.349)) // D-L05 light #067659; dark uses #4ADEA5 in shared Compose tokens
     }
 }

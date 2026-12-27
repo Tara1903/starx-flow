@@ -46,19 +46,19 @@ object StarXBrandPalette {
     val SpatialAmber = Color(0xFFF59E0B)
     val SpatialCoral = Color(0xFFEF4444)
 
-    // Neutral Graphite / Obsidian Dark Base (zero emerald cast)
-    val DarkCanvas = Color(0xFF0D1016)
-    val DarkSurface = Color(0xFF171C24)
-    val DarkSurfaceRaised = Color(0xFF202630)
-    val DarkSurfaceHover = Color(0xFF282F3A)
-    val DarkSeparator = Color(0xFF353E4B)
+    // Neutral Obsidian / Graphite Dark Base (zero emerald cast)
+    val DarkCanvas = Color(0xFF0A0D12)
+    val DarkSurface = Color(0xFF131821)
+    val DarkSurfaceRaised = Color(0xFF1B212C)
+    val DarkSurfaceHover = Color(0xFF232A37)
+    val DarkSeparator = Color(0xFF2E3746)
 
-    // Cool Porcelain Frost Light Base
-    val LightCanvas = Color(0xFFEEF3F8)
-    val LightSurface = Color(0xFFF8FAFC)
+    // Cool Glacial Porcelain Frost Light Base (spatial atmospheric depth, NOT flat white!)
+    val LightCanvas = Color(0xFFE4ECF4)
+    val LightSurface = Color(0xFFF6F9FC)
     val LightSurfaceRaised = Color(0xFFFFFFFF)
-    val LightSurfaceHover = Color(0xFFE4EBF2)
-    val LightSeparator = Color(0xFFCAD4DF)
+    val LightSurfaceHover = Color(0xFFDCE6F0)
+    val LightSeparator = Color(0xFFC2CEDC)
 
     // True OLED
     val OledCanvas = Color(0xFF000000)
@@ -101,13 +101,30 @@ enum class StarXOrbIdentity(val label: String) {
     ORB("Orb"),
     NEURAL("Neural"),
     FIELD("Energy Field"),
-    SYMBOL("Symbol")
+    SYMBOL("Symbol"),
+    AGENT("Agent Emblem")
+}
+
+/**
+ * 10 strictly observable StarX Intelligence states (never invented private chain-of-thought!).
+ */
+enum class StarXIntelligenceState(val label: String) {
+    IDLE("Idle"),
+    LISTENING("Listening"),
+    PROCESSING("Processing"),
+    EXECUTING("Executing"),
+    COLLABORATING("Collaborating"),
+    AWAITING_APPROVAL("Awaiting approval"),
+    COMPLETED("Completed"),
+    INTERRUPTED("Interrupted"),
+    ERROR("Error"),
+    SPEAKING("Speaking")
 }
 
 enum class StarXWallpaperStyle(val label: String) {
     CALM_NEUTRAL("Calm Neutral"),
     AMBIENT_POOLS("Ambient Pools"),
-    AURORA_MIST("Subtle Mist"),
+    AURORA_MIST("Glacial Horizon"),
     ARCHITECTURAL_GRID("Fine Grid")
 }
 

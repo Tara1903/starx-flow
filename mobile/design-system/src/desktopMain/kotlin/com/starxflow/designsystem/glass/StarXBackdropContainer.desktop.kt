@@ -19,12 +19,14 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.IntSize
 import com.starxflow.designsystem.theme.LocalStarXLiquidColors
+import com.starxflow.designsystem.theme.LocalStarXLiquidEnvironment
+import com.starxflow.designsystem.tokens.StarXWallpaperStyle
 import org.jetbrains.skia.Rect as SkRect
 import org.jetbrains.skia.SamplingMode
 
 /**
  * Tracks last backdrop build latency (ms) so the benchmark profiler can report
- * backdrop build/blur cost independently from steady-state frame draw cost.
+ * backdrop build cost independently from steady-state frame draw cost.
  */
 object DesktopBackdropTelemetry {
     @Volatile var lastBuildMs: Double = 0.0
@@ -38,13 +40,22 @@ actual fun StarXBackdropContainer(
     content: @Composable BoxScope.() -> Unit
 ) {
     val colors = LocalStarXLiquidColors.current
+    val env = LocalStarXLiquidEnvironment.current
     var size by remember { mutableStateOf(IntSize.Zero) }
     val originState = remember { mutableStateOf(Offset.Zero) }
 
-    val backdropImages = remember(size.width, size.height, colors.isDark, colors.isOled, busyPattern) {
+    val backdropImages = remember(size.width, size.height, colors.isDark, colors.isOled, busyPattern, env.wallpaperStyle, env.wallpaperScrim) {
         if (size.width > 0 && size.height > 0) {
             val t0 = System.nanoTime()
-            val built = buildDesktopSpatialBackdrop(size.width, size.height, colors.isDark, busyPattern, colors.isOled)
+            val built = buildDesktopSpatialBackdrop(
+                widthPx = size.width,
+                heightPx = size.height,
+                isDark = colors.isDark,
+                busyPattern = busyPattern,
+                isOled = colors.isOled,
+                wallpaperStyle = env.wallpaperStyle,
+                scrim = env.wallpaperScrim
+            )
             DesktopBackdropTelemetry.lastBuildMs = (System.nanoTime() - t0) / 1_000_000.0
             DesktopBackdropTelemetry.buildCount++
             built
@@ -55,8 +66,8 @@ actual fun StarXBackdropContainer(
         onDispose {
             owned?.sharpShader?.close()
             owned?.softShader?.close()
+            if (owned != null && owned.soft !== owned.sharp) owned.soft.close()
             owned?.sharp?.close()
-            owned?.soft?.close()
         }
     }
 
@@ -72,7 +83,6 @@ actual fun StarXBackdropContainer(
                 if (originState.value != p) originState.value = p
             }
             .drawBehind {
-                // Direct Skia drawImageRect — avoids duplicating full raster buffer via toComposeImageBitmap()!
                 val img = backdropImages?.sharp ?: return@drawBehind
                 drawIntoCanvas { canvas ->
                     canvas.nativeCanvas.drawImageRect(

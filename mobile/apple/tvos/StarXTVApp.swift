@@ -19,6 +19,7 @@ struct StarXTVDashboardView: View {
     @State private var metrics: StarXDisplayMetrics?
     @State private var status = "Awaiting pairing"
     @State private var pairingTask: Task<Void, Never>?
+    @State private var burnInOffset: CGSize = .zero
 
     var body: some View {
         VStack(alignment: .leading, spacing: 32) {
@@ -26,7 +27,7 @@ struct StarXTVDashboardView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("StarX Mission Control")
                         .font(.system(size: 44, weight: .semibold))
-                    Text("Read-only aggregate display · Zero customer PII · tvOS 16+")
+                    Text("Read-only aggregate display · Zero customer PII · tvOS 16+ · Source-ready")
                         .font(.title3)
                         .foregroundStyle(.secondary)
                 }
@@ -49,11 +50,15 @@ struct StarXTVDashboardView: View {
                 pairingTask = Task { await startPairing() }
             }
         }
+        .offset(burnInOffset)
         .padding(56)
         .background(Color.black)
         .task {
+            var step = 0
             while !Task.isCancelled {
                 await pollMetrics()
+                step = (step + 1) % 4
+                burnInOffset = step == 1 ? CGSize(width: 3, height: 2) : step == 2 ? CGSize(width: -3, height: -2) : .zero
                 try? await Task.sleep(nanoseconds: 30_000_000_000)
             }
         }

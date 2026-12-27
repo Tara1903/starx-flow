@@ -96,6 +96,19 @@ fun StarXDesignLabScreen(
         label = "liquidMorph"
     )
 
+    val isLiveRefracting = backend.supportsLiveRefraction && env.qualityTier.supportsRefraction && !env.reducedTransparency && !env.highContrast
+    val isBlurOnly = !isLiveRefracting && backend.supportsBackdropBlur && env.qualityTier.supportsBlur && !env.reducedTransparency && !env.highContrast
+    val opticalModeLabel = when {
+        isLiveRefracting -> "Live Refraction"
+        isBlurOnly -> "Blur-Only Control"
+        else -> "Canvas Fallback"
+    }
+    val opticalModeTone = when {
+        isLiveRefracting -> StarXStatusTone.SUCCESS
+        isBlurOnly -> StarXStatusTone.INFO
+        else -> StarXStatusTone.WARNING
+    }
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isNarrow = maxWidth < 720.dp
         Column(
@@ -103,22 +116,16 @@ fun StarXDesignLabScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             StarXSectionHeader(
-                title = "StarX Liquid Design Lab",
+                title = "Design Lab (Dev)",
                 subtitle = "Non-production optical verification • ${backend.backendName} • ${backend.minApiNote}",
                 trailing = {
                     if (!isNarrow) {
-                        StarXStatusBadge(
-                            label = if (backend.supportsLiveRefraction) "Live Refraction" else "Fallback Active",
-                            tone = if (backend.supportsLiveRefraction) StarXStatusTone.SUCCESS else StarXStatusTone.WARNING
-                        )
+                        StarXStatusBadge(label = opticalModeLabel, tone = opticalModeTone)
                     }
                 }
             )
             if (isNarrow) {
-                StarXStatusBadge(
-                    label = if (backend.supportsLiveRefraction) "Live Refraction" else "Fallback Active",
-                    tone = if (backend.supportsLiveRefraction) StarXStatusTone.SUCCESS else StarXStatusTone.WARNING
-                )
+                StarXStatusBadge(label = opticalModeLabel, tone = opticalModeTone)
             }
 
             // Adaptive quality & GPU HUD readout

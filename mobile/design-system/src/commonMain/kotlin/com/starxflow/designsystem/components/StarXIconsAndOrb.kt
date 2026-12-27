@@ -169,96 +169,14 @@ fun StarXOrb(
     phase: Float = 0f,
     active: Boolean = false
 ) {
-    val colors = LocalStarXLiquidColors.current
-    val accent = colors.accent
-    val info = colors.statusInfo
-    val dark = colors.isDark
-
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(CircleShape)
-            .semantics { contentDescription = "Ask StarX Intelligence" },
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = this.size.width
-            val h = this.size.height
-            val cx = w * 0.5f
-            val cy = h * 0.5f
-            val r = minOf(w, h) * 0.48f
-            val angle = phase * 2f * PI.toFloat()
-
-            when (identity) {
-                StarXOrbIdentity.ORB -> {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                if (active) Color(0xFFFFFFFF).copy(alpha = 0.92f) else accent.copy(alpha = 0.85f),
-                                accent.copy(alpha = if (dark) 0.52f else 0.72f),
-                                info.copy(alpha = if (dark) 0.40f else 0.50f),
-                                if (dark) Color(0xFF0B1419) else Color(0xFF0F2D3A)
-                            ),
-                            center = Offset(cx + cos(angle) * r * 0.24f, cy + sin(angle) * r * 0.20f),
-                            radius = r * 1.15f
-                        ),
-                        radius = r,
-                        center = Offset(cx, cy)
-                    )
-                    // Specular quartz rim
-                    drawCircle(
-                        color = Color.White.copy(alpha = if (dark) 0.42f else 0.60f),
-                        radius = r - 0.75f,
-                        center = Offset(cx, cy),
-                        style = Stroke(width = 1.25f)
-                    )
-                    // Inner crescent specular dot
-                    drawCircle(
-                        color = Color.White.copy(alpha = 0.55f),
-                        radius = r * 0.22f,
-                        center = Offset(cx - r * 0.28f, cy - r * 0.28f)
-                    )
-                }
-                StarXOrbIdentity.NEURAL -> {
-                    drawCircle(if (dark) Color(0xFF141C24) else Color(0xFF0F2530), r, Offset(cx, cy))
-                    val pts = (0 until 5).map { i ->
-                        val a = angle * 0.35f + i * (2f * PI.toFloat() / 5f)
-                        Offset(cx + cos(a) * r * 0.56f, cy + sin(a) * r * 0.56f)
-                    }
-                    pts.forEachIndexed { i, p ->
-                        val next = pts[(i + 2) % pts.size]
-                        drawLine(accent.copy(alpha = 0.55f), p, next, strokeWidth = 1.3f)
-                        drawLine(info.copy(alpha = 0.42f), p, Offset(cx, cy), strokeWidth = 1.1f)
-                    }
-                    pts.forEach { drawCircle(Color.White.copy(alpha = 0.85f), r * 0.09f, it) }
-                    drawCircle(accent, r * 0.14f, Offset(cx, cy))
-                    drawCircle(Color.White.copy(alpha = 0.30f), r - 0.7f, Offset(cx, cy), style = Stroke(1.2f))
-                }
-                StarXOrbIdentity.FIELD -> {
-                    drawCircle(if (dark) Color(0xFF0F1820) else Color(0xFF102A36), r, Offset(cx, cy))
-                    for (ring in 1..3) {
-                        val rr = r * (0.34f + ring * 0.20f)
-                        drawCircle(
-                            color = (if (ring % 2 == 0) info else accent).copy(alpha = 0.65f - ring * 0.14f),
-                            radius = rr,
-                            center = Offset(cx + cos(angle + ring) * 1.6f, cy + sin(angle + ring) * 1.6f),
-                            style = Stroke(width = 1.4f)
-                        )
-                    }
-                    drawCircle(Color.White.copy(alpha = 0.90f), r * 0.14f, Offset(cx, cy))
-                }
-                StarXOrbIdentity.SYMBOL -> {
-                    drawCircle(
-                        brush = Brush.linearGradient(listOf(if (dark) Color(0xFF1C3A32) else Color(0xFF0E6850), if (dark) Color(0xFF0E212B) else Color(0xFF0E4559))),
-                        radius = r,
-                        center = Offset(cx, cy)
-                    )
-                    drawFourPointStar(cx, cy, r * 0.56f, Color.White)
-                    drawCircle(Color.White.copy(alpha = 0.36f), r - 0.7f, Offset(cx, cy), style = Stroke(1.2f))
-                }
-            }
-        }
-    }
+    StarXIntelligenceCore(
+        modifier = modifier,
+        size = size,
+        form = identity,
+        state = if (active) com.starxflow.designsystem.tokens.StarXIntelligenceState.PROCESSING else com.starxflow.designsystem.tokens.StarXIntelligenceState.IDLE,
+        phase = phase,
+        label = "Ask StarX Intelligence"
+    )
 }
 
 private fun DrawScope.drawFourPointStar(cx: Float, cy: Float, outer: Float, color: Color) {

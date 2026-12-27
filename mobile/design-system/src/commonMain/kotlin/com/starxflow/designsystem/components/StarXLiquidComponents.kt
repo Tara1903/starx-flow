@@ -428,25 +428,29 @@ fun StarXEmptyBanner(
     onAction: (() -> Unit)? = null
 ) {
     val colors = LocalStarXLiquidColors.current
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(StarXRadii.lg))
-            .background(colors.elevatedSurface)
-            .border(1.dp, colors.hairline, RoundedCornerShape(StarXRadii.lg))
+            .background(colors.softSurfaceFill)
+            .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg))
             .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        Text(message, color = colors.textSecondary, fontSize = 13.sp)
-        if (actionLabel != null && onAction != null) {
-            Spacer(Modifier.height(4.dp))
-            Button(
-                onClick = onAction,
-                colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
-                modifier = Modifier.heightIn(min = StarXSpacing.minDesktopTarget)
-            ) {
-                Text(actionLabel, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        StarXStateIllustration(StarXIllustrationKind.EMPTY, Modifier.size(72.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(message, color = colors.textSecondary, fontSize = 13.sp, lineHeight = 19.sp)
+            if (actionLabel != null && onAction != null) {
+                Spacer(Modifier.height(4.dp))
+                Button(
+                    onClick = onAction,
+                    colors = starXPrimaryButtonColors(),
+                    modifier = Modifier.heightIn(min = StarXSpacing.minDesktopTarget)
+                ) {
+                    Text(actionLabel, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }
@@ -462,15 +466,15 @@ fun StarXErrorBanner(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(StarXRadii.md))
-            .background(colors.statusError.copy(alpha = if (colors.isDark) 0.14f else 0.09f))
-            .border(1.dp, colors.statusError.copy(alpha = 0.35f), RoundedCornerShape(StarXRadii.md))
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .clip(RoundedCornerShape(StarXRadii.lg))
+            .background(colors.statusError.copy(alpha = if (colors.isDark) 0.12f else 0.08f))
+            .border(0.5.dp, colors.statusError.copy(alpha = 0.36f), RoundedCornerShape(StarXRadii.lg))
+            .padding(horizontal = 18.dp, vertical = 14.dp)
             .semantics { liveRegion = LiveRegionMode.Assertive },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = colors.statusError, modifier = Modifier.size(18.dp))
+        StarXStateIllustration(StarXIllustrationKind.ERROR, Modifier.size(44.dp))
         Text(message, color = colors.textPrimary, fontSize = 13.sp, modifier = Modifier.weight(1f))
         if (onRetry != null) {
             OutlinedButton(onClick = onRetry, modifier = Modifier.heightIn(min = StarXSpacing.minDesktopTarget)) {
@@ -529,28 +533,29 @@ fun StarXGatedBanner(
     onUpgrade: (() -> Unit)? = null
 ) {
     val colors = LocalStarXLiquidColors.current
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(StarXRadii.lg))
-            .background(StarXBrandPalette.Emerald800.copy(alpha = if (colors.isDark) 0.24f else 0.08f))
-            .border(1.dp, colors.accent.copy(alpha = 0.35f), RoundedCornerShape(StarXRadii.lg))
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .background(colors.softSurfaceFill)
+            .border(0.5.dp, colors.accent.copy(alpha = 0.35f), RoundedCornerShape(StarXRadii.lg))
+            .padding(22.dp),
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Default.Lock, contentDescription = null, tint = colors.accentOnSurface, modifier = Modifier.size(18.dp))
-            Text(title, color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        }
-        Text(reason, color = colors.textSecondary, fontSize = 13.sp)
-        if (onUpgrade != null) {
-            Spacer(Modifier.height(2.dp))
-            Button(
-                onClick = onUpgrade,
-                colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
-                modifier = Modifier.heightIn(min = StarXSpacing.minDesktopTarget)
-            ) {
-                Text(ctaLabel, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        StarXStateIllustration(StarXIllustrationKind.GATED, Modifier.size(64.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, color = colors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(reason, color = colors.textSecondary, fontSize = 13.sp)
+            if (onUpgrade != null) {
+                Spacer(Modifier.height(4.dp))
+                Button(
+                    onClick = onUpgrade,
+                    colors = starXPrimaryButtonColors(),
+                    modifier = Modifier.heightIn(min = StarXSpacing.minDesktopTarget)
+                ) {
+                    Text(ctaLabel, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }
