@@ -67,7 +67,7 @@ data class StarXLiquidEnvironment(
     val accentPreset: StarXAccentPreset = StarXAccentPreset.EMERALD,
     val density: StarXDensity = StarXDensity.COMFORTABLE,
     val dockEdge: StarXDockEdge = StarXDockEdge.BOTTOM,
-    val orbIdentity: StarXOrbIdentity = StarXOrbIdentity.ORB,
+    val orbIdentity: StarXOrbIdentity = StarXOrbIdentity.PRISM,
     val wallpaperStyle: StarXWallpaperStyle = StarXWallpaperStyle.AMBIENT_POOLS,
     val wallpaperScrim: Float = 0.20f,
     val opticalParams: StarXOpticalParams = StarXOpticalParams(),

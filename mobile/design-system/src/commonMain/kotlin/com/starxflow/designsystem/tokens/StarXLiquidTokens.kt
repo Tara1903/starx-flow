@@ -5,18 +5,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * StarX Liquid vNext — Semantic Design Token Baseline (2026-12-26).
+ * StarX Liquid V3 — Approved Semantic Design Token Baseline (2026-12-27).
  *
- * Implements owner-approved Stage E decisions:
- * - D-L05: High-energy adaptive CTA tokens (`#4ADEA5` / `#04110B` dark & OLED; `#067659` / `#FFFFFF` light).
- * - D-L07: Calm neutral graphite/obsidian/frost surfaces (no green wash, no unmotivated default violet);
- *   Violet (`#A78BFA`) and Sky (`#38BDF8`) remain available as opt-in personalization accents.
- * - D-L08: Relaxed editorial display tracking (`-0.025em..-0.032em` display; `-0.02em` `tnum` KPI; `0em` body).
- *
- * Zero hardcoded hex literals should live in feature screens (`app-ui`, `wearApp`, `tvApp`).
+ * Implements owner-approved V3 decisions (`D-V3-01`..`D-V3-12`):
+ * - Neutral Obsidian Dark (`#08090C`/`#0F1116`/`#151820`/`#1C202A`, muted `#8490A2`).
+ * - Cool neutral Porcelain Light (`#F1F2F5`/`#FFFFFF`/`#F7F8FA`/`#ECEFF4`, muted `#5B6575`) — zero cyan/green wash!
+ * - High-contrast destructive action token pair (`statusErrorButton` / `onError`: `#DC2626`/`#B91C1C` on `#FFFFFF`).
+ * - `AMBER` personal accent preset added (preserving `VIOLET` for compatibility/tests).
+ * - `PRISM` flagship AI core identity added as default.
+ * - Owner optical defaults preserved: `Frosted`, `100%` transparency, `57%` thickness, `70%` refraction, `35%` reflection.
  */
 object StarXBrandPalette {
-    // Primary Brand & Adaptive Personalization Seeds
     val Emerald = Color(0xFF10B981)
     val EmeraldBright = Color(0xFF4ADEA5)
     val EmeraldDeep = Color(0xFF067659)
@@ -31,41 +30,43 @@ object StarXBrandPalette {
     val Emerald800 = Color(0xFF06634A)
 
     val Frost = Color(0xFFF7F8FA)
-    val Obsidian = Color(0xFF09090B)
+    val Obsidian = Color(0xFF08090C)
     val Sky = Color(0xFF38BDF8)
     val SkyDeep = Color(0xFF0369A1)
-    val Violet = Color(0xFFA78BFA)      // Retained for opt-in custom themes / contextual accents (D-L07)
+    val Violet = Color(0xFFA78BFA)
     val VioletDeep = Color(0xFF6D28D9)
+    val Amber = Color(0xFFF59E0B)
+    val AmberDeep = Color(0xFFB45309)
     val SlateAccent = Color(0xFF94A3B8)
     val SlateDeep = Color(0xFF334155)
-    val Ocean = Color(0xFF2DD4BF)
-    val OceanDeep = Color(0xFF0F766E)
+    val Ocean = Color(0xFF22D3EE)
+    val OceanDeep = Color(0xFF0E7490)
 
     val SpatialCyan = Color(0xFF0EA5E9)
     val SpatialTeal = Color(0xFF14B8A6)
     val SpatialAmber = Color(0xFFF59E0B)
     val SpatialCoral = Color(0xFFEF4444)
 
-    // Neutral Obsidian / Graphite Dark Base (zero emerald cast)
-    val DarkCanvas = Color(0xFF0A0D12)
-    val DarkSurface = Color(0xFF131821)
-    val DarkSurfaceRaised = Color(0xFF1B212C)
-    val DarkSurfaceHover = Color(0xFF232A37)
-    val DarkSeparator = Color(0xFF2E3746)
+    // V3 Neutral Obsidian Dark Base (zero emerald wash)
+    val DarkCanvas = Color(0xFF08090C)
+    val DarkSurface = Color(0xFF0F1116)
+    val DarkSurfaceRaised = Color(0xFF151820)
+    val DarkSurfaceHover = Color(0xFF1C202A)
+    val DarkSeparator = Color(0xFF272C37)
 
-    // Cool Glacial Porcelain Frost Light Base (spatial atmospheric depth, NOT flat white!)
-    val LightCanvas = Color(0xFFE4ECF4)
-    val LightSurface = Color(0xFFF6F9FC)
-    val LightSurfaceRaised = Color(0xFFFFFFFF)
-    val LightSurfaceHover = Color(0xFFDCE6F0)
-    val LightSeparator = Color(0xFFC2CEDC)
+    // V3 Cool Neutral Porcelain Light Base (zero cyan-green wash!)
+    val LightCanvas = Color(0xFFF1F2F5)
+    val LightSurface = Color(0xFFFFFFFF)
+    val LightSurfaceRaised = Color(0xFFF7F8FA)
+    val LightSurfaceHover = Color(0xFFECEFF4)
+    val LightSeparator = Color(0xFFD2D7E0)
 
     // True OLED
     val OledCanvas = Color(0xFF000000)
-    val OledSurface = Color(0xFF0D1016)
-    val OledSurfaceRaised = Color(0xFF141922)
+    val OledSurface = Color(0xFF090A0D)
+    val OledSurfaceRaised = Color(0xFF0F1116)
 
-    // Backward-compatible aliases kept for legacy references
+    // Backward-compatible aliases
     val ObsidianCanvas = DarkCanvas
     val ObsidianSurface = DarkSurface
     val ObsidianElevated = DarkSurfaceRaised
@@ -78,10 +79,11 @@ object StarXBrandPalette {
 
 enum class StarXAccentPreset(val label: String, val darkAccent: Color, val darkOnAccent: Color, val lightAccent: Color, val lightOnAccent: Color) {
     EMERALD("Emerald", Color(0xFF4ADEA5), Color(0xFF04110B), Color(0xFF067659), Color(0xFFFFFFFF)),
-    OCEAN("Ocean", Color(0xFF5EEAD4), Color(0xFF041614), Color(0xFF0F766E), Color(0xFFFFFFFF)),
-    SKY("Sky", Color(0xFF7DD3FC), Color(0xFF04141F), Color(0xFF0369A1), Color(0xFFFFFFFF)),
-    VIOLET("Violet", Color(0xFFC4B5FD), Color(0xFF140B29), Color(0xFF6D28D9), Color(0xFFFFFFFF)),
-    TITANIUM("Titanium", Color(0xFFCBD5E1), Color(0xFF0A0F17), Color(0xFF334155), Color(0xFFFFFFFF))
+    OCEAN("Ocean", Color(0xFF22D3EE), Color(0xFF04161A), Color(0xFF0E7490), Color(0xFFFFFFFF)),
+    SKY("Sky", Color(0xFF38BDF8), Color(0xFF04141F), Color(0xFF0369A1), Color(0xFFFFFFFF)),
+    AMBER("Amber", Color(0xFFF59E0B), Color(0xFF180E00), Color(0xFFB45309), Color(0xFFFFFFFF)),
+    TITANIUM("Titanium", Color(0xFFCBD5E1), Color(0xFF0A0F17), Color(0xFF334155), Color(0xFFFFFFFF)),
+    VIOLET("Violet", Color(0xFFC4B5FD), Color(0xFF140B29), Color(0xFF6D28D9), Color(0xFFFFFFFF))
 }
 
 enum class StarXDensity(val label: String, val scale: Float) {
@@ -98,6 +100,7 @@ enum class StarXDockEdge(val label: String) {
 }
 
 enum class StarXOrbIdentity(val label: String) {
+    PRISM("Prism"),
     ORB("Orb"),
     NEURAL("Neural"),
     FIELD("Energy Field"),
@@ -123,13 +126,13 @@ enum class StarXIntelligenceState(val label: String) {
 
 enum class StarXWallpaperStyle(val label: String) {
     CALM_NEUTRAL("Calm Neutral"),
-    AMBIENT_POOLS("Ambient Pools"),
-    AURORA_MIST("Glacial Horizon"),
+    AMBIENT_POOLS("Ambient Studio"),
+    AURORA_MIST("Horizon Mist"),
     ARCHITECTURAL_GRID("Fine Grid")
 }
 
 /**
- * Six vNext materials (preserves legacy `TINTED` and `SPATIAL` entries cleanly for Design Lab compatibility).
+ * V3 materials + legacy aliases mapped gracefully in shader & fallback.
  */
 enum class StarXLiquidVariant {
     SOLID,
@@ -138,7 +141,6 @@ enum class StarXLiquidVariant {
     CLEAR,
     SCULPTED,
     ACCESSIBLE,
-    // Legacy aliases mapped gracefully in shader & fallback
     TINTED,
     SPATIAL
 }
@@ -152,12 +154,12 @@ enum class StarXQualityTier(val label: String, val supportsRefraction: Boolean, 
 }
 
 enum class StarXWidthClass(val minDp: Int) {
-    ULTRA_COMPACT(0),   // < 360 dp (Watch / ultra-narrow)
-    COMPACT(360),       // 360–599 dp (phones)
-    MEDIUM(600),        // 600–839 dp (foldables / small tablets)
-    DUAL_PANE(840),     // 840–1199 dp (tablets / unfolded foldables)
-    EXPANDED(1200),     // 1200–1599 dp (laptops / Chromebooks)
-    DESKTOP_PRO(1600);  // >= 1600 dp (large monitors)
+    ULTRA_COMPACT(0),
+    COMPACT(360),
+    MEDIUM(600),
+    DUAL_PANE(840),
+    EXPANDED(1200),
+    DESKTOP_PRO(1600);
 
     companion object {
         fun fromWidthDp(widthDp: Int): StarXWidthClass = when {
@@ -172,14 +174,15 @@ enum class StarXWidthClass(val minDp: Int) {
 }
 
 /**
- * Normalized owner optical preferences (`100 / 57 / 70 / 35`).
- * Perceptual tuning targets — NOT literal Snell's-law physics coefficients.
+ * Normalized owner V3 optical preferences (`100 / 57 / 70 / 35` + droplet merge/deform).
  */
 data class StarXOpticalParams(
     val transmission: Float = 1.00f,
     val thickness: Float = 0.57f,
     val refraction: Float = 0.70f,
     val reflection: Float = 0.35f,
+    val mergeProgress: Float = 0.22f,
+    val deformStrength: Float = 0.75f,
     val intensity: Float = 1.00f,
     val parallaxEnabled: Boolean = true,
     val maxConcurrentFocalLayers: Int = 2
@@ -210,12 +213,12 @@ object StarXSpacing {
     val watchGutter = 8.dp
     val minTouchTarget = 48.dp
     val minDesktopTarget = 34.dp
-    val dockHeight = 60.dp
-    val desktopDockMargin = 16.dp
-    val desktopDockClearance = 96.dp
+    val dockHeight = 56.dp
+    val desktopDockMargin = 14.dp
+    val desktopDockClearance = 86.dp
     val compactDockClearance = 92.dp
     val windowRevealArea = 10.dp
-    val desktopToolbarHeight = 48.dp
+    val desktopToolbarHeight = 46.dp
     val commandMaxWidth = 640.dp
     val authMaxWidth = 460.dp
 }
@@ -224,17 +227,16 @@ object StarXRadii {
     val sm = 10.dp
     val md = 14.dp
     val lg = 18.dp
-    val xl = 24.dp
+    val xl = 22.dp
     val glass = 26.dp
-    val dock = 30.dp
+    val dock = 28.dp
     val capsule = 999.dp
 }
 
 object StarXTypographyTracking {
-    // Relaxed editorial tracking per D-L08 (no crushed -0.065em!)
     const val displayEm = -0.028f
-    const val pageEm = -0.024f
-    const val kpiEm = -0.020f
+    const val pageEm = -0.022f
+    const val kpiEm = -0.025f
     const val bodyEm = 0.0f
 }
 
@@ -257,19 +259,21 @@ data class StarXSemanticColors(
     val statusWarning: Color,
     val statusError: Color,
     val statusInfo: Color,
-    val onWarning: Color = Color(0xFF1F1300),
-    val neutralAvatarFill: Color = if (isDark) Color(0xFF28313E) else Color(0xFFE2E8F0),
+    val statusErrorButton: Color = statusError,
+    val onError: Color = Color(0xFFFFFFFF),
+    val onWarning: Color = Color(0xFF1C1300),
+    val neutralAvatarFill: Color = if (isDark) Color(0xFF232833) else Color(0xFFE5E8EE),
     val glassFillRegular: Color,
     val glassFillClear: Color,
     val glassRimHighlight: Color,
     val glassRimShadow: Color,
     val glassFocusRing: Color,
-    val softSurfaceFill: Color = contentSurface.copy(alpha = if (isDark) 0.78f else 0.84f),
+    val softSurfaceFill: Color = contentSurface.copy(alpha = if (isDark) 0.84f else 0.88f),
     val accentSecondary: Color = StarXBrandPalette.Sky,
     val accentTertiary: Color = StarXBrandPalette.Violet
 ) {
     fun withAccent(preset: StarXAccentPreset): StarXSemanticColors {
-        if (isHighContrast) return this // Preserve strict HC contrast pairs!
+        if (isHighContrast) return this
         return if (isDark) {
             copy(
                 accent = preset.darkAccent,
@@ -295,22 +299,25 @@ val StarXDarkColors = StarXSemanticColors(
     elevatedSurface = StarXBrandPalette.DarkSurfaceRaised,
     hoverSurface = StarXBrandPalette.DarkSurfaceHover,
     hairline = StarXBrandPalette.DarkSeparator,
-    textPrimary = Color(0xFFF4F7FA),
-    textSecondary = Color(0xFFB4BECC),
-    textMuted = Color(0xFF95A1B2),       // 6.53:1 on #171C24
-    accent = Color(0xFF4ADEA5),          // D-L05 high-energy dark CTA fill
-    accentOnSurface = Color(0xFF4ADEA5), // 10.0:1 on #171C24
-    onAccent = Color(0xFF04110B),        // >9:1 on #4ADEA5
+    textPrimary = Color(0xFFF2F4F8),
+    textSecondary = Color(0xFFA6B0BF),
+    textMuted = Color(0xFF8490A2),       // >= 5.5:1 on #151820
+    accent = Color(0xFF4ADEA5),
+    accentOnSurface = Color(0xFF4ADEA5),
+    onAccent = Color(0xFF04110B),
     statusSuccess = Color(0xFF4ADEA5),
-    statusWarning = Color(0xFFF4C064),
-    statusError = Color(0xFFFF8792),
-    statusInfo = Color(0xFF8BC9F7),
-    glassFillRegular = Color(0xB8141922),
-    glassFillClear = Color(0x47171C24),
-    glassRimHighlight = Color(0x42F4F7FA), // Neutral soft quartz highlight (no neon green!)
-    glassRimShadow = Color(0x66000000),
-    glassFocusRing = Color(0xFF75F1CB),
-    softSurfaceFill = Color(0xCC171C24)
+    statusWarning = Color(0xFFF2C067),
+    statusError = Color(0xFFF87171),
+    statusInfo = Color(0xFF7CC4FA),
+    statusErrorButton = Color(0xFFDC2626), // 4.83:1 with #FFFFFF
+    onError = Color(0xFFFFFFFF),
+    onWarning = Color(0xFF1C1300),
+    glassFillRegular = Color(0xBD101319),
+    glassFillClear = Color(0x47151820),
+    glassRimHighlight = Color(0x40F2F4F8),
+    glassRimShadow = Color(0x70000000),
+    glassFocusRing = Color(0xFF72FFD3),
+    softSurfaceFill = Color(0xD612151C)
 )
 
 val StarXLightColors = StarXSemanticColors(
@@ -320,23 +327,25 @@ val StarXLightColors = StarXSemanticColors(
     elevatedSurface = StarXBrandPalette.LightSurfaceRaised,
     hoverSurface = StarXBrandPalette.LightSurfaceHover,
     hairline = StarXBrandPalette.LightSeparator,
-    textPrimary = Color(0xFF14212D),
-    textSecondary = Color(0xFF3A4B5A),
-    textMuted = Color(0xFF516474),       // 5.86:1 on #F8FAFC
-    accent = Color(0xFF067659),          // D-L05 crisp light CTA fill
-    accentOnSurface = Color(0xFF067659), // 5.38:1 on #F8FAFC
-    onAccent = Color(0xFFFFFFFF),        // 5.61:1 on #067659
-    statusSuccess = Color(0xFF096B4E),
-    statusWarning = Color(0xFF92400E),
-    statusError = Color(0xFFAB273D),
-    statusInfo = Color(0xFF155B91),
+    textPrimary = Color(0xFF11151C),
+    textSecondary = Color(0xFF46505F),
+    textMuted = Color(0xFF5B6575),       // >= 5.27:1 on #F1F2F5
+    accent = Color(0xFF067659),
+    accentOnSurface = Color(0xFF067659),
+    onAccent = Color(0xFFFFFFFF),
+    statusSuccess = Color(0xFF067659),
+    statusWarning = Color(0xFF92400E),   // >= 6.05:1 on #F1F2F5 (stricter AA than #A16207)
+    statusError = Color(0xFFB91C1C),
+    statusInfo = Color(0xFF0369A1),
+    statusErrorButton = Color(0xFFB91C1C), // 6.44:1 with #FFFFFF
+    onError = Color(0xFFFFFFFF),
     onWarning = Color(0xFFFFFFFF),
-    glassFillRegular = Color(0xCCF8FAFC),
-    glassFillClear = Color(0x66FFFFFF),
-    glassRimHighlight = Color(0xCCFFFFFF),
-    glassRimShadow = Color(0x1614212D),
-    glassFocusRing = Color(0xFF056646),
-    softSurfaceFill = Color(0xDCF8FAFC)
+    glassFillRegular = Color(0xD8FFFFFF),
+    glassFillClear = Color(0x70FFFFFF),
+    glassRimHighlight = Color(0xE0FFFFFF),
+    glassRimShadow = Color(0x1411151C),
+    glassFocusRing = Color(0xFF067659),
+    softSurfaceFill = Color(0xE6F7F8FA)
 )
 
 val StarXOledColors = StarXDarkColors.copy(
@@ -344,11 +353,11 @@ val StarXOledColors = StarXDarkColors.copy(
     canvas = StarXBrandPalette.OledCanvas,
     contentSurface = StarXBrandPalette.OledSurface,
     elevatedSurface = StarXBrandPalette.OledSurfaceRaised,
-    hoverSurface = Color(0xFF202630),
-    textPrimary = Color(0xFFF7F9FA),
-    glassFillRegular = Color(0xC2090C12),
-    glassFillClear = Color(0x400D1016),
-    softSurfaceFill = Color(0xD60D1016)
+    hoverSurface = Color(0xFF171A22),
+    textPrimary = Color(0xFFF7F9FC),
+    glassFillRegular = Color(0xC8090A0D),
+    glassFillClear = Color(0x400F1116),
+    softSurfaceFill = Color(0xDE090A0D)
 )
 
 val StarXHighContrastDarkColors = StarXSemanticColors(
@@ -357,25 +366,27 @@ val StarXHighContrastDarkColors = StarXSemanticColors(
     isHighContrast = true,
     canvas = Color(0xFF000000),
     contentSurface = Color(0xFF090909),
-    elevatedSurface = Color(0xFF171717),
-    hoverSurface = Color(0xFF262626),
-    hairline = Color(0xFFB0B0B0),
+    elevatedSurface = Color(0xFF141414),
+    hoverSurface = Color(0xFF242424),
+    hairline = Color(0xFFFFFFFF),
     textPrimary = Color(0xFFFFFFFF),
-    textSecondary = Color(0xFFE7E7E7),
-    textMuted = Color(0xFFCACACA),
+    textSecondary = Color(0xFFEBEBEB),
+    textMuted = Color(0xFFD0D0D0),
     accent = Color(0xFF72FFD3),
     accentOnSurface = Color(0xFF72FFD3),
     onAccent = Color(0xFF000000),
     statusSuccess = Color(0xFF72FFD3),
-    statusWarning = Color(0xFFFFE28B),
-    statusError = Color(0xFFFF9DA8),
-    statusInfo = Color(0xFFA4D8FF),
-    glassFillRegular = Color(0xFF0E0E0E),
-    glassFillClear = Color(0xFF141414),
+    statusWarning = Color(0xFFFFD666),
+    statusError = Color(0xFFFF8A8A),
+    statusInfo = Color(0xFF8CE0FF),
+    statusErrorButton = Color(0xFF991B1B), // >= 8.4:1 with #FFFFFF
+    onError = Color(0xFFFFFFFF),
+    glassFillRegular = Color(0xFF0C0C0C),
+    glassFillClear = Color(0xFF121212),
     glassRimHighlight = Color(0xFFFFFFFF),
     glassRimShadow = Color(0xFF000000),
     glassFocusRing = Color(0xFFFFFFFF),
-    softSurfaceFill = Color(0xFF0E0E0E)
+    softSurfaceFill = Color(0xFF0C0C0C)
 )
 
 val StarXHighContrastLightColors = StarXSemanticColors(
@@ -383,21 +394,23 @@ val StarXHighContrastLightColors = StarXSemanticColors(
     isHighContrast = true,
     canvas = Color(0xFFFFFFFF),
     contentSurface = Color(0xFFFFFFFF),
-    elevatedSurface = Color(0xFFF4F4F4),
-    hoverSurface = Color(0xFFE9E9E9),
-    hairline = Color(0xFF585858),
+    elevatedSurface = Color(0xFFF3F4F6),
+    hoverSurface = Color(0xFFE6E8EC),
+    hairline = Color(0xFF000000),
     textPrimary = Color(0xFF000000),
     textSecondary = Color(0xFF111111),
-    textMuted = Color(0xFF333333),
+    textMuted = Color(0xFF2D2D2D),
     accent = Color(0xFF00553A),
     accentOnSurface = Color(0xFF00553A),
     onAccent = Color(0xFFFFFFFF),
     statusSuccess = Color(0xFF00553A),
-    statusWarning = Color(0xFF713600),
-    statusError = Color(0xFF8B0027),
-    statusInfo = Color(0xFF003B7C),
+    statusWarning = Color(0xFF7A4300),
+    statusError = Color(0xFF8E0000),
+    statusInfo = Color(0xFF003D82),
+    statusErrorButton = Color(0xFF8E0000), // >= 9.7:1 with #FFFFFF
+    onError = Color(0xFFFFFFFF),
     glassFillRegular = Color(0xFFFFFFFF),
-    glassFillClear = Color(0xFFF4F4F4),
+    glassFillClear = Color(0xFFF3F4F6),
     glassRimHighlight = Color(0xFF000000),
     glassRimShadow = Color(0xFF000000),
     glassFocusRing = Color(0xFF000000),

@@ -166,7 +166,7 @@ interface StarXShellActions {
  */
 object StarXVisualFixture {
     fun sampleSnapshot(): StarXWorkspaceSnapshot = StarXWorkspaceSnapshot(
-        userEmail = "ops@demo-clinic.invalid",
+        userEmail = "elena.alvarez@demo-clinic.invalid",
         activeWorkspaceName = "Apex Dental Studio",
         activeOrgId = "org-demo-001",
         userRole = "owner",
@@ -187,13 +187,13 @@ object StarXVisualFixture {
                 activeAgentsCount = 2,
                 conversionRate = 24.8,
                 revenueTrend = listOf(
-                    com.starxflow.shared.domain.model.TrendPoint("Mon", 5400.0),
-                    com.starxflow.shared.domain.model.TrendPoint("Tue", 6200.0),
-                    com.starxflow.shared.domain.model.TrendPoint("Wed", 5800.0),
+                    com.starxflow.shared.domain.model.TrendPoint("Mon", 4800.0),
+                    com.starxflow.shared.domain.model.TrendPoint("Tue", 6100.0),
+                    com.starxflow.shared.domain.model.TrendPoint("Wed", 5400.0),
                     com.starxflow.shared.domain.model.TrendPoint("Thu", 7900.0),
-                    com.starxflow.shared.domain.model.TrendPoint("Fri", 8420.0),
-                    com.starxflow.shared.domain.model.TrendPoint("Sat", 7100.0),
-                    com.starxflow.shared.domain.model.TrendPoint("Sun", 8100.0)
+                    com.starxflow.shared.domain.model.TrendPoint("Fri", 8600.0),
+                    com.starxflow.shared.domain.model.TrendPoint("Sat", 7400.0),
+                    com.starxflow.shared.domain.model.TrendPoint("Sun", 8720.0)
                 ),
                 channelDistribution = listOf(
                     com.starxflow.shared.domain.model.ChannelShare("WhatsApp", 82, "48%"),
@@ -231,9 +231,9 @@ object StarXVisualFixture {
         ),
         appointments = StarXViewState.Populated(
             listOf(
-                Appointment("a1", "u1", "org-demo-001", "l1", "Maya Patel", null, null, "Implant Consultation", "Thu 16:00", "Thu 16:45", "Europe/Berlin", "confirmed", "Online confirmation required for reschedule"),
-                Appointment("a2", "u1", "org-demo-001", null, "Lukas Weber", null, null, "Preventive Cleaning", "Fri 10:30", "Fri 11:15", "Europe/Berlin", "scheduled", null),
-                Appointment("a3", "u1", "org-demo-001", "l2", "Noah Berg", null, null, "Aligner Scan", "Mon 14:00", "Mon 14:30", "Europe/Berlin", "confirmed", null)
+                Appointment("a2", "u1", "org-demo-001", null, "Lukas Weber", null, null, "Preventive Cleaning", "Thu 24 10:30", "Thu 24 11:15", "Europe/Berlin", "scheduled", null),
+                Appointment("a1", "u1", "org-demo-001", "l1", "Maya Patel", null, null, "Implant Consultation", "Thu 24 16:00", "Thu 24 16:45", "Europe/Berlin", "confirmed", "Online confirmation required for reschedule"),
+                Appointment("a3", "u1", "org-demo-001", "l2", "Noah Berg", null, null, "Aligner Scan", "Mon 28 14:00", "Mon 28 14:30", "Europe/Berlin", "confirmed", null)
             )
         ),
         orders = StarXViewState.Populated(
@@ -311,4 +311,12 @@ object StarXVisualFixture {
             )
         )
     )
+
+    /** Dynamic workforce status summary derived strictly from actual Agent records. */
+    fun summarizeWorkforce(agents: List<Agent>): String {
+        val active = agents.count { it.isActive && !it.requireHumanApproval }
+        val waiting = agents.count { it.isActive && it.requireHumanApproval }
+        val paused = agents.count { !it.isActive }
+        return "$active active · $waiting waiting · $paused paused"
+    }
 }

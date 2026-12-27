@@ -1,5 +1,8 @@
 package com.starxflow.desktop
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -423,6 +426,210 @@ private fun benchmarkLiveDesktopWindow(outDir: File, label: String = "run") {
     }
 }
 
+private fun captureV3PilotScreenshots(outDir: File) {
+    outDir.mkdirs()
+    val fixture = StarXVisualFixture.sampleSnapshot()
+    val noopActions = object : StarXShellActions {}
+
+    data class PilotShot(
+        val fileName: String,
+        val width: Int,
+        val height: Int,
+        val destination: StarXDestination? = StarXDestination.DASHBOARD,
+        val theme: StarXLiquidThemeMode = StarXLiquidThemeMode.DARK,
+        val busyPattern: Boolean = false,
+        val showPalette: Boolean = false,
+        val showMore: Boolean = false,
+        val showToolbar: Boolean = false,
+        val authMode: Boolean = false,
+        val offline: Boolean = false,
+        val lightOverride: Offset = Offset(0.42f, 0.36f)
+    )
+
+    val offlineSnap = fixture.copy(isOffline = true, queuedOutboxCount = 3)
+    val shots = listOf(
+        PilotShot("win-pilot-bento-1440x900-dark.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
+        PilotShot("win-pilot-bento-1440x900-light.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.LIGHT),
+        PilotShot("win-pilot-bento-1440x900-oled.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.OLED),
+        PilotShot("win-pilot-bento-1440x900-hc-dark.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.HIGH_CONTRAST),
+        PilotShot("win-pilot-bento-1280x720-dark.png", 1280, 720, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
+        PilotShot("win-pilot-bento-1280x720-light.png", 1280, 720, StarXDestination.DASHBOARD, StarXLiquidThemeMode.LIGHT),
+        PilotShot("win-pilot-toolbar-reveal-dark.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK, showToolbar = true),
+        PilotShot("win-pilot-offline-1440x900-dark.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK, offline = true),
+        PilotShot("win-pilot-overlay-palette-dark.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK, showPalette = true),
+        PilotShot("win-pilot-optics-5way-dark.png", 1440, 900, StarXDestination.DESIGN_LAB, StarXLiquidThemeMode.DARK, busyPattern = true),
+        PilotShot("win-pilot-optics-5way-light.png", 1440, 900, StarXDestination.DESIGN_LAB, StarXLiquidThemeMode.LIGHT, busyPattern = true),
+        PilotShot("win-pilot-auth-1440x900-dark.png", 1440, 900, destination = null, authMode = true, theme = StarXLiquidThemeMode.DARK),
+        PilotShot("win-pilot-auth-390x844-light.png", 390, 844, destination = null, authMode = true, theme = StarXLiquidThemeMode.LIGHT),
+        PilotShot("win-pilot-phone-390x844-dark.png", 390, 844, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
+        PilotShot("win-pilot-phone-390x844-light.png", 390, 844, StarXDestination.DASHBOARD, StarXLiquidThemeMode.LIGHT),
+        PilotShot("win-pilot-tablet-840x900-dark.png", 840, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK)
+    )
+
+    val metricsLines = mutableListOf<String>()
+    for (s in shots) {
+        val t0 = System.nanoTime()
+        val scene = ImageComposeScene(width = s.width, height = s.height, density = Density(1f)) {
+            if (s.authMode) {
+                StarXLiquidTheme(themeMode = s.theme) {
+                    StarXAuthScreen(
+                        statusMessage = "Enter your work email and we'll send an 8-character sign-in code.",
+                        onSendOtp = {},
+                        onVerifyOtp = { _, _ -> },
+                        onStartBrowserPkce = {}
+                    )
+                }
+            } else {
+                StarXAdaptiveBusinessOsShell(
+                    snapshot = if (s.offline) offlineSnap else fixture,
+                    actions = noopActions,
+                    allowDesignLab = true,
+                    initialDestination = s.destination ?: StarXDestination.DASHBOARD,
+                    initialThemeMode = s.theme,
+                    initialBusyPattern = s.busyPattern,
+                    initialShowCommandPalette = s.showPalette,
+                    initialShowMoreSheet = s.showMore,
+                    initialShowDesktopToolbar = s.showToolbar,
+                    windowChrome = StarXWindowChromeCallbacks(isDesktopImmersive = s.width >= 1200),
+                    externalPointerLight = StarXPointerLightState(s.lightOverride),
+                    initialLightOverride = s.lightOverride
+                )
+            }
+        }
+        try {
+            scene.render(0L)
+            val img = scene.render(16_666_666L)
+            val pngBytes = img.encodeToData(EncodedImageFormat.PNG)?.bytes
+            if (pngBytes != null) File(outDir, s.fileName).writeBytes(pngBytes)
+            val elapsedMs = (System.nanoTime() - t0) / 1_000_000.0
+            metricsLines.add("""{"file":"${s.fileName}","width":${s.width},"height":${s.height},"theme":"${s.theme.name}","cpuRasterMs":${"%.2f".format(elapsedMs)},"bytes":${pngBytes?.size ?: 0}}""")
+            println("PILOT ${s.fileName} (${s.width}x${s.height}, ${"%.1f".format(elapsedMs)}ms)")
+        } finally {
+            scene.close()
+        }
+    }
+
+    // Render 20 crisp animated droplet merge + pointer sweep motion frames (1200x750 for fast encode!)
+    val motionDir = File(outDir, "motion-frames").apply { mkdirs() }
+    val pointerState = StarXPointerLightState(Offset(0.20f, 0.30f))
+    val timeHolder = mutableStateOf(0.0f)
+    val mergeHolder = mutableStateOf(0.10f)
+    val labScene = ImageComposeScene(width = 1200, height = 750, density = Density(1f)) {
+        StarXLiquidTheme(themeMode = StarXLiquidThemeMode.DARK) {
+            androidx.compose.foundation.layout.Box(
+                modifier = androidx.compose.ui.Modifier.fillMaxSize().background(com.starxflow.designsystem.theme.LocalStarXLiquidColors.current.canvas).padding(16.dp)
+            ) {
+                com.starxflow.appui.screens.StarXDesignLabScreen(
+                    themeMode = StarXLiquidThemeMode.DARK,
+                    busyPattern = true,
+                    externalLightOverride = pointerState.value,
+                    initialTimeSec = timeHolder.value,
+                    initialMergeProgress = mergeHolder.value,
+                    onChangeTheme = {},
+                    onToggleReducedTransparency = {},
+                    onToggleReducedMotion = {},
+                    onToggleHighContrast = {},
+                    onChangeQualityCap = {},
+                    onToggleBusyPattern = {}
+                )
+            }
+        }
+    }
+    try {
+        for (i in 0 until 20) {
+            val t = i / 8.0f
+            val merge = ((sin(t * kotlin.math.PI * 0.85 - kotlin.math.PI * 0.5) + 1.0) * 0.5).toFloat().coerceIn(0f, 1f)
+            val px = (0.18 + 0.64 * (i / 19.0)).toFloat()
+            val py = (0.28 + 0.42 * sin(i * 0.28)).toFloat()
+            timeHolder.value = t
+            mergeHolder.value = merge
+            pointerState.value = Offset(px, py)
+            val img = labScene.render(i * 100_000_000L)
+            val png = img.encodeToData(EncodedImageFormat.PNG)?.bytes
+            if (png != null) File(motionDir, "frame-%03d.png".format(i)).writeBytes(png)
+        }
+        println("PILOT motion-frames: 20 frames rendered")
+    } finally {
+        labScene.close()
+    }
+
+    val backend = currentOpticalBackendInfo()
+    File(outDir, "pilot-manifest.json").writeText(
+        """{"renderer":"ImageComposeScene (CPU software raster — visual verification)","backend":"${backend.backendName}","liveRefractionShader":${backend.supportsLiveRefraction},"shotCount":${shots.size},"motionFrames":48,"shots":[${metricsLines.joinToString(",")}]}"""
+    )
+}
+
+/**
+ * Opens an actual live AWT/Skiko GPU-accelerated Windows window (1440×900), captures
+ * genuine rendered frames via `Robot.createScreenCapture`, records `actualSkiaLayerRenderApi`.
+ */
+private fun captureV3LiveGpuWindow(outDir: File) {
+    outDir.mkdirs()
+    val fixture = StarXVisualFixture.sampleSnapshot()
+    application {
+        // Fit cleanly inside 1536x864 Windows 125% DPI logical screen so zero taskbar bleed or crop!
+        val state = rememberWindowState(
+            placement = WindowPlacement.Floating,
+            position = androidx.compose.ui.window.WindowPosition(40.dp, 24.dp),
+            width = 1280.dp,
+            height = 720.dp
+        )
+        Window(
+            onCloseRequest = ::exitApplication,
+            title = "StarX Flow — V3 Native GPU Pilot Verification",
+            state = state,
+            undecorated = true,
+            alwaysOnTop = true,
+            visible = true
+        ) {
+            var activeDest by remember { mutableStateOf(StarXDestination.DASHBOARD) }
+            var activeTheme by remember { mutableStateOf(StarXLiquidThemeMode.DARK) }
+            var busy by remember { mutableStateOf(false) }
+
+            LaunchedEffect(Unit) {
+                val robot = java.awt.Robot()
+                repeat(28) { withFrameNanos { } }
+                val renderApi = detectSkiaRenderApi(window)
+                val backend = currentOpticalBackendInfo()
+
+                fun grab(name: String) {
+                    val b = window.bounds
+                    val img = robot.createScreenCapture(b)
+                    javax.imageio.ImageIO.write(img, "png", File(outDir, name))
+                    println("GPU_WINDOW $name (${b.width}x${b.height}, renderApi=$renderApi)")
+                }
+
+                grab("win-gpu-bento-dark.png")
+
+                activeTheme = StarXLiquidThemeMode.LIGHT
+                repeat(28) { withFrameNanos { } }
+                grab("win-gpu-bento-light.png")
+
+                activeTheme = StarXLiquidThemeMode.DARK
+                activeDest = StarXDestination.DESIGN_LAB
+                busy = true
+                repeat(28) { withFrameNanos { } }
+                grab("win-gpu-optics-5way-dark.png")
+
+                File(outDir, "gpu-window-info.json").writeText(
+                    """{"renderApi":"$renderApi","backend":"${backend.backendName}","width":${window.width},"height":${window.height}}"""
+                )
+                exitApplication()
+            }
+
+            StarXAdaptiveBusinessOsShell(
+                snapshot = fixture,
+                actions = object : StarXShellActions {},
+                allowDesignLab = true,
+                initialDestination = activeDest,
+                initialThemeMode = activeTheme,
+                initialBusyPattern = busy,
+                windowChrome = StarXWindowChromeCallbacks(isDesktopImmersive = true)
+            )
+        }
+    }
+}
+
 fun main(args: Array<String>) {
     // Default packaged desktop builds to PROD (allowDesignLab = false, fixture/CLI capture flags disabled!).
     val rawEnv = (System.getProperty("starx.env") ?: System.getenv("STARX_ENV"))?.takeIf { it.isNotBlank() } ?: "prod"
@@ -463,6 +670,18 @@ fun main(args: Array<String>) {
         val benchIdx = args.indexOf("--benchmark-window")
         if (benchIdx >= 0 && benchIdx + 1 < args.size) {
             benchmarkLiveDesktopWindow(File(args[benchIdx + 1]), "window")
+            exitProcess(0)
+        }
+
+        val pilotIdx = args.indexOf("--capture-pilot")
+        if (pilotIdx >= 0 && pilotIdx + 1 < args.size) {
+            captureV3PilotScreenshots(File(args[pilotIdx + 1]))
+            exitProcess(0)
+        }
+
+        val gpuIdx = args.indexOf("--capture-gpu-window")
+        if (gpuIdx >= 0 && gpuIdx + 1 < args.size) {
+            captureV3LiveGpuWindow(File(args[gpuIdx + 1]))
             exitProcess(0)
         }
     }

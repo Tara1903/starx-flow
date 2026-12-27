@@ -388,3 +388,72 @@ fun StarXDistributionBars(
         }
     }
 }
+
+/**
+ * StarX Liquid V3 — Radial Business Health Gauge (`0..100`, rounded progress cap).
+ */
+@Composable
+fun StarXHealthGauge(
+    score: Int,
+    modifier: Modifier = Modifier,
+    size: Dp = 128.dp,
+    statusLabel: String = "HEALTH"
+) {
+    val colors = LocalStarXLiquidColors.current
+    val clamped = score.coerceIn(0, 100)
+    val gaugeColor = when {
+        clamped >= 75 -> colors.statusSuccess
+        clamped >= 50 -> colors.statusWarning
+        else -> colors.statusError
+    }
+    Box(
+        modifier = modifier
+            .size(size)
+            .semantics { contentDescription = "Business Health $clamped out of 100" },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val strokePx = (size.toPx() * 0.088f).coerceAtLeast(8f)
+            val inset = strokePx * 0.6f
+            val arcSize = androidx.compose.ui.geometry.Size(this.size.width - inset * 2f, this.size.height - inset * 2f)
+            val topLeft = Offset(inset, inset)
+            drawArc(
+                color = colors.hairline.copy(alpha = if (colors.isDark) 0.72f else 0.90f),
+                startAngle = 135f,
+                sweepAngle = 270f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = strokePx, cap = StrokeCap.Round)
+            )
+            drawArc(
+                color = gaugeColor,
+                startAngle = 135f,
+                sweepAngle = 270f * (clamped / 100f),
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = strokePx, cap = StrokeCap.Round)
+            )
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                text = clamped.toString(),
+                color = colors.textPrimary,
+                fontSize = (size.value * 0.28f).sp,
+                lineHeight = (size.value * 0.30f).sp,
+                fontWeight = FontWeight.Bold,
+                style = TextStyle(fontFeatureSettings = "tnum")
+            )
+            if (size > 80.dp) {
+                Text(
+                    text = statusLabel,
+                    color = colors.textMuted,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.8.sp
+                )
+            }
+        }
+    }
+}

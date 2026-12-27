@@ -180,6 +180,7 @@ fun StarXAdaptiveBusinessOsShell(
     windowChrome: StarXWindowChromeCallbacks = StarXWindowChromeCallbacks(),
     externalPointerLight: StarXPointerLightState? = null,
     initialLightOverride: Offset? = null,
+    onResolvedIsDarkChanged: (Boolean) -> Unit = {},
     onShellComposeTick: (() -> Unit)? = null,
     onPersistPreferences: (StarXLiquidThemeMode, StarXQualityTier, Boolean, Boolean) -> Unit = { _, _, _, _ -> }
 ) {
@@ -189,7 +190,7 @@ fun StarXAdaptiveBusinessOsShell(
     var accentPreset by remember { mutableStateOf(initialAccentPreset) }
     var densityPref by remember { mutableStateOf(StarXDensity.COMFORTABLE) }
     var dockEdge by remember { mutableStateOf(initialDockEdge) }
-    var orbIdentity by remember { mutableStateOf(StarXOrbIdentity.ORB) }
+    var orbIdentity by remember { mutableStateOf(StarXOrbIdentity.PRISM) }
     var wallpaperStyle by remember { mutableStateOf(initialWallpaperStyle) }
     var wallpaperScrim by remember { mutableFloatStateOf(0.20f) }
     var opticalParams by remember { mutableStateOf(StarXOpticalParams()) }
@@ -201,6 +202,7 @@ fun StarXAdaptiveBusinessOsShell(
     val recentDests = remember { mutableStateListOf(StarXDestination.INBOX, StarXDestination.WORKFORCE, StarXDestination.AUTOPILOT) }
 
     LaunchedEffect(initialDestination) { destination = initialDestination }
+    LaunchedEffect(initialThemeMode) { themeMode = initialThemeMode }
     LaunchedEffect(initialBusyPattern) { busyPattern = initialBusyPattern }
 
     fun navigateTo(next: StarXDestination) {
@@ -259,6 +261,7 @@ fun StarXAdaptiveBusinessOsShell(
     ) {
         val colors = LocalStarXLiquidColors.current
         val fonts = LocalStarXFonts.current
+        LaunchedEffect(colors.isDark) { onResolvedIsDarkChanged(colors.isDark) }
 
         CompositionLocalProvider(
             LocalStarXPointerLightState provides pointerLightState,
@@ -347,7 +350,8 @@ fun StarXAdaptiveBusinessOsShell(
 
                 StarXBackdropContainer(
                     modifier = Modifier.fillMaxSize(),
-                    busyPattern = busyPattern
+                    // Keep Optics Lab outer chrome calm so vertical test stripes stay strictly inside specimen cards!
+                    busyPattern = busyPattern && destination != StarXDestination.DESIGN_LAB
                 ) {
                     Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
                         Row(modifier = Modifier.fillMaxSize()) {
@@ -447,7 +451,7 @@ fun StarXAdaptiveBusinessOsShell(
                                             }
                                         }
 
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (isCompact) 4.dp else 6.dp)) {
                                             Row(
                                                 modifier = Modifier
                                                     .heightIn(min = if (isCompact) 38.dp else 32.dp)
@@ -552,6 +556,7 @@ fun StarXAdaptiveBusinessOsShell(
                                                 aiState = globalAiState,
                                                 onNavigate = { navigateTo(it) },
                                                 useTwoByTwoKpi = isCompact || widthClass == StarXWidthClass.MEDIUM,
+                                                isTabletTwoCol = widthClass == StarXWidthClass.DUAL_PANE,
                                                 isShortDesktop = isExpanded && isShortHeight
                                             )
                                             StarXDestination.INBOX -> UnifiedInboxScreen(snapshot, actions, isDualPane, isCompact || isTabletRail, isWideThreePane)
@@ -786,6 +791,7 @@ fun StarXAdaptiveBusinessOsShell(
                                 destinations = visibleDestinations,
                                 recents = recentDests.toList(),
                                 snapshot = snapshot,
+                                activeThemeMode = themeMode,
                                 onSearch = { actions.onSearchGlobal(it) },
                                 onSetTheme = {
                                     themeMode = it
@@ -833,6 +839,12 @@ private fun WindowCaptionButton(
     }
 }
 
+/**
+ * StarX Liquid V3 — Split Crystal Horizon Dock.
+ * Two physically separated Crystal glass capsules flanking the detached circular 58dp
+ * floating StarX PRISM Intelligence Core bridge, with hover magnification wave,
+ * contextual tooltip pill, and crisp active underline pip.
+ */
 @Composable
 private fun StarXFloatingDesktopDock(
     selected: StarXDestination,
@@ -850,120 +862,164 @@ private fun StarXFloatingDesktopDock(
     val pinnedRight = remember { listOf(StarXDestination.WORKFORCE, StarXDestination.ANALYTICS, StarXDestination.SETTINGS) }
     var hoveredIdx by remember { mutableStateOf<Int?>(null) }
 
+    val capsuleShadowMod = if (softShadow && !colors.isOled) {
+        Modifier.shadow(
+            elevation = if (colors.isDark) 18.dp else 10.dp,
+            shape = RoundedCornerShape(StarXRadii.capsule),
+            ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.42f else 0.06f),
+            spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.34f else 0.08f)
+        )
+    } else Modifier
+
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        // Contextual hover tooltip pill (zero clutter at rest, accessible label on hover!)
         val hoveredDest = when (hoveredIdx) {
             in 0..3 -> pinnedLeft.getOrNull(hoveredIdx!!)
             4 -> StarXDestination.PLAYGROUND
             in 5..7 -> pinnedRight.getOrNull(hoveredIdx!! - 5)
+            8 -> null
             else -> null
         }
-        if (hoveredDest != null) {
+        val tooltipLabel = when {
+            hoveredDest != null -> hoveredDest.label
+            hoveredIdx == 8 -> "All Modules"
+            else -> null
+        }
+        if (tooltipLabel != null) {
             Box(
                 modifier = Modifier
-                    .padding(bottom = 6.dp)
+                    .padding(bottom = 7.dp)
                     .clip(RoundedCornerShape(StarXRadii.capsule))
-                    .background(colors.elevatedSurface.copy(alpha = 0.94f))
+                    .background(colors.elevatedSurface.copy(alpha = 0.96f))
                     .border(0.5.dp, colors.hairline, RoundedCornerShape(StarXRadii.capsule))
                     .padding(horizontal = 10.dp, vertical = 3.dp)
             ) {
-                Text(hoveredDest.label, color = colors.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                Text(tooltipLabel, color = colors.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
             }
         }
 
-        StarXGlassSurface(
-            variant = StarXLiquidVariant.FROSTED,
-            shape = RoundedCornerShape(StarXRadii.dock),
-            cornerRadiusDp = StarXRadii.dock,
-            modifier = Modifier
-                .then(
-                    if (softShadow && !colors.isOled) Modifier.shadow(
-                        elevation = if (colors.isDark) 16.dp else 8.dp,
-                        shape = RoundedCornerShape(StarXRadii.dock),
-                        ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.36f else 0.05f),
-                        spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.28f else 0.06f)
-                    ) else Modifier
-                )
-                .height(64.dp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            // LEFT CRYSTAL CAPSULE: Home / Inbox / CRM / Calendar
+            StarXGlassSurface(
+                variant = StarXLiquidVariant.FROSTED,
+                shape = RoundedCornerShape(StarXRadii.capsule),
+                cornerRadiusDp = StarXRadii.capsule,
+                modifier = capsuleShadowMod.height(58.dp)
             ) {
-                pinnedLeft.forEachIndexed { idx, dest ->
-                    val dist = hoveredIdx?.let { kotlin.math.abs(it - idx) } ?: 99
-                    val targetScale = when {
-                        reducedMotion || hoveredIdx == null -> 1f
-                        dist == 0 -> StarXMotion.DOCK_MAGNIFICATION_CAP
-                        dist == 1 -> 1.05f
-                        else -> 1f
-                    }
-                    DockIconSlot(dest, selected == dest, targetScale, reducedMotion, { hoveredIdx = if (it) idx else null }) { onSelect(dest) }
-                }
-
-                Box(Modifier.width(0.75.dp).height(24.dp).background(colors.hairline.copy(alpha = 0.55f)))
-
-                val orbInteraction = remember { MutableInteractionSource() }
-                val orbHovered by orbInteraction.collectIsHoveredAsState()
-                LaunchedEffect(orbHovered) { if (orbHovered) hoveredIdx = 4 else if (hoveredIdx == 4) hoveredIdx = null }
-                val orbScale by animateFloatAsState(
-                    targetValue = if (!reducedMotion && orbHovered) StarXMotion.DOCK_MAGNIFICATION_CAP else 1f,
-                    animationSpec = StarXMotion.hover(reducedMotion),
-                    label = "orbScale"
-                )
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .graphicsLayer { scaleX = orbScale; scaleY = orbScale }
-                        .hoverable(orbInteraction)
-                        .clickable(onClick = onAskStarX),
-                    contentAlignment = Alignment.Center
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    pinnedLeft.forEachIndexed { idx, dest ->
+                        val dist = hoveredIdx?.let { kotlin.math.abs(it - idx) } ?: 99
+                        val targetScale = when {
+                            reducedMotion || hoveredIdx == null -> 1f
+                            dist == 0 -> StarXMotion.DOCK_MAGNIFICATION_CAP
+                            dist == 1 -> 1.05f
+                            else -> 1f
+                        }
+                        DockIconSlot(dest, selected == dest, targetScale, reducedMotion, { hoveredIdx = if (it) idx else null }) { onSelect(dest) }
+                    }
+                }
+            }
+
+            // DETACHED CIRCULAR 58dp CRYSTAL PRISM CORE BRIDGE
+            val orbInteraction = remember { MutableInteractionSource() }
+            val orbHovered by orbInteraction.collectIsHoveredAsState()
+            LaunchedEffect(orbHovered) { if (orbHovered) hoveredIdx = 4 else if (hoveredIdx == 4) hoveredIdx = null }
+            val orbScale by animateFloatAsState(
+                targetValue = if (!reducedMotion && orbHovered) StarXMotion.DOCK_MAGNIFICATION_CAP else 1f,
+                animationSpec = StarXMotion.hover(reducedMotion),
+                label = "orbScale"
+            )
+            StarXGlassSurface(
+                variant = StarXLiquidVariant.CLEAR,
+                shape = CircleShape,
+                cornerRadiusDp = 29.dp,
+                modifier = Modifier
+                    .size(58.dp)
+                    .graphicsLayer {
+                        scaleX = orbScale
+                        scaleY = orbScale
+                        translationY = if (orbHovered && !reducedMotion) -3.dp.toPx() else 0f
+                    }
+                    .then(
+                        if (softShadow && !colors.isOled) Modifier.shadow(
+                            elevation = if (colors.isDark) 20.dp else 12.dp,
+                            shape = CircleShape,
+                            ambientColor = colors.accent.copy(alpha = if (colors.isDark) 0.28f else 0.14f),
+                            spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.36f else 0.10f)
+                        ) else Modifier
+                    )
+                    .hoverable(orbInteraction)
+                    .clickable(onClick = onAskStarX)
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     StarXIntelligenceCore(
-                        size = 38.dp,
+                        size = 44.dp,
                         form = orbIdentity,
                         state = if (selected == StarXDestination.PLAYGROUND) StarXIntelligenceState.PROCESSING else aiState,
                         label = "Ask StarX Intelligence"
                     )
                 }
+            }
 
-                Box(Modifier.width(0.75.dp).height(24.dp).background(colors.hairline.copy(alpha = 0.55f)))
-
-                pinnedRight.forEachIndexed { idx, dest ->
-                    val slotIdx = idx + 5
-                    val dist = hoveredIdx?.let { kotlin.math.abs(it - slotIdx) } ?: 99
-                    val targetScale = when {
-                        reducedMotion || hoveredIdx == null -> 1f
-                        dist == 0 -> StarXMotion.DOCK_MAGNIFICATION_CAP
-                        dist == 1 -> 1.05f
-                        else -> 1f
-                    }
-                    DockIconSlot(dest, selected == dest, targetScale, reducedMotion, { hoveredIdx = if (it) slotIdx else null }) { onSelect(dest) }
-                }
-
-                val unpinnedActive = !selected.desktopPinned && selected != StarXDestination.PLAYGROUND
-                Column(
-                    modifier = Modifier
-                        .width(42.dp)
-                        .fillMaxHeight()
-                        .clickable(onClick = onOpenLauncher)
-                        .semantics { contentDescription = "Open all modules launcher" },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+            // RIGHT CRYSTAL CAPSULE: Workforce / Analytics / Settings | All Modules
+            StarXGlassSurface(
+                variant = StarXLiquidVariant.FROSTED,
+                shape = RoundedCornerShape(StarXRadii.capsule),
+                cornerRadiusDp = StarXRadii.capsule,
+                modifier = capsuleShadowMod.height(58.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (unpinnedActive) colors.accent.copy(alpha = 0.18f) else colors.contentSurface.copy(alpha = 0.35f))
-                            .border(0.5.dp, if (unpinnedActive) colors.accent.copy(alpha = 0.50f) else colors.hairline.copy(alpha = 0.55f), RoundedCornerShape(10.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.Apps, contentDescription = null, tint = if (unpinnedActive) colors.accentOnSurface else colors.textSecondary, modifier = Modifier.size(19.dp))
+                    pinnedRight.forEachIndexed { idx, dest ->
+                        val slotIdx = idx + 5
+                        val dist = hoveredIdx?.let { kotlin.math.abs(it - slotIdx) } ?: 99
+                        val targetScale = when {
+                            reducedMotion || hoveredIdx == null -> 1f
+                            dist == 0 -> StarXMotion.DOCK_MAGNIFICATION_CAP
+                            dist == 1 -> 1.05f
+                            else -> 1f
+                        }
+                        DockIconSlot(dest, selected == dest, targetScale, reducedMotion, { hoveredIdx = if (it) slotIdx else null }) { onSelect(dest) }
                     }
-                    Spacer(Modifier.height(3.dp))
-                    Box(Modifier.size(width = if (unpinnedActive) 12.dp else 0.dp, height = 2.5.dp).clip(CircleShape).background(colors.accentOnSurface))
+
+                    Box(Modifier.width(0.75.dp).height(24.dp).background(colors.hairline.copy(alpha = 0.65f)))
+
+                    val unpinnedActive = !selected.desktopPinned && selected != StarXDestination.PLAYGROUND
+                    val appsInteraction = remember { MutableInteractionSource() }
+                    val appsHovered by appsInteraction.collectIsHoveredAsState()
+                    LaunchedEffect(appsHovered) { if (appsHovered) hoveredIdx = 8 else if (hoveredIdx == 8) hoveredIdx = null }
+                    Column(
+                        modifier = Modifier
+                            .width(42.dp)
+                            .fillMaxHeight()
+                            .hoverable(appsInteraction)
+                            .clickable(onClick = onOpenLauncher)
+                            .semantics { contentDescription = "Open all modules launcher" },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (unpinnedActive) colors.accent.copy(alpha = 0.18f) else colors.contentSurface.copy(alpha = 0.38f))
+                                .border(0.5.dp, if (unpinnedActive) colors.accent.copy(alpha = 0.50f) else colors.hairline.copy(alpha = 0.60f), RoundedCornerShape(10.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Apps, contentDescription = null, tint = if (unpinnedActive) colors.accentOnSurface else colors.textSecondary, modifier = Modifier.size(18.dp))
+                        }
+                        Spacer(Modifier.height(3.dp))
+                        Box(Modifier.size(width = if (unpinnedActive) 12.dp else 0.dp, height = 2.5.dp).clip(CircleShape).background(colors.accentOnSurface))
+                    }
                 }
             }
         }
@@ -1270,6 +1326,7 @@ private fun StarXCommandPaletteOverlay(
     destinations: List<StarXDestination>,
     recents: List<StarXDestination>,
     snapshot: StarXWorkspaceSnapshot,
+    activeThemeMode: StarXLiquidThemeMode = StarXLiquidThemeMode.DARK,
     onSearch: (String) -> Unit,
     onSetTheme: (StarXLiquidThemeMode) -> Unit,
     onSelectDestination: (StarXDestination) -> Unit,
@@ -1336,14 +1393,16 @@ private fun StarXCommandPaletteOverlay(
                     Text("APPEARANCE MODES", color = colors.textMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(StarXLiquidThemeMode.DARK, StarXLiquidThemeMode.LIGHT, StarXLiquidThemeMode.OLED, StarXLiquidThemeMode.HIGH_CONTRAST).forEach { m ->
+                            val isActiveMode = m == activeThemeMode
                             Text(
-                                m.label,
-                                color = colors.textPrimary,
+                                if (isActiveMode) "✓ ${m.label}" else m.label,
+                                color = if (isActiveMode) colors.onAccent else colors.textPrimary,
                                 fontSize = 11.sp,
+                                fontWeight = if (isActiveMode) FontWeight.SemiBold else FontWeight.Medium,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(StarXRadii.capsule))
-                                    .background(colors.contentSurface.copy(alpha = 0.65f))
-                                    .border(0.5.dp, colors.hairline, RoundedCornerShape(StarXRadii.capsule))
+                                    .background(if (isActiveMode) colors.accent else colors.contentSurface.copy(alpha = 0.65f))
+                                    .border(0.5.dp, if (isActiveMode) colors.accent else colors.hairline, RoundedCornerShape(StarXRadii.capsule))
                                     .clickable { onSetTheme(m) }
                                     .padding(horizontal = 10.dp, vertical = 5.dp)
                             )

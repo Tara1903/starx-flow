@@ -85,7 +85,8 @@ fun StarXAndroidLiquidApp(
     initialRouteEntityId: String? = null,
     initialRouteEventType: String? = null,
     showShowcasePreview: Boolean = false,
-    initialBusyPattern: Boolean = false
+    initialBusyPattern: Boolean = false,
+    initialThemeOverride: String? = null
 ) {
     val sessions: MobileSessionStore = koinInject()
     val authRepo: AuthRepository = koinInject()
@@ -112,9 +113,10 @@ fun StarXAndroidLiquidApp(
     var prefsLoaded by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        initialTheme = when (prefs.themeMode.first().lowercase()) {
+        initialTheme = when ((initialThemeOverride ?: prefs.themeMode.first()).lowercase()) {
             "light" -> StarXLiquidThemeMode.LIGHT
             "dark" -> StarXLiquidThemeMode.DARK
+            "oled" -> StarXLiquidThemeMode.OLED
             else -> StarXLiquidThemeMode.SYSTEM
         }
         initialQuality = StarXQualityTier.entries.firstOrNull {
@@ -527,6 +529,9 @@ fun StarXAndroidLiquidApp(
         }
     }
 
+    var resolvedIsDark by remember { mutableStateOf(initialTheme != StarXLiquidThemeMode.LIGHT) }
+    com.starxflow.mobile.ui.theme.ApplyPlatformSystemBars(isDark = resolvedIsDark)
+
     if (isSignedIn || showcaseEnabled) {
         StarXAdaptiveBusinessOsShell(
             snapshot = snapshot,
@@ -538,6 +543,7 @@ fun StarXAndroidLiquidApp(
             initialReducedTransparency = initialRT,
             initialReducedMotion = initialRM,
             initialBusyPattern = showcaseEnabled && initialBusyPattern,
+            onResolvedIsDarkChanged = { resolvedIsDark = it },
             onPersistPreferences = { t, q, rt, rm ->
                 scope.launch(Dispatchers.IO) {
                     prefs.setThemeMode(t.name.lowercase())

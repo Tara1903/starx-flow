@@ -92,6 +92,7 @@ class MainActivity : ComponentActivity() {
 
         val previewFixture = BuildConfig.DEBUG && intent?.getBooleanExtra("starx_preview_fixture", false) == true
         val previewBusy = previewFixture && intent?.getBooleanExtra("starx_busy_pattern", false) == true
+        val previewTheme = if (previewFixture) intent?.getStringExtra("starx_theme_mode") else null
         setContent {
             StarXAndroidLiquidApp(
                 context = applicationContext,
@@ -100,7 +101,8 @@ class MainActivity : ComponentActivity() {
                 initialRouteEntityId = initialRouteEntityId,
                 initialRouteEventType = initialRouteEventType,
                 showShowcasePreview = previewFixture,
-                initialBusyPattern = previewBusy
+                initialBusyPattern = previewBusy,
+                initialThemeOverride = previewTheme
             )
         }
 

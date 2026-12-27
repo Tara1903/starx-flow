@@ -45,6 +45,7 @@ class StarXLiquidTokensTest {
             assertTrue(contrast(p.statusInfo, bg) >= minText, "$name statusInfo on surface[$idx]")
         }
         assertTrue(contrast(p.onAccent, p.accent) >= minText, "$name onAccent on accent = ${contrast(p.onAccent, p.accent)}")
+        assertTrue(contrast(p.onError, p.statusErrorButton) >= minText, "$name onError on statusErrorButton = ${contrast(p.onError, p.statusErrorButton)}")
     }
 
     @Test
@@ -67,6 +68,11 @@ class StarXLiquidTokensTest {
         val violetLight = StarXLightColors.withAccent(StarXAccentPreset.VIOLET)
         assertTrue(contrast(violetDark.onAccent, violetDark.accent) >= 4.5)
         assertTrue(contrast(violetLight.onAccent, violetLight.accent) >= 4.5)
+        val amberDark = StarXDarkColors.withAccent(StarXAccentPreset.AMBER)
+        val amberLight = StarXLightColors.withAccent(StarXAccentPreset.AMBER)
+        assertTrue(contrast(amberDark.onAccent, amberDark.accent) >= 4.5)
+        assertTrue(contrast(amberLight.onAccent, amberLight.accent) >= 4.5)
+        assertEquals(com.starxflow.designsystem.tokens.StarXOrbIdentity.PRISM, com.starxflow.designsystem.tokens.StarXOrbIdentity.entries.first())
     }
 
     @Test

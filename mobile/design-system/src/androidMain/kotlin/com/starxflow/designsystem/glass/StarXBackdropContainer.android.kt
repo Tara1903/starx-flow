@@ -25,9 +25,9 @@ import com.starxflow.designsystem.theme.LocalStarXLiquidEnvironment
 import com.starxflow.designsystem.tokens.StarXWallpaperStyle
 
 /**
- * Holds a live Compose [GraphicsLayer] recording of the StarX Liquid V5 spatial backdrop scene.
- * Synced to neutral Obsidian / Cool Glacial Porcelain Light / pure `#000000` OLED!
- * (Fixes stale pre-V4 cyan/amber orb wash on Android.)
+ * Holds a live Compose [GraphicsLayer] recording of the StarX Liquid V3 neutral spatial backdrop.
+ * Neutral Obsidian Dark (`#08090C`), pure `#000000` OLED, and neutral Porcelain Light (`#F1F2F5`)
+ * with ZERO cyan-green or sky-blue wash!
  */
 class AndroidBackdropLayerState(
     val layer: GraphicsLayer,
@@ -65,34 +65,34 @@ actual fun StarXBackdropContainer(
                 if (sizePx != coords.size) sizePx = coords.size
             }
             .drawBehind {
-                // Record calm V5 atmospheric depth scene ONLY when dimensions/mode change
                 backdropLayer.record {
                     drawRect(color = colors.canvas)
-                    if (!colors.isOled) {
-                        val intensity = (1f - env.wallpaperScrim * 0.55f).coerceIn(0.35f, 1.0f)
+                    if (!colors.isOled && !colors.isHighContrast) {
+                        val intensity = (1f - env.wallpaperScrim * 0.55f).coerceIn(0.30f, 1.0f)
                         if (env.wallpaperStyle != StarXWallpaperStyle.CALM_NEUTRAL) {
                             val diag = if (colors.isDark) {
                                 listOf(
-                                    Color(0xFF182638).copy(alpha = 0.24f * intensity),
+                                    Color(0xFF1A202D).copy(alpha = 0.22f * intensity),
                                     Color.Transparent,
-                                    Color(0xFF0C2420).copy(alpha = 0.18f * intensity)
+                                    Color(0xFF141B24).copy(alpha = 0.16f * intensity)
                                 )
                             } else {
+                                // Pure neutral studio alabaster/silver — ZERO blue/cyan/green wash!
                                 listOf(
-                                    Color(0xFFC4DAF2).copy(alpha = 0.48f * intensity),
+                                    Color(0xFFE6E8EE).copy(alpha = 0.30f * intensity),
                                     Color.Transparent,
-                                    Color(0xFFC6E8DE).copy(alpha = 0.38f * intensity)
+                                    Color(0xFFE9ECF2).copy(alpha = 0.24f * intensity)
                                 )
                             }
                             drawRect(brush = Brush.linearGradient(diag, Offset.Zero, Offset(size.width, size.height)))
                         }
                         val maxR = size.maxDimension * 0.56f
                         val orbs = if (colors.isDark) listOf(
-                            Triple(Offset(size.width * 0.10f, size.height * 0.12f), Color(0xFF3E76A8), 0.18f * intensity),
-                            Triple(Offset(size.width * 0.52f, size.height * 0.92f), Color(0xFF10A57A), 0.16f * intensity)
+                            Triple(Offset(size.width * 0.12f, size.height * 0.10f), Color(0xFF3E4C66), 0.12f * intensity),
+                            Triple(Offset(size.width * 0.52f, size.height * 0.94f), Color(0xFF2B4649), 0.10f * intensity)
                         ) else listOf(
-                            Triple(Offset(size.width * 0.10f, size.height * 0.12f), Color(0xFF8AC0F0), 0.44f * intensity),
-                            Triple(Offset(size.width * 0.52f, size.height * 0.92f), Color(0xFF84DAC0), 0.38f * intensity)
+                            Triple(Offset(size.width * 0.12f, size.height * 0.12f), Color(0xFFDCDFE7), 0.22f * intensity),
+                            Triple(Offset(size.width * 0.52f, size.height * 0.94f), Color(0xFFE2E5EC), 0.20f * intensity)
                         )
                         for ((center, col, alpha) in orbs) {
                             drawRect(
@@ -105,11 +105,16 @@ actual fun StarXBackdropContainer(
                         }
                     }
                     if (busyPattern) {
-                        val barColors = listOf(
-                            Color(0xFF10B981).copy(alpha = 0.58f),
-                            Color(0xFF0EA5E9).copy(alpha = 0.54f),
-                            Color(0xFFF59E0B).copy(alpha = 0.50f),
-                            Color(0xFF14B8A6).copy(alpha = 0.54f)
+                        val barColors = if (colors.isDark) listOf(
+                            Color(0xFF4ADEA5).copy(alpha = 0.55f),
+                            Color(0xFF7CC4FA).copy(alpha = 0.50f),
+                            Color(0xFFF2C067).copy(alpha = 0.48f),
+                            Color(0xFFA78BFA).copy(alpha = 0.50f)
+                        ) else listOf(
+                            Color(0xFF067659).copy(alpha = 0.45f),
+                            Color(0xFF0369A1).copy(alpha = 0.42f),
+                            Color(0xFFB45309).copy(alpha = 0.38f),
+                            Color(0xFF6D28D9).copy(alpha = 0.42f)
                         )
                         var idx = 0
                         var x = -20f

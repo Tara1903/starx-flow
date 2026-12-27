@@ -4,23 +4,34 @@ import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -28,16 +39,18 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.starxflow.designsystem.theme.LocalStarXFonts
 import com.starxflow.designsystem.theme.LocalStarXLiquidColors
 import com.starxflow.designsystem.theme.LocalStarXLiquidEnvironment
 import com.starxflow.designsystem.tokens.StarXLiquidVariant
+import com.starxflow.designsystem.tokens.StarXRadii
+import kotlin.math.sin
 
-/**
- * Pure tier-selection helper testable on JVM unit tests without Android framework mocks.
- */
 object AndroidOpticalTierPolicy {
     enum class Tier { AGSL_LIVE_REFRACTION, RENDER_EFFECT_BLUR, LAYERED_CANVAS_FALLBACK }
 
@@ -58,7 +71,7 @@ object AndroidOpticalTierPolicy {
 
 actual fun currentOpticalBackendInfo(): OpticalBackendInfo = when {
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> OpticalBackendInfo(
-        backendName = "Android AGSL Live GraphicsLayer Backdrop Refraction (API 33+)",
+        backendName = "Android AGSL V3 Live GraphicsLayer Refraction (IOR 1.50)",
         supportsLiveRefraction = true,
         supportsBackdropBlur = true,
         minApiNote = "API ${Build.VERSION.SDK_INT} (>= 33)"
@@ -77,14 +90,6 @@ actual fun currentOpticalBackendInfo(): OpticalBackendInfo = when {
     )
 }
 
-/**
- * Android StarX Liquid surface with REAL live backdrop capture (`GraphicsLayer` from
- * [StarXBackdropContainer]) and STRICT optical layer separation:
- * - Translates the live `backdropLayer` slice into the background Box by `-localOffset`.
- * - Applies AGSL `RuntimeShader` (API 33+) for curved `sdRoundBox` refraction, Fresnel,
- *   dispersion & pointer-reactive highlights, OR `RenderEffect` blur (API 31–32).
- * - Foreground text, icons, and badges remain strictly outside `graphicsLayer` (100% crisp!).
- */
 @Composable
 actual fun StarXGlassSurface(
     modifier: Modifier,
@@ -124,8 +129,8 @@ actual fun StarXGlassSurface(
     val scrimFill = when (variant) {
         StarXLiquidVariant.CLEAR -> colors.glassFillClear.copy(alpha = if (colors.isDark) 0.16f else 0.14f)
         StarXLiquidVariant.TINTED -> colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.14f)
-        StarXLiquidVariant.SPATIAL -> colors.glassFillRegular.copy(alpha = if (colors.isDark) 0.42f else 0.44f)
-        else -> colors.glassFillRegular.copy(alpha = if (colors.isDark) 0.34f else 0.38f)
+        StarXLiquidVariant.SPATIAL -> colors.glassFillRegular.copy(alpha = if (colors.isDark) 0.42f else 0.48f)
+        else -> colors.glassFillRegular.copy(alpha = if (colors.isDark) 0.36f else 0.44f)
     }
 
     val rim = remember(colors.glassRimHighlight, colors.hairline, colors.glassRimShadow, colors.isDark) {
@@ -133,12 +138,12 @@ actual fun StarXGlassSurface(
             colors = listOf(
                 colors.glassRimHighlight,
                 colors.hairline.copy(alpha = if (colors.isDark) 0.34f else 0.45f),
-                colors.glassRimShadow.copy(alpha = if (colors.isDark) 0.28f else 0.14f)
+                colors.glassRimShadow.copy(alpha = if (colors.isDark) 0.28f else 0.12f)
             )
         )
     }
 
-    val effectiveRefraction = (refractionStrength * env.opticalParams.refraction / 0.70f * env.opticalParams.intensity).coerceIn(0f, 1.8f)
+    val effRefraction = (refractionStrength * env.opticalParams.refraction).coerceIn(0f, 1.8f)
 
     val opticalBgModifier = when (tier) {
         AndroidOpticalTierPolicy.Tier.AGSL_LIVE_REFRACTION -> {
@@ -148,7 +153,10 @@ actual fun StarXGlassSurface(
                     val activeLight = pointerLightState?.value ?: lightAngle
                     shader.setFloatUniform("resolution", boxSize.width.toFloat(), boxSize.height.toFloat())
                     shader.setFloatUniform("lightPos", activeLight.x, activeLight.y)
-                    shader.setFloatUniform("refractionStrength", effectiveRefraction)
+                    shader.setFloatUniform("thickness", env.opticalParams.thickness.coerceIn(0f, 1f))
+                    shader.setFloatUniform("refraction", effRefraction)
+                    shader.setFloatUniform("reflection", env.opticalParams.reflection.coerceIn(0f, 1f))
+                    shader.setFloatUniform("transparency", (env.opticalParams.transmission * env.opticalParams.intensity).coerceIn(0f, 1f))
                     shader.setFloatUniform("cornerRadius", (radiusPx + morphProgress * 5f).coerceAtLeast(2f))
                     shader.setFloatUniform("isDark", if (colors.isDark) 1f else 0f)
                     renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
@@ -169,7 +177,6 @@ actual fun StarXGlassSurface(
             .clip(shape)
             .border(borderWidth.coerceAtMost(0.5.dp), rim, shape)
     ) {
-        // Separated optical layer sampling LIVE backdrop pixels (NEVER touches foreground children)
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -185,10 +192,128 @@ actual fun StarXGlassSurface(
                     }
                 }
                 .background(
-                    if (tier == AndroidOpticalTierPolicy.Tier.AGSL_LIVE_REFRACTION) androidx.compose.ui.graphics.Color.Transparent
+                    if (tier == AndroidOpticalTierPolicy.Tier.AGSL_LIVE_REFRACTION) Color.Transparent
                     else scrimFill
                 )
         )
         content()
+    }
+}
+
+@Composable
+actual fun StarXOpticalLabPanel(
+    mode: Int,
+    modifier: Modifier,
+    label: String,
+    subtitle: String,
+    timeSec: Float,
+    pointer: Offset,
+    thickness: Float,
+    refraction: Float,
+    reflection: Float,
+    transparency: Float,
+    mergeProgress: Float,
+    deformStrength: Float
+) {
+    val colors = LocalStarXLiquidColors.current
+    val env = LocalStarXLiquidEnvironment.current
+    val fonts = LocalStarXFonts.current
+    var boxSize by remember { mutableStateOf(IntSize.Zero) }
+    val useAgsl = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && env.qualityTier.supportsRefraction && !env.reducedTransparency && !env.highContrast
+
+    val labModifier = if (useAgsl) {
+        val shader = remember { RuntimeShader(StarXLiquidShaderSource.ANDROID_AGSL_OPTICAL_LAB_SHADER) }
+        Modifier.graphicsLayer {
+            if (boxSize.width > 0 && boxSize.height > 0) {
+                shader.setFloatUniform("uRes", boxSize.width.toFloat(), boxSize.height.toFloat())
+                shader.setFloatUniform("uPointer", pointer.x.coerceIn(0f, 1f), pointer.y.coerceIn(0f, 1f))
+                shader.setFloatUniform("uTime", timeSec)
+                shader.setFloatUniform("uMode", mode.toFloat())
+                shader.setFloatUniform("uThickness", thickness.coerceIn(0f, 1f))
+                shader.setFloatUniform("uRefraction", refraction.coerceIn(0f, 1.5f))
+                shader.setFloatUniform("uReflection", reflection.coerceIn(0f, 1f))
+                shader.setFloatUniform("uTransparency", transparency.coerceIn(0f, 1f))
+                shader.setFloatUniform("uMerge", mergeProgress.coerceIn(0f, 1f))
+                shader.setFloatUniform("uDeform", deformStrength.coerceIn(0f, 1.5f))
+                shader.setFloatUniform("uIsDark", if (colors.isDark) 1f else 0f)
+                renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
+            }
+        }
+    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && mode in 1..4 && !env.reducedTransparency && !env.highContrast) {
+        Modifier.graphicsLayer {
+            val r = if (mode == 3) 4f else 14f
+            renderEffect = RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP).asComposeRenderEffect()
+        }
+    } else Modifier
+
+    Box(
+        modifier = modifier
+            .onSizeChanged { if (it.width > 0 && it.height > 0) boxSize = it }
+            .clip(RoundedCornerShape(StarXRadii.lg))
+            .border(0.75.dp, colors.hairline.copy(alpha = 0.85f), RoundedCornerShape(StarXRadii.lg))
+    ) {
+        Box(modifier = Modifier.fillMaxSize().clipToBounds().then(labModifier)) {
+            val drift = sin(timeSec.toDouble() * 0.85).toFloat() * 14f
+            val bg = if (colors.isDark) Color(0xFF0C0E13) else Color(0xFFEEF0F5)
+            Canvas(Modifier.fillMaxSize()) {
+                drawRect(bg)
+                drawCircle(
+                    brush = Brush.radialGradient(listOf((if (colors.isDark) Color(0xFF10B981) else Color(0xFF067659)).copy(alpha = 0.50f), Color.Transparent)),
+                    radius = size.maxDimension * 0.55f,
+                    center = Offset(size.width * 0.25f + drift, size.height * 0.30f)
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(listOf((if (colors.isDark) Color(0xFF38BDF8) else Color(0xFF0369A1)).copy(alpha = 0.45f), Color.Transparent)),
+                    radius = size.maxDimension * 0.55f,
+                    center = Offset(size.width * 0.78f - drift, size.height * 0.72f)
+                )
+                // Moving checkerboard & diagonal chroma bars
+                val cell = 14.dp.toPx()
+                val ckCol = if (colors.isDark) Color.White.copy(alpha = 0.16f) else Color(0xFF111827).copy(alpha = 0.10f)
+                var r = 0
+                while (r * cell < size.height * 0.48f) {
+                    var c = -1
+                    while (c * cell < size.width + cell) {
+                        if ((r + c) % 2 == 0) drawRect(ckCol, Offset(c * cell + (drift % (cell * 2)), r * cell), Size(cell, cell))
+                        c++
+                    }
+                    r++
+                }
+                val bars = if (colors.isDark) listOf(Color(0xFF4ADEA5), Color(0xFF38BDF8), Color(0xFFF59E0B), Color(0xFFA78BFA))
+                else listOf(Color(0xFF067659), Color(0xFF0369A1), Color(0xFFB45309), Color(0xFF6D28D9))
+                rotate(-18f) {
+                    var sx = -size.height + drift * 1.4f
+                    var i = 0
+                    while (sx < size.width + size.height) {
+                        drawRect(bars[i % bars.size].copy(alpha = 0.85f), Offset(sx, size.height * 0.40f), Size(10.dp.toPx(), size.height * 1.2f))
+                        sx += 28.dp.toPx()
+                        i++
+                    }
+                }
+            }
+            Column(Modifier.align(Alignment.Center).padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("STARX V3", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = fonts.display)
+                Text("€48,920", color = colors.accentOnSurface, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = fonts.mono)
+            }
+        }
+        Column(
+            modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            if (label.isNotBlank()) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(StarXRadii.capsule))
+                        .background(colors.contentSurface.copy(alpha = 0.88f))
+                        .border(0.5.dp, colors.hairline, RoundedCornerShape(StarXRadii.capsule))
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text(label, color = if (mode >= 3) colors.accentOnSurface else colors.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.mono, maxLines = 1)
+                }
+            }
+            if (subtitle.isNotBlank()) {
+                Text(subtitle, color = colors.textPrimary, fontSize = 10.sp, modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(colors.contentSurface.copy(alpha = 0.72f)).padding(horizontal = 5.dp, vertical = 1.dp))
+            }
+        }
     }
 }

@@ -55,6 +55,27 @@ expect fun StarXGlassSurface(
 )
 
 /**
+ * StarX Liquid V3 — Interactive 5-Way Optical Compare Viewport (`uMode`:
+ * 0=Solid, 1=Blur-Only, 2=V2 Approx, 3=V3 Volumetric Crystal, 4=V3 Volumetric Frost)
+ * running directly against an animated high-contrast scene (stripes, checkerboard, text, KPI card).
+ */
+@Composable
+expect fun StarXOpticalLabPanel(
+    mode: Int,
+    modifier: Modifier = Modifier,
+    label: String = "",
+    subtitle: String = "",
+    timeSec: Float = 0f,
+    pointer: Offset = Offset(0.42f, 0.38f),
+    thickness: Float = 0.57f,
+    refraction: Float = 0.70f,
+    reflection: Float = 0.35f,
+    transparency: Float = 1.00f,
+    mergeProgress: Float = 0.22f,
+    deformStrength: Float = 0.75f
+)
+
+/**
  * Common accessible fallback renderer used for Efficiency tier, reduced transparency,
  * and older GPUs/APIs lacking runtime shaders.
  */

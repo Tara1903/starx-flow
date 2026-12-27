@@ -9,5 +9,8 @@
 - **V3 Final Design Gate Package (ACTIVE GATE):** `docs/phase-7/liquid-v3/` (100% standalone offline: 18 docs/tokens, byte-matched dual-texture WebGL GLSL shaders, `10/10` bundled OFL TTFs + 3 licenses, 2 macro plates, `56` `2x` Retina PNGs, `3` motion clips)
 - **V3 Independent Audit (`59720838`):** Pass 1 `7.05 / 10` (`REVISE`) -> Pass 2 **`8.62 / 10` (`READY FOR OWNER DESIGN APPROVAL`)** *(Prototype/WebGL Concept score — NOT native runtime! All 6 Critical closed, 15/21 closed, 0 open.)*
 - **V3 Standalone ZIP:** `C:\Users\taras\Downloads\starx-flow-phase7-liquid-v3-final-design-gate.zip` (extracted & verified offline outside repo)
-- **Next Resume:** **STOP awaiting explicit owner approval of `D-V3-01`–`D-V3-12`** before touching `mobile/` (`STARX_LIQUID_V3_KMP_IMPLEMENTATION_HANDOFF.md`).
+- **V3 Native Visual Pilot Package (ACTIVE STOP GATE):** `docs/phase-7/liquid-v3-native/` (7 planning docs) + `docs/phase-7/evidence/liquid-v3-native-pilot/` (16 Windows stills + 3 live `DIRECT3D` GPU shots + `win-pilot-optics-merge.mp4` + 6 Android API 36 AGSL shots + `android-pilot-motion.mp4` + 7 side-by-side plates + `V3_NATIVE_PILOT_AUDIT.md`)
+- **V3 Pilot Independent Audit (`25c4a229`):** Pass 1 `6.79 / 10` (`FIX BEFORE PILOT APPROVAL`) -> Pass 2 remediated all Critical (`C-1`, `C-2`), High (`H-1`–`H-6`), & key Medium/Low defects (pixel-verified; awaiting owner approval before Stage 2).
+- **V3 Native Visual Pilot ZIP:** `C:\Users\taras\Downloads\starx-flow-phase7-v3-native-visual-pilot.zip`
+- **Next Resume:** **STOP awaiting explicit owner Native Visual Pilot approval** before Stage 2 full 21-module / 13-device rollout or Stage 3 performance profiling.
 - **Hard Guardrails:** Zero prod deploys/pushes/merges, `₹0` spend, Creem sole MoR, 8-char OTP, zero WebViews, `C:\Web Apps\starx-flow` untouched.
