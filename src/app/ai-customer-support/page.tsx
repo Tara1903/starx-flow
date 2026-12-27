@@ -9,7 +9,7 @@ import { SEO_CONFIG, getCanonicalUrl } from "@/lib/seoConfig";
 export const metadata: Metadata = {
   title: "AI Customer Support Software & Unified Inbox | StarX Flow",
   description:
-    "Deliver grounded customer support across Website Chat and verified Email today (with WhatsApp & Instagram pending Meta approval), featuring AI thread summaries and 1-click human handoff.",
+    "Deliver grounded customer support across Website Chat, verified Email, WhatsApp, Instagram, and Messenger (Meta App Review approved), featuring AI thread summaries and 1-click human handoff.",
   alternates: {
     canonical: getCanonicalUrl("/ai-customer-support"),
   },
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: `AI Customer Support Software | ${SEO_CONFIG.siteName}`,
-    description: "Unified customer support across Web Chat and Email (Meta pending) with human takeover.",
+    description: "Unified customer support across Web Chat, Email, WhatsApp, Instagram, and Messenger with human takeover.",
     images: [SEO_CONFIG.defaultOgImage],
   },
 };
@@ -43,7 +43,7 @@ const faqs = [
   {
     question: "Which communication channels are supported for customer support?",
     answer:
-      "StarX Flow provides native support for Website Chat widgets (/widget.js) and Resend Email, plus WhatsApp Business Cloud API, Instagram Direct, and Messenger subject to Meta authorization and approval.",
+      "StarX Flow provides native support for Website Chat widgets (/widget.js), Resend Email, and Meta-approved WhatsApp Business Cloud API, Instagram Direct, and Messenger. Workspaces connect their own authorized accounts, and standard 24-hour Meta messaging window rules apply.",
   },
   {
     question: "How does human agent handoff work?",

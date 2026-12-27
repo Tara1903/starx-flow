@@ -65,7 +65,7 @@ export function StartingPlanRecommenderBand({ compact = false }: { compact?: boo
               </dl></>
               : <h3>Compare options with our team.</h3>}
             <ul>{result.suitabilityReasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
-            {result.singleChannelBlockedByMeta && <p>Your selected channel depends on Meta approval. The listed plan describes capacity only.</p>}
+            {result.singleChannelBlockedByMeta && <p>Your selected channel is currently unavailable for Single Platform checkout. The listed plan describes capacity only.</p>}
             <p>{result.estimatorDisclaimer}</p>
             <Link className="bp-flagship-link" href={result.evaluated ? (compact ? "#pricing-plans" : "/pricing") : "/demo"}>
               {result.evaluated ? "Compare plans ↗" : "Request a walkthrough ↗"}

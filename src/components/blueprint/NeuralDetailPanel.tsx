@@ -123,9 +123,9 @@ function VariantShowcase({ specId }: { specId: JunctionId }) {
           </div>
           <div className="text-[11.5px] text-[#CBD5E1] pt-1">
             Selected channel: <strong className="text-white">{ch.name}</strong> —{" "}
-            {ch.status === "Available"
-              ? "Commercially active per workspace setup and queued into Unified Inbox."
-              : "Implementation prepared; awaits external Meta App Review before activation."}
+            {ch.status?.startsWith("Available")
+              ? "Approved for workspace connection and queued into Unified Inbox."
+              : "Requires workspace configuration before activation."}
           </div>
         </div>
       );
@@ -435,7 +435,7 @@ function VariantShowcase({ specId }: { specId: JunctionId }) {
     case "telemetry-grid":
     default: {
       const views = [
-        { label: "Channel Mix", rows: [["Web Chat Widget", "Active · Primary"], ["Verified Business Email", "Configured DNS"], ["Meta Channels", "Pending App Review"]] },
+        { label: "Channel Mix", rows: [["Web Chat Widget", "Active · Primary"], ["Verified Business Email", "Configured DNS"], ["Meta Channels", "Approved · Connect account"]] },
         { label: "AI Activity Log", rows: [["KB retrieval turns", "Document sourced"], ["Calendar checks", "Conflict verified"], ["Human overrides", "Audit stamped"]] },
         { label: "Integration Health", rows: [["Google Calendar OAuth", "Healthy"], ["Email Webhooks (Svix)", "Signed OK"], ["Workspace Credits", "Flat monthly quota"]] },
       ] as const;

@@ -1339,7 +1339,7 @@ const CAPABILITIES: AutopilotCapability<any, any>[] = [
         data: {
           activeDeveloperKeys: keys.filter((k) => k.status === 'active').length,
           revokedDeveloperKeys: keys.filter((k) => k.status === 'revoked').length,
-          metaAppReview: 'pending_external_approval',
+          metaAppReview: 'approved',
           metricool: 'not_integrated',
         },
       };

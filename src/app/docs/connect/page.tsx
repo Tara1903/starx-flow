@@ -46,7 +46,7 @@ export default function ConnectDocsPage() {
         </header>
 
         <section className="rounded-xl border border-emerald-300 bg-emerald-50/70 p-4 text-xs text-emerald-950 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200">
-          <strong>Live availability:</strong> Remote <code className="font-mono">/api/mcp</code> and <code className="font-mono">/api/developer/v1/*</code> are live in controlled production behind OAuth 2.1 PKCE (<code className="font-mono">S256</code>) and workspace-scoped developer keys (unauthenticated calls return HTTP <code className="font-mono">401</code> with RFC 9728 metadata). WhatsApp, Instagram, and Messenger remain behind Meta App Review; unconfigured Tier 2 OAuth integrations return honest <code className="font-mono">requires_provider_app_setup</code> status.
+          <strong>Live availability:</strong> Remote <code className="font-mono">/api/mcp</code> and <code className="font-mono">/api/developer/v1/*</code> are live in controlled production behind OAuth 2.1 PKCE (<code className="font-mono">S256</code>) and workspace-scoped developer keys (unauthenticated calls return HTTP <code className="font-mono">401</code> with RFC 9728 metadata). Meta App Review is approved for WhatsApp, Instagram, and Messenger (each workspace connects its own authorized accounts); unconfigured Tier 2 OAuth integrations return honest <code className="font-mono">requires_provider_app_setup</code> status.
         </section>
 
         <section className="space-y-4">

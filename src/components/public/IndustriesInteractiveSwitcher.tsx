@@ -35,7 +35,7 @@ const SCENARIOS: readonly VerticalScenario[] = [
     id: "beauty-salons",
     shortLabel: "Salons",
     name: "Hair Salons & Beauty Studios",
-    channel: "Web Chat · Instagram DM (Meta approval pending)",
+    channel: "Web Chat · Instagram DM (Meta approved)",
     accent: "#6D28D9",
     accentSoft: "rgba(109, 40, 217, 0.08)",
     inbound: "Hi, can I book a balayage session with Aria next Thursday after 3pm?",

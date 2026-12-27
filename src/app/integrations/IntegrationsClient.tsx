@@ -97,7 +97,7 @@ export function IntegrationsClient() {
                 <span style={{ color: "#176B50" }}>you already run.</span>
               </h1>
               <p style={{ margin: 0, fontSize: "16.5px", lineHeight: 1.6, color: "#4B5563", maxWidth: "52ch" }}>
-                Explore verified live channels, two-way calendar sync, AI model orchestration, and subscription infrastructure—distinctly separated from channels awaiting Meta review.
+                Explore live channels—including Web Chat, verified Email, and Meta-approved WhatsApp, Instagram, and Messenger—alongside two-way calendar sync, AI model orchestration, and subscription infrastructure. Each workspace connects its own authorized accounts.
               </p>
             </div>
 
@@ -118,8 +118,8 @@ export function IntegrationsClient() {
                     Live / Configurable
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true" />
-                    Meta pending
+                    <span className="w-2 h-2 rounded-full bg-[#176B50]" aria-hidden="true" />
+                    Meta approved (connect account)
                   </span>
                 </div>
               </div>
@@ -133,7 +133,7 @@ export function IntegrationsClient() {
                 viewBox="0 0 340 436"
                 className="block sm:hidden w-full h-auto select-none"
                 role="img"
-                aria-label="Mobile ecosystem topology linking Web Chat, Email, and pending Meta channels above StarX Flow Hub to Google Calendar, Outlook, AI, and Billing below"
+                aria-label="Mobile ecosystem topology linking Web Chat, Email, and Meta-approved messaging channels above StarX Flow Hub to Google Calendar, Outlook, AI, and Billing below"
               >
                 <defs>
                   <radialGradient id="glean-mob-glow" cx="50%" cy="50%" r="50%">
@@ -195,7 +195,7 @@ export function IntegrationsClient() {
                           fontSize="11"
                           fontFamily="monospace"
                         >
-                          {item.live ? "• Ready" : "• Meta pending"}
+                          {item.live ? "• Ready" : "• Setup required"}
                         </text>
                       </g>
                     </g>

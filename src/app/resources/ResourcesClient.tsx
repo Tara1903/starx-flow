@@ -17,7 +17,7 @@ const playbooks = [
     href: "/resources/whatsapp-playbook",
     cover: "/motion-v3/calendar.webp",
     description:
-      "Copy-ready conversation flows, booking confirmation previews, and post-visit follow-up message templates aligned with official Meta Cloud API rules (subject to Meta approval).",
+      "Copy-ready conversation flows, booking confirmation previews, and post-visit follow-up message templates aligned with official Meta Cloud API rules (Meta App Review approved; template approval applies per WABA).",
     meta: "Interactive playbook · 4 templates",
   },
 ] as const;

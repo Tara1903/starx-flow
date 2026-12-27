@@ -8,6 +8,7 @@ import { ArrowUpRight, Check, ChevronDown, Info, Search, ShoppingBag } from "luc
 import {
   ADDON_PRODUCTS,
   CANONICAL_PLANS,
+  PLATFORM_CHANNELS,
   PLATFORM_CHANNEL_LABELS,
   SINGLE_PLATFORM_CHANNEL_AVAILABILITY,
   isSinglePlatformChannelAvailable,
@@ -96,7 +97,7 @@ const pricingFaqs = [
   {
     question: "How does Single Platform work?",
     answer:
-      "Single Platform ($19/mo or $190/yr) includes one communication channel and 2,000 monthly AI credits. Web Chat and Email are commercially available today, while WhatsApp, Instagram, and Messenger await Meta provider approval. Upgrade to Starter or higher anytime for all 5 platforms.",
+      "Single Platform ($19/mo or $190/yr) includes one communication channel and 2,000 monthly AI credits. Choose Web Chat, Email, WhatsApp, Instagram, or Messenger (Meta App Review approved; connect your authorized account in Settings). Upgrade to Starter or higher anytime for all 5 platforms.",
   },
   {
     question: "How are subscriptions and add-ons billed?",
@@ -114,7 +115,6 @@ export function PricingClient() {
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
   const [selectedPlan, setSelectedPlan] = useState<PaidPlanTier>("starter");
   const [selectedPlatform, setSelectedPlatform] = useState<PlatformChannel>("web_chat");
-  const [showPendingChannels, setShowPendingChannels] = useState(false);
   const [addonKind, setAddonKind] = useState<"consumption_pack" | "recurring_capacity">("consumption_pack");
   const [addonSearch, setAddonSearch] = useState("");
   const [availableOnly, setAvailableOnly] = useState(false);
@@ -303,22 +303,15 @@ export function PricingClient() {
                       ))}
                     </ul>
 
-                    {/* Compact Single-Platform Channel Selector aligned cleanly without inflating card height */}
+                    {/* Compact Single-Platform Channel Selector showing all 5 approved channels */}
                     {isSingle && (
                       <div className="rounded-xl p-2.5 border border-white/12 bg-[#0B0C10] space-y-2">
                         <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-[#CBD5E1]">
-                          <span>Active Channel (1)</span>
-                          <button
-                            type="button"
-                            aria-expanded={showPendingChannels}
-                            onClick={() => setShowPendingChannels((v) => !v)}
-                            className="text-amber-300 hover:underline cursor-pointer"
-                          >
-                            {showPendingChannels ? "Hide Meta status" : "3 Meta pending"}
-                          </button>
+                          <span>Choose 1 Channel</span>
+                          <span className="text-[#34D399]">5 Approved</span>
                         </div>
-                        <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Single Platform channels">
-                          {(["web_chat", "email"] as const).map((ch) => {
+                        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Single Platform channels">
+                          {PLATFORM_CHANNELS.map((ch) => {
                             const availability = SINGLE_PLATFORM_CHANNEL_AVAILABILITY[ch];
                             const selected = selectedPlatform === ch;
                             return (
@@ -326,12 +319,10 @@ export function PricingClient() {
                                 key={ch}
                                 type="button"
                                 aria-pressed={selected}
-                                aria-label={`${availability.label} (Live channel)`}
-                                onClick={() => {
-                                  setShowPendingChannels(false);
-                                  setSelectedPlatform(ch);
-                                }}
-                                className="px-2.5 py-1.5 rounded-md text-[11px] border transition-colors cursor-pointer truncate"
+                                aria-label={`${availability.label} (Available)`}
+                                title={availability.detail}
+                                onClick={() => setSelectedPlatform(ch)}
+                                className="px-2.5 py-1.5 rounded-md text-[11px] border transition-colors cursor-pointer whitespace-nowrap"
                                 style={
                                   selected
                                     ? {
@@ -345,18 +336,14 @@ export function PricingClient() {
                                       }
                                 }
                               >
-                                {availability.label} • Live
+                                {availability.label}
                               </button>
                             );
                           })}
                         </div>
-                        {showPendingChannels && (
-                          <div className="pt-1.5 border-t border-white/10 space-y-1 text-[11px] text-amber-200/95" role="status">
-                            <p className="leading-snug m-0">
-                              WhatsApp, Instagram &amp; Messenger are currently awaiting Meta App Review approval.
-                            </p>
-                          </div>
-                        )}
+                        <p className="text-[10.5px] leading-snug text-[#94A3B8] m-0">
+                          Meta App Review approved. Connect your own authorized WhatsApp, Instagram, or Messenger account after signup.
+                        </p>
                       </div>
                     )}
 
@@ -837,7 +824,7 @@ export function PricingClient() {
           </div>
 
           <p className="text-xs leading-relaxed" style={{ color: "#94A3B8" }}>
-            Subscriptions are processed by Creem as Merchant of Record. Meta messaging channels require account authorization and applicable approvals. Questions? Contact{" "}
+            Subscriptions are processed by Creem as Merchant of Record. Meta App Review is approved; Meta messaging channels require connecting your authorized business account and follow standard 24-hour window and template rules. Questions? Contact{" "}
             <a href={getSupportMailto("Pricing & Plans")} className="underline" style={{ color: "#34D399" }}>
               {SUPPORT_EMAIL}
             </a>

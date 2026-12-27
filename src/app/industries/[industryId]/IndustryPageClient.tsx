@@ -307,7 +307,7 @@ export function IndustryPageClient({ data }: { data: IndustryData }) {
                 className={`text-xs ${data.limitations?.length ? "pt-2 border-t" : ""}`}
                 style={{ borderColor: "#CDDAD1", color: "#52665C" }}
               >
-                Website Chat Widget and verified Business Email are commercially available today, alongside built-in industry intelligence across 19 categories and 153 business types. Meta messaging channels (WhatsApp Cloud API, Instagram Direct, Messenger) remain subject to Meta App Review and workspace authorization; clinical PHI intake and booking deposits remain disabled in production.
+                Website Chat Widget, verified Business Email, and Meta-approved messaging channels (WhatsApp Cloud API, Instagram Direct, Messenger) are supported alongside built-in industry intelligence across 19 categories and 153 business types. Each workspace connects its own authorized Meta business accounts; clinical PHI intake and booking deposits remain disabled in production.
               </p>
             </section>
 

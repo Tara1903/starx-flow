@@ -228,8 +228,16 @@ async function main() {
       assert(!serialized.includes(forbidden), `Customer health leaked platform detail: ${forbidden}`);
     }
     const wa = cust.integrations.find((i) => i.key === 'whatsapp_cloud');
-    assert(wa?.dimensions.externalApprovalRequired === true);
+    assert.equal(wa?.dimensions.externalApprovalRequired, false);
+    assert.equal(wa?.status, 'disconnected');
+    assert.equal(wa?.badgeLabel, 'Not connected');
     assert.equal(wa?.dimensions.accountConnection, 'not_connected');
+    const ig = cust.integrations.find((i) => i.key === 'instagram_messaging');
+    assert.equal(ig?.dimensions.externalApprovalRequired, false);
+    assert.equal(ig?.status, 'disconnected');
+    const fb = cust.integrations.find((i) => i.key === 'facebook_messenger');
+    assert.equal(fb?.dimensions.externalApprovalRequired, false);
+    assert.equal(fb?.status, 'disconnected');
 
     const plat = await IntegrationHealthService.getPlatformInfrastructureHealth({ probe: false });
     assert.equal(plat.scope, 'platform_infrastructure');

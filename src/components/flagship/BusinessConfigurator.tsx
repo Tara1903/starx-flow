@@ -140,7 +140,7 @@ export function BusinessConfigurator() {
                   {item.label}
                 </button>)}
               </div>
-              <p id="bp-config-channel-note" className="bp-config-channel-note">Meta approval pending for WhatsApp, Instagram and Messenger.</p>
+              <p id="bp-config-channel-note" className="bp-config-channel-note">Meta App Review approved for WhatsApp, Instagram and Messenger — connect your business account in Settings.</p>
             </fieldset>
             <fieldset>
               <legend>Business objectives</legend>
@@ -166,7 +166,7 @@ export function BusinessConfigurator() {
               <h3 className="bp-config-business">{scenario.sampleBusinessName}</h3>
               <p className="bp-config-caption"><span className="bp-config-channel-status" data-pending={!channelMeta.available}>{channelMeta.label}</span> {channelMeta.available ? "· Example intake" : "· Interest only"}</p>
               <p className="bp-config-inquiry">{scenario.inquiryMessage}</p>
-              {!channelMeta.available && <small>Activation depends on Meta approval.</small>}
+              {!channelMeta.available && <small>Account authorization required.</small>}
             </div>
             <div>
               <p className="bp-config-caption">{capture.label} · Sample next step</p>

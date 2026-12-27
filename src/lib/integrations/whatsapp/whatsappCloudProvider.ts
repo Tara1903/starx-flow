@@ -436,20 +436,32 @@ export class WhatsAppCloudProvider {
       return {
         userId: null,
         organizationId: null,
-        autonomousAiEnabled: envCreds.autonomousAiEnabled,
+        autonomousAiEnabled: false,
       };
     }
 
     if (phoneNumberId) {
-      // 1. Primary lookup: encrypted connected_accounts
-      const { data: acc } = await supabaseAdmin
+      // 1. Primary lookup: encrypted connected_accounts (reject ambiguous multi-org matches)
+      const { data: accs } = await supabaseAdmin
         .from('connected_accounts')
         .select('organization_id, user_id, metadata')
         .eq('provider', 'whatsapp')
         .eq('status', 'connected')
         .eq('account_identifier', phoneNumberId)
-        .limit(1)
-        .maybeSingle();
+        .limit(2);
+
+      const distinctOrgs = Array.from(
+        new Set((accs || []).map((row) => row.organization_id).filter(Boolean))
+      );
+      if (distinctOrgs.length > 1) {
+        console.warn('[WhatsAppCloudProvider] Ambiguous phone_number_id mapping across organizations; webhook rejected.');
+        return {
+          userId: null,
+          organizationId: null,
+          autonomousAiEnabled: false,
+        };
+      }
+      const acc = accs?.[0] || null;
 
       if (acc) {
         let userId = acc.user_id || null;
@@ -466,26 +478,35 @@ export class WhatsAppCloudProvider {
         return {
           userId,
           organizationId: acc.organization_id || null,
-          autonomousAiEnabled: meta.autonomous_ai_enabled === true || envCreds.autonomousAiEnabled,
+          autonomousAiEnabled: meta.autonomous_ai_enabled === true,
         };
       }
 
-      // 2. Fallback lookup: legacy connected_channels
+      // 2. Fallback lookup: legacy connected_channels (reject ambiguous multi-user matches)
       const { data: chRows } = await supabaseAdmin
         .from('connected_channels')
         .select('user_id, credentials')
         .eq('channel_key', 'WhatsApp')
         .eq('is_connected', true)
         .eq('credentials->>phone_number_id', phoneNumberId)
-        .limit(1);
+        .limit(2);
 
+      const distinctUsers = Array.from(new Set((chRows || []).map((row) => row.user_id).filter(Boolean)));
+      if (distinctUsers.length > 1) {
+        console.warn('[WhatsAppCloudProvider] Ambiguous connected_channels phone_number_id mapping; webhook rejected.');
+        return {
+          userId: null,
+          organizationId: null,
+          autonomousAiEnabled: false,
+        };
+      }
       if (chRows?.[0]?.user_id) {
         const uid = chRows[0].user_id;
         const orgId = await resolveValidOrganizationId(uid, null);
         return {
           userId: uid,
           organizationId: orgId || null,
-          autonomousAiEnabled: chRows[0].credentials?.autonomous_ai_enabled === true || envCreds.autonomousAiEnabled,
+          autonomousAiEnabled: chRows[0].credentials?.autonomous_ai_enabled === true,
         };
       }
     }
@@ -493,7 +514,7 @@ export class WhatsAppCloudProvider {
     return {
       userId: null,
       organizationId: null,
-      autonomousAiEnabled: envCreds.autonomousAiEnabled,
+      autonomousAiEnabled: false,
     };
   }
 

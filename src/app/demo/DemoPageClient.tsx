@@ -259,7 +259,7 @@ export function DemoPageClient() {
                 <option value="Inbox & FAQ Triage">Unify Client Inbox &amp; FAQ Triage</option>
                 <option value="Reduce No-Shows">Automate Reminders &amp; Intake Waivers</option>
                 <option value="Multi-Location Routing">Multi-Location Lead Routing</option>
-                <option value="WhatsApp AI Booking">WhatsApp Booking (Meta Approval Pending)</option>
+                <option value="WhatsApp AI Booking">WhatsApp AI Booking</option>
               </select>
             </div>
           </div>

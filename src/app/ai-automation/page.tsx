@@ -38,12 +38,12 @@ const faqs = [
   {
     question: "How does StarX Flow differ from traditional automation tools like Zapier?",
     answer:
-      "Traditional tools like Zapier connect APIs via rigid 'if-this-then-that' rules requiring separate apps. StarX Flow is an all-in-one AI operating system uniting Web Chat & verified Email (with Meta WhatsApp & Instagram pending Meta App Review), grounded website knowledge, two-way calendar conflict checks, CRM, and an AI Playground sandbox.",
+      "Traditional tools like Zapier connect APIs via rigid 'if-this-then-that' rules requiring separate apps. StarX Flow is an all-in-one AI operating system uniting Web Chat, verified Email, and Meta-approved WhatsApp, Instagram & Messenger, grounded website knowledge, two-way calendar conflict checks, CRM, and an AI Playground sandbox.",
   },
   {
     question: "How does my business set up StarX Flow?",
     answer:
-      "Select from 19 industry categories and 153 business types to seed tone and templates automatically, connect Google Calendar or Outlook, extract your public website pages into the knowledge base, test in the AI Playground sandbox, and publish Website Chat or verified Business Email (Meta channels await App Review approval).",
+      "Select from 19 industry categories and 153 business types to seed tone and templates automatically, connect Google Calendar or Outlook, extract your public website pages into the knowledge base, test in the AI Playground sandbox, and connect Website Chat, verified Business Email, WhatsApp, Instagram, or Messenger.",
   },
   {
     question: "What language models power StarX Flow's AI automation?",

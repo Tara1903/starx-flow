@@ -64,8 +64,8 @@ const ECOSYSTEM_NODES = [
   { id: "email", name: "Business Email (Resend)", group: "Inbox Routing", available: true, statusLabel: "Verified DNS", side: "left", y: 146 },
   { id: "gcal", name: "Google Calendar", group: "Slot Sync", available: true, statusLabel: "Available", side: "left", y: 240 },
   { id: "outlook", name: "Microsoft Outlook", group: "Calendar Sync", available: true, statusLabel: "Configurable OAuth", side: "right", y: 52 },
-  { id: "whatsapp", name: "WhatsApp Cloud API", group: "Messaging", available: false, statusLabel: "Subject to Meta approval", side: "right", y: 146 },
-  { id: "meta", name: "Instagram & Messenger", group: "Direct Channels", available: false, statusLabel: "Subject to Meta approval", side: "right", y: 240 },
+  { id: "whatsapp", name: "WhatsApp Cloud API", group: "Messaging", available: true, statusLabel: "Meta approved", side: "right", y: 146 },
+  { id: "meta", name: "Instagram & Messenger", group: "Direct Channels", available: true, statusLabel: "Meta approved", side: "right", y: 240 },
 ] as const;
 
 export function SupportingCommercialBand() {

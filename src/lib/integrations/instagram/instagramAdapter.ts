@@ -528,10 +528,12 @@ export class InstagramAdapter {
               const distinctAccountOrgs = Array.from(
                 new Set(matchedAccounts.map((a: any) => a.organization_id).filter(Boolean))
               );
+              let ambiguous = false;
               if (distinctAccountOrgs.length === 1) {
                 resolvedOrgId = distinctAccountOrgs[0];
                 resolvedUserId = matchedAccounts[0].user_id || undefined;
               } else if (distinctAccountOrgs.length > 1) {
+                ambiguous = true;
                 console.warn(
                   `[InstagramAdapter] Ambiguous account mapping: ${distinctAccountOrgs.length} organizations linked to ${candidateAccountIds.join(',')}. Routing rejected.`
                 );
@@ -539,7 +541,7 @@ export class InstagramAdapter {
               }
 
               // Fallback lookup on connected_channels (written by /setup/instagram, /api/meta/callback, and Admin Cell)
-              if (!resolvedOrgId && distinctAccountOrgs.length === 0) {
+              if (!resolvedOrgId && !ambiguous && distinctAccountOrgs.length === 0) {
                 const { data: igChannels } = await client
                   .from('connected_channels')
                   .select('user_id, credentials')
@@ -562,8 +564,23 @@ export class InstagramAdapter {
                     ? (await resolveValidOrganizationId(chUserId)) || chUserId
                     : chUserId;
                 } else if (distinctChannelUsers.length > 1) {
+                  ambiguous = true;
                   console.warn(
                     `[InstagramAdapter] Ambiguous connected_channels mapping for ${candidateAccountIds.join(',')}. Routing rejected.`
+                  );
+                }
+              }
+              if (!resolvedOrgId && !ambiguous) {
+                const memOrgs = new Set<string>();
+                for (const cid of candidateAccountIds) {
+                  const memAcc = InstagramAdapter.inMemoryConnectedAccounts.get(cid);
+                  if (memAcc?.organizationId) memOrgs.add(memAcc.organizationId);
+                }
+                if (memOrgs.size === 1) {
+                  resolvedOrgId = Array.from(memOrgs)[0];
+                } else if (memOrgs.size > 1) {
+                  console.warn(
+                    `[InstagramAdapter] Ambiguous in-memory account mapping: ${memOrgs.size} organizations linked to ${candidateAccountIds.join(',')}. Routing rejected.`
                   );
                 }
               }
@@ -572,13 +589,18 @@ export class InstagramAdapter {
             }
           }
 
-          if (!resolvedOrgId) {
+          if (!resolvedOrgId && !isSupabaseAdminConfigured) {
+            const memOrgs = new Set<string>();
             for (const cid of candidateAccountIds) {
               const memAcc = InstagramAdapter.inMemoryConnectedAccounts.get(cid);
-              if (memAcc) {
-                resolvedOrgId = memAcc.organizationId;
-                break;
-              }
+              if (memAcc?.organizationId) memOrgs.add(memAcc.organizationId);
+            }
+            if (memOrgs.size === 1) {
+              resolvedOrgId = Array.from(memOrgs)[0];
+            } else if (memOrgs.size > 1) {
+              console.warn(
+                `[InstagramAdapter] Ambiguous in-memory account mapping: ${memOrgs.size} organizations linked to ${candidateAccountIds.join(',')}. Routing rejected.`
+              );
             }
           }
         }

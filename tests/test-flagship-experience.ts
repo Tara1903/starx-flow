@@ -40,8 +40,9 @@ for (const featured of FEATURED_CONFIG_INDUSTRIES) {
 }
 assert.equal(formatChannelMeta("web_chat").available, true);
 for (const channel of ["whatsapp", "instagram", "messenger"] as const) {
-  assert.equal(formatChannelMeta(channel).available, false);
-  assert.match(formatChannelMeta(channel).statusLabel, /Meta approval/);
+  assert.equal(formatChannelMeta(channel).available, true);
+  assert.match(formatChannelMeta(channel).statusLabel, /Available now/);
+  assert.match(formatChannelMeta(channel).detail, /Meta App Review/);
 }
 assert.equal(AUTHORED_SCENARIOS["dental-clinics"].safetyGuardrail.toLowerCase().includes("administrative"), true);
 
@@ -62,7 +63,7 @@ assert.equal(AUTHORED_SCENARIOS["dental-clinics"].safetyGuardrail.toLowerCase().
   assert.equal(rec.singleChannelBlockedByMeta, false);
 }
 
-// Pending Meta channel cannot recommend self-serve Single Platform checkout
+// Approved Meta channel can now recommend Single Platform checkout
 {
   const rec = recommendStartingPlan({
     channelsNeeded: "single",
@@ -74,8 +75,8 @@ assert.equal(AUTHORED_SCENARIOS["dental-clinics"].safetyGuardrail.toLowerCase().
     requiresCustomReporting: false,
     cycle: "monthly",
   });
-  assert.equal(rec.singleChannelBlockedByMeta, true);
-  assert.equal(rec.recommendedTier, "starter");
+  assert.equal(rec.singleChannelBlockedByMeta, false);
+  assert.equal(rec.recommendedTier, "single_platform");
 }
 
 // Multi-workspace + advanced analytics -> Growth ($59/mo or $590/yr)

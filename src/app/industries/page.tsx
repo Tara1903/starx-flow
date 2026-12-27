@@ -55,7 +55,7 @@ export default function IndustriesIndexPage() {
               <span style={{ fontStyle: "italic" }}>service teams.</span>
             </h1>
             <p style={{ margin: 0, fontSize: "16.5px", lineHeight: 1.6, color: "#3B4D45" }}>
-              Workspaces include built-in industry intelligence across 19 categories and 153 business types. Explore these {entries.length} detailed vertical playbooks for Web Chat, Business Email, conflict-locked scheduling, and CRM workflows (Meta channels subject to approval).
+              Workspaces include built-in industry intelligence across 19 categories and 153 business types. Explore these {entries.length} detailed vertical playbooks for Web Chat, Business Email, Meta-approved messaging channels, conflict-locked scheduling, and CRM workflows.
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               <Link

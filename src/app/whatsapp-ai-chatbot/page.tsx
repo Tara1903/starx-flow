@@ -9,7 +9,7 @@ import { SEO_CONFIG, getCanonicalUrl } from "@/lib/seoConfig";
 export const metadata: Metadata = {
   title: "WhatsApp AI Chatbot & Booking Architecture | StarX Flow",
   description:
-    "Official WhatsApp Business Cloud API architecture for AI triage, voice-note transcription, and Google Calendar availability checks—awaiting Meta App Review (Web Chat & Email live today).",
+    "Official WhatsApp Business Cloud API integration for AI triage, voice-note transcription, approved templates, and Google Calendar availability checks (Meta App Review approved).",
   alternates: {
     canonical: getCanonicalUrl("/whatsapp-ai-chatbot"),
   },
@@ -17,14 +17,14 @@ export const metadata: Metadata = {
     siteName: SEO_CONFIG.siteName,
     title: `WhatsApp AI Chatbot & Booking Architecture | ${SEO_CONFIG.siteName}`,
     description:
-      "Official WhatsApp Business Cloud API integration architecture synced with Google Calendar availability and human takeover (subject to Meta approval).",
+      "Official WhatsApp Business Cloud API integration synced with Google Calendar availability and human takeover (Meta App Review approved).",
     url: getCanonicalUrl("/whatsapp-ai-chatbot"),
     images: [{ url: SEO_CONFIG.defaultOgImage, width: 1200, height: 630, alt: "WhatsApp AI Chatbot" }],
   },
   twitter: {
     card: "summary_large_image",
     title: `WhatsApp AI Chatbot & Booking Architecture | ${SEO_CONFIG.siteName}`,
-    description: "Official WhatsApp Cloud API integration synced with Google Calendar (subject to Meta approval).",
+    description: "Official WhatsApp Cloud API integration synced with Google Calendar (Meta App Review approved).",
     images: [SEO_CONFIG.defaultOgImage],
   },
 };
@@ -33,7 +33,7 @@ const faqs = [
   {
     question: "What is a WhatsApp AI chatbot?",
     answer:
-      "A WhatsApp AI chatbot connects to the official WhatsApp Business Cloud API (subject to Meta approval and workspace authorization) to answer customer questions from your workspace knowledge base, check live calendar availability, and coordinate bookings.",
+      "A WhatsApp AI chatbot connects to the official WhatsApp Business Cloud API (Meta App Review approved; connect your workspace's WhatsApp Business Account and phone number) to answer customer questions from your workspace knowledge base, check live calendar availability, and coordinate bookings.",
   },
   {
     question: "How does the WhatsApp AI receptionist connect to my calendar?",
@@ -91,7 +91,7 @@ export default function WhatsAppAIChatbotPage() {
             <span className="text-[#34D399]">the thread.</span>
           </>
         }
-        lead="Work with eligible WhatsApp Business accounts to triage customer enquiries, transcribe voice notes, and coordinate calendar availability—subject to Meta approval and workspace permissions."
+        lead="Connect your WhatsApp Business Account to triage customer enquiries, transcribe voice notes, send approved templates, and coordinate calendar availability — Meta App Review approved (standard 24-hour window and template rules apply)."
         aside={<ProductWalkthrough initial={0} />}
       />
 

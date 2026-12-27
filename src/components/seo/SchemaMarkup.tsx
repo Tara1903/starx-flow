@@ -48,7 +48,7 @@ export function organizationSchema() {
       "Conversational AI Booking & Conflict Protection",
       "Two-Way Google Calendar & Outlook Sync",
       "CRM Lead Management & Deduplication",
-      "Official Meta Cloud API Workflows (Pending Review)",
+      "Official Meta Cloud API Workflows (WhatsApp, Instagram & Messenger Approved)",
     ],
   };
 }
@@ -120,7 +120,7 @@ export function softwareApplicationSchema(includeOffers = false) {
     featureList: [
       "Grounded AI Receptionist & Workforce (19 Industry Categories / 153 Business Types)",
       "Two-Way Google Calendar & Configurable Microsoft Outlook Sync",
-      "Website Chat Widget & Verified Business Email (Meta Channels Subject to Approval)",
+      "Website Chat Widget, Verified Business Email & Meta-Approved Messaging (WhatsApp, Instagram, Messenger)",
       "Customer Relationship Management (CRM) with Duplicate Merge & Stale Lead Detection",
       "Business Workflow Automation Templates & AI Playground Sandbox",
       "Row Level Security (RLS) Tenant Data Isolation & Instant Human Takeover",

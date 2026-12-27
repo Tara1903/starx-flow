@@ -12,7 +12,7 @@ const architecturePillars = [
     summary:
       "Consolidate incoming threads from Website Chat, Resend Email, and authorized Meta messaging channels into one workspace queue with live staff takeover.",
     capabilities: [
-      "Channel filtering across Web Chat, verified Email, and Meta-pending queues",
+      "Channel filtering across Web Chat, verified Email, WhatsApp, Instagram, and Messenger",
       "AI conversation summaries and policy-grounded smart reply drafts",
       "One-click pause of AI automation when a teammate steps in",
     ],
@@ -162,7 +162,7 @@ export function ProductClient() {
               { label: "How It Works", detail: "Enquiry-to-booking walkthrough", href: "/how-it-works" },
               { label: "Mobile App", detail: "Native Android companion app", href: "/app" },
               { label: "Security & Privacy", detail: "Workspace isolation & RLS", href: "/security" },
-              { label: "Integrations", detail: "Live vs pending Meta channels", href: "/integrations" },
+              { label: "Integrations", detail: "Approved channels & calendars", href: "/integrations" },
             ].map((mod) => (
               <Link
                 key={mod.label}

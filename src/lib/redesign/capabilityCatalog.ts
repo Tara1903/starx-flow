@@ -5,7 +5,7 @@ export interface CapabilityModule {
   category: string;
   summary: string;
   detail: string;
-  availability: 'Live Today' | 'Subject to Meta approval' | 'Included in All Plans';
+  availability: 'Live Today' | 'Meta Approved' | 'Included in All Plans';
   href: string;
   hrefLabel: string;
   accentHex: string;
@@ -27,7 +27,7 @@ export const CONNECTED_CAPABILITIES: readonly CapabilityModule[] = [
     accentHex: '#34D399',
     highlights: [
       'Embeddable Web Chat widget + verified Email intake',
-      'WhatsApp, Instagram & Messenger listed as awaiting Meta approval',
+      'WhatsApp, Instagram & Messenger approved via Meta App Review (account connection required)',
       'Full search across customer threads and notes',
     ],
   },
@@ -146,8 +146,8 @@ export const CONNECTED_CAPABILITIES: readonly CapabilityModule[] = [
     category: 'Connected Ecosystem',
     summary: 'Transparent integration health monitor across web, email, calendar, and Meta.',
     detail:
-      'Inspect live channel connectivity at a glance. Web Chat, Email, and Google Calendar are active now; Meta WhatsApp, Instagram, and Messenger show clear pending status until Meta approval finishes.',
-    availability: 'Subject to Meta approval',
+      'Inspect live channel connectivity at a glance across Web Chat, Email, Calendar, and Meta-approved WhatsApp, Instagram, and Messenger — clearly separating platform approval from workspace account connections.',
+    availability: 'Meta Approved',
     href: '/integrations',
     hrefLabel: 'Inspect all integrations',
     accentHex: '#34D399',

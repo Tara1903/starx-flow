@@ -124,7 +124,7 @@ export default function IntegrationsDeveloperPage() {
       <CommandPageHeader
         division="Division 09 · Integration & Developer Platform"
         title="Connector Health Matrix, Webhooks & Hashed API Keys"
-        description="Honest 8-state provider readiness distinguishing external Meta App Review restrictions, Creem webhook event log inspection, API catalog, and SHA-256 hashed developer keys."
+        description="Multi-axis provider readiness distinguishing approved Meta platform capabilities from workspace account connections, Creem webhook event logs, API catalog, and SHA-256 hashed developer keys."
         freshness="realtime"
         actions={
           <button type="button" onClick={() => void load()} className={CONSOLE_BTN_SECONDARY}>

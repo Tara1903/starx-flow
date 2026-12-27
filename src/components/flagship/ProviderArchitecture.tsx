@@ -42,7 +42,7 @@ export function ProviderArchitecture({ activeId, onSelect, inFilter }: ProviderA
             data-filtered={Boolean(inFilter && !inFilter.includes(item))}
             style={{ left: `${item.nodeCoords.x / 5.2}%`, top: `${item.nodeCoords.y / 3.26}%` }}
             onClick={() => onSelect(item)}>
-            {item.shortName}<small>{item.live ? item.status : "Meta pending"}</small>
+            {item.shortName}<small>{item.live ? item.status : "Setup required"}</small>
           </button>)}
       </div>)}
     </div>

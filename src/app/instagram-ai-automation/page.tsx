@@ -9,7 +9,7 @@ import { SEO_CONFIG, getCanonicalUrl } from "@/lib/seoConfig";
 export const metadata: Metadata = {
   title: "Instagram DM AI Automation & Chatbot Architecture | StarX Flow",
   description:
-    "Connect official Meta Instagram Graph API DM workflows (subject to Meta approval) to unify inquiries with Web Chat, verified Email, calendar booking, and human takeover.",
+    "Connect official Meta Instagram Graph API DM workflows (Meta App Review approved) to unify inquiries with Web Chat, verified Email, calendar booking, and human takeover.",
   alternates: {
     canonical: getCanonicalUrl("/instagram-ai-automation"),
   },
@@ -17,14 +17,14 @@ export const metadata: Metadata = {
     siteName: SEO_CONFIG.siteName,
     title: `Instagram DM AI Automation | ${SEO_CONFIG.siteName}`,
     description:
-      "Official Instagram DM workflow architecture for lead qualification and calendar booking (subject to Meta approval; Web Chat & Email live today).",
+      "Official Instagram DM workflow for lead qualification and calendar booking (Meta App Review approved; connect your Instagram professional account).",
     url: getCanonicalUrl("/instagram-ai-automation"),
     images: [{ url: SEO_CONFIG.defaultOgImage, width: 1200, height: 630, alt: "Instagram DM AI Automation" }],
   },
   twitter: {
     card: "summary_large_image",
     title: `Instagram DM AI Automation | ${SEO_CONFIG.siteName}`,
-    description: "Official Instagram DM workflow integrated with calendar sync and human takeover (subject to Meta approval).",
+    description: "Official Instagram DM workflow integrated with calendar sync and human takeover (Meta App Review approved).",
     images: [SEO_CONFIG.defaultOgImage],
   },
 };
@@ -33,7 +33,7 @@ const faqs = [
   {
     question: "What is Instagram DM AI automation?",
     answer:
-      "Instagram DM AI automation allows businesses to answer incoming direct messages, qualify prospective clients, and coordinate appointments using conversational AI connected via the official Meta Instagram Graph API (subject to workspace authorization and Meta approval).",
+      "Instagram DM AI automation allows businesses to answer incoming direct messages, qualify prospective clients, and coordinate appointments using conversational AI connected via the official Meta Instagram Graph API (Meta App Review approved; connect your workspace's professional account; standard 24-hour messaging window applies).",
   },
   {
     question: "Will automated Instagram DMs risk my account status?",
@@ -91,7 +91,7 @@ export default function InstagramAIAutomationPage() {
             <span className="text-[#34D399]">structured conversations.</span>
           </>
         }
-        lead="Receive eligible professional-account messages inside your Unified Inbox with AI draft assistance and human takeover. Availability depends on Meta authorization and app review approval."
+        lead="Receive eligible professional-account messages inside your Unified Inbox with AI draft assistance and human takeover. Meta App Review is approved — connect your authorized Instagram professional account (standard 24-hour messaging window applies)."
         aside={<ProductWalkthrough initial={2} />}
       />
 

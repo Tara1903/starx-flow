@@ -66,8 +66,8 @@ const ecosystemRows = [
     name: "WhatsApp, Instagram & Messenger",
     category: "Meta Messaging",
     group: "Meta Authorization" as const,
-    status: "Subject to Meta approval",
-    detail: "Official Meta business messaging requiring workspace authorization and Meta App Review.",
+    status: "Available (Meta approved)",
+    detail: "Official Meta business messaging approved via Meta App Review; connect your workspace account.",
   },
   {
     name: "Subscriptions & Billing",
@@ -218,7 +218,7 @@ export function StarXFlowLanding() {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#5F7A6E]" aria-hidden="true" />
-                  Meta channels pending Meta approval
+                  Meta App Review approved (connect your account)
                 </span>
               </div>
             </div>
@@ -466,7 +466,7 @@ export function StarXFlowLanding() {
                       </div>
                       <span
                         className={`sx-mono shrink-0 text-[11px] px-2.5 py-1 rounded-full border ${
-                          row.status === "Subject to Meta approval"
+                          row.status.includes("pending") || row.status.includes("Subject to")
                             ? "sx-champagne-pill"
                             : "border-[rgba(25,181,131,0.34)] bg-[rgba(25,181,131,0.1)] text-[#34D399]"
                         }`}
@@ -562,8 +562,8 @@ export function StarXFlowLanding() {
                   </h3>
                   <p className="text-sm text-[#9CB3A8] leading-relaxed">
                     Start with a 7-day free trial. Paid plans begin at $
-                    {CANONICAL_PLANS.single_platform.price} USD/month (Web Chat
-                    &amp; Email) with zero booking commissions, billed via Creem
+                    {CANONICAL_PLANS.single_platform.price} USD/month (choose any
+                    1 approved channel) with zero booking commissions, billed via Creem
                     as Merchant of Record.
                   </p>
                   <Link href="/pricing" className="sx-text-action text-xs">

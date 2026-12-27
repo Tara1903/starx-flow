@@ -146,17 +146,17 @@ export const PAGE_META: Record<string, PageMeta> = {
   "/whatsapp-ai-chatbot": {
     title: "WhatsApp AI Chatbot & Booking Architecture",
     description:
-      "Official Meta WhatsApp Business Cloud API integration synced with Google Calendar availability and human takeover—awaiting Meta App Review (Web Chat & Email live today).",
+      "Official Meta WhatsApp Business Cloud API integration synced with Google Calendar availability, approved templates, and human takeover (Meta App Review approved).",
   },
   "/instagram-ai-automation": {
     title: "Instagram DM AI Automation & Chatbot Architecture",
     description:
-      "Official Instagram Messaging workflow integrated with workspace knowledge, calendar availability, and human takeover (subject to Meta approval).",
+      "Official Instagram Messaging workflow integrated with workspace knowledge, calendar availability, and human takeover (Meta App Review approved).",
   },
   "/ai-customer-support": {
     title: "AI Customer Support Software & Unified Inbox",
     description:
-      "Unify Website Chat and verified Email today (Meta channels awaiting approval) with RAG knowledge retrieval, conversation summaries, smart replies, and human takeover.",
+      "Unify Website Chat, verified Email, WhatsApp, Instagram, and Messenger (Meta App Review approved) with RAG knowledge retrieval, conversation summaries, smart replies, and human takeover.",
   },
   "/ai-agents": {
     title: "AI Agents for Business Automation | Autonomous Workforce",
@@ -232,7 +232,7 @@ export function getPageMeta(pathname: string): PageMeta {
       .join(" ");
     return {
       title: `AI Receptionist for ${formatted}`,
-      description: `Coordinate ${formatted} inquiries, calendar availability checks, and CRM follow-ups across Web Chat and verified Email with StarX Flow (Meta channels subject to approval).`,
+      description: `Coordinate ${formatted} inquiries, calendar availability checks, and CRM follow-ups across Web Chat, verified Email, and Meta-approved messaging channels with StarX Flow.`,
     };
   }
 

@@ -7,7 +7,7 @@
  * SAFETY INVARIANTS:
  * - Installed templates ALWAYS start inactive (`is_active: false`) until explicitly activated.
  * - Promotional/outreach templates are consent-flagged (`requiresConsent: true`).
- * - Channels awaiting Meta approval (WhatsApp, Instagram, Messenger) clearly display approval status.
+ * - Meta channels (WhatsApp, Instagram, Messenger) are approved via Meta App Review and require workspace account connection.
  */
 
 import type { WorkflowStepNode } from './workflowExecutionEngine';
@@ -318,7 +318,7 @@ export const AUTOMATION_TEMPLATE_REGISTRY: AutomationTemplateDefinition[] = [
       'other',
     ],
     requiresConsent: true,
-    availabilityNote: 'Requires outreach opt-in consent; Email ready now (WhatsApp awaiting Meta approval)',
+    availabilityNote: 'Requires outreach opt-in consent and connected Email or WhatsApp account (approved templates outside 24h window)',
     variables: [
       { key: 'review_link', label: 'Review link URL', placeholder: 'https://g.page/r/your-link', defaultValue: 'our feedback page' },
     ],

@@ -108,8 +108,8 @@ export const INTEGRATION_READINESS = [
   { name: 'Microsoft Outlook Calendar', status: 'Available now', state: 'live', detail: 'Microsoft 365 availability checks and booking sync.' },
   { name: 'Gemini & NVIDIA AI Runtimes', status: 'Available now', state: 'live', detail: 'Knowledge-grounded chat, summaries, and smart replies.' },
   { name: 'Creem Billing', status: 'Merchant of Record', state: 'live', detail: 'Monthly & annual subscriptions plus customer billing portal.' },
-  { name: 'WhatsApp Business Cloud API', status: 'Awaiting Meta approval', state: 'pending', detail: 'Integration built; self-serve purchase locked until Meta review completes.' },
-  { name: 'Instagram Direct & Messenger', status: 'Awaiting Meta approval', state: 'pending', detail: 'Channel connectors staged and clearly gated behind Meta approval.' },
+  { name: 'WhatsApp Business Cloud API', status: 'Available (Meta approved)', state: 'live', detail: 'Meta App Review approved. Connect your business account and phone number in Settings.' },
+  { name: 'Instagram Direct & Messenger', status: 'Available (Meta approved)', state: 'live', detail: 'Meta App Review approved. Connect your Instagram professional account or Facebook Page in Settings.' },
 ] as const;
 
 export const CRM_SAFEGUARDS = [

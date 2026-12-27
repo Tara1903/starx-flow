@@ -44,7 +44,7 @@ export default function WelcomeStep() {
     {
       icon: <MessageSquare className="w-5 h-5 text-emerald-300" />,
       title: "Unified Messaging",
-      desc: "Activate Website Chat and Business Email immediately, with Meta channels unlocked once approved."
+      desc: "Activate Website Chat and Business Email immediately, and connect your authorized WhatsApp, Instagram, or Messenger accounts (Meta App Review approved)."
     },
     {
       icon: <Zap className="w-5 h-5 text-emerald-400" />,

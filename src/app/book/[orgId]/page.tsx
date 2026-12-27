@@ -496,7 +496,7 @@ export default function PublicBookingPage() {
                 { title: "Digital Waivers & Health Intake", status: "Live today", desc: "Tokenized /intake links enforcing explicit customer consent checkboxes and capture before appointments." },
                 { title: "Analytics & Business Management", status: "Live today", desc: "Workspace telemetry, live credit wallet, monthly quota tracking, RBAC team seats, and GDPR export/erasure." },
                 { title: "Android Companion App", status: "Verified Companion Build", desc: "Mobile Unified Inbox, Tasks, Orders, Bookings, Subscription & Usage Center, and offline sync." },
-                { title: "WhatsApp, Instagram, Messenger & Google OAuth", status: "Awaiting Meta / Google Approval", desc: "Excluded from Single Platform checkout until external provider app reviews are completed." },
+                { title: "WhatsApp, Instagram, Messenger & Calendar Sync", status: "Available (Account Connection Required)", desc: "Meta App Review approved for WhatsApp, Instagram, and Messenger messaging. Connect authorized business accounts in Settings; standard 24-hour Meta window rules apply." },
               ].map((card) => (
                 <div key={card.title} className="rounded-xl bg-[var(--pub-elevated)] border border-[var(--pub-border)] p-3.5 space-y-1">
                   <div className="flex items-center justify-between gap-2">

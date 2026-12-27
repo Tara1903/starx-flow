@@ -47,8 +47,16 @@ Inspected via read-only `GET` requests (`/v25.0/me`, `/v25.0/app`, `/v25.0/debug
   - Server-side AES-256-GCM encryption via `CredentialEncryption`, token rotation (`POST /api/meta/credentials`), scoped disconnect/revocation (`POST /api/integrations/{whatsapp,instagram,messenger}/disconnect` + `DELETE /api/meta/credentials`), and immutable `audit_logs` tracking (`meta_credential_connected`, `meta_credential_rotated`, `meta_credential_revoked`).
   - HTTP responses expose only masked tokens (`EAAj••••XXXX`) and connection status — never plaintext secrets or ciphertext blobs.
 
-## 4. Remaining External Meta Approvals & Assets Open
+## 4. Meta App Review Status & Remaining Production Verification (Updated December 28, 2026)
 
-1. Assign authorized Sandbox/Test Business, WABA, Phone Number, Facebook Page, and Instagram Business Account to test credentials in Meta Business Manager (owner action).
-2. Configure dedicated staging `META_APP_ID`, `META_APP_SECRET`, `WHATSAPP_APP_SECRET`, webhook callback URLs, and Meta Embedded Signup `META_EMBEDDED_CONFIG_ID` on isolated staging only.
-3. Complete Meta App Review for Advanced Access on production customer-onboarding permissions (`whatsapp_business_management`, `whatsapp_business_messaging`, `instagram_basic`, `instagram_manage_messages`, `pages_messaging`, `pages_manage_metadata`, `pages_show_list`).
+- **Verified Live via Graph API `v25.0` (`GET /2498394317357254/permissions`):** All **11 submitted permissions** have `status: "live"`:
+  - `whatsapp_business_management`, `whatsapp_business_messaging`
+  - `instagram_basic`, `instagram_manage_messages`
+  - `pages_show_list`, `pages_messaging`, `pages_manage_metadata`, `pages_read_engagement`
+  - `business_management`, `catalog_management`, `public_profile`
+- **Verified Active App Webhooks (`GET /2498394317357254/subscriptions`):** `whatsapp_business_account` (`/api/whatsapp/webhook`), `instagram` (`/api/integrations/instagram/webhook`), `page` (`/api/integrations/facebook/webhook`), and `catalog` (`/api/integrations/catalog/webhook`) are all `active: true`.
+- **Remaining separately gated / external items:**
+  1. `HUMAN_AGENT` 7-day extended support tag was excluded from the Dec 5, 2026 submission and is NOT approved; standard 24-hour customer care windows apply (with approved templates outside 24h on WhatsApp).
+  2. `META_EMBEDDED_SIGNUP_ENABLED` remains disabled (`503`) pending owner verification of the WhatsApp Embedded Signup Configuration ID in Meta Developer Portal; standard OAuth and Cloud API manual setup on `/setup/whatsapp` remain available.
+  3. Local `.env.local` `WHATSAPP_ACCESS_TOKEN`/`META_ACCESS_TOKEN` and `.env.meta.local` `META_DEV_SYSTEM_USER_TOKEN` currently carry only `catalog_management` + `public_profile` (customer workspaces use per-tenant OAuth tokens encrypted in `connected_accounts`).
+  4. Real customer end-to-end messaging tests are never performed without explicit test assets; fixture-based verification covers webhooks, tenant isolation, HMAC signatures, and 24-hour window enforcement.

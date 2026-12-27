@@ -27,11 +27,11 @@ export const DEMO_SERVICES = [
   },
   {
     id: 'demo-single-platform',
-    name: 'Single Platform Rollout ($19/mo · Web Chat or Email)',
+    name: 'Single Platform Rollout ($19/mo · Any 1 Channel)',
     priceEur: 19,
     currency: 'USD',
     durationMinutes: 30,
-    description: 'Focused setup on one live channel today (Web Chat or Email) with 2,000 monthly AI credits. Meta channels remain disabled until approved.',
+    description: 'Focused setup on one approved channel (Web Chat, Email, WhatsApp, Instagram, or Messenger) with 2,000 monthly AI credits.',
   },
   {
     id: 'demo-starter',
@@ -146,7 +146,7 @@ export function handleDemoBookingGet(req: NextRequest): NextResponse {
     services: DEMO_SERVICES,
     policies: {
       pricing: 'Plans: $19/mo Single Platform, $29/mo Starter, $59/mo Growth, $99/mo Pro (USD) with a 7-day free trial and 0% booking commission.',
-      channels: 'Website Chat and Email are live today; WhatsApp, Instagram, and Messenger await Meta approval; Google Calendar public OAuth is pending Google verification.',
+      channels: 'Website Chat, verified Email, WhatsApp Cloud API, Instagram Direct, and Facebook Messenger are approved (Meta App Review live; individual workspaces connect authorized business accounts).',
       sandbox: 'Bookings submitted on /book/demo run purely in stateless simulation and never modify real customer workspaces or internal operations.',
     },
     date: dateParam,

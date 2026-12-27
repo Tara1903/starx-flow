@@ -12,7 +12,7 @@ const PIPELINE_STAGES = [
     title: "Unified customer queue without scattered apps",
     detail:
       "Inbound questions arriving via Website Chat and verified Business Email land in a single workspace thread tied directly to customer history and previous bookings.",
-    guardrail: "Meta channels (WhatsApp, Instagram, Messenger) remain clearly separated while Meta App Review is pending.",
+    guardrail: "Meta App Review approved — each workspace connects its own authorized WhatsApp, Instagram, or Messenger account.",
   },
   {
     step: "02",
@@ -546,13 +546,13 @@ export function AboutClient() {
                   Honest engineering over inflated promises
                 </h3>
                 <p className="text-sm leading-relaxed" style={{ color: "#3F3F46" }}>
-                  We separate generally available capabilities from provider integrations awaiting third-party review, enforce tenant isolation at the database layer, and keep subscription terms flat with zero per-booking commissions.
+                  We separate platform approval from individual workspace account connections, enforce tenant isolation at the database layer, and keep subscription terms flat with zero per-booking commissions.
                 </p>
               </div>
               <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 {[
                   ["Tenant Isolation", "PostgreSQL Row Level Security enforces workspace scope server-side.", "#176B50"],
-                  ["Channel Honesty", "Web Chat, Email, and Google Calendar sync are separated clearly from pending Meta channels.", "#0E7490"],
+                  ["Channel Honesty", "Platform approval is tracked separately from each workspace's connected Web Chat, Email, WhatsApp, Instagram, Messenger, and Calendar accounts.", "#0E7490"],
                   ["Calendar Accuracy", "Google Calendar OAuth verification and encrypted token custody protect schedules.", "#4F46E5"],
                   ["Flat Subscriptions", "Explore plans and usage caps separately on Pricing without hidden commissions.", "#B45309"],
                 ].map(([head, text, badgeClr]) => (

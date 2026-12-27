@@ -560,9 +560,9 @@ export function WorkflowEditor() {
                 <option value="Web">Website chat widget</option>
                 <option value="Email">Business Email</option>
                 <option value="All">All active channels</option>
-                <option value="WhatsApp">WhatsApp (Meta approval pending)</option>
-                <option value="Instagram">Instagram DM (Meta approval pending)</option>
-                <option value="Messenger">Facebook Messenger (Meta approval pending)</option>
+                <option value="WhatsApp">WhatsApp Business</option>
+                <option value="Instagram">Instagram DM</option>
+                <option value="Messenger">Facebook Messenger</option>
                 <option value="Reviews">Reviews</option>
               </select>
             </div>

@@ -65,7 +65,7 @@ export async function POST(request: Request) {
       if (!isSinglePlatformChannelAvailable(selectedPlatform)) {
         return NextResponse.json(
           {
-            error: `${PLATFORM_CHANNEL_LABELS[selectedPlatform]} is awaiting Meta provider approval and cannot be purchased for Single Platform yet. Select Web Chat or Email, or choose Starter, Growth, or Pro.`,
+            error: `${PLATFORM_CHANNEL_LABELS[selectedPlatform]} is currently unavailable for Single Platform checkout. Select another available channel, or choose Starter, Growth, or Pro.`,
           },
           { status: 409 },
         );

@@ -29,7 +29,7 @@ const WORKSPACE_VIEWS: readonly WorkspaceViewSpec[] = [
     headline: 'Web Chat & Email routed with grounded AI',
     description:
       'Every thread preserves full customer context. Staff can inspect sources or click Take Over to pause AI replies immediately.',
-    channelBadge: 'Web Chat · Email · Meta pending review',
+    channelBadge: 'Web Chat · Email · WhatsApp · IG · Messenger',
     mobileImage: '/android-dashboard.webp',
     mobileAlt: 'StarX Flow Android app unified dashboard view',
     rows: [

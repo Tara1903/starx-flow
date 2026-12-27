@@ -92,7 +92,7 @@ export async function startWorkspaceCheckout(params: {
     }
     if (!isSinglePlatformChannelAvailable(ch)) {
       throw new BillingAccessError(
-        `${PLATFORM_CHANNEL_LABELS[ch]} is awaiting Meta provider approval and is unavailable for Single Platform checkout.`,
+        `${PLATFORM_CHANNEL_LABELS[ch]} is currently unavailable for Single Platform checkout.`,
         409,
       );
     }
@@ -249,7 +249,7 @@ export async function mutateWorkspaceSubscription(
       !isSinglePlatformChannelAvailable(resolvedPlatform)
     ) {
       throw new BillingAccessError(
-        `${PLATFORM_CHANNEL_LABELS[resolvedPlatform]} is awaiting Meta provider approval and cannot be selected for Single Platform yet.`,
+        `${PLATFORM_CHANNEL_LABELS[resolvedPlatform]} is currently unavailable for Single Platform selection.`,
         409,
       );
     }

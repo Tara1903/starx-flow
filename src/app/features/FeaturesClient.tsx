@@ -13,7 +13,7 @@ const featureGroups = [
       {
         title: "Unified Inbox & Thread Intelligence",
         detail:
-          "Filter incoming Web Chat and verified Email threads (with Meta channels staged behind approval), generate AI conversation summaries and smart replies, and toggle human takeover instantly.",
+          "Filter incoming Web Chat, verified Email, WhatsApp, Instagram, and Messenger threads, generate AI conversation summaries and smart replies, and toggle human takeover instantly.",
         href: "/ai-customer-support",
       },
       {

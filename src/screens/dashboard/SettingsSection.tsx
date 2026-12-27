@@ -1435,11 +1435,11 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                       <IntegrationHealthStatusBadge
                         status={
                           healthByKey.instagram_messaging?.status ||
-                          (instagramConnected ? "configured_unverified" : "pending_external_approval")
+                          (instagramConnected ? "configured_unverified" : "disconnected")
                         }
                         label={
                           healthByKey.instagram_messaging?.badgeLabel ||
-                          (instagramConnected ? "Connected" : "Awaiting Meta approval")
+                          (instagramConnected ? "Connected" : "Not connected")
                         }
                         title={healthByKey.instagram_messaging?.detail}
                       />
@@ -1484,11 +1484,11 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                       <IntegrationHealthStatusBadge
                         status={
                           healthByKey.whatsapp_cloud?.status ||
-                          (whatsappConnected ? "configured_unverified" : "pending_external_approval")
+                          (whatsappConnected ? "configured_unverified" : "disconnected")
                         }
                         label={
                           healthByKey.whatsapp_cloud?.badgeLabel ||
-                          (whatsappConnected ? "Connected" : "Awaiting Meta approval")
+                          (whatsappConnected ? "Connected" : "Not connected")
                         }
                         title={healthByKey.whatsapp_cloud?.detail}
                       />
@@ -1522,11 +1522,11 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                       <IntegrationHealthStatusBadge
                         status={
                           healthByKey.facebook_messenger?.status ||
-                          (messengerConnected ? "configured_unverified" : "pending_external_approval")
+                          (messengerConnected ? "configured_unverified" : "disconnected")
                         }
                         label={
                           healthByKey.facebook_messenger?.badgeLabel ||
-                          (messengerConnected ? "Connected" : "Awaiting Meta approval")
+                          (messengerConnected ? "Connected" : "Not connected")
                         }
                         title={healthByKey.facebook_messenger?.detail}
                       />
@@ -1789,7 +1789,7 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                       <div>
                         <span className="text-xs font-semibold text-ink">Single Platform Channel Selection ($19/mo · $190/yr)</span>
                         <p className="text-[11px] text-ink-muted mt-0.5">
-                          Web Chat and Email are available now. WhatsApp, Instagram, and Messenger await Meta approval and are disabled until approved.
+                          Choose any 1 of the 5 approved channels (Web Chat, Email, WhatsApp, Instagram, or Messenger). Connect your authorized Meta business account in Channels above.
                         </p>
                       </div>
                       {activePlan.id !== "single_platform" && (
@@ -1830,7 +1830,7 @@ export function SettingsSection({ isBillingAdmin: isBillingAdminProp }: { isBill
                           >
                             <span>{info.label}</span>
                             <span className="ml-1.5 text-[10px] opacity-80">
-                              {info.available ? "· Available" : "· Awaiting Meta approval"}
+                              {info.available ? "· Available" : "· Unavailable"}
                             </span>
                           </button>
                         );

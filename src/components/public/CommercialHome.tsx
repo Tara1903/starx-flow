@@ -71,7 +71,7 @@ export function CommercialHome() {
                 <span className="cm-dot cm-dot-live" aria-hidden="true" /> Google &amp; Outlook Calendar synced
               </li>
               <li>
-                <span className="cm-dot cm-dot-pending" aria-hidden="true" /> WhatsApp, IG &amp; Messenger awaiting Meta review
+                <span className="cm-dot cm-dot-live" aria-hidden="true" /> WhatsApp, IG &amp; Messenger approved (connect account)
               </li>
             </ul>
           </div>
@@ -354,7 +354,7 @@ export function CommercialHome() {
                 <span className="cm-sub-label">Platform &amp; Provider Status</span>
                 <ul className="cm-integration-list">
                   {INTEGRATION_READINESS.map(item => (
-                    <li key={item.name} className={item.state === 'pending' ? 'cm-int-pending' : ''}>
+                    <li key={item.name} className={item.state === 'live' ? '' : 'cm-int-pending'}>
                       <div>
                         <strong>{item.name}</strong>
                         <small>{item.detail}</small>

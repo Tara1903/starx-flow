@@ -278,13 +278,13 @@ export class SmartChecklistService {
       }),
       makeStep({
         id: 'live_channels',
-        title: 'Activate Web Chat or Email reception',
-        description: 'Web Chat and Resend Email are ready immediately; Meta WhatsApp/Instagram remain pending external approval.',
+        title: 'Activate Web Chat, Email, or Meta channels',
+        description: 'Web Chat and Resend Email are ready immediately; Meta App Review is approved — connect your WhatsApp, Instagram, or Messenger account to activate.',
         ctaLabel: 'Review channels',
         targetSection: 'channels',
         completed: hasWebOrEmailReady,
         optional: false,
-        externalNote: 'WhatsApp / Instagram / Messenger live external sends await Meta approval.',
+        externalNote: 'Connect your authorized Meta accounts in Settings (standard 24h window and template rules apply).',
       }),
       makeStep({
         id: 'automation_template',

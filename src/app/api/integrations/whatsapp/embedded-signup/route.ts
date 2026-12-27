@@ -162,7 +162,7 @@ export async function GET(req: NextRequest) {
       return apiErrorResponse(
         503,
         'META_EMBEDDED_SIGNUP_DISABLED',
-        'Meta Embedded Signup is not yet active for customer workspaces pending Meta Business Verification and Config ID setup.'
+        'Meta Embedded Signup popup is not currently enabled on this environment (Configuration ID activation pending). Use standard Meta OAuth or manual Cloud API setup on /setup/whatsapp.'
       );
     }
 
@@ -226,7 +226,7 @@ export async function POST(req: NextRequest) {
       return apiErrorResponse(
         503,
         'META_EMBEDDED_SIGNUP_DISABLED',
-        'Meta Embedded Signup is currently gated pending Meta Business Verification and App Review approvals.'
+        'Meta Embedded Signup popup is currently disabled pending Configuration ID activation. Use standard Meta OAuth or manual Cloud API setup on /setup/whatsapp.'
       );
     }
 

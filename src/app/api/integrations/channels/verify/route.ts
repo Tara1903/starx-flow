@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
         : channel === 'Instagram'
           ? `${appUrl}/api/integrations/instagram/webhook`
           : channel === 'Messenger'
-            ? `${appUrl}/api/integrations/messenger/webhook`
+            ? `${appUrl}/api/integrations/facebook/webhook`
             : channel === 'Email'
               ? null
               : `${appUrl}/api/chat`;
@@ -147,8 +147,11 @@ export async function GET(req: NextRequest) {
             if (probe && (channel === 'Instagram' || channel === 'Messenger') && typeof metaToken === 'string' && metaToken) {
               const version = getWhatsAppGraphVersion();
               const graphRes = await fetch(
-                `https://graph.facebook.com/${version}/me?fields=id&access_token=${encodeURIComponent(metaToken)}`,
-                { signal: AbortSignal.timeout(4000) }
+                `https://graph.facebook.com/${version}/me?fields=id`,
+                {
+                  headers: { Authorization: `Bearer ${metaToken}` },
+                  signal: AbortSignal.timeout(4000),
+                }
               ).catch(() => null);
               graphReachable = Boolean(graphRes?.ok);
             }

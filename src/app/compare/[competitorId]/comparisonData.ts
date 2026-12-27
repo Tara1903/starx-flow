@@ -53,7 +53,7 @@ export const comparisonData: Record<string, ComparisonData> = {
       lastVerified: 'November 2026'
     },
     starxPros: [
-      'Clients chat directly over Web Chat, Email, or (pending Meta review) WhatsApp without app downloads',
+      'Clients chat directly over Web Chat, Email, WhatsApp, Instagram, or Messenger without app downloads',
       'AI Receptionist answers service FAQs from workspace knowledge and checks calendars',
       'Flat monthly pricing ($19–$99/mo) with zero per-booking or merchant commission fees',
       'Direct Google Calendar and Outlook 365 real-time two-way synchronization',
@@ -417,7 +417,7 @@ export const comparisonData: Record<string, ComparisonData> = {
     },
     starxPros: [
       'Transparent flat pricing ($19–$99/mo) with zero annual hardware contracts',
-      'Conversational booking across Web Chat, Email, and (subject to Meta approval) Instagram & WhatsApp',
+      'Conversational booking across Web Chat, Email, Instagram, Messenger, and WhatsApp',
       'Prebuilt salon and beauty presets minimize manual setup with intuitive operator controls',
       'Automated post-visit follow-ups without paid SMS bundles',
       'Compatible with existing Google Calendar and Microsoft Outlook Calendar setups'

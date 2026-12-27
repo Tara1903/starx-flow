@@ -76,7 +76,7 @@ export function ComparisonPageClient({ data }: { data: ComparisonData }) {
             )}
 
             <p className="text-xs leading-relaxed text-[#A4C7B5] rounded-xl border border-[#0D4729] bg-[#010B06] p-4" data-optical-capture="text">
-              Channel &amp; billing notice: Website Chat Widget, verified Business Email (Resend DNS), and approved Google Calendar sync are commercially available today (starting with a 7-day free trial and $19/mo Single Platform or $29–$99/mo multi-platform plans). WhatsApp Cloud API, Instagram Direct, and Facebook Messenger remain subject to Meta App Review approval. Direct Twilio SMS, live PSTN voice calling, physical POS hardware, and customer booking deposits are not offered on active plans.
+              Channel &amp; billing notice: Website Chat Widget, verified Business Email (Resend DNS), approved Google Calendar sync, and Meta-approved WhatsApp Cloud API, Instagram Direct, and Facebook Messenger are available (starting with a 7-day free trial and $19/mo Single Platform or $29–$99/mo multi-platform plans). Workspaces connect their own authorized Meta accounts, and standard 24-hour messaging window / template rules apply. Direct Twilio SMS, live PSTN voice calling, physical POS hardware, and customer booking deposits are not offered on active plans.
             </p>
           </div>
 
