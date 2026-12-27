@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="emerald">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>StarX Liquid V2 — Render Canvas</title>
+  <link rel="stylesheet" href="./starx-v2-core.css" />
+</head>
+<body>
+  <div id="root"></div>
+  <div id="tag" class="proto-tag">Interactive design prototype · NOT native app</div>
+  <script src="./starx-v2-assets.js"></script>
+  <script src="./starx-v2-views.js"></script>
+  <script src="./starx-v2-views-2.js"></script>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const view = q.get('view') || 'flagship-a1';
+    const theme = q.get('theme') || 'dark';
+    const accent = q.get('accent') || 'emerald';
+    const tag = q.get('tag');
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.accent = accent;
+    if (tag) document.getElementById('tag').textContent = tag;
+    if (q.get('notag') === '1') document.getElementById('tag').style.display = 'none';
+    const fn = window.StarXViews[view];
+    document.getElementById('root').innerHTML = fn ? fn() : `<div style="padding:40px">Unknown view: ${view}</div>`;
+
+    // Pixel-exact dynamic Bezier wire linker (eliminates ANY SVG viewBox vs card drift!)
+    function linkWires() {
+      document.querySelectorAll('svg[data-wire-canvas]').forEach(svg => {
+        const parent = svg.parentElement;
+        const pr = parent.getBoundingClientRect();
+        svg.setAttribute('viewBox', `0 0 ${pr.width} ${pr.height}`);
+        svg.setAttribute('width', pr.width);
+        svg.setAttribute('height', pr.height);
+        const defs = svg.querySelector('defs');
+        svg.innerHTML = defs ? defs.outerHTML : '';
+        (svg.dataset.wires || '').split(';').filter(Boolean).forEach(spec => {
+          const [fromId, toId, stroke, width = '2', dash = '', cls = ''] = spec.split('|');
+          const a = parent.querySelector(`[data-node="${fromId}"]`);
+          const b = parent.querySelector(`[data-node="${toId}"]`);
+          if (!a || !b) return;
+          const ar = a.getBoundingClientRect();
+          const br = b.getBoundingClientRect();
+          const x1 = ar.right - pr.left, y1 = ar.top - pr.top + ar.height / 2;
+          const x2 = br.left - pr.left, y2 = br.top - pr.top + br.height / 2;
+          const mx = (x1 + x2) / 2;
+          const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          p.setAttribute('d', `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`);
+          p.setAttribute('fill', 'none');
+          p.setAttribute('stroke', stroke);
+          p.setAttribute('stroke-width', width);
+          if (dash) p.setAttribute('stroke-dasharray', dash);
+          if (cls) p.setAttribute('class', cls);
+          svg.appendChild(p);
+        });
+      });
+    }
+
+    document.fonts.ready.then(() => {
+      requestAnimationFrame(() => {
+        linkWires();
+        requestAnimationFrame(() => { linkWires(); window.__ready = true; });
+      });
+    });
+  </script>
+</body>
+</html>

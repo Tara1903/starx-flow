@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="emerald">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>StarX Liquid V2 — Interactive Design Approval Studio</title>
+  <link rel="stylesheet" href="./starx-v2-core.css" />
+  <style>
+    .studio-bar {
+      position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 200;
+      display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 999px;
+      max-width: 96vw; overflow-x: auto;
+    }
+    .studio-bar select, .studio-bar button {
+      border: 0.75px solid var(--line-hairline); background: var(--surface-raised);
+      color: var(--ink-primary); font: 500 11px/1 var(--font-ui);
+      padding: 6px 10px; border-radius: 999px; cursor: pointer;
+    }
+    .studio-bar button.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    #view-host { padding-top: 46px; min-height: 100vh; }
+    #view-host .stage { min-height: calc(100vh - 46px); }
+    .proto-tag { top: auto; bottom: 10px; right: 12px; }
+  </style>
+</head>
+<body>
+  <div class="studio-bar mat-frost" role="toolbar" aria-label="Approval studio controls">
+    <select id="sel-view" aria-label="Select screen">
+      <optgroup label="Flagships A–D">
+        <option value="flagship-a1">A1 · Home Dark (Winner)</option>
+        <option value="flagship-a2">A2 · Home Dark (Split Drawer)</option>
+        <option value="flagship-a3">A3 · Home Dark (Bento Studio)</option>
+        <option value="flagship-b1">B1 · Home Light Porcelain (Winner)</option>
+        <option value="flagship-b2">B2 · Home Light (Split Drawer)</option>
+        <option value="flagship-b3">B3 · Home Light (Bento Studio)</option>
+        <option value="flagship-c1">C1 · Mobile 390×844 (Winner)</option>
+        <option value="flagship-c2">C2 · Mobile AI Brief First</option>
+        <option value="flagship-c3">C3 · Mobile Metrics First (Rejected)</option>
+        <option value="medium-700">Medium 700×900 (No Truncation)</option>
+        <option value="flagship-c-density">Mobile Density Trio</option>
+        <option value="flagship-d1">D1 · StarX Intelligence (Winner)</option>
+        <option value="flagship-d1-light">D1 · StarX Intelligence (Light)</option>
+        <option value="flagship-d2">D2 · Intelligence Spatial Canvas</option>
+        <option value="flagship-d3">D3 · Intelligence Split Stream</option>
+        <option value="intelligence-identities">Intelligence 5 Forms × 10 States</option>
+      </optgroup>
+      <optgroup label="Flagships E–G & System">
+        <option value="flagship-e1">E1 · Workforce Routing Map (Winner)</option>
+        <option value="flagship-e2">E2 · Workforce Directory Table</option>
+        <option value="flagship-e3">E3 · Workforce Shift Timeline</option>
+        <option value="flagship-f1">F1 · Split Crystal Dock + Launcher</option>
+        <option value="flagship-f2">F2 · Vertical Edge Dock</option>
+        <option value="flagship-f3">F3 · Minimal Pill + Spotlight</option>
+        <option value="flagship-g-materials">G · 6 Signature Materials (Dark)</option>
+        <option value="flagship-g-materials-light">G · 6 Signature Materials (Light)</option>
+        <option value="flagship-g-components">G · Component Library</option>
+        <option value="icons-sheet">17 Sculpted Icons × 7 Variants</option>
+        <option value="typography-sheet">Typography & Glyph Safety</option>
+        <option value="dynamic-type-2x">Dynamic Type 2.0x Proof</option>
+        <option value="themes-sheet">8 Themes + 5 Accents</option>
+      </optgroup>
+      <optgroup label="Module Blueprints">
+        <option value="mod-inbox">Inbox (3-Pane)</option>
+        <option value="mod-crm">CRM (Table + Drawer)</option>
+        <option value="mod-calendar">Calendar & Agenda</option>
+        <option value="mod-automation">Automations DAG</option>
+        <option value="mod-connect">Connect MCP Hub</option>
+        <option value="mod-tasks">Tasks Checklist</option>
+        <option value="mod-orders">Orders & Creem MoR</option>
+        <option value="mod-analytics">Analytics & Funnel</option>
+        <option value="mod-settings">Settings & Glass Lab</option>
+        <option value="mod-auth">Auth Step 1 (Human-Language)</option>
+        <option value="mod-auth-otp">Auth Step 2 (8-Char Code)</option>
+        <option value="mod-states">System States</option>
+      </optgroup>
+      <optgroup label="13-Device Concepts">
+        <option value="devices-all">Devices 1–10 + Foldable</option>
+        <option value="device-tv">11–12 · Android / Apple TV</option>
+        <option value="device-wear">13 · Wear OS & Apple Watch</option>
+      </optgroup>
+    </select>
+    <select id="sel-theme" aria-label="Theme">
+      <option value="dark">Obsidian (Dark)</option>
+      <option value="light">Porcelain (Light)</option>
+      <option value="oled">Void (OLED)</option>
+      <option value="hc-dark">HC Dark</option>
+      <option value="hc-light">HC Light</option>
+    </select>
+    <select id="sel-accent" aria-label="Accent">
+      <option value="emerald">Emerald</option>
+      <option value="ocean">Ocean</option>
+      <option value="sky">Sky</option>
+      <option value="violet">Violet</option>
+      <option value="titanium">Titanium</option>
+    </select>
+    <a href="./motion.html" style="text-decoration:none"><button type="button">Motion Studio</button></a>
+  </div>
+
+  <div id="view-host"></div>
+  <div class="proto-tag">Interactive design prototype · NOT native app</div>
+
+  <script src="./starx-v2-assets.js"></script>
+  <script src="./starx-v2-views.js"></script>
+  <script src="./starx-v2-views-2.js"></script>
+  <script>
+    const selView = document.getElementById('sel-view');
+    const selTheme = document.getElementById('sel-theme');
+    const selAccent = document.getElementById('sel-accent');
+    const host = document.getElementById('view-host');
+
+    function mount() {
+      const id = selView.value;
+      const fn = window.StarXViews[id];
+      document.documentElement.dataset.theme = selTheme.value;
+      document.documentElement.dataset.accent = selAccent.value;
+      host.innerHTML = fn ? fn() : '';
+      // Wire live dock hover tooltips + dynamic SVG Bezier connectors!
+      host.querySelectorAll('svg[data-wire-canvas]').forEach(svg => {
+        const parent = svg.parentElement, pr = parent.getBoundingClientRect();
+        svg.setAttribute('viewBox', `0 0 ${pr.width} ${pr.height}`);
+        svg.setAttribute('width', pr.width); svg.setAttribute('height', pr.height);
+        svg.innerHTML = '';
+        (svg.dataset.wires || '').split(';').filter(Boolean).forEach(spec => {
+          const [f, t, stroke, width = '2', dash = '', cls = ''] = spec.split('|');
+          const a = parent.querySelector(`[data-node="${f}"]`), b = parent.querySelector(`[data-node="${t}"]`);
+          if (!a || !b) return;
+          const ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
+          const x1 = ar.right - pr.left, y1 = ar.top - pr.top + ar.height / 2;
+          const x2 = br.left - pr.left, y2 = br.top - pr.top + br.height / 2, mx = (x1 + x2) / 2;
+          const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          p.setAttribute('d', `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`);
+          p.setAttribute('fill', 'none'); p.setAttribute('stroke', stroke); p.setAttribute('stroke-width', width);
+          if (dash) p.setAttribute('stroke-dasharray', dash); if (cls) p.setAttribute('class', cls);
+          svg.appendChild(p);
+        });
+      });
+      const tip = host.querySelector('.dock-tooltip');
+      host.querySelectorAll('.dock-item[data-label]').forEach(btn => {
+        btn.addEventListener('mouseenter', () => { if (tip) { tip.textContent = btn.dataset.label; tip.classList.add('show'); } });
+        btn.addEventListener('mouseleave', () => { if (tip) tip.classList.remove('show'); });
+      });
+    }
+    selView.addEventListener('change', () => {
+      if (selView.value === 'flagship-b1' || selView.value === 'flagship-b2' || selView.value === 'flagship-b3' || selView.value === 'flagship-g-materials-light') selTheme.value = 'light';
+      else if (selView.value === 'flagship-a1' || selView.value === 'flagship-g-materials') selTheme.value = 'dark';
+      mount();
+    });
+    selTheme.addEventListener('change', mount);
+    selAccent.addEventListener('change', mount);
+    mount();
+  </script>
+</body>
+</html>

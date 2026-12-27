@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="emerald">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>StarX Liquid V2 — Motion Choreography Study</title>
+  <link rel="stylesheet" href="./starx-v2-core.css" />
+  <style>
+    body { overflow: hidden; }
+    .motion-stage { position: relative; width: 1280px; height: 720px; margin: 0 auto; overflow: hidden; background-color: var(--bg-canvas); background-image: var(--bg-ambient); }
+    .chapter-pill {
+      position: absolute; top: 18px; left: 24px; z-index: 90;
+      padding: 6px 13px; border-radius: 999px; font: 500 11px/1 var(--font-mono); color: var(--accent-text);
+    }
+    .sheet-demo {
+      position: absolute; left: 50%; top: 52%; width: 520px; border-radius: 26px; padding: 22px;
+      transform: translate(-50%, -44%) scale(0.92); opacity: 0; pointer-events: none;
+      transition: transform 420ms var(--ease-liquid), opacity 300ms ease; z-index: 50;
+    }
+    .sheet-demo.open { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    .card-demo {
+      position: absolute; left: 48px; top: 108px; width: 350px; border-radius: 18px; padding: 16px;
+      border-left: 2.5px solid var(--accent);
+      transition: transform 400ms var(--ease-spring), border-color 280ms;
+    }
+    .card-demo.approved { border-left-color: var(--ok); transform: translateY(-4px); }
+    .core-stage {
+      position: absolute; right: 90px; top: 110px; width: 420px; height: 340px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+      border-radius: 26px;
+      transition: opacity 320ms, transform 420ms var(--ease-liquid);
+    }
+    .dock-item.mag { transform: translateY(-10px) scale(1.24); background: var(--surface-hover); }
+    .dock-item.mag-n { transform: translateY(-4px) scale(1.08); }
+    .dock-item { transition: transform 280ms var(--ease-spring), background 200ms; }
+    .progress-bar { position: absolute; bottom: 0; left: 0; height: 3px; background: var(--accent); transition: width 160ms linear; z-index: 100; }
+  </style>
+</head>
+<body>
+  <div class="motion-stage">
+    <div id="chapter" class="chapter-pill mat-frost">01 · Crystal Top-Edge Window Reveal</div>
+    <div class="proto-tag">Interactive design prototype · Motion study</div>
+
+    <div id="win" class="win-reveal mat-crystal">
+      <span style="font-size:11px;font-weight:500">Apex Dental Studio</span>
+      <span class="mono" style="font-size:9.5px;color:var(--ink-muted);margin-right:6px">Alt+Shift+T</span>
+      <button class="win-btn">—</button><button class="win-btn">□</button><button class="win-btn close">×</button>
+    </div>
+
+    <div id="card" class="card-demo mat-content">
+      <div class="eyebrow">Decision Card Choreography</div>
+      <div style="font-size:15px;font-weight:500;margin-top:6px">Pause Instagram night campaign</div>
+      <div id="card-sub" style="font-size:12px;color:var(--ink-muted);margin-top:4px">Medium risk · awaiting owner approval</div>
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <span id="btn-appr" class="btn btn-primary btn-sm">Approve</span>
+        <span class="btn btn-quiet btn-sm">Inspect</span>
+      </div>
+    </div>
+
+    <div class="card-demo mat-raised" style="top:292px;border-left-color:var(--info);">
+      <div class="eyebrow" style="color:var(--info)">Observable State Rail</div>
+      <div id="state-text" style="font-size:14px;font-weight:500;margin-top:6px">Crystal Prism · Idle</div>
+      <div style="font-size:11.5px;color:var(--ink-secondary);margin-top:4px">Motion speed 65% · Elasticity 25% · Liquid morph 85%</div>
+    </div>
+
+    <div id="core-box" class="core-stage mat-raised">
+      <div id="core-slot"></div>
+      <div id="core-lbl" class="mono" style="font-size:12px;color:var(--ink-secondary)">prism · idle</div>
+    </div>
+
+    <div id="sheet" class="sheet-demo mat-frost">
+      <div class="eyebrow">StarX Frost Command Palette</div>
+      <div style="font-size:18px;font-weight:500;margin:8px 0 12px">Jump to Inbox, Workforce, or Ask StarX…</div>
+      <div style="display:flex;gap:8px;"><span class="badge badge-ok">Grounded</span><span class="badge badge-info">Esc to close</span><span class="badge badge-neutral">Reversible spring</span></div>
+    </div>
+
+    <div class="dock-wrap" style="bottom:28px;">
+      <div id="tip" class="dock-tooltip mat-frost">Home</div>
+      <nav class="dock mat-crystal" id="dock"></nav>
+    </div>
+
+    <div id="prog" class="progress-bar" style="width:0%"></div>
+  </div>
+
+  <script src="./starx-v2-assets.js"></script>
+  <script>
+    const A = window.StarXAssets;
+    const dock = document.getElementById('dock');
+    const tip = document.getElementById('tip');
+    const win = document.getElementById('win');
+    const sheet = document.getElementById('sheet');
+    const card = document.getElementById('card');
+    const btnAppr = document.getElementById('btn-appr');
+    const cardSub = document.getElementById('card-sub');
+    const chapter = document.getElementById('chapter');
+    const coreSlot = document.getElementById('core-slot');
+    const coreLbl = document.getElementById('core-lbl');
+    const stateText = document.getElementById('state-text');
+    const prog = document.getElementById('prog');
+
+    const navIds = [['home','Home'],['inbox','Inbox'],['crm','CRM'],['calendar','Calendar'],['workforce','Workforce'],['analytics','Analytics'],['settings','Settings']];
+    dock.classList.remove('mat-crystal');
+    dock.innerHTML = `<div class="dock-capsule mat-crystal">` + navIds.slice(0,4).map(([id,l])=>`<button class="dock-item ${id==='home'?'active':''}" data-l="${l}">${A.moduleIcon(id,24,{active:id==='home'})}<span class="dock-pip"></span></button>`).join('') + `</div>`
+      + `<button class="dock-bridge mat-crystal">${A.intelligenceCore(40,'prism','idle',true)}</button>`
+      + `<div class="dock-capsule mat-crystal">` + navIds.slice(4).map(([id,l])=>`<button class="dock-item" data-l="${l}">${A.moduleIcon(id,24)}<span class="dock-pip"></span></button>`).join('') + `</div>`;
+
+    const items = [...dock.querySelectorAll('.dock-item')];
+    function setMag(idx) {
+      items.forEach((el, i) => {
+        el.classList.toggle('mag', i === idx);
+        el.classList.toggle('mag-n', idx >= 0 && Math.abs(i - idx) === 1);
+      });
+      if (idx >= 0) { tip.textContent = items[idx].dataset.l; tip.classList.add('show'); }
+      else tip.classList.remove('show');
+    }
+
+    function setCore(form, st, label) {
+      coreSlot.innerHTML = A.intelligenceCore(158, form, st, true);
+      coreLbl.textContent = `${form} · ${st}`;
+      stateText.textContent = label;
+    }
+
+    // 8-second deterministic showcase loop (for smooth .webm/.mp4/.gif capture!)
+    const timeline = [
+      [0,    () => { chapter.textContent='01 · Idle Calm Baseline (Obsidian)'; win.classList.remove('open'); sheet.classList.remove('open'); card.classList.remove('approved'); btnAppr.textContent='Approve'; cardSub.textContent='Medium risk · awaiting owner approval'; setMag(-1); setCore('prism','idle','Crystal Prism · Idle'); }],
+      [900,  () => { chapter.textContent='02 · Top-Edge Window Controls Reveal'; win.classList.add('open'); setCore('prism','listening','Crystal Prism · Listening'); }],
+      [1900, () => { chapter.textContent='03 · Dock Hover Magnification Wave'; setMag(1); setCore('prism','processing','Crystal Prism · Processing'); }],
+      [2500, () => { setMag(2); }],
+      [3100, () => { setMag(4); setCore('lattice','collaborating','Harmonic Lattice · Collaborating'); }],
+      [3900, () => { setMag(-1); chapter.textContent='04 · Decision Card Approval Spring'; card.classList.add('approved'); btnAppr.textContent='Approved'; cardSub.textContent='Paused until Monday 08:00 CET'; setCore('field','executing','Harmonic Field · Executing'); }],
+      [5000, () => { chapter.textContent='05 · Frost Command Palette Expand'; sheet.classList.add('open'); setCore('symbol','awaiting_approval','Aperture Mark · Approval Gate'); }],
+      [6400, () => { chapter.textContent='06 · Dismiss & Settle Back to Calm'; sheet.classList.remove('open'); win.classList.remove('open'); setCore('agent','completed','Agent Polyhedron · Completed'); }]
+    ];
+
+    const TOTAL = 7800;
+    const start = performance.now();
+    window.__loopStarted = true;
+    function tick() {
+      const elapsed = (performance.now() - start) % TOTAL;
+      prog.style.width = `${(elapsed / TOTAL) * 100}%`;
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    function runCycle() {
+      timeline.forEach(([ms, fn]) => setTimeout(fn, ms));
+    }
+    runCycle();
+    setInterval(runCycle, TOTAL);
+  </script>
+</body>
+</html>
