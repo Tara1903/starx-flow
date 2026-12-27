@@ -1,0 +1,127 @@
+{
+  "$schema": "https://starx-flow.design/schemas/liquid-v3-tokens.json",
+  "version": "3.0.0-final-design-gate",
+  "status": "awaiting-owner-approval",
+  "standalone": true,
+  "baselineNativeCheckpoint": "f99e8568ecdf91be623ae3fcf911ef44626d0721",
+  "priorDesignGateCheckpoint": "7eaaab51d4d8ea1ceb3b4a02e45ffea26624e510",
+  "ownerPreferences": {
+    "material": "frosted",
+    "transparencyIntensity": 1.0,
+    "apparentThickness": 0.57,
+    "snellRefraction": 0.70,
+    "fresnelReflection": 0.35,
+    "curvature": "adaptive",
+    "placement": "selective",
+    "lighting": "living",
+    "motion": {
+      "speed": 0.65,
+      "elasticity": 0.25,
+      "spatialDepth": 0.75,
+      "liquidMorph": 0.85
+    }
+  },
+  "color": {
+    "dark": {
+      "canvas": "#08090C",
+      "surfaceContent": "#0F1116",
+      "surfaceRaised": "#151820",
+      "surfaceHover": "#1C202A",
+      "lineHairline": "rgba(255,255,255,0.075)",
+      "lineStrong": "rgba(255,255,255,0.145)",
+      "inkPrimary": "#F2F4F8",
+      "inkSecondary": "#A6B0BF",
+      "inkMuted": "#8490A2",
+      "accent": "#4ADEA5",
+      "accentInk": "#04110B",
+      "accentSoft": "rgba(74,222,165,0.11)",
+      "accentLine": "rgba(74,222,165,0.28)",
+      "semanticLocked": {
+        "ok": "#4ADEA5",
+        "warn": "#F2C067",
+        "warnInk": "#1C1300",
+        "err": "#F87171",
+        "errBtnBg": "#DC2626",
+        "errBtnInk": "#FFFFFF",
+        "info": "#7CC4FA",
+        "violet": "#A78BFA"
+      }
+    },
+    "light": {
+      "canvas": "#F1F2F5",
+      "surfaceContent": "#FFFFFF",
+      "surfaceRaised": "#F7F8FA",
+      "surfaceHover": "#ECEFF4",
+      "lineHairline": "rgba(17,24,39,0.082)",
+      "lineStrong": "rgba(17,24,39,0.155)",
+      "inkPrimary": "#11151C",
+      "inkSecondary": "#46505F",
+      "inkMuted": "#5B6575",
+      "accent": "#067659",
+      "accentInk": "#FFFFFF",
+      "accentSoft": "rgba(6,118,89,0.085)",
+      "accentLine": "rgba(6,118,89,0.24)",
+      "semanticLocked": {
+        "ok": "#067659",
+        "warn": "#A16207",
+        "warnInk": "#FFFFFF",
+        "err": "#B91C1C",
+        "errBtnBg": "#B91C1C",
+        "errBtnInk": "#FFFFFF",
+        "info": "#0369A1",
+        "violet": "#6D28D9"
+      }
+    },
+    "oled": { "canvas": "#000000", "surfaceContent": "#090A0D", "surfaceRaised": "#0F1116", "surfaceHover": "#171A22" },
+    "hcDark": { "canvas": "#000000", "inkPrimary": "#FFFFFF", "lineStrong": "#FFFFFF", "accent": "#72FFD3", "ok": "#72FFD3", "warn": "#FFD666", "err": "#FF8A8A", "errBtnBg": "#991B1B", "info": "#8CE0FF" },
+    "hcLight": { "canvas": "#FFFFFF", "inkPrimary": "#000000", "lineStrong": "#000000", "accent": "#00553A", "ok": "#00553A", "warn": "#7A4300", "err": "#8E0000", "errBtnBg": "#8E0000", "info": "#003D82" },
+    "personalAccents": {
+      "emerald": { "dark": "#4ADEA5", "light": "#067659" },
+      "ocean": { "dark": "#22D3EE", "light": "#0E7490" },
+      "sky": { "dark": "#38BDF8", "light": "#0369A1" },
+      "amber": { "dark": "#F59E0B", "light": "#B45309" },
+      "titanium": { "dark": "#CBD5E1", "light": "#334155" }
+    }
+  },
+  "typography": {
+    "bundledOflFonts": [
+      "space_grotesk_400.ttf", "space_grotesk_500.ttf", "space_grotesk_600.ttf", "space_grotesk_700.ttf",
+      "geist_sans_400.ttf", "geist_sans_500.ttf", "geist_sans_600.ttf", "geist_sans_700.ttf",
+      "geist_mono_400.ttf", "geist_mono_500.ttf"
+    ],
+    "families": { "display": "Space Grotesk", "ui": "Geist Sans", "mono": "Geist Mono" },
+    "minimumUiFontPx": 10,
+    "scale": {
+      "heroTitle": { "sizePx": 38, "lineHeight": 1.08, "weight": 500, "trackingEm": -0.028 },
+      "pageTitle": { "sizePx": 26, "lineHeight": 1.12, "weight": 500, "trackingEm": -0.022 },
+      "sectionTitle": { "sizePx": 14.5, "lineHeight": 1.25, "weight": 500, "trackingEm": -0.012 },
+      "kpiValue": { "sizePx": 38, "lineHeight": 1.0, "weight": 700, "trackingEm": -0.025, "tabularNums": true },
+      "body": { "sizePx": 13, "lineHeight": 1.5, "weight": 400 },
+      "labelSm": { "sizePx": 11.5, "lineHeight": 1.35, "weight": 400 },
+      "eyebrow": { "sizePx": 10, "lineHeight": 1.2, "weight": 500, "trackingEm": 0.08 },
+      "mono": { "sizePx": 11.5, "lineHeight": 1.4, "weight": 400 }
+    }
+  },
+  "radii": { "xs": 6, "sm": 10, "md": 14, "lg": 18, "xl": 22, "glass": 26, "pill": 999 },
+  "motion": {
+    "easeSpring": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "easeLiquid": "cubic-bezier(0.16, 1, 0.3, 1)",
+    "durationsMs": { "micro": 120, "hover": 170, "menu": 230, "sheet": 330, "morph": 440 }
+  },
+  "optics": {
+    "iorBorosilicate": 1.50,
+    "shaderFiles": ["shaders/starx-liquid-v3.vert.glsl", "shaders/starx-liquid-v3.frag.glsl"],
+    "defaultMode": "volumetric-frost",
+    "causticModel": "bounded-stylized-approximation",
+    "blurPipeline": "dual-texture-gaussian-preblur"
+  },
+  "invariants": {
+    "merchantOfRecord": "Creem",
+    "otpFormat": "8-char alphanumeric (XXXX-XXXX)",
+    "defaultAutonomy": "L2 Supervised",
+    "tvInteraction": "monitoring-only",
+    "watchInteraction": "companion-hold-to-review",
+    "appleValidationStatus": "source-ready-only-no-macos-host",
+    "tierCDisabledFeatures": ["real-time-voice", "file-image-attachment", "ai-memory-editing", "predictive-ml-forecast"]
+  }
+}

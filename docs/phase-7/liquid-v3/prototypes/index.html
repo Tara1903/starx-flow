@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="emerald">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>StarX Liquid V3 — Standalone Design Approval Gallery</title>
+  <link rel="stylesheet" href="./starx-v3-core.css" />
+  <style>
+    .studio-bar {
+      position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 200;
+      display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; max-width: 96vw; overflow-x: auto;
+    }
+    .studio-bar select, .studio-bar button, .studio-bar a {
+      border: 0.75px solid var(--line-hairline); background: var(--surface-raised); color: var(--ink-primary);
+      font: 500 11px/1 var(--font-ui); padding: 6px 10px; border-radius: 999px; cursor: pointer; text-decoration: none; white-space: nowrap;
+    }
+    .studio-bar a.lab-link { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+    #host { padding-top: 46px; min-height: 100vh; }
+    #host .stage { min-height: calc(100vh - 46px); }
+  </style>
+</head>
+<body>
+  <div class="studio-bar mat-frost" role="toolbar" aria-label="StarX Liquid V3 Gallery Controls">
+    <a class="lab-link" href="./optics-lab.html">WebGL Optics Lab</a>
+    <a href="./motion-v3.html">Motion Demo (48s)</a>
+    <select id="sel-view" aria-label="Screen">
+      <optgroup label="A · Desktop Concepts & Shell">
+        <option value="home-bento">Concept 1 · Spatial Intelligence Bento (Winner)</option>
+        <option value="home-command">Concept 2 · Adaptive Command Workspace</option>
+        <option value="home-canvas">Concept 3 · Living Business Canvas</option>
+        <option value="shell-immersive">Immersive Shell · Multi-Monitor & Dock Sides</option>
+      </optgroup>
+      <optgroup label="C · 6 StarX Intelligence Modes">
+        <option value="ai-ambient">1 · Ambient Intelligence</option>
+        <option value="ai-canvas">2 · Intelligence Canvas</option>
+        <option value="ai-studio">3 · Professional Studio</option>
+        <option value="ai-voice">4 · Voice Experience (Simulated)</option>
+        <option value="ai-mission">5 · Multi-Agent Mission Control</option>
+        <option value="ai-pip">6 · Floating PiP Companion</option>
+      </optgroup>
+      <optgroup label="E & G · Themes & Original Assets">
+        <option value="personalization-studio">Personalization Studio (15 controls)</option>
+        <option value="assets-master">Expanded Original Asset System</option>
+        <option value="intel-5x10-matrix">Intelligence Core 5×10 Matrix (50)</option>
+      </optgroup>
+      <optgroup label="F · High-Fidelity 13 Devices">
+        <option value="dev-desktops">Desktops · Win11, macOS, Linux, ChromeOS</option>
+        <option value="dev-phones-tablets">Mobile, Tablet & Foldable (6 Hi-Fi)</option>
+        <option value="dev-tv">TV · Android TV & Apple TV (Void OLED)</option>
+        <option value="dev-wear">Watch · Wear OS & Apple Watch</option>
+      </optgroup>
+      <optgroup label="H · Major Modules & 14 States (All 21)">
+        <option value="mod-inbox">Unified Inbox (3-Pane)</option>
+        <option value="mod-crm">CRM Contacts & Leads</option>
+        <option value="mod-calendar">Calendar (Dec 2026 Fixed)</option>
+        <option value="mod-orders">Orders (Creem MoR)</option>
+        <option value="mod-tasks">Tasks & Action Queue</option>
+        <option value="mod-approvals">Approval Centre</option>
+        <option value="mod-autopilot">Autopilot Policies (L1–L5)</option>
+        <option value="mod-knowledge">Knowledge Base</option>
+        <option value="mod-automations">Automations (Bezier DAG)</option>
+        <option value="mod-connect">StarX Connect (MCP Hub)</option>
+        <option value="mod-analytics">Analytics & Reports</option>
+        <option value="mod-alerts">Alerts Centre</option>
+        <option value="mod-billing">Subscription & Plan (Creem)</option>
+        <option value="mod-settings">Settings & Defaults</option>
+        <option value="mod-onboarding">Onboarding (Step 2 of 3)</option>
+        <option value="mod-pairing">Device Pairing (8-Char Code)</option>
+        <option value="mod-auth-flow">Auth Step 1 & Step 2 OTP</option>
+        <option value="mod-states-14">All 14 Interaction States</option>
+      </optgroup>
+    </select>
+    <select id="sel-theme" aria-label="Theme">
+      <option value="dark">Obsidian Dark</option>
+      <option value="light">Porcelain Light</option>
+      <option value="oled">Void OLED</option>
+      <option value="hc-dark">HC Dark</option>
+      <option value="hc-light">HC Light</option>
+      <option value="rt-dark">Reduced Transp. Dark</option>
+      <option value="rt-light">Reduced Transp. Light</option>
+    </select>
+    <select id="sel-accent" aria-label="Accent">
+      <option value="emerald">Emerald</option>
+      <option value="ocean">Ocean Cyan</option>
+      <option value="sky">Sky</option>
+      <option value="amber">Amber</option>
+      <option value="titanium">Titanium</option>
+    </select>
+  </div>
+  <div id="host"></div>
+  <div class="proto-tag">Standalone V3 Design Gate · 100% offline fonts & shaders · NOT native app</div>
+  <script src="./starx-v3-assets.js"></script>
+  <script src="./starx-v3-shell.js"></script>
+  <script src="./starx-v3-views-a.js"></script>
+  <script src="./starx-v3-views-b.js"></script>
+  <script>
+    const sv = document.getElementById('sel-view'), st = document.getElementById('sel-theme'), sa = document.getElementById('sel-accent'), host = document.getElementById('host');
+    function drawWires() {
+      host.querySelectorAll('svg[data-wire-canvas]').forEach(svg => {
+        const p = svg.parentElement, pr = p.getBoundingClientRect();
+        svg.setAttribute('viewBox', `0 0 ${pr.width} ${pr.height}`); svg.setAttribute('width', pr.width); svg.setAttribute('height', pr.height); svg.innerHTML = '';
+        (svg.dataset.wires || '').split(';').filter(Boolean).forEach(spec => {
+          const [f, t, stroke, width = '2', dash = '', cls = ''] = spec.split('|');
+          const a = p.querySelector(`[data-node="${f}"]`), b = p.querySelector(`[data-node="${t}"]`);
+          if (!a || !b) return;
+          const ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
+          const acx = ar.left + ar.width / 2, bcx = br.left + br.width / 2;
+          let dPath = '';
+          if (Math.abs(acx - bcx) < Math.max(ar.width, br.width) * 0.65) {
+            const x1 = acx - pr.left, y1 = ar.bottom - pr.top;
+            const x2 = bcx - pr.left, y2 = br.top - pr.top, my = (y1 + y2) / 2;
+            dPath = `M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}`;
+          } else if (bcx < acx) {
+            const x1 = ar.left - pr.left, y1 = ar.top - pr.top + ar.height / 2;
+            const x2 = br.right - pr.left, y2 = br.top - pr.top + br.height / 2, mx = (x1 + x2) / 2;
+            dPath = `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+          } else {
+            const x1 = ar.right - pr.left, y1 = ar.top - pr.top + ar.height / 2, x2 = br.left - pr.left, y2 = br.top - pr.top + br.height / 2, mx = (x1 + x2) / 2;
+            dPath = `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+          }
+          const el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          el.setAttribute('d', dPath); el.setAttribute('fill', 'none'); el.setAttribute('stroke', stroke); el.setAttribute('stroke-width', width);
+          if (dash) el.setAttribute('stroke-dasharray', dash); if (cls) el.setAttribute('class', cls); svg.appendChild(el);
+        });
+      });
+    }
+    function mount() {
+      document.documentElement.dataset.theme = st.value; document.documentElement.dataset.accent = sa.value;
+      host.innerHTML = (window.StarXViews[sv.value] || (() => ''))();
+      requestAnimationFrame(drawWires);
+      const tip = host.querySelector('.dock-tooltip');
+      host.querySelectorAll('.dock-item[data-label]').forEach(btn => {
+        btn.addEventListener('mouseenter', () => { if (tip) { tip.textContent = btn.dataset.label; tip.classList.add('show'); } });
+        btn.addEventListener('mouseleave', () => { if (tip) tip.classList.remove('show'); });
+      });
+    }
+    sv.addEventListener('change', mount); st.addEventListener('change', mount); sa.addEventListener('change', mount);
+    window.addEventListener('resize', drawWires); mount();
+  </script>
+</body>
+</html>

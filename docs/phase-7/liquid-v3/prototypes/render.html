@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="emerald">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>StarX Liquid V3 — Render Canvas</title>
+  <link rel="stylesheet" href="./starx-v3-core.css" />
+</head>
+<body>
+  <div id="root"></div>
+  <div id="tag" class="proto-tag">Interactive design prototype · V3 Final Design Gate · NOT native app</div>
+  <script src="./starx-v3-assets.js"></script>
+  <script src="./starx-v3-shell.js"></script>
+  <script src="./starx-v3-views-a.js"></script>
+  <script src="./starx-v3-views-b.js"></script>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const view = q.get('view') || 'home-bento';
+    document.documentElement.dataset.theme = q.get('theme') || 'dark';
+    document.documentElement.dataset.accent = q.get('accent') || 'emerald';
+    if (q.get('tag')) document.getElementById('tag').textContent = q.get('tag');
+    if (q.get('notag') === '1') document.getElementById('tag').style.display = 'none';
+    const fn = window.StarXViews[view];
+    document.getElementById('root').innerHTML = fn ? fn() : `<div style="padding:40px">Unknown view: ${view}</div>`;
+
+    function linkWires() {
+      document.querySelectorAll('svg[data-wire-canvas]').forEach(svg => {
+        const p = svg.parentElement, pr = p.getBoundingClientRect();
+        svg.setAttribute('viewBox', `0 0 ${pr.width} ${pr.height}`);
+        svg.setAttribute('width', pr.width); svg.setAttribute('height', pr.height);
+        svg.innerHTML = '';
+        (svg.dataset.wires || '').split(';').filter(Boolean).forEach(spec => {
+          const [f, t, stroke, width = '2', dash = '', cls = ''] = spec.split('|');
+          const a = p.querySelector(`[data-node="${f}"]`), b = p.querySelector(`[data-node="${t}"]`);
+          if (!a || !b) return;
+          const ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
+          const acx = ar.left + ar.width / 2, bcx = br.left + br.width / 2;
+          let dPath = '';
+          if (Math.abs(acx - bcx) < Math.max(ar.width, br.width) * 0.65) {
+            const x1 = acx - pr.left, y1 = ar.bottom - pr.top;
+            const x2 = bcx - pr.left, y2 = br.top - pr.top, my = (y1 + y2) / 2;
+            dPath = `M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}`;
+          } else if (bcx < acx) {
+            const x1 = ar.left - pr.left, y1 = ar.top - pr.top + ar.height / 2;
+            const x2 = br.right - pr.left, y2 = br.top - pr.top + br.height / 2, mx = (x1 + x2) / 2;
+            dPath = `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+          } else {
+            const x1 = ar.right - pr.left, y1 = ar.top - pr.top + ar.height / 2;
+            const x2 = br.left - pr.left, y2 = br.top - pr.top + br.height / 2, mx = (x1 + x2) / 2;
+            dPath = `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+          }
+          const el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          el.setAttribute('d', dPath);
+          el.setAttribute('fill', 'none'); el.setAttribute('stroke', stroke); el.setAttribute('stroke-width', width);
+          if (dash) el.setAttribute('stroke-dasharray', dash); if (cls) el.setAttribute('class', cls);
+          svg.appendChild(el);
+        });
+      });
+    }
+    document.fonts.ready.then(() => { requestAnimationFrame(() => { linkWires(); requestAnimationFrame(() => { linkWires(); window.__ready = true; }); }); });
+  </script>
+</body>
+</html>

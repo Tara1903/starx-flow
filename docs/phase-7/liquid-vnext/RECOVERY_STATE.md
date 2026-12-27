@@ -5,8 +5,9 @@
 - **V4 Checkpoint:** `0c85d92c7430166193085eb2abab5c23e6c30f60`
 - **V5 Native Baseline (`mobile/` UNMODIFIED):** `f99e8568ecdf91be623ae3fcf911ef44626d0721`
 - **V5 Evidence & ZIP (Preserved):** `docs/phase-7/evidence/liquid-vnext-v5/` (`55` PNGs) + `starx-flow-phase7-liquid-v5-screenshots.zip`
-- **V2 Design Gate Package (Active Gate):** `docs/phase-7/liquid-v2/` (16 docs, 2 concept artwork plates, 5 interactive prototype files, `54` rendered `2x` PNGs, `.webm/.mp4/.gif` motion clips)
-- **V2 Independent Audit (`a83e2448`):** Pass 1 `7.76 / 10` (`REVISE`) -> Pass 2 **`8.92 / 10` (`READY FOR OWNER DESIGN APPROVAL`)** *(Concept/Prototype score — NOT native runtime!)*
-- **V2 ZIP:** `docs/phase-7/evidence/starx-flow-phase7-liquid-v2-design-gate.zip`
-- **Next Resume:** **STOP awaiting explicit owner approval of `D-V2-01`–`D-V2-12`** before touching `mobile/` (`STARX_LIQUID_V2_IMPLEMENTATION_HANDOFF.md`).
+- **V2 Design Gate Package (Historical Checkpoint `7eaaab51`):** `docs/phase-7/liquid-v2/` (Pass 2 `8.92 / 10`, CSS-only)
+- **V3 Final Design Gate Package (ACTIVE GATE):** `docs/phase-7/liquid-v3/` (100% standalone offline: 18 docs/tokens, byte-matched dual-texture WebGL GLSL shaders, `10/10` bundled OFL TTFs + 3 licenses, 2 macro plates, `56` `2x` Retina PNGs, `3` motion clips)
+- **V3 Independent Audit (`59720838`):** Pass 1 `7.05 / 10` (`REVISE`) -> Pass 2 **`8.62 / 10` (`READY FOR OWNER DESIGN APPROVAL`)** *(Prototype/WebGL Concept score — NOT native runtime! All 6 Critical closed, 15/21 closed, 0 open.)*
+- **V3 Standalone ZIP:** `C:\Users\taras\Downloads\starx-flow-phase7-liquid-v3-final-design-gate.zip` (extracted & verified offline outside repo)
+- **Next Resume:** **STOP awaiting explicit owner approval of `D-V3-01`–`D-V3-12`** before touching `mobile/` (`STARX_LIQUID_V3_KMP_IMPLEMENTATION_HANDOFF.md`).
 - **Hard Guardrails:** Zero prod deploys/pushes/merges, `₹0` spend, Creem sole MoR, 8-char OTP, zero WebViews, `C:\Web Apps\starx-flow` untouched.

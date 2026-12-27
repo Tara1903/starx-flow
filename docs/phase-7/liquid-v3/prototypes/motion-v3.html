@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="emerald">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>StarX Liquid V3 — Integrated Motion Choreography (48s)</title>
+  <link rel="stylesheet" href="./starx-v3-core.css" />
+  <style>
+    body { overflow: hidden; }
+    .ms { position: relative; width: 1280px; height: 720px; margin: 0 auto; overflow: hidden; background-color: var(--bg-canvas); background-image: var(--bg-ambient); transition: background-color 420ms ease, color 420ms ease; }
+    .chap { position: absolute; top: 16px; left: 24px; z-index: 90; padding: 6px 14px; border-radius: 999px; font: 500 11px/1 var(--font-mono); color: var(--accent-text); }
+    .rm-pill { position: absolute; top: 16px; right: 24px; z-index: 90; padding: 6px 12px; border-radius: 999px; font: 500 10.5px/1 var(--font-mono); color: var(--ink-muted); cursor: pointer; }
+    .card { position: absolute; border-radius: 20px; padding: 18px; transition: transform 480ms var(--ease-liquid), opacity 320ms ease, border-color 280ms; }
+    .skel { height: 12px; border-radius: 999px; background: var(--surface-hover); margin: 9px 0; }
+    .sheet { position: absolute; left: 50%; top: 50%; width: 540px; border-radius: 26px; padding: 24px; transform: translate(-50%,-40%) scale(0.92); opacity: 0; transition: transform 400ms var(--ease-liquid), opacity 280ms; z-index: 60; pointer-events: none; }
+    .sheet.open { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+    .toast { position: absolute; left: 50%; bottom: 108px; transform: translate(-50%, 24px); opacity: 0; padding: 10px 18px; border-radius: 999px; z-index: 70; transition: transform 320ms var(--ease-spring), opacity 240ms; font-size: 12.5px; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .dock-item.mag { transform: translateY(-10px) scale(1.22); background: var(--surface-hover); }
+    .dock-item.mag-n { transform: translateY(-4px) scale(1.08); }
+    .back-scrim { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, var(--accent-soft), transparent); z-index: 80; transition: width 420ms var(--ease-liquid); pointer-events: none; }
+    .back-scrim.active { width: 140px; }
+    .prog { position: absolute; bottom: 0; left: 0; height: 3px; background: var(--accent); z-index: 100; }
+    .rm *, .rm *::before, .rm *::after { transition-duration: 0.001s !important; animation: none !important; }
+    .rm .dock-item.mag, .rm .dock-item.mag-n { transform: none !important; }
+  </style>
+</head>
+<body>
+  <div class="ms" id="stage">
+    <div id="back-scrim" class="back-scrim"></div>
+    <div id="chap" class="chap mat-frost">01 / 12 · Startup &amp; Skeleton Loading</div>
+    <button type="button" id="rm-btn" class="rm-pill mat-frost">Motion: Normal (Speed 65%)</button>
+    <div id="win" class="win-reveal mat-crystal">
+      <span style="font-size:11px;font-weight:500">Apex Dental Studio</span>
+      <span class="mono" style="font-size:10px;color:var(--ink-muted);margin-right:4px">Alt+Shift+T</span>
+      <button type="button" class="win-btn" aria-label="Minimize"><svg width="10" height="10" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.4"><line x1="2" y1="6" x2="10" y2="6"/></svg></button>
+      <button type="button" class="win-btn" aria-label="Maximize"><svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2" y="2" width="8" height="8" rx="1.2"/></svg></button>
+      <button type="button" class="win-btn close" aria-label="Close"><svg width="10" height="10" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.4"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+    </div>
+
+    <!-- Bento Widget 1: Decision / Swap / Approve / Undo -->
+    <div id="w-dec" class="card mat-content" style="left:52px;top:92px;width:360px;height:178px;border-left:2.5px solid var(--accent);">
+      <div class="eyebrow">Decision Centre · Spring Choreography</div>
+      <div id="dec-t" style="font-size:16px;font-weight:500;margin-top:6px">Pause Instagram night campaign</div>
+      <div id="dec-s" style="font-size:12px;color:var(--ink-muted);margin-top:4px">Medium risk · awaiting owner approval</div>
+      <div style="display:flex;gap:8px;margin-top:16px;"><span id="dec-btn" class="btn btn-primary btn-sm">Approve</span><span class="btn btn-quiet btn-sm">Inspect</span></div>
+    </div>
+
+    <!-- Bento Widget 2: Skeleton -> Revenue Horizon Chart -->
+    <div id="w-rev" class="card mat-content" style="left:440px;top:92px;width:440px;height:262px;">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;"><span class="label-sm">Revenue (7d rolling)</span><span id="rev-val" class="kpi-val" style="font-size:32px">€48,920</span></div>
+      <div id="rev-skel" style="margin-top:26px;"><div class="skel" style="width:92%"></div><div class="skel" style="width:74%"></div><div class="skel" style="width:58%"></div><div class="skel" style="width:82%"></div></div>
+      <div id="rev-chart" style="display:none;margin-top:14px;"></div>
+    </div>
+
+    <!-- Bento Widget 3: AI Core + Voice Waveform (fixed height -> zero collision!) -->
+    <div id="w-ai" class="card mat-raised" style="right:52px;top:92px;width:320px;height:262px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;text-align:center;">
+      <div id="core-slot"></div>
+      <div id="core-lbl" class="mono" style="font-size:11.5px;color:var(--ink-secondary)">prism · idle</div>
+      <div id="wave-slot" style="width:100%;height:56px;opacity:0;transition:opacity 240ms;"></div>
+    </div>
+
+    <!-- Bento Widget 4: Detachable Inspector / Panel Swap -->
+    <div id="w-insp" class="card mat-frost" style="left:52px;top:292px;width:360px;height:166px;">
+      <div class="eyebrow">Detachable Inspector · Multi-Window</div>
+      <div style="font-size:14px;font-weight:500;margin-top:6px">Grounded in 3 channels · 2 workflows</div>
+      <div style="font-size:11.5px;color:var(--ink-secondary);margin-top:6px;line-height:1.45">Maya Patel requested Thu 16:00 CET reschedule. Order <span class="mono">SX-4093</span> (€1,250) open.</div>
+    </div>
+
+    <!-- Streaming Response Card (clears fixed-height #w-ai & #w-rev cleanly!) -->
+    <div id="w-stream" class="card mat-content" style="left:440px;top:384px;width:788px;height:120px;border-left:2px solid var(--info);">
+      <div style="display:flex;justify-content:space-between;align-items:center;"><span class="eyebrow" style="color:var(--info)">Streaming AI Draft · Observable State</span><span id="stream-badge" class="badge badge-info">Ready</span></div>
+      <p id="stream-txt" style="font-size:13.5px;line-height:1.5;margin-top:8px;color:var(--ink-primary)">Awaiting command…</p>
+    </div>
+
+    <!-- Command Palette Frost Overlay -->
+    <div id="sheet" class="sheet mat-frost">
+      <div class="eyebrow">StarX Frost Command Palette · Ctrl+K</div>
+      <div style="font-size:20px;font-weight:500;margin:8px 0 12px">Jump to Inbox, Workforce, or Ask StarX…</div>
+      <div style="display:flex;gap:8px;"><span class="badge badge-ok">Grounded</span><span class="badge badge-info">Esc closes</span><span class="badge badge-neutral">Reversible spring</span></div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast mat-crystal">Campaign paused · Undo available</div>
+
+    <!-- Physically Separated Split Crystal Horizon Dock -->
+    <div class="dock-wrap" style="bottom:20px;">
+      <div id="tip" class="dock-tooltip mat-frost">Home</div>
+      <nav class="dock" id="dock" aria-label="Primary dock"></nav>
+    </div>
+    <div id="prog" class="prog" style="width:0%"></div>
+  </div>
+
+  <script src="./starx-v3-assets.js"></script>
+  <script>
+    const A = window.StarXAssets;
+    const q = new URLSearchParams(location.search);
+    const stage = document.getElementById('stage');
+    const rm = q.get('rm') === '1';
+    if (rm) { stage.classList.add('rm'); document.getElementById('rm-btn').textContent = 'Motion: Reduced (WCAG)'; }
+
+    const isLight = () => document.documentElement.dataset.theme === 'light';
+    const renderChart = () => { document.getElementById('rev-chart').innerHTML = A.areaChart({ h: 148, light: isLight(), showYAxis: true }); };
+    renderChart();
+    document.getElementById('wave-slot').innerHTML = A.waveform(20, 'var(--violet)');
+
+    const dock = document.getElementById('dock'), tip = document.getElementById('tip');
+    const navL = [['home','Home'],['inbox','Inbox'],['crm','CRM'],['calendar','Calendar']];
+    const navR = [['workforce','Workforce'],['analytics','Analytics'],['settings','Settings']];
+    const renderDock = () => {
+      const l = isLight(), v = l ? 'color-light' : 'color-dark';
+      dock.innerHTML = `<div class="dock-capsule mat-crystal">${navL.map(([id,lbl])=>`<button type="button" class="dock-item ${id==='home'?'active':''}" data-l="${lbl}">${A.moduleIcon(id,22,{variant:v,active:id==='home'})}<span class="dock-pip"></span></button>`).join('')}</div>`
+        + `<button type="button" class="dock-bridge mat-crystal">${A.intelligenceCore(40,'prism','idle',!rm,l)}</button>`
+        + `<div class="dock-capsule mat-crystal">${navR.map(([id,lbl])=>`<button type="button" class="dock-item" data-l="${lbl}">${A.moduleIcon(id,22,{variant:v})}<span class="dock-pip"></span></button>`).join('')}</div>`;
+    };
+    renderDock();
+    const mag = i => {
+      const items = [...dock.querySelectorAll('.dock-item')];
+      items.forEach((el,k)=>{ el.classList.toggle('mag',k===i); el.classList.toggle('mag-n',i>=0&&Math.abs(k-i)===1); });
+      if (i>=0){tip.textContent=items[i].dataset.l;tip.classList.add('show');} else tip.classList.remove('show');
+    };
+    const core = (f,s) => { document.getElementById('core-slot').innerHTML = A.intelligenceCore(104,f,s,!rm,isLight()); document.getElementById('core-lbl').textContent = `${f} · ${s}`; };
+    const chap = t => document.getElementById('chap').textContent = t;
+
+    const fullReply = 'Single dental implants start at €1,850 including diagnostics [1]. Thursday at 4:00 PM CET is open with Dr. Alvarez [2]. Draft ready for human approval.';
+    let streamTimer = null;
+    function startStream() {
+      clearInterval(streamTimer);
+      let idx = 0; const out = document.getElementById('stream-txt');
+      document.getElementById('stream-badge').textContent = 'Streaming';
+      streamTimer = setInterval(() => {
+        idx += 5; out.textContent = fullReply.slice(0, idx);
+        if (idx >= fullReply.length) { clearInterval(streamTimer); document.getElementById('stream-badge').textContent = 'Grounded · Draft Ready'; }
+      }, 55);
+    }
+
+    const steps = q.get('clip') === 'short' ? [
+      [0,    () => { chap('RM 01 / 04 · Reduced Motion · Instant Skeleton'); document.getElementById('rev-skel').style.display='block'; document.getElementById('rev-chart').style.display='none'; document.getElementById('sheet').classList.remove('open'); core('prism','idle'); }],
+      [2200, () => { chap('RM 02 / 04 · Reduced Motion · Chart Swap (No Bounce)'); document.getElementById('rev-skel').style.display='none'; document.getElementById('rev-chart').style.display='block'; core('prism','listening'); }],
+      [4400, () => { chap('RM 03 / 04 · Reduced Motion · Command Sheet (Instant)'); document.getElementById('sheet').classList.add('open'); core('symbol','awaiting_approval'); }],
+      [6800, () => { chap('RM 04 / 04 · Reduced Motion · Light Theme (Instant)'); document.getElementById('sheet').classList.remove('open'); document.documentElement.dataset.theme='light'; renderChart(); renderDock(); core('agent','completed'); }]
+    ] : [
+      [0,     () => { chap('01 / 12 · Startup & Skeleton Loading'); document.documentElement.dataset.theme='dark'; renderChart(); renderDock(); document.getElementById('rev-skel').style.display='block'; document.getElementById('rev-chart').style.display='none'; document.getElementById('wave-slot').style.opacity='0'; document.getElementById('sheet').classList.remove('open'); document.getElementById('win').classList.remove('open'); document.getElementById('toast').classList.remove('show'); document.getElementById('back-scrim').classList.remove('active'); document.getElementById('w-insp').style.transform='none'; document.getElementById('w-dec').style.transform='none'; document.getElementById('dec-t').textContent='Pause Instagram night campaign'; document.getElementById('dec-s').textContent='Medium risk · awaiting owner approval'; document.getElementById('dec-btn').textContent='Approve'; document.getElementById('rev-val').textContent='€48,920'; core('prism','idle'); mag(-1); }],
+      [3500,  () => { chap('02 / 12 · Skeleton → Reconciled €48,920 Chart'); document.getElementById('rev-skel').style.display='none'; document.getElementById('rev-chart').style.display='block'; core('prism','listening'); }],
+      [7500,  () => { chap('03 / 12 · Top-Edge Window Controls Reveal'); document.getElementById('win').classList.add('open'); }],
+      [11000, () => { chap('04 / 12 · Dock Hover Magnification Wave'); mag(1); }],
+      [12800, () => { mag(2); }],
+      [14600, () => { mag(4); core('lattice','processing'); }],
+      [17000, () => { mag(-1); chap('05 / 12 · Bento Widget Swap (Decision ↔ Inspector)'); document.getElementById('w-dec').style.transform='translateY(198px)'; document.getElementById('w-insp').style.transform='translateY(-198px)'; }],
+      [21000, () => { chap('06 / 12 · Decision Approval Spring + Undo Toast'); document.getElementById('dec-btn').textContent='Approved'; document.getElementById('dec-t').textContent='Instagram night ads paused'; document.getElementById('dec-s').textContent='Paused by owner · reversible undo'; document.getElementById('toast').classList.add('show'); core('field','executing'); }],
+      [25500, () => { chap('07 / 12 · Streaming AI Response & Evidence'); document.getElementById('toast').classList.remove('show'); startStream(); core('prism','collaborating'); }],
+      [31000, () => { chap('08 / 12 · Simulated Voice Waveform (No Overlap)'); document.getElementById('wave-slot').style.opacity='1'; core('prism','speaking'); }],
+      [35500, () => { chap('09 / 12 · Frost Command Palette Expand'); document.getElementById('wave-slot').style.opacity='0'; document.getElementById('sheet').classList.add('open'); core('symbol','awaiting_approval'); }],
+      [40000, () => { chap('10 / 12 · Theme Cross-Fade → Porcelain Light'); document.getElementById('sheet').classList.remove('open'); document.documentElement.dataset.theme='light'; renderChart(); renderDock(); core('agent','completed'); }],
+      [43000, () => { chap('11 / 12 · Predictive Back Edge Gesture → Dark'); document.getElementById('back-scrim').classList.add('active'); document.getElementById('w-dec').style.transform='translate(18px, 0)'; document.getElementById('w-insp').style.transform='translate(18px, 0)'; document.documentElement.dataset.theme='dark'; renderChart(); renderDock(); document.getElementById('win').classList.remove('open'); core('prism','listening'); }],
+      [45800, () => { chap('12 / 12 · Calm Restored State · Ready'); document.getElementById('back-scrim').classList.remove('active'); document.getElementById('w-dec').style.transform='none'; document.getElementById('w-insp').style.transform='none'; core('prism','idle'); }]
+    ];
+
+    const TOTAL = q.get('clip') === 'short' ? 9500 : 48000;
+    const t0 = performance.now();
+    window.__loopReady = true;
+    const tick = () => {
+      document.getElementById('prog').style.width = `${(((performance.now() - t0) % TOTAL) / TOTAL) * 100}%`;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    steps.forEach(([ms, fn]) => setTimeout(fn, ms));
+    document.getElementById('rm-btn').addEventListener('click', () => stage.classList.toggle('rm'));
+  </script>
+</body>
+</html>
