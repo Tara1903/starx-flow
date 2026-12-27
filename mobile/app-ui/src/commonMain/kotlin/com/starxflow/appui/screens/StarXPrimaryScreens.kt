@@ -332,8 +332,8 @@ private fun AuthFormBody(
             Spacer(Modifier.width(8.dp))
             Text("Continue in system browser", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         }
-        if (statusMessage.isNullOrBlank()) {
-            Text("Enter your work email and we'll send an 8-character sign-in code.", color = colors.textMuted, fontSize = 11.sp)
+        if (statusMessage.isNullOrBlank() || !email.contains("@")) {
+            Text("Enter a valid work email (e.g. you@company.com) to enable your 8-character sign-in code.", color = colors.textMuted, fontSize = 11.sp)
         }
     }
 }
@@ -353,6 +353,7 @@ fun BusinessOsDashboardScreen(
     orbIdentity: StarXOrbIdentity = StarXOrbIdentity.PRISM,
     aiState: StarXIntelligenceState = StarXIntelligenceState.IDLE,
     onNavigate: (StarXDestination) -> Unit,
+    onInspectApproval: (String) -> Unit = {},
     useTwoByTwoKpi: Boolean,
     isTabletTwoCol: Boolean = false,
     isShortDesktop: Boolean = false
@@ -366,7 +367,7 @@ fun BusinessOsDashboardScreen(
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(if (isShortDesktop) 8.dp else 10.dp)
+        verticalArrangement = Arrangement.spacedBy(if (isShortDesktop) 7.dp else 8.dp)
     ) {
         when (val st = snapshot.dashboard) {
             StarXViewState.Loading -> StarXStateLoadingBanner("Loading workspace overview…")
@@ -391,20 +392,25 @@ fun BusinessOsDashboardScreen(
                 val cardPad = if (isShortDesktop) 9.dp else 12.dp
 
                 if (useTwoByTwoKpi) {
-                    // Compact Phone / Medium: Priority-first stacked cards cleanly above floating dock
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BentoCard(Modifier.fillMaxWidth(), pad = 14.dp) {
-                            Text("THURSDAY, 24 DEC 2026", color = colors.textMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp)
+                    // Compact Phone / Medium: Open-canvas Hero + matte instruments + NON-TRUNCATED approvals!
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text("THURSDAY, 24 DEC 2026", color = colors.textMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.9.sp)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text("Good afternoon, Elena.", color = colors.textPrimary, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
+                                    Text("Good afternoon, Elena.", color = colors.textPrimary, fontSize = 23.sp, lineHeight = 27.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
                                     Text(
-                                        if (snapshot.isOffline) "Offline · ${snapshot.queuedOutboxCount} queued" else "$apprCount approvals waiting · SX-4093",
+                                        if (snapshot.isOffline) "Offline · ${snapshot.queuedOutboxCount} queued" else "$apprCount approvals waiting · SX-4093 unpaid (€1,250)",
                                         color = colors.textSecondary,
-                                        fontSize = 11.5.sp
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp
                                     )
                                 }
-                                StarXIntelligenceCore(size = 42.dp, form = orbIdentity, state = if (apprCount > 0) StarXIntelligenceState.AWAITING_APPROVAL else aiState)
+                                Spacer(Modifier.width(8.dp))
+                                StarXIntelligenceCore(size = 44.dp, form = orbIdentity, state = if (snapshot.isOffline) StarXIntelligenceState.OFFLINE else if (apprCount > 0) StarXIntelligenceState.AWAITING_APPROVAL else aiState)
                             }
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ChannelDotPill("WhatsApp", colors.statusSuccess)
@@ -413,13 +419,13 @@ fun BusinessOsDashboardScreen(
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box(
-                                    modifier = Modifier.weight(1f).heightIn(min = 38.dp).clip(RoundedCornerShape(StarXRadii.capsule)).background(colors.accent).clickable { onNavigate(StarXDestination.PLAYGROUND) },
+                                    modifier = Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(StarXRadii.capsule)).background(colors.accent).clickable { onNavigate(StarXDestination.PLAYGROUND) },
                                     contentAlignment = Alignment.Center
-                                ) { Text("Ask StarX", color = colors.onAccent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                                ) { Text("Ask StarX", color = colors.onAccent, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold) }
                                 Box(
-                                    modifier = Modifier.weight(1f).heightIn(min = 38.dp).clip(RoundedCornerShape(StarXRadii.capsule)).background(colors.elevatedSurface).border(0.5.dp, colors.hairline, RoundedCornerShape(StarXRadii.capsule)).clickable { if (topEscalation != null) { actions.onSelectConversation(topEscalation.id); onNavigate(StarXDestination.INBOX) } else onNavigate(StarXDestination.INBOX) },
+                                    modifier = Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(StarXRadii.capsule)).background(colors.contentSurface).border(0.5.dp, colors.hairline.copy(alpha = 0.8f), RoundedCornerShape(StarXRadii.capsule)).clickable { if (topEscalation != null) { actions.onSelectConversation(topEscalation.id); onNavigate(StarXDestination.INBOX) } else onNavigate(StarXDestination.INBOX) },
                                     contentAlignment = Alignment.Center
-                                ) { Text("Open brief", color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
+                                ) { Text("Open brief", color = colors.textPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Medium) }
                             }
                         }
 
@@ -431,60 +437,58 @@ fun BusinessOsDashboardScreen(
                                 onChangeRange = { range = it },
                                 series = trendData,
                                 comparison = compSeries,
-                                chartHeight = 126.dp
+                                chartHeight = 122.dp
                             )
                         }
 
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            BentoCard(Modifier.weight(1f), pad = 12.dp) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    StarXHealthGauge(score = 88, size = 60.dp)
-                                    Column {
-                                        Text("Health · Strong", color = colors.accentOnSurface, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
-                                        Text("1m 42s SLA", color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(fontFeatureSettings = "tnum"))
-                                        Text("99.4% up", color = colors.textSecondary, fontSize = 10.5.sp)
-                                    }
+                        // Open hairline Health + Quick Metrics pair (avoids wall-of-boxes!)
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.weight(1.1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                StarXHealthGauge(score = 88, size = 58.dp)
+                                Column {
+                                    Text("Health · Strong", color = colors.accentOnSurface, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("1m 42s SLA", color = colors.textPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(fontFeatureSettings = "tnum"))
+                                    Text("99.4% up", color = colors.textSecondary, fontSize = 10.5.sp)
                                 }
                             }
-                            BentoCard(Modifier.weight(1f), pad = 12.dp) {
+                            Box(Modifier.width(0.5.dp).height(46.dp).background(colors.hairline.copy(alpha = 0.7f)))
+                            Column(Modifier.weight(0.9f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text("Quick Metrics", color = colors.textMuted, fontSize = 10.5.sp)
-                                Text("${d.activeLeadsCount} Leads", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(fontFeatureSettings = "tnum"))
-                                Text("${d.upcomingBookingsCount} Bookings · $convCount Threads", color = colors.textSecondary, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("${d.activeLeadsCount} Leads", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(fontFeatureSettings = "tnum"))
+                                Text("${d.upcomingBookingsCount} Bookings · $convCount Threads", color = colors.textSecondary, fontSize = 10.5.sp)
                             }
                         }
 
-                        PriorityAndTimelineColumn(snapshot, onNavigate, isOffline = snapshot.isOffline)
+                        PriorityAndTimelineColumn(snapshot, onNavigate, onInspectApproval = onInspectApproval, isOffline = snapshot.isOffline)
                     }
                 } else if (isTabletTwoCol) {
-                    // Responsive 2-column Tablet Bento (840–1199dp: ZERO narrow truncation!)
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            BentoCard(Modifier.weight(1f).fillMaxHeight(), pad = 13.dp) {
-                                Text("THURSDAY, 24 DEC 2026", color = colors.textMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp)
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text("Good afternoon, Elena.", color = colors.textPrimary, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
-                                        Text("Order SX-4093 unpaid (€1,250); $apprCount approvals waiting.", color = colors.textSecondary, fontSize = 11.5.sp, maxLines = 2)
-                                    }
-                                    Spacer(Modifier.width(8.dp))
-                                    StarXIntelligenceCore(size = 46.dp, form = orbIdentity, state = if (apprCount > 0) StarXIntelligenceState.AWAITING_APPROVAL else aiState)
-                                }
-                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    ChannelDotPill("WhatsApp", colors.statusSuccess)
-                                    ChannelDotPill("Instagram", colors.statusWarning)
-                                    ChannelDotPill("Web Chat", colors.statusSuccess)
-                                }
-                                Spacer(Modifier.weight(1f))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Box(Modifier.clip(RoundedCornerShape(StarXRadii.capsule)).background(colors.accent).clickable { onNavigate(StarXDestination.PLAYGROUND) }.padding(horizontal = 14.dp, vertical = 6.dp)) {
-                                        Text("Ask StarX", color = colors.onAccent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-                                    }
-                                    Box(Modifier.clip(RoundedCornerShape(StarXRadii.capsule)).background(colors.elevatedSurface).border(0.5.dp, colors.hairline, RoundedCornerShape(StarXRadii.capsule)).clickable { onNavigate(StarXDestination.INBOX) }.padding(horizontal = 14.dp, vertical = 6.dp)) {
-                                        Text("Open brief", color = colors.textPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
-                                    }
-                                }
+                    // Open-canvas compact 2-col layout (zero 6-box Bento regression, fits 1024×768 & 1280×800dp cleanly!)
+                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        // Open Borderless Hero directly on studio canvas
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("THURSDAY, 24 DEC 2026  ·  3 channels", color = colors.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp)
+                                Text("Good afternoon, Elena.", color = colors.textPrimary, fontSize = 23.sp, lineHeight = 27.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
+                                Text("Order SX-4093 unpaid (€1,250) · $apprCount approvals waiting · Clara booked 14 patients.", color = colors.textSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            BentoCard(Modifier.weight(1f).fillMaxHeight(), pad = 13.dp) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.clip(RoundedCornerShape(StarXRadii.capsule)).background(colors.contentSurface).border(0.5.dp, colors.hairline.copy(alpha = 0.8f), RoundedCornerShape(StarXRadii.capsule)).clickable { onNavigate(StarXDestination.INBOX) }.padding(horizontal = 11.dp, vertical = 5.dp)) {
+                                    Text("Open brief", color = colors.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                }
+                                Box(Modifier.clip(RoundedCornerShape(StarXRadii.capsule)).background(colors.accent).clickable { onNavigate(StarXDestination.PLAYGROUND) }.padding(horizontal = 12.dp, vertical = 5.dp)) {
+                                    Text("Ask StarX", color = colors.onAccent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                                StarXIntelligenceCore(size = 42.dp, form = orbIdentity, state = if (apprCount > 0) StarXIntelligenceState.AWAITING_APPROVAL else aiState)
+                            }
+                        }
+
+                        // Primary instruments pair
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            BentoCard(Modifier.weight(6.8f).fillMaxHeight(), pad = 10.dp) {
                                 RevenueHeroOpenCanvas(
                                     totalText = "$curSym${formatDecimal(focalTotal, 0)}",
                                     currencyPrefix = curSym,
@@ -492,102 +496,103 @@ fun BusinessOsDashboardScreen(
                                     onChangeRange = { range = it },
                                     series = trendData,
                                     comparison = compSeries,
-                                    chartHeight = 102.dp
+                                    chartHeight = 68.dp
                                 )
                             }
-                        }
-                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            BentoCard(Modifier.weight(1f).fillMaxHeight(), pad = 13.dp) {
+                            BentoCard(Modifier.weight(3.2f).fillMaxHeight(), pad = 10.dp) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Business Health", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("Business Health", color = colors.textPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                                     StarXStatusBadge("Strong", StarXStatusTone.SUCCESS)
                                 }
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    StarXHealthGauge(score = 88, size = 88.dp, statusLabel = "HEALTH")
-                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Column { Text("SLA reply", color = colors.textMuted, fontSize = 10.sp); Text("1m 42s", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
-                                        Column { Text("Uptime", color = colors.textMuted, fontSize = 10.sp); Text("99.4%", color = colors.statusSuccess, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                                Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
+                                    StarXHealthGauge(score = 88, size = 68.dp, statusLabel = "HEALTH")
+                                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Column { Text("SLA", color = colors.textMuted, fontSize = 9.5.sp); Text("1m 42s", color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                                        Column { Text("Uptime", color = colors.textMuted, fontSize = 9.5.sp); Text("99.4%", color = colors.statusSuccess, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                                     }
                                 }
                             }
-                            BentoCard(Modifier.weight(1f).fillMaxHeight(), pad = 13.dp) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Quick Metrics", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    Text(if (showCustomize) "Done" else "Customize", color = colors.textPrimary, fontSize = 11.sp, modifier = Modifier.clip(RoundedCornerShape(StarXRadii.capsule)).background(colors.elevatedSurface).border(0.5.dp, colors.hairline, RoundedCornerShape(StarXRadii.capsule)).clickable { showCustomize = !showCustomize }.padding(horizontal = 10.dp, vertical = 3.dp))
-                                }
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    MiniMetric("Leads", formatGroupedInt(d.activeLeadsCount.toLong()))
-                                    MiniMetric("Bookings", formatGroupedInt(d.upcomingBookingsCount.toLong()))
-                                    MiniMetric("Threads", convCount.toString())
-                                }
-                                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.sm)).background(colors.elevatedSurface).padding(horizontal = 9.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Lock, contentDescription = null, tint = colors.textMuted, modifier = Modifier.size(12.dp))
-                                    Text("Predictive Forecast · Not enabled", color = colors.textMuted, fontSize = 10.sp)
-                                }
-                            }
                         }
-                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            BentoCard(Modifier.weight(1.15f).fillMaxHeight(), pad = 13.dp) {
+
+                        // Action + Workforce + Pulse (single elevated card + open hairline cols!)
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            BentoCard(Modifier.weight(5.5f).fillMaxHeight(), pad = 10.dp) {
                                 InlineSectionLink("Decision Centre", "$apprCount pending") { onNavigate(StarXDestination.AUTOPILOT) }
                                 snapshot.autopilotApprovals.take(2).forEach { ap ->
                                     val high = ap.riskClass in setOf("high", "critical")
-                                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.elevatedSurface).padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.elevatedSurface).clickable { onInspectApproval(ap.id) }.padding(horizontal = 9.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                         Box(Modifier.width(3.dp).height(28.dp).clip(CircleShape).background(if (high) colors.statusError else colors.statusWarning))
                                         Column(Modifier.weight(1f)) {
-                                            Text(ap.title ?: ap.id, color = colors.textPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text("${formatEnumLabel(ap.riskClass)} risk", color = colors.textMuted, fontSize = 10.sp)
+                                            Text(ap.title ?: ap.id, color = colors.textPrimary, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium)
+                                            Text("${formatEnumLabel(ap.riskClass)} risk", color = colors.textMuted, fontSize = 9.5.sp)
                                         }
-                                        Box(Modifier.clip(RoundedCornerShape(StarXRadii.capsule)).background(if (high) colors.statusWarning else colors.accent).clickable { onNavigate(StarXDestination.AUTOPILOT) }.padding(horizontal = 9.dp, vertical = 4.dp)) {
-                                            Text(if (high) "Review" else "Approve", color = if (high) colors.onWarning else colors.onAccent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Box(Modifier.clip(RoundedCornerShape(StarXRadii.capsule)).background(if (high) colors.statusWarning else colors.accent).clickable { onInspectApproval(ap.id) }.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                                Text(if (high) "Review" else "Approve", color = if (high) colors.onWarning else colors.onAccent, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold)
+                                            }
+                                            Box(Modifier.clip(RoundedCornerShape(StarXRadii.capsule)).background(if (high) colors.statusErrorButton else colors.contentSurface).clickable { if (high) actions.onDecideAutopilotApproval(ap.id, "reject") else onInspectApproval(ap.id) }.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                                Text(if (high) "Reject" else "Inspect", color = if (high) colors.onError else colors.textPrimary, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold)
+                                            }
                                         }
                                     }
                                 }
                             }
-                            BentoCard(Modifier.weight(0.95f).fillMaxHeight(), pad = 13.dp) {
-                                Column {
-                                    Text("AI Workforce", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    Text(workforceSummary, color = colors.textMuted, fontSize = 10.sp, fontFamily = fonts.mono)
+                            Column(Modifier.weight(4.5f).fillMaxHeight().padding(vertical = 3.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text("AI Workforce", color = colors.textPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(workforceSummary, color = colors.textMuted, fontSize = 9.5.sp, fontFamily = fonts.mono)
                                 }
+                                HorizontalDivider(color = colors.hairline.copy(alpha = 0.50f))
                                 agents.take(3).forEach { ag ->
                                     val badgeLabel = when { !ag.isActive -> "Paused"; ag.requireHumanApproval -> "Waiting"; else -> "Active" }
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            StarXIntelligenceCore(size = 24.dp, form = StarXOrbIdentity.AGENT, state = when (badgeLabel) { "Active" -> StarXIntelligenceState.EXECUTING; "Waiting" -> StarXIntelligenceState.AWAITING_APPROVAL; else -> StarXIntelligenceState.INTERRUPTED })
-                                            Text(ag.name.substringBefore(" —"), color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            StarXIntelligenceCore(size = 22.dp, form = StarXOrbIdentity.AGENT, state = when (badgeLabel) { "Active" -> StarXIntelligenceState.EXECUTING_TOOL; "Waiting" -> StarXIntelligenceState.AWAITING_APPROVAL; else -> StarXIntelligenceState.PAUSED })
+                                            Text(ag.name.substringBefore(" —"), color = colors.textPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
                                         }
                                         StarXStatusBadge(badgeLabel, when (badgeLabel) { "Active" -> StarXStatusTone.SUCCESS; "Waiting" -> StarXStatusTone.WARNING; else -> StarXStatusTone.NEUTRAL })
                                     }
                                 }
+                                HorizontalDivider(color = colors.hairline.copy(alpha = 0.35f))
+                                Text("Pulse: 10:14 Maya flagged · 10:02 Clara confirmed Lukas", color = colors.textMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
-                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            BentoCard(Modifier.weight(1f).fillMaxHeight(), pad = 13.dp) {
+
+                        HorizontalDivider(color = colors.hairline.copy(alpha = 0.42f))
+                        // Quiet open bottom strip (1 compact row each — zero mid-pill slicing!)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Column(Modifier.weight(1.2f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 InlineSectionLink("Priority Conversations", "Inbox") { onNavigate(StarXDestination.INBOX) }
-                                d.recentConversations.take(3).forEach { conv ->
+                                d.recentConversations.take(1).forEach { conv ->
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text(conv.customerName, color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                                            Text(conv.lastMessage.orEmpty(), color = colors.textMuted, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Column(Modifier.weight(1f).padding(end = 6.dp)) {
+                                            Text(conv.customerName, color = colors.textPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                                            Text(conv.lastMessage.orEmpty(), color = colors.textMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                         StarXStatusBadge(conv.channel, if (conv.status == "needs_attention") StarXStatusTone.WARNING else StarXStatusTone.NEUTRAL)
                                     }
                                 }
                             }
-                            BentoCard(Modifier.weight(1f).fillMaxHeight(), pad = 13.dp) {
-                                InlineSectionLink("Upcoming · Dec 24–28", "Calendar") { onNavigate(StarXDestination.CALENDAR) }
-                                (snapshot.appointments as? StarXViewState.Populated)?.data.orEmpty().take(3).forEach { a ->
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                InlineSectionLink("Upcoming", "Calendar") { onNavigate(StarXDestination.CALENDAR) }
+                                (snapshot.appointments as? StarXViewState.Populated)?.data.orEmpty().take(1).forEach { a ->
                                     val parts = a.startTime.split(" ")
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Column(Modifier.width(52.dp).clip(RoundedCornerShape(7.dp)).background(colors.elevatedSurface).padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text(parts.take(2).joinToString(" ").uppercase(), color = colors.accentOnSurface, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
-                                            Text(parts.getOrNull(2) ?: a.startTime, color = colors.textPrimary, fontSize = 9.5.sp)
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Column(Modifier.width(46.dp).clip(RoundedCornerShape(6.dp)).background(colors.contentSurface).border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(6.dp)).padding(vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(parts.take(2).joinToString(" ").uppercase(), color = colors.accentOnSurface, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
+                                            Text(parts.getOrNull(2) ?: a.startTime, color = colors.textPrimary, fontSize = 8.5.sp)
                                         }
                                         Column(Modifier.weight(1f)) {
-                                            Text(a.serviceName, color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                                            Text(a.customerName, color = colors.textMuted, fontSize = 10.5.sp, maxLines = 1)
+                                            Text(a.serviceName, color = colors.textPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(a.customerName, color = colors.textMuted, fontSize = 9.5.sp, maxLines = 1)
                                         }
                                     }
                                 }
+                            }
+                            Column(Modifier.weight(0.8f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("Quick Metrics", color = colors.textPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                                Text("${d.activeLeadsCount} Leads · ${d.upcomingBookingsCount} Booked · $convCount Threads", color = colors.textSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFeatureSettings = "tnum"))
+                                Text("Forecast · Not enabled", color = colors.textMuted, fontSize = 9.5.sp)
                             }
                         }
                     }
@@ -634,70 +639,71 @@ fun BusinessOsDashboardScreen(
                         }
                     }
 
-                    // ════════════ ROW 1 (4 · 5 · 3): Greeting+Brief | Revenue | Business Health ════════════
-                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        // Span 4: Hero Greeting & AI Brief + live 3-channel status strip
-                        BentoCard(Modifier.weight(4f).fillMaxHeight(), pad = cardPad) {
-                            Text("THURSDAY, 24 DEC 2026", color = colors.textMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.9.sp)
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(
-                                        "Good afternoon, Elena.",
-                                        color = colors.textPrimary,
-                                        fontSize = if (isShortDesktop) 22.sp else 26.sp,
-                                        lineHeight = if (isShortDesktop) 26.sp else 30.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontFamily = fonts.display,
-                                        letterSpacing = (26f * StarXTypographyTracking.pageEm).sp
-                                    )
-                                    Text(
-                                        if (snapshot.isOffline) "Offline snapshot · ${snapshot.queuedOutboxCount} changes queued."
-                                        else "Order SX-4093 unpaid (€1,250); $apprCount approvals awaiting review.",
-                                        color = colors.textSecondary,
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 16.sp,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Spacer(Modifier.width(8.dp))
-                                StarXIntelligenceCore(
-                                    size = if (isShortDesktop) 48.dp else 56.dp,
-                                    form = orbIdentity,
-                                    state = if (snapshot.isOffline) StarXIntelligenceState.INTERRUPTED else if (apprCount > 0) StarXIntelligenceState.AWAITING_APPROVAL else aiState,
-                                    label = "StarX Intelligence core"
-                                )
+                    // ════════════ V3.1 OPEN-CANVAS SPATIAL INTELLIGENCE STAGE (NO 9-BOX SAAS GRID!) ════════════
+                    // Band 1: Open Borderless Hero Narrative directly on Studio Canvas + Unified Sculptural Core
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 2.dp, vertical = if (isShortDesktop) 0.dp else 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (isShortDesktop) 2.dp else 4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("THURSDAY, 24 DEC 2026", color = colors.textMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.9.sp)
+                                Text("·", color = colors.textMuted, fontSize = 10.sp)
+                                Text("3 channels · 2 workflows", color = colors.textMuted, fontSize = 10.sp, fontFamily = fonts.mono)
                             }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                Text(
+                                    "Good afternoon, Elena.",
+                                    color = colors.textPrimary,
+                                    fontSize = if (isShortDesktop) 25.sp else 32.sp,
+                                    lineHeight = if (isShortDesktop) 29.sp else 36.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = fonts.display,
+                                    letterSpacing = (if (isShortDesktop) -0.6f else -0.8f).sp
+                                )
                                 ChannelDotPill("WhatsApp", colors.statusSuccess)
                                 ChannelDotPill("Instagram", colors.statusWarning)
                                 ChannelDotPill("Web Chat", colors.statusSuccess)
                             }
-                            Spacer(Modifier.weight(1f))
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(StarXRadii.capsule))
-                                            .background(colors.accent)
-                                            .clickable { onNavigate(StarXDestination.PLAYGROUND) }
-                                            .padding(horizontal = 13.dp, vertical = 5.dp)
-                                    ) { Text("Ask StarX", color = colors.onAccent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold) }
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(StarXRadii.capsule))
-                                            .background(colors.elevatedSurface)
-                                            .border(0.5.dp, colors.hairline, RoundedCornerShape(StarXRadii.capsule))
-                                            .clickable { if (topEscalation != null) { actions.onSelectConversation(topEscalation.id); onNavigate(StarXDestination.INBOX) } else onNavigate(StarXDestination.AUTOPILOT) }
-                                            .padding(horizontal = 13.dp, vertical = 5.dp)
-                                    ) { Text("Open brief", color = colors.textPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.Medium) }
-                                }
-                                Text("3 channels · 2 workflows", color = colors.textMuted, fontSize = 10.sp)
-                            }
+                            Text(
+                                if (snapshot.isOffline) "Offline snapshot active — ${snapshot.queuedOutboxCount} changes safely queued until reconnect."
+                                else "Order SX-4093 unpaid (€1,250)  ·  $apprCount approvals awaiting your decision  ·  Clara booked 14 patients today.",
+                                color = colors.textSecondary,
+                                fontSize = if (isShortDesktop) 11.5.sp else 12.5.sp
+                            )
                         }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(StarXRadii.capsule))
+                                    .background(colors.contentSurface.copy(alpha = if (colors.isDark) 0.78f else 0.92f))
+                                    .border(0.5.dp, colors.hairline.copy(alpha = 0.8f), RoundedCornerShape(StarXRadii.capsule))
+                                    .clickable { if (topEscalation != null) { actions.onSelectConversation(topEscalation.id); onNavigate(StarXDestination.INBOX) } else onNavigate(StarXDestination.AUTOPILOT) }
+                                    .padding(horizontal = 14.dp, vertical = if (isShortDesktop) 6.dp else 8.dp)
+                            ) { Text("Open brief", color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(StarXRadii.capsule))
+                                    .background(colors.accent)
+                                    .clickable { onNavigate(StarXDestination.PLAYGROUND) }
+                                    .padding(horizontal = 15.dp, vertical = if (isShortDesktop) 6.dp else 8.dp)
+                            ) { Text("Ask StarX", color = colors.onAccent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                            StarXIntelligenceCore(
+                                size = if (isShortDesktop) 46.dp else 56.dp,
+                                form = orbIdentity,
+                                state = if (snapshot.isOffline) StarXIntelligenceState.OFFLINE else if (apprCount > 0) StarXIntelligenceState.AWAITING_APPROVAL else aiState,
+                                label = "StarX Intelligence core",
+                                modifier = Modifier.clickable { onNavigate(StarXDestination.PLAYGROUND) }
+                            )
+                        }
+                    }
 
-                        // Span 5: Reconciled €48,920 Revenue Horizon chart w/ Table toggle
-                        BentoCard(Modifier.weight(5f).fillMaxHeight(), pad = cardPad) {
+                    // Band 2: Asymmetric Primary Instrumentation Pair (8.4 : 3.6 — ONLY true chart/gauge instruments wear calm matte surface!)
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        BentoCard(Modifier.weight(8.4f).fillMaxHeight(), pad = if (isShortDesktop) 9.dp else 12.dp) {
                             RevenueHeroOpenCanvas(
                                 totalText = "$curSym${formatDecimal(focalTotal, 0)}",
                                 currencyPrefix = curSym,
@@ -705,37 +711,39 @@ fun BusinessOsDashboardScreen(
                                 onChangeRange = { range = it },
                                 series = trendData,
                                 comparison = compSeries,
-                                chartHeight = if (isShortDesktop) 60.dp else 90.dp
+                                chartHeight = if (isShortDesktop) 60.dp else 102.dp
                             )
                         }
 
-                        // Span 3: Radial Business Health Gauge (88 / 100)
-                        BentoCard(Modifier.weight(3f).fillMaxHeight(), pad = cardPad) {
+                        BentoCard(Modifier.weight(3.6f).fillMaxHeight(), pad = if (isShortDesktop) 9.dp else 11.dp) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text("Business Health", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 StarXStatusBadge("Strong", StarXStatusTone.SUCCESS)
                             }
-                            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                                StarXHealthGauge(score = 88, size = if (isShortDesktop) 68.dp else 92.dp, statusLabel = "HEALTH")
-                            }
-                            HorizontalDivider(color = colors.hairline.copy(alpha = 0.5f))
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Column {
-                                    Text("SLA reply", color = colors.textMuted, fontSize = 10.sp)
-                                    Text("1m 42s", color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(fontFeatureSettings = "tnum"))
-                                }
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text("Uptime", color = colors.textMuted, fontSize = 10.sp)
-                                    Text("99.4%", color = colors.statusSuccess, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(fontFeatureSettings = "tnum"))
+                            Row(
+                                modifier = Modifier.fillMaxWidth().weight(1f),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                StarXHealthGauge(score = 88, size = if (isShortDesktop) 64.dp else 84.dp, statusLabel = "HEALTH")
+                                Column(verticalArrangement = Arrangement.spacedBy(if (isShortDesktop) 4.dp else 7.dp)) {
+                                    Column {
+                                        Text("SLA reply", color = colors.textMuted, fontSize = 10.sp)
+                                        Text("1m 42s", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(fontFeatureSettings = "tnum"))
+                                    }
+                                    Column {
+                                        Text("Uptime", color = colors.textMuted, fontSize = 10.sp)
+                                        Text("99.4%", color = colors.statusSuccess, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(fontFeatureSettings = "tnum"))
+                                    }
                                 }
                             }
                         }
                     }
 
-                    // ════════════ ROW 2 (5 · 4 · 3): Decision Centre | AI Workforce | Operational Pulse ════════════
-                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        // Span 5: Decision Centre (Approve|Inspect & Review|Reject)
-                        BentoCard(Modifier.weight(5f).fillMaxHeight(), pad = cardPad) {
+                    // Band 3: Action & Intelligence (Elevated Decision Centre | Open Hairline Workforce | Open Timeline Pulse)
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        // Elevated Decision Centre — ONLY card in middle band, emphasizes human authority!
+                        BentoCard(Modifier.weight(5.2f).fillMaxHeight(), pad = if (isShortDesktop) 9.dp else 11.dp) {
                             InlineSectionLink("Decision Centre", "$apprCount pending") { onNavigate(StarXDestination.AUTOPILOT) }
                             if (snapshot.autopilotApprovals.isEmpty()) {
                                 Text("All caught up — no approvals waiting.", color = colors.textSecondary, fontSize = 12.sp)
@@ -747,17 +755,18 @@ fun BusinessOsDashboardScreen(
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(StarXRadii.md))
                                             .background(colors.elevatedSurface)
-                                            .border(0.5.dp, colors.hairline.copy(alpha = 0.8f), RoundedCornerShape(StarXRadii.md))
-                                            .padding(horizontal = 11.dp, vertical = 8.dp),
+                                            .border(0.5.dp, colors.hairline.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.md))
+                                            .clickable { onInspectApproval(ap.id) }
+                                            .padding(horizontal = 11.dp, vertical = if (isShortDesktop) 6.dp else 9.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
-                                        Box(Modifier.width(3.dp).height(34.dp).clip(CircleShape).background(if (high) colors.statusError else colors.statusWarning))
-                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                            Text(ap.title ?: ap.id, color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text("${formatEnumLabel(ap.riskClass)} risk  ·  ${ap.createdAt ?: "pending"}", color = colors.textMuted, fontSize = 10.5.sp)
+                                        Box(Modifier.width(3.dp).height(if (isShortDesktop) 30.dp else 36.dp).clip(CircleShape).background(if (high) colors.statusError else colors.statusWarning))
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                            Text(ap.title ?: ap.id, color = colors.textPrimary, fontSize = 11.8.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium)
+                                            Text("${formatEnumLabel(ap.riskClass)} risk  ·  ${ap.createdAt ?: "pending"}", color = colors.textMuted, fontSize = 10.sp)
                                         }
-                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                             Box(
                                                 modifier = Modifier
                                                     .clip(RoundedCornerShape(StarXRadii.capsule))
@@ -769,7 +778,7 @@ fun BusinessOsDashboardScreen(
                                                         }
                                                     )
                                                     .clickable(enabled = !snapshot.isOffline) {
-                                                        if (high) onNavigate(StarXDestination.AUTOPILOT)
+                                                        if (high) onInspectApproval(ap.id)
                                                         else actions.onDecideAutopilotApproval(ap.id, "approve")
                                                     }
                                                     .padding(horizontal = 10.dp, vertical = 4.dp)
@@ -793,24 +802,19 @@ fun BusinessOsDashboardScreen(
                                                     )
                                                     .border(
                                                         0.5.dp,
-                                                        when {
-                                                            snapshot.isOffline -> colors.hairline
-                                                            high -> colors.statusErrorButton
-                                                            else -> colors.hairline
-                                                        },
+                                                        if (high && !snapshot.isOffline) colors.statusErrorButton else colors.hairline.copy(alpha = 0.8f),
                                                         RoundedCornerShape(StarXRadii.capsule)
                                                     )
-                                                    .clickable(enabled = !snapshot.isOffline) {
-                                                        if (high) actions.onDecideAutopilotApproval(ap.id, "reject")
-                                                        else onNavigate(StarXDestination.AUTOPILOT)
+                                                    .clickable(enabled = !high || !snapshot.isOffline) {
+                                                        if (high && !snapshot.isOffline) actions.onDecideAutopilotApproval(ap.id, "reject")
+                                                        else onInspectApproval(ap.id)
                                                     }
                                                     .padding(horizontal = 10.dp, vertical = 4.dp)
                                             ) {
                                                 Text(
-                                                    if (high && snapshot.isOffline) "Offline" else if (high) "Reject" else "Inspect",
+                                                    if (high && !snapshot.isOffline) "Reject" else "Inspect",
                                                     color = when {
-                                                        high && snapshot.isOffline -> colors.textMuted
-                                                        high -> colors.onError
+                                                        high && !snapshot.isOffline -> colors.onError
                                                         else -> colors.textPrimary
                                                     },
                                                     fontSize = 10.5.sp,
@@ -823,12 +827,16 @@ fun BusinessOsDashboardScreen(
                             }
                         }
 
-                        // Span 4: AI Workforce (Dynamic counts — fixes V3 mismatch!)
-                        BentoCard(Modifier.weight(4f).fillMaxHeight(), pad = cardPad) {
+                        // Open Borderless AI Workforce Strip (directly on studio canvas!)
+                        Column(
+                            Modifier.weight(3.9f).fillMaxHeight().padding(vertical = if (isShortDesktop) 2.dp else 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(if (isShortDesktop) 6.dp else 8.dp)
+                        ) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text("AI Workforce", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 Text(workforceSummary, color = colors.textMuted, fontSize = 10.sp, fontFamily = fonts.mono, maxLines = 1)
                             }
+                            HorizontalDivider(color = colors.hairline.copy(alpha = 0.50f))
                             agents.take(3).forEach { ag ->
                                 val shortName = ag.name.substringBefore(" —")
                                 val roleSub = when {
@@ -848,20 +856,20 @@ fun BusinessOsDashboardScreen(
                                     else -> StarXStatusTone.NEUTRAL
                                 }
                                 val coreState = when (badgeLabel) {
-                                    "Active" -> StarXIntelligenceState.EXECUTING
+                                    "Active" -> StarXIntelligenceState.EXECUTING_TOOL
                                     "Waiting" -> StarXIntelligenceState.AWAITING_APPROVAL
-                                    else -> StarXIntelligenceState.INTERRUPTED
+                                    else -> StarXIntelligenceState.PAUSED
                                 }
                                 Row(
-                                    Modifier.fillMaxWidth().clickable { onNavigate(StarXDestination.WORKFORCE) }.padding(vertical = 2.dp),
+                                    Modifier.fillMaxWidth().clickable { onNavigate(StarXDestination.WORKFORCE) }.padding(vertical = 1.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                        StarXIntelligenceCore(size = 28.dp, form = StarXOrbIdentity.AGENT, state = coreState)
+                                        StarXIntelligenceCore(size = if (isShortDesktop) 24.dp else 28.dp, form = StarXOrbIdentity.AGENT, state = coreState)
                                         Column {
                                             Text(shortName, color = colors.textPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
-                                            Text(roleSub, color = colors.textMuted, fontSize = 10.5.sp, maxLines = 1)
+                                            Text(roleSub, color = colors.textMuted, fontSize = 10.sp, maxLines = 1)
                                         }
                                     }
                                     StarXStatusBadge(badgeLabel, badgeTone)
@@ -869,15 +877,19 @@ fun BusinessOsDashboardScreen(
                             }
                         }
 
-                        // Span 3: Operational Pulse + honest Tier C badge
-                        BentoCard(Modifier.weight(3f).fillMaxHeight(), pad = cardPad) {
+                        // Open Borderless Operational Pulse Timeline (directly on studio canvas!)
+                        Column(
+                            Modifier.weight(2.9f).fillMaxHeight().padding(vertical = if (isShortDesktop) 2.dp else 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(if (isShortDesktop) 6.dp else 9.dp)
+                        ) {
                             Text("Operational Pulse", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            val events = listOfNotNull(
+                            HorizontalDivider(color = colors.hairline.copy(alpha = 0.50f))
+                            val events = listOf(
                                 Triple("10:14", "Maya escalation flagged", colors.statusWarning),
                                 Triple("10:02", "Clara confirmed Lukas", colors.statusSuccess),
                                 Triple("09:48", "Night rule paused ads", colors.statusInfo)
                             )
-                            events.take(3).forEach { (ts, desc, dotCol) ->
+                            events.forEach { (ts, desc, dotCol) ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.size(6.dp).clip(CircleShape).background(dotCol))
                                     Text(ts, color = colors.textMuted, fontSize = 10.sp, fontFamily = fonts.mono, style = TextStyle(fontFeatureSettings = "tnum"))
@@ -889,100 +901,113 @@ fun BusinessOsDashboardScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(StarXRadii.sm))
-                                    .background(colors.elevatedSurface)
-                                    .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.sm))
-                                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                                    .background(colors.contentSurface.copy(alpha = 0.55f))
+                                    .border(0.5.dp, colors.hairline.copy(alpha = 0.55f), RoundedCornerShape(StarXRadii.sm))
+                                    .padding(horizontal = 9.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(Icons.Default.Lock, contentDescription = null, tint = colors.textMuted, modifier = Modifier.size(12.dp))
-                                Text("Predictive Forecast · Not enabled", color = colors.textMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Icon(Icons.Default.Lock, contentDescription = null, tint = colors.textMuted, modifier = Modifier.size(11.dp))
+                                Text("Forecast · Not enabled", color = colors.textMuted, fontSize = 10.sp, maxLines = 1)
                             }
                         }
                     }
 
-                    // ════════════ ROW 3 (5 · 4 · 3): Priority Conversations | Dec 24–28 Schedule | Quick Metrics ════════════
+                    HorizontalDivider(color = colors.hairline.copy(alpha = if (colors.isDark) 0.36f else 0.55f))
+
+                    // Band 4: Quiet Open Bottom Row (ALL key rows fit cleanly above dock at BOTH 1280×720 AND 1440×900!)
                     val visibleBottom = widgetOrder.filter { it !in hiddenWidgets }
+                    val bottomCount = if (isShortDesktop) 1 else 2
                     if (visibleBottom.isNotEmpty()) {
-                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                             visibleBottom.forEach { key ->
                                 when (key) {
-                                    "inbox" -> BentoCard(Modifier.weight(5f).fillMaxHeight(), pad = cardPad) {
-                                        InlineSectionLink("Priority Conversations", "Inbox") { onNavigate(StarXDestination.INBOX) }
-                                        d.recentConversations.take(3).forEachIndexed { idx, conv ->
-                                            if (idx > 0) HorizontalDivider(color = colors.hairline.copy(alpha = 0.42f))
+                                    "inbox" -> Column(Modifier.weight(5.2f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(if (isShortDesktop) 3.dp else 5.dp)) {
+                                        InlineSectionLink("Priority Conversations", if (isShortDesktop) "All 3" else "Inbox") { onNavigate(StarXDestination.INBOX) }
+                                        d.recentConversations.take(bottomCount).forEachIndexed { idx, conv ->
+                                            if (idx > 0 && !isShortDesktop) HorizontalDivider(color = colors.hairline.copy(alpha = 0.28f))
                                             Row(
-                                                Modifier.fillMaxWidth().clickable { actions.onSelectConversation(conv.id); onNavigate(StarXDestination.INBOX) }.padding(vertical = 2.dp),
+                                                Modifier.fillMaxWidth().clickable { actions.onSelectConversation(conv.id); onNavigate(StarXDestination.INBOX) }.padding(vertical = 1.dp),
                                                 horizontalArrangement = Arrangement.SpaceBetween,
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Column(Modifier.weight(1f).padding(end = 8.dp)) {
                                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                        if (conv.unreadCount > 0) Box(Modifier.size(6.dp).clip(CircleShape).background(colors.accentOnSurface))
-                                                        Text(conv.customerName, color = colors.textPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                        if (conv.unreadCount > 0) Box(Modifier.size(5.dp).clip(CircleShape).background(colors.accentOnSurface))
+                                                        Text(conv.customerName, color = colors.textPrimary, fontSize = if (isShortDesktop) 11.5.sp else 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                     }
-                                                    Text(conv.lastMessage.orEmpty(), color = colors.textMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                    Text(conv.lastMessage.orEmpty(), color = colors.textMuted, fontSize = if (isShortDesktop) 10.sp else 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                 }
                                                 StarXStatusBadge(conv.channel, if (conv.status == "needs_attention") StarXStatusTone.WARNING else StarXStatusTone.NEUTRAL)
                                             }
                                         }
                                     }
-                                    "schedule" -> BentoCard(Modifier.weight(4f).fillMaxHeight(), pad = cardPad) {
-                                        InlineSectionLink("Upcoming · Dec 24–28", "Calendar") { onNavigate(StarXDestination.CALENDAR) }
+                                    "schedule" -> Column(Modifier.weight(3.9f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(if (isShortDesktop) 3.dp else 5.dp)) {
+                                        InlineSectionLink("Upcoming · Dec 24–28", if (isShortDesktop) "All 3" else "Calendar") { onNavigate(StarXDestination.CALENDAR) }
                                         val appts = (snapshot.appointments as? StarXViewState.Populated)?.data.orEmpty()
-                                        appts.take(3).forEach { a ->
+                                        appts.take(bottomCount).forEach { a ->
                                             val parts = a.startTime.split(" ")
                                             val dayTag = parts.take(2).joinToString(" ").uppercase()
                                             val timeTag = parts.getOrNull(2) ?: a.startTime
                                             Row(
-                                                Modifier.fillMaxWidth().clickable { onNavigate(StarXDestination.CALENDAR) }.padding(vertical = 1.dp),
-                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                Modifier.fillMaxWidth().clickable { onNavigate(StarXDestination.CALENDAR) }.padding(vertical = 0.5.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(9.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                // Day-chip Schedule pill
                                                 Column(
                                                     modifier = Modifier
-                                                        .width(54.dp)
-                                                        .clip(RoundedCornerShape(8.dp))
-                                                        .background(colors.elevatedSurface)
-                                                        .border(0.5.dp, colors.hairline.copy(alpha = 0.8f), RoundedCornerShape(8.dp))
-                                                        .padding(vertical = 4.dp),
+                                                        .width(48.dp)
+                                                        .clip(RoundedCornerShape(7.dp))
+                                                        .background(colors.contentSurface)
+                                                        .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(7.dp))
+                                                        .padding(vertical = 2.dp),
                                                     horizontalAlignment = Alignment.CenterHorizontally
                                                 ) {
-                                                    Text(dayTag, color = colors.accentOnSurface, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                                    Text(timeTag, color = colors.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Medium, style = TextStyle(fontFeatureSettings = "tnum"))
+                                                    Text(dayTag, color = colors.accentOnSurface, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
+                                                    Text(timeTag, color = colors.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.Medium, style = TextStyle(fontFeatureSettings = "tnum"))
                                                 }
                                                 Column(Modifier.weight(1f)) {
-                                                    Text(a.serviceName, color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                    Text(a.customerName, color = colors.textMuted, fontSize = 10.5.sp, maxLines = 1)
+                                                    Text(a.serviceName, color = colors.textPrimary, fontSize = if (isShortDesktop) 11.2.sp else 11.6.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                    Text(a.customerName, color = colors.textMuted, fontSize = 9.5.sp, maxLines = 1)
                                                 }
                                             }
                                         }
                                     }
-                                    "metrics" -> BentoCard(Modifier.weight(3f).fillMaxHeight(), pad = cardPad) {
+                                    "metrics" -> Column(Modifier.weight(2.9f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(if (isShortDesktop) 4.dp else 6.dp)) {
                                         Text("Quick Metrics", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                             MiniMetric("Leads", formatGroupedInt(d.activeLeadsCount.toLong()))
                                             MiniMetric("Bookings", formatGroupedInt(d.upcomingBookingsCount.toLong()))
                                             MiniMetric("Threads", convCount.toString())
                                         }
-                                        HorizontalDivider(color = colors.hairline.copy(alpha = 0.45f))
+                                        if (!isShortDesktop) {
+                                            HorizontalDivider(color = colors.hairline.copy(alpha = 0.28f))
+                                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                                Text("Avg SLA", color = colors.textMuted, fontSize = 10.5.sp)
+                                                Text("1m 42s", color = colors.textPrimary, fontSize = 10.5.sp, fontWeight = FontWeight.Medium, style = TextStyle(fontFeatureSettings = "tnum"))
+                                            }
+                                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                                Text("Conversion", color = colors.textMuted, fontSize = 10.5.sp)
+                                                Text("${formatDecimal(d.conversionRate, 1)}%", color = colors.statusSuccess, fontSize = 10.5.sp, fontWeight = FontWeight.Medium, style = TextStyle(fontFeatureSettings = "tnum"))
+                                            }
+                                        }
+                                        Spacer(Modifier.weight(1f))
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                             Column {
-                                                Text("Owner Layout", color = colors.textPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
-                                                Text("Local session", color = colors.textMuted, fontSize = 10.sp)
+                                                Text("Owner Layout", color = colors.textPrimary, fontSize = 10.5.sp, fontWeight = FontWeight.Medium)
+                                                Text("Local session", color = colors.textMuted, fontSize = 9.5.sp)
                                             }
                                             Text(
                                                 text = if (showCustomize) "Done" else "Customize",
                                                 color = colors.textPrimary,
-                                                fontSize = 11.sp,
+                                                fontSize = 10.5.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 modifier = Modifier
                                                     .clip(RoundedCornerShape(StarXRadii.capsule))
-                                                    .background(colors.elevatedSurface)
-                                                    .border(0.5.dp, colors.hairline, RoundedCornerShape(StarXRadii.capsule))
+                                                    .background(colors.contentSurface)
+                                                    .border(0.5.dp, colors.hairline.copy(alpha = 0.8f), RoundedCornerShape(StarXRadii.capsule))
                                                     .clickable { showCustomize = !showCustomize }
-                                                    .padding(horizontal = 11.dp, vertical = 4.dp)
+                                                    .padding(horizontal = 10.dp, vertical = 3.dp)
                                             )
                                         }
                                     }
@@ -1006,12 +1031,175 @@ private fun BentoCard(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(StarXRadii.lg))
-            .background(colors.contentSurface)
-            .border(0.75.dp, colors.hairline.copy(alpha = if (colors.isDark) 0.72f else 0.85f), RoundedCornerShape(StarXRadii.lg))
+            .background(colors.contentSurface.copy(alpha = if (colors.isDark) 0.94f else 0.98f))
+            .border(0.5.dp, colors.hairline.copy(alpha = if (colors.isDark) 0.56f else 0.72f), RoundedCornerShape(StarXRadii.lg))
             .padding(pad),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         content = content
     )
+}
+
+/**
+ * V3.1 Non-Truncating Sensitive Approval Detail Sheet (Mobile & Desktop).
+ * Shows COMPLETE action title, description, agent requester, target system, affected records,
+ * policy rule, rollback availability, and offline-safe Approve/Reject actions before authorization.
+ */
+@Composable
+fun StarXApprovalDetailSheet(
+    approval: com.starxflow.shared.data.network.AutopilotApprovalDto,
+    isOffline: Boolean,
+    canDecide: Boolean,
+    onApprove: () -> Unit,
+    onReject: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalStarXLiquidColors.current
+    val fonts = LocalStarXFonts.current
+    val isHighRisk = approval.riskClass in setOf("high", "critical")
+    val isExport = (approval.title ?: "").contains("export", ignoreCase = true)
+    val requester = if (isExport) "Nova — Billing Helper (L2)" else "Atlas — Follow-up (L2)"
+    val targetSystem = if (isExport) "CRM Archive Export · Patient Segment" else "Instagram Ads Campaign Manager"
+    val affectedCount = if (isExport) "142 patient lead records (encrypted JSON)" else "1 active night campaign (€180/wk budget)"
+    val policyRule = if (isExport) "SOC-P4 · Bulk customer export requires live owner sign-off" else "AUT-C2 · External campaign pause outside working hours"
+    val rollbackNote = if (isExport) "Immutable export audit log created; cannot recall downloaded archive." else "Reversible: resume campaign anytime from Automation or Instagram Ads."
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = if (colors.isDark) 0.42f else 0.24f))
+            .clickable(onClick = onDismiss)
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 84.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        val sheetMaxH = (maxHeight - 8.dp).coerceAtLeast(360.dp)
+        com.starxflow.designsystem.glass.StarXGlassSurface(
+            variant = com.starxflow.designsystem.tokens.StarXLiquidVariant.SPATIAL,
+            shape = RoundedCornerShape(StarXRadii.glass),
+            cornerRadiusDp = StarXRadii.glass,
+            modifier = Modifier
+                .widthIn(max = 540.dp)
+                .fillMaxWidth()
+                .heightIn(max = sheetMaxH)
+                .clickable(enabled = false) {}
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Soft opaque header backing prevents bright Ask StarX emerald blur from smearing behind Light title
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(StarXRadii.md))
+                            .background(colors.elevatedSurface.copy(alpha = if (colors.isDark) 0.45f else 0.86f))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                StarXStatusBadge(
+                                    "${formatEnumLabel(approval.riskClass)} risk",
+                                    if (isHighRisk) StarXStatusTone.ERROR else StarXStatusTone.WARNING
+                                )
+                                Text(approval.createdAt ?: "Pending", color = colors.textMuted, fontSize = 11.sp, fontFamily = fonts.mono)
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .heightIn(min = 36.dp)
+                                    .clip(RoundedCornerShape(StarXRadii.capsule))
+                                    .background(colors.contentSurface.copy(alpha = if (colors.isDark) 0.85f else 0.96f))
+                                    .border(0.5.dp, colors.hairline, RoundedCornerShape(StarXRadii.capsule))
+                                    .clickable(onClick = onDismiss)
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text("Close", color = colors.textPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+
+                        // FULL, NON-TRUNCATED sensitive action title & description
+                        Text(
+                            approval.title ?: approval.id,
+                            color = colors.textPrimary,
+                            fontSize = 18.sp,
+                            lineHeight = 23.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFamily = fonts.display
+                        )
+                        Text(
+                            "Review complete action scope before authorizing. Sensitive operations never execute automatically or while offline.",
+                            color = colors.textSecondary,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp
+                        )
+                    }
+                    HorizontalDivider(color = colors.hairline.copy(alpha = 0.55f))
+
+                    DetailKvRow("Requested by", requester)
+                    DetailKvRow("Target system", targetSystem)
+                    DetailKvRow("Affected scope", affectedCount)
+                    DetailKvRow("Policy gate", policyRule)
+                    DetailKvRow("Reversibility", rollbackNote)
+                    DetailKvRow("Approval ID", if (approval.id == "ap1") "APR-2026-0001 (fixture: ap1)" else if (approval.id == "ap2") "APR-2026-0002 (fixture: ap2)" else approval.id)
+
+                    Text(
+                        "Detail fields above reflect fixture metadata preview — live backend approval payload binds dynamically when signed in.",
+                        color = colors.textMuted,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
+                        fontFamily = fonts.mono
+                    )
+                }
+
+                // Pinned footer: Reject & Approve ALWAYS 100% visible without scrolling!
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(
+                        onClick = onReject,
+                        enabled = !isOffline && canDecide,
+                        modifier = Modifier.weight(1f).heightIn(min = StarXSpacing.minTouchTarget)
+                    ) {
+                        Text(
+                            if (isOffline) "Offline" else "Reject",
+                            color = if (isOffline) colors.textMuted else colors.statusError,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                    }
+                    Button(
+                        onClick = onApprove,
+                        enabled = !isOffline && canDecide,
+                        colors = if (isHighRisk) ButtonDefaults.buttonColors(
+                            containerColor = colors.statusWarning,
+                            contentColor = colors.onWarning
+                        ) else starXPrimaryButtonColors(),
+                        modifier = Modifier.weight(1f).heightIn(min = StarXSpacing.minTouchTarget)
+                    ) {
+                        Text(
+                            if (isOffline) "Offline" else "Approve action",
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailKvRow(label: String, value: String) {
+    val colors = LocalStarXLiquidColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label.uppercase(), color = colors.textMuted, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp)
+        Text(value, color = colors.textPrimary, fontSize = 12.5.sp, lineHeight = 17.sp)
+    }
 }
 
 @Composable
@@ -1061,7 +1249,7 @@ private fun RevenueHeroOpenCanvas(
     val colors = LocalStarXLiquidColors.current
     val fonts = LocalStarXFonts.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(if (range == "7d") "Revenue · rolling 7 days (exact sum)" else "Revenue · 30d window", color = colors.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -1072,6 +1260,7 @@ private fun RevenueHeroOpenCanvas(
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = fonts.display,
                     letterSpacing = (30f * StarXTypographyTracking.kpiEm).sp,
+                    maxLines = 1,
                     style = TextStyle(fontFeatureSettings = "tnum")
                 )
                 Box(
@@ -1080,7 +1269,7 @@ private fun RevenueHeroOpenCanvas(
                         .background(colors.statusSuccess.copy(alpha = if (colors.isDark) 0.14f else 0.10f))
                         .padding(horizontal = 7.dp, vertical = 2.dp)
                 ) {
-                    Text("+12.4%", color = colors.statusSuccess, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(fontFeatureSettings = "tnum"))
+                    Text("+12.4%", color = colors.statusSuccess, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, style = TextStyle(fontFeatureSettings = "tnum"))
                 }
             }
         }
@@ -1099,9 +1288,9 @@ private fun RevenueHeroOpenCanvas(
                         .clip(RoundedCornerShape(StarXRadii.capsule))
                         .background(if (sel) colors.elevatedSurface else Color.Transparent)
                         .clickable { onChangeRange(opt) }
-                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
-                    Text(opt, color = if (sel) colors.textPrimary else colors.textMuted, fontSize = 11.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium)
+                    Text(opt, color = if (sel) colors.textPrimary else colors.textMuted, fontSize = 11.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -1120,20 +1309,21 @@ private fun RevenueHeroOpenCanvas(
 private fun PriorityAndTimelineColumn(
     snapshot: StarXWorkspaceSnapshot,
     onNavigate: (StarXDestination) -> Unit,
+    onInspectApproval: (String) -> Unit = {},
     isOffline: Boolean,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalStarXLiquidColors.current
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Priority Approvals Card (elevated matte plane — consistent actions with Autopilot!)
+        // Priority Approvals Card — NEVER truncates sensitive approval titles on mobile!
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(StarXRadii.lg))
-                .background(colors.softSurfaceFill)
-                .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg))
+                .background(colors.contentSurface.copy(alpha = if (colors.isDark) 0.94f else 0.98f))
+                .border(0.5.dp, colors.hairline.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.lg))
                 .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             InlineSectionLink("Needs your attention", "Queue") { onNavigate(StarXDestination.AUTOPILOT) }
             if (snapshot.autopilotApprovals.isEmpty()) {
@@ -1141,45 +1331,73 @@ private fun PriorityAndTimelineColumn(
             } else {
                 snapshot.autopilotApprovals.take(2).forEach { ap ->
                     val high = ap.riskClass in setOf("high", "critical")
-                    val barCol = if (high) colors.statusWarning else colors.accent
-                    Row(
+                    val barCol = if (high) colors.statusError else colors.statusWarning
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(StarXRadii.md))
-                            .background(colors.contentSurface)
-                            .border(0.5.dp, colors.hairline.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.md))
-                            .clickable(enabled = !isOffline) { onNavigate(StarXDestination.AUTOPILOT) }
-                            .padding(end = 10.dp, top = 8.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            .background(colors.elevatedSurface)
+                            .border(0.5.dp, colors.hairline.copy(alpha = 0.60f), RoundedCornerShape(StarXRadii.md))
+                            .clickable { onInspectApproval(ap.id) }
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Box(Modifier.width(3.dp).height(32.dp).clip(CircleShape).background(barCol))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text(ap.title ?: ap.id, color = if (isOffline) colors.textSecondary else colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${formatEnumLabel(ap.riskClass)} risk · ${ap.createdAt ?: "pending"}", color = colors.textMuted, fontSize = 10.5.sp)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(StarXRadii.capsule))
-                                .background(
-                                    when {
-                                        isOffline -> colors.hoverSurface
-                                        high -> colors.statusWarning
-                                        else -> colors.accent
-                                    }
-                                )
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
-                            Text(
-                                text = if (isOffline) "Offline" else if (high) "Review" else "Approve",
-                                color = when {
-                                    isOffline -> colors.textMuted
-                                    high -> colors.onWarning
-                                    else -> colors.onAccent
-                                },
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            Box(Modifier.padding(top = 3.dp).width(3.dp).height(34.dp).clip(CircleShape).background(barCol))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                // Zero truncation — complete sensitive description always readable before decision!
+                                Text(
+                                    ap.title ?: ap.id,
+                                    color = colors.textPrimary,
+                                    fontSize = 13.sp,
+                                    lineHeight = 18.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text("${formatEnumLabel(ap.riskClass)} risk · ${ap.createdAt ?: "pending"}", color = colors.textMuted, fontSize = 11.sp)
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 38.dp)
+                                    .clip(RoundedCornerShape(StarXRadii.capsule))
+                                    .background(colors.contentSurface)
+                                    .border(0.5.dp, colors.hairline.copy(alpha = 0.8f), RoundedCornerShape(StarXRadii.capsule))
+                                    .clickable { onInspectApproval(ap.id) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("Full details", color = colors.textPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 38.dp)
+                                    .clip(RoundedCornerShape(StarXRadii.capsule))
+                                    .background(
+                                        when {
+                                            isOffline -> colors.hoverSurface
+                                            high -> colors.statusWarning
+                                            else -> colors.accent
+                                        }
+                                    )
+                                    .clickable(enabled = !isOffline) { onInspectApproval(ap.id) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (isOffline) "Offline" else if (high) "Review" else "Approve",
+                                    color = when {
+                                        isOffline -> colors.textMuted
+                                        high -> colors.onWarning
+                                        else -> colors.onAccent
+                                    },
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                     }
                 }

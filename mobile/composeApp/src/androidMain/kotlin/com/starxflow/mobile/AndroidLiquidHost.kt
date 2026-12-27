@@ -64,6 +64,9 @@ private fun mapInitialDestination(routeTab: String?, allowDesignLab: Boolean = f
     "tasks" -> StarXDestination.TASKS
     "agents", "workforce" -> StarXDestination.WORKFORCE
     "autopilot" -> StarXDestination.AUTOPILOT
+    "knowledge" -> StarXDestination.KNOWLEDGE
+    "sxie" -> StarXDestination.SXIE
+    "connect" -> StarXDestination.CONNECT
     "settings" -> StarXDestination.SETTINGS
     "analytics" -> StarXDestination.ANALYTICS
     "automation", "flows" -> StarXDestination.AUTOMATION
@@ -86,7 +89,9 @@ fun StarXAndroidLiquidApp(
     initialRouteEventType: String? = null,
     showShowcasePreview: Boolean = false,
     initialBusyPattern: Boolean = false,
-    initialThemeOverride: String? = null
+    initialThemeOverride: String? = null,
+    initialApprovalDetailId: String? = null,
+    initialReducedMotionOverride: Boolean = false
 ) {
     val sessions: MobileSessionStore = koinInject()
     val authRepo: AuthRepository = koinInject()
@@ -123,7 +128,7 @@ fun StarXAndroidLiquidApp(
             it.name.equals(prefs.qualityTier.first(), ignoreCase = true)
         } ?: StarXQualityTier.HIGH
         initialRT = prefs.reducedTransparency.first()
-        initialRM = prefs.reducedMotion.first()
+        initialRM = if (showShowcasePreview && EnvironmentConfig.current.allowDesignLab && initialReducedMotionOverride) true else prefs.reducedMotion.first()
         prefsLoaded = true
     }
 
@@ -543,6 +548,8 @@ fun StarXAndroidLiquidApp(
             initialReducedTransparency = initialRT,
             initialReducedMotion = initialRM,
             initialBusyPattern = showcaseEnabled && initialBusyPattern,
+            initialShowApprovalDetailId = if (showcaseEnabled) initialApprovalDetailId else null,
+            showKeyboardHints = false,
             onResolvedIsDarkChanged = { resolvedIsDark = it },
             onPersistPreferences = { t, q, rt, rm ->
                 scope.launch(Dispatchers.IO) {

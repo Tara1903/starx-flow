@@ -209,7 +209,11 @@ fun StarXLiquidTheme(
     val systemDark = isSystemInDarkTheme()
     val forceHC = environment.highContrast || themeMode == StarXLiquidThemeMode.HIGH_CONTRAST
     val baseColors = when {
-        forceHC -> if (systemDark || themeMode == StarXLiquidThemeMode.DARK || themeMode == StarXLiquidThemeMode.OLED) StarXHighContrastDarkColors else StarXHighContrastLightColors
+        forceHC -> when {
+            themeMode == StarXLiquidThemeMode.LIGHT -> StarXHighContrastLightColors
+            systemDark || themeMode == StarXLiquidThemeMode.DARK || themeMode == StarXLiquidThemeMode.OLED -> StarXHighContrastDarkColors
+            else -> StarXHighContrastLightColors
+        }
         themeMode == StarXLiquidThemeMode.OLED -> StarXOledColors
         themeMode == StarXLiquidThemeMode.LIGHT -> StarXLightColors
         themeMode == StarXLiquidThemeMode.DARK -> StarXDarkColors

@@ -96,36 +96,127 @@ object StarXLiquidShaderSource {
             refr = boostSat(refr, half(mix(1.24, 1.14, isFrost)));
 
             // Neutral V3 Obsidian Dark / Porcelain Light optical tint (zero green wash!)
-            half3 neutralTint = mix(half3(0.985, 0.990, 0.998), half3(0.058, 0.066, 0.086), half(isDark));
+            half3 neutralTint = mix(half3(0.978, 0.984, 0.992), half3(0.068, 0.076, 0.098), half(isDark));
             half3 accentTint = mix(half3(0.90, 0.96, 0.94), half3(0.04, 0.14, 0.12), half(isDark));
-            half3 tint = mix(neutralTint, accentTint, variantMode == 2.0 ? half(0.32) : half(0.0));
+            half3 tint = mix(neutralTint, accentTint, variantMode == 2.0 ? half(0.28) : half(0.0));
 
             float coreMix;
             if (variantMode == 1.0) {
-                coreMix = isDark > 0.5 ? 0.10 : 0.14;
-            } else if (variantMode == 4.0) {
                 coreMix = isDark > 0.5 ? 0.14 : 0.18;
+            } else if (variantMode == 4.0) {
+                coreMix = isDark > 0.5 ? 0.18 : 0.24;
             } else if (variantMode == 3.0) {
-                coreMix = isDark > 0.5 ? 0.30 : 0.42;
+                coreMix = isDark > 0.5 ? 0.44 : 0.54;
             } else {
-                coreMix = isDark > 0.5 ? 0.38 : 0.48;
+                coreMix = isDark > 0.5 ? 0.42 : 0.52;
             }
-            half3 res = mix(refr, tint, half(coreMix * (0.65 + 0.35 * thickness)));
+            half3 res = mix(refr, tint, half(coreMix * (0.70 + 0.30 * thickness)));
 
-            float fres = pow(1.0 - max(0.0, dot(N, V)), 3.0);
-            float3 L = normalize(float3((lightPos.x - 0.5) * 1.5, (lightPos.y - 0.5) * 1.2 - 0.55, 0.84));
+            // V3.1 calibrated satin-optical Fresnel (kills plastic/chrome glare bands!)
+            float fres = pow(1.0 - max(0.0, dot(N, V)), 3.6);
+            float3 L = normalize(float3((lightPos.x - 0.5) * 1.1, (lightPos.y - 0.5) * 0.9 - 0.72, 0.96));
             float3 H = normalize(L + V);
-            float spec = pow(max(0.0, dot(N, H)), mix(64.0, 22.0, isFrost)) * reflection * 1.35;
-            float broad = pow(max(0.0, dot(N, H)), 12.0) * reflection * 0.24;
-            float band = smoothstep(bev * 0.90, 0.0, -d);
-            half3 rimCol = isDark > 0.5 ? half3(0.90, 0.95, 1.0) : half3(1.0, 1.0, 1.0);
+            float spec = pow(max(0.0, dot(N, H)), mix(38.0, 14.0, isFrost)) * reflection * (isDark > 0.5 ? 0.26 : 0.32);
+            float broad = pow(max(0.0, dot(N, H)), 6.0) * reflection * 0.065;
+            float band = smoothstep(bev * 0.92, 0.0, -d);
+            half3 rimCol = isDark > 0.5 ? half3(0.90, 0.94, 0.99) : half3(1.0, 1.0, 1.0);
             half3 bounce = mix(half3(0.42, 0.94, 0.78), half3(0.56, 0.80, 1.0), half(fragCoord.x / max(surfaceSize.x, 1.0)));
 
-            res += rimCol * half(fres * reflection * 1.05 + spec + broad);
+            res += rimCol * half(fres * reflection * (isDark > 0.5 ? 0.28 : 0.36) + spec + broad);
             if (variantMode == 4.0 || variantMode == 1.0) {
-                res += bounce * half(band * 0.075 * refraction * transparency);
+                res += bounce * half(band * 0.045 * refraction * transparency);
             }
-            res += rimCol * half(smoothstep(1.3, 0.0, abs(d)) * (isDark > 0.5 ? 0.16 : 0.42));
+            res += rimCol * half(smoothstep(1.2, 0.0, abs(d)) * (isDark > 0.5 ? 0.11 : 0.24));
+
+            return half4(clamp(res, half3(0.0), half3(1.0)), half(1.0));
+        }
+    """
+
+    /**
+     * V3.1 local-coordinate SKSL shader bound directly to Compose's real-content `GraphicsLayer`
+     * via `ImageFilter.makeRuntimeShader(builder, arrayOf("backdrop", "backdropSoft"), ...)`.
+     * Refracts AND smoothly blurs ACTUAL rendered dashboard cards, charts, and typography behind
+     * floating Dock, Command Palette, App Launcher, and Reveal Toolbar with ZERO metallic glare!
+     */
+    const val DESKTOP_LIVE_CONTENT_GLASS_SKSL = """
+        uniform shader backdrop;
+        uniform shader backdropSoft;
+        uniform float2 surfaceSize;
+        uniform float cornerRadius;
+        uniform float2 lightPos;
+        uniform float thickness;
+        uniform float refraction;
+        uniform float reflection;
+        uniform float transparency;
+        uniform float isDark;
+        uniform float variantMode; // 0=frosted, 1=clear, 2=tinted, 3=spatial, 4=sculpted
+
+        float sdRoundBox(float2 p, float2 b, float r) {
+            float2 q = abs(p) - b + float2(r);
+            return length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - r;
+        }
+
+        float glassHeight(float d, float bevel) {
+            float t = clamp(-d / max(bevel, 1.0), 0.0, 1.0);
+            return sqrt(max(0.0, 1.0 - (1.0 - t) * (1.0 - t)));
+        }
+
+        half4 main(float2 fragCoord) {
+            float2 halfSize = max(surfaceSize, float2(2.0)) * 0.5;
+            float2 p = fragCoord - halfSize;
+            float minHalf = min(halfSize.x, halfSize.y);
+            float effRadius = clamp(cornerRadius, 2.0, minHalf);
+            float d = sdRoundBox(p, halfSize, effRadius);
+
+            float isFrost = (variantMode == 1.0 || variantMode == 4.0) ? 0.0 : 1.0;
+            float bev = clamp(mix(10.0, 26.0, thickness), 6.0, minHalf * 0.65);
+            float h0 = glassHeight(d, bev);
+            float hx = glassHeight(sdRoundBox(p + float2(1.5, 0.0), halfSize, effRadius), bev);
+            float hy = glassHeight(sdRoundBox(p + float2(0.0, 1.5), halfSize, effRadius), bev);
+            float2 gr = float2(hx - h0, hy - h0) / 1.5;
+            float nz = sqrt(max(0.10, 1.0 - min(0.90, dot(gr, gr) * 20.0)));
+            float3 N = normalize(float3(-gr * 7.5 * (0.60 + thickness), nz));
+            float3 V = float3(0.0, 0.0, 1.0);
+
+            float disp = 0.055 * refraction * transparency * (1.0 - 0.45 * isFrost);
+            float3 Rr = refract(-V, N, 1.0 / (1.50 - disp));
+            float3 Rg = refract(-V, N, 1.0 / 1.50);
+            float3 Rb = refract(-V, N, 1.0 / (1.50 + disp));
+
+            float str = (10.0 + 22.0 * refraction) * (0.45 + 0.55 * thickness) * transparency;
+            float2 mx = max(surfaceSize - float2(1.0), float2(1.0));
+            float2 cR = clamp(fragCoord + Rr.xy * str, float2(0.0), mx);
+            float2 cG = clamp(fragCoord + Rg.xy * str, float2(0.0), mx);
+            float2 cB = clamp(fragCoord + Rb.xy * str, float2(0.0), mx);
+
+            half3 sharpCol = half3(backdrop.eval(cR).r, backdrop.eval(cG).g, backdrop.eval(cB).b);
+            half3 softCol = half3(backdropSoft.eval(cR).r, backdropSoft.eval(cG).g, backdropSoft.eval(cB).b);
+            half3 refr = mix(sharpCol, softCol, half(isFrost * 0.90 + 0.10));
+
+            // Subtle neutral color vibrancy matching modern frosted glass without neon tint
+            half luma = dot(refr, half3(0.299, 0.587, 0.114));
+            refr = clamp(mix(half3(luma), refr, half(isDark > 0.5 ? 1.12 : 1.06)), half3(0.0), half3(1.0));
+
+            half3 tint = mix(half3(0.975, 0.980, 0.990), half3(0.064, 0.072, 0.094), half(isDark));
+            float coreMix;
+            if (variantMode == 1.0) {
+                coreMix = isDark > 0.5 ? 0.22 : 0.28;
+            } else if (variantMode == 3.0) {
+                // SPATIAL overlays (Command Palette, Approval Sheet): unmistakable frosted real-content glass!
+                coreMix = isDark > 0.5 ? 0.56 : 0.64;
+            } else {
+                coreMix = isDark > 0.5 ? 0.44 : 0.50;
+            }
+            half3 res = mix(refr, tint, half(coreMix));
+
+            // Ultra-soft satin Fresnel edge light — zero chrome / plastic glare bands!
+            float fres = pow(1.0 - max(0.0, dot(N, V)), 3.8);
+            float3 L = normalize(float3((lightPos.x - 0.5) * 0.9, -0.78, 0.95));
+            float3 H = normalize(L + V);
+            float spec = pow(max(0.0, dot(N, H)), 14.0) * reflection * (isDark > 0.5 ? 0.20 : 0.26);
+            half3 rimCol = isDark > 0.5 ? half3(0.92, 0.95, 1.0) : half3(1.0, 1.0, 1.0);
+            res += rimCol * half(fres * reflection * (isDark > 0.5 ? 0.24 : 0.34) + spec);
+            res += rimCol * half(smoothstep(1.25, 0.0, abs(d)) * (isDark > 0.5 ? 0.12 : 0.26));
 
             return half4(clamp(res, half3(0.0), half3(1.0)), half(1.0));
         }
@@ -341,17 +432,18 @@ object StarXLiquidShaderSource {
                 1.0
             );
             half luma = dot(refracted.rgb, half3(0.299, 0.587, 0.114));
-            half3 satRgb = clamp(mix(half3(luma), refracted.rgb, half(1.18)), half3(0.0), half3(1.0));
+            half3 satRgb = clamp(mix(half3(luma), refracted.rgb, half(isDark > 0.5 ? 1.12 : 1.06)), half3(0.0), half3(1.0));
 
-            half3 tint = mix(half3(0.985, 0.990, 0.998), half3(0.058, 0.066, 0.086), half(isDark));
-            half coreMix = half(isDark > 0.5 ? 0.36 : 0.44);
-            half3 res = mix(satRgb, tint, coreMix * half(0.65 + 0.35 * thickness));
+            half3 tint = mix(half3(0.975, 0.980, 0.990), half3(0.064, 0.072, 0.094), half(isDark));
+            half coreMix = half(isDark > 0.5 ? 0.62 : 0.70);
+            half3 res = mix(satRgb, tint, coreMix * half(0.80 + 0.20 * thickness));
 
-            float fres = pow(1.0 - max(0.0, dot(N, V)), 3.0);
-            float3 L = normalize(float3((lightPos.x - 0.5) * 1.5, (lightPos.y - 0.5) * 1.2 - 0.55, 0.84));
+            // V3.1 satin Fresnel sheen — zero plastic glare bands!
+            float fres = pow(1.0 - max(0.0, dot(N, V)), 3.8);
+            float3 L = normalize(float3((lightPos.x - 0.5) * 0.9, -0.78, 0.95));
             float3 H = normalize(L + V);
-            float spec = pow(max(0.0, dot(N, H)), 32.0) * reflection * 1.35;
-            res += half3(0.95, 0.98, 1.0) * half(fres * reflection * 0.95 + spec + smoothstep(1.5, 0.0, abs(d)) * (isDark > 0.5 ? 0.28 : 0.52));
+            float spec = pow(max(0.0, dot(N, H)), 16.0) * reflection * (isDark > 0.5 ? 0.20 : 0.26);
+            res += half3(0.95, 0.97, 1.0) * half(fres * reflection * (isDark > 0.5 ? 0.24 : 0.32) + spec + smoothstep(1.3, 0.0, abs(d)) * (isDark > 0.5 ? 0.12 : 0.26));
             return half4(clamp(res, half3(0.0), half3(1.0)), half(1.0));
         }
     """

@@ -5,6 +5,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -12,7 +18,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.starxflow.designsystem.theme.LocalStarXLiquidColors
@@ -20,6 +32,54 @@ import com.starxflow.designsystem.theme.LocalStarXLiquidEnvironment
 import com.starxflow.designsystem.tokens.StarXLiquidVariant
 import com.starxflow.designsystem.tokens.StarXQualityTier
 import com.starxflow.designsystem.tokens.StarXRadii
+
+/**
+ * Real live-content [GraphicsLayer] handle captured from the main L0-L2 stage
+ * (strictly excluding floating L3-L5 chrome overlays to prevent recursion!).
+ * Floating Dock, Command Palette, App Launcher & Reveal Toolbar sample THIS layer
+ * so real dashboard cards, charts, and typography blur & refract beneath the glass!
+ */
+class StarXLiveContentLayerState(
+    val layer: GraphicsLayer
+) {
+    var originInRoot: Offset by mutableStateOf(Offset.Zero)
+    var sizePx: IntSize by mutableStateOf(IntSize.Zero)
+}
+
+val LocalStarXLiveContentLayer = compositionLocalOf<StarXLiveContentLayerState?> { null }
+
+@Composable
+fun rememberStarXLiveContentLayer(): StarXLiveContentLayerState {
+    val layer = rememberGraphicsLayer()
+    return remember(layer) { StarXLiveContentLayerState(layer = layer) }
+}
+
+/**
+ * Records the wrapped L0-L2 application content stage into [state.layer] while rendering it normally.
+ * Place floating L3-L5 chrome overlays as siblings AFTER this host (zero feedback cycles).
+ */
+@Composable
+fun StarXLiveContentHost(
+    state: StarXLiveContentLayerState,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    Box(
+        modifier = modifier
+            .onGloballyPositioned { coords ->
+                val p = coords.positionInRoot()
+                if (state.originInRoot != p) state.originInRoot = p
+                if (state.sizePx != coords.size) state.sizePx = coords.size
+            }
+            .drawWithContent {
+                state.layer.record {
+                    this@drawWithContent.drawContent()
+                }
+                drawLayer(state.layer)
+            },
+        content = content
+    )
+}
 
 /**
  * Metadata describing the actual optical backend active on the current device/runtime.
@@ -97,7 +157,7 @@ internal fun StarXFallbackGlassSurface(
         variant == StarXLiquidVariant.SOFT -> colors.softSurfaceFill
         variant == StarXLiquidVariant.CLEAR -> colors.glassFillClear
         variant == StarXLiquidVariant.TINTED -> colors.accent.copy(alpha = if (colors.isDark) 0.20f else 0.12f)
-        variant == StarXLiquidVariant.SPATIAL -> colors.glassFillRegular.copy(alpha = if (colors.isDark) 0.86f else 0.88f)
+        variant == StarXLiquidVariant.SPATIAL -> colors.glassFillRegular.copy(alpha = if (colors.isDark) 0.62f else 0.70f)
         else -> colors.glassFillRegular
     }
 

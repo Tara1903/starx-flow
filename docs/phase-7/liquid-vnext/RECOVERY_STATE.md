@@ -12,5 +12,7 @@
 - **V3 Native Visual Pilot Package (ACTIVE STOP GATE):** `docs/phase-7/liquid-v3-native/` (7 planning docs) + `docs/phase-7/evidence/liquid-v3-native-pilot/` (16 Windows stills + 3 live `DIRECT3D` GPU shots + `win-pilot-optics-merge.mp4` + 6 Android API 36 AGSL shots + `android-pilot-motion.mp4` + 7 side-by-side plates + `V3_NATIVE_PILOT_AUDIT.md`)
 - **V3 Pilot Independent Audit (`25c4a229`):** Pass 1 `6.79 / 10` (`FIX BEFORE PILOT APPROVAL`) -> Pass 2 remediated all Critical (`C-1`, `C-2`), High (`H-1`–`H-6`), & key Medium/Low defects (pixel-verified; awaiting owner approval before Stage 2).
 - **V3 Native Visual Pilot ZIP:** `C:\Users\taras\Downloads\starx-flow-phase7-v3-native-visual-pilot.zip`
-- **Next Resume:** **STOP awaiting explicit owner Native Visual Pilot approval** before Stage 2 full 21-module / 13-device rollout or Stage 3 performance profiling.
+- **StarX Liquid V3.1 (ACTIVE STOP GATE):** `docs/phase-7/liquid-v3.1/` (9 docs) + `docs/phase-7/evidence/liquid-v3.1/` (`V3_1_AUDIT_REPORT.md`, 41 Windows CPU PNGs + 9 live `DIRECT3D` GPU PNGs + `20 FPS` MP4, 13 Android API 36 PNGs + `21.15s` MP4, 5 comparison plates). Independent audit: Pass 1 `7.24 / 10.00` → Pass 2 **`8.76 / 10.00`** (`+1.52`, `CONDITIONAL PASS FOR OWNER GATE`) + Pass 2.1 targeted fixes pixel-verified.
+- **V3.1 Standalone ZIP:** `C:\Users\taras\Downloads\starx-flow-phase7-liquid-v3.1-native-design-excellence.zip`
+- **Next Resume:** **STOP awaiting explicit owner approval at `STARX LIQUID V3.1 — FINAL NATIVE DESIGN APPROVAL GATE`** before Stage 2 full 21-module / 13-device rollout or Stage 3 performance profiling.
 - **Hard Guardrails:** Zero prod deploys/pushes/merges, `₹0` spend, Creem sole MoR, 8-char OTP, zero WebViews, `C:\Web Apps\starx-flow` untouched.

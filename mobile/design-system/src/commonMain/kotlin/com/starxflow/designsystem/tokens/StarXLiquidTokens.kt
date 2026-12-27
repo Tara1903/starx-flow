@@ -109,19 +109,40 @@ enum class StarXOrbIdentity(val label: String) {
 }
 
 /**
- * 10 strictly observable StarX Intelligence states (never invented private chain-of-thought!).
+ * Observable StarX Intelligence states (never invented private chain-of-thought!).
+ * `coreV31States` defines the exact 11 canonical V3.1 states with distinct static silhouettes.
  */
 enum class StarXIntelligenceState(val label: String) {
     IDLE("Idle"),
     LISTENING("Listening"),
     PROCESSING("Processing"),
+    RETRIEVING_KNOWLEDGE("Retrieving knowledge"),
+    EXECUTING_TOOL("Executing a tool"),
     EXECUTING("Executing"),
     COLLABORATING("Collaborating"),
-    AWAITING_APPROVAL("Awaiting approval"),
+    AWAITING_APPROVAL("Waiting for approval"),
     COMPLETED("Completed"),
+    PAUSED("Paused"),
     INTERRUPTED("Interrupted"),
     ERROR("Error"),
-    SPEAKING("Speaking")
+    OFFLINE("Offline"),
+    SPEAKING("Speaking");
+
+    companion object {
+        val coreV31States: List<StarXIntelligenceState> = listOf(
+            IDLE,
+            LISTENING,
+            PROCESSING,
+            RETRIEVING_KNOWLEDGE,
+            EXECUTING_TOOL,
+            AWAITING_APPROVAL,
+            COLLABORATING,
+            COMPLETED,
+            PAUSED,
+            ERROR,
+            OFFLINE
+        )
+    }
 }
 
 enum class StarXWallpaperStyle(val label: String) {
@@ -312,10 +333,10 @@ val StarXDarkColors = StarXSemanticColors(
     statusErrorButton = Color(0xFFDC2626), // 4.83:1 with #FFFFFF
     onError = Color(0xFFFFFFFF),
     onWarning = Color(0xFF1C1300),
-    glassFillRegular = Color(0xBD101319),
-    glassFillClear = Color(0x47151820),
-    glassRimHighlight = Color(0x40F2F4F8),
-    glassRimShadow = Color(0x70000000),
+    glassFillRegular = Color(0x9E101319),
+    glassFillClear = Color(0x38151820),
+    glassRimHighlight = Color(0x28F2F4F8),
+    glassRimShadow = Color(0x36000000),
     glassFocusRing = Color(0xFF72FFD3),
     softSurfaceFill = Color(0xD612151C)
 )
@@ -340,10 +361,10 @@ val StarXLightColors = StarXSemanticColors(
     statusErrorButton = Color(0xFFB91C1C), // 6.44:1 with #FFFFFF
     onError = Color(0xFFFFFFFF),
     onWarning = Color(0xFFFFFFFF),
-    glassFillRegular = Color(0xD8FFFFFF),
-    glassFillClear = Color(0x70FFFFFF),
-    glassRimHighlight = Color(0xE0FFFFFF),
-    glassRimShadow = Color(0x1411151C),
+    glassFillRegular = Color(0xB8FFFFFF),
+    glassFillClear = Color(0x52FFFFFF),
+    glassRimHighlight = Color(0x99FFFFFF),
+    glassRimShadow = Color(0x1011151C),
     glassFocusRing = Color(0xFF067659),
     softSurfaceFill = Color(0xE6F7F8FA)
 )

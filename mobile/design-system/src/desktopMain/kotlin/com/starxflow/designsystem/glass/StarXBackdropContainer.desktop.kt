@@ -44,7 +44,7 @@ actual fun StarXBackdropContainer(
     var size by remember { mutableStateOf(IntSize.Zero) }
     val originState = remember { mutableStateOf(Offset.Zero) }
 
-    val backdropImages = remember(size.width, size.height, colors.isDark, colors.isOled, busyPattern, env.wallpaperStyle, env.wallpaperScrim) {
+    val backdropImages = remember(size.width, size.height, colors.isDark, colors.isOled, colors.isHighContrast, busyPattern, env.wallpaperStyle, env.wallpaperScrim) {
         if (size.width > 0 && size.height > 0) {
             val t0 = System.nanoTime()
             val built = buildDesktopSpatialBackdrop(
@@ -53,6 +53,7 @@ actual fun StarXBackdropContainer(
                 isDark = colors.isDark,
                 busyPattern = busyPattern,
                 isOled = colors.isOled,
+                isHighContrast = colors.isHighContrast,
                 wallpaperStyle = env.wallpaperStyle,
                 scrim = env.wallpaperScrim
             )

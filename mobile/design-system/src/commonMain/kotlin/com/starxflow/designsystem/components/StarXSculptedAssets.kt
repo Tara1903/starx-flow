@@ -116,34 +116,35 @@ fun StarXSculptedModuleIcon(
             val r = minOf(w, h) * 0.46f
             val sw = (minOf(w, h) * 0.055f).coerceAtLeast(1.2f)
 
-            // Subtle translucent layered optical plinth (NO heavy solid macOS square!)
-            val cr = CornerRadius(w * 0.29f, h * 0.29f)
-            drawRoundRect(
-                brush = Brush.verticalGradient(
-                    listOf(
-                        if (active) primaryTint.copy(alpha = if (isDark) 0.22f else 0.14f) else glassPlate,
-                        if (isDark) Color.White.copy(alpha = 0.02f) else Color.White.copy(alpha = 0.36f)
-                    )
-                ),
-                topLeft = Offset(w * 0.04f, h * 0.04f),
-                size = Size(w * 0.92f, h * 0.92f),
-                cornerRadius = cr
-            )
-            drawRoundRect(
-                color = plateBorder,
-                topLeft = Offset(w * 0.04f, h * 0.04f),
-                size = Size(w * 0.92f, h * 0.92f),
-                cornerRadius = cr,
-                style = Stroke(width = if (active) 1.15f else 0.75f)
-            )
-            // Micro directional catch-light along top edge
-            drawLine(
-                color = Color.White.copy(alpha = if (isDark) 0.26f else 0.68f),
-                start = Offset(w * 0.26f, h * 0.055f),
-                end = Offset(w * 0.74f, h * 0.055f),
-                strokeWidth = 0.85f,
-                cap = StrokeCap.Round
-            )
+            // Plinth-free crisp monochrome glyphs inside the floating Dock (zero box-in-box!)
+            if (!monochromeInDock) {
+                val cr = CornerRadius(w * 0.29f, h * 0.29f)
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            if (active) primaryTint.copy(alpha = if (isDark) 0.20f else 0.14f) else glassPlate,
+                            if (isDark) Color.White.copy(alpha = 0.02f) else Color.White.copy(alpha = 0.34f)
+                        )
+                    ),
+                    topLeft = Offset(w * 0.04f, h * 0.04f),
+                    size = Size(w * 0.92f, h * 0.92f),
+                    cornerRadius = cr
+                )
+                drawRoundRect(
+                    color = plateBorder,
+                    topLeft = Offset(w * 0.04f, h * 0.04f),
+                    size = Size(w * 0.92f, h * 0.92f),
+                    cornerRadius = cr,
+                    style = Stroke(width = if (active) 1.0f else 0.65f)
+                )
+                drawLine(
+                    color = Color.White.copy(alpha = if (isDark) 0.18f else 0.50f),
+                    start = Offset(w * 0.28f, h * 0.055f),
+                    end = Offset(w * 0.72f, h * 0.055f),
+                    strokeWidth = 0.75f,
+                    cap = StrokeCap.Round
+                )
+            }
 
             // Custom multi-layer optical glyph per module
             when (id) {
@@ -334,40 +335,46 @@ fun StarXIntelligenceCore(
             StarXIntelligenceState.IDLE -> Color(0xFF4ADEA5)
             StarXIntelligenceState.LISTENING -> Color(0xFF38BDF8)
             StarXIntelligenceState.PROCESSING -> Color(0xFF7CC4FA)
-            StarXIntelligenceState.EXECUTING -> Color(0xFF4ADEA5)
+            StarXIntelligenceState.RETRIEVING_KNOWLEDGE -> Color(0xFF2DD4BF)
+            StarXIntelligenceState.EXECUTING_TOOL, StarXIntelligenceState.EXECUTING -> Color(0xFF4ADEA5)
             StarXIntelligenceState.COLLABORATING -> Color(0xFF22D3EE)
             StarXIntelligenceState.AWAITING_APPROVAL -> Color(0xFFF2C067)
             StarXIntelligenceState.COMPLETED -> Color(0xFF34D399)
-            StarXIntelligenceState.INTERRUPTED -> Color(0xFF94A3B8)
+            StarXIntelligenceState.PAUSED, StarXIntelligenceState.INTERRUPTED -> Color(0xFF94A3B8)
             StarXIntelligenceState.ERROR -> Color(0xFFF87171)
+            StarXIntelligenceState.OFFLINE -> Color(0xFF64748B)
             StarXIntelligenceState.SPEAKING -> Color(0xFFA78BFA)
         }
     } else {
-        // High-contrast V3 STATE_COLORS_LIGHT so cores never wash out on Porcelain Light!
         when (state) {
             StarXIntelligenceState.IDLE -> Color(0xFF067659)
             StarXIntelligenceState.LISTENING -> Color(0xFF0369A1)
             StarXIntelligenceState.PROCESSING -> Color(0xFF0284C7)
-            StarXIntelligenceState.EXECUTING -> Color(0xFF067659)
+            StarXIntelligenceState.RETRIEVING_KNOWLEDGE -> Color(0xFF0F766E)
+            StarXIntelligenceState.EXECUTING_TOOL, StarXIntelligenceState.EXECUTING -> Color(0xFF067659)
             StarXIntelligenceState.COLLABORATING -> Color(0xFF0E7490)
-            StarXIntelligenceState.AWAITING_APPROVAL -> Color(0xFF92400E)
+            StarXIntelligenceState.AWAITING_APPROVAL -> Color(0xFFB45309)
             StarXIntelligenceState.COMPLETED -> Color(0xFF047857)
-            StarXIntelligenceState.INTERRUPTED -> Color(0xFF475569)
+            StarXIntelligenceState.PAUSED, StarXIntelligenceState.INTERRUPTED -> Color(0xFF475569)
             StarXIntelligenceState.ERROR -> Color(0xFFB91C1C)
+            StarXIntelligenceState.OFFLINE -> Color(0xFF475569)
             StarXIntelligenceState.SPEAKING -> Color(0xFF6D28D9)
         }
     }
     val secondaryColor = when (state) {
-        StarXIntelligenceState.AWAITING_APPROVAL -> if (dark) Color(0xFFF59E0B) else Color(0xFFB45309)
+        StarXIntelligenceState.AWAITING_APPROVAL -> if (dark) Color(0xFF56CCF2) else Color(0xFF0369A1)
+        StarXIntelligenceState.RETRIEVING_KNOWLEDGE -> if (dark) Color(0xFF7CC4FA) else Color(0xFF0284C7)
         StarXIntelligenceState.ERROR -> if (dark) Color(0xFFEF4444) else Color(0xFFDC2626)
         StarXIntelligenceState.SPEAKING -> if (dark) Color(0xFF818CF8) else Color(0xFF4F46E5)
-        StarXIntelligenceState.COLLABORATING -> if (dark) Color(0xFF7CC4FA) else Color(0xFF0369A1)
-        else -> if (dark) Color(0xFF7CC4FA) else Color(0xFF0369A1)
+        StarXIntelligenceState.COLLABORATING -> if (dark) Color(0xFF4ADEA5) else Color(0xFF067659)
+        StarXIntelligenceState.PAUSED, StarXIntelligenceState.OFFLINE -> if (dark) Color(0xFF475569) else Color(0xFF64748B)
+        else -> if (dark) Color(0xFF38BDF8) else Color(0xFF0369A1)
     }
     val energy = when (state) {
-        StarXIntelligenceState.IDLE -> 0.70f
-        StarXIntelligenceState.INTERRUPTED -> 0.44f
-        StarXIntelligenceState.EXECUTING, StarXIntelligenceState.PROCESSING -> 1.0f
+        StarXIntelligenceState.IDLE -> 0.72f
+        StarXIntelligenceState.PAUSED, StarXIntelligenceState.INTERRUPTED -> 0.42f
+        StarXIntelligenceState.OFFLINE -> 0.34f
+        StarXIntelligenceState.EXECUTING, StarXIntelligenceState.EXECUTING_TOOL, StarXIntelligenceState.PROCESSING -> 1.0f
         else -> 0.88f
     }
 
@@ -382,90 +389,126 @@ fun StarXIntelligenceCore(
             val h = this.size.height
             val cx = w * 0.5f
             val cy = h * 0.5f
-            val r = minOf(w, h) * 0.43f
+            val r = minOf(w, h) * 0.42f
             val angle = phase * 2f * PI.toFloat()
 
-            // Subtle ambient optical halo proportional to observable state energy
-            if (size >= 34.dp) {
+            // Soft ambient optical falloff (zero garish neon halo!)
+            if (size >= 36.dp && state != StarXIntelligenceState.OFFLINE) {
                 drawCircle(
                     brush = Brush.radialGradient(
-                        listOf(stateColor.copy(alpha = (if (dark) 0.24f else 0.14f) * energy), Color.Transparent),
+                        listOf(stateColor.copy(alpha = (if (dark) 0.17f else 0.10f) * energy), Color.Transparent),
                         center = Offset(cx, cy),
-                        radius = r * 1.24f
+                        radius = r * 1.32f
                     ),
-                    radius = r * 1.24f,
+                    radius = r * 1.32f,
                     center = Offset(cx, cy)
                 )
             }
 
             when (form) {
                 StarXOrbIdentity.PRISM -> {
-                    // Flagship V3 faceted diamond-crystal core inside an optical glass housing!
+                    // V3.1 Sculptural Volumetric StarX Core — unified across Auth, Dock, Home & Studio!
+                    // 1) Deep frosted optical glass sphere shell
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = if (dark) listOf(
-                                Color(0xFF1A202D),
-                                Color(0xFF0E1118),
-                                Color(0xFF07090D)
+                                Color(0xFF1F2735),
+                                Color(0xFF0E131B),
+                                Color(0xFF06080C)
                             ) else listOf(
                                 Color(0xFFFFFFFF),
-                                Color(0xFFE9EEF4),
-                                Color(0xFFD9E1EB)
+                                Color(0xFFE7ECF2),
+                                Color(0xFFD5DDE7)
                             ),
-                            center = Offset(cx - r * 0.24f, cy - r * 0.26f),
-                            radius = r * 1.2f
+                            center = Offset(cx - r * 0.26f, cy - r * 0.28f),
+                            radius = r * 1.30f
                         ),
                         radius = r,
                         center = Offset(cx, cy)
                     )
-                    // Outer refractive crystal housing rim
+                    // 2) Internal volumetric emerald-to-cyan energy field (calm core presence!)
+                    val coreAccent = if (state == StarXIntelligenceState.ERROR || state == StarXIntelligenceState.OFFLINE || state == StarXIntelligenceState.PAUSED) stateColor else if (dark) Color(0xFF4ADEA5) else Color(0xFF067659)
+                    val coreSecondary = if (state == StarXIntelligenceState.ERROR || state == StarXIntelligenceState.OFFLINE || state == StarXIntelligenceState.PAUSED) secondaryColor else if (dark) Color(0xFF38BDF8) else Color(0xFF0369A1)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = (if (dark) 0.72f else 0.88f) * energy),
+                                coreAccent.copy(alpha = (if (dark) 0.56f else 0.44f) * energy),
+                                coreSecondary.copy(alpha = (if (dark) 0.26f else 0.22f) * energy),
+                                Color.Transparent
+                            ),
+                            center = Offset(cx + cos(angle) * r * 0.14f, cy - r * 0.08f + sin(angle) * r * 0.10f),
+                            radius = r * 0.86f
+                        ),
+                        radius = r * 0.86f,
+                        center = Offset(cx, cy)
+                    )
+                    // 3) Suspended layered curved refractive glass ribbons (dimmed/hidden in PAUSED so || never clashes into "H"!)
+                    if (state != StarXIntelligenceState.PAUSED && state != StarXIntelligenceState.INTERRUPTED) {
+                        val ribbonTilt = (phase * 18f) - 24f
+                        rotate(degrees = ribbonTilt, pivot = Offset(cx, cy)) {
+                            drawOval(
+                                brush = Brush.linearGradient(
+                                    listOf(
+                                        Color.White.copy(alpha = if (dark) 0.54f else 0.82f),
+                                        coreAccent.copy(alpha = if (dark) 0.48f else 0.62f),
+                                        Color.Transparent
+                                    )
+                                ),
+                                topLeft = Offset(cx - r * 0.72f, cy - r * 0.25f),
+                                size = Size(r * 1.44f, r * 0.50f),
+                                style = Stroke(width = (r * 0.075f).coerceAtLeast(1.1f), cap = StrokeCap.Round)
+                            )
+                        }
+                        rotate(degrees = ribbonTilt + 64f, pivot = Offset(cx, cy)) {
+                            drawOval(
+                                brush = Brush.linearGradient(
+                                    listOf(
+                                        coreSecondary.copy(alpha = if (dark) 0.55f else 0.52f),
+                                        Color.White.copy(alpha = if (dark) 0.24f else 0.52f),
+                                        coreAccent.copy(alpha = if (dark) 0.30f else 0.34f)
+                                    )
+                                ),
+                                topLeft = Offset(cx - r * 0.64f, cy - r * 0.21f),
+                                size = Size(r * 1.28f, r * 0.42f),
+                                style = Stroke(width = (r * 0.055f).coerceAtLeast(0.95f), cap = StrokeCap.Round)
+                            )
+                        }
+                    }
+                    // 4) Central sculptural lens nucleus (calm rounded star-lens, hidden under PAUSED bars!)
+                    if (state != StarXIntelligenceState.PAUSED && state != StarXIntelligenceState.INTERRUPTED) {
+                        val nucleusR = r * 0.24f
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(Color.White.copy(alpha = 0.96f), coreAccent.copy(alpha = 0.85f), coreSecondary.copy(alpha = 0.2f)),
+                                center = Offset(cx - nucleusR * 0.24f, cy - nucleusR * 0.24f),
+                                radius = nucleusR * 1.3f
+                            ),
+                            radius = nucleusR,
+                            center = Offset(cx, cy)
+                        )
+                    }
+                    // 5) Crisp top-left optical dome catch-light + refined hairline shell (stronger edge definition on Light!)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(Color.White.copy(alpha = if (dark) 0.28f else 0.70f), Color.Transparent),
+                            center = Offset(cx - r * 0.32f, cy - r * 0.34f),
+                            radius = r * 0.46f
+                        ),
+                        radius = r * 0.46f,
+                        center = Offset(cx - r * 0.32f, cy - r * 0.34f)
+                    )
                     drawCircle(
                         brush = Brush.linearGradient(
                             listOf(
-                                Color.White.copy(alpha = if (dark) 0.42f else 0.90f),
-                                stateColor.copy(alpha = if (dark) 0.36f else 0.42f),
-                                secondaryColor.copy(alpha = if (dark) 0.22f else 0.24f)
+                                Color.White.copy(alpha = if (dark) 0.32f else 0.86f),
+                                (if (dark) Color.White else Color(0xFF334155)).copy(alpha = if (dark) 0.08f else 0.24f)
                             )
                         ),
                         radius = r - 0.5f,
                         center = Offset(cx, cy),
-                        style = Stroke(width = (r * 0.055f).coerceAtLeast(1f))
+                        style = Stroke(width = (r * 0.045f).coerceAtLeast(0.9f))
                     )
-                    // Faceted diamond-crystal octahedron
-                    val top = Offset(cx, cy - r * 0.64f)
-                    val bottom = Offset(cx, cy + r * 0.64f)
-                    val left = Offset(cx - r * 0.52f, cy + r * 0.02f)
-                    val right = Offset(cx + r * 0.52f, cy + r * 0.02f)
-                    val midL = Offset(cx - r * 0.16f, cy - r * 0.02f)
-                    val midR = Offset(cx + r * 0.16f, cy - r * 0.02f)
-
-                    val fTopL = Path().apply { moveTo(top.x, top.y); lineTo(midL.x, midL.y); lineTo(left.x, left.y); close() }
-                    val fTopC = Path().apply { moveTo(top.x, top.y); lineTo(midR.x, midR.y); lineTo(midL.x, midL.y); close() }
-                    val fTopR = Path().apply { moveTo(top.x, top.y); lineTo(right.x, right.y); lineTo(midR.x, midR.y); close() }
-                    val fBotL = Path().apply { moveTo(bottom.x, bottom.y); lineTo(left.x, left.y); lineTo(midL.x, midL.y); close() }
-                    val fBotC = Path().apply { moveTo(bottom.x, bottom.y); lineTo(midL.x, midL.y); lineTo(midR.x, midR.y); close() }
-                    val fBotR = Path().apply { moveTo(bottom.x, bottom.y); lineTo(midR.x, midR.y); lineTo(right.x, right.y); close() }
-
-                    drawPath(fTopL, stateColor.copy(alpha = if (dark) 0.72f else 0.78f))
-                    drawPath(fTopC, Color.White.copy(alpha = if (dark) 0.90f else 0.94f))
-                    drawPath(fTopR, secondaryColor.copy(alpha = if (dark) 0.76f else 0.80f))
-                    drawPath(fBotL, secondaryColor.copy(alpha = if (dark) 0.42f else 0.54f))
-                    drawPath(fBotC, stateColor.copy(alpha = if (dark) 0.88f else 0.86f))
-                    drawPath(fBotR, (if (dark) Color(0xFF0E1C26) else Color(0xFF1F2937)).copy(alpha = 0.55f))
-
-                    // Razor crystal facet edges + inner specular spark
-                    val rim = Path().apply { moveTo(top.x, top.y); lineTo(right.x, right.y); lineTo(bottom.x, bottom.y); lineTo(left.x, left.y); close() }
-                    drawPath(rim, Color.White.copy(alpha = if (dark) 0.62f else 0.75f), style = Stroke((r * 0.045f).coerceAtLeast(0.8f), join = StrokeJoin.Round))
-                    drawCircle(Color.White.copy(alpha = 0.85f), r * 0.11f, Offset(cx - r * 0.10f, cy - r * 0.18f))
-                    // Subtle tilted orbital caustic hairline
-                    rotate(degrees = (phase * 36f) - 24f, pivot = Offset(cx, cy)) {
-                        drawOval(
-                            color = stateColor.copy(alpha = if (dark) 0.44f else 0.50f),
-                            topLeft = Offset(cx - r * 0.86f, cy - r * 0.24f),
-                            size = Size(r * 1.72f, r * 0.48f),
-                            style = Stroke(width = (r * 0.042f).coerceAtLeast(0.85f))
-                        )
-                    }
                 }
                 StarXOrbIdentity.ORB -> {
                     // Multi-layer refracting volumetric sphere + orbital caustic filament
@@ -562,58 +605,75 @@ fun StarXIntelligenceCore(
                 }
             }
 
-            // Static-readable observable state cue rings (legible even under Reduced Motion!)
+            // V3.1 Restrained static-readable state ring system (ALL 11 canonical states — ZERO chunky dashed brown compass!)
             when (state) {
                 StarXIntelligenceState.IDLE -> Unit
-                StarXIntelligenceState.INTERRUPTED -> {
-                    drawCircle(
-                        color = stateColor.copy(alpha = 0.72f),
-                        radius = r * 1.12f,
-                        center = Offset(cx, cy),
-                        style = Stroke((r * 0.075f).coerceAtLeast(1.2f))
-                    )
-                    drawLine(
-                        color = stateColor,
-                        start = Offset(cx - r * 0.78f, cy + r * 0.78f),
-                        end = Offset(cx + r * 0.78f, cy - r * 0.78f),
-                        strokeWidth = (r * 0.09f).coerceAtLeast(1.6f),
-                        cap = StrokeCap.Round
-                    )
-                }
                 StarXIntelligenceState.AWAITING_APPROVAL -> {
+                    // Calm hairline bezel + unmistakable amber status dot at top-right (unified core silhouette!)
                     drawCircle(
-                        color = stateColor,
+                        color = stateColor.copy(alpha = 0.44f),
                         radius = r * 1.13f,
                         center = Offset(cx, cy),
-                        style = Stroke(
-                            width = (r * 0.085f).coerceAtLeast(1.5f),
-                            cap = StrokeCap.Round,
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f))
-                        )
+                        style = Stroke(width = (r * 0.048f).coerceAtLeast(0.95f))
                     )
+                    val dotPos = Offset(cx + r * 0.82f, cy - r * 0.82f)
+                    drawCircle(if (dark) Color(0xFF08090C) else Color(0xFFFFFFFF), (r * 0.21f).coerceAtLeast(4f), dotPos)
+                    drawCircle(stateColor, (r * 0.145f).coerceAtLeast(2.8f), dotPos)
+                }
+                StarXIntelligenceState.PAUSED, StarXIntelligenceState.INTERRUPTED -> {
+                    drawCircle(stateColor.copy(alpha = 0.55f), r * 1.12f, Offset(cx, cy), style = Stroke((r * 0.048f).coerceAtLeast(0.95f)))
+                    // Clean slate backing pill eliminates "H" bar-crossing illusion on Agent & PRISM cores
+                    drawCircle(if (dark) Color(0xFF141820) else Color(0xFFE7ECF3), r * 0.58f, Offset(cx, cy))
+                    val pOff = r * 0.17f
+                    val pLen = r * 0.30f
+                    val barCol = if (dark) Color(0xFFF1F5F9) else Color(0xFF1E293B)
+                    drawLine(barCol, Offset(cx - pOff, cy - pLen), Offset(cx - pOff, cy + pLen), (r * 0.11f).coerceAtLeast(2.0f), StrokeCap.Round)
+                    drawLine(barCol, Offset(cx + pOff, cy - pLen), Offset(cx + pOff, cy + pLen), (r * 0.11f).coerceAtLeast(2.0f), StrokeCap.Round)
+                }
+                StarXIntelligenceState.OFFLINE -> {
+                    drawCircle(stateColor.copy(alpha = 0.50f), r * 1.12f, Offset(cx, cy), style = Stroke((r * 0.045f).coerceAtLeast(0.9f), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 5f))))
+                    drawLine(stateColor.copy(alpha = 0.85f), Offset(cx - r * 0.72f, cy + r * 0.72f), Offset(cx + r * 0.72f, cy - r * 0.72f), (r * 0.055f).coerceAtLeast(1.1f), StrokeCap.Round)
+                }
+                StarXIntelligenceState.RETRIEVING_KNOWLEDGE -> {
+                    drawArc(stateColor.copy(alpha = 0.85f), -60f + phase * 120f, 110f, false, Offset(cx - r * 1.12f, cy - r * 1.12f), Size(r * 2.24f, r * 2.24f), style = Stroke((r * 0.055f).coerceAtLeast(1.1f), cap = StrokeCap.Round))
+                    drawArc(secondaryColor.copy(alpha = 0.70f), 120f + phase * 120f, 110f, false, Offset(cx - r * 1.12f, cy - r * 1.12f), Size(r * 2.24f, r * 2.24f), style = Stroke((r * 0.055f).coerceAtLeast(1.1f), cap = StrokeCap.Round))
+                }
+                StarXIntelligenceState.EXECUTING_TOOL -> {
+                    for (seg in 0 until 4) {
+                        drawArc(stateColor.copy(alpha = if (seg % 2 == 0) 0.92f else 0.42f), seg * 90f + phase * 180f - 28f, 52f, false, Offset(cx - r * 1.13f, cy - r * 1.13f), Size(r * 2.26f, r * 2.26f), style = Stroke((r * 0.062f).coerceAtLeast(1.2f), cap = StrokeCap.Round))
+                    }
+                }
+                StarXIntelligenceState.COLLABORATING -> {
+                    drawArc(stateColor, -80f + phase * 90f, 140f, false, Offset(cx - r * 1.11f, cy - r * 1.11f), Size(r * 2.22f, r * 2.22f), style = Stroke((r * 0.058f).coerceAtLeast(1.15f), cap = StrokeCap.Round))
+                    drawArc(secondaryColor, 100f + phase * 90f, 140f, false, Offset(cx - r * 1.22f, cy - r * 1.22f), Size(r * 2.44f, r * 2.44f), style = Stroke((r * 0.045f).coerceAtLeast(0.9f), cap = StrokeCap.Round))
                 }
                 StarXIntelligenceState.SPEAKING -> {
-                    drawCircle(stateColor.copy(alpha = 0.85f), r * 1.12f, Offset(cx, cy), style = Stroke((r * 0.08f).coerceAtLeast(1.4f)))
-                    drawCircle(secondaryColor.copy(alpha = 0.42f), r * 1.24f, Offset(cx, cy), style = Stroke((r * 0.05f).coerceAtLeast(1.0f)))
+                    drawCircle(stateColor.copy(alpha = 0.72f), r * 1.12f, Offset(cx, cy), style = Stroke((r * 0.055f).coerceAtLeast(1.1f)))
+                    drawCircle(secondaryColor.copy(alpha = 0.36f), r * 1.24f, Offset(cx, cy), style = Stroke((r * 0.038f).coerceAtLeast(0.8f)))
                 }
                 StarXIntelligenceState.COMPLETED -> {
-                    drawCircle(stateColor, r * 1.12f, Offset(cx, cy), style = Stroke((r * 0.08f).coerceAtLeast(1.4f)))
+                    drawCircle(stateColor.copy(alpha = 0.85f), r * 1.12f, Offset(cx, cy), style = Stroke((r * 0.058f).coerceAtLeast(1.15f)))
+                    val dotPos = Offset(cx + r * 0.82f, cy - r * 0.82f)
+                    drawCircle(if (dark) Color(0xFF08090C) else Color(0xFFFFFFFF), (r * 0.21f).coerceAtLeast(4f), dotPos)
+                    drawCircle(stateColor, (r * 0.145f).coerceAtLeast(2.8f), dotPos)
+                }
+                StarXIntelligenceState.ERROR -> {
+                    drawArc(stateColor.copy(alpha = 0.90f), -90f, 260f, false, Offset(cx - r * 1.12f, cy - r * 1.12f), Size(r * 2.24f, r * 2.24f), style = Stroke((r * 0.062f).coerceAtLeast(1.2f), cap = StrokeCap.Round))
+                    val dotPos = Offset(cx + r * 0.82f, cy - r * 0.82f)
+                    drawCircle(if (dark) Color(0xFF08090C) else Color(0xFFFFFFFF), (r * 0.21f).coerceAtLeast(4f), dotPos)
+                    drawCircle(stateColor, (r * 0.145f).coerceAtLeast(2.8f), dotPos)
                 }
                 else -> {
-                    val sweep = when (state) {
-                        StarXIntelligenceState.ERROR -> 260f
-                        StarXIntelligenceState.LISTENING -> 140f
-                        else -> 190f
-                    }
+                    val sweep = if (state == StarXIntelligenceState.LISTENING) 130f else 185f
                     drawArc(
-                        color = stateColor,
+                        color = stateColor.copy(alpha = 0.86f),
                         startAngle = (phase * 180f) - 90f,
                         sweepAngle = sweep,
                         useCenter = false,
                         topLeft = Offset(cx - r * 1.12f, cy - r * 1.12f),
                         size = Size(r * 2.24f, r * 2.24f),
                         style = Stroke(
-                            width = (r * 0.08f).coerceAtLeast(1.4f),
+                            width = (r * 0.058f).coerceAtLeast(1.15f),
                             cap = StrokeCap.Round,
                             pathEffect = if (state == StarXIntelligenceState.LISTENING) PathEffect.dashPathEffect(floatArrayOf(4f, 4f)) else null
                         )

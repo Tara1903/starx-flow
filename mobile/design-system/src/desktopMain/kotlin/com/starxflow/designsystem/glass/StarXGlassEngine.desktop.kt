@@ -22,12 +22,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -91,6 +96,7 @@ fun buildDesktopSpatialBackdrop(
     isDark: Boolean,
     busyPattern: Boolean = false,
     isOled: Boolean = false,
+    isHighContrast: Boolean = false,
     wallpaperStyle: StarXWallpaperStyle = StarXWallpaperStyle.AMBIENT_POOLS,
     scrim: Float = 0.20f
 ): DesktopBackdropImages {
@@ -106,12 +112,13 @@ fun buildDesktopSpatialBackdrop(
 
     fun paintAtmospheric(canvas: org.jetbrains.skia.Canvas, cw: Int, ch: Int) {
         val base = when {
+            isHighContrast && !isDark -> org.jetbrains.skia.Color.makeRGB(255, 255, 255)
             isOled -> org.jetbrains.skia.Color.makeRGB(0, 0, 0)
             isDark -> org.jetbrains.skia.Color.makeRGB(8, 9, 12)         // #08090C V3 Obsidian
             else -> org.jetbrains.skia.Color.makeRGB(241, 242, 245)      // #F1F2F5 V3 neutral Porcelain
         }
         canvas.clear(base)
-        if (isOled) return
+        if (isOled || isHighContrast) return
 
         val intensity = (1f - scrim * 0.55f).coerceIn(0.30f, 1.0f)
         Paint().apply { isAntiAlias = true }.use { paint ->
@@ -281,6 +288,15 @@ private val desktopBackdropEffect: RuntimeEffect? by lazy {
     }
 }
 
+private val desktopLiveContentEffect: RuntimeEffect? by lazy {
+    try {
+        RuntimeEffect.makeForShader(StarXLiquidShaderSource.DESKTOP_LIVE_CONTENT_GLASS_SKSL)
+    } catch (t: Throwable) {
+        System.err.println("SKSL_COMPILE_ERROR(liveContent): ${t.message}")
+        null
+    }
+}
+
 private val desktopOpticalLabEffect: RuntimeEffect? by lazy {
     try {
         RuntimeEffect.makeForShader(StarXLiquidShaderSource.DESKTOP_OPTICAL_LAB_SKSL)
@@ -311,9 +327,9 @@ private val desktopFallbackEffect: RuntimeEffect? by lazy {
 }
 
 actual fun currentOpticalBackendInfo(): OpticalBackendInfo =
-    if (desktopBackdropEffect != null && desktopOpticalLabEffect != null) {
+    if (desktopBackdropEffect != null && desktopLiveContentEffect != null && desktopOpticalLabEffect != null) {
         OpticalBackendInfo(
-            backendName = "Skia SKSL V3 Dual-Texture Snell Refraction (IOR 1.50)",
+            backendName = "Skia SKSL V3.1 Live-Content Snell Refraction (IOR 1.50)",
             supportsLiveRefraction = true,
             supportsBackdropBlur = true,
             minApiNote = "JVM Skiko (Windows/Linux/macOS)"
@@ -468,17 +484,20 @@ actual fun StarXGlassSurface(
     val env = LocalStarXLiquidEnvironment.current
     val containerState = LocalDesktopBackdropContainer.current
     val backdrop = containerState?.images ?: LocalDesktopBackdropImages.current
+    val liveContentState = LocalStarXLiveContentLayer.current
     val pointerLightState = LocalStarXPointerLightState.current
     val density = LocalDensity.current
     val cornerRadiusPx = with(density) { cornerRadiusDp.toPx() }
     val effRefraction = (refractionStrength * env.opticalParams.refraction).coerceIn(0f, 1.8f)
 
     if (env.reducedTransparency || env.highContrast || variant == StarXLiquidVariant.SOLID || variant == StarXLiquidVariant.SOFT || variant == StarXLiquidVariant.ACCESSIBLE || !env.qualityTier.supportsRefraction) {
-        StarXFallbackGlassSurface(modifier, variant, shape, borderWidth.coerceAtMost(0.75.dp), lightAngle, content)
+        StarXFallbackGlassSurface(modifier, variant, shape, borderWidth.coerceAtMost(0.5.dp), lightAngle, content)
         return
     }
 
     val cache = remember { DesktopGlassShaderCache(desktopBackdropEffect, desktopFallbackEffect) }
+    var liveBoxSize by remember { mutableStateOf(IntSize.Zero) }
+    val liveOriginRef = remember { arrayOf(Offset.Zero) }
     DisposableEffect(cache) {
         StarXOpticalBudgetTracker.activeFocalLayers++
         onDispose {
@@ -491,11 +510,11 @@ actual fun StarXGlassSurface(
     val hairlineWidth = borderWidth.coerceAtMost(0.5.dp)
     val rim = remember(colors.glassRimHighlight, colors.hairline, colors.isDark) {
         Brush.verticalGradient(
-            // Restrained neutral hairline (zero cyan reflection on Light mode!)
+            // V3.1 ultra-refined satin hairline (eliminates harsh plastic/chrome border!)
             colors = listOf(
-                Color.White.copy(alpha = if (colors.isDark) 0.14f else 0.55f),
-                colors.hairline.copy(alpha = if (colors.isDark) 0.22f else 0.34f),
-                Color.Black.copy(alpha = if (colors.isDark) 0.22f else 0.08f)
+                Color.White.copy(alpha = if (colors.isDark) 0.14f else 0.62f),
+                colors.hairline.copy(alpha = if (colors.isDark) 0.20f else 0.28f),
+                Color.Black.copy(alpha = if (colors.isDark) 0.16f else 0.06f)
             )
         )
     }
@@ -507,52 +526,108 @@ actual fun StarXGlassSurface(
         else -> 0f
     }
 
+    val liveEff = desktopLiveContentEffect
+    val useLiveContent = liveContentState != null && liveEff != null && env.qualityTier.supportsBlur
+
     Box(
         modifier = modifier
             .onGloballyPositioned { coords ->
                 layoutRef[0] = coords.size
-                layoutRef[1] = coords.positionInRoot()
+                val p = coords.positionInRoot()
+                layoutRef[1] = p
+                liveOriginRef[0] = p
+                if (liveBoxSize != coords.size) liveBoxSize = coords.size
             }
             .clip(shape)
             .border(hairlineWidth, rim, shape)
     ) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .drawBehind {
-                    val sz = layoutRef[0] as IntSize
-                    val originInRoot = layoutRef[1] as Offset
-                    val containerOrigin = containerState?.originInRoot?.value ?: Offset.Zero
-                    val localOrigin = originInRoot - containerOrigin
-                    val activeLight = pointerLightState?.value ?: lightAngle
-                    val shader = cache.shaderFor(
-                        backdrop = backdrop,
-                        localOrigin = localOrigin,
-                        size = sz,
-                        cornerRadiusPx = cornerRadiusPx,
-                        light = activeLight,
-                        thickness = env.opticalParams.thickness,
-                        refraction = effRefraction,
-                        reflection = env.opticalParams.reflection,
-                        transparency = env.opticalParams.transmission * env.opticalParams.intensity,
-                        morphProgress = morphProgress,
-                        isDark = colors.isDark,
-                        variantMode = variantMode
-                    )
-                    if (shader != null) {
-                        drawIntoCanvas { canvas ->
-                            canvas.nativeCanvas.drawRect(
-                                SkRect.makeWH(size.width, size.height),
-                                cache.paint
+        if (useLiveContent) {
+            val blurSigma = when (variant) {
+                StarXLiquidVariant.CLEAR -> 6.0f
+                StarXLiquidVariant.SPATIAL -> 20.0f
+                else -> 13.0f
+            }
+            val liveBuilder = remember(liveEff) { RuntimeShaderBuilder(liveEff) }
+            val blurFilter = remember(blurSigma) {
+                ImageFilter.makeBlur(blurSigma, blurSigma, FilterTileMode.CLAMP, null, null)
+            }
+            DisposableEffect(liveBuilder, blurFilter) {
+                onDispose {
+                    blurFilter.close()
+                    liveBuilder.close()
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clipToBounds()
+                    .graphicsLayer {
+                        if (liveBoxSize.width > 0 && liveBoxSize.height > 0) {
+                            val activeLight = pointerLightState?.value ?: lightAngle
+                            liveBuilder.uniform("surfaceSize", liveBoxSize.width.toFloat(), liveBoxSize.height.toFloat())
+                            liveBuilder.uniform("cornerRadius", (cornerRadiusPx + morphProgress * 4f).coerceAtLeast(2f))
+                            liveBuilder.uniform("lightPos", activeLight.x, activeLight.y)
+                            liveBuilder.uniform("thickness", env.opticalParams.thickness.coerceIn(0f, 1f))
+                            liveBuilder.uniform("refraction", effRefraction)
+                            liveBuilder.uniform("reflection", env.opticalParams.reflection.coerceIn(0f, 1f))
+                            liveBuilder.uniform("transparency", (env.opticalParams.transmission * env.opticalParams.intensity).coerceIn(0f, 1f))
+                            liveBuilder.uniform("isDark", if (colors.isDark) 1f else 0f)
+                            liveBuilder.uniform("variantMode", variantMode)
+                            val filter = ImageFilter.makeRuntimeShader(
+                                runtimeShaderBuilder = liveBuilder,
+                                shaderNames = arrayOf("backdrop", "backdropSoft"),
+                                inputs = arrayOf(null, blurFilter)
                             )
+                            renderEffect = filter.asComposeRenderEffect()
                         }
                     }
-                }
-                .background(
-                    if (variant == StarXLiquidVariant.TINTED) colors.accent.copy(alpha = 0.08f)
-                    else Color.Transparent
-                )
-        )
+                    .drawBehind {
+                        drawRect(colors.canvas)
+                        val rel = liveOriginRef[0] - liveContentState!!.originInRoot
+                        translate(left = -rel.x, top = -rel.y) {
+                            drawLayer(liveContentState.layer)
+                        }
+                    }
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .drawBehind {
+                        val sz = layoutRef[0] as IntSize
+                        val originInRoot = layoutRef[1] as Offset
+                        val containerOrigin = containerState?.originInRoot?.value ?: Offset.Zero
+                        val localOrigin = originInRoot - containerOrigin
+                        val activeLight = pointerLightState?.value ?: lightAngle
+                        val shader = cache.shaderFor(
+                            backdrop = backdrop,
+                            localOrigin = localOrigin,
+                            size = sz,
+                            cornerRadiusPx = cornerRadiusPx,
+                            light = activeLight,
+                            thickness = env.opticalParams.thickness,
+                            refraction = effRefraction,
+                            reflection = env.opticalParams.reflection,
+                            transparency = env.opticalParams.transmission * env.opticalParams.intensity,
+                            morphProgress = morphProgress,
+                            isDark = colors.isDark,
+                            variantMode = variantMode
+                        )
+                        if (shader != null) {
+                            drawIntoCanvas { canvas ->
+                                canvas.nativeCanvas.drawRect(
+                                    SkRect.makeWH(size.width, size.height),
+                                    cache.paint
+                                )
+                            }
+                        }
+                    }
+                    .background(
+                        if (variant == StarXLiquidVariant.TINTED) colors.accent.copy(alpha = 0.08f)
+                        else Color.Transparent
+                    )
+            )
+        }
         content()
     }
 }
@@ -645,7 +720,7 @@ private class OpticalLabSceneCache {
 
                 // Crisp high-contrast text & KPI metric centered inside the lens (never sliced!)
                 p.color = if (isDark) org.jetbrains.skia.Color.makeRGB(242, 244, 248) else org.jetbrains.skia.Color.makeRGB(17, 21, 28)
-                titleFont?.let { c.drawString("STARX V3", w * 0.20f, h * 0.40f, it, p) }
+                titleFont?.let { c.drawString("STARX V3.1", w * 0.16f, h * 0.40f, it, p) }
                 p.color = if (isDark) org.jetbrains.skia.Color.makeRGB(74, 222, 165) else org.jetbrains.skia.Color.makeRGB(6, 118, 89)
                 kpiFont?.let { c.drawString("€48,920", w * 0.20f, h * 0.56f, it, p) }
                 p.color = if (isDark) org.jetbrains.skia.Color.makeARGB(205, 242, 244, 248) else org.jetbrains.skia.Color.makeARGB(205, 17, 21, 28)

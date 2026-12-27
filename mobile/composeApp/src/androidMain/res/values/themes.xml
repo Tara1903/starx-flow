@@ -1,5 +1,5 @@
 <resources>
-    <color name="starx_launch_background">#F3F8F5</color>
+    <color name="starx_launch_background">#F1F2F5</color>
     <bool name="starx_light_system_bars">true</bool>
 
     <style name="Theme.StarX.Base" parent="android:style/Theme.Material.NoActionBar">

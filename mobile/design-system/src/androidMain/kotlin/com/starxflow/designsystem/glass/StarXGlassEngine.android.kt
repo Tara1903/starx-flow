@@ -71,7 +71,7 @@ object AndroidOpticalTierPolicy {
 
 actual fun currentOpticalBackendInfo(): OpticalBackendInfo = when {
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> OpticalBackendInfo(
-        backendName = "Android AGSL V3 Live GraphicsLayer Refraction (IOR 1.50)",
+        backendName = "Android AGSL V3.1 Live GraphicsLayer Refraction (IOR 1.50)",
         supportsLiveRefraction = true,
         supportsBackdropBlur = true,
         minApiNote = "API ${Build.VERSION.SDK_INT} (>= 33)"
@@ -105,6 +105,7 @@ actual fun StarXGlassSurface(
     val colors = LocalStarXLiquidColors.current
     val env = LocalStarXLiquidEnvironment.current
     val backdropState = LocalAndroidBackdropLayer.current
+    val liveContentState = LocalStarXLiveContentLayer.current
     val pointerLightState = LocalStarXPointerLightState.current
 
     val tier = AndroidOpticalTierPolicy.selectTier(
@@ -117,7 +118,7 @@ actual fun StarXGlassSurface(
     )
 
     if (tier == AndroidOpticalTierPolicy.Tier.LAYERED_CANVAS_FALLBACK) {
-        StarXFallbackGlassSurface(modifier, variant, shape, borderWidth, lightAngle, content)
+        StarXFallbackGlassSurface(modifier, variant, shape, borderWidth.coerceAtMost(0.5.dp), lightAngle, content)
         return
     }
 
@@ -127,23 +128,28 @@ actual fun StarXGlassSurface(
     val originInRootRef = remember { arrayOf(Offset.Zero) }
 
     val scrimFill = when (variant) {
-        StarXLiquidVariant.CLEAR -> colors.glassFillClear.copy(alpha = if (colors.isDark) 0.16f else 0.14f)
-        StarXLiquidVariant.TINTED -> colors.accent.copy(alpha = if (colors.isDark) 0.22f else 0.14f)
-        StarXLiquidVariant.SPATIAL -> colors.glassFillRegular.copy(alpha = if (colors.isDark) 0.42f else 0.48f)
-        else -> colors.glassFillRegular.copy(alpha = if (colors.isDark) 0.36f else 0.44f)
+        StarXLiquidVariant.CLEAR -> colors.glassFillClear.copy(alpha = if (colors.isDark) 0.20f else 0.24f)
+        StarXLiquidVariant.TINTED -> colors.accent.copy(alpha = if (colors.isDark) 0.20f else 0.14f)
+        StarXLiquidVariant.SPATIAL -> colors.glassFillRegular.copy(alpha = if (colors.isDark) 0.56f else 0.64f)
+        else -> colors.glassFillRegular.copy(alpha = if (colors.isDark) 0.48f else 0.56f)
     }
 
     val rim = remember(colors.glassRimHighlight, colors.hairline, colors.glassRimShadow, colors.isDark) {
         Brush.verticalGradient(
             colors = listOf(
-                colors.glassRimHighlight,
-                colors.hairline.copy(alpha = if (colors.isDark) 0.34f else 0.45f),
-                colors.glassRimShadow.copy(alpha = if (colors.isDark) 0.28f else 0.12f)
+                Color.White.copy(alpha = if (colors.isDark) 0.14f else 0.60f),
+                colors.hairline.copy(alpha = if (colors.isDark) 0.20f else 0.28f),
+                Color.Black.copy(alpha = if (colors.isDark) 0.14f else 0.06f)
             )
         )
     }
 
     val effRefraction = (refractionStrength * env.opticalParams.refraction).coerceIn(0f, 1.8f)
+    val blurRadiusPx = when (variant) {
+        StarXLiquidVariant.CLEAR -> 10f
+        StarXLiquidVariant.SPATIAL -> 38f
+        else -> 22f
+    }
 
     val opticalBgModifier = when (tier) {
         AndroidOpticalTierPolicy.Tier.AGSL_LIVE_REFRACTION -> {
@@ -159,13 +165,14 @@ actual fun StarXGlassSurface(
                     shader.setFloatUniform("transparency", (env.opticalParams.transmission * env.opticalParams.intensity).coerceIn(0f, 1f))
                     shader.setFloatUniform("cornerRadius", (radiusPx + morphProgress * 5f).coerceAtLeast(2f))
                     shader.setFloatUniform("isDark", if (colors.isDark) 1f else 0f)
-                    renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
+                    val agsl = RenderEffect.createRuntimeShaderEffect(shader, "content")
+                    val blur = RenderEffect.createBlurEffect(blurRadiusPx, blurRadiusPx, Shader.TileMode.CLAMP)
+                    renderEffect = RenderEffect.createChainEffect(agsl, blur).asComposeRenderEffect()
                 }
             }
         }
         AndroidOpticalTierPolicy.Tier.RENDER_EFFECT_BLUR -> Modifier.graphicsLayer {
-            val r = if (variant == StarXLiquidVariant.CLEAR) 10f else 18f
-            renderEffect = RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP).asComposeRenderEffect()
+            renderEffect = RenderEffect.createBlurEffect(blurRadiusPx, blurRadiusPx, Shader.TileMode.CLAMP).asComposeRenderEffect()
         }
         else -> Modifier
     }
@@ -183,8 +190,14 @@ actual fun StarXGlassSurface(
                 .clipToBounds()
                 .then(opticalBgModifier)
                 .drawBehind {
+                    val live = liveContentState
                     val state = backdropState
-                    if (state != null) {
+                    if (live != null) {
+                        val rel = originInRootRef[0] - live.originInRoot
+                        translate(left = -rel.x, top = -rel.y) {
+                            drawLayer(live.layer)
+                        }
+                    } else if (state != null) {
                         val rel = originInRootRef[0] - state.originInRoot()
                         translate(left = -rel.x, top = -rel.y) {
                             drawLayer(state.layer)
@@ -292,7 +305,7 @@ actual fun StarXOpticalLabPanel(
                 }
             }
             Column(Modifier.align(Alignment.Center).padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("STARX V3", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = fonts.display)
+                Text("STARX V3.1", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = fonts.display)
                 Text("€48,920", color = colors.accentOnSurface, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = fonts.mono)
             }
         }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -329,18 +330,32 @@ fun StarXSectionHeader(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalStarXLiquidColors.current
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, color = colors.textPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            if (!subtitle.isNullOrBlank()) {
-                Text(subtitle, color = colors.textSecondary, fontSize = 12.sp)
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        if (maxWidth < 680.dp && trailing != null) {
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, color = colors.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(subtitle, color = colors.textSecondary, fontSize = 12.sp, lineHeight = 16.sp)
+                    }
+                }
+                trailing()
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, color = colors.textPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(subtitle, color = colors.textSecondary, fontSize = 12.sp)
+                    }
+                }
+                trailing?.invoke()
             }
         }
-        trailing?.invoke()
     }
 }
 

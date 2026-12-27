@@ -63,16 +63,15 @@ class StarXLiquidTokensTest {
         assertEquals(Color(0xFF04110B), StarXDarkColors.onAccent)
         assertEquals(Color(0xFF067659), StarXLightColors.accent)
         assertEquals(Color(0xFFFFFFFF), StarXLightColors.onAccent)
-        // D-L07: Violet remains available for opt-in personalization accents
-        val violetDark = StarXDarkColors.withAccent(StarXAccentPreset.VIOLET)
-        val violetLight = StarXLightColors.withAccent(StarXAccentPreset.VIOLET)
-        assertTrue(contrast(violetDark.onAccent, violetDark.accent) >= 4.5)
-        assertTrue(contrast(violetLight.onAccent, violetLight.accent) >= 4.5)
-        val amberDark = StarXDarkColors.withAccent(StarXAccentPreset.AMBER)
-        val amberLight = StarXLightColors.withAccent(StarXAccentPreset.AMBER)
-        assertTrue(contrast(amberDark.onAccent, amberDark.accent) >= 4.5)
-        assertTrue(contrast(amberLight.onAccent, amberLight.accent) >= 4.5)
+        // D-L07: Verify ALL 6 personal accent presets meet AA contrast in both Obsidian Dark & Porcelain Light
+        StarXAccentPreset.entries.forEach { preset ->
+            val d = StarXDarkColors.withAccent(preset)
+            val l = StarXLightColors.withAccent(preset)
+            assertTrue(contrast(d.onAccent, d.accent) >= 4.5, "${preset.label} Dark onAccent/accent")
+            assertTrue(contrast(l.onAccent, l.accent) >= 4.5, "${preset.label} Light onAccent/accent")
+        }
         assertEquals(com.starxflow.designsystem.tokens.StarXOrbIdentity.PRISM, com.starxflow.designsystem.tokens.StarXOrbIdentity.entries.first())
+        assertEquals(11, com.starxflow.designsystem.tokens.StarXIntelligenceState.coreV31States.size)
     }
 
     @Test

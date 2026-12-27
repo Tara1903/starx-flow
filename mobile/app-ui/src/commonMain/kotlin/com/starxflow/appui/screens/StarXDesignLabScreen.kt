@@ -83,6 +83,7 @@ fun StarXDesignLabScreen(
     externalLightOverride: Offset? = null,
     initialTimeSec: Float = 0.4f,
     initialMergeProgress: Float = 0.24f,
+    initialAnimateMerge: Boolean = false,
     onChangeTheme: (StarXLiquidThemeMode) -> Unit,
     onToggleReducedTransparency: (Boolean) -> Unit,
     onToggleReducedMotion: (Boolean) -> Unit,
@@ -102,7 +103,7 @@ fun StarXDesignLabScreen(
     var reflection by remember { mutableFloatStateOf(0.35f) }
     var mergeProgress by remember { mutableFloatStateOf(initialMergeProgress) }
     var deformStrength by remember { mutableFloatStateOf(0.75f) }
-    var animateMerge by remember { mutableStateOf(false) }
+    var animateMerge by remember { mutableStateOf(initialAnimateMerge) }
     var timeSec by remember { mutableFloatStateOf(initialTimeSec) }
     var pointer by remember { mutableStateOf(externalLightOverride ?: Offset(0.42f, 0.36f)) }
 
@@ -111,6 +112,7 @@ fun StarXDesignLabScreen(
     }
     LaunchedEffect(initialTimeSec) { timeSec = initialTimeSec }
     LaunchedEffect(initialMergeProgress) { mergeProgress = initialMergeProgress }
+    LaunchedEffect(initialAnimateMerge) { animateMerge = initialAnimateMerge }
 
     // Idle-safe frame loop: runs ONLY when Animate Merge is toggled on and Reduced Motion is off!
     LaunchedEffect(animateMerge, env.reducedMotion) {
@@ -127,7 +129,7 @@ fun StarXDesignLabScreen(
 
     val isLiveRefracting = backend.supportsLiveRefraction && env.qualityTier.supportsRefraction && !env.reducedTransparency && !env.highContrast
     val opticalModeLabel = when {
-        isLiveRefracting -> "V3 Live Shader"
+        isLiveRefracting -> "V3.1 Live Shader"
         backend.supportsBackdropBlur && env.qualityTier.supportsBlur && !env.reducedTransparency && !env.highContrast -> "Blur-Only Control"
         else -> "Solid Fallback"
     }
@@ -141,8 +143,8 @@ fun StarXDesignLabScreen(
         Triple(0, "1 · SOLID", "Matte opaque ref"),
         Triple(1, "2 · BLUR-ONLY", "Gaussian, no bend"),
         Triple(2, "3 · V2 APPROX", "Blur + rim, no Snell"),
-        Triple(3, "4 · V3 CRYSTAL", "IOR 1.50 + RGB disp"),
-        Triple(4, "5 · V3 FROST ★", "Owner default")
+        Triple(3, "4 · V3.1 CRYSTAL", "IOR 1.50 + RGB disp"),
+        Triple(4, "5 · V3.1 FROST ★", "Owner default")
     )
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -228,8 +230,8 @@ fun StarXDesignLabScreen(
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        if (isNarrow) "Drag to deform · stylized caustics"
-                        else "Drag pointer to deform meniscus  ·  Bounded stylized caustic bounce (not photon tracing)",
+                        if (isNarrow) "Drag to deform · specimen shader"
+                        else "Specimen shader test  ·  Live Dock/Palette/Sheets run real-content V3.1 Snell refraction above",
                         color = colors.textMuted,
                         fontSize = 10.5.sp,
                         fontFamily = fonts.mono,
@@ -248,22 +250,27 @@ fun StarXDesignLabScreen(
                 }
 
                 if (isNarrow) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        panels.forEach { (mode, lbl, sub) ->
-                            StarXOpticalLabPanel(
-                                mode = mode,
-                                label = lbl,
-                                subtitle = sub,
-                                timeSec = timeSec,
-                                pointer = pointer,
-                                thickness = thickness,
-                                refraction = refraction,
-                                reflection = reflection,
-                                transparency = transparency,
-                                mergeProgress = mergeProgress,
-                                deformStrength = deformStrength,
-                                modifier = Modifier.fillMaxWidth().height(152.dp)
-                            )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        panels.chunked(2).forEach { pair ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                pair.forEach { (mode, lbl, sub) ->
+                                    StarXOpticalLabPanel(
+                                        mode = mode,
+                                        label = lbl,
+                                        subtitle = sub,
+                                        timeSec = timeSec,
+                                        pointer = pointer,
+                                        thickness = thickness,
+                                        refraction = refraction,
+                                        reflection = reflection,
+                                        transparency = transparency,
+                                        mergeProgress = mergeProgress,
+                                        deformStrength = deformStrength,
+                                        modifier = Modifier.weight(1f).height(148.dp)
+                                    )
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
                         }
                     }
                 } else {
@@ -281,7 +288,7 @@ fun StarXDesignLabScreen(
                                 transparency = transparency,
                                 mergeProgress = mergeProgress,
                                 deformStrength = deformStrength,
-                                modifier = Modifier.weight(1f).height(248.dp)
+                                modifier = Modifier.weight(1f).height(196.dp)
                             )
                         }
                     }
