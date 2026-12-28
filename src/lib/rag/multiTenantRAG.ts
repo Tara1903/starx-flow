@@ -641,14 +641,24 @@ export class MultiTenantRAG {
   }
 
   /**
-   * Deletes a document and all related chunks for a tenant.
+   * Deletes a document and all related chunks strictly scoped to the authorized tenant.
    */
-  static async deleteDocument(userId: string, documentId: string): Promise<boolean> {
+  static async deleteDocument(
+    userId: string,
+    documentId: string,
+    organizationId?: string | null
+  ): Promise<boolean> {
+    const validOrg = isValidUuid(organizationId);
     const doc = this.inMemoryDocs.get(documentId);
-    const sxieOrgId = doc?.organizationId || userId;
-    if (doc && doc.userId === userId) {
+    if (doc) {
+      const allowedInMemory = validOrg
+        ? doc.organizationId === organizationId
+        : doc.userId === userId && (!organizationId || doc.organizationId === organizationId);
+      if (!allowedInMemory) return false;
       this.inMemoryDocs.delete(documentId);
     }
+
+    const sxieOrgId = validOrg ? organizationId : doc?.organizationId || userId;
     if (sxieOrgId) {
       KnowledgeConflictDetector.removeDocumentFacts(sxieOrgId, documentId);
       KnowledgeGraphService.invalidateOrRemoveDocumentGraph(sxieOrgId, documentId, 'delete');
@@ -656,7 +666,14 @@ export class MultiTenantRAG {
 
     try {
       const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
-      await client.from('knowledge_documents').delete().eq('id', documentId).eq('user_id', userId);
+      const baseDelete = client.from('knowledge_documents').delete().eq('id', documentId);
+      if (validOrg) {
+        await baseDelete.eq('organization_id', organizationId);
+      } else if (organizationId === null) {
+        await baseDelete.eq('user_id', userId).is('organization_id', null);
+      } else {
+        await baseDelete.eq('user_id', userId);
+      }
     } catch {
       // Ignored in offline mode
     }

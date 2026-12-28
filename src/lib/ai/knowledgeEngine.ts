@@ -72,8 +72,8 @@ export class KnowledgeEngine {
     }
   }
 
-  static async deleteDocument(userId: string, documentId: string): Promise<boolean> {
-    return MultiTenantRAG.deleteDocument(userId, documentId);
+  static async deleteDocument(userId: string, documentId: string, organizationId?: string | null): Promise<boolean> {
+    return MultiTenantRAG.deleteDocument(userId, documentId, organizationId);
   }
 
   /**

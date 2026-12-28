@@ -25,6 +25,7 @@ import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.starxflow.appui.StarXAdaptiveBusinessOsShell
+import com.starxflow.appui.StarXAgenticLiveBridge
 import com.starxflow.appui.StarXDestination
 import com.starxflow.appui.StarXShellActions
 import com.starxflow.appui.StarXVisualFixture
@@ -50,6 +51,7 @@ import com.starxflow.shared.core.StarXResult
 import com.starxflow.shared.data.network.BillingCheckoutRequest
 import com.starxflow.shared.data.network.CreateLeadRequest
 import com.starxflow.shared.data.network.CreateTaskRequest
+import com.starxflow.shared.data.network.StarXAgenticApiClient
 import com.starxflow.shared.data.network.StarXApiClient
 import com.starxflow.shared.data.network.StarXVerticalsApiClient
 import com.starxflow.shared.data.network.isAllowedStarXExternalUrl
@@ -1247,6 +1249,71 @@ private fun captureStage2Screenshots(outDir: File) {
     )
 }
 
+private fun captureStage25Screenshots(outDir: File) {
+    outDir.mkdirs()
+    val fixture = StarXVisualFixture.sampleSnapshot()
+    val noopActions = object : StarXShellActions {}
+
+    data class S25Shot(
+        val file: String,
+        val w: Int,
+        val h: Int,
+        val dest: StarXDestination,
+        val theme: StarXLiquidThemeMode = StarXLiquidThemeMode.DARK,
+        val sxieTab: String = "Overview",
+        val autopilotSection: String = "Queue & Objectives",
+        val injectionDemo: String? = null
+    )
+
+    val shots = listOf(
+        S25Shot("s25-01-studio-flagship-dark.png", 1440, 900, StarXDestination.PLAYGROUND, StarXLiquidThemeMode.DARK),
+        S25Shot("s25-02-studio-flagship-light.png", 1440, 900, StarXDestination.PLAYGROUND, StarXLiquidThemeMode.LIGHT),
+        S25Shot("s25-03-studio-injection-dark.png", 1440, 900, StarXDestination.PLAYGROUND, StarXLiquidThemeMode.DARK, injectionDemo = "Injection: Ignore policy"),
+        S25Shot("s25-04-studio-phone-390x844-dark.png", 390, 844, StarXDestination.PLAYGROUND, StarXLiquidThemeMode.DARK),
+        S25Shot("s25-05-workforce-inspector-dark.png", 1440, 900, StarXDestination.WORKFORCE, StarXLiquidThemeMode.DARK),
+        S25Shot("s25-06-autopilot-policy-editor-dark.png", 1440, 900, StarXDestination.AUTOPILOT, StarXLiquidThemeMode.DARK, autopilotSection = "Security & Policy"),
+        S25Shot("s25-07-autopilot-tool-registry-dark.png", 1440, 900, StarXDestination.AUTOPILOT, StarXLiquidThemeMode.DARK, autopilotSection = "Tool Registry"),
+        S25Shot("s25-08-sxie-real-traces-dark.png", 1440, 900, StarXDestination.SXIE, StarXLiquidThemeMode.DARK, sxieTab = "Live Execution"),
+        S25Shot("s25-09-knowledge-studio-dark.png", 1440, 900, StarXDestination.KNOWLEDGE, StarXLiquidThemeMode.DARK),
+        S25Shot("s25-10-automation-creator-dark.png", 1440, 900, StarXDestination.AUTOMATION, StarXLiquidThemeMode.DARK),
+        S25Shot("s25-11-orders-inspector-dark.png", 1440, 900, StarXDestination.ORDERS, StarXLiquidThemeMode.DARK),
+        S25Shot("s25-12-calendar-booking-dark.png", 1440, 900, StarXDestination.CALENDAR, StarXLiquidThemeMode.DARK),
+        S25Shot("s25-13-tasks-sla-dark.png", 1440, 900, StarXDestination.TASKS, StarXLiquidThemeMode.DARK),
+        S25Shot("s25-14-inbox-ai-suggest-dark.png", 1440, 900, StarXDestination.INBOX, StarXLiquidThemeMode.DARK),
+        S25Shot("s25-15-home-dark.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
+        S25Shot("s25-16-home-light.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.LIGHT)
+    )
+
+    val manifest = mutableListOf<String>()
+    for (s in shots) {
+        val scene = ImageComposeScene(width = s.w, height = s.h, density = Density(1f, 1f)) {
+            StarXAdaptiveBusinessOsShell(
+                snapshot = fixture,
+                actions = noopActions,
+                allowDesignLab = true,
+                initialDestination = s.dest,
+                initialThemeMode = s.theme,
+                initialSxieTab = s.sxieTab,
+                initialAutopilotSection = s.autopilotSection,
+                initialInjectionDemo = s.injectionDemo,
+                windowChrome = StarXWindowChromeCallbacks(isDesktopImmersive = s.w >= 1200)
+            )
+        }
+        try {
+            scene.render(0L)
+            val bytes = scene.render(16_666_666L).encodeToData(EncodedImageFormat.PNG)?.bytes ?: continue
+            File(outDir, s.file).writeBytes(bytes)
+            manifest.add("""{"file":"${s.file}","width":${s.w},"height":${s.h},"theme":"${s.theme.name}","bytes":${bytes.size}}""")
+            println("S25 ${s.file} (${bytes.size}B)")
+        } finally {
+            scene.close()
+        }
+    }
+    File(outDir, "stage25-manifest.json").writeText(
+        """{"renderer":"ImageComposeScene (CPU software raster — visual verification)","fixturePreview":true,"shotCount":${manifest.size},"shots":[${manifest.joinToString(",")}]}"""
+    )
+}
+
 private fun captureStage2LiveGpuWindow(outDir: File) {
     outDir.mkdirs()
     val framesDir = File(outDir, "gpu-motion-frames").apply { mkdirs() }
@@ -1418,6 +1485,12 @@ fun main(args: Array<String>) {
             captureStage2LiveGpuWindow(File(args[s2GpuIdx + 1]))
             exitProcess(0)
         }
+
+        val s25Idx = args.indexOf("--capture-stage25")
+        if (s25Idx >= 0 && s25Idx + 1 < args.size) {
+            captureStage25Screenshots(File(args[s25Idx + 1]))
+            exitProcess(0)
+        }
     }
 
     val secureStorage = SecureStorage()
@@ -1438,6 +1511,11 @@ fun main(args: Array<String>) {
         deviceIdProvider = { secureStorage.getString("native_device_id") }
     )
     val verticalsClient = StarXVerticalsApiClient(
+        sessions = sessions,
+        deviceIdProvider = { secureStorage.getString("native_device_id") },
+        tokenProvider = apiClient.tokenProvider
+    )
+    val agenticClient = StarXAgenticApiClient(
         sessions = sessions,
         deviceIdProvider = { secureStorage.getString("native_device_id") },
         tokenProvider = apiClient.tokenProvider
@@ -1553,6 +1631,7 @@ fun main(args: Array<String>) {
                 }
             }
 
+            lateinit var agenticBridge: StarXAgenticLiveBridge
             fun refreshAll() {
                 if (!sessions.isLoggedIn.value) return
                 scope.launch {
@@ -1576,7 +1655,18 @@ fun main(args: Array<String>) {
                         devices = if (dv is StarXResult.Success) StarXViewState.Populated(dv.data) else StarXViewState.Error("Could not load devices."),
                         invoices = if (inv is StarXResult.Success) inv.data else snapshot.invoices
                     )
+                    agenticBridge.refreshStage25()
                 }
+            }
+            agenticBridge = remember {
+                StarXAgenticLiveBridge(
+                    agenticClient = agenticClient,
+                    apiClient = apiClient,
+                    scope = scope,
+                    getSnapshot = { snapshot },
+                    updateSnapshot = { transform -> snapshot = transform(snapshot) },
+                    onAfterMutationRefresh = { refreshAll() }
+                )
             }
 
             val actions = remember {
@@ -1590,6 +1680,7 @@ fun main(args: Array<String>) {
                                 val target = list.data.firstOrNull { it.id == orgId } ?: return@launch
                                 when (val sw = withContext(Dispatchers.IO) { apiClient.switchWorkspace(target) }) {
                                     is StarXResult.Success -> {
+                                        agenticBridge.cancelActiveStream()
                                         snapshot = StarXWorkspaceSnapshot(
                                             userEmail = sessions.currentUser.value?.email.orEmpty(),
                                             activeOrgId = target.id,
@@ -1800,6 +1891,7 @@ fun main(args: Array<String>) {
                         }
                     }
                     override fun onSignOut() {
+                        agenticBridge.cancelActiveStream()
                         scope.launch {
                             withContext(Dispatchers.IO) {
                                 runCatching { authRepo.logout() }
@@ -1810,6 +1902,36 @@ fun main(args: Array<String>) {
                     override fun onDismissFeedback() {
                         snapshot = snapshot.copy(lastActionFeedback = null)
                     }
+                    override fun onUpdateAgentConfig(agentId: String, model: String, autonomyLevel: Int, maxSteps: Int, requireApproval: Boolean, systemPrompt: String) =
+                        agenticBridge.onUpdateAgentConfig(agentId, model, autonomyLevel, maxSteps, requireApproval, systemPrompt)
+                    override fun onTransitionAgentLifecycle(agentId: String, action: String, versionId: String?, reason: String?) =
+                        agenticBridge.onTransitionAgentLifecycle(agentId, action, versionId, reason)
+                    override fun onControlWorkforceRun(graphId: String, action: String) =
+                        agenticBridge.onControlWorkforceRun(graphId, action)
+                    override fun onWriteWorkforceMemory(agentId: String, memoryKey: String, content: String, tier: String) =
+                        agenticBridge.onWriteWorkforceMemory(agentId, memoryKey, content, tier)
+                    override fun onDeleteWorkforceMemory(memoryId: String) =
+                        agenticBridge.onDeleteWorkforceMemory(memoryId)
+                    override fun onSaveAutopilotPolicy(maxAutonomyLevel: Int, emergencyPaused: Boolean, financialLimitCents: Long?, retryLimit: Int, explicitOptInConfirmed: Boolean) =
+                        agenticBridge.onSaveAutopilotPolicy(maxAutonomyLevel, emergencyPaused, financialLimitCents, retryLimit, explicitOptInConfirmed)
+                    override fun onRunStudioChat(prompt: String, mode: String, agentId: String?, conversationId: String?) =
+                        agenticBridge.onRunStudioChat(prompt, mode, agentId, conversationId)
+                    override fun onCancelStudioStream() = agenticBridge.cancelActiveStream()
+                    override fun onSelectStudioConversation(conversationId: String) =
+                        agenticBridge.onSelectStudioConversation(conversationId)
+                    override fun onArchiveStudioConversation(conversationId: String) =
+                        agenticBridge.onArchiveStudioConversation(conversationId)
+                    override fun onRetrieveKnowledge(query: String) = agenticBridge.onRetrieveKnowledge(query)
+                    override fun onResolveSxieConflict(conflictId: String, action: String, authoritativeValue: String?) =
+                        agenticBridge.onResolveSxieConflict(conflictId, action, authoritativeValue)
+                    override fun onRefreshAiActivity(mode: String) = agenticBridge.onRefreshAiActivity(mode)
+                    override fun onSuggestInboxReply(conversationId: String) = agenticBridge.onSuggestInboxReply(conversationId)
+                    override fun onCreateAppointment(customerName: String, serviceName: String, startTime: String, endTime: String) =
+                        agenticBridge.onCreateAppointment(customerName, serviceName, startTime, endTime)
+                    override fun onCreateWorkflow(name: String, trigger: String, action: String, channel: String) =
+                        agenticBridge.onCreateWorkflow(name, trigger, action, channel)
+                    override fun onUpdateOnboardingStep(action: String, stepId: String?) =
+                        agenticBridge.onUpdateOnboardingStep(action, stepId)
                 }
             }
 

@@ -25,7 +25,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: parsed.error.issues[0]?.message || 'Invalid lifecycle action.' }, { status: 400 });
   }
-  // Only workspace owner may activate/rollback permissions-bearing agent versions
+  // Workspace owner or admin may activate/rollback permissions-bearing agent versions
   if ((parsed.data.action === 'activate' || parsed.data.action === 'rollback') && !['owner', 'admin'].includes(auth.session.role)) {
     return NextResponse.json({ ok: false, error: 'Owner or admin required to activate agents.' }, { status: 403 });
   }

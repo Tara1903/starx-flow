@@ -59,6 +59,12 @@ export async function POST(req: Request) {
   if (row.status === 'consumed') {
     return NextResponse.json({ ok: false, error: 'Approval has already been consumed.' }, { status: 409, headers: { 'Cache-Control': 'no-store' } });
   }
+  if (row.status === 'rejected' || row.status === 'revoked' || row.status === 'expired') {
+    return NextResponse.json({ ok: false, error: `Approval is already ${row.status}.` }, { status: 409, headers: { 'Cache-Control': 'no-store' } });
+  }
+  if (row.expires_at && Number.isFinite(Date.parse(String(row.expires_at))) && Date.parse(String(row.expires_at)) <= Date.now()) {
+    return NextResponse.json({ ok: false, error: 'Approval request has expired.' }, { status: 409, headers: { 'Cache-Control': 'no-store' } });
+  }
   if (
     parsed.data.decision === 'approve' &&
     row.requires_independent_approver &&

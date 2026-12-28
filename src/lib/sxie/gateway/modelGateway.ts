@@ -304,6 +304,12 @@ export class ModelGateway {
     let lastError = 'No streaming provider available';
 
     for (const provider of providers) {
+      const health = this.getProviderHealth(provider);
+      if (!health.healthy) {
+        lastError = `Provider ${provider} circuit open (${health.retryAfterMs}ms remaining).`;
+        continue;
+      }
+
       const model = CONFIGURED_PROVIDER_MODELS[provider];
       const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
       const signal = req.signal ? AbortSignal.any([req.signal, timeoutSignal]) : timeoutSignal;
@@ -313,10 +319,10 @@ export class ModelGateway {
         if (provider === 'nvidia') {
           const apiKey = process.env.NVIDIA_API_KEY?.trim();
           if (!apiKey || apiKey.includes('your-')) {
-            lastError = 'NVIDIA provider not configured';
+            if (lastError === 'No streaming provider available') lastError = 'NVIDIA provider not configured';
             continue;
           }
-          res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
+          res = await recordedAiRequest('nvidia', model, () => fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -335,14 +341,14 @@ export class ModelGateway {
               stream_options: { include_usage: true },
               temperature: req.temperature ?? 0.2,
             }),
-          });
+          }));
         } else {
           const apiKey = process.env.GEMINI_API_KEY?.trim();
           if (!apiKey || apiKey.includes('your-')) {
-            lastError = 'Gemini provider not configured';
+            if (lastError === 'No streaming provider available') lastError = 'Gemini provider not configured';
             continue;
           }
-          res = await fetch(
+          res = await recordedAiRequest('gemini', model, () => fetch(
             `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`,
             {
               method: 'POST',
@@ -357,7 +363,7 @@ export class ModelGateway {
                 },
               }),
             }
-          );
+          ));
         }
 
         if (!res.ok || !res.body) {

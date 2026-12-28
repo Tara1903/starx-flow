@@ -1645,6 +1645,18 @@ fun UnifiedInboxScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActi
                             }
                             // Quick AI Draft chips
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    "AI Suggest",
+                                    color = colors.statusInfo,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(StarXRadii.capsule))
+                                        .background(colors.statusInfo.copy(alpha = if (colors.isDark) 0.14f else 0.10f))
+                                        .border(0.5.dp, colors.statusInfo.copy(alpha = 0.36f), RoundedCornerShape(StarXRadii.capsule))
+                                        .clickable { actions.onSuggestInboxReply(active.id) }
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
                                 listOf(
                                     "Confirm 4 PM slot" to "Confirmed — Thursday at 4:00 PM CET works well with Dr. Alvarez.",
                                     "Share installment terms" to "Yes, 0% installment plans over 6 or 12 months are available."
@@ -2006,6 +2018,7 @@ fun CalendarScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions)
                 Column(Modifier.weight(1.25f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Upcoming agenda", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     AppointmentAgendaList(snapshot, actions)
+                    Stage25CalendarBookingPanel(snapshot, actions)
                 }
             }
         } else {
@@ -2110,26 +2123,61 @@ fun OrdersAndBillingScreen(
                             Text("Full 30d settled revenue: €184,600  ·  7d rolling: €48,920", color = colors.textMuted, fontSize = 10.sp, fontFamily = fonts.mono)
                         }
                     }
-                    filtered.forEach { order ->
-                        Column(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.lg)).background(colors.elevatedSurface)
-                                .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg)).padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text("${order.orderNumber} • ${order.customerName}", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                                    Text("€${formatDecimal(order.totalAmount, 0)} • ${order.createdAt ?: "—"}", color = colors.textSecondary, fontSize = 12.sp, style = TextStyle(fontFeatureSettings = "tnum"))
+                    var selectedOrderId by remember { mutableStateOf(filtered.firstOrNull()?.id) }
+                    val selectedOrder = filtered.firstOrNull { it.id == selectedOrderId } ?: filtered.firstOrNull()
+                    if (isDualPane) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
+                            Column(Modifier.weight(1.35f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                filtered.forEach { order ->
+                                    Column(
+                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.lg)).background(colors.elevatedSurface)
+                                            .border(if (selectedOrder?.id == order.id) 1.dp else 0.5.dp, if (selectedOrder?.id == order.id) colors.accent else colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg))
+                                            .clickable { selectedOrderId = order.id }.padding(14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text("${order.orderNumber} • ${order.customerName}", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                                Text("€${formatDecimal(order.totalAmount, 0)} • ${order.createdAt ?: "—"}", color = colors.textSecondary, fontSize = 12.sp, style = TextStyle(fontFeatureSettings = "tnum"))
+                                            }
+                                            StarXStatusBadge(formatEnumLabel(order.paymentStatus), if (order.paymentStatus == "paid") StarXStatusTone.SUCCESS else StarXStatusTone.WARNING)
+                                        }
+                                        val stepIdx = when (order.status.lowercase()) { "completed" -> 3; "shipped" -> 2; "processing" -> 1; else -> 0 }
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            listOf("Placed", "Processing", "Shipped", "Completed").forEachIndexed { idx, lbl ->
+                                                val active = idx <= stepIdx
+                                                Box(Modifier.size(6.dp).clip(CircleShape).background(if (active) colors.accent else colors.hairline))
+                                                Text(lbl, color = if (active) colors.textPrimary else colors.textMuted, fontSize = 10.5.sp, fontWeight = if (idx == stepIdx) FontWeight.SemiBold else FontWeight.Normal)
+                                                if (idx < 3) Box(Modifier.weight(1f).height(1.dp).background(if (idx < stepIdx) colors.accent.copy(alpha = 0.6f) else colors.hairline.copy(alpha = 0.5f)))
+                                            }
+                                        }
+                                    }
                                 }
-                                StarXStatusBadge(formatEnumLabel(order.paymentStatus), if (order.paymentStatus == "paid") StarXStatusTone.SUCCESS else StarXStatusTone.WARNING)
                             }
-                            val stepIdx = when (order.status.lowercase()) { "completed" -> 3; "shipped" -> 2; "processing" -> 1; else -> 0 }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                listOf("Placed", "Processing", "Shipped", "Completed").forEachIndexed { idx, lbl ->
-                                    val active = idx <= stepIdx
-                                    Box(Modifier.size(6.dp).clip(CircleShape).background(if (active) colors.accent else colors.hairline))
-                                    Text(lbl, color = if (active) colors.textPrimary else colors.textMuted, fontSize = 10.5.sp, fontWeight = if (idx == stepIdx) FontWeight.SemiBold else FontWeight.Normal)
-                                    if (idx < 3) Box(Modifier.weight(1f).height(1.dp).background(if (idx < stepIdx) colors.accent.copy(alpha = 0.6f) else colors.hairline.copy(alpha = 0.5f)))
+                            Box(Modifier.weight(0.85f)) { Stage25OrderInspectorCard(selectedOrder) }
+                        }
+                    } else {
+                        filtered.forEach { order ->
+                            Column(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.lg)).background(colors.elevatedSurface)
+                                    .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg)).padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("${order.orderNumber} • ${order.customerName}", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                        Text("€${formatDecimal(order.totalAmount, 0)} • ${order.createdAt ?: "—"}", color = colors.textSecondary, fontSize = 12.sp, style = TextStyle(fontFeatureSettings = "tnum"))
+                                    }
+                                    StarXStatusBadge(formatEnumLabel(order.paymentStatus), if (order.paymentStatus == "paid") StarXStatusTone.SUCCESS else StarXStatusTone.WARNING)
+                                }
+                                val stepIdx = when (order.status.lowercase()) { "completed" -> 3; "shipped" -> 2; "processing" -> 1; else -> 0 }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    listOf("Placed", "Processing", "Shipped", "Completed").forEachIndexed { idx, lbl ->
+                                        val active = idx <= stepIdx
+                                        Box(Modifier.size(6.dp).clip(CircleShape).background(if (active) colors.accent else colors.hairline))
+                                        Text(lbl, color = if (active) colors.textPrimary else colors.textMuted, fontSize = 10.5.sp, fontWeight = if (idx == stepIdx) FontWeight.SemiBold else FontWeight.Normal)
+                                        if (idx < 3) Box(Modifier.weight(1f).height(1.dp).background(if (idx < stepIdx) colors.accent.copy(alpha = 0.6f) else colors.hairline.copy(alpha = 0.5f)))
+                                    }
                                 }
                             }
                         }
@@ -2250,25 +2298,28 @@ fun TasksScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions) {
             is StarXViewState.Error -> StarXErrorBanner(st.message, { actions.onRefresh(StarXDestination.TASKS) })
             is StarXViewState.Gated -> StarXGatedBanner(st.title, st.reason, st.ctaLabel) { actions.onOpenBillingPortal() }
             is StarXViewState.Empty -> StarXEmptyBanner(st.title, st.message)
-            is StarXViewState.Populated -> st.data.filter {
-                (priorityFilter == "All" || it.priority.equals(priorityFilter, true)) &&
-                    (statusFilter == "All" || (statusFilter == "Done" && it.status == "completed") || (statusFilter == "Open" && it.status != "completed")) &&
-                    (searchQuery.isBlank() || it.title.contains(searchQuery, true))
-            }.forEach { task ->
-                val done = task.status == "completed"
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.elevatedSurface)
-                        .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.md))
-                        .clickable { actions.onToggleTaskStatus(task) }.padding(14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(if (done) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked, contentDescription = null, tint = if (done) colors.statusSuccess else colors.textMuted)
-                    Column(Modifier.weight(1f)) {
-                        Text(task.title, color = if (done) colors.textMuted else colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium, textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None)
-                        Text("SLA / Due: ${task.dueDate ?: "No deadline"}", color = colors.textMuted, fontSize = 11.sp)
+            is StarXViewState.Populated -> {
+                Stage25TaskSlaRail(st.data)
+                st.data.filter {
+                    (priorityFilter == "All" || it.priority.equals(priorityFilter, true)) &&
+                        (statusFilter == "All" || (statusFilter == "Done" && it.status == "completed") || (statusFilter == "Open" && it.status != "completed")) &&
+                        (searchQuery.isBlank() || it.title.contains(searchQuery, true))
+                }.forEach { task ->
+                    val done = task.status == "completed"
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.elevatedSurface)
+                            .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.md))
+                            .clickable { actions.onToggleTaskStatus(task) }.padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(if (done) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked, contentDescription = null, tint = if (done) colors.statusSuccess else colors.textMuted)
+                        Column(Modifier.weight(1f)) {
+                            Text(task.title, color = if (done) colors.textMuted else colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium, textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None)
+                            Text("SLA / Due: ${task.dueDate ?: "No deadline"}", color = colors.textMuted, fontSize = 11.sp)
+                        }
+                        StarXStatusBadge(task.priority.replaceFirstChar { it.uppercase() }, when (task.priority.lowercase()) { "high", "urgent" -> StarXStatusTone.ERROR; "medium" -> StarXStatusTone.WARNING; else -> StarXStatusTone.NEUTRAL })
                     }
-                    StarXStatusBadge(task.priority.replaceFirstChar { it.uppercase() }, when (task.priority.lowercase()) { "high", "urgent" -> StarXStatusTone.ERROR; "medium" -> StarXStatusTone.WARNING; else -> StarXStatusTone.NEUTRAL })
                 }
             }
         }

@@ -388,9 +388,9 @@ async function run() {
       requestedChannels: ['web_chat', 'whatsapp'],
     });
     assert.equal(prev.valid, true);
-    assert.deepEqual(prev.availableChannels, ['web_chat']);
-    assert.deepEqual(prev.blockedChannels, ['whatsapp']);
-    assert.ok(prev.unresolvedItems.some((u) => u.includes('Meta App Review')));
+    assert.deepEqual(prev.availableChannels, ['web_chat', 'whatsapp']);
+    assert.deepEqual(prev.blockedChannels, []);
+    assert.ok(prev.unresolvedItems.some((u) => u.includes('Meta App Review approved')));
 
     await updateOnboardingDraft({
       organizationId: '44444444-4444-4444-8444-444444444444',

@@ -10,6 +10,7 @@ import com.starxflow.shared.data.room.clearAllOnLogout
 import kotlinx.coroutines.runBlocking
 import com.starxflow.shared.database.DriverFactory
 import com.starxflow.shared.database.StarXDatabase
+import com.starxflow.shared.data.network.StarXAgenticApiClient
 import com.starxflow.shared.data.network.StarXApiClient
 import com.starxflow.shared.data.network.StarXVerticalsApiClient
 import com.starxflow.shared.data.notifications.MobileNotificationController
@@ -82,6 +83,16 @@ val sharedModule = module {
         val apiClient: StarXApiClient = get()
         val storage: SecureStorage = get()
         StarXVerticalsApiClient(
+            sessions = get(),
+            deviceIdProvider = { storage.getString("native_device_id") },
+            tokenProvider = apiClient.tokenProvider
+        )
+    }
+
+    single {
+        val apiClient: StarXApiClient = get()
+        val storage: SecureStorage = get()
+        StarXAgenticApiClient(
             sessions = get(),
             deviceIdProvider = { storage.getString("native_device_id") },
             tokenProvider = apiClient.tokenProvider

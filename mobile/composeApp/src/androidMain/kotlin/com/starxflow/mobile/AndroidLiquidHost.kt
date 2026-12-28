@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.starxflow.appui.StarXAdaptiveBusinessOsShell
+import com.starxflow.appui.StarXAgenticLiveBridge
 import com.starxflow.appui.StarXDestination
 import com.starxflow.appui.StarXShellActions
 import com.starxflow.appui.StarXVisualFixture
@@ -24,6 +25,7 @@ import com.starxflow.designsystem.tokens.StarXQualityTier
 import com.starxflow.shared.auth.MobileSessionStore
 import com.starxflow.shared.core.EnvironmentConfig
 import com.starxflow.shared.core.StarXResult
+import com.starxflow.shared.data.network.StarXAgenticApiClient
 import com.starxflow.shared.data.network.StarXApiClient
 import com.starxflow.shared.data.network.StarXVerticalsApiClient
 import com.starxflow.shared.data.network.isAllowedStarXExternalUrl
@@ -97,6 +99,7 @@ fun StarXAndroidLiquidApp(
     val authRepo: AuthRepository = koinInject()
     val apiClient: StarXApiClient = koinInject()
     val verticalsClient: StarXVerticalsApiClient = koinInject()
+    val agenticClient: StarXAgenticApiClient = koinInject()
     val roomDb: StarXRoomDatabase = koinInject()
     val prefs: StarXPreferencesStore = koinInject()
     val dashboardRepo: DashboardRepository = koinInject()
@@ -154,6 +157,7 @@ fun StarXAndroidLiquidApp(
         }
     }
 
+    lateinit var agenticBridge: StarXAgenticLiveBridge
     fun refreshVertical(dest: StarXDestination) {
         if (!sessions.isLoggedIn.value) return
         scope.launch {
@@ -163,6 +167,7 @@ fun StarXAndroidLiquidApp(
                     snapshot = snapshot.copy(
                         dashboard = if (r is StarXResult.Success) StarXViewState.Populated(r.data) else StarXViewState.Error("Could not refresh dashboard.")
                     )
+                    agenticBridge.refreshStage25(dest)
                 }
                 StarXDestination.INBOX -> {
                     val r = withContext(Dispatchers.IO) { inboxRepo.getConversations().first() }
@@ -181,6 +186,7 @@ fun StarXAndroidLiquidApp(
                     snapshot = snapshot.copy(
                         appointments = if (r is StarXResult.Success) StarXViewState.Populated(r.data) else StarXViewState.Error("Could not load calendar.")
                     )
+                    agenticBridge.refreshStage25(dest)
                 }
                 StarXDestination.ORDERS -> {
                     val r = withContext(Dispatchers.IO) { ordersRepo.refreshOrders() }
@@ -201,6 +207,7 @@ fun StarXAndroidLiquidApp(
                     snapshot = snapshot.copy(
                         agents = if (r is StarXResult.Success) StarXViewState.Populated(r.data) else StarXViewState.Error("Could not load AI workforce.")
                     )
+                    agenticBridge.refreshStage25(dest)
                 }
                 StarXDestination.AUTOMATION -> {
                     val r = withContext(Dispatchers.IO) { workflowRepo.refreshWorkflows() }
@@ -215,18 +222,24 @@ fun StarXAndroidLiquidApp(
                         autopilotObjectives = if (obj is StarXResult.Success) StarXViewState.Populated(obj.data) else StarXViewState.Error("Could not load objectives."),
                         autopilotApprovals = if (ap is StarXResult.Success) ap.data else emptyList()
                     )
+                    agenticBridge.refreshStage25(dest)
                 }
                 StarXDestination.SXIE -> {
                     val sx = withContext(Dispatchers.IO) { verticalsClient.getSxieOverview() }
                     snapshot = snapshot.copy(
                         sxieOverview = if (sx is StarXResult.Success) StarXViewState.Populated(sx.data) else StarXViewState.Error("Could not load SXIE overview.")
                     )
+                    agenticBridge.refreshStage25(dest)
                 }
                 StarXDestination.KNOWLEDGE -> {
                     val kb = withContext(Dispatchers.IO) { verticalsClient.getKnowledgeDocuments() }
                     snapshot = snapshot.copy(
                         knowledge = if (kb is StarXResult.Success) StarXViewState.Populated(kb.data) else StarXViewState.Error("Could not load knowledge base.")
                     )
+                    agenticBridge.refreshStage25(dest)
+                }
+                StarXDestination.PLAYGROUND -> {
+                    agenticBridge.refreshStage25(dest)
                 }
                 StarXDestination.CONNECT -> {
                     val cg = withContext(Dispatchers.IO) { verticalsClient.getConnectGrants() }
@@ -245,6 +258,17 @@ fun StarXAndroidLiquidApp(
                 else -> Unit
             }
         }
+    }
+
+    agenticBridge = remember {
+        StarXAgenticLiveBridge(
+            agenticClient = agenticClient,
+            apiClient = apiClient,
+            scope = scope,
+            getSnapshot = { snapshot },
+            updateSnapshot = { transform -> snapshot = transform(snapshot) },
+            onAfterMutationRefresh = { dest -> refreshVertical(dest) }
+        )
     }
 
     LaunchedEffect(initialRouteWorkspace, initialRouteEntityId, initialRouteEventType, isSignedIn) {
@@ -273,6 +297,7 @@ fun StarXAndroidLiquidApp(
                         val target = wsList.data.firstOrNull { it.id == orgId } ?: return@launch
                         when (val sw = withContext(Dispatchers.IO) { apiClient.switchWorkspace(target) }) {
                             is StarXResult.Success -> {
+                                agenticBridge.cancelActiveStream()
                                 // Clear previous workspace's in-memory slices immediately before refreshing the new workspace.
                                 snapshot = StarXWorkspaceSnapshot(
                                     userEmail = sessions.currentUser.value?.email.orEmpty(),
@@ -519,6 +544,7 @@ fun StarXAndroidLiquidApp(
                 }
             }
             override fun onSignOut() {
+                agenticBridge.cancelActiveStream()
                 scope.launch {
                     withContext(Dispatchers.IO) {
                         runCatching { authRepo.logout() }
@@ -531,6 +557,36 @@ fun StarXAndroidLiquidApp(
             override fun onDismissFeedback() {
                 snapshot = snapshot.copy(lastActionFeedback = null)
             }
+            override fun onUpdateAgentConfig(agentId: String, model: String, autonomyLevel: Int, maxSteps: Int, requireApproval: Boolean, systemPrompt: String) =
+                agenticBridge.onUpdateAgentConfig(agentId, model, autonomyLevel, maxSteps, requireApproval, systemPrompt)
+            override fun onTransitionAgentLifecycle(agentId: String, action: String, versionId: String?, reason: String?) =
+                agenticBridge.onTransitionAgentLifecycle(agentId, action, versionId, reason)
+            override fun onControlWorkforceRun(graphId: String, action: String) =
+                agenticBridge.onControlWorkforceRun(graphId, action)
+            override fun onWriteWorkforceMemory(agentId: String, memoryKey: String, content: String, tier: String) =
+                agenticBridge.onWriteWorkforceMemory(agentId, memoryKey, content, tier)
+            override fun onDeleteWorkforceMemory(memoryId: String) =
+                agenticBridge.onDeleteWorkforceMemory(memoryId)
+            override fun onSaveAutopilotPolicy(maxAutonomyLevel: Int, emergencyPaused: Boolean, financialLimitCents: Long?, retryLimit: Int, explicitOptInConfirmed: Boolean) =
+                agenticBridge.onSaveAutopilotPolicy(maxAutonomyLevel, emergencyPaused, financialLimitCents, retryLimit, explicitOptInConfirmed)
+            override fun onRunStudioChat(prompt: String, mode: String, agentId: String?, conversationId: String?) =
+                agenticBridge.onRunStudioChat(prompt, mode, agentId, conversationId)
+            override fun onCancelStudioStream() = agenticBridge.cancelActiveStream()
+            override fun onSelectStudioConversation(conversationId: String) =
+                agenticBridge.onSelectStudioConversation(conversationId)
+            override fun onArchiveStudioConversation(conversationId: String) =
+                agenticBridge.onArchiveStudioConversation(conversationId)
+            override fun onRetrieveKnowledge(query: String) = agenticBridge.onRetrieveKnowledge(query)
+            override fun onResolveSxieConflict(conflictId: String, action: String, authoritativeValue: String?) =
+                agenticBridge.onResolveSxieConflict(conflictId, action, authoritativeValue)
+            override fun onRefreshAiActivity(mode: String) = agenticBridge.onRefreshAiActivity(mode)
+            override fun onSuggestInboxReply(conversationId: String) = agenticBridge.onSuggestInboxReply(conversationId)
+            override fun onCreateAppointment(customerName: String, serviceName: String, startTime: String, endTime: String) =
+                agenticBridge.onCreateAppointment(customerName, serviceName, startTime, endTime)
+            override fun onCreateWorkflow(name: String, trigger: String, action: String, channel: String) =
+                agenticBridge.onCreateWorkflow(name, trigger, action, channel)
+            override fun onUpdateOnboardingStep(action: String, stepId: String?) =
+                agenticBridge.onUpdateOnboardingStep(action, stepId)
         }
     }
 
