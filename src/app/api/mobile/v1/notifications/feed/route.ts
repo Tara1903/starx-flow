@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
-import { verifyPlatformAwareAppCheck, assertSuppliedDeviceNotRevoked } from '@/lib/security/mobileRouteSecurity';
+import { enforceMobileRouteSecurity } from '@/lib/security/mobileRouteSecurity';
 import { PushNotificationService } from '@/lib/mobile/pushNotificationService';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
@@ -14,17 +14,12 @@ const MarkReadSchema = z
 
 export async function GET(req: NextRequest) {
   try {
-    const appCheck = await verifyPlatformAwareAppCheck(req, '/api/mobile/v1/notifications/feed');
-    if (!appCheck.allowed) {
-      return apiErrorResponse(403, 'APP_CHECK_FAILED', 'App attestation required');
-    }
-
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
-    const devCheck = await assertSuppliedDeviceNotRevoked({ req, userId: auth.session.user.id, organizationId: auth.session.organizationId });
-    if (!devCheck.ok) return apiErrorResponse(devCheck.status, devCheck.code, devCheck.error);
+    const sec = await enforceMobileRouteSecurity(req, '/api/mobile/v1/notifications/feed', auth.session);
+    if (!sec.allowed) return apiErrorResponse(sec.status, sec.code || 'SECURITY_DENIED', sec.error || 'Request denied.');
 
     const feed = await PushNotificationService.listFeed({
       userId: auth.session.user.id,
@@ -43,17 +38,12 @@ export async function GET(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const appCheck = await verifyPlatformAwareAppCheck(req, '/api/mobile/v1/notifications/feed');
-    if (!appCheck.allowed) {
-      return apiErrorResponse(403, 'APP_CHECK_FAILED', 'App attestation required');
-    }
-
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
-    const devCheck = await assertSuppliedDeviceNotRevoked({ req, userId: auth.session.user.id, organizationId: auth.session.organizationId });
-    if (!devCheck.ok) return apiErrorResponse(devCheck.status, devCheck.code, devCheck.error);
+    const sec = await enforceMobileRouteSecurity(req, '/api/mobile/v1/notifications/feed', auth.session);
+    if (!sec.allowed) return apiErrorResponse(sec.status, sec.code || 'SECURITY_DENIED', sec.error || 'Request denied.');
 
     const body = await req.json().catch(() => null);
     const parsed = MarkReadSchema.safeParse(body);

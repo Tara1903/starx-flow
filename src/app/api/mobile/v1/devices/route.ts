@@ -5,7 +5,7 @@ import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { deriveSessionKeyHash } from '@/lib/security/trustedClientIp';
-import { assertSuppliedDeviceNotRevoked, verifyPlatformAwareAppCheck } from '@/lib/security/mobileRouteSecurity';
+import { enforceMobileRouteSecurity } from '@/lib/security/mobileRouteSecurity';
 
 const PlatformEnum = z.enum([
   'android_phone',
@@ -46,13 +46,13 @@ const RevokeDeviceSchema = z
 
 export async function GET(req: NextRequest) {
   try {
-    const appCheck = await verifyPlatformAwareAppCheck(req, '/api/mobile/v1/devices');
-    if (!appCheck.allowed) {
-      return NextResponse.json({ error: 'App integrity check failed.', code: 'APP_CHECK_FAILED' }, { status: 403 });
-    }
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+    const sec = await enforceMobileRouteSecurity(req, '/api/mobile/v1/devices', auth.session);
+    if (!sec.allowed) {
+      return NextResponse.json({ error: sec.error, code: sec.code }, { status: sec.status });
     }
     if (!isSupabaseAdminConfigured) {
       return NextResponse.json({ error: 'Device registry unavailable.' }, { status: 503 });
@@ -102,13 +102,15 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const appCheck = await verifyPlatformAwareAppCheck(req, '/api/mobile/v1/devices');
-    if (!appCheck.allowed) {
-      return NextResponse.json({ error: 'App integrity check failed.', code: 'APP_CHECK_FAILED' }, { status: 403 });
-    }
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+    const sec = await enforceMobileRouteSecurity(req, '/api/mobile/v1/devices', auth.session, {
+      overrideBindingMode: 'enrollment_body',
+    });
+    if (!sec.allowed) {
+      return NextResponse.json({ error: sec.error, code: sec.code }, { status: sec.status });
     }
     if (!isSupabaseAdminConfigured) {
       return NextResponse.json({ error: 'Device registry unavailable.' }, { status: 503 });
@@ -261,21 +263,13 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const appCheck = await verifyPlatformAwareAppCheck(req, '/api/mobile/v1/devices');
-    if (!appCheck.allowed) {
-      return NextResponse.json({ error: 'App integrity check failed.', code: 'APP_CHECK_FAILED' }, { status: 403 });
-    }
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
-    const devCheck = await assertSuppliedDeviceNotRevoked({
-      req,
-      userId: auth.session.user.id,
-      organizationId: auth.session.organizationId,
-    });
-    if (!devCheck.ok) {
-      return NextResponse.json({ error: devCheck.error, code: devCheck.code }, { status: devCheck.status });
+    const sec = await enforceMobileRouteSecurity(req, '/api/mobile/v1/devices', auth.session);
+    if (!sec.allowed) {
+      return NextResponse.json({ error: sec.error, code: sec.code }, { status: sec.status });
     }
     if (!isSupabaseAdminConfigured) {
       return NextResponse.json({ error: 'Device registry unavailable.' }, { status: 503 });

@@ -4,25 +4,17 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { summarizePaidOrderAmounts } from '@/lib/mobile/dashboardRevenue';
 import { loadOrganizationEntitlements } from '@/lib/entitlements/enforceEntitlement';
-import { assertSuppliedDeviceNotRevoked, verifyPlatformAwareAppCheck } from '@/lib/security/mobileRouteSecurity';
+import { enforceMobileRouteSecurity } from '@/lib/security/mobileRouteSecurity';
 
 export async function GET(req: NextRequest) {
   try {
-    const appCheck = await verifyPlatformAwareAppCheck(req, '/api/mobile/v1/dashboard/summary');
-    if (!appCheck.allowed) {
-      return NextResponse.json({ error: 'App integrity check failed.', code: 'APP_CHECK_FAILED' }, { status: 403 });
-    }
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
-    const devCheck = await assertSuppliedDeviceNotRevoked({
-      req,
-      userId: auth.session.user.id,
-      organizationId: auth.session.organizationId,
-    });
-    if (!devCheck.ok) {
-      return NextResponse.json({ error: devCheck.error, code: devCheck.code }, { status: devCheck.status });
+    const sec = await enforceMobileRouteSecurity(req, '/api/mobile/v1/dashboard/summary', auth.session);
+    if (!sec.allowed) {
+      return NextResponse.json({ error: sec.error, code: sec.code }, { status: sec.status });
     }
 
     const userId = auth.session.user.id;

@@ -60,6 +60,7 @@ export function verifyApprovalBinding(check: ApprovalBindingCheck): { valid: boo
 
   if (approval.status === 'consumed') return { valid: false, code: 'APPROVAL_REUSED', reason: 'Approval has already been consumed.' };
   if (approval.status === 'revoked') return { valid: false, code: 'APPROVAL_REVOKED', reason: 'Approval was revoked.' };
+  if (approval.status === 'expired') return { valid: false, code: 'APPROVAL_EXPIRED', reason: 'Approval has expired.' };
   if (approval.status !== 'approved') return { valid: false, code: 'APPROVAL_NOT_APPROVED', reason: `Approval status is "${approval.status}".` };
   if (Date.parse(approval.expires_at) <= nowMs) return { valid: false, code: 'APPROVAL_EXPIRED', reason: 'Approval has expired.' };
 
@@ -174,6 +175,9 @@ export async function verifyAndConsumeApproval(input: {
     .maybeSingle();
 
   if (error || !row) return { ok: false, code: 'APPROVAL_NOT_FOUND', reason: 'Approval record not found.' };
+  if (isProhibitedApprovalRisk(row.risk_class)) {
+    return { ok: false, code: 'PROHIBITED_CLASS_D', reason: 'Class D prohibited actions can never be approved or executed.' };
+  }
   if (input.ctx.domainScope === 'workspace' && row.organization_id !== input.ctx.organizationId) {
     return { ok: false, code: 'APPROVAL_TENANT_MISMATCH', reason: 'Approval belongs to another workspace.' };
   }
@@ -189,22 +193,30 @@ export async function verifyAndConsumeApproval(input: {
 
   if (!check.valid) return { ok: false, code: check.code, reason: check.reason };
 
-  // Atomic single-use consumption (prevents replay race)
+  // Atomic single-use consumption with expiry guard (prevents replay & expiry race)
+  const nowIso = new Date().toISOString();
   const { data: consumed, error: updErr } = await supabaseAdmin
     .from('autopilot_approvals')
-    .update({ status: 'consumed', consumed_at: new Date().toISOString() })
+    .update({ status: 'consumed', consumed_at: nowIso })
     .eq('id', input.approvalId)
     .eq('status', 'approved')
+    .gt('expires_at', nowIso)
     .select('id')
     .maybeSingle();
 
   if (updErr || !consumed) {
-    return { ok: false, code: 'APPROVAL_REUSED', reason: 'Approval was already consumed concurrently.' };
+    return { ok: false, code: 'APPROVAL_REUSED', reason: 'Approval was already consumed or expired concurrently.' };
   }
   return { ok: true };
 }
 
-export type ClassCStepUpMethod = 'reauth_otp' | 'biometric_session' | 'hardware_key';
+export type ClassCStepUpMethod = 'reauth_otp' | 'password_reauth' | 'biometric_session' | 'hardware_key';
+
+export interface ServerVerifiedStepUpProof {
+  source: 'command_step_up_grant' | 'supabase_reauth_otp' | 'verified_mfa_session';
+  proofId: string;
+  verifiedAtMs: number;
+}
 
 export interface ClassCStepUpReceipt {
   payloadB64: string;
@@ -212,6 +224,20 @@ export interface ClassCStepUpReceipt {
 }
 
 const STEP_UP_MAX_TTL_MS = 5 * 60 * 1000;
+const consumedStepUpJtis = new Map<string, number>();
+
+export function resetConsumedStepUpJtisForTest(): void {
+  if (process.env.NODE_ENV !== 'production') {
+    consumedStepUpJtis.clear();
+  }
+}
+
+function pruneConsumedStepUpJtis(nowMs: number): void {
+  if (consumedStepUpJtis.size < 512) return;
+  for (const [jti, exp] of consumedStepUpJtis) {
+    if (exp <= nowMs) consumedStepUpJtis.delete(jti);
+  }
+}
 
 function getStepUpSigningSecret(): string {
   const configured = process.env.APPROVAL_STEP_UP_SECRET?.trim();
@@ -223,27 +249,49 @@ function getStepUpSigningSecret(): string {
 }
 
 /**
- * Mints a short-lived (<=5m) HMAC-SHA256 Class C step-up receipt bound strictly to
- * actor, organization, approvalId, SHA-256 inputDigest, and verification method.
+ * Mints a short-lived (<=5m), single-use HMAC-SHA256 Class C step-up receipt ONLY
+ * after genuine server-side verification (`serverVerifiedProof`).
+ * Bound strictly to actor, sessionHash, organization, approvalId, riskClass, and SHA-256 inputDigest.
  */
 export function issueClassCStepUpReceipt(input: {
   userId: string;
+  sessionHash: string;
   organizationId: string;
   approvalId: string;
+  riskClass: string;
   inputDigest: string;
   method: ClassCStepUpMethod;
+  serverVerifiedProof: ServerVerifiedStepUpProof;
   nowMs?: number;
   ttlMs?: number;
 }): ClassCStepUpReceipt {
   const nowMs = input.nowMs ?? Date.now();
+  if (
+    !input.serverVerifiedProof?.proofId?.trim() ||
+    !Number.isFinite(input.serverVerifiedProof.verifiedAtMs) ||
+    nowMs - input.serverVerifiedProof.verifiedAtMs > STEP_UP_MAX_TTL_MS ||
+    input.serverVerifiedProof.verifiedAtMs > nowMs + 5_000
+  ) {
+    throw new Error('Fresh server-verified step-up proof is required before issuing a Class C receipt.');
+  }
+  if (!input.sessionHash || input.sessionHash.length < 16) {
+    throw new Error('Authenticated session hash is required to bind a Class C step-up receipt.');
+  }
+  if (isProhibitedApprovalRisk(input.riskClass)) {
+    throw new Error('Class D prohibited risk cannot receive a step-up approval receipt.');
+  }
   const ttlMs = Math.min(Math.max(input.ttlMs ?? STEP_UP_MAX_TTL_MS, 10_000), STEP_UP_MAX_TTL_MS);
   const payload = {
-    v: 1,
+    v: 2,
     uid: input.userId,
+    sid: input.sessionHash,
     org: input.organizationId,
     aid: input.approvalId,
+    rc: input.riskClass,
     dig: input.inputDigest,
     mtd: input.method,
+    prf: input.serverVerifiedProof.source,
+    pid: input.serverVerifiedProof.proofId.trim().slice(0, 128),
     iat: nowMs,
     exp: nowMs + ttlMs,
     jti: crypto.randomUUID(),
@@ -255,18 +303,28 @@ export function issueClassCStepUpReceipt(input: {
 
 /**
  * Verifies a server-issued Class C step-up receipt in constant time.
- * Fails closed on missing secret, bad signature, expired window, or mismatched actor/org/approval/digest.
+ * Fails closed on missing secret, bad signature, expired window, replay (jti), or mismatched
+ * actor/session/org/approval/riskClass/digest.
  */
 export function verifyClassCStepUpReceipt(input: {
   receipt: Partial<ClassCStepUpReceipt> | null | undefined;
   expectedUserId: string;
+  expectedSessionHash: string | null | undefined;
   expectedOrganizationId: string;
   expectedApprovalId: string;
+  expectedRiskClass: string;
   expectedInputDigest: string;
+  consume?: boolean;
   nowMs?: number;
 }): { valid: boolean; code?: string; reason?: string; method?: ClassCStepUpMethod } {
+  if (isProhibitedApprovalRisk(input.expectedRiskClass)) {
+    return { valid: false, code: 'PROHIBITED_CLASS_D', reason: 'Class D prohibited actions can never be approved.' };
+  }
   if (!input.receipt?.payloadB64 || !input.receipt?.signatureHex) {
-    return { valid: false, code: 'STEP_UP_REQUIRED', reason: 'Class C high/critical approval requires fresh step-up verification.' };
+    return { valid: false, code: 'STEP_UP_REQUIRED', reason: 'Class C high/critical approval requires fresh server-verified step-up authentication.' };
+  }
+  if (!input.expectedSessionHash || input.expectedSessionHash.length < 16) {
+    return { valid: false, code: 'STEP_UP_SESSION_MISSING', reason: 'Session binding is required to verify a Class C step-up receipt.' };
   }
   let secret: string;
   try {
@@ -280,28 +338,61 @@ export function verifyClassCStepUpReceipt(input: {
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
     return { valid: false, code: 'STEP_UP_INVALID_SIGNATURE', reason: 'Step-up receipt signature failed verification.' };
   }
-  let decoded: { v?: number; uid?: string; org?: string; aid?: string; dig?: string; mtd?: ClassCStepUpMethod; iat?: number; exp?: number };
+  let decoded: {
+    v?: number;
+    uid?: string;
+    sid?: string;
+    org?: string;
+    aid?: string;
+    rc?: string;
+    dig?: string;
+    mtd?: ClassCStepUpMethod;
+    prf?: string;
+    pid?: string;
+    iat?: number;
+    exp?: number;
+    jti?: string;
+  };
   try {
     decoded = JSON.parse(Buffer.from(input.receipt.payloadB64, 'base64url').toString('utf8'));
   } catch {
     return { valid: false, code: 'STEP_UP_MALFORMED', reason: 'Malformed step-up receipt payload.' };
   }
   const nowMs = input.nowMs ?? Date.now();
-  if (decoded.v !== 1 || typeof decoded.exp !== 'number' || decoded.exp <= nowMs) {
-    return { valid: false, code: 'STEP_UP_EXPIRED', reason: 'Step-up verification has expired; re-verify to approve.' };
+  if (decoded.v !== 2 || !decoded.jti || !decoded.prf || !decoded.pid || typeof decoded.exp !== 'number' || decoded.exp <= nowMs) {
+    return { valid: false, code: 'STEP_UP_EXPIRED', reason: 'Step-up verification has expired or is invalid; re-verify to approve.' };
   }
   if (decoded.uid !== input.expectedUserId) {
     return { valid: false, code: 'STEP_UP_ACTOR_MISMATCH', reason: 'Step-up receipt does not match signing operator.' };
   }
+  if (decoded.sid !== input.expectedSessionHash) {
+    return { valid: false, code: 'STEP_UP_SESSION_MISMATCH', reason: 'Step-up receipt is not bound to the active session.' };
+  }
   if (decoded.org !== input.expectedOrganizationId) {
     return { valid: false, code: 'STEP_UP_TENANT_MISMATCH', reason: 'Step-up receipt does not match active workspace.' };
   }
-  if (decoded.aid !== input.expectedApprovalId || decoded.dig !== input.expectedInputDigest) {
-    return { valid: false, code: 'STEP_UP_BINDING_MISMATCH', reason: 'Step-up receipt is not bound to this approval and input digest.' };
+  if (
+    decoded.aid !== input.expectedApprovalId ||
+    decoded.dig !== input.expectedInputDigest ||
+    decoded.rc !== input.expectedRiskClass
+  ) {
+    return { valid: false, code: 'STEP_UP_BINDING_MISMATCH', reason: 'Step-up receipt is not bound to this approval, risk class, and input digest.' };
+  }
+  pruneConsumedStepUpJtis(nowMs);
+  if (consumedStepUpJtis.has(decoded.jti)) {
+    return { valid: false, code: 'STEP_UP_REPLAYED', reason: 'Step-up receipt has already been consumed.' };
+  }
+  if (input.consume !== false) {
+    consumedStepUpJtis.set(decoded.jti, decoded.exp);
   }
   return { valid: true, method: decoded.mtd };
 }
 
+export function isProhibitedApprovalRisk(riskClass: string | null | undefined): boolean {
+  return String(riskClass || '').toLowerCase() === 'class_d_prohibited';
+}
+
 export function isClassCStepUpRequiredForRisk(riskClass: string | null | undefined): boolean {
-  return riskClass === 'high' || riskClass === 'critical';
+  const norm = String(riskClass || '').toLowerCase();
+  return norm === 'class_c_approval' || norm === 'high' || norm === 'critical' || norm === 'class_d_prohibited';
 }

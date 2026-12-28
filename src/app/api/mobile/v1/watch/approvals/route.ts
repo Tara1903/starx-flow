@@ -5,7 +5,7 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
-import { verifyPlatformAwareAppCheck } from '@/lib/security/mobileRouteSecurity';
+import { enforceMobileRouteSecurity } from '@/lib/security/mobileRouteSecurity';
 
 const NONCE_TTL_MS = 2 * 60 * 1000;
 const MAX_PENDING_PER_SCOPE = 10;
@@ -67,10 +67,6 @@ const WatchApprovalSchema = z.discriminatedUnion('action', [
 
 export async function POST(req: NextRequest) {
   try {
-    const appCheck = await verifyPlatformAwareAppCheck(req, '/api/mobile/v1/watch/approvals');
-    if (!appCheck.allowed) {
-      return NextResponse.json({ error: 'App integrity check failed.', code: 'APP_CHECK_FAILED' }, { status: 403 });
-    }
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
@@ -94,6 +90,12 @@ export async function POST(req: NextRequest) {
     }
 
     const input = parsed.data;
+    const sec = await enforceMobileRouteSecurity(req, '/api/mobile/v1/watch/approvals', auth.session, {
+      bodyDeviceId: input.deviceId,
+    });
+    if (!sec.allowed) {
+      return NextResponse.json({ error: sec.error, code: sec.code }, { status: sec.status });
+    }
 
     // Verify target device is registered, non-revoked, bound to this user+org, and scoped watch_companion (M5)
     const { data: device, error: devErr } = await supabaseAdmin

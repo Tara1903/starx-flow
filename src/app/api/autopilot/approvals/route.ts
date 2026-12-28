@@ -2,7 +2,11 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
-import { isClassCStepUpRequiredForRisk, verifyClassCStepUpReceipt } from '@/lib/autopilot/approvalEngine';
+import {
+  isClassCStepUpRequiredForRisk,
+  isProhibitedApprovalRisk,
+  verifyClassCStepUpReceipt,
+} from '@/lib/autopilot/approvalEngine';
 
 const decideSchema = z.object({
   approvalId: z.string().uuid(),
@@ -82,19 +86,26 @@ export async function POST(req: Request) {
       { status: 403, headers: { 'Cache-Control': 'no-store' } }
     );
   }
-  // Class C step-up gate: strictly fail closed when risk is high/critical and either strict mode
-  // is active (default in production) or a client supplied an invalid/tampered receipt.
-  const requiresStepUp = isClassCStepUpRequiredForRisk(row.risk_class);
-  const enforceStrictStepUp =
-    process.env.AUTOPILOT_CLASS_C_STEP_UP_STRICT !== 'false' &&
-    (process.env.NODE_ENV === 'production' || process.env.AUTOPILOT_CLASS_C_STEP_UP_STRICT === 'true');
-  if (parsed.data.decision === 'approve' && (requiresStepUp && (enforceStrictStepUp || parsed.data.stepUpReceipt))) {
+  // Class D can NEVER be approved (even by owner or with step-up receipt).
+  if (parsed.data.decision === 'approve' && isProhibitedApprovalRisk(row.risk_class)) {
+    return NextResponse.json(
+      { ok: false, code: 'PROHIBITED_CLASS_D', error: 'Class D prohibited actions can never be approved.' },
+      { status: 403, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+  // Class C mandatory step-up gate:
+  // - UNCONDITIONALLY enforced in production (cannot be silently disabled via env var!).
+  // - Enforced by default outside production as well; matches canonical `class_c_approval` plus `high`/`critical`.
+  if (parsed.data.decision === 'approve' && isClassCStepUpRequiredForRisk(row.risk_class)) {
     const stepUp = verifyClassCStepUpReceipt({
       receipt: parsed.data.stepUpReceipt,
       expectedUserId: auth.session.user.id,
+      expectedSessionHash: auth.session.sessionKeyHash,
       expectedOrganizationId: auth.session.organizationId,
       expectedApprovalId: String(row.id),
+      expectedRiskClass: String(row.risk_class),
       expectedInputDigest: String(row.input_digest || ''),
+      consume: true,
     });
     if (!stepUp.valid) {
       return NextResponse.json(
@@ -113,6 +124,7 @@ export async function POST(req: Request) {
       ? 'revoked'
       : 'changes_requested';
 
+  const nowIso = new Date().toISOString();
   const { data: updated, error } = await supabaseAdmin
     .from('autopilot_approvals')
     .update({
@@ -120,10 +132,11 @@ export async function POST(req: Request) {
       reviewed_by_user_id: auth.session.user.id,
       reviewed_by_actor_type: 'human',
       review_note: parsed.data.note ?? null,
-      reviewed_at: new Date().toISOString(),
+      reviewed_at: nowIso,
     })
     .eq('id', row.id)
     .eq('status', row.status)
+    .gt('expires_at', nowIso)
     .select('id, status, reviewed_at')
     .maybeSingle();
 

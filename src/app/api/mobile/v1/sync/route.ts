@@ -6,7 +6,7 @@ import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { buildPageInfo, parseJsonBody, parsePaginationParams, resolveCorrelationId, sxieError, sxieJson } from '@/lib/sxie/http/apiContract';
 import { ActionRegistry } from '@/lib/sxie/runtime/actionRegistry';
-import { assertSuppliedDeviceNotRevoked, verifyPlatformAwareAppCheck } from '@/lib/security/mobileRouteSecurity';
+import { enforceMobileRouteSecurity } from '@/lib/security/mobileRouteSecurity';
 
 const MobileSyncMutationSchema = z
   .object({
@@ -27,10 +27,6 @@ const MobileSyncMutationSchema = z
 
 export async function GET(req: NextRequest) {
   const correlationId = resolveCorrelationId(req);
-  const appCheck = await verifyPlatformAwareAppCheck(req, '/api/mobile/v1/sync');
-  if (!appCheck.allowed) {
-    return sxieError(403, 'APP_CHECK_FAILED', 'App integrity check failed.', correlationId);
-  }
   const auth = await authenticateStaffRequest(req);
   if (!auth.authenticated) {
     return sxieError(
@@ -40,13 +36,9 @@ export async function GET(req: NextRequest) {
       correlationId
     );
   }
-  const devCheck = await assertSuppliedDeviceNotRevoked({
-    req,
-    userId: auth.session.user.id,
-    organizationId: auth.session.organizationId,
-  });
-  if (!devCheck.ok) {
-    return sxieError(devCheck.status, devCheck.code, devCheck.error, correlationId);
+  const sec = await enforceMobileRouteSecurity(req, '/api/mobile/v1/sync', auth.session);
+  if (!sec.allowed) {
+    return sxieError(sec.status, sec.code || 'SECURITY_DENIED', sec.error || 'Request denied.', correlationId);
   }
 
   const { organizationId, memberships } = auth.session;
@@ -105,10 +97,6 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const correlationId = resolveCorrelationId(req);
-  const appCheck = await verifyPlatformAwareAppCheck(req, '/api/mobile/v1/sync');
-  if (!appCheck.allowed) {
-    return sxieError(403, 'APP_CHECK_FAILED', 'App integrity check failed.', correlationId);
-  }
   const auth = await authenticateStaffRequest(req);
   if (!auth.authenticated) {
     return sxieError(
@@ -118,13 +106,9 @@ export async function POST(req: NextRequest) {
       correlationId
     );
   }
-  const devCheck = await assertSuppliedDeviceNotRevoked({
-    req,
-    userId: auth.session.user.id,
-    organizationId: auth.session.organizationId,
-  });
-  if (!devCheck.ok) {
-    return sxieError(devCheck.status, devCheck.code, devCheck.error, correlationId);
+  const sec = await enforceMobileRouteSecurity(req, '/api/mobile/v1/sync', auth.session);
+  if (!sec.allowed) {
+    return sxieError(sec.status, sec.code || 'SECURITY_DENIED', sec.error || 'Request denied.', correlationId);
   }
 
   const { user, organizationId, memberships } = auth.session;
