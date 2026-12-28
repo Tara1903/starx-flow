@@ -1,8 +1,13 @@
 package com.starxflow.desktop
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -1005,6 +1010,336 @@ private fun captureV31LiveGpuWindow(outDir: File) {
     }
 }
 
+private fun captureStage2Screenshots(outDir: File) {
+    outDir.mkdirs()
+    val fixture = StarXVisualFixture.sampleSnapshot()
+    val offlineSnap = fixture.copy(isOffline = true, queuedOutboxCount = 3)
+    val noopActions = object : StarXShellActions {}
+
+    data class S2Shot(
+        val fileName: String,
+        val width: Int,
+        val height: Int,
+        val destination: StarXDestination? = StarXDestination.DASHBOARD,
+        val theme: StarXLiquidThemeMode = StarXLiquidThemeMode.DARK,
+        val busyPattern: Boolean = false,
+        val showPalette: Boolean = false,
+        val showMore: Boolean = false,
+        val showToolbar: Boolean = false,
+        val showOnboarding: Boolean = false,
+        val ordersTab: String = "Orders",
+        val settingsCat: String = "Appearance",
+        val labTab: String = "5-Way Optics",
+        val hingeDp: Int = 0,
+        val approvalDetailId: String? = null,
+        val sxieTab: String = "Overview",
+        val autopilotSection: String = "Queue & Objectives",
+        val authMode: Boolean = false,
+        val offline: Boolean = false,
+        val highContrast: Boolean = false,
+        val fontScale: Float = 1.0f
+    )
+
+    val shots = listOf(
+        // Modules 1–2: Home Dark & Light + Key Themes
+        S2Shot("s2-01-home-1440x900-dark.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
+        S2Shot("s2-02-home-1440x900-light.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.LIGHT),
+        S2Shot("s2-theme-oled.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.OLED),
+        S2Shot("s2-theme-hc-dark.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.HIGH_CONTRAST, highContrast = true),
+        S2Shot("s2-theme-hc-light.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.LIGHT, highContrast = true),
+
+        // Modules 3–7: Core Business Operations
+        S2Shot("s2-03-inbox-1440x900-dark.png", 1440, 900, StarXDestination.INBOX, StarXLiquidThemeMode.DARK),
+        S2Shot("s2-04-crm-1440x900-dark.png", 1440, 900, StarXDestination.CRM, StarXLiquidThemeMode.DARK),
+        S2Shot("s2-05-calendar-1440x900-dark.png", 1440, 900, StarXDestination.CALENDAR, StarXLiquidThemeMode.DARK),
+        S2Shot("s2-06-orders-1440x900-dark.png", 1440, 900, StarXDestination.ORDERS, StarXLiquidThemeMode.DARK, ordersTab = "Orders"),
+        S2Shot("s2-07-tasks-1440x900-dark.png", 1440, 900, StarXDestination.TASKS, StarXLiquidThemeMode.DARK),
+
+        // Modules 8–11: AI & Intelligence
+        S2Shot("s2-08-workforce-1440x900-dark.png", 1440, 900, StarXDestination.WORKFORCE, StarXLiquidThemeMode.DARK),
+        S2Shot("s2-09-autopilot-1440x900-dark.png", 1440, 900, StarXDestination.AUTOPILOT, StarXLiquidThemeMode.DARK),
+        S2Shot("s2-09b-autopilot-security-dark.png", 1440, 900, StarXDestination.AUTOPILOT, StarXLiquidThemeMode.DARK, autopilotSection = "Security & Policy"),
+        S2Shot("s2-10-intelligence-studio-dark.png", 1440, 900, StarXDestination.PLAYGROUND, StarXLiquidThemeMode.DARK),
+        S2Shot("s2-11-knowledge-1440x900-dark.png", 1440, 900, StarXDestination.KNOWLEDGE, StarXLiquidThemeMode.DARK),
+        S2Shot("s2-11b-sxie-trace-dark.png", 1440, 900, StarXDestination.SXIE, StarXLiquidThemeMode.DARK, sxieTab = "Live Execution"),
+
+        // Modules 12–20: Management, Meta Connect, Personalization, Billing, Onboarding, Pairing
+        S2Shot("s2-12-automation-1440x900-dark.png", 1440, 900, StarXDestination.AUTOMATION, StarXLiquidThemeMode.DARK),
+        S2Shot("s2-13-connect-meta-dark.png", 1440, 900, StarXDestination.CONNECT, StarXLiquidThemeMode.DARK),
+        S2Shot("s2-14-analytics-1440x900-dark.png", 1440, 900, StarXDestination.ANALYTICS, StarXLiquidThemeMode.DARK),
+        S2Shot("s2-15-notifications-1440x900-dark.png", 1440, 900, StarXDestination.NOTIFICATIONS, StarXLiquidThemeMode.DARK),
+        S2Shot("s2-16-settings-meta-dark.png", 1440, 900, StarXDestination.SETTINGS, StarXLiquidThemeMode.DARK, settingsCat = "Channels & Meta"),
+        S2Shot("s2-17-personalization-dark.png", 1440, 900, StarXDestination.SETTINGS, StarXLiquidThemeMode.DARK, settingsCat = "Appearance"),
+        S2Shot("s2-17b-personalization-light.png", 1440, 900, StarXDestination.SETTINGS, StarXLiquidThemeMode.LIGHT, settingsCat = "Appearance"),
+        S2Shot("s2-18-billing-creem-dark.png", 1440, 900, StarXDestination.ORDERS, StarXLiquidThemeMode.DARK, ordersTab = "Billing"),
+        S2Shot("s2-19-onboarding-modal-dark.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK, showOnboarding = true),
+        S2Shot("s2-20-device-pairing-dark.png", 1440, 900, StarXDestination.SETTINGS, StarXLiquidThemeMode.DARK, settingsCat = "Devices & Pairing"),
+
+        // Module 21: Auth & 14 Interaction States + 5-Way Optics
+        S2Shot("s2-21-auth-1440x900-dark.png", 1440, 900, destination = null, authMode = true, theme = StarXLiquidThemeMode.DARK),
+        S2Shot("s2-21b-states-14-dark.png", 1440, 900, StarXDestination.DESIGN_LAB, StarXLiquidThemeMode.DARK, labTab = "14 Interaction States"),
+        S2Shot("s2-optics-5way-dark.png", 1440, 900, StarXDestination.DESIGN_LAB, StarXLiquidThemeMode.DARK, busyPattern = true),
+        S2Shot("s2-optics-5way-light.png", 1440, 900, StarXDestination.DESIGN_LAB, StarXLiquidThemeMode.LIGHT, busyPattern = true),
+
+        // Chrome, Launcher (all 21 entries!), Command Palette, Approval Sheet
+        S2Shot("s2-launcher-21modules-dark.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK, showMore = true),
+        S2Shot("s2-palette-dark.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK, showPalette = true),
+        S2Shot("s2-approval-detail-dark.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK, approvalDetailId = "ap1"),
+
+        // Multi-Viewport Sweep + Foldable Hinge + Font Scales + Offline
+        S2Shot("s2-width-1920x1080-dark.png", 1920, 1080, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
+        S2Shot("s2-width-1280x720-dark.png", 1280, 720, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
+        S2Shot("s2-width-1024x768-toolbar-dark.png", 1024, 768, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK, showToolbar = true),
+        S2Shot("s2-width-840x900-tablet-dark.png", 840, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
+        S2Shot("s2-foldable-673x841-portrait-inbox.png", 673, 841, StarXDestination.INBOX, StarXLiquidThemeMode.DARK),
+        S2Shot("s2-foldable-840x700-hinge-inbox.png", 840, 700, StarXDestination.INBOX, StarXLiquidThemeMode.DARK, hingeDp = 24),
+        S2Shot("s2-compact-460x820-dark.png", 460, 820, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
+        S2Shot("s2-phone-390x844-dark.png", 390, 844, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK),
+        S2Shot("s2-phone-390x844-light.png", 390, 844, StarXDestination.DASHBOARD, StarXLiquidThemeMode.LIGHT),
+        S2Shot("s2-fontscale-130-dark.png", 1440, 900, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK, fontScale = 1.3f),
+        S2Shot("s2-fontscale-150-phone-dark.png", 390, 844, StarXDestination.DASHBOARD, StarXLiquidThemeMode.DARK, fontScale = 1.5f),
+        S2Shot("s2-offline-1440x900-dark.png", 1440, 900, StarXDestination.INBOX, StarXLiquidThemeMode.DARK, offline = true)
+    )
+
+    val metricsLines = mutableListOf<String>()
+    for (s in shots) {
+        val t0 = System.nanoTime()
+        val scene = ImageComposeScene(width = s.width, height = s.height, density = Density(1f, s.fontScale)) {
+            if (s.authMode) {
+                StarXLiquidTheme(themeMode = s.theme) {
+                    StarXAuthScreen(
+                        statusMessage = "Enter your work email and we'll send an 8-character sign-in code.",
+                        onSendOtp = {}, onVerifyOtp = { _, _ -> }, onStartBrowserPkce = {}
+                    )
+                }
+            } else {
+                StarXAdaptiveBusinessOsShell(
+                    snapshot = if (s.offline) offlineSnap else fixture,
+                    actions = noopActions,
+                    allowDesignLab = true,
+                    initialDestination = s.destination ?: StarXDestination.DASHBOARD,
+                    initialThemeMode = s.theme,
+                    initialBusyPattern = s.busyPattern,
+                    initialShowCommandPalette = s.showPalette,
+                    initialShowMoreSheet = s.showMore,
+                    initialShowDesktopToolbar = s.showToolbar,
+                    initialShowOnboarding = s.showOnboarding,
+                    initialOrdersTab = s.ordersTab,
+                    initialSettingsCategory = s.settingsCat,
+                    initialLabTab = s.labTab,
+                    hingeWidthDp = s.hingeDp,
+                    initialShowApprovalDetailId = s.approvalDetailId,
+                    initialSxieTab = s.sxieTab,
+                    initialAutopilotSection = s.autopilotSection,
+                    initialHighContrast = s.highContrast,
+                    windowChrome = StarXWindowChromeCallbacks(
+                        onToggleCompanionWindow = {},
+                        isDesktopImmersive = s.width >= 1200,
+                        windowModeLabel = if (s.width >= 1900) "Fullscreen" else if (s.width >= 1200) "Windowed" else "Compact"
+                    )
+                )
+            }
+        }
+        try {
+            scene.render(0L)
+            val bytes = scene.render(16_666_666L).encodeToData(EncodedImageFormat.PNG)?.bytes
+            if (bytes != null) File(outDir, s.fileName).writeBytes(bytes)
+            val ms = (System.nanoTime() - t0) / 1_000_000.0
+            metricsLines.add("""{"file":"${s.fileName}","width":${s.width},"height":${s.height},"theme":"${s.theme.name}","fontScale":${s.fontScale},"cpuRasterMs":${"%.2f".format(ms)},"bytes":${bytes?.size ?: 0}}""")
+            println("S2 ${s.fileName} (${s.width}x${s.height}, ${"%.1f".format(ms)}ms)")
+        } finally {
+            scene.close()
+        }
+    }
+
+    // Companion Device Preview Plates (clearly labeled Desktop CPU Preview Renders — NOT hardware captures!)
+    val tvScene = ImageComposeScene(width = 1920, height = 1080, density = Density(1f)) {
+        StarXLiquidTheme(themeMode = StarXLiquidThemeMode.OLED) {
+            val c = com.starxflow.designsystem.theme.LocalStarXLiquidColors.current
+            val f = com.starxflow.designsystem.theme.LocalStarXFonts.current
+            androidx.compose.foundation.layout.Column(
+                modifier = androidx.compose.ui.Modifier.fillMaxSize().background(c.canvas).padding(horizontal = 56.dp, vertical = 40.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
+            ) {
+                androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        com.starxflow.designsystem.components.StarXBrandMark(androidx.compose.ui.Modifier.size(40.dp))
+                        androidx.compose.foundation.layout.Column {
+                            androidx.compose.material3.Text("StarX Mission Control — Android TV Preview", color = c.textPrimary, fontSize = androidx.compose.ui.unit.TextUnit(38f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontFamily = f.display)
+                            androidx.compose.material3.Text("Read-only aggregate display · Zero customer PII · Desktop CPU preview render (not TV hardware)", color = c.textSecondary, fontSize = androidx.compose.ui.unit.TextUnit(18f, androidx.compose.ui.unit.TextUnitType.Sp))
+                        }
+                    }
+                    com.starxflow.designsystem.components.StarXStatusBadge("Fixture Preview · Read-Only", com.starxflow.designsystem.components.StarXStatusTone.SUCCESS)
+                }
+                androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(24.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    com.starxflow.designsystem.components.StarXHealthGauge(score = 88, size = 140.dp, statusLabel = "HEALTH")
+                    listOf("Total Leads" to "142", "Bookings" to "28", "Open Tasks" to "2", "Automations" to "2").forEach { (lbl, v) ->
+                        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.weight(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).background(c.contentSurface).border(1.dp, c.hairline, androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).padding(26.dp)) {
+                            androidx.compose.material3.Text(lbl, color = c.textSecondary, fontSize = androidx.compose.ui.unit.TextUnit(19f, androidx.compose.ui.unit.TextUnitType.Sp))
+                            androidx.compose.material3.Text(v, color = c.textPrimary, fontSize = androidx.compose.ui.unit.TextUnit(48f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontFamily = f.display)
+                        }
+                    }
+                }
+                androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(c.elevatedSurface).padding(horizontal = 24.dp, vertical = 14.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
+                    androidx.compose.material3.Text("AI Workforce:  Clara Active  ·  Atlas Waiting  ·  Nova Paused", color = c.textPrimary, fontSize = androidx.compose.ui.unit.TextUnit(20f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+                    androidx.compose.material3.Text("2 alerts awaiting phone/desktop review", color = c.statusWarning, fontSize = androidx.compose.ui.unit.TextUnit(18f, androidx.compose.ui.unit.TextUnitType.Sp))
+                }
+                androidx.compose.foundation.layout.Column(
+                    modifier = androidx.compose.ui.Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).background(c.contentSurface).border(1.dp, c.hairline, androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).padding(26.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)
+                ) {
+                    androidx.compose.material3.Text("Workspace Activity Snapshot", color = c.textPrimary, fontSize = androidx.compose.ui.unit.TextUnit(20f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontFamily = f.display)
+                    com.starxflow.designsystem.components.StarXDistributionBars(
+                        listOf(
+                            Triple("Leads", "142", 1.0f),
+                            Triple("Bookings", "28", 0.20f),
+                            Triple("Open Tasks", "2", 0.04f),
+                            Triple("Automations", "2", 0.04f)
+                        )
+                    )
+                }
+            }
+        }
+    }
+    try {
+        tvScene.render(0L)
+        tvScene.render(16_666_666L).encodeToData(EncodedImageFormat.PNG)?.bytes?.let { File(outDir, "s2-device-tv-1920x1080-preview.png").writeBytes(it) }
+        println("S2 s2-device-tv-1920x1080-preview.png")
+    } finally { tvScene.close() }
+
+    for (isRound in listOf(true, false)) {
+        val wScene = ImageComposeScene(width = 384, height = 384, density = Density(1f)) {
+            StarXLiquidTheme(themeMode = StarXLiquidThemeMode.OLED) {
+                val c = com.starxflow.designsystem.theme.LocalStarXLiquidColors.current
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(if (isRound) androidx.compose.ui.graphics.Color(0xFF141820) else c.canvas), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    androidx.compose.foundation.layout.Column(
+                        modifier = androidx.compose.ui.Modifier.fillMaxSize().then(if (isRound) androidx.compose.ui.Modifier.clip(androidx.compose.foundation.shape.CircleShape) else androidx.compose.ui.Modifier).background(c.canvas).padding(horizontal = if (isRound) 32.dp else 20.dp, vertical = if (isRound) 28.dp else 20.dp),
+                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+                    ) {
+                        com.starxflow.designsystem.components.StarXIntelligenceCore(size = 48.dp, form = com.starxflow.designsystem.tokens.StarXOrbIdentity.PRISM, state = com.starxflow.designsystem.tokens.StarXIntelligenceState.AWAITING_APPROVAL)
+                        androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(8.dp))
+                        androidx.compose.material3.Text("2", color = c.textPrimary, fontSize = androidx.compose.ui.unit.TextUnit(42f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                        androidx.compose.material3.Text("approvals · 2 tasks", color = c.textSecondary, fontSize = androidx.compose.ui.unit.TextUnit(13f, androidx.compose.ui.unit.TextUnitType.Sp))
+                        androidx.compose.material3.Text(if (isRound) "Round preview · Handoff only" else "Square preview · Handoff only", color = c.textMuted, fontSize = androidx.compose.ui.unit.TextUnit(10.5f, androidx.compose.ui.unit.TextUnitType.Sp))
+                        androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(12.dp))
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth(0.88f).clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp)).background(c.accent).padding(vertical = 10.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            androidx.compose.material3.Text("Review on phone", color = c.onAccent, fontSize = androidx.compose.ui.unit.TextUnit(13f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+        }
+        try {
+            wScene.render(0L)
+            val name = if (isRound) "s2-device-wear-round-preview.png" else "s2-device-wear-square-preview.png"
+            wScene.render(16_666_666L).encodeToData(EncodedImageFormat.PNG)?.bytes?.let { File(outDir, name).writeBytes(it) }
+            println("S2 $name")
+        } finally { wScene.close() }
+    }
+
+    metricsLines.add("""{"file":"s2-device-tv-1920x1080-preview.png","width":1920,"height":1080,"theme":"OLED","fontScale":1.0,"cpuRasterMs":0,"bytes":${File(outDir, "s2-device-tv-1920x1080-preview.png").length()}}""")
+    metricsLines.add("""{"file":"s2-device-wear-round-preview.png","width":384,"height":384,"theme":"OLED","fontScale":1.0,"cpuRasterMs":0,"bytes":${File(outDir, "s2-device-wear-round-preview.png").length()}}""")
+    metricsLines.add("""{"file":"s2-device-wear-square-preview.png","width":384,"height":384,"theme":"OLED","fontScale":1.0,"cpuRasterMs":0,"bytes":${File(outDir, "s2-device-wear-square-preview.png").length()}}""")
+    val backend = currentOpticalBackendInfo()
+    File(outDir, "stage2-manifest.json").writeText(
+        """{"renderer":"ImageComposeScene (CPU software raster — visual verification)","backend":"${backend.backendName}","liveRefractionShader":${backend.supportsLiveRefraction},"shotCount":${metricsLines.size},"shots":[${metricsLines.joinToString(",")}]}"""
+    )
+}
+
+private fun captureStage2LiveGpuWindow(outDir: File) {
+    outDir.mkdirs()
+    val framesDir = File(outDir, "gpu-motion-frames").apply { mkdirs() }
+    val fixture = StarXVisualFixture.sampleSnapshot()
+    application {
+        val state = rememberWindowState(
+            placement = WindowPlacement.Floating,
+            position = androidx.compose.ui.window.WindowPosition(0.dp, 0.dp),
+            width = 1280.dp,
+            height = 720.dp
+        )
+        Window(
+            onCloseRequest = ::exitApplication,
+            title = "StarX Flow — Stage 2 Live GPU Verification",
+            state = state,
+            undecorated = true,
+            alwaysOnTop = true,
+            visible = true
+        ) {
+            var activeDest by remember { mutableStateOf(StarXDestination.DASHBOARD) }
+            var activeTheme by remember { mutableStateOf(StarXLiquidThemeMode.DARK) }
+            var showPalette by remember { mutableStateOf(false) }
+            var showLauncher by remember { mutableStateOf(false) }
+            var showOnboarding by remember { mutableStateOf(false) }
+            var showApproval by remember { mutableStateOf<String?>(null) }
+            var ordersTab by remember { mutableStateOf("Orders") }
+            var busy by remember { mutableStateOf(false) }
+            val pointerState = remember { StarXPointerLightState(Offset(0.24f, 0.16f)) }
+
+            LaunchedEffect(Unit) {
+                val robot = java.awt.Robot()
+                repeat(32) { withFrameNanos { } }
+                val renderApi = detectSkiaRenderApi(window)
+                val backend = currentOpticalBackendInfo()
+                fun rect(): java.awt.Rectangle {
+                    if (window.extendedState != java.awt.Frame.NORMAL) window.extendedState = java.awt.Frame.NORMAL
+                    if (window.x < -100 || window.y < -100) window.setLocation(0, 0)
+                    window.toFront()
+                    val loc = window.contentPane.locationOnScreen
+                    val sz = window.contentPane.size
+                    return java.awt.Rectangle(loc.x.coerceAtLeast(0), loc.y.coerceAtLeast(0), sz.width, sz.height)
+                }
+                fun grab(name: String) {
+                    val r = rect()
+                    javax.imageio.ImageIO.write(robot.createScreenCapture(r), "png", File(outDir, name))
+                    println("S2_GPU $name (${r.width}x${r.height}, api=$renderApi)")
+                }
+                var idx = 0
+                suspend fun record(n: Int, step: (Int) -> Unit = {}) {
+                    repeat(n) { i ->
+                        step(i)
+                        withFrameNanos { }
+                        javax.imageio.ImageIO.write(robot.createScreenCapture(rect()), "png", File(framesDir, "gpu-%03d.png".format(idx++)))
+                    }
+                }
+                // Home Dark -> Light -> Launcher -> Onboarding -> Inbox -> Connect (Meta) -> Billing -> Optics -> Approval
+                grab("s2-gpu-home-dark.png")
+                record(22) { i -> pointerState.value = Offset(0.16f + i * 0.032f, 0.25f) }
+                showLauncher = true; repeat(18) { withFrameNanos { } }; grab("s2-gpu-launcher-dark.png"); record(20)
+                showLauncher = false; repeat(28) { withFrameNanos { } }; showOnboarding = true; repeat(22) { withFrameNanos { } }; grab("s2-gpu-onboarding-dark.png"); record(18)
+                showOnboarding = false; repeat(34) { withFrameNanos { } }; activeDest = StarXDestination.INBOX; repeat(24) { withFrameNanos { } }; grab("s2-gpu-inbox-dark.png"); record(18)
+                activeDest = StarXDestination.CONNECT; repeat(18) { withFrameNanos { } }; grab("s2-gpu-connect-meta-dark.png"); record(18)
+                activeDest = StarXDestination.ORDERS; ordersTab = "Billing"; repeat(18) { withFrameNanos { } }; grab("s2-gpu-billing-creem-dark.png"); record(18)
+                activeDest = StarXDestination.WORKFORCE; repeat(18) { withFrameNanos { } }; record(18)
+                activeDest = StarXDestination.PLAYGROUND; repeat(18) { withFrameNanos { } }; record(18)
+                activeDest = StarXDestination.DASHBOARD; activeTheme = StarXLiquidThemeMode.LIGHT; repeat(22) { withFrameNanos { } }; grab("s2-gpu-home-light.png"); record(20)
+                showPalette = true; repeat(18) { withFrameNanos { } }; grab("s2-gpu-palette-light.png"); record(20)
+                showPalette = false; activeTheme = StarXLiquidThemeMode.DARK; showApproval = "ap1"; repeat(22) { withFrameNanos { } }; grab("s2-gpu-approval-dark.png"); record(20)
+                showApproval = null; activeDest = StarXDestination.DESIGN_LAB; busy = true; repeat(22) { withFrameNanos { } }; grab("s2-gpu-optics-dark.png"); record(24) { i -> pointerState.value = Offset(0.15f + 0.7f * (i / 23f), 0.35f) }
+                File(outDir, "gpu-stage2-info.json").writeText("""{"renderApi":"$renderApi","backend":"${backend.backendName}","recordedFrames":$idx}""")
+                println("S2_GPU_DONE frames=$idx renderApi=$renderApi")
+                exitApplication()
+            }
+
+            StarXAdaptiveBusinessOsShell(
+                snapshot = fixture,
+                actions = object : StarXShellActions {},
+                allowDesignLab = true,
+                initialDestination = activeDest,
+                initialThemeMode = activeTheme,
+                initialBusyPattern = busy,
+                initialShowCommandPalette = showPalette,
+                initialShowMoreSheet = showLauncher,
+                initialShowOnboarding = showOnboarding,
+                initialOrdersTab = ordersTab,
+                initialShowApprovalDetailId = showApproval,
+                externalPointerLight = pointerState,
+                windowChrome = StarXWindowChromeCallbacks(onToggleCompanionWindow = {}, isDesktopImmersive = true, windowModeLabel = "Windowed")
+            )
+        }
+    }
+}
+
 fun main(args: Array<String>) {
     // Default packaged desktop builds to PROD (allowDesignLab = false, fixture/CLI capture flags disabled!).
     val rawEnv = (System.getProperty("starx.env") ?: System.getenv("STARX_ENV"))?.takeIf { it.isNotBlank() } ?: "prod"
@@ -1069,6 +1404,18 @@ fun main(args: Array<String>) {
         val v31GpuIdx = args.indexOf("--capture-v31-live-gpu")
         if (v31GpuIdx >= 0 && v31GpuIdx + 1 < args.size) {
             captureV31LiveGpuWindow(File(args[v31GpuIdx + 1]))
+            exitProcess(0)
+        }
+
+        val s2Idx = args.indexOf("--capture-stage2")
+        if (s2Idx >= 0 && s2Idx + 1 < args.size) {
+            captureStage2Screenshots(File(args[s2Idx + 1]))
+            exitProcess(0)
+        }
+
+        val s2GpuIdx = args.indexOf("--capture-stage2-gpu")
+        if (s2GpuIdx >= 0 && s2GpuIdx + 1 < args.size) {
+            captureStage2LiveGpuWindow(File(args[s2GpuIdx + 1]))
             exitProcess(0)
         }
     }

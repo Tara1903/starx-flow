@@ -90,6 +90,34 @@ enum class StarXDestination(
 }
 
 /**
+ * First-class Launcher / Command Palette shortcuts exposing all 21 approved product modules
+ * without inflating the primary bottom dock or breaking legacy enum contracts.
+ */
+data class StarXModuleShortcut(
+    val id: String,
+    val label: String,
+    val shortLabel: String,
+    val group: String,
+    val sculptedIcon: StarXSculptedIconId,
+    val destination: StarXDestination? = null,
+    val ordersTab: String? = null,
+    val settingsCategory: String? = null,
+    val labTab: String? = null,
+    val openOnboarding: Boolean = false,
+    val debugOnly: Boolean = false
+)
+
+object StarXAllModulesCatalog {
+    fun shortcuts(allowDesignLab: Boolean): List<StarXModuleShortcut> = listOf(
+        StarXModuleShortcut("billing", "Subscription & Billing", "Billing", "System", StarXSculptedIconId.BILLING, destination = StarXDestination.ORDERS, ordersTab = "Billing"),
+        StarXModuleShortcut("personalization", "Personalization Studio", "Personalize", "System", StarXSculptedIconId.DESIGN_LAB, destination = StarXDestination.SETTINGS, settingsCategory = "Appearance"),
+        StarXModuleShortcut("onboarding", "Workspace Onboarding", "Onboarding", "System", StarXSculptedIconId.ONBOARDING, openOnboarding = true),
+        StarXModuleShortcut("pairing", "Device Pairing", "Pairing", "System", StarXSculptedIconId.PAIRING, destination = StarXDestination.SETTINGS, settingsCategory = "Devices & Pairing"),
+        StarXModuleShortcut("states", "14 Interaction States (Dev)", "States (Dev)", "Dev", StarXSculptedIconId.DESIGN_LAB, destination = StarXDestination.DESIGN_LAB, labTab = "14 Interaction States", debugOnly = true)
+    ).filter { !it.debugOnly || allowDesignLab }
+}
+
+/**
  * Snapshot of all workspace data loaded into the shared adaptive Business OS shell.
  * Rendered faithfully across Loading / Populated / Empty / Error / Offline / Gated states.
  */
@@ -166,7 +194,7 @@ interface StarXShellActions {
  */
 object StarXVisualFixture {
     fun sampleSnapshot(): StarXWorkspaceSnapshot = StarXWorkspaceSnapshot(
-        userEmail = "elena.alvarez@demo-clinic.invalid",
+        userEmail = "elena.alvarez@apex-clinic.example",
         activeWorkspaceName = "Apex Dental Studio",
         activeOrgId = "org-demo-001",
         userRole = "owner",
@@ -180,12 +208,12 @@ object StarXVisualFixture {
         unreadNotifications = 2,
         dashboard = StarXViewState.Populated(
             DashboardSummary(
-                totalRevenue = 48920.0,
+                totalRevenue = 184600.0,
                 revenueCurrency = "EUR",
                 activeLeadsCount = 142,
                 upcomingBookingsCount = 28,
                 activeAgentsCount = 2,
-                conversionRate = 24.8,
+                conversionRate = 13.4,
                 revenueTrend = listOf(
                     com.starxflow.shared.domain.model.TrendPoint("Mon", 4800.0),
                     com.starxflow.shared.domain.model.TrendPoint("Tue", 6100.0),
@@ -212,8 +240,8 @@ object StarXVisualFixture {
             listOf(
                 Conversation("c1", "u1", "org-demo-001", null, "Maya Patel", "+49 170 5550101", null, "WhatsApp", "needs_attention", "human", "Pricing escalation", 2, null, "Can we move Thursday's consult to 4 PM?", "2m ago"),
                 Conversation("c2", "u1", "org-demo-001", null, "Lukas Weber", null, null, "Instagram", "active", "ai", null, 0, null, "Confirmed cleaning appointment for Friday.", "14m ago"),
-                Conversation("c3", "u1", "org-demo-001", null, "Aisha Khan", null, "aisha@example.invalid", "Web", "active", "ai", null, 1, null, "Do you accept Allianz insurance plans?", "31m ago"),
-                Conversation("c4", "u1", "org-demo-001", null, "Diego Silva", null, "diego@example.invalid", "Email", "resolved", "ai", null, 0, null, "Invoice #SX-4092 received — thank you!", "3h ago")
+                Conversation("c3", "u1", "org-demo-001", null, "Aisha Khan", null, "aisha@apex-clinic.example", "Web", "active", "ai", null, 1, null, "Do you accept Allianz insurance plans?", "31m ago"),
+                Conversation("c4", "u1", "org-demo-001", null, "Diego Silva", null, "diego@apex-clinic.example", "Email", "resolved", "ai", null, 0, null, "Invoice #SX-4092 received — thank you!", "3h ago")
             )
         ),
         selectedConversationMessages = listOf(
@@ -224,16 +252,16 @@ object StarXVisualFixture {
         ),
         leads = StarXViewState.Populated(
             listOf(
-                Lead("l1", "u1", "org-demo-001", "Maya Patel", "+49 170 5550101", "maya@example.invalid", "qualified", "whatsapp", 92, listOf("implant", "priority"), "High-intent consultation", "2m ago"),
-                Lead("l2", "u1", "org-demo-001", "Noah Berg", "+49 170 5550199", "noah@example.invalid", "contacted", "instagram", 74, listOf("aligners"), "Asked about 6-month plan", "1h ago"),
-                Lead("l3", "u1", "org-demo-001", "Sofia Rossi", null, "sofia@example.invalid", "new", "web_chat", 58, listOf("whitening"), "Downloaded pricing sheet", "4h ago")
+                Lead("l1", "u1", "org-demo-001", "Maya Patel", "+49 170 5550101", "maya@apex-clinic.example", "qualified", "whatsapp", 92, listOf("implant", "priority"), "High-intent consultation", "2m ago"),
+                Lead("l2", "u1", "org-demo-001", "Noah Berg", "+49 170 5550199", "noah@apex-clinic.example", "contacted", "instagram", 74, listOf("aligners"), "Asked about 6-month plan", "1h ago"),
+                Lead("l3", "u1", "org-demo-001", "Sofia Rossi", null, "sofia@apex-clinic.example", "new", "web_chat", 58, listOf("whitening"), "Downloaded pricing sheet", "4h ago")
             )
         ),
         appointments = StarXViewState.Populated(
             listOf(
-                Appointment("a2", "u1", "org-demo-001", null, "Lukas Weber", null, null, "Preventive Cleaning", "Thu 24 10:30", "Thu 24 11:15", "Europe/Berlin", "scheduled", null),
                 Appointment("a1", "u1", "org-demo-001", "l1", "Maya Patel", null, null, "Implant Consultation", "Thu 24 16:00", "Thu 24 16:45", "Europe/Berlin", "confirmed", "Online confirmation required for reschedule"),
-                Appointment("a3", "u1", "org-demo-001", "l2", "Noah Berg", null, null, "Aligner Scan", "Mon 28 14:00", "Mon 28 14:30", "Europe/Berlin", "confirmed", null)
+                Appointment("a2", "u1", "org-demo-001", null, "Lukas Weber", null, null, "Preventive Cleaning", "Fri 25 10:30", "Fri 25 11:15", "Europe/Berlin", "confirmed", null),
+                Appointment("a3", "u1", "org-demo-001", "l2", "Noah Berg", null, null, "Aligner Scan", "Mon 28 14:00", "Mon 28 14:30", "Europe/Berlin", "scheduled", null)
             )
         ),
         orders = StarXViewState.Populated(
@@ -243,8 +271,10 @@ object StarXVisualFixture {
             )
         ),
         invoices = listOf(
-            BillingInvoiceDto("inv_1", 99.0, "EUR", "paid", "2026-12-01"),
-            BillingInvoiceDto("inv_2", 99.0, "EUR", "paid", "2026-11-01")
+            BillingInvoiceDto("inv_4", 99.0, "EUR", "paid", "2026-12-01"),
+            BillingInvoiceDto("inv_3", 99.0, "EUR", "paid", "2026-11-01"),
+            BillingInvoiceDto("inv_2", 99.0, "EUR", "paid", "2026-10-01"),
+            BillingInvoiceDto("inv_1", 99.0, "EUR", "paid", "2026-09-01")
         ),
         tasks = StarXViewState.Populated(
             listOf(
@@ -263,7 +293,7 @@ object StarXVisualFixture {
         workflows = StarXViewState.Populated(
             listOf(
                 Workflow("w1", "u1", "Instant WhatsApp Greeting", "Sends industry-grounded response within 3s.", "inbound_message", "ai_reply", true, "WhatsApp", executionsCount = 1248, successRate = 99.4, savedHours = 38.5),
-                Workflow("w2", "u1", "Missed Call Recovery", "Follows up missed calls with booking link.", "missed_call", "send_template", true, "SMS", executionsCount = 314, successRate = 97.1, savedHours = 12.0)
+                Workflow("w2", "u1", "Missed Inquiry Recovery", "Follows up unanswered chats with booking link.", "missed_inquiry", "send_template", true, "WhatsApp", executionsCount = 314, successRate = 97.1, savedHours = 12.0)
             )
         ),
         autopilotObjectives = StarXViewState.Populated(
@@ -284,7 +314,8 @@ object StarXVisualFixture {
                 documents = listOf(
                     com.starxflow.shared.data.network.KnowledgeDocumentDto("k1", "Clinic Hours & Emergency Policy", "policy", 14, "indexed", "active", "customer", "2026-12-22"),
                     com.starxflow.shared.data.network.KnowledgeDocumentDto("k2", "Implant Pricing Guide 2027", "pricing", 22, "indexed", "active", "customer", "2026-12-24"),
-                    com.starxflow.shared.data.network.KnowledgeDocumentDto("k3", "Internal Refund Escalation SOP", "sop", 9, "indexed", "active", "internal", "2026-12-20")
+                    com.starxflow.shared.data.network.KnowledgeDocumentDto("k3", "Internal Refund Escalation SOP", "sop", 9, "indexed", "active", "internal", "2026-12-20"),
+                    com.starxflow.shared.data.network.KnowledgeDocumentDto("k4", "Clinic Reception FAQ", "faq", 11, "indexed", "active", "customer", "2026-12-12")
                 ),
                 canManagePublication = true
             )
@@ -297,9 +328,9 @@ object StarXVisualFixture {
         ),
         teamMembers = StarXViewState.Populated(
             listOf(
-                TeamMemberDto("tm1", "ops@demo-clinic.invalid", "Dr. Elena Alvarez", "owner", "active"),
-                TeamMemberDto("tm2", "frontdesk@demo-clinic.invalid", "Jonas Klein", "admin", "active"),
-                TeamMemberDto("tm3", "support@demo-clinic.invalid", "Priya Nair", "member", "active")
+                TeamMemberDto("tm1", "ops@apex-clinic.example", "Dr. Elena Alvarez", "owner", "active"),
+                TeamMemberDto("tm2", "frontdesk@apex-clinic.example", "Jonas Klein", "admin", "active"),
+                TeamMemberDto("tm3", "support@apex-clinic.example", "Priya Nair", "member", "active")
             )
         ),
         devices = StarXViewState.Populated(

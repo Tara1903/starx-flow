@@ -426,6 +426,7 @@ val StarXHighContrastLightColors = StarXSemanticColors(
     onAccent = Color(0xFFFFFFFF),
     statusSuccess = Color(0xFF00553A),
     statusWarning = Color(0xFF7A4300),
+    onWarning = Color(0xFFFFFFFF), // >= 8.5:1 on #7A4300 HC Light Review badge
     statusError = Color(0xFF8E0000),
     statusInfo = Color(0xFF003D82),
     statusErrorButton = Color(0xFF8E0000), // >= 9.7:1 with #FFFFFF

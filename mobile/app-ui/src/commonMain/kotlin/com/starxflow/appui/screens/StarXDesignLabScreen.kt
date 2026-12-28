@@ -84,6 +84,7 @@ fun StarXDesignLabScreen(
     initialTimeSec: Float = 0.4f,
     initialMergeProgress: Float = 0.24f,
     initialAnimateMerge: Boolean = false,
+    initialTab: String = "5-Way Optics",
     onChangeTheme: (StarXLiquidThemeMode) -> Unit,
     onToggleReducedTransparency: (Boolean) -> Unit,
     onToggleReducedMotion: (Boolean) -> Unit,
@@ -96,6 +97,8 @@ fun StarXDesignLabScreen(
     val fonts = LocalStarXFonts.current
     val quality = LocalStarXQualityController.current
     val backend = remember { currentOpticalBackendInfo() }
+    var activeTab by remember { mutableStateOf(initialTab) }
+    LaunchedEffect(initialTab) { activeTab = initialTab }
 
     var transparency by remember { mutableFloatStateOf(1.00f) }
     var thickness by remember { mutableFloatStateOf(0.57f) }
@@ -140,7 +143,7 @@ fun StarXDesignLabScreen(
     }
 
     val panels = listOf(
-        Triple(0, "1 · SOLID", "Matte opaque ref"),
+        Triple(0, "1 · SOLID", "Opaque control"),
         Triple(1, "2 · BLUR-ONLY", "Gaussian, no bend"),
         Triple(2, "3 · V2 APPROX", "Blur + rim, no Snell"),
         Triple(3, "4 · V3.1 CRYSTAL", "IOR 1.50 + RGB disp"),
@@ -154,54 +157,46 @@ fun StarXDesignLabScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             StarXSectionHeader(
-                title = "5-Way Optical Lab",
-                subtitle = "${backend.backendName}  ·  ${backend.minApiNote}",
+                title = if (activeTab == "14 Interaction States") "Interaction States Showcase" else "5-Way Optical Lab",
+                subtitle = if (activeTab == "14 Interaction States") "Dev-only verification of all 14 canonical states  ·  zero fake prod data" else "${backend.backendName}  ·  ${backend.minApiNote}",
                 trailing = {
                     if (!isNarrow) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(StarXRadii.capsule))
-                                    .background(colors.contentSurface)
-                                    .border(0.75.dp, colors.accentOnSurface.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.capsule))
-                                    .padding(horizontal = 10.dp, vertical = 5.dp)
-                            ) {
-                                Text("● $opticalModeLabel", color = if (opticalModeTone == StarXStatusTone.SUCCESS) colors.accentOnSurface else colors.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            listOf("5-Way Optics", "14 Interaction States").forEach { tab ->
+                                StarXChip(tab, selected = activeTab == tab, onClick = { activeTab = tab })
                             }
-                            Button(
-                                onClick = {
-                                    if (!animateMerge) {
-                                        animateMerge = true
-                                    } else {
-                                        animateMerge = false
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent)
-                            ) {
-                                Text(if (animateMerge) "Stop Merge" else "Animate Merge", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                            if (activeTab == "5-Way Optics") {
+                                Button(
+                                    onClick = { animateMerge = !animateMerge },
+                                    colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent)
+                                ) {
+                                    Text(if (animateMerge) "Stop Merge" else "Animate Merge", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                                }
                             }
                         }
                     }
                 }
             )
             if (isNarrow) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(StarXRadii.capsule))
-                            .background(colors.contentSurface)
-                            .border(0.75.dp, colors.accentOnSurface.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.capsule))
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
-                    ) {
-                        Text("● $opticalModeLabel", color = if (opticalModeTone == StarXStatusTone.SUCCESS) colors.accentOnSurface else colors.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("5-Way Optics", "14 Interaction States").forEach { tab ->
+                        StarXChip(tab, selected = activeTab == tab, onClick = { activeTab = tab })
                     }
-                    Button(
-                        onClick = { animateMerge = !animateMerge },
-                        colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent)
-                    ) {
-                        Text(if (animateMerge) "Stop Merge" else "Animate Merge", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                    if (activeTab == "5-Way Optics") {
+                        Button(
+                            onClick = { animateMerge = !animateMerge },
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent)
+                        ) {
+                            Text(if (animateMerge) "Stop Merge" else "Animate Merge", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
+            }
+
+            if (activeTab == "14 Interaction States") {
+                StarXInteractionStatesShowcase(isNarrow = isNarrow)
+                Spacer(Modifier.height(10.dp))
+                return@Column
             }
 
             // Interactive 5-Way Optical Compare Stage (drag pointer across any card to bend & pull liquid meniscus!)
@@ -408,5 +403,72 @@ private fun LabSlider(label: String, value: Float, range: ClosedFloatingPointRan
                 )
             }
         )
+    }
+}
+
+@Composable
+private fun StarXInteractionStatesShowcase(isNarrow: Boolean) {
+    val colors = LocalStarXLiquidColors.current
+    val fonts = LocalStarXFonts.current
+    data class StateTile(val num: String, val name: String, val detail: String, val tone: StarXStatusTone, val borderAlpha: Float = 0.7f, val bgElev: Boolean = false, val disabled: Boolean = false)
+    val items = listOf(
+        StateTile("01", "Default", "Resting interactive tile with neutral hairline.", StarXStatusTone.NEUTRAL),
+        StateTile("02", "Hover", "Subtle tonal lift & cursor affordance.", StarXStatusTone.INFO, bgElev = true),
+        StateTile("03", "Focus", "2dp high-contrast ring for keyboard/D-pad.", StarXStatusTone.INFO, borderAlpha = 1f),
+        StateTile("04", "Pressed", "Gentle compression & darkened tint.", StarXStatusTone.NEUTRAL, bgElev = true),
+        StateTile("05", "Selected", "Emerald rail mark & active indicator.", StarXStatusTone.SUCCESS, borderAlpha = 1f),
+        StateTile("06", "Active", "Live operation in progress (tool running).", StarXStatusTone.SUCCESS),
+        StateTile("07", "Disabled", "Reduced opacity, action blocked cleanly.", StarXStatusTone.NEUTRAL, disabled = true),
+        StateTile("08", "Loading", "Inline skeleton indicator; zero blank screen.", StarXStatusTone.INFO),
+        StateTile("09", "Empty", "Guided next step with custom optical glyph.", StarXStatusTone.NEUTRAL),
+        StateTile("10", "Error", "Human-readable recovery & retry action.", StarXStatusTone.ERROR, borderAlpha = 0.85f),
+        StateTile("11", "Success", "Verified state confirmation toast/badge.", StarXStatusTone.SUCCESS),
+        StateTile("12", "Offline", "Read-only cache + allowlisted queue count.", StarXStatusTone.WARNING, borderAlpha = 0.85f),
+        StateTile("13", "Gated / Plan", "Upgrade/permission gate with clear reason.", StarXStatusTone.WARNING),
+        StateTile("14", "Waiting Approval", "Non-truncated scope before sign-off.", StarXStatusTone.WARNING, borderAlpha = 1f)
+    )
+    val cols = if (isNarrow) 2 else 4
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        items.chunked(cols).forEach { rowItems ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                rowItems.forEach { st ->
+                    val bColor = when (st.num) {
+                        "03" -> colors.statusInfo
+                        "05", "06", "11" -> colors.accent.copy(alpha = st.borderAlpha)
+                        "10" -> colors.statusError.copy(alpha = st.borderAlpha)
+                        "12", "13", "14" -> colors.statusWarning.copy(alpha = st.borderAlpha)
+                        else -> colors.hairline.copy(alpha = if (st.disabled) 0.35f else st.borderAlpha)
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(StarXRadii.lg))
+                            .background(
+                                when {
+                                    st.disabled -> colors.contentSurface.copy(alpha = 0.45f)
+                                    st.bgElev -> colors.hoverSurface
+                                    else -> colors.contentSurface
+                                }
+                            )
+                            .border(if (st.num in setOf("03", "05", "14")) 1.5.dp else 0.75.dp, bColor, RoundedCornerShape(StarXRadii.lg))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(st.num, color = colors.textMuted, fontSize = 10.sp, fontFamily = fonts.mono, style = TextStyle(fontFeatureSettings = "tnum"))
+                            StarXStatusBadge(st.name, st.tone)
+                        }
+                        Text(st.detail, color = if (st.disabled) colors.textMuted else colors.textSecondary, fontSize = 11.5.sp, lineHeight = 16.sp)
+                        if (st.num == "08") {
+                            Box(Modifier.fillMaxWidth(0.75f).height(6.dp).clip(CircleShape).background(colors.statusInfo.copy(alpha = 0.25f)))
+                        }
+                        if (st.num == "10") {
+                            Text("Retry", color = colors.statusError, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+                repeat(cols - rowItems.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
 }

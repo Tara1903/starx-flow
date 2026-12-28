@@ -1,6 +1,9 @@
 # StarX Flow Apple Source-Ready Projects (M24)
 
-**Status:** **`source-ready only`** — native macOS/Xcode compilation, signing, TestFlight, and App Store verification are **explicitly deferred** (`₹0` paid macOS cloud / Apple Developer membership policy).
+**Status:** **`Source-ready only — no macOS/Xcode host`** — native macOS/Xcode compilation, Metal shaders, signing, TestFlight, and App Store verification are **explicitly deferred** (`₹0` paid macOS cloud / Apple Developer membership policy).
+
+- **Commercial Billing:** Creem is sole Merchant of Record (`Polar: 0`); Single Platform includes all 5 approved channels (`WhatsApp`, `Instagram`, `Messenger`, `Email`, `Web Chat`).
+- **Meta Status:** 11/11 live Meta permissions, 4/4 active webhooks; Embedded Signup popup disabled pending Config ID; 7-day `HUMAN_AGENT` tag disabled pending separate Meta approval.
 
 | Target | Path | Mode |
 |---|---|---|

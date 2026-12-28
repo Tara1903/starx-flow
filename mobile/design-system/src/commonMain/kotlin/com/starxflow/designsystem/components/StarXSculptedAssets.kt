@@ -58,6 +58,9 @@ enum class StarXSculptedIconId {
     ANALYTICS,
     ALERTS,
     SETTINGS,
+    BILLING,
+    ONBOARDING,
+    PAIRING,
     DESIGN_LAB
 }
 
@@ -92,14 +95,14 @@ fun StarXSculptedModuleIcon(
         primaryTint.copy(alpha = if (isDark) 0.34f else 0.24f)
     }
     val glassPlate = if (isDark) {
-        Color.White.copy(alpha = if (active) 0.14f else 0.07f)
+        Color.White.copy(alpha = if (active) 0.14f else 0.08f)
     } else {
-        Color(0xFF0F1E2E).copy(alpha = if (active) 0.10f else 0.055f)
+        Color(0xFF0F1E2E).copy(alpha = if (active) 0.13f else 0.075f)
     }
     val plateBorder = if (isDark) {
-        if (active) primaryTint.copy(alpha = 0.50f) else Color.White.copy(alpha = 0.14f)
+        if (active) primaryTint.copy(alpha = 0.56f) else Color.White.copy(alpha = 0.16f)
     } else {
-        if (active) primaryTint.copy(alpha = 0.42f) else Color(0xFF0F1E2E).copy(alpha = 0.11f)
+        if (active) primaryTint.copy(alpha = 0.50f) else Color(0xFF0F1E2E).copy(alpha = 0.17f)
     }
 
     Box(
@@ -291,13 +294,32 @@ fun StarXSculptedModuleIcon(
                     drawCircle(secondaryTint, r * 0.13f, Offset(cx, cy + r * 0.46f))
                 }
                 StarXSculptedIconId.SETTINGS -> {
-                    // Precision aperture dial
-                    drawCircle(secondaryTint, r * 0.52f, Offset(cx, cy), style = Stroke(sw * 1.25f))
-                    drawCircle(primaryTint, r * 0.22f, Offset(cx, cy))
-                    for (i in 0 until 4) {
-                        val a = i * (PI.toFloat() / 2f)
-                        drawLine(primaryTint, Offset(cx + cos(a) * r * 0.36f, cy + sin(a) * r * 0.36f), Offset(cx + cos(a) * r * 0.62f, cy + sin(a) * r * 0.62f), sw, StrokeCap.Round)
+                    // Clean 3-track settings sliders (never crosshair target!)
+                    listOf(-0.34f, 0f, 0.34f).forEachIndexed { i, yOff ->
+                        val yy = cy + r * yOff
+                        val knobX = cx + when (i) { 0 -> -r * 0.22f; 1 -> r * 0.24f; else -> -r * 0.08f }
+                        drawLine(secondaryTint, Offset(cx - r * 0.56f, yy), Offset(cx + r * 0.56f, yy), sw * 1.1f, StrokeCap.Round)
+                        drawCircle(primaryTint, r * 0.14f, Offset(knobX, yy))
                     }
+                }
+                StarXSculptedIconId.BILLING -> {
+                    // Layered payment card
+                    drawRoundRect(secondaryTint, Offset(cx - r * 0.58f, cy - r * 0.38f), Size(r * 1.16f, r * 0.78f), CornerRadius(r * 0.18f))
+                    drawRoundRect(primaryTint, Offset(cx - r * 0.58f, cy - r * 0.18f), Size(r * 1.16f, r * 0.20f), CornerRadius(r * 0.04f))
+                    drawRoundRect(primaryTint.copy(alpha = 0.75f), Offset(cx - r * 0.38f, cy + r * 0.16f), Size(r * 0.32f, r * 0.12f), CornerRadius(r * 0.06f))
+                }
+                StarXSculptedIconId.ONBOARDING -> {
+                    // Ascending checklist steps
+                    listOf(-0.30f to 0.50f, 0.02f to 0.38f, 0.34f to 0.24f).forEach { (yOff, wFrac) ->
+                        drawCircle(primaryTint, r * 0.09f, Offset(cx - r * 0.44f, cy + r * yOff))
+                        drawLine(secondaryTint, Offset(cx - r * 0.22f, cy + r * yOff), Offset(cx + r * wFrac, cy + r * yOff), sw * 1.05f, StrokeCap.Round)
+                    }
+                }
+                StarXSculptedIconId.PAIRING -> {
+                    // Companion screen + watch bridge
+                    drawRoundRect(primaryTint, Offset(cx - r * 0.58f, cy - r * 0.42f), Size(r * 0.74f, r * 0.62f), CornerRadius(r * 0.14f), style = Stroke(sw * 1.1f))
+                    drawRoundRect(secondaryTint, Offset(cx + r * 0.16f, cy - r * 0.12f), Size(r * 0.40f, r * 0.56f), CornerRadius(r * 0.12f))
+                    drawCircle(primaryTint, r * 0.10f, Offset(cx + r * 0.36f, cy + r * 0.16f))
                 }
                 StarXSculptedIconId.DESIGN_LAB -> {
                     // Optical prism splitting beam

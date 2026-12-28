@@ -44,6 +44,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.starxflow.designsystem.components.StarXBrandMark
+import com.starxflow.designsystem.components.StarXHealthGauge
 import com.starxflow.designsystem.components.StarXNativeAreaChart
 import com.starxflow.designsystem.theme.StarXLiquidTheme
 import com.starxflow.designsystem.theme.StarXLiquidThemeMode
@@ -72,13 +73,15 @@ class TvMainActivity : ComponentActivity() {
         val sessions = MobileSessionStore.createWithSecureStorage(secureStorage) {}
         val apiClient = StarXApiClient(sessions = sessions)
         val verticalsClient = StarXVerticalsApiClient(sessions = sessions)
+        val previewFixture = BuildConfig.DEBUG && intent?.getBooleanExtra("starx_preview_fixture", false) == true
 
         setContent {
             StarXLiquidTheme(themeMode = StarXLiquidThemeMode.OLED) {
                 StarXTvDashboardScreen(
                     secureStorage = secureStorage,
                     apiClient = apiClient,
-                    verticalsClient = verticalsClient
+                    verticalsClient = verticalsClient,
+                    previewFixture = previewFixture
                 )
             }
         }
@@ -99,7 +102,8 @@ class TvMainActivity : ComponentActivity() {
 fun StarXTvDashboardScreen(
     secureStorage: SecureStorage,
     apiClient: StarXApiClient,
-    verticalsClient: StarXVerticalsApiClient
+    verticalsClient: StarXVerticalsApiClient,
+    previewFixture: Boolean = false
 ) {
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -110,8 +114,13 @@ fun StarXTvDashboardScreen(
     }
     var pairingToken by remember { mutableStateOf(secureStorage.getString("tv_pairing_token")) }
     var activeUserCode by remember { mutableStateOf<String?>(null) }
-    var metrics by remember { mutableStateOf<TvDisplayMetricsDto?>(null) }
-    var statusLabel by remember { mutableStateOf(if (pairingToken != null) "Paired · Live Telemetry" else "Awaiting Pairing") }
+    var metrics by remember {
+        mutableStateOf<TvDisplayMetricsDto?>(
+            if (previewFixture) TvDisplayMetricsDto(totalLeads = 142, upcomingBookings = 28, openTasks = 3, activeWorkflows = 2)
+            else null
+        )
+    }
+    var statusLabel by remember { mutableStateOf(if (previewFixture) "Fixture Preview · Read-Only" else if (pairingToken != null) "Paired · Live Telemetry" else "Awaiting Pairing") }
     var pairingHint by remember { mutableStateOf("Approve display code on Phone or Desktop → Settings → Devices") }
     var pairingJob by remember { mutableStateOf<Job?>(null) }
 
@@ -189,12 +198,35 @@ fun StarXTvDashboardScreen(
             }
         }
 
-        // Four non-duplicated aggregate KPIs (zero editing/overflow menus!)
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        // Four non-duplicated aggregate KPIs + Health Gauge (zero editing/overflow menus!)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier.clip(RoundedCornerShape(22.dp)).background(StarXDarkColors.contentSurface).border(1.dp, StarXDarkColors.hairline, RoundedCornerShape(22.dp)).padding(20.dp),
+                contentAlignment = Alignment.Center
+            ) { StarXHealthGauge(score = if (metrics != null) 88 else 0, size = 112.dp, statusLabel = "HEALTH") }
             TvMetricTile("Total Leads", metrics?.totalLeads?.toString() ?: "—", "Aggregate CRM", Modifier.weight(1f))
             TvMetricTile("Bookings", metrics?.upcomingBookings?.toString() ?: "—", "Confirmed & scheduled", Modifier.weight(1f))
             TvMetricTile("Open Tasks", metrics?.openTasks?.toString() ?: "—", "Team backlog", Modifier.weight(1f))
             TvMetricTile("Automations", metrics?.activeWorkflows?.toString() ?: "—", "Active workflows", Modifier.weight(1f))
+        }
+        // AI Workforce Live Strip (read-only aggregate status)
+        Row(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(StarXDarkColors.elevatedSurface).border(1.dp, StarXDarkColors.hairline, RoundedCornerShape(16.dp)).padding(horizontal = 24.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                if (previewFixture) "AI Workforce:  Clara Active  ·  Atlas Waiting  ·  Nova Paused"
+                else "AI Workforce:  Connect display to monitor live agent states",
+                color = StarXDarkColors.textPrimary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                if (previewFixture) "2 alerts awaiting phone/desktop review" else "Read-only · Zero PII",
+                color = StarXDarkColors.textSecondary,
+                fontSize = 16.sp
+            )
         }
 
         // Unstretched native Canvas chart slot (shown when paired; honest idle state before pair!)

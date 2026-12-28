@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -259,13 +260,13 @@ actual fun StarXOpticalLabPanel(
         }
     } else Modifier
 
-    Box(
+    Column(
         modifier = modifier
-            .onSizeChanged { if (it.width > 0 && it.height > 0) boxSize = it }
             .clip(RoundedCornerShape(StarXRadii.lg))
+            .background(colors.contentSurface)
             .border(0.75.dp, colors.hairline.copy(alpha = 0.85f), RoundedCornerShape(StarXRadii.lg))
     ) {
-        Box(modifier = Modifier.fillMaxSize().clipToBounds().then(labModifier)) {
+        Box(modifier = Modifier.fillMaxWidth().weight(1f).onSizeChanged { if (it.width > 0 && it.height > 0) boxSize = it }.clipToBounds().then(labModifier)) {
             val drift = sin(timeSec.toDouble() * 0.85).toFloat() * 14f
             val bg = if (colors.isDark) Color(0xFF0C0E13) else Color(0xFFEEF0F5)
             Canvas(Modifier.fillMaxSize()) {
@@ -280,7 +281,6 @@ actual fun StarXOpticalLabPanel(
                     radius = size.maxDimension * 0.55f,
                     center = Offset(size.width * 0.78f - drift, size.height * 0.72f)
                 )
-                // Moving checkerboard & diagonal chroma bars
                 val cell = 14.dp.toPx()
                 val ckCol = if (colors.isDark) Color.White.copy(alpha = 0.16f) else Color(0xFF111827).copy(alpha = 0.10f)
                 var r = 0
@@ -304,28 +304,20 @@ actual fun StarXOpticalLabPanel(
                     }
                 }
             }
-            Column(Modifier.align(Alignment.Center).padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("STARX V3.1", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = fonts.display)
-                Text("€48,920", color = colors.accentOnSurface, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = fonts.mono)
+            Column(Modifier.align(Alignment.Center).padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("STARX V3.1", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = fonts.display)
+                Text("€48,920", color = colors.accentOnSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = fonts.mono)
             }
         }
         Column(
-            modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             if (label.isNotBlank()) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(StarXRadii.capsule))
-                        .background(colors.contentSurface.copy(alpha = 0.88f))
-                        .border(0.5.dp, colors.hairline, RoundedCornerShape(StarXRadii.capsule))
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    Text(label, color = if (mode >= 3) colors.accentOnSurface else colors.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.mono, maxLines = 1)
-                }
+                Text(label, color = if (mode >= 3) colors.accentOnSurface else colors.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.mono, maxLines = 1)
             }
             if (subtitle.isNotBlank()) {
-                Text(subtitle, color = colors.textPrimary, fontSize = 10.sp, modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(colors.contentSurface.copy(alpha = 0.72f)).padding(horizontal = 5.dp, vertical = 1.dp))
+                Text(subtitle, color = colors.textMuted, fontSize = 9.5.sp, maxLines = 1)
             }
         }
     }

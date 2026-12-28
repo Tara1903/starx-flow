@@ -43,7 +43,6 @@ import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sync
@@ -184,6 +183,11 @@ fun StarXAdaptiveBusinessOsShell(
     initialShowApprovalDetailId: String? = null,
     initialSxieTab: String = "Overview",
     initialAutopilotSection: String = "Queue & Objectives",
+    initialOrdersTab: String = "Orders",
+    initialSettingsCategory: String = "Appearance",
+    initialLabTab: String = "5-Way Optics",
+    initialShowOnboarding: Boolean = false,
+    hingeWidthDp: Int = 0,
     initialInjectionDemo: String? = null,
     initialAnimateMerge: Boolean = false,
     showKeyboardHints: Boolean = true,
@@ -230,6 +234,10 @@ fun StarXAdaptiveBusinessOsShell(
     var showCommandPalette by remember { mutableStateOf(initialShowCommandPalette) }
     var showAppLauncher by remember { mutableStateOf(initialShowMoreSheet) }
     var showDesktopToolbar by remember { mutableStateOf(initialShowDesktopToolbar) }
+    var showOnboarding by remember { mutableStateOf(initialShowOnboarding) }
+    var ordersTabOverride by remember { mutableStateOf(initialOrdersTab) }
+    var settingsCatOverride by remember { mutableStateOf(initialSettingsCategory) }
+    var labTabOverride by remember { mutableStateOf(initialLabTab) }
     var showWorkspaceMenu by remember { mutableStateOf(false) }
     var activeApprovalDetailId by remember { mutableStateOf(initialShowApprovalDetailId) }
     var pointerNearTop by remember { mutableStateOf(false) }
@@ -239,6 +247,10 @@ fun StarXAdaptiveBusinessOsShell(
     LaunchedEffect(initialShowMoreSheet) { showAppLauncher = initialShowMoreSheet }
     LaunchedEffect(initialShowDesktopToolbar) { showDesktopToolbar = initialShowDesktopToolbar }
     LaunchedEffect(initialShowApprovalDetailId) { activeApprovalDetailId = initialShowApprovalDetailId }
+    LaunchedEffect(initialShowOnboarding) { showOnboarding = initialShowOnboarding }
+    LaunchedEffect(initialOrdersTab) { ordersTabOverride = initialOrdersTab }
+    LaunchedEffect(initialSettingsCategory) { settingsCatOverride = initialSettingsCategory }
+    LaunchedEffect(initialLabTab) { labTabOverride = initialLabTab }
     LaunchedEffect(initialReducedMotion) { reducedMotion = initialReducedMotion }
     LaunchedEffect(initialReducedTransparency) { reducedTransparency = initialReducedTransparency }
     LaunchedEffect(initialHighContrast) { highContrast = initialHighContrast }
@@ -307,6 +319,7 @@ fun StarXAdaptiveBusinessOsShell(
                                 event.key == Key.Escape -> when {
                                     showCommandPalette -> { showCommandPalette = false; true }
                                     showAppLauncher -> { showAppLauncher = false; true }
+                                    showOnboarding -> { showOnboarding = false; true }
                                     showDesktopToolbar -> { showDesktopToolbar = false; true }
                                     showWorkspaceMenu -> { showWorkspaceMenu = false; true }
                                     else -> false
@@ -360,7 +373,7 @@ fun StarXAdaptiveBusinessOsShell(
                         else -> "SF"
                     }.uppercase()
                 }
-                val overlayActive = showCommandPalette || showAppLauncher || showDesktopToolbar || activeApprovalDetailId != null
+                val overlayActive = showCommandPalette || showAppLauncher || showOnboarding || showDesktopToolbar || activeApprovalDetailId != null
 
                 // Observable live AI status derived strictly from real snapshot counts (11-state V3.1 core)!
                 val globalAiState = when {
@@ -415,15 +428,15 @@ fun StarXAdaptiveBusinessOsShell(
                                         ) {
                                             StarXBrandMark(Modifier.size(21.dp))
                                             Text(
-                                                text = "StarX Flow",
+                                                text = if (widthDp < 400) "StarX" else "StarX Flow",
                                                 color = colors.textPrimary,
                                                 fontSize = 14.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontFamily = fonts.display,
                                                 maxLines = 1
                                             )
-                                            // Workspace chip available on ALL widths >= 400dp (drops "/" on narrow compact sims!)
-                                            if (widthDp >= 400) {
+                                            // Workspace chip available on ALL widths >= 360dp (compact short word on narrow phones!)
+                                            if (widthDp >= 360) {
                                                 Text("/", color = colors.textMuted, fontSize = 12.sp)
                                                 Box(Modifier.weight(1f, fill = false)) {
                                                     Text(
@@ -482,7 +495,7 @@ fun StarXAdaptiveBusinessOsShell(
                                                 Icon(Icons.Default.Search, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(14.dp))
                                                 if (!isCompact) {
                                                     Text("Search or ask", color = colors.textMuted, fontSize = 12.sp)
-                                                    if (showKeyboardHints) {
+                                                    if (showKeyboardHints && widthDp >= 840) {
                                                         Text("Ctrl+K", color = colors.textMuted.copy(alpha = 0.85f), fontSize = 10.sp, fontFamily = fonts.mono)
                                                     }
                                                 }
@@ -550,7 +563,7 @@ fun StarXAdaptiveBusinessOsShell(
                                         }
                                     }
 
-                                    Spacer(Modifier.height(if (isCompact) 8.dp else if (isShortHeight) 8.dp else 14.dp))
+                                    Spacer(Modifier.height(if (showDesktopToolbar && widthDp < 1280) 48.dp else if (isCompact) 8.dp else if (isShortHeight) 8.dp else 14.dp))
 
                                     // Borderless Content Stage — adaptive bottom clearance prevents dock slicing!
                                     val bottomClearance = when {
@@ -577,13 +590,13 @@ fun StarXAdaptiveBusinessOsShell(
                                                 isTabletTwoCol = widthClass == StarXWidthClass.DUAL_PANE,
                                                 isShortDesktop = isExpanded && isShortHeight
                                             )
-                                            StarXDestination.INBOX -> UnifiedInboxScreen(snapshot, actions, isDualPane, isCompact || isTabletRail, isWideThreePane)
+                                            StarXDestination.INBOX -> UnifiedInboxScreen(snapshot, actions, isDualPane, isCompact || isTabletRail, isWideThreePane, hingeWidthDp = hingeWidthDp)
                                             StarXDestination.CRM -> CrmScreen(snapshot, actions, isDualPane)
                                             StarXDestination.CALENDAR -> CalendarScreen(snapshot, actions)
-                                            StarXDestination.ORDERS -> OrdersAndBillingScreen(snapshot, actions, isDualPane)
+                                            StarXDestination.ORDERS -> OrdersAndBillingScreen(snapshot, actions, isDualPane, initialTab = ordersTabOverride)
                                             StarXDestination.TASKS -> TasksScreen(snapshot, actions)
                                             StarXDestination.WORKFORCE -> WorkforceScreen(snapshot, actions, isDualPane)
-                                            StarXDestination.AUTOPILOT -> AutopilotScreen(snapshot, actions, initialSection = initialAutopilotSection)
+                                            StarXDestination.AUTOPILOT -> AutopilotScreen(snapshot, actions, initialSection = initialAutopilotSection, onInspectApproval = { activeApprovalDetailId = it })
                                             StarXDestination.SXIE -> SxieScreen(snapshot, actions, initialTab = initialSxieTab)
                                             StarXDestination.KNOWLEDGE -> KnowledgeScreen(snapshot, actions, isDualPane)
                                             StarXDestination.PLAYGROUND -> PlaygroundScreen(snapshot, actions, orbIdentity, globalAiState, initialInjectionDemo = initialInjectionDemo)
@@ -595,6 +608,8 @@ fun StarXAdaptiveBusinessOsShell(
                                                 snapshot = snapshot,
                                                 themeMode = themeMode,
                                                 actions = actions,
+                                                initialCategory = settingsCatOverride,
+                                                onOpenOnboarding = { showOnboarding = true },
                                                 onChangeTheme = { themeMode = it; persist(t = it) },
                                                 onToggleReducedTransparency = { reducedTransparency = it; persist(rt = it) },
                                                 onToggleReducedMotion = { reducedMotion = it; persist(rm = it) },
@@ -621,6 +636,7 @@ fun StarXAdaptiveBusinessOsShell(
                                                 busyPattern = busyPattern,
                                                 externalLightOverride = initialLightOverride,
                                                 initialAnimateMerge = initialAnimateMerge,
+                                                initialTab = labTabOverride,
                                                 onChangeTheme = { themeMode = it; persist(t = it) },
                                                 onToggleReducedTransparency = { reducedTransparency = it; persist(rt = it) },
                                                 onToggleReducedMotion = { reducedMotion = it; persist(rm = it) },
@@ -672,16 +688,18 @@ fun StarXAdaptiveBusinessOsShell(
                                 )
                             }
 
-                            // Soft optical scroll-fade band directly beneath dock prevents harsh line clipping
-                            if (isCompact || (showBottomDesktopDock && isShortHeight)) {
+                            // Soft optical scroll-fade band directly beneath bottom dock prevents harsh line clipping
+                            if (isCompact || showBottomDesktopDock) {
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)
                                         .fillMaxWidth()
-                                        .height(if (isCompact) 104.dp else 86.dp)
+                                        .height(if (isCompact) 114.dp else 94.dp)
                                         .background(
                                             Brush.verticalGradient(
-                                                listOf(Color.Transparent, colors.canvas.copy(alpha = if (colors.isDark) 0.86f else 0.82f))
+                                                0.0f to Color.Transparent,
+                                                0.45f to colors.canvas.copy(alpha = if (colors.isDark) 0.72f else 0.68f),
+                                                1.0f to colors.canvas
                                             )
                                         )
                                 )
@@ -692,7 +710,7 @@ fun StarXAdaptiveBusinessOsShell(
                                 visible = showDesktopToolbar && !isCompact,
                                 enter = if (reducedMotion) fadeIn() else fadeIn() + slideInVertically { -it / 2 },
                                 exit = if (reducedMotion) fadeOut() else fadeOut() + slideOutVertically { -it / 2 },
-                                modifier = Modifier.align(Alignment.TopCenter).padding(top = if (widthDp < 1280) 50.dp else 8.dp)
+                                modifier = Modifier.align(Alignment.TopCenter).padding(top = if (widthDp < 1280) 48.dp else 8.dp)
                             ) {
                                 StarXGlassSurface(
                                     variant = StarXLiquidVariant.FROSTED,
@@ -825,7 +843,7 @@ fun StarXAdaptiveBusinessOsShell(
                             }
                         }
 
-                        // Balanced 5×3 OS App Launcher (dev Design Lab separated cleanly as Dev Tools!)
+                        // Balanced 5×3 OS App Launcher (all 21 modules discoverable; dev tools separated cleanly!)
                         AnimatedVisibility(visible = showAppLauncher, enter = fadeIn(), exit = fadeOut()) {
                             StarXAppLauncherOverlay(
                                 destinations = visibleDestinations,
@@ -833,7 +851,26 @@ fun StarXAdaptiveBusinessOsShell(
                                 isCompact = isCompact,
                                 allowDesignLab = allowDesignLab,
                                 onSelect = { navigateTo(it); showAppLauncher = false },
+                                onSelectShortcut = { sc ->
+                                    showAppLauncher = false
+                                    if (sc.openOnboarding) showOnboarding = true
+                                    else {
+                                        if (sc.ordersTab != null) ordersTabOverride = sc.ordersTab
+                                        if (sc.settingsCategory != null) settingsCatOverride = sc.settingsCategory
+                                        if (sc.labTab != null) labTabOverride = sc.labTab
+                                        if (sc.destination != null) navigateTo(sc.destination)
+                                    }
+                                },
                                 onDismiss = { showAppLauncher = false }
+                            )
+                        }
+
+                        // Focused 3-Step Workspace Onboarding Modal (Guided flow preview)
+                        AnimatedVisibility(visible = showOnboarding, enter = fadeIn(), exit = fadeOut()) {
+                            StarXOnboardingModal(
+                                workspaceName = snapshot.activeWorkspaceName,
+                                onOpenConnect = { showOnboarding = false; navigateTo(StarXDestination.CONNECT) },
+                                onDismiss = { showOnboarding = false }
                             )
                         }
 
@@ -1148,7 +1185,7 @@ private fun DockIconSlot(
             StarXSculptedModuleIcon(
                 id = dest.sculptedIcon,
                 contentDescription = null,
-                size = 24.dp,
+                size = 26.dp,
                 active = active,
                 monochromeInDock = true,
                 modifier = Modifier.graphicsLayer {
@@ -1183,7 +1220,7 @@ private fun StarXCompactBottomDock(
         variant = StarXLiquidVariant.FROSTED,
         shape = RoundedCornerShape(StarXRadii.capsule),
         cornerRadiusDp = StarXRadii.capsule,
-        modifier = modifier.heightIn(min = 66.dp)
+        modifier = modifier.heightIn(min = 68.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp),
@@ -1232,7 +1269,7 @@ private fun CompactDockButton(dest: StarXDestination, active: Boolean, onClick: 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        StarXSculptedModuleIcon(id = dest.sculptedIcon, contentDescription = dest.label, size = 22.dp, active = active, monochromeInDock = true)
+        StarXSculptedModuleIcon(id = dest.sculptedIcon, contentDescription = dest.label, size = 24.dp, active = active, monochromeInDock = true)
         Spacer(Modifier.height(1.dp))
         Text(dest.shortLabel, color = if (active) colors.textPrimary else colors.textSecondary, fontSize = 10.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, softWrap = false)
     }
@@ -1281,7 +1318,7 @@ private fun StarXCalmFloatingRail(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        StarXSculptedModuleIcon(id = dest.sculptedIcon, contentDescription = null, size = 24.dp, active = isSel, monochromeInDock = true)
+                        StarXSculptedModuleIcon(id = dest.sculptedIcon, contentDescription = null, size = 26.dp, active = isSel, monochromeInDock = true)
                         Spacer(Modifier.height(3.dp))
                         Box(Modifier.size(width = if (isSel) 14.dp else 0.dp, height = 2.5.dp).clip(CircleShape).background(colors.accentOnSurface))
                     }
@@ -1309,6 +1346,7 @@ private fun StarXAppLauncherOverlay(
     isCompact: Boolean,
     allowDesignLab: Boolean,
     onSelect: (StarXDestination) -> Unit,
+    onSelectShortcut: (StarXModuleShortcut) -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val colors = LocalStarXLiquidColors.current
@@ -1316,33 +1354,36 @@ private fun StarXAppLauncherOverlay(
     var query by remember { mutableStateOf("") }
     val filtered = destinations.filter { query.isBlank() || it.label.contains(query, true) || it.shortLabel.contains(query, true) || it.group.label.contains(query, true) }
     val coreItems = filtered.filter { !it.debugOnly && (it.group != StarXNavGroup.SYSTEM || it == StarXDestination.NOTIFICATIONS) }
+    val shortcuts = StarXAllModulesCatalog.shortcuts(allowDesignLab).filter { !it.debugOnly && (query.isBlank() || it.label.contains(query, true) || it.shortLabel.contains(query, true)) }
+    val devShortcuts = StarXAllModulesCatalog.shortcuts(allowDesignLab).filter { it.debugOnly }
     val settingsItem = filtered.firstOrNull { it == StarXDestination.SETTINGS }
     val devItem = if (allowDesignLab) filtered.firstOrNull { it == StarXDestination.DESIGN_LAB } else null
     val cols = if (isCompact) 3 else 5
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = if (colors.isDark) 0.56f else 0.28f))
+            .background(Color.Black.copy(alpha = if (colors.isDark) 0.72f else 0.36f))
             .clickable(onClick = onDismiss)
-            .padding(horizontal = if (isCompact) 14.dp else 32.dp, vertical = 24.dp),
+            .padding(horizontal = if (isCompact) 14.dp else 32.dp, vertical = 18.dp),
         contentAlignment = Alignment.Center
     ) {
+        val launcherMaxH = (maxHeight - 8.dp).coerceAtLeast(360.dp)
         StarXGlassSurface(
             variant = StarXLiquidVariant.FROSTED,
             shape = RoundedCornerShape(StarXRadii.glass),
             cornerRadiusDp = StarXRadii.glass,
-            modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth().heightIn(max = 600.dp).clickable(enabled = false) {}
+            modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth().heightIn(max = launcherMaxH).clickable(enabled = false) {}
         ) {
             Box(Modifier.fillMaxWidth()) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(if (isCompact) 18.dp else 26.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(if (isCompact) 16.dp else 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column {
-                            Text("Applications", color = colors.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
-                            Text("${coreItems.size} modules  ·  Scroll or type to filter", color = colors.textMuted, fontSize = 12.sp)
+                            Text("Applications", color = colors.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
+                            Text("16 workspaces · 4 direct workflows${if (allowDesignLab) " · 2 dev tools" else ""}", color = colors.textMuted, fontSize = 11.5.sp)
                         }
                         IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = "Close launcher", tint = colors.textSecondary) }
                     }
@@ -1363,15 +1404,37 @@ private fun StarXAppLauncherOverlay(
                                         .clip(RoundedCornerShape(StarXRadii.md))
                                         .background(if (dest == selected) colors.hoverSurface.copy(alpha = 0.55f) else Color.Transparent)
                                         .clickable { onSelect(dest) }
-                                        .padding(vertical = 11.dp, horizontal = 4.dp),
+                                        .padding(vertical = 7.dp, horizontal = 4.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
-                                    StarXSculptedModuleIcon(id = dest.sculptedIcon, contentDescription = null, size = if (isCompact) 42.dp else 48.dp, active = dest == selected)
+                                    StarXSculptedModuleIcon(id = dest.sculptedIcon, contentDescription = null, size = if (isCompact) 40.dp else 42.dp, active = dest == selected)
                                     Text(dest.shortLabel, color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                                 }
                             }
                             repeat(cols - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                    if (shortcuts.isNotEmpty()) {
+                        HorizontalDivider(color = colors.hairline.copy(alpha = 0.42f))
+                        Text("DIRECT WORKFLOWS", color = colors.textMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            shortcuts.forEach { sc ->
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(StarXRadii.md))
+                                        .background(colors.contentSurface.copy(alpha = 0.56f))
+                                        .border(0.5.dp, colors.hairline.copy(alpha = 0.6f), RoundedCornerShape(StarXRadii.md))
+                                        .clickable { onSelectShortcut(sc) }
+                                        .padding(vertical = 9.dp, horizontal = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    StarXSculptedModuleIcon(id = sc.sculptedIcon, contentDescription = null, size = 30.dp, active = false)
+                                    Text(sc.shortLabel, color = colors.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
                         }
                     }
                     HorizontalDivider(color = colors.hairline.copy(alpha = 0.5f))
@@ -1393,15 +1456,14 @@ private fun StarXAppLauncherOverlay(
                         }
                         if (devItem != null) {
                             Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(StarXRadii.capsule))
-                                    .clickable { onSelect(devItem) }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Text("DEV:", color = colors.textMuted, fontSize = 10.sp, fontFamily = fonts.mono)
-                                Text("Design Lab", color = colors.textSecondary, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
+                                Text("Design Lab", color = colors.textSecondary, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clip(RoundedCornerShape(StarXRadii.capsule)).clickable { onSelect(devItem) }.padding(horizontal = 6.dp, vertical = 4.dp))
+                                devShortcuts.forEach { ds ->
+                                    Text(ds.shortLabel, color = colors.textSecondary, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clip(RoundedCornerShape(StarXRadii.capsule)).clickable { onSelectShortcut(ds) }.padding(horizontal = 6.dp, vertical = 4.dp))
+                                }
                             }
                         }
                     }
@@ -1441,21 +1503,22 @@ private fun StarXCommandPaletteOverlay(
     val fonts = LocalStarXFonts.current
     var query by remember { mutableStateOf("") }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = if (colors.isDark) 0.36f else 0.18f))
             .clickable(onClick = onDismiss)
-            .padding(top = 62.dp, start = 16.dp, end = 16.dp, bottom = 24.dp),
+            .padding(top = 42.dp, start = 16.dp, end = 16.dp, bottom = 18.dp),
         contentAlignment = Alignment.TopCenter
     ) {
+        val palMaxH = (maxHeight - 8.dp).coerceAtLeast(320.dp)
         StarXGlassSurface(
             variant = StarXLiquidVariant.SPATIAL,
             shape = RoundedCornerShape(StarXRadii.glass),
             cornerRadiusDp = StarXRadii.glass,
-            modifier = Modifier.widthIn(max = StarXSpacing.commandMaxWidth).fillMaxWidth().clickable(enabled = false) {}
+            modifier = Modifier.widthIn(max = StarXSpacing.commandMaxWidth).fillMaxWidth().heightIn(max = palMaxH).clickable(enabled = false) {}
         ) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                         StarXIntelligenceCore(size = 24.dp, form = orbIdentity, state = aiState)
@@ -1585,6 +1648,98 @@ private fun StarXCommandPaletteOverlay(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("↑↓ Navigate   •   Enter Open   •   Esc Close", color = colors.textMuted, fontSize = 10.5.sp, fontFamily = fonts.mono)
                     Text("${matchingDest.size} destinations", color = colors.textMuted, fontSize = 11.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StarXOnboardingModal(
+    workspaceName: String,
+    onOpenConnect: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalStarXLiquidColors.current
+    val fonts = LocalStarXFonts.current
+    var step by remember { mutableStateOf(0) }
+    val steps = listOf("1 · Workspace", "2 · Channels", "3 · Autonomy")
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = if (colors.isDark) 0.72f else 0.36f))
+            .clickable(onClick = onDismiss)
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        StarXGlassSurface(
+            variant = StarXLiquidVariant.FROSTED,
+            shape = RoundedCornerShape(StarXRadii.glass),
+            cornerRadiusDp = StarXRadii.glass,
+            modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().clickable(enabled = false) {}
+        ) {
+            Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        StarXIntelligenceCore(size = 34.dp, form = StarXOrbIdentity.PRISM, state = StarXIntelligenceState.IDLE)
+                        Column {
+                            Text("Workspace Onboarding", color = colors.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
+                            Text("Guided flow preview  ·  Backend checklist API ready", color = colors.textMuted, fontSize = 10.5.sp, fontFamily = fonts.mono)
+                        }
+                    }
+                    IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = "Close onboarding", tint = colors.textSecondary) }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    steps.forEachIndexed { idx, lbl ->
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(StarXRadii.capsule))
+                                .background(if (idx == step) colors.accent else colors.contentSurface)
+                                .border(0.5.dp, if (idx == step) colors.accent else colors.hairline, RoundedCornerShape(StarXRadii.capsule))
+                                .clickable { step = idx }
+                                .padding(vertical = 7.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(lbl, color = if (idx == step) colors.onAccent else colors.textSecondary, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+                when (step) {
+                    0 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Confirm business identity", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Workspace: $workspaceName  ·  Locale: Europe/Berlin (EUR)", color = colors.textSecondary, fontSize = 12.5.sp)
+                        Text("Add hours, services, and emergency policy so AI workers answer accurately without guessing.", color = colors.textMuted, fontSize = 12.sp, lineHeight = 17.sp)
+                    }
+                    1 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Connect approved customer channels", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Meta App Review approved (11/11 live permissions, 4/4 active webhooks): WhatsApp Business, Instagram DM, Facebook Messenger, and Catalog are ready to connect per workspace.", color = colors.textSecondary, fontSize = 12.sp, lineHeight = 17.sp)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            StarXStatusBadge("WhatsApp · Approved", StarXStatusTone.SUCCESS)
+                            StarXStatusBadge("Instagram · Approved", StarXStatusTone.SUCCESS)
+                            StarXStatusBadge("Messenger · Approved", StarXStatusTone.SUCCESS)
+                        }
+                        Text("Embedded Signup popup remains disabled (Config ID pending). 7-day HUMAN_AGENT tag requires separate Meta approval.", color = colors.textMuted, fontSize = 10.5.sp, fontFamily = fonts.mono)
+                    }
+                    else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Default safety: Level 2 Supervised", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Your AI Workforce drafts replies and handles bookings automatically, while bulk exports, refunds, and campaign changes always require live owner sign-off.", color = colors.textSecondary, fontSize = 12.sp, lineHeight = 17.sp)
+                        Text("Offline outbox only queues safe edits — sensitive approvals never run offline.", color = colors.textMuted, fontSize = 11.sp, fontFamily = fonts.mono)
+                    }
+                }
+                HorizontalDivider(color = colors.hairline.copy(alpha = 0.5f))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (step > 0) "Back" else "Skip preview", color = colors.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clickable { if (step > 0) step-- else onDismiss() }.padding(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (step == 1) {
+                            Text("Open Connect", color = colors.accentOnSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(StarXRadii.capsule)).border(0.75.dp, colors.accent.copy(alpha = 0.6f), RoundedCornerShape(StarXRadii.capsule)).clickable(onClick = onOpenConnect).padding(horizontal = 14.dp, vertical = 8.dp))
+                        }
+                        Box(
+                            modifier = Modifier.clip(RoundedCornerShape(StarXRadii.capsule)).background(colors.accent).clickable { if (step < 2) step++ else onDismiss() }.padding(horizontal = 18.dp, vertical = 8.dp)
+                        ) {
+                            Text(if (step < 2) "Next step" else "Finish setup", color = colors.onAccent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                 }
             }
         }

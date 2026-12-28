@@ -5,8 +5,8 @@ Do **not** expand or reduce this approved 13-category list. Compact Android smar
 | # | Device Category | Required Experience | Target / Module | Stage 2 Verification Status |
 |---:|---|---|---|---|
 | 1 | **Android smartphones** *(incl. compact)* | Hybrid bottom dock, action-first UX, safe areas, IME | `:composeApp` | **Runtime verified** (`Pixel_10_Pro_XL` AVD API 36 + compact `720×1600 @ 320dpi` sim) |
-| 2 | **Android tablets** | Floating rail, master-detail, split workspaces | `:composeApp` | **Layout / `wm size` simulated** (`2560×1600 @ 320dpi`, `1024×768`, `840×900`; physical pending) |
-| 3 | **Android foldables** | `FoldingFeature`/hinge-aware dual-pane continuity | `:composeApp` | **Layout / `wm size` simulated** (`2208×1840 @ 420dpi`, `673×841`; hinge helper wired; physical pending) |
+| 2 | **Android tablets** | Adaptive rail (`< 840dp` / touch split) or bottom dock (`1280×800dp` wide landscape), master-detail | `:composeApp` | **Layout / `wm size` simulated** (`2560×1600 @ 320dpi` = `1280×800dp` bottom-dock mode, `1024×768`, `840×900` rail/split; physical pending) |
+| 3 | **Android foldables** | `FoldingFeature`/hinge-aware dual-pane continuity | `:composeApp` | **Layout / `wm size` simulated** (`2208×1840 @ 420dpi` dual-pane, `673×841` portrait cover view, `840×700` synthetic hinge-split preview; physical pending) |
 | 4 | **iPhone** | Native phone UX (`TabView` + `ComposeApp.framework`) | `mobile/apple/ios`, `mobile/iosApp` | **Source-ready only** (no macOS/Xcode host) |
 | 5 | **iPad** | Adaptive multitasking (`NavigationSplitView`) | `mobile/apple/ios`, `mobile/iosApp` | **Source-ready only** (no macOS/Xcode host) |
 | 6 | **Windows** | Full immersive borderless OS, Snap, Tray, PiP, SKSL | `:desktopApp` | **Runtime verified** (CPU matrix + live `DIRECT3D` GPU + Win32 JNA) |

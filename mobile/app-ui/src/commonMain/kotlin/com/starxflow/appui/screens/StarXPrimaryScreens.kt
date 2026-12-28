@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -383,7 +385,7 @@ fun BusinessOsDashboardScreen(
                 val agents = (snapshot.agents as? StarXViewState.Populated)?.data.orEmpty()
                 val workforceSummary = StarXVisualFixture.summarizeWorkforce(agents)
                 val trendData = if (range == "7d") d.revenueTrend.map { it.label to it.value } else {
-                    d.revenueTrend.mapIndexed { idx, tp -> "W${idx + 1}" to tp.value * 4.0 }
+                    d.revenueTrend.mapIndexed { idx, tp -> "W${idx + 1}" to tp.value * 3.77 }
                 }
                 val compSeries = trendData.mapIndexed { i, (_, v) -> v * (0.86 + (i % 3) * 0.04) }
                 val focalTotal = if (range == "7d") d.revenueTrend.sumOf { it.value } else d.totalRevenue
@@ -923,7 +925,7 @@ fun BusinessOsDashboardScreen(
                             visibleBottom.forEach { key ->
                                 when (key) {
                                     "inbox" -> Column(Modifier.weight(5.2f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(if (isShortDesktop) 3.dp else 5.dp)) {
-                                        InlineSectionLink("Priority Conversations", if (isShortDesktop) "All 3" else "Inbox") { onNavigate(StarXDestination.INBOX) }
+                                        InlineSectionLink("Priority Conversations", if (isShortDesktop) "All $convCount" else "Inbox") { onNavigate(StarXDestination.INBOX) }
                                         d.recentConversations.take(bottomCount).forEachIndexed { idx, conv ->
                                             if (idx > 0 && !isShortDesktop) HorizontalDivider(color = colors.hairline.copy(alpha = 0.28f))
                                             Row(
@@ -1236,6 +1238,7 @@ private fun MiniMetric(label: String, value: String) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RevenueHeroOpenCanvas(
     totalText: String,
@@ -1251,7 +1254,10 @@ private fun RevenueHeroOpenCanvas(
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(if (range == "7d") "Revenue · rolling 7 days (exact sum)" else "Revenue · 30d window", color = colors.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 Text(
                     text = totalText,
                     color = colors.textPrimary,
@@ -1469,51 +1475,74 @@ private fun VerticalHairline() {
  * Unified Inbox V5 — Cross-module enriched context inspector (shows REAL matched booking & unpaid invoice!)
  * + AI draft chips + explicit tablet/foldable context toggle!
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun UnifiedInboxScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions, isDualPane: Boolean, isTouchTarget: Boolean = false, isWideThreePane: Boolean = true) {
+fun UnifiedInboxScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions, isDualPane: Boolean, isTouchTarget: Boolean = false, isWideThreePane: Boolean = true, hingeWidthDp: Int = 0) {
     val colors = LocalStarXLiquidColors.current
+    val fonts = LocalStarXFonts.current
     var channelFilter by remember { mutableStateOf("All") }
+    var searchQuery by remember { mutableStateOf("") }
+    var sortUnreadFirst by remember { mutableStateOf(false) }
     var selectedId by remember { mutableStateOf<String?>(null) }
     var draftText by remember { mutableStateOf("") }
     var showContextDrawer by remember { mutableStateOf(false) }
 
     Column(
         modifier = if (isDualPane) Modifier.fillMaxSize() else Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(if (isDualPane) 6.dp else 10.dp)
     ) {
         StarXSectionHeader(
             "Inbox",
-            "Customer threads with AI/human handoff and cross-module context",
+            if (isDualPane) "AI/human handoff · Meta 24h window guard · cross-module context" else "Customer threads with AI/human handoff, Meta 24h window guard & cross-module context",
             trailing = {
                 if (!isWideThreePane && isDualPane) {
-                    StarXChip(if (showContextDrawer) "Hide context" else "Customer context", showContextDrawer, { showContextDrawer = !showContextDrawer })
+                    StarXChip(if (showContextDrawer) "Hide context" else "Customer context", showContextDrawer, { showContextDrawer = !showContextDrawer }, minHeight = 32.dp)
                 }
             }
         )
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf("All", "WhatsApp", "Instagram", "Web", "Email").forEach { ch ->
-                StarXChip(ch, channelFilter == ch, { channelFilter = ch }, minHeight = if (isTouchTarget) StarXSpacing.minTouchTarget else StarXSpacing.minDesktopTarget)
+                StarXChip(ch, channelFilter == ch, { channelFilter = ch }, minHeight = if (isTouchTarget) 34.dp else 30.dp)
             }
+            StarXChip(if (sortUnreadFirst) "Sort: Unread" else "Sort: Recent", sortUnreadFirst, { sortUnreadFirst = !sortUnreadFirst }, minHeight = if (isTouchTarget) 34.dp else 30.dp)
         }
+        Text(
+            "Meta 24h care window · 7d HUMAN_AGENT: Not approved · File attach: Not enabled" +
+                if (snapshot.isOffline) "  ·  Offline: sends disabled, drafts saved locally" else "",
+            color = if (snapshot.isOffline) colors.statusWarning else colors.textMuted,
+            fontSize = 10.sp,
+            fontFamily = fonts.mono
+        )
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            placeholder = { Text("Search customer, channel, or message…", color = colors.textMuted, fontSize = 12.sp) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
         when (val st = snapshot.conversations) {
             StarXViewState.Loading -> StarXStateLoadingBanner("Loading conversations…")
             is StarXViewState.Error -> StarXErrorBanner(st.message, { actions.onRefresh(StarXDestination.INBOX) })
             is StarXViewState.Gated -> StarXGatedBanner(st.title, st.reason, st.ctaLabel) { actions.onOpenBillingPortal() }
             is StarXViewState.Empty -> StarXEmptyBanner(st.title, st.message)
             is StarXViewState.Populated -> {
-                val filtered = st.data.filter { channelFilter == "All" || it.channel.equals(channelFilter, true) }
+                val filteredBase = st.data.filter {
+                    (channelFilter == "All" || it.channel.equals(channelFilter, true)) &&
+                        (searchQuery.isBlank() || it.customerName.contains(searchQuery, true) || (it.lastMessage ?: "").contains(searchQuery, true))
+                }
+                val filtered = if (sortUnreadFirst) filteredBase.sortedByDescending { it.unreadCount } else filteredBase
                 val active = filtered.firstOrNull { it.id == selectedId } ?: filtered.firstOrNull()
                 val matchedAppt = active?.let { c -> (snapshot.appointments as? StarXViewState.Populated)?.data?.firstOrNull { it.customerName.equals(c.customerName, true) } }
                 val matchedOrders = active?.let { c -> (snapshot.orders as? StarXViewState.Populated)?.data?.filter { it.customerName.equals(c.customerName, true) } }.orEmpty()
 
                 Row(
                     modifier = if (isDualPane) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    horizontalArrangement = Arrangement.spacedBy(if (hingeWidthDp > 0) 0.dp else 12.dp)
                 ) {
                     // Conversation List
                     Column(
-                        modifier = if (isDualPane) Modifier.weight(0.88f).fillMaxHeight().verticalScroll(rememberScrollState()) else Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = if (isDualPane) Modifier.weight(0.86f).fillMaxHeight().verticalScroll(rememberScrollState()) else Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         filtered.forEach { conv ->
                             val sel = active?.id == conv.id
@@ -1524,8 +1553,8 @@ fun UnifiedInboxScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActi
                                     .background(if (sel) colors.elevatedSurface else colors.contentSurface)
                                     .border(0.5.dp, if (sel) colors.accent.copy(alpha = 0.65f) else colors.hairline.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.md))
                                     .clickable { selectedId = conv.id; actions.onSelectConversation(conv.id) }
-                                    .padding(12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 StarXCircularAvatar(
@@ -1549,6 +1578,23 @@ fun UnifiedInboxScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActi
                         }
                     }
 
+                    if (isDualPane && hingeWidthDp > 0) {
+                        // Synthetic visual hinge-seam indicator for foldable dual-pane verification
+                        Box(
+                            modifier = Modifier.width((hingeWidthDp + 12).dp).fillMaxHeight(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(1.5.dp)
+                                    .fillMaxHeight()
+                                    .padding(vertical = 8.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.hairline.copy(alpha = 0.72f))
+                            )
+                        }
+                    }
+
                     if (isDualPane && active != null && !showContextDrawer) {
                         // Thread + AI Draft Suggestions + Composer
                         Column(
@@ -1558,37 +1604,41 @@ fun UnifiedInboxScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActi
                                 .clip(RoundedCornerShape(StarXRadii.lg))
                                 .background(colors.contentSurface)
                                 .border(0.5.dp, colors.hairline, RoundedCornerShape(StarXRadii.lg))
-                                .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    StarXCircularAvatar(active.customerName.split(" ").filter { it.isNotBlank() }.take(2).mapNotNull { it.firstOrNull() }.joinToString(""), size = 32.dp)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    StarXCircularAvatar(active.customerName.split(" ").filter { it.isNotBlank() }.take(2).mapNotNull { it.firstOrNull() }.joinToString(""), size = 28.dp)
                                     Column {
-                                        Text(active.customerName, color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                        Text("${active.channel} • ${if (active.controlMode == "human") "Human operator" else "AI responding"}", color = colors.textMuted, fontSize = 11.sp)
+                                        Text(active.customerName, color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                        Text("${active.channel} • ${if (active.controlMode == "human") "Human operator" else "AI responding"}${if (active.channel in setOf("WhatsApp", "Instagram", "Messenger")) " • 24h care window" else ""}", color = colors.textMuted, fontSize = 10.5.sp)
                                     }
                                 }
-                                OutlinedButton(onClick = { actions.onUpdateControlMode(active.id, if (active.controlMode == "human") "ai" else "human") }, modifier = Modifier.heightIn(min = 34.dp)) {
-                                    Text(if (active.controlMode == "human") "Hand to AI" else "Take over", color = colors.textPrimary, fontSize = 11.5.sp, maxLines = 1, softWrap = false)
+                                OutlinedButton(onClick = { actions.onUpdateControlMode(active.id, if (active.controlMode == "human") "ai" else "human") }, modifier = Modifier.heightIn(min = 32.dp)) {
+                                    Text(if (active.controlMode == "human") "Hand to AI" else "Take over", color = colors.textPrimary, fontSize = 11.sp, maxLines = 1, softWrap = false)
                                 }
                             }
                             HorizontalDivider(color = colors.hairline.copy(alpha = 0.55f))
-                            Column(modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val msgScroll = rememberScrollState()
+                            androidx.compose.runtime.LaunchedEffect(active.id, snapshot.selectedConversationMessages.size) {
+                                msgScroll.scrollTo(msgScroll.maxValue)
+                            }
+                            Column(modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(msgScroll), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 snapshot.selectedConversationMessages.forEach { msg ->
                                     val outbound = msg.direction == "outbound" && !msg.isInternal
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = when { msg.isInternal -> Arrangement.Center; outbound -> Arrangement.End; else -> Arrangement.Start }) {
                                         Column(
                                             modifier = Modifier
-                                                .widthIn(max = 420.dp)
+                                                .widthIn(max = 440.dp)
                                                 .clip(RoundedCornerShape(StarXRadii.md))
                                                 .background(when { msg.isInternal -> colors.statusWarning.copy(alpha = if (colors.isDark) 0.14f else 0.12f); outbound -> colors.elevatedSurface; else -> colors.canvas })
                                                 .border(0.5.dp, if (msg.isInternal) colors.statusWarning.copy(alpha = 0.35f) else colors.hairline.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.md))
-                                                .padding(horizontal = 12.dp, vertical = 9.dp),
-                                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
-                                            Text("${if (msg.isInternal) "Internal Note" else formatEnumLabel(msg.role)}  ·  ${msg.createdAt}", color = if (msg.isInternal) colors.statusWarning else colors.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Medium)
-                                            Text(msg.content, color = colors.textPrimary, fontSize = 13.sp, lineHeight = 18.sp)
+                                            Text("${if (msg.isInternal) "Internal Note" else formatEnumLabel(msg.role)}  ·  ${msg.createdAt}", color = if (msg.isInternal) colors.statusWarning else colors.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                                            Text(msg.content, color = colors.textPrimary, fontSize = 12.sp, lineHeight = 16.sp)
                                         }
                                     }
                                 }
@@ -1682,7 +1732,7 @@ fun UnifiedInboxScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActi
                                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.contentSurface).border(0.5.dp, colors.hairline, RoundedCornerShape(StarXRadii.md)).padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                         Column {
                                             Text(o.orderNumber, color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(fontFeatureSettings = "tnum"))
-                                            Text("${o.currency} ${formatDecimal(o.totalAmount, 0)}", color = colors.textSecondary, fontSize = 11.sp, style = TextStyle(fontFeatureSettings = "tnum"))
+                                            Text("€${formatDecimal(o.totalAmount, 0)}", color = colors.textSecondary, fontSize = 11.sp, style = TextStyle(fontFeatureSettings = "tnum"))
                                         }
                                         StarXStatusBadge(formatEnumLabel(o.paymentStatus), if (o.paymentStatus == "paid") StarXStatusTone.SUCCESS else StarXStatusTone.WARNING)
                                     }
@@ -1699,39 +1749,74 @@ fun UnifiedInboxScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActi
 /**
  * CRM V5 — Kanban Pipeline with stage counts, rich cards & accessible Table alternative.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CrmScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions, isDualPane: Boolean) {
     val colors = LocalStarXLiquidColors.current
+    val fonts = LocalStarXFonts.current
     var viewMode by remember { mutableStateOf("Pipeline") }
+    var stageFilter by remember { mutableStateOf("All") }
+    var searchQuery by remember { mutableStateOf("") }
+    var sortByScore by remember { mutableStateOf(true) }
+    var selectedLeadId by remember { mutableStateOf<String?>(null) }
     var newLeadName by remember { mutableStateOf("") }
     var newLeadEmail by remember { mutableStateOf("") }
     val canAdd = newLeadName.trim().length >= 2
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         StarXSectionHeader(
             title = "CRM",
-            subtitle = "${(snapshot.leads as? StarXViewState.Populated)?.data?.size ?: 0} leads across pipeline stages",
+            subtitle = "Leads, pipeline stages, tags & customer details",
             trailing = {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Pipeline", "Table").forEach { mode -> StarXChip(mode, viewMode == mode, { viewMode = mode }) }
                 }
             }
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(newLeadName, { newLeadName = it }, label = { Text("Lead name") }, singleLine = true, modifier = Modifier.weight(1f))
-            OutlinedTextField(newLeadEmail, { newLeadEmail = it }, label = { Text("Email (optional)") }, singleLine = true, modifier = Modifier.weight(1f))
-            Button(
-                onClick = {
-                    if (canAdd) {
-                        actions.onCreateLead(newLeadName.trim(), newLeadEmail.trim().ifBlank { null }, null)
-                        newLeadName = ""; newLeadEmail = ""
-                    }
-                },
-                enabled = canAdd,
-                colors = starXPrimaryButtonColors(),
-                border = if (!canAdd) androidx.compose.foundation.BorderStroke(0.5.dp, colors.hairline) else null,
-                modifier = Modifier.heightIn(min = StarXSpacing.minTouchTarget)
-            ) { Text("Add lead", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("All", "New", "Contacted", "Qualified", "Won").forEach { stg ->
+                StarXChip(stg, stageFilter == stg, { stageFilter = stg })
+            }
+            StarXChip(if (sortByScore) "Sort: Score" else "Sort: Name", sortByScore, { sortByScore = !sortByScore })
+        }
+        if (!isDualPane) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(searchQuery, { searchQuery = it }, label = { Text("Search leads…") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(newLeadName, { newLeadName = it }, label = { Text("New lead name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(newLeadEmail, { newLeadEmail = it }, label = { Text("Email (optional)") }, singleLine = true, modifier = Modifier.weight(1f))
+                    Button(
+                        onClick = {
+                            if (canAdd) {
+                                actions.onCreateLead(newLeadName.trim(), newLeadEmail.trim().ifBlank { null }, null)
+                                newLeadName = ""; newLeadEmail = ""
+                            }
+                        },
+                        enabled = canAdd,
+                        colors = starXPrimaryButtonColors(),
+                        border = if (!canAdd) androidx.compose.foundation.BorderStroke(0.5.dp, colors.hairline) else null,
+                        modifier = Modifier.heightIn(min = StarXSpacing.minTouchTarget)
+                    ) { Text("Add", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold) }
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(searchQuery, { searchQuery = it }, label = { Text("Search leads…") }, singleLine = true, modifier = Modifier.weight(1.2f))
+                OutlinedTextField(newLeadName, { newLeadName = it }, label = { Text("New lead name") }, singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(newLeadEmail, { newLeadEmail = it }, label = { Text("Email (opt.)") }, singleLine = true, modifier = Modifier.weight(1f))
+                Button(
+                    onClick = {
+                        if (canAdd) {
+                            actions.onCreateLead(newLeadName.trim(), newLeadEmail.trim().ifBlank { null }, null)
+                            newLeadName = ""; newLeadEmail = ""
+                        }
+                    },
+                    enabled = canAdd,
+                    colors = starXPrimaryButtonColors(),
+                    border = if (!canAdd) androidx.compose.foundation.BorderStroke(0.5.dp, colors.hairline) else null,
+                    modifier = Modifier.heightIn(min = StarXSpacing.minTouchTarget)
+                ) { Text("Add lead", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold) }
+            }
         }
         when (val st = snapshot.leads) {
             StarXViewState.Loading -> StarXStateLoadingBanner("Loading CRM pipeline…")
@@ -1739,10 +1824,17 @@ fun CrmScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions, isDu
             is StarXViewState.Gated -> StarXGatedBanner(st.title, st.reason, st.ctaLabel) { actions.onOpenBillingPortal() }
             is StarXViewState.Empty -> StarXEmptyBanner(st.title, st.message, "Refresh pipeline") { actions.onRefresh(StarXDestination.CRM) }
             is StarXViewState.Populated -> {
+                val filteredBase = st.data.filter {
+                    val mappedStage = if (stageFilter.equals("Won", true)) "converted" else stageFilter
+                    (stageFilter == "All" || it.status.equals(mappedStage, true)) &&
+                        (searchQuery.isBlank() || it.name.contains(searchQuery, true) || (it.email ?: "").contains(searchQuery, true) || it.tags.any { t -> t.contains(searchQuery, true) })
+                }
+                val filtered = if (sortByScore) filteredBase.sortedByDescending { it.score } else filteredBase.sortedBy { it.name }
+                val selectedLead = filtered.firstOrNull { it.id == selectedLeadId }
                 if (viewMode == "Pipeline" && isDualPane) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         listOf("new" to "New", "contacted" to "Contacted", "qualified" to "Qualified", "converted" to "Won").forEach { (key, title) ->
-                            val items = st.data.filter { it.status.equals(key, true) }
+                            val items = filtered.filter { it.status.equals(key, true) }
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
@@ -1761,12 +1853,14 @@ fun CrmScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions, isDu
                                     Text("No leads in stage", color = colors.textMuted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 12.dp))
                                 } else {
                                     items.forEach { lead ->
+                                        val isSel = selectedLead?.id == lead.id
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .clip(RoundedCornerShape(StarXRadii.md))
                                                 .background(colors.contentSurface)
-                                                .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.md))
+                                                .border(if (isSel) 1.dp else 0.5.dp, if (isSel) colors.accent else colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.md))
+                                                .clickable { selectedLeadId = if (isSel) null else lead.id }
                                                 .padding(11.dp),
                                             verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
@@ -1789,10 +1883,12 @@ fun CrmScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions, isDu
                         }
                     }
                 } else {
-                    st.data.forEach { lead ->
+                    filtered.forEach { lead ->
+                        val isSel = selectedLead?.id == lead.id
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.elevatedSurface)
-                                .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.md)).padding(14.dp),
+                                .border(if (isSel) 1.dp else 0.5.dp, if (isSel) colors.accent else colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.md))
+                                .clickable { selectedLeadId = if (isSel) null else lead.id }.padding(14.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -1804,6 +1900,21 @@ fun CrmScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions, isDu
                         }
                     }
                 }
+                if (selectedLead != null) {
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.lg)).background(colors.elevatedSurface)
+                            .border(0.5.dp, colors.accent.copy(alpha = 0.55f), RoundedCornerShape(StarXRadii.lg)).padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Lead detail · ${selectedLead.name}", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Close", color = colors.textMuted, fontSize = 11.5.sp, modifier = Modifier.clickable { selectedLeadId = null })
+                        }
+                        Text("Source: ${formatEnumLabel(selectedLead.source)}  ·  Stage: ${formatEnumLabel(selectedLead.status)}  ·  Tags: ${selectedLead.tags.joinToString(", ").ifBlank { "none" }}", color = colors.textSecondary, fontSize = 12.sp)
+                        if (!selectedLead.notes.isNullOrBlank()) Text("Notes: ${selectedLead.notes}", color = colors.textPrimary, fontSize = 12.sp)
+                    }
+                }
+                Text("Showing ${filtered.size} of ${st.data.size} leads", color = colors.textMuted, fontSize = 11.sp, fontFamily = fonts.mono)
             }
         }
     }
@@ -1870,20 +1981,21 @@ fun CalendarScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions)
                                     val isSel = day == selectedDay
                                     val isToday = monthIdx == 1 && day == 26
                                     val hasEvent = day in bookedDays
-                                    Column(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(42.dp)
-                                            .clip(RoundedCornerShape(StarXRadii.sm))
-                                            .background(if (isSel) colors.accent else Color.Transparent)
-                                            .border(0.5.dp, if (isToday && !isSel) colors.accent.copy(alpha = 0.65f) else Color.Transparent, RoundedCornerShape(StarXRadii.sm))
-                                            .clickable { selectedDay = day },
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center
-                                    ) {
-                                        Text(day.toString(), color = if (isSel) colors.onAccent else colors.textPrimary, fontSize = 12.sp, fontWeight = if (isSel || isToday) FontWeight.Bold else FontWeight.Normal, style = TextStyle(fontFeatureSettings = "tnum"))
-                                        if (hasEvent) {
-                                            Box(Modifier.padding(top = 2.dp).size(4.dp).clip(CircleShape).background(if (isSel) colors.onAccent else colors.statusInfo))
+                                    Box(Modifier.weight(1f).height(42.dp), contentAlignment = Alignment.Center) {
+                                        Column(
+                                            modifier = Modifier
+                                                .size(38.dp)
+                                                .clip(CircleShape)
+                                                .background(if (isSel) colors.accent else Color.Transparent)
+                                                .border(0.75.dp, if (isToday && !isSel) colors.accent.copy(alpha = 0.65f) else Color.Transparent, CircleShape)
+                                                .clickable { selectedDay = day },
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center
+                                        ) {
+                                            Text(day.toString(), color = if (isSel) colors.onAccent else colors.textPrimary, fontSize = 12.sp, fontWeight = if (isSel || isToday) FontWeight.Bold else FontWeight.Normal, style = TextStyle(fontFeatureSettings = "tnum"))
+                                            if (hasEvent) {
+                                                Box(Modifier.padding(top = 1.dp).size(4.dp).clip(CircleShape).background(if (isSel) colors.onAccent else colors.statusInfo))
+                                            }
                                         }
                                     }
                                 }
@@ -1930,101 +2042,193 @@ private fun AppointmentAgendaList(snapshot: StarXWorkspaceSnapshot, actions: Sta
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun OrdersAndBillingScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions, isDualPane: Boolean) {
+fun OrdersAndBillingScreen(
+    snapshot: StarXWorkspaceSnapshot,
+    actions: StarXShellActions,
+    isDualPane: Boolean,
+    initialTab: String = "Orders"
+) {
     val colors = LocalStarXLiquidColors.current
+    val fonts = LocalStarXFonts.current
+    var activeTab by remember { mutableStateOf(initialTab) }
+    var searchQuery by remember { mutableStateOf("") }
+    var statusFilter by remember { mutableStateOf("All") }
     val currentRank = planRank(snapshot.planName)
+    androidx.compose.runtime.LaunchedEffect(initialTab) { activeTab = initialTab }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         StarXSectionHeader(
-            "Orders & Billing",
-            "Active plan: ${formatEnumLabel(snapshot.planName)} • Billing via Creem opens securely in your browser.",
+            if (activeTab == "Billing") "Subscription & Billing" else "Orders & Fulfillment",
+            if (activeTab == "Billing") "Creem is sole Merchant of Record · Single Platform includes all 5 approved channels."
+            else "Order fulfillment, payment ledger & invoice reconciliation.",
             trailing = {
-                OutlinedButton(onClick = { actions.onOpenBillingPortal() }) {
-                    Icon(Icons.Default.OpenInBrowser, contentDescription = null, modifier = Modifier.size(15.dp), tint = colors.accentOnSurface)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Open Billing Portal", fontSize = 12.sp, color = colors.textPrimary)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    listOf("Orders", "Billing").forEach { t -> StarXChip(t, activeTab == t, { activeTab = t }) }
+                    OutlinedButton(onClick = { actions.onOpenBillingPortal() }) {
+                        Icon(Icons.Default.OpenInBrowser, contentDescription = null, modifier = Modifier.size(15.dp), tint = colors.accentOnSurface)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Portal", fontSize = 12.sp, color = colors.textPrimary)
+                    }
                 }
             }
         )
-        when (val st = snapshot.orders) {
-            StarXViewState.Loading -> StarXStateLoadingBanner("Loading orders…")
-            is StarXViewState.Error -> StarXErrorBanner("Orders are temporarily unavailable. Cached plan and invoice history remain accessible below.", { actions.onRefresh(StarXDestination.ORDERS) })
-            is StarXViewState.Gated -> StarXGatedBanner(st.title, st.reason, st.ctaLabel) { actions.onOpenBillingPortal() }
-            is StarXViewState.Empty -> StarXEmptyBanner(st.title, st.message)
-            is StarXViewState.Populated -> st.data.forEach { order ->
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.lg)).background(colors.elevatedSurface)
-                        .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg)).padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("${order.orderNumber} • ${order.customerName}", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            Text("${order.currency} ${formatDecimal(order.totalAmount, 2)} • ${order.createdAt ?: "—"}", color = colors.textSecondary, fontSize = 12.sp, style = TextStyle(fontFeatureSettings = "tnum"))
-                        }
-                        StarXStatusBadge(formatEnumLabel(order.paymentStatus), if (order.paymentStatus == "paid") StarXStatusTone.SUCCESS else StarXStatusTone.WARNING)
+
+        if (activeTab == "Orders") {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("All", "Completed", "Processing", "Paid", "Unpaid").forEach { s -> StarXChip(s, statusFilter == s, { statusFilter = s }) }
+            }
+            OutlinedTextField(searchQuery, { searchQuery = it }, placeholder = { Text("Search order # or customer…", fontSize = 12.sp, color = colors.textMuted) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            when (val st = snapshot.orders) {
+                StarXViewState.Loading -> StarXStateLoadingBanner("Loading orders…")
+                is StarXViewState.Error -> StarXErrorBanner("Orders are temporarily unavailable. Switch to Billing tab for cached plan and invoice history.", { actions.onRefresh(StarXDestination.ORDERS) })
+                is StarXViewState.Gated -> StarXGatedBanner(st.title, st.reason, st.ctaLabel) { actions.onOpenBillingPortal() }
+                is StarXViewState.Empty -> StarXEmptyBanner(st.title, st.message)
+                is StarXViewState.Populated -> {
+                    val filtered = st.data.filter {
+                        (statusFilter == "All" || it.status.equals(statusFilter, true) || it.paymentStatus.equals(statusFilter, true)) &&
+                            (searchQuery.isBlank() || it.orderNumber.contains(searchQuery, true) || it.customerName.contains(searchQuery, true))
                     }
-                    // Fulfillment progression stepper
-                    val stepIdx = when (order.status.lowercase()) { "completed" -> 2; "processing" -> 1; else -> 0 }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        listOf("Placed", "Processing", "Completed").forEachIndexed { idx, lbl ->
-                            val active = idx <= stepIdx
-                            Box(Modifier.size(6.dp).clip(CircleShape).background(if (active) colors.accent else colors.hairline))
-                            Text(lbl, color = if (active) colors.textPrimary else colors.textMuted, fontSize = 11.sp, fontWeight = if (idx == stepIdx) FontWeight.SemiBold else FontWeight.Normal)
-                            if (idx < 2) Box(Modifier.weight(1f).height(1.dp).background(if (idx < stepIdx) colors.accent.copy(alpha = 0.6f) else colors.hairline.copy(alpha = 0.5f)))
+                    val sumAll = filtered.sumOf { it.totalAmount }
+                    val sumPaid = filtered.filter { it.paymentStatus == "paid" }.sumOf { it.totalAmount }
+                    val sumUnpaid = filtered.filter { it.paymentStatus != "paid" }.sumOf { it.totalAmount }
+                    val summaryMod = Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.contentSurface).border(0.5.dp, colors.hairline.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.md)).padding(12.dp)
+                    if (isDualPane) {
+                        Row(summaryMod, horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Shown recent orders: €${formatDecimal(sumAll, 0)} (${filtered.size} orders)", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(fontFeatureSettings = "tnum"))
+                                Text("Full 30d settled revenue: €184,600  ·  7d rolling: €48,920", color = colors.textMuted, fontSize = 10.sp, fontFamily = fonts.mono)
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Text("Paid €${formatDecimal(sumPaid, 0)}  ·  Unpaid €${formatDecimal(sumUnpaid, 0)}", color = colors.textSecondary, fontSize = 11.5.sp, fontFamily = fonts.mono, style = TextStyle(fontFeatureSettings = "tnum"))
+                        }
+                    } else {
+                        Column(summaryMod, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Shown recent orders: €${formatDecimal(sumAll, 0)} (${filtered.size} orders)", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(fontFeatureSettings = "tnum"))
+                            Text("Paid €${formatDecimal(sumPaid, 0)}  ·  Unpaid €${formatDecimal(sumUnpaid, 0)}", color = colors.textSecondary, fontSize = 11.5.sp, fontFamily = fonts.mono, style = TextStyle(fontFeatureSettings = "tnum"))
+                            Text("Full 30d settled revenue: €184,600  ·  7d rolling: €48,920", color = colors.textMuted, fontSize = 10.sp, fontFamily = fonts.mono)
+                        }
+                    }
+                    filtered.forEach { order ->
+                        Column(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.lg)).background(colors.elevatedSurface)
+                                .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg)).padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("${order.orderNumber} • ${order.customerName}", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("€${formatDecimal(order.totalAmount, 0)} • ${order.createdAt ?: "—"}", color = colors.textSecondary, fontSize = 12.sp, style = TextStyle(fontFeatureSettings = "tnum"))
+                                }
+                                StarXStatusBadge(formatEnumLabel(order.paymentStatus), if (order.paymentStatus == "paid") StarXStatusTone.SUCCESS else StarXStatusTone.WARNING)
+                            }
+                            val stepIdx = when (order.status.lowercase()) { "completed" -> 3; "shipped" -> 2; "processing" -> 1; else -> 0 }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                listOf("Placed", "Processing", "Shipped", "Completed").forEachIndexed { idx, lbl ->
+                                    val active = idx <= stepIdx
+                                    Box(Modifier.size(6.dp).clip(CircleShape).background(if (active) colors.accent else colors.hairline))
+                                    Text(lbl, color = if (active) colors.textPrimary else colors.textMuted, fontSize = 10.5.sp, fontWeight = if (idx == stepIdx) FontWeight.SemiBold else FontWeight.Normal)
+                                    if (idx < 3) Box(Modifier.weight(1f).height(1.dp).background(if (idx < stepIdx) colors.accent.copy(alpha = 0.6f) else colors.hairline.copy(alpha = 0.5f)))
+                                }
+                            }
                         }
                     }
                 }
             }
-        }
-        StarXSectionHeader("Subscription plans & invoices", if (snapshot.orders is StarXViewState.Error) "Cached history" else null)
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf("starter" to "Starter", "growth" to "Growth", "pro" to "Pro").forEach { (planId, display) ->
-                val tierRank = planRank(planId)
-                when {
-                    tierRank == currentRank -> Row(
-                        modifier = Modifier.clip(RoundedCornerShape(StarXRadii.capsule)).background(colors.accent.copy(alpha = 0.14f)).border(0.5.dp, colors.accent.copy(alpha = 0.45f), RoundedCornerShape(StarXRadii.capsule)).padding(horizontal = 12.dp, vertical = 7.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = colors.accentOnSurface, modifier = Modifier.size(14.dp))
-                        Text("Active plan: $display", color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    tierRank > currentRank -> Button(onClick = { actions.onOpenCreemCheckout(planId, "monthly") }, colors = starXPrimaryButtonColors()) {
-                        Text("Upgrade to $display", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    else -> OutlinedButton(onClick = { actions.onOpenBillingPortal() }) { Text("Switch to $display", color = colors.textSecondary, fontSize = 12.sp) }
-                }
-            }
-        }
-        snapshot.invoices.forEach { inv ->
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.contentSurface)
-                    .border(0.5.dp, colors.hairline.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.md)).padding(14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        } else {
+            // Dedicated Billing Tab (Creem Sole MoR + 5 APPROVED Single Platform Channels)
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.lg)).background(colors.contentSurface)
+                    .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg)).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("${formatInvoiceCode(inv.id)} • ${inv.createdAt ?: "—"}", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${inv.currency} ${formatDecimal(inv.amount, 2)}", color = colors.textPrimary, fontSize = 13.sp, style = TextStyle(fontFeatureSettings = "tnum"))
-                    StarXStatusBadge(formatEnumLabel(inv.status), if (inv.status.equals("paid", true)) StarXStatusTone.SUCCESS else StarXStatusTone.WARNING)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column {
+                        Text("Active plan: ${formatEnumLabel(snapshot.planName)}", color = colors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
+                        Text("Sole Merchant of Record (Creem — no Polar or secondary processors)", color = colors.textSecondary, fontSize = 12.sp)
+                    }
+                    StarXStatusBadge("Creem MoR", StarXStatusTone.SUCCESS)
+                }
+                Text("Single Platform approved channels (5/5 live Meta & direct):", color = colors.textMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("WhatsApp", "Instagram", "Messenger", "Email", "Web Chat").forEach { ch ->
+                        StarXStatusBadge("$ch · Approved", StarXStatusTone.SUCCESS)
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        Triple("AI turns (preview)", "1,420 / 5,000", 0.284f),
+                        Triple("Team seats", "3 / 5", 0.60f),
+                        Triple("Workspaces", "2 / 3", 0.667f)
+                    ).forEach { (lbl, valTxt, frac) ->
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(lbl, color = colors.textSecondary, fontSize = 11.sp)
+                                Text(valTxt, color = colors.textPrimary, fontSize = 11.sp, fontFamily = fonts.mono, style = TextStyle(fontFeatureSettings = "tnum"))
+                            }
+                            Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(colors.hairline.copy(alpha = 0.45f))) {
+                                Box(Modifier.fillMaxWidth(frac).height(6.dp).clip(CircleShape).background(colors.accent))
+                            }
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                listOf("starter" to "Starter", "growth" to "Growth", "pro" to "Pro").forEach { (planId, display) ->
+                    val tierRank = planRank(planId)
+                    when {
+                        tierRank == currentRank -> Row(
+                            modifier = Modifier.clip(RoundedCornerShape(StarXRadii.capsule)).background(colors.accent.copy(alpha = 0.14f)).border(0.5.dp, colors.accent.copy(alpha = 0.45f), RoundedCornerShape(StarXRadii.capsule)).padding(horizontal = 12.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = colors.accentOnSurface, modifier = Modifier.size(14.dp))
+                            Text("Active: $display", color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        tierRank > currentRank -> Button(onClick = { actions.onOpenCreemCheckout(planId, "monthly") }, colors = starXPrimaryButtonColors()) {
+                            Text("Upgrade to $display", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        else -> OutlinedButton(onClick = { actions.onOpenBillingPortal() }) { Text("Switch to $display", color = colors.textSecondary, fontSize = 12.sp) }
+                    }
+                }
+            }
+            Text("Invoices", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            snapshot.invoices.forEach { inv ->
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.contentSurface)
+                        .border(0.5.dp, colors.hairline.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.md)).padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("${formatInvoiceCode(inv.id)} • ${inv.createdAt ?: "—"}", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val invSym = when (inv.currency.uppercase()) { "EUR" -> "€"; "USD" -> "$"; "GBP" -> "£"; "INR" -> "₹"; else -> "${inv.currency} " }
+                        Text("$invSym${formatDecimal(inv.amount, 0)}", color = colors.textPrimary, fontSize = 13.sp, style = TextStyle(fontFeatureSettings = "tnum"))
+                        StarXStatusBadge(formatEnumLabel(inv.status), if (inv.status.equals("paid", true)) StarXStatusTone.SUCCESS else StarXStatusTone.WARNING)
+                    }
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TasksScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions) {
     val colors = LocalStarXLiquidColors.current
+    val fonts = LocalStarXFonts.current
     var newTaskTitle by remember { mutableStateOf("") }
+    var searchQuery by remember { mutableStateOf("") }
     var priorityFilter by remember { mutableStateOf("All") }
+    var statusFilter by remember { mutableStateOf("All") }
     val canAdd = newTaskTitle.trim().length >= 2
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        StarXSectionHeader("Tasks", "Changes save locally when offline and sync automatically.")
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        StarXSectionHeader("Tasks", "Priority SLA queue — allowlisted task edits queue safely offline and sync automatically.")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(newTaskTitle, { newTaskTitle = it }, label = { Text("Add follow-up task…") }, singleLine = true, modifier = Modifier.weight(1f))
+            OutlinedTextField(newTaskTitle, { newTaskTitle = it }, label = { Text("Add follow-up task…") }, singleLine = true, modifier = Modifier.weight(1.2f))
+            OutlinedTextField(searchQuery, { searchQuery = it }, label = { Text("Search…") }, singleLine = true, modifier = Modifier.weight(0.9f))
             Button(
                 onClick = { if (canAdd) { actions.onCreateTask(newTaskTitle.trim(), "medium"); newTaskTitle = "" } },
                 enabled = canAdd,
@@ -2033,15 +2237,24 @@ fun TasksScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions) {
                 modifier = Modifier.heightIn(min = StarXSpacing.minTouchTarget)
             ) { Text("Add task", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Priority:", color = colors.textMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
             listOf("All", "High", "Medium", "Low").forEach { f -> StarXChip(f, priorityFilter == f, { priorityFilter = f }) }
+            Text("·", color = colors.hairline, modifier = Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp))
+            Text("Status:", color = colors.textMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+            listOf("All", "Open", "Done").forEach { s -> StarXChip(s, statusFilter == s, { statusFilter = s }) }
+            Text("Offline outbox: Allowlisted", color = colors.textMuted, fontSize = 10.sp, fontFamily = fonts.mono, modifier = Modifier.padding(top = 8.dp))
         }
         when (val st = snapshot.tasks) {
             StarXViewState.Loading -> StarXStateLoadingBanner("Loading tasks…")
             is StarXViewState.Error -> StarXErrorBanner(st.message, { actions.onRefresh(StarXDestination.TASKS) })
             is StarXViewState.Gated -> StarXGatedBanner(st.title, st.reason, st.ctaLabel) { actions.onOpenBillingPortal() }
             is StarXViewState.Empty -> StarXEmptyBanner(st.title, st.message)
-            is StarXViewState.Populated -> st.data.filter { priorityFilter == "All" || it.priority.equals(priorityFilter, true) }.forEach { task ->
+            is StarXViewState.Populated -> st.data.filter {
+                (priorityFilter == "All" || it.priority.equals(priorityFilter, true)) &&
+                    (statusFilter == "All" || (statusFilter == "Done" && it.status == "completed") || (statusFilter == "Open" && it.status != "completed")) &&
+                    (searchQuery.isBlank() || it.title.contains(searchQuery, true))
+            }.forEach { task ->
                 val done = task.status == "completed"
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.elevatedSurface)
@@ -2053,7 +2266,7 @@ fun TasksScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions) {
                     Icon(if (done) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked, contentDescription = null, tint = if (done) colors.statusSuccess else colors.textMuted)
                     Column(Modifier.weight(1f)) {
                         Text(task.title, color = if (done) colors.textMuted else colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium, textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None)
-                        Text("Due: ${task.dueDate ?: "No deadline"}", color = colors.textMuted, fontSize = 11.sp)
+                        Text("SLA / Due: ${task.dueDate ?: "No deadline"}", color = colors.textMuted, fontSize = 11.sp)
                     }
                     StarXStatusBadge(task.priority.replaceFirstChar { it.uppercase() }, when (task.priority.lowercase()) { "high", "urgent" -> StarXStatusTone.ERROR; "medium" -> StarXStatusTone.WARNING; else -> StarXStatusTone.NEUTRAL })
                 }

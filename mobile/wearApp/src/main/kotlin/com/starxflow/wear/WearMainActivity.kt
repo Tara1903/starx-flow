@@ -39,9 +39,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.starxflow.designsystem.components.StarXBrandMark
+import com.starxflow.designsystem.components.StarXIntelligenceCore
 import com.starxflow.designsystem.theme.StarXLiquidTheme
 import com.starxflow.designsystem.theme.StarXLiquidThemeMode
 import com.starxflow.designsystem.tokens.StarXDarkColors
+import com.starxflow.designsystem.tokens.StarXIntelligenceState
+import com.starxflow.designsystem.tokens.StarXOrbIdentity
 import com.starxflow.shared.auth.MobileSessionStore
 import com.starxflow.shared.auth.SecureStorage
 import com.starxflow.shared.core.EnvironmentConfig
@@ -63,13 +66,15 @@ class WearMainActivity : ComponentActivity() {
         val sessions = MobileSessionStore.createWithSecureStorage(secureStorage) {}
         val apiClient = StarXApiClient(sessions = sessions)
         val verticalsClient = StarXVerticalsApiClient(sessions = sessions)
+        val previewFixture = BuildConfig.DEBUG && intent?.getBooleanExtra("starx_preview_fixture", false) == true
 
         setContent {
             StarXLiquidTheme(themeMode = StarXLiquidThemeMode.OLED) {
                 StarXWearCompanionScreen(
                     secureStorage = secureStorage,
                     apiClient = apiClient,
-                    verticalsClient = verticalsClient
+                    verticalsClient = verticalsClient,
+                    previewFixture = previewFixture
                 )
             }
         }
@@ -87,13 +92,14 @@ class WearMainActivity : ComponentActivity() {
 fun StarXWearCompanionScreen(
     secureStorage: SecureStorage,
     apiClient: StarXApiClient,
-    verticalsClient: StarXVerticalsApiClient
+    verticalsClient: StarXVerticalsApiClient,
+    previewFixture: Boolean = false
 ) {
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
     val isRound = LocalConfiguration.current.isScreenRound
     val hPad = if (isRound) 26.dp else 14.dp
-    val vPad = if (isRound) 26.dp else 12.dp
+    val vPad = if (isRound) 24.dp else 12.dp
 
     val deviceId = remember {
         secureStorage.getString("wear_device_id") ?: "wear-${UUID.randomUUID()}".also {
@@ -102,9 +108,9 @@ fun StarXWearCompanionScreen(
     }
     var pairingToken by remember { mutableStateOf(secureStorage.getString("wear_pairing_token")) }
     var userCode by remember { mutableStateOf<String?>(null) }
-    var primaryValue by remember { mutableStateOf("—") }
-    var primaryLabel by remember { mutableStateOf(if (pairingToken != null) "Open tasks" else "Pair watch") }
-    var status by remember { mutableStateOf(if (pairingToken != null) "Syncing…" else "Ready to pair") }
+    var primaryValue by remember { mutableStateOf(if (previewFixture) "2" else "—") }
+    var primaryLabel by remember { mutableStateOf(if (previewFixture) "approvals · 3 tasks" else if (pairingToken != null) "Open tasks" else "Pair watch") }
+    var status by remember { mutableStateOf(if (previewFixture) "Fixture Preview · Safe Handoff" else if (pairingToken != null) "Syncing…" else "Ready to pair") }
     var pairingJob by remember { mutableStateOf<Job?>(null) }
 
     LaunchedEffect(pairingToken, lifecycleOwner) {
@@ -150,7 +156,13 @@ fun StarXWearCompanionScreen(
             StarXBrandMark(Modifier.size(14.dp))
             Text("StarX", color = StarXDarkColors.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
+        StarXIntelligenceCore(
+            size = 28.dp,
+            form = StarXOrbIdentity.PRISM,
+            state = if (previewFixture || pairingToken != null) StarXIntelligenceState.AWAITING_APPROVAL else StarXIntelligenceState.IDLE
+        )
+        Spacer(Modifier.height(4.dp))
 
         // ONE focal metric (or pairing code)
         Text(
@@ -169,8 +181,8 @@ fun StarXWearCompanionScreen(
         )
         Spacer(Modifier.height(10.dp))
 
-        // Max 2 compact centered actions (never stretched space-between pills!)
-        if (pairingToken == null) {
+        // Max 2 compact centered actions (never destructive approval on watch!)
+        if (pairingToken == null && !previewFixture) {
             Button(
                 onClick = {
                     pairingJob?.cancel()
@@ -238,7 +250,7 @@ fun StarXWearCompanionScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = StarXDarkColors.accent, contentColor = StarXDarkColors.onAccent),
                 modifier = Modifier.fillMaxWidth(0.90f)
             ) {
-                Text("Open on phone", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text("Review on phone", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(6.dp))
             OutlinedButton(

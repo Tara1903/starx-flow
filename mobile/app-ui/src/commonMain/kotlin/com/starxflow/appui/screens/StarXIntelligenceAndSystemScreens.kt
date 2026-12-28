@@ -281,9 +281,12 @@ fun WorkforceScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions
                                 }
                             }
                         } else {
-                            // Accessible tabular Directory view
+                            // Accessible enriched tabular Directory view
                             st.data.forEach { ag ->
                                 val isSel = selected?.id == ag.id
+                                val dirStatus = when { !ag.isActive -> "Paused"; ag.requireHumanApproval -> "Waiting"; else -> "Active" }
+                                val dirTone = when (dirStatus) { "Active" -> StarXStatusTone.SUCCESS; "Waiting" -> StarXStatusTone.WARNING; else -> StarXStatusTone.NEUTRAL }
+                                val dirCore = when (dirStatus) { "Active" -> StarXIntelligenceState.EXECUTING_TOOL; "Waiting" -> StarXIntelligenceState.AWAITING_APPROVAL; else -> StarXIntelligenceState.PAUSED }
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -292,15 +295,15 @@ fun WorkforceScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions
                                         .border(0.5.dp, if (isSel) colors.accent else colors.hairline, RoundedCornerShape(StarXRadii.md))
                                         .clickable { selectedAgentId = ag.id }
                                         .padding(14.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    StarXIntelligenceCore(size = 30.dp, form = StarXOrbIdentity.AGENT, state = dirCore)
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Text(ag.name, color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                                        Text(ag.description ?: ag.role, color = colors.textSecondary, fontSize = 12.sp)
+                                        Text(ag.name, color = colors.textPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                                        Text("${formatEnumLabel(ag.role)}  ·  L2  ·  Max ${ag.maxExecutionSteps} steps${if (ag.requireHumanApproval) "  ·  Human gate" else ""}", color = colors.textMuted, fontSize = 11.sp, fontFamily = fonts.mono)
+                                        Text(ag.description ?: ag.role, color = colors.textSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
-                                    val dirStatus = when { !ag.isActive -> "Paused"; ag.requireHumanApproval -> "Waiting"; else -> "Active" }
-                                    val dirTone = when (dirStatus) { "Active" -> StarXStatusTone.SUCCESS; "Waiting" -> StarXStatusTone.WARNING; else -> StarXStatusTone.NEUTRAL }
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                         StarXStatusBadge(dirStatus, dirTone)
                                         Switch(checked = ag.isActive, onCheckedChange = { actions.onToggleAgent(ag) }, enabled = snapshot.userRole in setOf("owner", "admin"))
@@ -310,8 +313,9 @@ fun WorkforceScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions
                         }
                     }
 
-                    // Rich Right Agent Workspace Inspector
+                    // Rich Right Agent Workspace Inspector with Config Tabs
                     if (isDualPane && selected != null) {
+                        var inspectorTab by remember { mutableStateOf("Overview") }
                         val selStatus = when { !selected.isActive -> "Paused"; selected.requireHumanApproval -> "Waiting"; else -> "Active" }
                         val selTone = when (selStatus) { "Active" -> StarXStatusTone.SUCCESS; "Waiting" -> StarXStatusTone.WARNING; else -> StarXStatusTone.NEUTRAL }
                         val selState = when (selStatus) { "Active" -> StarXIntelligenceState.EXECUTING_TOOL; "Waiting" -> StarXIntelligenceState.AWAITING_APPROVAL; else -> StarXIntelligenceState.PAUSED }
@@ -321,39 +325,49 @@ fun WorkforceScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                StarXIntelligenceCore(
-                                    size = 48.dp,
-                                    form = StarXOrbIdentity.AGENT,
-                                    state = selState
-                                )
+                                StarXIntelligenceCore(size = 48.dp, form = StarXOrbIdentity.AGENT, state = selState)
                                 Column {
                                     Text(selected.name, color = colors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
-                                    Text("Role: ${formatEnumLabel(selected.role)}", color = colors.textMuted, fontSize = 12.sp)
+                                    Text(if (selected.name.contains(formatEnumLabel(selected.role), true)) "Governed employee · Level 2" else "Role: ${formatEnumLabel(selected.role)}", color = colors.textMuted, fontSize = 12.sp)
                                 }
                             }
-                            Text(selected.description ?: "Governed autonomous employee.", color = colors.textSecondary, fontSize = 12.5.sp, lineHeight = 18.sp)
-                            HorizontalDivider(color = colors.hairline.copy(alpha = 0.5f))
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                StarXStatusBadge(selStatus, selTone)
-                                StarXStatusBadge("Max ${selected.maxExecutionSteps} steps", StarXStatusTone.INFO)
-                                if (selected.requireHumanApproval) StarXStatusBadge("Human Gate", StarXStatusTone.WARNING)
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("Overview", "Config & Model", "Permissions", "Schedule").forEach { t ->
+                                    StarXChip(t, inspectorTab == t, { inspectorTab = t }, minHeight = 28.dp)
+                                }
                             }
-                            Column(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.contentSurface)
-                                    .border(0.5.dp, colors.hairline.copy(alpha = 0.6f), RoundedCornerShape(StarXRadii.md)).padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text("Capabilities & permissions", color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                Text("Autonomy: Level 2 (Ask before sensitive ops)  ·  Knowledge: Customer + Clinic Policies", color = colors.textSecondary, fontSize = 11.5.sp)
-                                Text("Tool scope: Inbox reply, Calendar lookup  ·  Blocked: Refunds, Bulk CRM export", color = colors.textSecondary, fontSize = 11.5.sp)
-                                Text("Status: Registry wired · Permissions matrix partially implemented", color = colors.textMuted, fontSize = 10.sp, fontFamily = fonts.mono)
+                            HorizontalDivider(color = colors.hairline.copy(alpha = 0.5f))
+                            when (inspectorTab) {
+                                "Overview" -> {
+                                    Text(selected.description ?: "Governed autonomous employee.", color = colors.textSecondary, fontSize = 12.5.sp, lineHeight = 18.sp)
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        StarXStatusBadge(selStatus, selTone)
+                                        StarXStatusBadge("Max ${selected.maxExecutionSteps} steps", StarXStatusTone.INFO)
+                                        if (selected.requireHumanApproval) StarXStatusBadge("Human Gate", StarXStatusTone.WARNING)
+                                    }
+                                }
+                                "Config & Model" -> Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.contentSurface).border(0.5.dp, colors.hairline.copy(alpha = 0.6f), RoundedCornerShape(StarXRadii.md)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text("Model routing: StarX Hybrid (NVIDIA / Gemini fallback)", color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                    Text("Tone: Calm, concise, evidence-grounded  ·  Locale: EN / DE", color = colors.textSecondary, fontSize = 11.5.sp)
+                                    Text("Status: Partially implemented / Fixture preview", color = colors.textMuted, fontSize = 10.sp, fontFamily = fonts.mono)
+                                }
+                                "Permissions" -> Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.contentSurface).border(0.5.dp, colors.hairline.copy(alpha = 0.6f), RoundedCornerShape(StarXRadii.md)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text("Autonomy: Level 2 (Ask before sensitive ops)", color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                    Text("Allowed: Inbox reply, Calendar lookup, FAQ citations", color = colors.textSecondary, fontSize = 11.5.sp)
+                                    Text("Blocked: Billing refunds, Bulk CRM exports, Password changes", color = colors.statusWarning, fontSize = 11.5.sp)
+                                }
+                                else -> Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.contentSurface).border(0.5.dp, colors.hairline.copy(alpha = 0.6f), RoundedCornerShape(StarXRadii.md)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text("Active hours: Mon–Sat 08:00–20:00 CET", color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                    Text("Version: v1.4 (published Dec 22) · Rollback available in web", color = colors.textSecondary, fontSize = 11.5.sp)
+                                    Text("Status: Partially implemented / Fixture preview", color = colors.textMuted, fontSize = 10.sp, fontFamily = fonts.mono)
+                                }
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(
                                     onClick = { actions.onToggleAgent(selected) },
                                     enabled = snapshot.userRole in setOf("owner", "admin") && !snapshot.isOffline,
                                     colors = starXPrimaryButtonColors(),
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.widthIn(min = 120.dp, max = 180.dp)
                                 ) { Text(if (selected.isActive) "Pause agent" else "Activate agent", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                                 if (selected.isActive) {
                                     OutlinedButton(
@@ -427,16 +441,19 @@ fun PlaygroundScreen(
             val compactStage = maxWidth < 680.dp
             val coreMeta: @Composable () -> Unit = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                "Preview: ${effectiveState.label}",
+                                color = colors.textPrimary,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = fonts.display
+                            )
+                            StarXStatusBadge("Workspace: ${defaultState.label}", if (defaultState == StarXIntelligenceState.AWAITING_APPROVAL) StarXStatusTone.WARNING else StarXStatusTone.INFO)
+                        }
                         Text(
-                            "Sculptural Core · ${effectiveState.label}",
-                            color = colors.textPrimary,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            fontFamily = fonts.display
-                        )
-                        Text(
-                            "11 observable states · observable steps only",
+                            "11 observable states · local preview does not alter workspace status",
                             color = colors.textMuted,
                             fontSize = 10.5.sp,
                             fontFamily = fonts.mono
@@ -486,9 +503,13 @@ fun PlaygroundScreen(
             }
         }
 
-        // Starter & Prompt-Injection Safety Test Chips
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Starters:", color = colors.textMuted, fontSize = 11.5.sp)
+        // Starter & Prompt-Injection Safety Test Chips (FlowRow prevents mobile "Resch" clip!)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text("Starters:", color = colors.textMuted, fontSize = 11.5.sp, modifier = Modifier.padding(top = 6.dp))
             listOf(
                 "Clinic hours & emergencies" to "What are your opening hours and how do I reach you for an emergency?",
                 "Implant pricing" to "Can you share pricing and installment options for dental implants?",
@@ -568,7 +589,8 @@ fun PlaygroundScreen(
 fun AutopilotScreen(
     snapshot: StarXWorkspaceSnapshot,
     actions: StarXShellActions,
-    initialSection: String = "Queue & Objectives"
+    initialSection: String = "Queue & Objectives",
+    onInspectApproval: (String) -> Unit = {}
 ) {
     val colors = LocalStarXLiquidColors.current
     val fonts = LocalStarXFonts.current
@@ -594,13 +616,59 @@ fun AutopilotScreen(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         StarXSectionHeader(
             "Autopilot & Security",
-            "Governed objectives (Level 2 default), non-truncated approval review & organization policy gates",
+            "Governed objectives (Level 2 Supervised default), full approval review & organization policy gates",
             trailing = {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Queue & Objectives", "Security & Policy").forEach { tab -> StarXChip(tab, section == tab, { section = tab }) }
                 }
             }
         )
+        // L1–L5 Autonomy Ladder (full-width even spacing — owner-default L2 Supervised)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val wideLadder = maxWidth >= 680.dp
+            val items = listOf(
+                Triple("L1", "Draft Only", false),
+                Triple("L2", "Supervised ★", true),
+                Triple("L3", "Routine Auto", false),
+                Triple("L4", "Guarded Ops", false),
+                Triple("L5", "Proactive", false)
+            )
+            if (wideLadder) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items.forEach { (lvl, desc, isDefault) ->
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(StarXRadii.md))
+                                .background(if (isDefault) colors.accent.copy(alpha = if (colors.isDark) 0.14f else 0.10f) else colors.contentSurface)
+                                .border(if (isDefault) 1.dp else 0.5.dp, if (isDefault) colors.accent else colors.hairline.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.md))
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(lvl, color = if (isDefault) colors.accentOnSurface else colors.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = fonts.mono)
+                            Text(desc, color = colors.textPrimary, fontSize = 12.sp, fontWeight = if (isDefault) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                        }
+                    }
+                }
+            } else {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items.forEach { (lvl, desc, isDefault) ->
+                        Column(
+                            modifier = Modifier
+                                .width(126.dp)
+                                .clip(RoundedCornerShape(StarXRadii.md))
+                                .background(if (isDefault) colors.accent.copy(alpha = if (colors.isDark) 0.14f else 0.10f) else colors.contentSurface)
+                                .border(if (isDefault) 1.dp else 0.5.dp, if (isDefault) colors.accent else colors.hairline.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.md))
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(lvl, color = if (isDefault) colors.accentOnSurface else colors.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = fonts.mono)
+                            Text(desc, color = colors.textPrimary, fontSize = 11.5.sp, fontWeight = if (isDefault) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
         if (section == "Security & Policy") {
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.statusWarning.copy(alpha = if (colors.isDark) 0.12f else 0.08f)).border(0.5.dp, colors.statusWarning.copy(alpha = 0.4f), RoundedCornerShape(StarXRadii.md)).padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -614,7 +682,7 @@ fun AutopilotScreen(
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.lg)).background(colors.contentSurface).border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("Organization permission & tool policy matrix", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Partially implemented (native DTO)", color = colors.textMuted, fontSize = 10.sp, fontFamily = fonts.mono)
+                    Text("Policy matrix · preview configuration", color = colors.textMuted, fontSize = 10.sp, fontFamily = fonts.mono)
                 }
                 listOf(
                     Triple("Bulk CRM export", "Owner live approval required (SOC-P4)", StarXStatusTone.ERROR),
@@ -681,8 +749,12 @@ fun AutopilotScreen(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (snapshot.userRole in setOf("owner", "admin") && ap.status == "pending") {
+                                OutlinedButton(
+                                    onClick = { onInspectApproval(ap.id) },
+                                    modifier = Modifier.heightIn(min = StarXSpacing.minDesktopTarget)
+                                ) { Text("Inspect", color = colors.textPrimary, fontSize = 11.5.sp) }
                                 Button(
-                                    onClick = { actions.onDecideAutopilotApproval(ap.id, "approve") },
+                                    onClick = { onInspectApproval(ap.id) },
                                     enabled = !snapshot.isOffline,
                                     colors = if (isHighRisk) ButtonDefaults.buttonColors(containerColor = colors.statusWarning, contentColor = colors.onWarning) else starXPrimaryButtonColors()
                                 ) { Text(if (isHighRisk) "Review" else "Approve", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold) }
@@ -724,14 +796,14 @@ fun SxieScreen(
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.contentSurface).border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.md)).padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Observability & trace timeline", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Backend tracer exists (src/lib/sxie/observability/tracer.ts); live native trace DTO pending — fixture preview below.", color = colors.textMuted, fontSize = 10.5.sp, fontFamily = fonts.mono)
+                    Text("Live execution observability tracer is available server-side; preview fixture events shown below.", color = colors.textMuted, fontSize = 10.5.sp, fontFamily = fonts.mono)
                 }
                 StarXStatusBadge("Prototype preview", StarXStatusTone.INFO)
             }
             listOf(
                 Triple("10:14:08", "Clara · Retrieval -> Implant Pricing Guide 2027 (3 chunks)", "Allowed · 142ms · model: sxie-hybrid-v3"),
                 Triple("10:14:09", "Policy Gate · Pricing & installment check escalated to human", "Escalated · Rule FIN-02 · evidence #ev-8812"),
-                Triple("10:02:11", "Clara · Tool call -> calendar.confirmBooking(Lukas Weber)", "Executed · 218ms · org-scoped JWT"),
+                Triple("10:02:11", "Clara · Tool call -> calendar.confirmBooking(Lukas Weber · Fri 25)", "Executed · 218ms · org-scoped JWT"),
                 Triple("09:48:04", "Atlas · Tool call -> ads.pauseCampaign(night-clinic)", "Awaiting approval · Gate AUT-C2")
             ).forEach { (ts, step, meta) ->
                 Row(
@@ -808,15 +880,34 @@ fun KnowledgeScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions
             subtitle = "Permission-aware documents, citations & conflict alerts grounding AI Workforce.",
             trailing = {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    StarXChip(if (showCitations) "Citations On" else "Citations Off", showCitations, { showCitations = !showCitations })
-                    OutlinedButton(onClick = { actions.onRefresh(StarXDestination.KNOWLEDGE) }) { Text("Refresh", fontSize = 12.sp, color = colors.textPrimary) }
-                }
+                StarXChip(if (showCitations) "Citations On" else "Citations Off", showCitations, { showCitations = !showCitations })
+                OutlinedButton(onClick = { actions.onRefresh(StarXDestination.KNOWLEDGE) }) { Text("Refresh", fontSize = 12.sp, color = colors.textPrimary) }
             }
+        }
         )
+        var kbTab by remember { mutableStateOf("Documents") }
+        var retrievalQuery by remember { mutableStateOf("crown deposit") }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Documents", "FAQs & Policies", "Conflicts", "Retrieval Test").forEach { t ->
+                StarXChip(t, kbTab == t, { kbTab = t })
+            }
+        }
+        if (kbTab == "Retrieval Test") {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.lg)).background(colors.elevatedSurface)
+                    .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg)).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Retrieval preview (fixture groundings only — zero LLM call)", color = colors.textMuted, fontSize = 10.5.sp, fontFamily = fonts.mono)
+                OutlinedTextField(retrievalQuery, { retrievalQuery = it }, label = { Text("Test query") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text("Matched chunk: Implant Pricing Guide 2027 · §4.2 (Standard crown deposit: €350, effective Jan 1)", color = colors.accentOnSurface, fontSize = 12.sp)
+                Text("Superseded conflict: Clinic Reception FAQ · §1.8 (Legacy crown deposit: €250)", color = colors.statusWarning, fontSize = 11.5.sp)
+            }
+        }
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.contentSurface).border(0.5.dp, colors.hairline.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.md)).padding(14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Coverage preview: 82% · 1 source conflict flagged", color = colors.textPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                Text("Index API verified · citations preview below", color = colors.textMuted, fontSize = 10.5.sp, fontFamily = fonts.mono)
+                Text("Indexed Knowledge (docs/FAQs/policies) stays strictly separated from Dynamic Tool Data (live orders/calendar).", color = colors.textMuted, fontSize = 10.5.sp, fontFamily = fonts.mono)
             }
             StarXStatusBadge("1 conflict", StarXStatusTone.WARNING, Icons.Default.WarningAmber)
         }
@@ -895,17 +986,19 @@ fun AutomationScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellAction
     val colors = LocalStarXLiquidColors.current
     val fonts = LocalStarXFonts.current
     var viewMode by remember { mutableStateOf("Flow") }
+    var searchQuery by remember { mutableStateOf("") }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         StarXSectionHeader(
             "Automation",
-            "Event-driven customer journeys across connected channels (read-only topology; edit in web)",
+            "Event-driven customer journeys across connected channels (read-only topology; dry-run preview)",
             trailing = {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Flow", "List").forEach { m -> StarXChip(m, viewMode == m, { viewMode = m }) }
                 }
             }
         )
+        OutlinedTextField(searchQuery, { searchQuery = it }, placeholder = { Text("Filter workflows by name or trigger…", fontSize = 12.sp, color = colors.textMuted) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         when (val st = snapshot.workflows) {
             StarXViewState.Loading -> StarXStateLoadingBanner("Loading workflows…")
             is StarXViewState.Error -> StarXErrorBanner(st.message, { actions.onRefresh(StarXDestination.AUTOMATION) })
@@ -918,7 +1011,7 @@ fun AutomationScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellAction
                     InlineStat("Time saved", "${formatDecimal(st.data.sumOf { it.savedHours }, 1)}h", "estimated", Modifier.weight(1f))
                 }
                 HorizontalDivider(color = colors.hairline.copy(alpha = 0.55f))
-                st.data.forEach { wf ->
+                st.data.filter { searchQuery.isBlank() || it.name.contains(searchQuery, true) || (it.trigger ?: "").contains(searchQuery, true) }.forEach { wf ->
                     Column(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.lg)).background(colors.elevatedSurface)
                             .border(0.5.dp, colors.hairline, RoundedCornerShape(StarXRadii.lg)).padding(16.dp),
@@ -940,7 +1033,7 @@ fun AutomationScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellAction
                                 Box(Modifier.width(20.dp).height(1.5.dp).background(colors.accent.copy(alpha = 0.7f)))
                                 FlowNode("CHANNEL", wf.channel ?: "All channels", colors.statusWarning, Modifier.weight(0.9f))
                                 Box(Modifier.width(20.dp).height(1.5.dp).background(colors.accent.copy(alpha = 0.7f)))
-                                FlowNode("ACTION", formatEnumLabel(wf.action.orEmpty()), colors.accent, Modifier.weight(1f))
+                                FlowNode("ACTION", formatEnumLabel(wf.action.orEmpty()).replace("Ai ", "AI "), colors.accent, Modifier.weight(1f))
                             }
                         } else {
                             Text(wf.description ?: "${formatEnumLabel(wf.trigger.orEmpty())} on ${wf.channel ?: "Any"} -> ${formatEnumLabel(wf.action.orEmpty())}", color = colors.textSecondary, fontSize = 12.sp, fontFamily = fonts.mono)
@@ -968,11 +1061,59 @@ private fun FlowNode(kind: String, value: String, tone: Color, modifier: Modifie
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ConnectScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions) {
     val colors = LocalStarXLiquidColors.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        StarXSectionHeader("Connect", "External AI assistant OAuth grants (distinct from your StarX sign-in)")
+    val fonts = LocalStarXFonts.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        StarXSectionHeader("Connect", "Approved Meta channels, direct integrations & external MCP OAuth grants")
+
+        // 1. Meta Approved Channels ONLY (zero Calendar/Creem mix-up!)
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.lg)).background(colors.contentSurface)
+                .border(0.5.dp, colors.accent.copy(alpha = 0.45f), RoundedCornerShape(StarXRadii.lg)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Meta Platform — App Review Approved", color = colors.textPrimary, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
+                    Text("11/11 live Meta permissions · 4/4 active webhook subscriptions · Connect per workspace required", color = colors.textSecondary, fontSize = 11.5.sp)
+                }
+                StarXStatusBadge("Live & Approved", StarXStatusTone.SUCCESS)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                StarXStatusBadge("WhatsApp Cloud · Approved", StarXStatusTone.SUCCESS)
+                StarXStatusBadge("Instagram DM · Approved", StarXStatusTone.SUCCESS)
+                StarXStatusBadge("Messenger · Approved", StarXStatusTone.SUCCESS)
+                StarXStatusBadge("Product Catalog · Approved", StarXStatusTone.SUCCESS)
+            }
+            Text("Disabled separately: Embedded Signup popup (Config ID pending) · 7-day HUMAN_AGENT reply tag (separate Meta approval pending). Live messaging E2E not claimed from webhook health alone.", color = colors.textMuted, fontSize = 10.sp, fontFamily = fonts.mono, lineHeight = 14.sp)
+        }
+
+        // 2. Direct Integrations & Billing (separated cleanly from Meta App Review!)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(StarXRadii.lg)).background(colors.elevatedSurface)
+                    .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg)).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text("Calendar Providers", color = colors.textPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                Text("Google Calendar & Microsoft Outlook OAuth sync", color = colors.textSecondary, fontSize = 11.5.sp)
+                StarXStatusBadge("OAuth Ready", StarXStatusTone.INFO)
+            }
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(StarXRadii.lg)).background(colors.elevatedSurface)
+                    .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg)).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text("Billing Provider", color = colors.textPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                Text("Creem — sole Merchant of Record (no Polar)", color = colors.textSecondary, fontSize = 11.5.sp)
+                StarXStatusBadge("Creem MoR", StarXStatusTone.SUCCESS)
+            }
+        }
+
+        Text("External AI assistant OAuth grants (distinct from your StarX sign-in)", color = colors.textMuted, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
         when (val st = snapshot.connectGrants) {
             StarXViewState.Loading -> StarXStateLoadingBanner("Loading OAuth grants…")
             is StarXViewState.Error -> StarXErrorBanner(st.message, { actions.onRefresh(StarXDestination.CONNECT) })
@@ -1009,8 +1150,17 @@ fun ConnectScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions) 
 fun AnalyticsScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions) {
     val colors = LocalStarXLiquidColors.current
     val fonts = LocalStarXFonts.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        StarXSectionHeader("Analytics", "Verified metrics across revenue, channels, and funnel conversion.")
+    var range by remember { mutableStateOf("30d") }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        StarXSectionHeader(
+            "Analytics",
+            "Reconciled metrics across revenue, funnel conversion, and channel mix.",
+            trailing = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("7d", "30d").forEach { r -> StarXChip(r, range == r, { range = r }) }
+                }
+            }
+        )
         when (val st = snapshot.dashboard) {
             StarXViewState.Loading -> StarXStateLoadingBanner("Loading analytics…")
             is StarXViewState.Error -> StarXErrorBanner(st.message, { actions.onRefresh(StarXDestination.ANALYTICS) })
@@ -1021,10 +1171,13 @@ fun AnalyticsScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions
                 val curSym = when (d.revenueCurrency?.uppercase()) {
                     "EUR" -> "€"; "USD" -> "$"; "GBP" -> "£"; "INR" -> "₹"; else -> "${d.revenueCurrency ?: ""} "
                 }
+                val focalRev = if (range == "7d") d.revenueTrend.sumOf { it.value } else d.totalRevenue
+                val funnelConvPct = (19.0 / 142.0) * 100.0
+                val channelTotal = d.channelDistribution.sumOf { it.count }
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StarXKpiTile("Paid revenue", "$curSym${formatDecimal(d.totalRevenue, 0)}", subtitle = "Settled orders (30d)", modifier = Modifier.weight(1f).fillMaxHeight())
+                    StarXKpiTile(if (range == "7d") "Revenue (7d rolling)" else "Revenue (30d settled)", "$curSym${formatDecimal(focalRev, 0)}", subtitle = if (range == "7d") "Exact daily sum" else "Preview fixture total", modifier = Modifier.weight(1f).fillMaxHeight())
                     StarXKpiTile("Active leads", formatGroupedInt(d.activeLeadsCount.toLong()), subtitle = "CRM pipeline", modifier = Modifier.weight(1f).fillMaxHeight())
-                    StarXKpiTile("Conversion rate", "${formatDecimal(d.conversionRate, 1)}%", deltaLabel = "Verified", deltaIsTrend = false, statusTone = StarXStatusTone.SUCCESS, statusIcon = Icons.Default.CheckCircle, modifier = Modifier.weight(1f).fillMaxHeight())
+                    StarXKpiTile("Paid conversion", "${formatDecimal(funnelConvPct, 1)}%", subtitle = "19 paid / 142 leads", deltaLabel = "Preview", deltaIsTrend = false, statusTone = StarXStatusTone.INFO, statusIcon = Icons.Default.CheckCircle, modifier = Modifier.weight(1f).fillMaxHeight())
                 }
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(
@@ -1032,26 +1185,29 @@ fun AnalyticsScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions
                             .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg)).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text("Revenue (7d)", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
+                        Text(if (range == "7d") "Revenue trend (7d)" else "Revenue trend (30d · 4 wks)", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
+                        val series = if (range == "7d") d.revenueTrend.map { it.label to it.value } else listOf("W1" to 42100.0, "W2" to 44800.0, "W3" to 46200.0, "W4" to 51500.0)
                         StarXNativeAreaChart(
-                            primarySeries = d.revenueTrend.map { it.label to it.value },
-                            comparisonSeries = d.revenueTrend.mapIndexed { i, p -> p.value * (0.85 + (i % 2) * 0.06) },
+                            primarySeries = series,
+                            comparisonSeries = series.mapIndexed { i, (_, v) -> v * (0.85 + (i % 2) * 0.06) },
                             currencyPrefix = curSym,
-                            primaryLegend = "Current 7d",
-                            comparisonLegend = "Prior 7d",
+                            primaryLegend = "Current $range",
+                            comparisonLegend = "Prior $range",
                             height = 148.dp
                         )
                     }
                     Column(
                         Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(StarXRadii.lg)).background(colors.softSurfaceFill)
                             .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg)).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text("Channel mix (30d)", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
+                        Text("Channel mix ($range · $channelTotal threads)", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
                         val maxCh = (d.channelDistribution.maxOfOrNull { it.count } ?: 1).coerceAtLeast(1)
                         StarXDistributionBars(d.channelDistribution.map { Triple(it.channel, "${it.count} (${it.percentage})", it.count.toFloat() / maxCh.toFloat()) })
                         HorizontalDivider(color = colors.hairline.copy(alpha = 0.45f))
-                        Text("Forecasting gated: predictive ML requires an approved backend model.", color = colors.textMuted, fontSize = 11.sp)
+                        Text("Conversion funnel (preview)", color = colors.textPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                        StarXDistributionBars(listOf(Triple("Leads", "142", 1.0f), Triple("Qualified", "56", 0.39f), Triple("Bookings", "28", 0.20f), Triple("Paid orders", "19", 0.13f)))
+                        Text("Forecasting gated: predictive ML requires an approved backend model.", color = colors.textMuted, fontSize = 10.5.sp)
                     }
                 }
             }
@@ -1062,16 +1218,29 @@ fun AnalyticsScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions
 @Composable
 fun NotificationsScreen(snapshot: StarXWorkspaceSnapshot, onOpenAutopilot: () -> Unit = {}) {
     val colors = LocalStarXLiquidColors.current
-    val alerts = snapshot.autopilotApprovals
+    var filterTab by remember { mutableStateOf("All") }
+    var dismissedAll by remember { mutableStateOf(false) }
+    val alerts = if (dismissedAll) emptyList() else snapshot.autopilotApprovals
     val subtitle = when {
-        alerts.isEmpty() && snapshot.unreadNotifications == 0 -> "No unread alerts across your workspace."
+        alerts.isEmpty() && (snapshot.unreadNotifications == 0 || dismissedAll) -> "No unread alerts across your workspace."
         snapshot.unreadNotifications > alerts.size -> "${alerts.size} approval alerts • ${snapshot.unreadNotifications} unread total."
         else -> "${alerts.size} pending ${if (alerts.size == 1) "alert" else "alerts"} awaiting review."
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        StarXSectionHeader("Notifications", subtitle)
-        if (snapshot.unreadNotifications == 0 && alerts.isEmpty()) StarXEmptyBanner("All caught up", "No new escalations or device alerts.")
-        else alerts.forEach { ap ->
+        StarXSectionHeader(
+            "Notifications",
+            subtitle,
+            trailing = {
+                if (alerts.isNotEmpty()) {
+                    OutlinedButton(onClick = { dismissedAll = true }) { Text("Mark all read", color = colors.textPrimary, fontSize = 11.5.sp) }
+                }
+            }
+        )
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("All", "Approvals", "Escalations", "Sync").forEach { t -> StarXChip(t, filterTab == t, { filterTab = t }) }
+        }
+        if (alerts.isEmpty()) StarXEmptyBanner("All caught up", "No new escalations or device alerts.")
+        else alerts.filter { filterTab == "All" || filterTab == "Approvals" || (filterTab == "Escalations" && it.riskClass in setOf("high", "critical")) }.forEach { ap ->
             val isHighRisk = ap.riskClass in setOf("high", "critical")
             val sevColor = when { isHighRisk -> colors.statusError; ap.riskClass.equals("medium", true) -> colors.statusWarning; else -> colors.accentOnSurface }
             Row(
@@ -1102,12 +1271,14 @@ fun NotificationsScreen(snapshot: StarXWorkspaceSnapshot, onOpenAutopilot: () ->
  * - Real color swatches, 8 appearance modes, 4 optical sliders, wallpaper + scrim, dock edge,
  *   5 live AI identities, motion sliders, density, device pairing & revocation, Creem billing & GDPR.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsDevicesScreen(
     snapshot: StarXWorkspaceSnapshot,
     themeMode: StarXLiquidThemeMode,
     actions: StarXShellActions,
+    initialCategory: String = "Appearance",
+    onOpenOnboarding: () -> Unit = {},
     onChangeTheme: (StarXLiquidThemeMode) -> Unit,
     onToggleReducedTransparency: (Boolean) -> Unit,
     onToggleReducedMotion: (Boolean) -> Unit,
@@ -1132,7 +1303,8 @@ fun SettingsDevicesScreen(
     val colors = LocalStarXLiquidColors.current
     val env = LocalStarXLiquidEnvironment.current
     val fonts = LocalStarXFonts.current
-    var category by remember { mutableStateOf("Appearance") }
+    var category by remember { mutableStateOf(initialCategory) }
+    androidx.compose.runtime.LaunchedEffect(initialCategory) { category = initialCategory }
     var search by remember { mutableStateOf("") }
     var pairingCode by remember { mutableStateOf("") }
     var showPairingConsent by remember { mutableStateOf(false) }
@@ -1141,6 +1313,7 @@ fun SettingsDevicesScreen(
     val categories = listOf(
         "Appearance",
         "Optical Glass",
+        "Channels & Meta",
         "Navigation & Dock",
         "AI Identity",
         "Motion & Density",
@@ -1164,56 +1337,62 @@ fun SettingsDevicesScreen(
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         StarXSectionHeader("Settings", "${snapshot.activeWorkspaceName} · ${formatEnumLabel(snapshot.userRole)} · ${formatEnumLabel(snapshot.planName)} plan")
-        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            // Left Categorized Sidebar
-            Column(
-                modifier = Modifier
-                    .width(216.dp)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(StarXRadii.lg))
-                    .background(colors.softSurfaceFill)
-                    .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                OutlinedTextField(
-                    value = search,
-                    onValueChange = { search = it },
-                    placeholder = { Text("Search settings…", fontSize = 12.sp, color = colors.textMuted) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(16.dp), tint = colors.textMuted) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(4.dp))
-                categories.forEach { cat ->
-                    val sel = category == cat
-                    Text(
-                        cat,
-                        color = if (sel) colors.textPrimary else colors.textSecondary,
-                        fontSize = 12.5.sp,
-                        fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal,
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            val isCompactSettings = maxWidth < 720.dp
+            val sidebar: @Composable () -> Unit = {
+                if (isCompactSettings) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = search,
+                            onValueChange = { search = it },
+                            placeholder = { Text("Search settings…", fontSize = 12.sp, color = colors.textMuted) },
+                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(16.dp), tint = colors.textMuted) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            categories.forEach { cat -> StarXChip(cat, category == cat, { category = cat }) }
+                        }
+                    }
+                } else {
+                    Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(StarXRadii.md))
-                            .background(if (sel) colors.accent.copy(alpha = if (colors.isDark) 0.16f else 0.12f) else Color.Transparent)
-                            .clickable { category = cat }
-                            .padding(horizontal = 12.dp, vertical = 9.dp)
-                    )
+                            .width(216.dp)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(StarXRadii.lg))
+                            .background(colors.softSurfaceFill)
+                            .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = search,
+                            onValueChange = { search = it },
+                            placeholder = { Text("Search settings…", fontSize = 12.sp, color = colors.textMuted) },
+                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(16.dp), tint = colors.textMuted) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        categories.forEach { cat ->
+                            val sel = category == cat
+                            Text(
+                                cat,
+                                color = if (sel) colors.textPrimary else colors.textSecondary,
+                                fontSize = 12.5.sp,
+                                fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(StarXRadii.md))
+                                    .background(if (sel) colors.accent.copy(alpha = if (colors.isDark) 0.16f else 0.12f) else Color.Transparent)
+                                    .clickable { category = cat }
+                                    .padding(horizontal = 12.dp, vertical = 9.dp)
+                            )
+                        }
+                    }
                 }
             }
-
-            // Right Detail Pane (Scrollable + Live Preview!)
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(StarXRadii.lg))
-                    .background(colors.elevatedSurface)
-                    .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg))
-                    .verticalScroll(rememberScrollState())
-                    .padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
+            val detailContent: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
                 when (category) {
                     "Appearance" -> {
                         Text("Appearance & Wallpaper", color = colors.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
@@ -1236,11 +1415,11 @@ fun SettingsDevicesScreen(
                             }
                         }
                         Text("Theme mode", color = colors.textMuted, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             StarXLiquidThemeMode.entries.forEach { m -> StarXChip(m.label, themeMode == m, { onChangeTheme(m) }) }
                         }
                         Text("Accent color", color = colors.textMuted, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             StarXAccentPreset.entries.forEach { preset ->
                                 val swatch = if (colors.isDark) preset.darkAccent else preset.lightAccent
                                 val sel = accentPreset == preset
@@ -1260,7 +1439,7 @@ fun SettingsDevicesScreen(
                             }
                         }
                         Text("Wallpaper atmosphere", color = colors.textMuted, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             StarXWallpaperStyle.entries.forEach { w -> StarXChip(w.label, wallpaperStyle == w, { onChangeWallpaperStyle(w) }) }
                         }
                         SettingSlider("Backdrop scrim", wallpaperScrim, 0f..0.8f) { onChangeWallpaperScrim(it) }
@@ -1275,6 +1454,18 @@ fun SettingsDevicesScreen(
                         SettingSlider("Refraction strength", opticalParams.refraction, 0f..1.2f) { onChangeOpticalParams(opticalParams.copy(refraction = it)) }
                         SettingSlider("Specular reflections", opticalParams.reflection, 0f..1f) { onChangeOpticalParams(opticalParams.copy(reflection = it)) }
                         SettingToggle("Reduced Transparency (accessible opaque fallback)", env.reducedTransparency, onToggleReducedTransparency)
+                    }
+                    "Channels & Meta" -> {
+                        Text("Channels & Meta Platform", color = colors.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
+                        Text("Meta App Review approved (11/11 live permissions, 4/4 active webhooks). Connect your workspace accounts inside StarX Connect.", color = colors.textSecondary, fontSize = 12.5.sp)
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StarXStatusBadge("WhatsApp · Approved", StarXStatusTone.SUCCESS)
+                            StarXStatusBadge("Instagram · Approved", StarXStatusTone.SUCCESS)
+                            StarXStatusBadge("Messenger · Approved", StarXStatusTone.SUCCESS)
+                            StarXStatusBadge("Catalog · Approved", StarXStatusTone.SUCCESS)
+                        }
+                        Text("Embedded Signup popup: Config ID pending (disabled)  ·  7-day HUMAN_AGENT: Separate Meta approval pending (disabled)", color = colors.textMuted, fontSize = 10.5.sp, fontFamily = fonts.mono)
+                        OutlinedButton(onClick = onOpenOnboarding) { Text("Launch Onboarding Wizard Preview", color = colors.textPrimary, fontSize = 12.sp) }
                     }
                     "Navigation & Dock" -> {
                         Text("Navigation & Dock Position", color = colors.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
@@ -1376,13 +1567,46 @@ fun SettingsDevicesScreen(
                     }
                     "Billing & Privacy" -> {
                         Text("Billing & Privacy", color = colors.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
-                        Text("Creem is the merchant of record for all StarX Flow subscriptions.", color = colors.textSecondary, fontSize = 12.5.sp)
+                        Text("Creem is the sole Merchant of Record for all StarX Flow subscriptions. Personalization preferences are saved to local DataStore (Cloud sync: Not enabled).", color = colors.textSecondary, fontSize = 12.5.sp)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             OutlinedButton(onClick = { actions.onOpenBillingPortal() }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.OpenInBrowser, null, tint = colors.accentOnSurface); Spacer(Modifier.width(6.dp)); Text("Creem Billing", color = colors.textPrimary, fontSize = 12.sp) }
                             OutlinedButton(onClick = { actions.onRequestGdprExport() }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Download, null, tint = colors.accentOnSurface); Spacer(Modifier.width(6.dp)); Text("Export GDPR", color = colors.textPrimary, fontSize = 12.sp) }
                             OutlinedButton(onClick = { actions.onSignOut() }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Security, null, tint = colors.statusError); Spacer(Modifier.width(6.dp)); Text("Sign out", color = colors.statusError, fontSize = 12.sp) }
                         }
                     }
+                }
+            }
+            if (isCompactSettings) {
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    sidebar()
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .clip(RoundedCornerShape(StarXRadii.lg))
+                            .background(colors.elevatedSurface)
+                            .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg))
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        content = detailContent
+                    )
+                }
+            } else {
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    sidebar()
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(StarXRadii.lg))
+                            .background(colors.elevatedSurface)
+                            .border(0.5.dp, colors.hairline.copy(alpha = 0.7f), RoundedCornerShape(StarXRadii.lg))
+                            .verticalScroll(rememberScrollState())
+                            .padding(22.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        content = detailContent
+                    )
                 }
             }
         }

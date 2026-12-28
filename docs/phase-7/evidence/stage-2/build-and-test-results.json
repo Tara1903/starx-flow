@@ -1,0 +1,73 @@
+{
+  "timestamp": "2026-12-28T13:34:00+05:30",
+  "worktree": "C:\\Web Apps\\starx-flow-phase7",
+  "branch": "feat/phase-7-native-kmp",
+  "baseV31Commit": "7c68adfd0748554af124226ed1c0738f38321369",
+  "metaReconciledCommit": "55560aac",
+  "metaTest": {
+    "command": "npx tsx tests/test-meta-activation.ts",
+    "status": "PASS",
+    "groups": "6/6"
+  },
+  "pass3SynchronizedBuild": {
+    "status": "BUILD SUCCESSFUL",
+    "duration": "1m 58s",
+    "tasks": "209 actionable tasks: 26 executed, 183 up-to-date",
+    "targets": [
+      ":shared:desktopTest",
+      ":design-system:desktopTest",
+      ":design-system:testDebugUnitTest",
+      ":desktopApp:compileKotlinDesktop",
+      ":composeApp:assembleDebug",
+      ":wearApp:assembleDebug",
+      ":tvApp:assembleDebug"
+    ]
+  },
+  "pass3WindowsCpuCapture": {
+    "status": "PASS",
+    "screenshots": 48,
+    "manifestVerified": true,
+    "renderer": "ImageComposeScene (Skia SKSL IOR 1.50)"
+  },
+  "pass3WindowsGpuCapture": {
+    "status": "BUILD SUCCESSFUL",
+    "duration": "43s",
+    "renderApi": "DIRECT3D",
+    "screenshots": 10,
+    "recordedFrames": 234,
+    "videoFile": "docs/phase-7/evidence/stage-2/windows/s2-windows-gpu-interaction.mp4",
+    "videoEncoding": "libx264 yuv420p 15fps 341.19 kb/s from gpu-%03d.png"
+  },
+  "pass3AndroidAvdCapture": {
+    "status": "PASS",
+    "avd": "Pixel_10_Pro_XL API 36 (-gpu swiftshader_indirect -no-window -no-snapshot-load)",
+    "screenshots": 16,
+    "videoFile": "docs/phase-7/evidence/stage-2/android/s2-android-interaction.mp4",
+    "videoBytes": 962865,
+    "notes": "First 10 PNGs captured in task-74224; remaining 6 PNGs + MP4 captured in task-74235 from the identical pass3 APK."
+  },
+  "pass31TargetedRegressionClosure": {
+    "status": "PASS",
+    "duration": "6m 9s",
+    "targets": [
+      ":shared:desktopTest",
+      ":design-system:desktopTest",
+      ":desktopApp:compileKotlinDesktop",
+      ":composeApp:assembleDebug",
+      ":wearApp:assembleDebug",
+      ":tvApp:assembleDebug"
+    ],
+    "windowsCpuScreenshots": 48,
+    "windowsGpuScreenshots": 10,
+    "windowsGpuVideoEncoding": "libx264 yuv420p 15fps 343.51 kb/s",
+    "androidTargetedRecaptures": [
+      "s2-and-inbox-dark.png (774647B)",
+      "s2-and-home-dark.png (766612B)",
+      "s2-and-home-light.png (652629B)",
+      "s2-and-foldable-sim-inbox-dark.png (938287B)",
+      "s2-and-tablet-sim-dark.png (1053912B)"
+    ],
+    "notes": "Fixes N-7, N-8, 13.4% Home conversionRate, .invalid->.example, and roadmap wording. Independent Pass 3 score remains 8.77/10.00 (NOT re-scored)."
+  },
+  "appleBuilds": "Source-ready only — no macOS/Xcode host"
+}
