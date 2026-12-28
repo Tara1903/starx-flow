@@ -57,23 +57,23 @@ export const SINGLE_PLATFORM_CHANNEL_AVAILABILITY: Record<PlatformChannel, Singl
   whatsapp: {
     channel: 'whatsapp',
     label: 'WhatsApp',
-    available: false,
-    statusLabel: 'Awaiting Meta approval',
-    detail: 'Meta WhatsApp Business Cloud API review is pending; self-serve purchase is disabled until approved.',
+    available: true,
+    statusLabel: 'Available now',
+    detail: 'Official WhatsApp Business Cloud API approved via Meta App Review. Connect your business account and phone number; 24-hour window and approved template rules apply.',
   },
   instagram: {
     channel: 'instagram',
     label: 'Instagram',
-    available: false,
-    statusLabel: 'Awaiting Meta approval',
-    detail: 'Meta Instagram Messaging approval is pending; self-serve purchase is disabled until approved.',
+    available: true,
+    statusLabel: 'Available now',
+    detail: 'Official Instagram Messaging approved via Meta App Review. Connect an eligible Instagram professional account; standard 24-hour messaging window applies.',
   },
   messenger: {
     channel: 'messenger',
     label: 'Messenger',
-    available: false,
-    statusLabel: 'Awaiting Meta approval',
-    detail: 'Meta Messenger approval is pending; self-serve purchase is disabled until approved.',
+    available: true,
+    statusLabel: 'Available now',
+    detail: 'Official Facebook Messenger API approved via Meta App Review. Connect an authorized Facebook Page; standard 24-hour messaging window applies.',
   },
 };
 

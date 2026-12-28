@@ -10,7 +10,7 @@
  * Security invariants:
  *   - Every business mutation routes through executeThroughGateway() -> executeCapability().
  *   - Zero platform admin, Vault, arbitrary SQL, shell, filesystem, or Class D tools.
- *   - Meta channels & unconfigured Tier 2 OAuth apps honestly report unavailable/pending status.
+ *   - Approved Meta channels require workspace account connection; unconfigured Tier 2 OAuth apps report honest status.
  *   - Factual descriptions only — zero prompt-injection phrases attempting to steer external LLMs.
  */
 import { z } from 'zod';
@@ -142,9 +142,9 @@ export const CONNECT_TOOLS: ConnectToolDef[] = [
           email: 'available_dns_verified',
           google_calendar: 'available',
           outlook_calendar: 'requires_provider_app_setup',
-          whatsapp: 'requires_meta_app_review',
-          instagram: 'requires_meta_app_review',
-          messenger: 'requires_meta_app_review',
+          whatsapp: 'available_account_connection_required',
+          instagram: 'available_account_connection_required',
+          messenger: 'available_account_connection_required',
         },
         excluded: ['arbitrary_sql', 'shell', 'filesystem', 'platform_admin', 'vault_credentials', 'billing_purchase'],
       },
@@ -1306,7 +1306,7 @@ export const CONNECT_TOOLS: ConnectToolDef[] = [
     id: 'list_supported_integrations',
     title: 'List Supported Integrations',
     group: 'developer',
-    description: 'Return honest integration catalog distinguishing live channels, Meta review gates, and Tier 2 apps.',
+    description: 'Return honest integration catalog distinguishing approved live channels, account-connection prerequisites, and Tier 2 apps.',
     scope: 'integrations:read',
     riskClass: 'A',
     idempotency: 'read',
@@ -1325,7 +1325,8 @@ export const CONNECT_TOOLS: ConnectToolDef[] = [
         })),
         metaChannels: ['whatsapp', 'instagram', 'messenger'].map((id) => ({
           id,
-          status: 'requires_meta_app_review',
+          status: 'available_account_connection_required',
+          metaAppReview: 'approved',
         })),
       },
     }),

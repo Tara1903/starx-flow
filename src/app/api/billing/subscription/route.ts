@@ -70,7 +70,7 @@ export async function POST(request: Request) {
       if (targetPlanId === 'single_platform' && !isSinglePlatformChannelAvailable(selectedPlatform)) {
         return NextResponse.json(
           {
-            error: `${PLATFORM_CHANNEL_LABELS[selectedPlatform]} is awaiting Meta provider approval and cannot be selected for Single Platform yet.`,
+            error: `${PLATFORM_CHANNEL_LABELS[selectedPlatform]} is currently unavailable for Single Platform selection.`,
           },
           { status: 409 },
         );

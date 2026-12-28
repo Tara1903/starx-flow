@@ -3,7 +3,7 @@
  *
  * Reuses canonical BusinessProfileService, organizations, subscriptions, and trial rules.
  * Never creates duplicate trials, never silently purchases paid plans, never activates
- * unapproved Meta channels, and requires explicit user approval before activation.
+ * connects approved channels requiring workspace account authorization, and requires explicit user approval before activation.
  */
 import crypto from 'node:crypto';
 import { z } from 'zod';
@@ -112,7 +112,7 @@ export function computeUnresolvedOnboardingItems(draft: Partial<BusinessConfigDr
   if (!draft.faqs || draft.faqs.length === 0) missing.push('faqs (recommended for grounded receptionist replies)');
   const metaChannels = (draft.requestedChannels || []).filter((c) => c === 'whatsapp' || c === 'instagram' || c === 'messenger');
   if (metaChannels.length > 0) {
-    missing.push(`Meta App Review pending for: ${metaChannels.join(', ')} (cannot be activated yet)`);
+    missing.push(`Workspace account connection required for: ${metaChannels.join(', ')} (Meta App Review approved; connect authorized business assets in Settings)`);
   }
   return missing;
 }
@@ -130,8 +130,10 @@ export function previewOnboardingConfiguration(raw: unknown): {
     throw new ConnectError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message || 'Invalid onboarding configuration.');
   }
   const d = parsed.data;
-  const available = (d.requestedChannels || ['web_chat']).filter((c) => c === 'web_chat' || c === 'email');
-  const blocked = (d.requestedChannels || []).filter((c) => c === 'whatsapp' || c === 'instagram' || c === 'messenger');
+  const available = (d.requestedChannels || ['web_chat']).filter(
+    (c) => c === 'web_chat' || c === 'email' || c === 'whatsapp' || c === 'instagram' || c === 'messenger'
+  );
+  const blocked: string[] = [];
   return {
     valid: true,
     preview: d,
@@ -299,7 +301,7 @@ export function runSyntheticOnboardingSimulation(draft: Partial<BusinessConfigDr
     {
       name: 'channel_compliance',
       ok: true,
-      detail: 'Web Chat Widget ready; Meta channels remain gated pending App Review.',
+      detail: 'Web Chat Widget ready; Meta App Review approved (connect authorized workspace Meta accounts).',
     },
   ];
   return {

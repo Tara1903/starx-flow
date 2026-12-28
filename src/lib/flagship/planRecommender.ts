@@ -86,7 +86,7 @@ export function recommendStartingPlan(
     if (team > limits.team_members) continue;
     if (workspaces > limits.workspaces) continue;
     if (input.channelsNeeded === "multi" && limits.platforms < 2) continue;
-    // Pending Meta channels cannot purchase Single Platform checkout self-serve until approved
+    // Unavailable channels cannot purchase Single Platform checkout self-serve
     if (tier === "single_platform" && singlePendingMeta) continue;
     if (input.requiresDigitalWaiversOrIntake && !flags.digital_waivers) continue;
     if (input.requiresAdvancedAnalytics && !flags.advanced_analytics) continue;
@@ -105,9 +105,9 @@ export function recommendStartingPlan(
   ];
 
   if (selectedTier === "single_platform") {
-    suitabilityReasons.push("Matches single-channel live usage (Web Chat or verified Business Email).");
+    suitabilityReasons.push("Matches single-channel usage across any approved platform (Web Chat, Email, WhatsApp, Instagram, or Messenger).");
   } else if (input.channelsNeeded === "multi") {
-    suitabilityReasons.push("Includes unified inbox & cross-platform workflow allowances (all 5 platform slots; Meta channels await approval).");
+    suitabilityReasons.push("Includes unified inbox & cross-platform workflow allowances across all 5 approved platforms (connect authorized accounts in Settings).");
   }
 
   const caveats: string[] = [
@@ -117,7 +117,7 @@ export function recommendStartingPlan(
 
   if (singlePendingMeta) {
     caveats.unshift(
-      "WhatsApp, Instagram, and Messenger await Meta App Review approval, so self-serve Single Platform checkout is restricted to Web Chat or Email. Starter ($29/mo) or the 7-day free trial prepares multi-channel workspaces cleanly.",
+      "The selected channel is currently unavailable for self-serve Single Platform checkout. Starter ($29/mo) or the 7-day free trial prepares multi-channel workspaces cleanly.",
     );
   }
 

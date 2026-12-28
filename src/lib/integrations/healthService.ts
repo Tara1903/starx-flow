@@ -606,8 +606,8 @@ export class IntegrationHealthService {
     const waConnected = waRow?.status === 'connected';
     const waEligible = isEligibleChannel('whatsapp');
     const waAvailability = SINGLE_PLATFORM_CHANNEL_AVAILABILITY.whatsapp;
-    let waStatus: IntegrationHealthStatus = 'pending_external_approval';
-    let waDetail = waAvailability.detail || 'Awaiting external provider approval for general onboarding.';
+    let waStatus: IntegrationHealthStatus = 'disconnected';
+    let waDetail = 'Meta App Review approved. Connect your workspace WhatsApp Business Account and phone number to start messaging.';
     let waError: string | null = null;
 
     if (waConnected) {
@@ -639,22 +639,25 @@ export class IntegrationHealthService {
       }
     }
 
+    const waBadgeLabel =
+      waStatus === 'verified'
+        ? 'Verified'
+        : waStatus === 'configured_unverified'
+          ? 'Connected'
+          : waStatus === 'expired'
+            ? 'Expired'
+            : waStatus === 'incomplete'
+              ? 'Incomplete'
+              : 'Not connected';
+    void waAvailability;
+
     integrations.push({
       key: 'whatsapp_cloud',
       scope: 'customer_workspace',
       name: 'WhatsApp Business',
       category: 'messaging',
       status: waStatus,
-      badgeLabel:
-        waStatus === 'verified'
-          ? 'Verified'
-          : waStatus === 'configured_unverified'
-            ? 'Connected'
-            : waStatus === 'expired'
-              ? 'Expired'
-              : waStatus === 'incomplete'
-                ? 'Incomplete'
-                : 'Awaiting Meta approval',
+      badgeLabel: waBadgeLabel,
       summary: waRow?.account_name || waRow?.account_identifier || 'WhatsApp Cloud messaging',
       detail: waDetail,
       dimensions: {
@@ -668,15 +671,17 @@ export class IntegrationHealthService {
               : waStatus === 'configured_unverified'
                 ? 'unverified'
                 : 'missing',
-        externalApprovalRequired: true,
+        externalApprovalRequired: false,
         operationalReadiness:
           !waEligible
             ? 'unavailable'
-            : waStatus === 'verified' || waStatus === 'configured_unverified'
-              ? 'limited'
-              : waConnected
-                ? 'attention_needed'
-                : 'unavailable',
+            : waStatus === 'verified'
+              ? 'operational'
+              : waStatus === 'configured_unverified'
+                ? 'limited'
+                : waConnected
+                  ? 'attention_needed'
+                  : 'unavailable',
         workspaceProvisioned: waConnected,
         subscriptionEligible: waEligible,
         serviceDegradation: waConnected && (waStatus === 'expired' || waStatus === 'incomplete'),
@@ -684,8 +689,7 @@ export class IntegrationHealthService {
       lastCheckedAt: checkedAt,
       lastActivityAt: waRow?.updated_at || null,
       lastError: waError,
-      requiresExternalApproval: true,
-      pendingApprovalNote: 'Awaiting Meta App Review for general onboarding',
+      requiresExternalApproval: false,
       actionLabel: waConnected ? 'Manage WhatsApp' : 'Setup WhatsApp',
       actionTarget: 'whatsapp',
     });
@@ -719,8 +723,8 @@ export class IntegrationHealthService {
       const row = accountsByProvider.get(spec.provider);
       const rowConnected = row?.status === 'connected';
       const chEligible = isEligibleChannel(spec.channel);
-      let status: IntegrationHealthStatus = 'pending_external_approval';
-      let detail = 'Awaiting Meta app review approval for general customer onboarding.';
+      let status: IntegrationHealthStatus = 'disconnected';
+      let detail = `Meta App Review approved. Connect your workspace ${spec.provider === 'instagram' ? 'Instagram professional account' : 'Facebook Page'} to start messaging.`;
       let errorMsg: string | null = null;
 
       if (rowConnected) {
@@ -745,8 +749,11 @@ export class IntegrationHealthService {
               detail = 'Page access token missing; reconnect page.';
             } else {
               const graphRes = await fetch(
-                `https://graph.facebook.com/${metaVersion}/me?fields=id,name&access_token=${encodeURIComponent(token)}`,
-                { signal: AbortSignal.timeout(4000) }
+                `https://graph.facebook.com/${metaVersion}/me?fields=id,name`,
+                {
+                  headers: { Authorization: `Bearer ${token}` },
+                  signal: AbortSignal.timeout(4000),
+                }
               );
               if (graphRes.ok) {
                 status = 'verified';
@@ -782,7 +789,7 @@ export class IntegrationHealthService {
                 ? 'Expired'
                 : status === 'incomplete'
                   ? 'Incomplete'
-                  : 'Awaiting Meta approval',
+                  : 'Not connected',
         summary: row?.account_name || row?.account_identifier || spec.summaryFallback,
         detail,
         dimensions: {
@@ -796,14 +803,16 @@ export class IntegrationHealthService {
                 : status === 'configured_unverified'
                   ? 'unverified'
                   : 'missing',
-          externalApprovalRequired: true,
+          externalApprovalRequired: false,
           operationalReadiness: !chEligible
             ? 'unavailable'
-            : status === 'verified' || status === 'configured_unverified'
-              ? 'limited'
-              : rowConnected
-                ? 'attention_needed'
-                : 'unavailable',
+            : status === 'verified'
+              ? 'operational'
+              : status === 'configured_unverified'
+                ? 'limited'
+                : rowConnected
+                  ? 'attention_needed'
+                  : 'unavailable',
           workspaceProvisioned: rowConnected,
           subscriptionEligible: chEligible,
           serviceDegradation: rowConnected && (status === 'expired' || status === 'incomplete'),
@@ -811,8 +820,7 @@ export class IntegrationHealthService {
         lastCheckedAt: checkedAt,
         lastActivityAt: row?.updated_at || null,
         lastError: errorMsg,
-        requiresExternalApproval: true,
-        pendingApprovalNote: 'Awaiting Meta approval for general onboarding',
+        requiresExternalApproval: false,
         actionLabel: rowConnected ? 'Manage' : 'Configure',
         actionTarget: 'settings',
       });
@@ -1218,24 +1226,23 @@ export class IntegrationHealthService {
     items.push({
       key: 'meta_app_review',
       scope: 'platform_infrastructure',
-      name: 'Meta Platform (WhatsApp / IG / Messenger)',
+      name: 'Meta Platform (WhatsApp / IG / Messenger / Catalog)',
       category: 'messaging',
-      status: 'pending_external_approval',
-      badgeLabel: 'Pending App Review',
-      summary: hasMetaAppSecret ? 'META_APP_SECRET configured' : 'META_APP_SECRET missing',
-      detail: 'External Meta App Review required before general public tenant onboarding.',
+      status: hasMetaAppSecret ? 'configured_unverified' : 'unavailable',
+      badgeLabel: hasMetaAppSecret ? 'App Review Approved' : 'Config Missing',
+      summary: hasMetaAppSecret ? '11 live Meta permissions · META_APP_SECRET configured' : 'META_APP_SECRET missing',
+      detail: 'Meta App Review approved (11 live permissions across WhatsApp, Instagram, Messenger & Catalog). Embedded Signup popup and 7-day HUMAN_AGENT tag remain separately gated.',
       dimensions: {
         accountConnection: 'platform_managed',
         providerAuthorization: hasMetaAppSecret ? 'authorized' : 'missing',
-        externalApprovalRequired: true,
-        operationalReadiness: hasMetaAppSecret ? 'limited' : 'attention_needed',
-        workspaceProvisioned: false,
+        externalApprovalRequired: false,
+        operationalReadiness: hasMetaAppSecret ? 'operational' : 'attention_needed',
+        workspaceProvisioned: true,
         subscriptionEligible: true,
         serviceDegradation: !hasMetaAppSecret,
       },
       lastCheckedAt: checkedAt,
-      requiresExternalApproval: true,
-      pendingApprovalNote: 'Meta App Review pending',
+      requiresExternalApproval: false,
     });
 
     // 7. Google OAuth App

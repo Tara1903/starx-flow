@@ -266,9 +266,14 @@ export function ConversationThread() {
     if (!trimmed || isSending) return;
 
     const isMetaTagChannel = activeThread.channel === "Messenger" || activeThread.channel === "Instagram";
+    const isHumanAgentApproved = process.env.NEXT_PUBLIC_META_HUMAN_AGENT_ENABLED === "true";
     const isExtendedWindow = Boolean(!isInternalMode && isMetaTagChannel && windowStatus && !windowStatus.isOpen);
-    const useHumanAgentTag = Boolean(isExtendedWindow && windowStatus?.humanAgentEligible);
+    const useHumanAgentTag = Boolean(isExtendedWindow && isHumanAgentApproved && windowStatus?.humanAgentEligible);
 
+    if (isExtendedWindow && !isHumanAgentApproved) {
+      setDeliveryFeedback("Meta 24-hour customer care window has elapsed. Extended 7-day HUMAN_AGENT replies require separate Meta approval — use an internal note or wait for a new customer message.");
+      return;
+    }
     if (isExtendedWindow && !useHumanAgentTag && windowStatus?.lastInboundAt) {
       setDeliveryFeedback("Meta 7-day support window has elapsed. Use Internal note or wait for a new customer message.");
       return;
@@ -452,26 +457,26 @@ export function ConversationThread() {
                       "text-[10px] px-2 py-0.5 rounded-full border font-mono",
                       windowStatus.isOpen
                         ? "bg-selected/10 border-selected/25 text-selected"
-                        : channelKey !== "WhatsApp" && windowStatus.humanAgentEligible
+                        : channelKey !== "WhatsApp" && process.env.NEXT_PUBLIC_META_HUMAN_AGENT_ENABLED === "true" && windowStatus.humanAgentEligible
                           ? "bg-amber-400/10 border-amber-400/25 text-amber-300"
                           : "bg-rose-400/10 border-rose-400/25 text-rose-300"
                     )}
                     title={
                       windowStatus.isOpen && windowStatus.expiresAt
                         ? `24h window expires ${new Date(windowStatus.expiresAt).toLocaleString()}`
-                        : windowStatus.humanAgentEligible && windowStatus.humanAgentExpiresAt
+                        : process.env.NEXT_PUBLIC_META_HUMAN_AGENT_ENABLED === "true" && windowStatus.humanAgentEligible && windowStatus.humanAgentExpiresAt
                           ? `7-day Human Agent support window expires ${new Date(windowStatus.humanAgentExpiresAt).toLocaleString()}`
-                          : "Outside standard Meta customer support window"
+                          : "Outside standard 24-hour Meta customer support window"
                     }
                   >
                     {windowStatus.isOpen
                       ? `24h open (${Math.floor(windowStatus.remainingMinutes / 60)}h ${windowStatus.remainingMinutes % 60}m)`
                       : channelKey === "WhatsApp"
                         ? "Template required (24h closed)"
-                        : windowStatus.humanAgentEligible
+                        : process.env.NEXT_PUBLIC_META_HUMAN_AGENT_ENABLED === "true" && windowStatus.humanAgentEligible
                           ? `Human Agent 7d (${windowStatus.humanAgentRemainingHours || 0}h left)`
                           : windowStatus.lastInboundAt
-                            ? "Window expired (>7d)"
+                            ? "24h window closed"
                             : "No inbound window"}
                   </span>
                 )}
@@ -765,9 +770,9 @@ export function ConversationThread() {
               <div
                 className={cn(
                   "flex items-center justify-between gap-2 text-[11px] px-3 py-2 rounded-lg border",
-                  windowStatus.humanAgentEligible && isHumanControl
+                  process.env.NEXT_PUBLIC_META_HUMAN_AGENT_ENABLED === "true" && windowStatus.humanAgentEligible && isHumanControl
                     ? "bg-raised border-action-hover/35 text-selected"
-                    : windowStatus.humanAgentEligible
+                    : process.env.NEXT_PUBLIC_META_HUMAN_AGENT_ENABLED === "true" && windowStatus.humanAgentEligible
                       ? "bg-amber-400/10 border-amber-400/30 text-amber-200"
                       : "bg-rose-400/10 border-rose-400/30 text-rose-200"
                 )}
@@ -775,14 +780,16 @@ export function ConversationThread() {
                 <div className="flex items-center gap-2 min-w-0">
                   <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate">
-                    {windowStatus.humanAgentEligible && isHumanControl
+                    {process.env.NEXT_PUBLIC_META_HUMAN_AGENT_ENABLED === "true" && windowStatus.humanAgentEligible && isHumanControl
                       ? `Human Agent 7-day support active (${windowStatus.humanAgentRemainingHours || 0}h left) — manual staff reply sends with HUMAN_AGENT tag.`
-                      : windowStatus.humanAgentEligible
+                      : process.env.NEXT_PUBLIC_META_HUMAN_AGENT_ENABLED === "true" && windowStatus.humanAgentEligible
                         ? "24h window elapsed. Take over as Human Operator to send a 7-day HUMAN_AGENT reply (AI disabled)."
-                        : "Meta 7-day customer support window has closed. Switch to Internal note or wait for a new customer message."}
+                        : windowStatus.humanAgentEligible
+                          ? "24h standard Meta window closed. Extended 7-day HUMAN_AGENT replies require separate Meta approval — use an internal note or wait for a new customer message."
+                          : "Meta standard customer support window has closed. Switch to Internal note or wait for a new customer message."}
                   </span>
                 </div>
-                {windowStatus.humanAgentEligible && !isHumanControl && (
+                {process.env.NEXT_PUBLIC_META_HUMAN_AGENT_ENABLED === "true" && windowStatus.humanAgentEligible && !isHumanControl && (
                   <button
                     type="button"
                     onClick={() => toggleThreadControlMode(activeThread.id, "human")}
@@ -914,7 +921,7 @@ export function ConversationThread() {
                   (channelKey === "Messenger" || channelKey === "Instagram") &&
                   windowStatus &&
                   !windowStatus.isOpen &&
-                  !windowStatus.humanAgentEligible
+                  !(process.env.NEXT_PUBLIC_META_HUMAN_AGENT_ENABLED === "true" && windowStatus.humanAgentEligible)
                 ) && (
                   <button
                     type="button"
@@ -950,7 +957,7 @@ export function ConversationThread() {
                   (channelKey === "Messenger" || channelKey === "Instagram") &&
                   windowStatus &&
                   !windowStatus.isOpen &&
-                  (!windowStatus.humanAgentEligible || !isHumanControl)
+                  (process.env.NEXT_PUBLIC_META_HUMAN_AGENT_ENABLED !== "true" || !windowStatus.humanAgentEligible || !isHumanControl)
               )}
               onKeyDown={(e) => {
                 if (e.key === "Enter") handleSend();
@@ -961,11 +968,11 @@ export function ConversationThread() {
                   : channelKey === "WhatsApp" && windowStatus && !windowStatus.isOpen
                     ? "24h window closed — use Templates or reply if window is open"
                     : (channelKey === "Messenger" || channelKey === "Instagram") && windowStatus && !windowStatus.isOpen
-                      ? windowStatus.humanAgentEligible
+                      ? process.env.NEXT_PUBLIC_META_HUMAN_AGENT_ENABLED === "true" && windowStatus.humanAgentEligible
                         ? isHumanControl
                           ? "Type manual staff reply (sent via 7-day HUMAN_AGENT tag)"
                           : "Take over conversation above to reply via 7-day HUMAN_AGENT window"
-                        : "7-day support window closed — use Internal note"
+                        : "24h standard window closed — use Internal note"
                       : isHumanControl
                         ? "Send manual customer reply"
                         : "Send customer reply via channel"
@@ -983,7 +990,7 @@ export function ConversationThread() {
                     (channelKey === "Messenger" || channelKey === "Instagram") &&
                     windowStatus &&
                     !windowStatus.isOpen &&
-                    (!windowStatus.humanAgentEligible || !isHumanControl)
+                    (process.env.NEXT_PUBLIC_META_HUMAN_AGENT_ENABLED !== "true" || !windowStatus.humanAgentEligible || !isHumanControl)
                 )
               }
               className={cn(CONSOLE_BTN_PRIMARY, "h-9 px-4")}
