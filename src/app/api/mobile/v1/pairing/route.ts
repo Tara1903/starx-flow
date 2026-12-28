@@ -6,6 +6,7 @@ import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 import { resolveTrustedClientIp } from '@/lib/security/trustedClientIp';
+import { verifyPlatformAwareAppCheck } from '@/lib/security/mobileRouteSecurity';
 
 const USER_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const PAIRING_TTL_MS = 5 * 60 * 1000;
@@ -228,6 +229,10 @@ export async function POST(req: NextRequest) {
     }
 
     // preview, approve & revoke require authenticated staff session + active workspace membership + admin/owner RBAC (H2)
+    const appCheck = await verifyPlatformAwareAppCheck(req, '/api/mobile/v1/pairing:consent');
+    if (!appCheck.allowed) {
+      return NextResponse.json({ error: 'App integrity check failed.', code: 'APP_CHECK_FAILED' }, { status: 403 });
+    }
     const auth = await authenticateStaffRequest(req, {
       requiredRole: input.action === 'preview' ? 'agent' : 'admin',
     });

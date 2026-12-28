@@ -2,11 +2,18 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin';
+import { isClassCStepUpRequiredForRisk, verifyClassCStepUpReceipt } from '@/lib/autopilot/approvalEngine';
 
 const decideSchema = z.object({
   approvalId: z.string().uuid(),
   decision: z.enum(['approve', 'reject', 'revoke', 'request_changes']),
   note: z.string().max(400).optional(),
+  stepUpReceipt: z
+    .object({
+      payloadB64: z.string().min(16).max(2048),
+      signatureHex: z.string().regex(/^[0-9a-f]{64}$/i),
+    })
+    .optional(),
 });
 
 export async function GET(req: Request) {
@@ -74,6 +81,27 @@ export async function POST(req: Request) {
       { ok: false, error: 'An independent human approver is required for this request.' },
       { status: 403, headers: { 'Cache-Control': 'no-store' } }
     );
+  }
+  // Class C step-up gate: strictly fail closed when risk is high/critical and either strict mode
+  // is active (default in production) or a client supplied an invalid/tampered receipt.
+  const requiresStepUp = isClassCStepUpRequiredForRisk(row.risk_class);
+  const enforceStrictStepUp =
+    process.env.AUTOPILOT_CLASS_C_STEP_UP_STRICT !== 'false' &&
+    (process.env.NODE_ENV === 'production' || process.env.AUTOPILOT_CLASS_C_STEP_UP_STRICT === 'true');
+  if (parsed.data.decision === 'approve' && (requiresStepUp && (enforceStrictStepUp || parsed.data.stepUpReceipt))) {
+    const stepUp = verifyClassCStepUpReceipt({
+      receipt: parsed.data.stepUpReceipt,
+      expectedUserId: auth.session.user.id,
+      expectedOrganizationId: auth.session.organizationId,
+      expectedApprovalId: String(row.id),
+      expectedInputDigest: String(row.input_digest || ''),
+    });
+    if (!stepUp.valid) {
+      return NextResponse.json(
+        { ok: false, code: stepUp.code, error: stepUp.reason },
+        { status: stepUp.code === 'STEP_UP_REQUIRED' ? 428 : 403, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
   }
 
   const nextStatus =

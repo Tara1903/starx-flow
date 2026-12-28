@@ -203,3 +203,105 @@ export async function verifyAndConsumeApproval(input: {
   }
   return { ok: true };
 }
+
+export type ClassCStepUpMethod = 'reauth_otp' | 'biometric_session' | 'hardware_key';
+
+export interface ClassCStepUpReceipt {
+  payloadB64: string;
+  signatureHex: string;
+}
+
+const STEP_UP_MAX_TTL_MS = 5 * 60 * 1000;
+
+function getStepUpSigningSecret(): string {
+  const configured = process.env.APPROVAL_STEP_UP_SECRET?.trim();
+  if (configured && configured.length >= 24) return configured;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('APPROVAL_STEP_UP_SECRET must be configured in production for Class C step-up approvals.');
+  }
+  return 'dev-only-class-c-step-up-signing-key-v1';
+}
+
+/**
+ * Mints a short-lived (<=5m) HMAC-SHA256 Class C step-up receipt bound strictly to
+ * actor, organization, approvalId, SHA-256 inputDigest, and verification method.
+ */
+export function issueClassCStepUpReceipt(input: {
+  userId: string;
+  organizationId: string;
+  approvalId: string;
+  inputDigest: string;
+  method: ClassCStepUpMethod;
+  nowMs?: number;
+  ttlMs?: number;
+}): ClassCStepUpReceipt {
+  const nowMs = input.nowMs ?? Date.now();
+  const ttlMs = Math.min(Math.max(input.ttlMs ?? STEP_UP_MAX_TTL_MS, 10_000), STEP_UP_MAX_TTL_MS);
+  const payload = {
+    v: 1,
+    uid: input.userId,
+    org: input.organizationId,
+    aid: input.approvalId,
+    dig: input.inputDigest,
+    mtd: input.method,
+    iat: nowMs,
+    exp: nowMs + ttlMs,
+    jti: crypto.randomUUID(),
+  };
+  const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const signatureHex = crypto.createHmac('sha256', getStepUpSigningSecret()).update(payloadB64).digest('hex');
+  return { payloadB64, signatureHex };
+}
+
+/**
+ * Verifies a server-issued Class C step-up receipt in constant time.
+ * Fails closed on missing secret, bad signature, expired window, or mismatched actor/org/approval/digest.
+ */
+export function verifyClassCStepUpReceipt(input: {
+  receipt: Partial<ClassCStepUpReceipt> | null | undefined;
+  expectedUserId: string;
+  expectedOrganizationId: string;
+  expectedApprovalId: string;
+  expectedInputDigest: string;
+  nowMs?: number;
+}): { valid: boolean; code?: string; reason?: string; method?: ClassCStepUpMethod } {
+  if (!input.receipt?.payloadB64 || !input.receipt?.signatureHex) {
+    return { valid: false, code: 'STEP_UP_REQUIRED', reason: 'Class C high/critical approval requires fresh step-up verification.' };
+  }
+  let secret: string;
+  try {
+    secret = getStepUpSigningSecret();
+  } catch (err) {
+    return { valid: false, code: 'STEP_UP_UNCONFIGURED', reason: err instanceof Error ? err.message : 'Step-up secret missing.' };
+  }
+  const expectedSig = crypto.createHmac('sha256', secret).update(input.receipt.payloadB64).digest('hex');
+  const a = Buffer.from(input.receipt.signatureHex, 'hex');
+  const b = Buffer.from(expectedSig, 'hex');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return { valid: false, code: 'STEP_UP_INVALID_SIGNATURE', reason: 'Step-up receipt signature failed verification.' };
+  }
+  let decoded: { v?: number; uid?: string; org?: string; aid?: string; dig?: string; mtd?: ClassCStepUpMethod; iat?: number; exp?: number };
+  try {
+    decoded = JSON.parse(Buffer.from(input.receipt.payloadB64, 'base64url').toString('utf8'));
+  } catch {
+    return { valid: false, code: 'STEP_UP_MALFORMED', reason: 'Malformed step-up receipt payload.' };
+  }
+  const nowMs = input.nowMs ?? Date.now();
+  if (decoded.v !== 1 || typeof decoded.exp !== 'number' || decoded.exp <= nowMs) {
+    return { valid: false, code: 'STEP_UP_EXPIRED', reason: 'Step-up verification has expired; re-verify to approve.' };
+  }
+  if (decoded.uid !== input.expectedUserId) {
+    return { valid: false, code: 'STEP_UP_ACTOR_MISMATCH', reason: 'Step-up receipt does not match signing operator.' };
+  }
+  if (decoded.org !== input.expectedOrganizationId) {
+    return { valid: false, code: 'STEP_UP_TENANT_MISMATCH', reason: 'Step-up receipt does not match active workspace.' };
+  }
+  if (decoded.aid !== input.expectedApprovalId || decoded.dig !== input.expectedInputDigest) {
+    return { valid: false, code: 'STEP_UP_BINDING_MISMATCH', reason: 'Step-up receipt is not bound to this approval and input digest.' };
+  }
+  return { valid: true, method: decoded.mtd };
+}
+
+export function isClassCStepUpRequiredForRisk(riskClass: string | null | undefined): boolean {
+  return riskClass === 'high' || riskClass === 'critical';
+}

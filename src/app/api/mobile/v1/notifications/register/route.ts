@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
-import { verifyAppCheckRequest } from '@/lib/firebase/appCheckVerifier';
+import { verifyPlatformAwareAppCheck, assertSuppliedDeviceNotRevoked } from '@/lib/security/mobileRouteSecurity';
 import { PushNotificationService } from '@/lib/mobile/pushNotificationService';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
 
@@ -15,7 +15,7 @@ const RevokePushSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
-    const appCheck = await verifyAppCheckRequest(req);
+    const appCheck = await verifyPlatformAwareAppCheck(req, '/api/mobile/v1/notifications/register');
     if (!appCheck.allowed) {
       return NextResponse.json({ error: 'App attestation required' }, { status: 403 });
     }
@@ -24,6 +24,8 @@ export async function POST(req: NextRequest) {
     if (!auth.authenticated) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
+    const devCheck = await assertSuppliedDeviceNotRevoked({ req, userId: auth.session.user.id, organizationId: auth.session.organizationId });
+    if (!devCheck.ok) return NextResponse.json({ error: devCheck.error, code: devCheck.code }, { status: devCheck.status });
 
     const body = await req.json().catch(() => ({}));
     const token = typeof body?.token === 'string' ? body.token.trim() : '';
@@ -119,7 +121,7 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const appCheck = await verifyAppCheckRequest(req);
+    const appCheck = await verifyPlatformAwareAppCheck(req, '/api/mobile/v1/notifications/register');
     if (!appCheck.allowed) {
       return NextResponse.json({ error: 'App attestation required' }, { status: 403 });
     }
@@ -128,6 +130,8 @@ export async function DELETE(req: NextRequest) {
     if (!auth.authenticated) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
+    const devCheck = await assertSuppliedDeviceNotRevoked({ req, userId: auth.session.user.id, organizationId: auth.session.organizationId });
+    if (!devCheck.ok) return NextResponse.json({ error: devCheck.error, code: devCheck.code }, { status: devCheck.status });
 
     const rawBody = await req.json().catch(() => ({}));
     const parsed = RevokePushSchema.safeParse(rawBody);

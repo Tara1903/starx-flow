@@ -608,32 +608,52 @@ fun AutopilotScreen(
             } else {
                 snapshot.autopilotApprovals.forEach { ap ->
                     val isHighRisk = ap.riskClass in setOf("high", "critical")
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.elevatedSurface)
-                            .border(0.5.dp, if (isHighRisk) colors.statusWarning.copy(alpha = 0.45f) else colors.hairline, RoundedCornerShape(StarXRadii.md)).padding(14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(ap.title ?: ap.id, color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                            Text("${formatEnumLabel(ap.riskClass)} risk • Created ${ap.createdAt ?: "recently"}", color = colors.textMuted, fontSize = 11.sp)
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val compactApproval = maxWidth < 560.dp
+                        val actionButtons: @Composable () -> Unit = {
                             if (snapshot.userRole in setOf("owner", "admin") && ap.status == "pending") {
-                                OutlinedButton(
-                                    onClick = { onInspectApproval(ap.id) },
-                                    modifier = Modifier.heightIn(min = StarXSpacing.minDesktopTarget)
-                                ) { Text("Inspect", color = colors.textPrimary, fontSize = 11.5.sp) }
-                                Button(
-                                    onClick = { onInspectApproval(ap.id) },
-                                    enabled = !snapshot.isOffline,
-                                    colors = if (isHighRisk) ButtonDefaults.buttonColors(containerColor = colors.statusWarning, contentColor = colors.onWarning) else starXPrimaryButtonColors()
-                                ) { Text(if (isHighRisk) "Review" else "Approve", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold) }
-                                Button(
-                                    onClick = { actions.onDecideAutopilotApproval(ap.id, "reject") },
-                                    enabled = !snapshot.isOffline,
-                                    colors = ButtonDefaults.buttonColors(containerColor = colors.statusErrorButton, contentColor = colors.onError)
-                                ) { Text("Reject", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold) }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    OutlinedButton(
+                                        onClick = { onInspectApproval(ap.id) },
+                                        modifier = Modifier.heightIn(min = StarXSpacing.minDesktopTarget)
+                                    ) { Text("Inspect", color = colors.textPrimary, fontSize = 11.5.sp) }
+                                    Button(
+                                        onClick = { onInspectApproval(ap.id) },
+                                        enabled = !snapshot.isOffline,
+                                        colors = if (isHighRisk) ButtonDefaults.buttonColors(containerColor = colors.statusWarning, contentColor = colors.onWarning) else starXPrimaryButtonColors()
+                                    ) { Text(if (isHighRisk) "Review" else "Approve", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold) }
+                                    Button(
+                                        onClick = { actions.onDecideAutopilotApproval(ap.id, "reject") },
+                                        enabled = !snapshot.isOffline,
+                                        colors = ButtonDefaults.buttonColors(containerColor = colors.statusErrorButton, contentColor = colors.onError)
+                                    ) { Text("Reject", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold) }
+                                }
+                            }
+                        }
+                        if (compactApproval) {
+                            Column(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.elevatedSurface)
+                                    .border(0.5.dp, if (isHighRisk) colors.statusWarning.copy(alpha = 0.45f) else colors.hairline, RoundedCornerShape(StarXRadii.md)).padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(ap.title ?: ap.id, color = colors.textPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("${formatEnumLabel(ap.riskClass)} risk • Created ${ap.createdAt ?: "recently"}", color = colors.textMuted, fontSize = 11.sp)
+                                }
+                                actionButtons()
+                            }
+                        } else {
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.elevatedSurface)
+                                    .border(0.5.dp, if (isHighRisk) colors.statusWarning.copy(alpha = 0.45f) else colors.hairline, RoundedCornerShape(StarXRadii.md)).padding(14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(ap.title ?: ap.id, color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                    Text("${formatEnumLabel(ap.riskClass)} risk • Created ${ap.createdAt ?: "recently"}", color = colors.textMuted, fontSize = 11.sp)
+                                }
+                                actionButtons()
                             }
                         }
                     }
@@ -763,14 +783,27 @@ fun KnowledgeScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions
                 actions = actions
             )
         }
+        val liveDocCount = (snapshot.knowledge as? StarXViewState.Populated)?.data?.documents?.size ?: 0
+        val liveConflictCount = snapshot.sxieConflicts.size
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.md)).background(colors.contentSurface).border(0.5.dp, colors.hairline.copy(alpha = 0.65f), RoundedCornerShape(StarXRadii.md)).padding(14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Coverage preview: 82% · 1 source conflict flagged", color = colors.textPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (snapshot.isFixturePreview) "Coverage preview: 82% · $liveConflictCount source conflict flagged"
+                    else "$liveDocCount indexed documents · $liveConflictCount open conflicts",
+                    color = colors.textPrimary,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
                 Text("Indexed Knowledge (docs/FAQs/policies) stays strictly separated from Dynamic Tool Data (live orders/calendar).", color = colors.textMuted, fontSize = 10.5.sp, fontFamily = fonts.mono)
             }
-            StarXStatusBadge("1 conflict", StarXStatusTone.WARNING, Icons.Default.WarningAmber)
+            StarXStatusBadge(
+                if (liveConflictCount == 1) "1 conflict" else "$liveConflictCount conflicts",
+                if (liveConflictCount > 0) StarXStatusTone.WARNING else StarXStatusTone.SUCCESS,
+                if (liveConflictCount > 0) Icons.Default.WarningAmber else Icons.Default.CheckCircle
+            )
         }
-        if (showCitations) {
+        if (showCitations && snapshot.sxieConflicts.isNotEmpty()) {
+            val firstConflict = snapshot.sxieConflicts.first()
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(StarXRadii.lg)).background(colors.statusWarning.copy(alpha = if (colors.isDark) 0.08f else 0.06f))
                     .border(0.5.dp, colors.statusWarning.copy(alpha = 0.35f), RoundedCornerShape(StarXRadii.lg)).padding(14.dp),
@@ -778,16 +811,16 @@ fun KnowledgeScreen(snapshot: StarXWorkspaceSnapshot, actions: StarXShellActions
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("Flagged conflict diff & source citations", color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Fixture preview", color = colors.textMuted, fontSize = 10.sp, fontFamily = fonts.mono)
+                    if (snapshot.isFixturePreview) Text("Fixture preview", color = colors.textMuted, fontSize = 10.sp, fontFamily = fonts.mono)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Column(Modifier.weight(1f).clip(RoundedCornerShape(StarXRadii.sm)).background(colors.contentSurface).padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Implant Pricing 2027 · §4.2", color = colors.accentOnSurface, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Standard crown deposit: €350 (effective Jan 1)", color = colors.textPrimary, fontSize = 11.5.sp)
+                        Text(firstConflict.primaryDocId ?: "Primary source", color = colors.accentOnSurface, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                        Text(firstConflict.primaryValue, color = colors.textPrimary, fontSize = 11.5.sp)
                     }
                     Column(Modifier.weight(1f).clip(RoundedCornerShape(StarXRadii.sm)).background(colors.contentSurface).padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Clinic Reception FAQ · §1.8", color = colors.statusWarning, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Legacy crown deposit: €250 (outdated)", color = colors.textPrimary, fontSize = 11.5.sp)
+                        Text(firstConflict.conflictingDocId ?: "Conflicting source", color = colors.statusWarning, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                        Text(firstConflict.conflictingValue, color = colors.textPrimary, fontSize = 11.5.sp)
                     }
                 }
             }

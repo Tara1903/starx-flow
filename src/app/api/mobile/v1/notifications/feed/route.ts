@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
-import { verifyAppCheckRequest } from '@/lib/firebase/appCheckVerifier';
+import { verifyPlatformAwareAppCheck, assertSuppliedDeviceNotRevoked } from '@/lib/security/mobileRouteSecurity';
 import { PushNotificationService } from '@/lib/mobile/pushNotificationService';
 import { apiErrorResponse, internalErrorResponse, zodValidationError } from '@/lib/security/apiError';
 
@@ -14,7 +14,7 @@ const MarkReadSchema = z
 
 export async function GET(req: NextRequest) {
   try {
-    const appCheck = await verifyAppCheckRequest(req);
+    const appCheck = await verifyPlatformAwareAppCheck(req, '/api/mobile/v1/notifications/feed');
     if (!appCheck.allowed) {
       return apiErrorResponse(403, 'APP_CHECK_FAILED', 'App attestation required');
     }
@@ -23,6 +23,8 @@ export async function GET(req: NextRequest) {
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
+    const devCheck = await assertSuppliedDeviceNotRevoked({ req, userId: auth.session.user.id, organizationId: auth.session.organizationId });
+    if (!devCheck.ok) return apiErrorResponse(devCheck.status, devCheck.code, devCheck.error);
 
     const feed = await PushNotificationService.listFeed({
       userId: auth.session.user.id,
@@ -41,7 +43,7 @@ export async function GET(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const appCheck = await verifyAppCheckRequest(req);
+    const appCheck = await verifyPlatformAwareAppCheck(req, '/api/mobile/v1/notifications/feed');
     if (!appCheck.allowed) {
       return apiErrorResponse(403, 'APP_CHECK_FAILED', 'App attestation required');
     }
@@ -50,6 +52,8 @@ export async function PATCH(req: NextRequest) {
     if (!auth.authenticated) {
       return apiErrorResponse(auth.status, 'UNAUTHORIZED', auth.error);
     }
+    const devCheck = await assertSuppliedDeviceNotRevoked({ req, userId: auth.session.user.id, organizationId: auth.session.organizationId });
+    if (!devCheck.ok) return apiErrorResponse(devCheck.status, devCheck.code, devCheck.error);
 
     const body = await req.json().catch(() => null);
     const parsed = MarkReadSchema.safeParse(body);

@@ -5,6 +5,7 @@ import { authenticateStaffRequest } from '@/lib/auth/serverAuth';
 import { isValidUuid } from '@/lib/crm/organizationHelper';
 import { supabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 import { sanitizeClientError } from '@/lib/security/sanitizeClientError';
+import { verifyPlatformAwareAppCheck } from '@/lib/security/mobileRouteSecurity';
 
 const NONCE_TTL_MS = 2 * 60 * 1000;
 const MAX_PENDING_PER_SCOPE = 10;
@@ -66,6 +67,10 @@ const WatchApprovalSchema = z.discriminatedUnion('action', [
 
 export async function POST(req: NextRequest) {
   try {
+    const appCheck = await verifyPlatformAwareAppCheck(req, '/api/mobile/v1/watch/approvals');
+    if (!appCheck.allowed) {
+      return NextResponse.json({ error: 'App integrity check failed.', code: 'APP_CHECK_FAILED' }, { status: 403 });
+    }
     const auth = await authenticateStaffRequest(req);
     if (!auth.authenticated) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });

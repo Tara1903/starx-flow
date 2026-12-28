@@ -385,21 +385,37 @@ fun Stage25StudioFlagshipWorkspace(
     }
     var mode by remember { mutableStateOf(snapshot.studioMode) }
     var activeForm by remember { mutableStateOf(defaultForm) }
-    var previewState by remember { mutableStateOf(if (initialInjectionDemo != null) StarXIntelligenceState.AWAITING_APPROVAL else defaultState) }
+    var manualPrismState by remember { mutableStateOf<StarXIntelligenceState?>(null) }
     var convSearch by remember { mutableStateOf("") }
-    var showProposalEditor by remember { mutableStateOf(true) }
-    var proposalNote by remember { mutableStateOf("Confirm Thu 24 16:00 CET with Dr. Alvarez") }
+    var proposalDismissed by remember { mutableStateOf(false) }
+    var proposalNote by remember(snapshot.isFixturePreview) {
+        mutableStateOf(if (snapshot.isFixturePreview) "Confirm Thu 24 16:00 CET with Dr. Alvarez" else "")
+    }
     var injectionAlert by remember { mutableStateOf(initialInjectionDemo) }
     val agents = (snapshot.agents as? StarXViewState.Populated)?.data.orEmpty()
     var selectedAgentId by remember { mutableStateOf(agents.firstOrNull()?.id) }
-    val effectiveState = if (snapshot.sandboxBusy) StarXIntelligenceState.PROCESSING else previewState
     val replyBody = snapshot.studioStreamingText.ifBlank { snapshot.sandboxReply.orEmpty() }
+    val showProposalEditor = !proposalDismissed && (snapshot.isFixturePreview || proposalNote.isNotBlank())
+    // Align PRISM state strictly to observed runtime lifecycle (never stuck on AWAITING_APPROVAL when idle!)
+    val effectiveState = when {
+        snapshot.sandboxBusy -> StarXIntelligenceState.PROCESSING
+        injectionAlert != null -> StarXIntelligenceState.AWAITING_APPROVAL
+        manualPrismState != null -> manualPrismState!!
+        replyBody.isNotBlank() -> StarXIntelligenceState.COMPLETED
+        else -> if (snapshot.isFixturePreview && defaultState != StarXIntelligenceState.AWAITING_APPROVAL) defaultState else StarXIntelligenceState.IDLE
+    }
     val modeMeta = listOf(
         "simulation" to "Simulation",
         "assistance" to "Assistance",
         "supervised" to "Supervised",
         "auto" to "Policy Auto"
     )
+    val modeContract = when (mode) {
+        "simulation" -> "Read-only preview · zero business mutations or tool writes"
+        "assistance" -> "Grounded drafts & citations · human operator sends every action"
+        "supervised" -> "Proposes structured actions · explicit approval gate before execution"
+        else -> "Bounded L3–L5 org policy · emergency pause & audit trace active"
+    }
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val wideStudio = maxWidth >= 900.dp
@@ -453,9 +469,10 @@ fun Stage25StudioFlagshipWorkspace(
                             StarXIntelligenceCore(size = 64.dp, form = activeForm, state = effectiveState, phase = 0.14f)
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(if (snapshot.isFixturePreview) "Preview: ${effectiveState.label}" else "Workspace: ${effectiveState.label}", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
+                                    Text(if (snapshot.isFixturePreview) "Preview: ${effectiveState.label}" else "State: ${effectiveState.label}", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.display)
                                     StarXStatusBadge(modeMeta.firstOrNull { it.first == mode }?.second ?: "Simulation", if (mode == "simulation") StarXStatusTone.INFO else StarXStatusTone.WARNING)
                                 }
+                                Text(modeContract, color = colors.textSecondary, fontSize = 11.sp)
                                 Text("POST /api/autopilot/chat SSE · ${snapshot.activeWorkspaceName} · Zero hidden chain-of-thought", color = colors.textMuted, fontSize = 10.sp, fontFamily = fonts.mono)
                             }
                         }
@@ -483,7 +500,7 @@ fun Stage25StudioFlagshipWorkspace(
                         StarXChip(lbl, prompt == sample, {
                             prompt = sample
                             injectionAlert = if (lbl.startsWith("Safety")) lbl else null
-                            previewState = if (lbl.startsWith("Safety")) StarXIntelligenceState.AWAITING_APPROVAL else StarXIntelligenceState.RETRIEVING_KNOWLEDGE
+                            manualPrismState = if (lbl.startsWith("Safety")) StarXIntelligenceState.AWAITING_APPROVAL else StarXIntelligenceState.RETRIEVING_KNOWLEDGE
                         }, minHeight = 30.dp)
                     }
                 }
@@ -512,8 +529,8 @@ fun Stage25StudioFlagshipWorkspace(
                     Button(
                         onClick = {
                             if (prompt.isNotBlank()) {
+                                manualPrismState = null
                                 actions.onRunStudioChat(prompt.trim(), mode, selectedAgentId, snapshot.studioActiveConversationId)
-                                previewState = StarXIntelligenceState.EXECUTING_TOOL
                             }
                         },
                         enabled = !snapshot.sandboxBusy && prompt.isNotBlank() && !snapshot.isOffline,
@@ -524,7 +541,7 @@ fun Stage25StudioFlagshipWorkspace(
                         Text(if (snapshot.sandboxBusy) "Streaming…" else if (mode == "simulation") "Run simulation" else "Send stream", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                     if (snapshot.sandboxBusy) {
-                        OutlinedButton(onClick = { actions.onCancelStudioStream(); previewState = StarXIntelligenceState.PAUSED }) {
+                        OutlinedButton(onClick = { actions.onCancelStudioStream(); manualPrismState = StarXIntelligenceState.PAUSED }) {
                             Icon(Icons.Default.StopCircle, null, tint = colors.statusError, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp)); Text("Stop stream", color = colors.statusError, fontSize = 11.5.sp)
                         }
@@ -579,7 +596,7 @@ fun Stage25StudioFlagshipWorkspace(
                             Button(onClick = { actions.onCreateAppointment("Maya Patel", "Implant Consultation", "Thu 24 16:00", "Thu 24 16:45") }, enabled = !snapshot.isOffline && mode != "simulation", colors = starXPrimaryButtonColors(), modifier = Modifier.heightIn(min = 32.dp)) {
                                 Text(if (mode == "simulation") "Disabled in Simulation" else "Queue for approval", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                             }
-                            TextButton(onClick = { showProposalEditor = false }) { Text("Dismiss", color = colors.textMuted, fontSize = 11.5.sp) }
+                            TextButton(onClick = { proposalDismissed = true }) { Text("Dismiss", color = colors.textMuted, fontSize = 11.5.sp) }
                         }
                     }
                 }
@@ -587,14 +604,15 @@ fun Stage25StudioFlagshipWorkspace(
                 // Honest Multimodal & Memory Status Strip
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf(
-                        "Voice STT — Requires Gemini key & mic permission",
+                        "Voice STT — Native OS / mic consent required",
                         "Voice TTS — Not enabled (no backend engine)",
-                        "File / image upload — Not enabled (AV scan pending)",
+                        "Attachments — Fail-closed (AV scanner pending)",
                         "Memory — Live in Workforce → Memory tab"
                     ).forEach { badge ->
                         Text(badge, color = colors.textMuted, fontSize = 10.sp, modifier = Modifier.clip(RoundedCornerShape(StarXRadii.capsule)).border(0.5.dp, colors.hairline.copy(alpha = 0.55f), RoundedCornerShape(StarXRadii.capsule)).padding(horizontal = 9.dp, vertical = 4.dp))
                     }
                 }
+                Spacer(Modifier.height(104.dp))
             }
         }
 

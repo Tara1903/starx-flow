@@ -25,6 +25,7 @@ kotlin {
                 implementation(compose.materialIconsExtended)
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.kotlinx.datetime)
+                implementation(libs.kotlinx.serialization.json)
                 // Locally cached Apache-2.0 / LGPL-2.1 JNA for isolated Win32 Snap/style/tray interop (D-L10)
                 implementation("net.java.dev.jna:jna:5.6.0")
                 implementation("net.java.dev.jna:jna-platform:5.6.0")
